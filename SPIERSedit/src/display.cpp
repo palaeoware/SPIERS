@@ -1085,6 +1085,20 @@ void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
 
 }
 
+/**
+ *
+ * Polynomial generation is a legacy feature. Its constants were fitted by
+ * older versions of SPIERSedit and are only ever loaded from their project
+ * files; nothing in the current program fits them. A segment created now has
+ * PolyScale -1 (and 0 means never fitted), so only segments loaded from an
+ * older project carry a usable polynomial.
+ *
+ **/
+bool HasLegacyPolynomial(const Segment *segment)
+{
+    return segment != nullptr && segment->PolyScale != -1.0 && segment->PolyScale != 0.0;
+}
+
 double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg)
 {
     //Work out result of polynomial on given RGB!
@@ -1101,6 +1115,11 @@ double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg)
 
     result = seg->PolyKall; //start with constant
 
+    // Known slip, deliberately kept: gc and bc should point at PolyGreenConsts
+    // and PolyBlueConsts, but every polynomial in existence was made and used
+    // with this code. Only older project files reach here (see
+    // HasLegacyPolynomial()), and "fixing" it would change their generated
+    // segments. Do not change these three lines.
     double *rc = seg->PolyRedConsts;
     double *gc = seg->PolyRedConsts;
     double *bc = seg->PolyRedConsts;
@@ -1216,8 +1235,17 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
 }
 
 
+/**
+ *
+ * Legacy polynomial generation, kept so projects from older versions of
+ * SPIERSedit still regenerate as they did. Does nothing for a segment without
+ * a fitted polynomial (any segment created by the current program).
+ *
+ **/
 void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 {
+    if (!HasLegacyPolynomial(Segments[seg])) return;
+
     CurrentPolyContrast = pow(static_cast<double>(2), Segments[seg]->PolyContrast) / Segments[seg]->PolyScale;
 
     //load data for file - can and should assume existing data is safe

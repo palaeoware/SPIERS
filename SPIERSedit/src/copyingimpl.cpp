@@ -491,6 +491,11 @@ void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
 /**
  * @brief CopyingImpl::GeneratePoly
  * @param SliceSelectorList
+ *
+ * Despite its name this runs the legacy polynomial generation, not machine
+ * learning (ML generation is MLInterface::Generate). Nothing calls it; it is
+ * kept until the polynomial code is retired. MakePolyGreyScale() does nothing
+ * for segments without a polynomial from an older project.
  */
 void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
 {

@@ -16,6 +16,7 @@
  */
 
 #include "brush.h"
+#include "display.h"
 #include "editcoretests.h"
 #include "globals.h"
 #include "mlfeaturepresets.h"
@@ -202,4 +203,47 @@ void TestGeneration::machineLearningTrainAndGenerate()
              qPrintable(QStringLiteral("generation reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
 
     VERIFY_GOLDEN(QStringLiteral("generation_ml_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Legacy polynomial generation runs only for a segment carrying a fitted
+ * polynomial from an older project. A segment made by the current program
+ * must be left untouched. For a legacy segment the output is pinned to the
+ * golden file, including the known slip that uses the red constants for all
+ * three channels (changing the green or blue constants has no effect).
+ *
+ **/
+void TestGeneration::legacyPolynomialOnlyForOlderProjects()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_poly"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    Segment *segment = Segments[0];
+
+    // Current-program segment: no polynomial, nothing changes.
+    QVERIFY(!HasLegacyPolynomial(segment));
+    const QString linear = hashImageRows(GA[0], fwidth, fheight);
+    MakePolyGreyScale(0, CurrentFile, true);
+    QCOMPARE(hashImageRows(GA[0], fwidth, fheight), linear);
+    segment->PolyScale = 0.0;
+    QVERIFY(!HasLegacyPolynomial(segment));
+
+    // As loaded from an older project with a fitted polynomial.
+    segment->PolyScale = 4.0;
+    segment->PolyOrder = 2;
+    segment->PolyKall = -40.0;
+    segment->PolyRedConsts[0] = 0.2;
+    segment->PolyRedConsts[1] = -0.0004;
+    QVERIFY(HasLegacyPolynomial(segment));
+    MakePolyGreyScale(0, CurrentFile, true);
+    const QString legacy = hashImageRows(GA[0], fwidth, fheight);
+    QVERIFY(legacy != linear);
+
+    segment->PolyGreenConsts[0] = 5.0;
+    segment->PolyBlueConsts[0] = -5.0;
+    MakePolyGreyScale(0, CurrentFile, true);
+    QCOMPARE(hashImageRows(GA[0], fwidth, fheight), legacy);
+
+    VERIFY_GOLDEN(QStringLiteral("generation_legacy_polynomial"), QStringList({QStringLiteral("GA[0] = ") + legacy}));
 }

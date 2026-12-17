@@ -85,6 +85,7 @@ private slots:
     void localContrastGeneration();
     void displayComposite();
     void machineLearningTrainAndGenerate();
+    void legacyPolynomialOnlyForOlderProjects();
     void cleanup();
 
 private:

@@ -263,7 +263,15 @@ void resampleImpl::on_buttonBox_accepted()
                         SimpleLoadColourData(Files[i]);
 
                         if (tabwidget->currentIndex() == 0) MakeLinearGreyScale(seg, i, true);
-                        if (tabwidget->currentIndex() == 1) MakePolyGreyScale(seg, i, true);
+                        // Tab 1 was the old Polynomial tab and is now Machine Learning,
+                        // which resampling cannot run. Only segments from older projects
+                        // with a fitted polynomial keep the legacy behaviour; others are
+                        // left empty rather than given a meaningless polynomial result.
+                        if (tabwidget->currentIndex() == 1)
+                        {
+                            if (HasLegacyPolynomial(Segments[seg])) MakePolyGreyScale(seg, i, true);
+                            else GA[seg]->fill(0);
+                        }
                         if (tabwidget->currentIndex() == 2) MakeRangeGreyScale(seg, i, true);
 
                         SimpleSaveGreyData(FullFiles.indexOf(NewFiles[i]), seg, *GA[seg]);

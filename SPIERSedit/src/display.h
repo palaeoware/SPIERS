@@ -40,6 +40,7 @@ extern void MakeBlankGreyScale(int seg, int fnum, bool flag);
 extern uchar GreyScalePixel(int w, int h, int r, int g, int b, int glob);
 extern uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks);
 extern uchar RadialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, BeamHardening *bh);
+extern bool HasLegacyPolynomial(const Segment *segment);
 extern void MakePolyGreyScale(int seg, int fnum, bool flag);
 extern void MakeRangeGreyScale(int seg, int fnum, bool flag);
 extern uchar PolyPixel(int w, int h, int seg);
