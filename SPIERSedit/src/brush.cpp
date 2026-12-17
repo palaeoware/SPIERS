@@ -16,6 +16,7 @@
  */
 
 #include "brush.h"
+#include "projectmanager.h"
 #include "globals.h"
 #include "display.h"
 #include "stdlib.h"
@@ -430,6 +431,7 @@ void Brush_class::resize(int size, int shape, double o)
 
 void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode)
 {
+    const double pixPerMM = requireProject()->pixPerMM();
 
     Q_UNUSED(mode);
     //returns pixel list of 3D slice, offset is slice offset - in slices (i.e. multiply by 1/slicepermm to get dist)
@@ -440,13 +442,13 @@ void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCo
 //                                        "Slices:", 0, -10000, 10000, 2, &ok);
     //for now assume it's a circle
     //qDebug()<<"offset is "<<offset;
-    double R = static_cast<double>(Brush_Size) * PixPerMM * static_cast<double>(ColMonoScale);
+    double R = static_cast<double>(Brush_Size) * pixPerMM * static_cast<double>(ColMonoScale);
     double O = offset * (1.0 / (SlicePerMM));
     //O and R are in mm.
     if (O < R)
     {
         double LR = sqrt(R * R - O * O);
-        LR /= (PixPerMM * static_cast<double>(ColMonoScale));
+        LR /= (pixPerMM * static_cast<double>(ColMonoScale));
         int s = static_cast<int>(LR);
         double LR2 = LR * LR;
         //now fill circle with LR

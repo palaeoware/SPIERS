@@ -88,7 +88,6 @@ QList<double> FullStretches;
 int zsparsity = 0;
 double SkewDown = 0.0;
 double SkewLeft = 0.0;
-double PixPerMM = 1.0;
 double SlicePerMM = 1.0;
 
 bool GreyImage = false;

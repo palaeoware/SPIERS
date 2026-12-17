@@ -1767,7 +1767,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     ApplyDefaultSettings(); //applies defaults, tries to load
 
     // Apply user-specified pixel spacing
-    PixPerMM = impdialog.pixPerMM();
+    requireProject()->setPixPerMM(impdialog.pixPerMM());
     SlicePerMM = impdialog.slicePerMM();
 
     ColMonoScale = impdialog.spinBox->value();
@@ -1823,7 +1823,7 @@ void MainWindow::on_Slices_Per_MM_valueChanged(double value)
 
 void MainWindow::on_Pixels_Per_MM_valueChanged(double value)
 {
-    PixPerMM = value;
+    requireProject()->setPixPerMM(value);
 }
 
 void MainWindow::on_Edge_Down_MM_valueChanged(double value)

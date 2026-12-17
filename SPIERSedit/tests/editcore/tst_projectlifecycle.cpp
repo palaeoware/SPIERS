@@ -108,7 +108,7 @@ void TestProjectLifecycle::saveAndReopenRoundTrip()
     Segments[0]->LinPercent[2] = 10;
     Segments[0]->RangeBase = 40;
     Segments[0]->RangeTop = 180;
-    PixPerMM = 12.5;
+    requireProject()->setPixPerMM(12.5);
     SlicePerMM = 4.25;
     MaxTriangles = 2500;
     Harness::gotoSlice(5);

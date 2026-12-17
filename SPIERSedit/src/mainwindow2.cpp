@@ -963,7 +963,7 @@ void MainWindow::SetUpGUIFromSettings()
 
     //GUI elements for generation toolbox
     Slices_Per_MM->setValue(SlicePerMM);
-    Pixels_Per_MM->setValue(PixPerMM);
+    Pixels_Per_MM->setValue(requireProject()->pixPerMM());
     Edge_Down_MM->setValue(SkewDown);
     Edge_Left_MM->setValue(SkewLeft);
     FirstFile->setMaximum(FileCount);
