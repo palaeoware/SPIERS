@@ -276,8 +276,6 @@ extern QByteArray FeaturesByteArray;        /// ML-extracted features
 extern QByteArray Masks;                    /// Binary mask data
 extern QByteArray Locks;                    /// Binary lock pixel data
 extern QByteArray dirty;                    /// Binary dirty pixel tracking
-extern QByteArray SampleArray;              /// Per-project sample data buffer
-extern int SampleArraySize;                 /// Size of sample array
 
 extern int cwidth, cheight;                 /// Color source image dimensions
 extern int fwidth, fheight;                 /// Mono output image dimensions

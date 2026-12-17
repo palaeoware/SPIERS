@@ -253,6 +253,15 @@ public:
     /// Set file notes
     void setFileNotes(const QString &notes);
 
+    /// Get the legacy sample array (raw bytes carried through from older project files)
+    QByteArray sampleArray() const;
+    /// Set the legacy sample array
+    void setSampleArray(const QByteArray &data);
+    /// Get the number of 4-byte entries of the sample array stored in the .spe file
+    int sampleArraySize() const;
+    /// Set the number of 4-byte sample array entries
+    void setSampleArraySize(int size);
+
     /// Get settings file name (relative)
     QString settingsFileName() const;
     /// Set settings file name
@@ -350,6 +359,10 @@ private:
     QString m_notes;
     /// File notes from the File > New / Import dialog
     QString m_fileNotes;
+    /// Legacy sample array bytes
+    QByteArray m_sampleArray;
+    /// Number of 4-byte sample array entries written to the .spe file
+    int m_sampleArraySize;
     /// Current project settings file name (relative)
     QString m_settingsFileName;
     /// Full path to current project settings file

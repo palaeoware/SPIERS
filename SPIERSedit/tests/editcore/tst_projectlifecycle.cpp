@@ -268,8 +268,8 @@ void TestProjectLifecycle::sampleArrayFollowsTheProject()
 {
     auto sampleState = [](const QString &when) -> QStringList
     {
-        return {when + QStringLiteral(" SampleArraySize = ") + QString::number(SampleArraySize),
-                when + QStringLiteral(" SampleArray = ") + shortHash(SampleArray)};
+        return {when + QStringLiteral(" SampleArraySize = ") + QString::number(requireProject()->sampleArraySize()),
+                when + QStringLiteral(" SampleArray = ") + shortHash(requireProject()->sampleArray())};
     };
 
     DatasetSpec first;
@@ -284,12 +284,12 @@ void TestProjectLifecycle::sampleArrayFollowsTheProject()
     // test ends.
     auto restore = qScopeGuard([]()
     {
-        SampleArraySize = 0;
-        SampleArray.clear();
+        requireProject()->setSampleArraySize(0);
+        requireProject()->setSampleArray(QByteArray());
     });
 
-    SampleArraySize = 3;
-    SampleArray = QByteArray("ABCDEFGHIJKL");
+    requireProject()->setSampleArraySize(3);
+    requireProject()->setSampleArray(QByteArray("ABCDEFGHIJKL"));
     Harness::saveProject();
     const QString speFile = Harness::settingsFile();
     QStringList lines = sampleState(QStringLiteral("saved"));

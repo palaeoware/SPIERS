@@ -38,7 +38,8 @@ Project::Project(QObject *parent)
       m_cmin(0),
       m_cmax(255),
       m_pixPerMM(1.0),
-      m_slicePerMM(1.0)
+      m_slicePerMM(1.0),
+      m_sampleArraySize(0)
 {
 }
 
@@ -492,6 +493,30 @@ void Project::setFileNotes(const QString &notes)
     m_fileNotes = notes;
 }
 
+QByteArray Project::sampleArray() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_sampleArray;
+}
+
+void Project::setSampleArray(const QByteArray &data)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_sampleArray = data;
+}
+
+int Project::sampleArraySize() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_sampleArraySize;
+}
+
+void Project::setSampleArraySize(int size)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_sampleArraySize = size;
+}
+
 QString Project::settingsFileName() const
 {
     QReadLocker locker(&m_viewLock);
@@ -561,6 +586,8 @@ void Project::clear()
     m_slicePerMM = 1.0;
     m_notes.clear();
     m_fileNotes.clear();
+    m_sampleArray.clear();
+    m_sampleArraySize = 0;
     m_settingsFileName.clear();
     m_fullSettingsFileName.clear();
 }

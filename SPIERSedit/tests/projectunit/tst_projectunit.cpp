@@ -121,6 +121,8 @@ void TestProjectUnit::projectDefaults()
     QCOMPARE(project.slicePerMM(), 1.0);
     QVERIFY(project.notes().isEmpty());
     QVERIFY(project.fileNotes().isEmpty());
+    QVERIFY(project.sampleArray().isEmpty());
+    QCOMPARE(project.sampleArraySize(), 0);
     QVERIFY(project.files().isEmpty());
     QVERIFY(project.segments().isEmpty());
     QVERIFY(project.isEmpty());
@@ -143,6 +145,8 @@ void TestProjectUnit::scalarSettersRoundTrip()
     project.setSlicePerMM(3.25);
     project.setNotes(QStringLiteral("notes"));
     project.setFileNotes(QStringLiteral("file notes"));
+    project.setSampleArray(QByteArray("samples!"));
+    project.setSampleArraySize(2);
     project.setSettingsFileName(QStringLiteral("name"));
     project.setFullSettingsFileName(QStringLiteral("/path/name.spe"));
     project.setMaskBinaryData(QByteArray("mask"));
@@ -163,6 +167,8 @@ void TestProjectUnit::scalarSettersRoundTrip()
     QCOMPARE(project.slicePerMM(), 3.25);
     QCOMPARE(project.notes(), QStringLiteral("notes"));
     QCOMPARE(project.fileNotes(), QStringLiteral("file notes"));
+    QCOMPARE(project.sampleArray(), QByteArray("samples!"));
+    QCOMPARE(project.sampleArraySize(), 2);
     QCOMPARE(project.settingsFileName(), QStringLiteral("name"));
     QCOMPARE(project.fullSettingsFileName(), QStringLiteral("/path/name.spe"));
     QCOMPARE(project.maskBinaryData(), QByteArray("mask"));
@@ -281,8 +287,12 @@ void TestProjectUnit::clearRestoresDefaults()
     project.setMaxUsedMask(4);
     project.setTransparency(10);
     project.setFileNotes(QStringLiteral("file notes"));
+    project.setSampleArray(QByteArray("samples!"));
+    project.setSampleArraySize(2);
     project.clear();
     QVERIFY(project.fileNotes().isEmpty());
+    QVERIFY(project.sampleArray().isEmpty());
+    QCOMPARE(project.sampleArraySize(), 0);
     QVERIFY(project.isEmpty());
     QCOMPARE(project.currentFile(), 0);
     QCOMPARE(project.segmentCount(), 0);

@@ -169,7 +169,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("ThreshFlag"), ThreshFlag);
     dump.add(QStringLiteral("MasksFlag"), MasksFlag);
     dump.add(QStringLiteral("SegsFlag"), SegsFlag);
-    dump.add(QStringLiteral("SampleArraySize"), SampleArraySize);
+    dump.add(QStringLiteral("SampleArraySize"), requireProject()->sampleArraySize());
     dump.add(QStringLiteral("MaxUsedMask"), MaxUsedMask);
     dump.add(QStringLiteral("SelectedMask"), SelectedMask);
     dump.add(QStringLiteral("SelectedRMask"), SelectedRMask);
@@ -291,7 +291,7 @@ void addPersistent(Dump &dump)
         dump.add(prefix + QStringLiteral("Merge"), object->Merge);
     }
 
-    dump.add(QStringLiteral("SampleArray"), shortHash(SampleArray));
+    dump.add(QStringLiteral("SampleArray"), shortHash(requireProject()->sampleArray()));
     dump.add(QStringLiteral("MenuGenChecked"), MenuGenChecked);
     dump.add(QStringLiteral("MenuMasksChecked"), MenuMasksChecked);
     dump.add(QStringLiteral("MenuSegsChecked"), MenuSegsChecked);

@@ -73,8 +73,6 @@ QByteArray FeaturesByteArray;
 QByteArray Masks;
 QByteArray Locks;
 QByteArray dirty;
-QByteArray SampleArray;
-int SampleArraySize = 0;
 
 int cwidth = 0;
 int cheight = 0;

@@ -1395,7 +1395,7 @@ void ApplyDefaultSettings()
     ThreshFlag = true;
     MasksFlag = false;
     SegsFlag = false;
-    SampleArraySize = 0;
+    requireProject()->setSampleArraySize(0);
     MaxUsedMask = 0;
     MasksSettings.append(new Mask("Background"));
     MasksSettings[0]->ForeColour[0] = 255;
@@ -1704,9 +1704,12 @@ void GetSettingsMinus6(QDataStream *in)
     }
 
 
-    SampleArraySize = GetInt(in);
-    SampleArray.resize(SampleArraySize * 4);
-    GetBytes(in, SampleArray.data(), SampleArraySize * 4);
+    const int sampleArraySize = GetInt(in);
+    QByteArray sampleArray = requireProject()->sampleArray();
+    sampleArray.resize(sampleArraySize * 4);
+    GetBytes(in, sampleArray.data(), sampleArraySize * 4);
+    requireProject()->setSampleArraySize(sampleArraySize);
+    requireProject()->setSampleArray(sampleArray);
 
     //a dummy
     stemp = GetString(in);
@@ -2112,7 +2115,7 @@ void DumpSettings()
     qDebug() << CurrentMode << CurrentSegment << CurrentRSegment;
     qDebug() << Brush_Size << BrightUp << BrightDown;
     qDebug() << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
-    qDebug() << SegsFlag << SampleArraySize << MaxUsedMask << SelectedMask;
+    qDebug() << SegsFlag << requireProject()->sampleArraySize() << MaxUsedMask << SelectedMask;
     qDebug() << SelectedRMask << SelectedCurve << CurveCount << OutputObjectsCount;
     qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     qDebug() << FirstOutputFile << LastOutputFile << MaxTriangles;
@@ -2220,7 +2223,7 @@ void WriteSettings()
     out << CurrentMode << CurrentSegment << CurrentRSegment;
     out << Brush_Size << BrightUp << BrightDown;
     out << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
-    out << SegsFlag << SampleArraySize << MaxUsedMask << SelectedMask;
+    out << SegsFlag << requireProject()->sampleArraySize() << MaxUsedMask << SelectedMask;
     out << SelectedRMask << SelectedCurve << CurveCount << OutputObjectsCount;
     out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     out << FirstOutputFile << LastOutputFile << MaxTriangles;
@@ -2228,7 +2231,8 @@ void WriteSettings()
     out << PixSens << XYDownsample << ZDownsample << SquareBrush;
     out << SegmentCount;
 
-    out.writeRawData(SampleArray.data(), SampleArraySize * 4);
+    const QByteArray sampleArray = requireProject()->sampleArray();
+    out.writeRawData(sampleArray.constData(), requireProject()->sampleArraySize() * 4);
 
     foreach (QString str, FullFiles) out << str;
 
@@ -2448,7 +2452,9 @@ void ReadSettings()
     in >> Brush_Size >> BrightUp >> BrightDown;
 
     in >> BrightSoft >> LastTrans >> ThreshFlag >> MasksFlag;
-    in >> SegsFlag >> SampleArraySize >> MaxUsedMask >> SelectedMask;
+    int sampleArraySize = 0;
+    in >> SegsFlag >> sampleArraySize >> MaxUsedMask >> SelectedMask;
+    requireProject()->setSampleArraySize(sampleArraySize);
     in >> SelectedRMask >> SelectedCurve >> CurveCount >> OutputObjectsCount;
 
     double pixPerMM = 0.0;
@@ -2465,9 +2471,10 @@ void ReadSettings()
 
     //return;
     //Read sample array
-    SampleArray.resize(SampleArraySize * 4);
-
-    in.readRawData(SampleArray.data(), SampleArraySize * 4);
+    QByteArray sampleArray = requireProject()->sampleArray();
+    sampleArray.resize(requireProject()->sampleArraySize() * 4);
+    in.readRawData(sampleArray.data(), requireProject()->sampleArraySize() * 4);
+    requireProject()->setSampleArray(sampleArray);
 
     //Read Filenames
     Files.clear();
