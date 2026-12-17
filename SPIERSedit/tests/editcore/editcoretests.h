@@ -37,6 +37,7 @@ private slots:
     void newProjectDownsampled();
     void saveAndReopenRoundTrip();
     void switchingProjectsResetsState();
+    void notesFollowTheProject();
     void cleanup();
 };
 

@@ -17,6 +17,7 @@
 
 #include "editcoretests.h"
 #include "globals.h"
+#include "mainwindow.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -164,4 +165,47 @@ void TestProjectLifecycle::switchingProjectsResetsState()
     QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_switched_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Project notes: typed into the notes box, saved with the project, and shown
+ * again on reopen. Records what File > New does to the notes of the previous
+ * project, whatever that is, so migrating Notes cannot change it unnoticed.
+ *
+ **/
+void TestProjectLifecycle::notesFollowTheProject()
+{
+    auto notesState = [](const QString &when) -> QStringList
+    {
+        QString box = Harness::window()->plainTextEdit->toPlainText();
+        QString stored = Notes;
+        return {when + QStringLiteral(" Notes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
+                when + QStringLiteral(" box = ") + box.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
+    };
+
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_notes_first");
+    first.slices = 4;
+    first.seed = 31;
+    QString error;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    QStringList lines = notesState(QStringLiteral("new"));
+
+    Harness::window()->plainTextEdit->setPlainText(QStringLiteral("Specimen A\nsecond line"));
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    lines += notesState(QStringLiteral("saved"));
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_notes_second");
+    second.slices = 3;
+    second.seed = 32;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    lines += notesState(QStringLiteral("other-new"));
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    lines += notesState(QStringLiteral("reopened"));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_notes"), lines);
 }
