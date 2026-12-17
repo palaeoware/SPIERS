@@ -40,6 +40,7 @@ private slots:
     void notesFollowTheProject();
     void fileNotesFollowTheProject();
     void sampleArrayFollowsTheProject();
+    void zSamplingFollowsTheProject();
     void cleanup();
 };
 

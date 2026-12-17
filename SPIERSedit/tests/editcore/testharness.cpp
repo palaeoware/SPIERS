@@ -367,6 +367,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
             dialog->textEdit->setPlainText(spec.notes);
         }
         dialog->spinBox->setValue(colMonoScale);
+        dialog->spinBoxZ->setValue(spec.zSparsity);
         dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
         return true;
     });

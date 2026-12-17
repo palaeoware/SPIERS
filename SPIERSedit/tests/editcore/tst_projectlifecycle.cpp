@@ -18,6 +18,7 @@
 #include "editcoretests.h"
 #include "globals.h"
 #include "mainwindow.h"
+#include "resampleimpl.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -305,4 +306,54 @@ void TestProjectLifecycle::sampleArrayFollowsTheProject()
     lines += sampleState(QStringLiteral("reopened"));
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_samplearray"), lines);
+}
+
+/**
+ *
+ * Z sampling (zsparsity) above 1: File > New with every third slice of 12,
+ * then save and reopen (the sampled file list is rebuilt from the full list on
+ * load), then Change downsampling to every second slice. The working file list,
+ * its count and the sampling must follow each step.
+ *
+ * A 4-slice project is created first so the state carried over from earlier
+ * tests is always the same: File > New sets LastOutputFile from the full slice
+ * count, and the output range spin box only clamps it when its value changes,
+ * so the previous project's spin box value shows up in LastOutputFile.
+ *
+ **/
+void TestProjectLifecycle::zSamplingFollowsTheProject()
+{
+    QString error;
+    DatasetSpec other;
+    other.name = QStringLiteral("lifecycle_zsampling_other");
+    other.slices = 4;
+    other.seed = 59;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+    const QString otherSpeFile = Harness::settingsFile();
+
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_zsampling");
+    spec.slices = 12;
+    spec.seed = 53;
+    spec.zSparsity = 3;
+
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::gotoSlice(2);
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_new_state"), dumpProjectState(Harness::projectRoot()));
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+
+    QVERIFY2(Harness::openProject(otherSpeFile, &error), qPrintable(error));
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_reopened_state"), dumpProjectState(Harness::projectRoot()));
+
+    {
+        resampleImpl dialog;
+        dialog.SpinBoxZ->setValue(2);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    Harness::processEvents();
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_resampled_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_resampled_files"), dumpWorkingFiles(Harness::projectRoot()));
 }

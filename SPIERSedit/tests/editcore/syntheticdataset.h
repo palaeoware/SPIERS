@@ -36,6 +36,7 @@ struct DatasetSpec
     int slices = 12;   /// Number of slices in the stack
     int seed = 1;      /// Seed for the deterministic noise generator
     QString notes;     /// Notes typed into the File > New dialog (empty by default)
+    int zSparsity = 1; /// Z sampling set in the File > New dialog: use every zSparsity-th slice
 };
 
 /**
