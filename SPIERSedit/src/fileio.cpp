@@ -498,11 +498,11 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
 void LoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
     while (GA.count() <= seg) GA.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
     //qDebug()<<"In LGD, file"<<fnum<<"seg"<<seg<<"GA count"<<GA.count();
     //check cache
     mutex.lock();
+    const ProjectGeometry geometry = requireProject()->geometry();
     int i = CacheIndex(fnum);
 
     if (i >= 0)
@@ -872,9 +872,9 @@ void SaveGreyData(int fnum, int seg)
 void LoadMasks(int fnum)
 //Load the masks as a byte array
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
 
     mutex.lock();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     //check cache
     int i = CacheIndex(fnum);
@@ -1155,8 +1155,8 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
 void LoadLocks(int fnum)
 //Load the locks as a byte array
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
     mutex.lock();
+    const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<"LL";
     //check cache
     int i;
@@ -2451,6 +2451,10 @@ void ReadSettings()
     requireProject()->updateGeometry([fileWidth, fileHeight](ProjectGeometry &geometry)
     {
         geometry.fwidth = fileWidth;
+        // Kept in step with fwidth here so no reader sees a new width with the
+        // previous project's row stride (the old code left fwidth4 until
+        // SetUpGUIFromSettings recalculated it).
+        geometry.fwidth4 = ProjectGeometry::paddedWidth(fileWidth);
         geometry.fheight = fileHeight;
     });
     in >> dummy_int >> ColMonoScale >> Trans;

@@ -80,9 +80,6 @@ int resampleImpl::ClosestTo(QString NewFileString)
 }
 void resampleImpl::on_buttonBox_accepted()
 {
-    // Local copy: changed part-way through when the binning changes, then
-    // stored back in one step; the loops below read only this copy.
-    ProjectGeometry geometry = requireProject()->geometry();
     if (zsparsity != SpinBoxZ->value())
     {
         for (const Curve *curve : Curves)
@@ -99,6 +96,9 @@ void resampleImpl::on_buttonBox_accepted()
 
     pausetimers = true;
     QMutexLocker locker(&mutex);
+    // Local copy: changed part-way through when the binning changes, then
+    // stored back in one step; the loops below read only this copy.
+    ProjectGeometry geometry = requireProject()->geometry();
     QString mess;
     bool restartflag = false;
     //sort out zsparsity

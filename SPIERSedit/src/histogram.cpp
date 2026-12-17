@@ -58,7 +58,6 @@ void histgv::resizeEvent ( QResizeEvent *event )
  */
 void histgv::Refresh()
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
 
     if (!Active) return;
     int bins[256];
@@ -71,6 +70,7 @@ void histgv::Refresh()
     // under the global mutex.  Hold the mutex here for the entire read so we
     // never touch a pointer that the worker is in the process of replacing.
     mutex.lock();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     if (CurrentSegment >= GA.count() || !GA[CurrentSegment] || GA[CurrentSegment]->isNull())
     {

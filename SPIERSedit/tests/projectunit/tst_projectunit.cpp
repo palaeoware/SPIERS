@@ -35,6 +35,7 @@
 #include <QSignalSpy>
 #include <QTest>
 #include <QThread>
+#include <QThreadPool>
 #include <QtConcurrent>
 
 namespace {
@@ -407,14 +408,22 @@ void TestProjectUnit::geometryIsReadAsOneValue()
 
     // Writers keep fwidth == fheight + 1 and fwidth4 == paddedWidth(fwidth);
     // a reader must never see a mix of two updates.
+    // Writers wait until both readers are running, so the two overlap.
     QAtomicInt mixed(0);
+    QAtomicInt readersRunning(0);
     QAtomicInt writersRunning(2);
     QList<int> workers = {0, 1, 2, 3};
-    QtConcurrent::blockingMap(workers, [&project, &mixed, &writersRunning](int worker)
+    QThreadPool pool;
+    pool.setMaxThreadCount(workers.size());
+    QtConcurrent::blockingMap(&pool, workers, [&project, &mixed, &readersRunning, &writersRunning](int worker)
     {
         if (worker < 2)
         {
-            for (int i = 1; i < 5000; i++)
+            while (readersRunning.loadRelaxed() < 2)
+            {
+                QThread::yieldCurrentThread();
+            }
+            for (int i = 1; i < 20000; i++)
             {
                 project.updateGeometry([i](ProjectGeometry &geometry)
                 {
@@ -428,6 +437,7 @@ void TestProjectUnit::geometryIsReadAsOneValue()
         }
         else
         {
+            readersRunning.fetchAndAddRelaxed(1);
             while (writersRunning.loadRelaxed() > 0)
             {
                 const ProjectGeometry geometry = project.geometry();
