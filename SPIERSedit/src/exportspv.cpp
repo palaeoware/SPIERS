@@ -505,8 +505,8 @@ void ExportSPV::RunLegacy(int flag)
 
     stretches.append(0);
     if (FirstOutputFile == 0) stretches.append(0);
-    else stretches.append(Stretches[FirstOutputFile - 1]);
-    for (n = FirstOutputFile; n <= LastOutputFile; n++) stretches.append(Stretches[n]);
+    else stretches.append(slices.stretches[FirstOutputFile - 1]);
+    for (n = FirstOutputFile; n <= LastOutputFile; n++) stretches.append(slices.stretches[n]);
 
     if (OutputMirroring) ReverseStretches(&stretches, 0, filesused + 1);
 
@@ -723,8 +723,8 @@ void ExportSPV::Run(int flag)
 
     stretches.append(0);
     if (FirstOutputFile == 0) stretches.append(0);
-    else stretches.append(Stretches[FirstOutputFile - 1]);
-    for (n = FirstOutputFile; n <= LastOutputFile; n++) stretches.append(Stretches[n]);
+    else stretches.append(slices.stretches[FirstOutputFile - 1]);
+    for (n = FirstOutputFile; n <= LastOutputFile; n++) stretches.append(slices.stretches[n]);
 
     if (OutputMirroring) ReverseStretches(&stretches, 0, filesused + 1);
 

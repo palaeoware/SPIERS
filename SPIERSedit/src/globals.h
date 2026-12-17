@@ -276,8 +276,6 @@ extern QByteArray dirty;                    /// Binary dirty pixel tracking
 
 extern int cwidth4;                /// Width×4 (for pixel arithmetic)
 
-extern QList<double> Stretches;             /// Per-slice pixel stretch mapping
-extern QList<double> FullStretches;         /// Full resolution stretch mapping
 extern double SkewDown, SkewLeft;           /// Image alignment skew parameters
 
 extern bool GreyImage;                      /// Flag: project is greyscale (not RGB)

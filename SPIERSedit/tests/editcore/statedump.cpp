@@ -306,7 +306,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("MasksMoveBack"), MasksMoveBack);
     dump.add(QStringLiteral("MasksMoveForward"), MasksMoveForward);
     dump.add(QStringLiteral("ShowSlicePosition"), ShowSlicePosition);
-    dump.addDoubleList(QStringLiteral("FullStretches"), FullStretches);
+    dump.addDoubleList(QStringLiteral("FullStretches"), requireProject()->slices().fullStretches);
     dump.add(QStringLiteral("zsparsity"), requireProject()->slices().zsparsity);
     dump.add(QStringLiteral("ThreeDmode"), ThreeDmode);
     dump.add(QStringLiteral("yaw"), yaw);
@@ -413,7 +413,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     {
         dump.add(QStringLiteral("Files[%1]").arg(i), requireProject()->slices().files.at(i));
     }
-    dump.addDoubleList(QStringLiteral("Stretches"), Stretches);
+    dump.addDoubleList(QStringLiteral("Stretches"), requireProject()->slices().stretches);
 
     QStringList dirtyFlags;
     for (bool flag : std::as_const(FilesDirty))

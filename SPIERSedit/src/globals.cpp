@@ -73,8 +73,6 @@ QByteArray dirty;
 
 int cwidth4 = 0;
 
-QList<double> Stretches;
-QList<double> FullStretches;
 double SkewDown = 0.0;
 double SkewLeft = 0.0;
 

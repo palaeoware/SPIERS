@@ -944,7 +944,7 @@ void CopyingImpl::Apply3DBrush(int button)
     //work out first and last files.
     //bodge for now - assume count is radius * 2
     progressBar->setMaximum(Brush_Size * 2);
-    double BaseOffset = Stretches[CurrentFile];
+    double BaseOffset = slices.stretches[CurrentFile];
     int wfile = CurrentFile;
 
     bool forwards = true;
@@ -953,7 +953,7 @@ void CopyingImpl::Apply3DBrush(int button)
     {
         //FilesDirty[wfile]=true;
 
-        Brush.resize(Brush_Size, 2, qAbs(Stretches[wfile] - BaseOffset));
+        Brush.resize(Brush_Size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
 
         //do the brushing
         switch (CurrentMode)

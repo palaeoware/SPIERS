@@ -246,11 +246,15 @@ void TestProjectUnit::fileListsRoundTrip()
     slices.fullFiles = fullFiles;
     slices.fileCount = 2;
     slices.zsparsity = 3;
+    slices.fullStretches = {1.0, 2.5, 4.0};
+    slices.stretches = {1.0, 4.0};
     project.setSlices(slices);
     QCOMPARE(project.slices().files, files);
     QCOMPARE(project.slices().fullFiles, fullFiles);
     QCOMPARE(project.slices().fileCount, 2);
     QCOMPARE(project.slices().zsparsity, 3);
+    QCOMPARE(project.slices().fullStretches, QList<double>({1.0, 2.5, 4.0}));
+    QCOMPARE(project.slices().stretches, QList<double>({1.0, 4.0}));
     // Setting the slice list leaves the dirty flags alone.
     QVERIFY(project.filesDirty().isEmpty());
     QVERIFY(!project.isEmpty());

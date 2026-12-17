@@ -1357,7 +1357,10 @@ void ApplyDefaultSettings()
         slices.zsparsity = 1;
     });
     GreyImage = false;
-    Stretches.clear();
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        slices.stretches.clear();
+    });
     ShowSlicePosition = false;
     bodgeflag = false;
     HorribleBodgeFlagDontStoreUndo = false;
@@ -2047,10 +2050,13 @@ void GetSettingsMinus6(QDataStream *in)
         }
 
 //      FullFiles=Files; //back it up
-    Stretches.clear();
-    for (int i = 0; i <= requireProject()->slices().files.count(); i++) Stretches.append(i);
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        slices.stretches.clear();
+        for (int i = 0; i <= slices.files.count(); i++) slices.stretches.append(i);
 
-    FullStretches = Stretches;
+        slices.fullStretches = slices.stretches;
+    });
 
     if (Errors > 0)
     {
@@ -2355,8 +2361,8 @@ void WriteSettings()
     out << CurrentZoom;
 
     out << ShowSlicePosition;
-    for (int i = 0; i < (int)FullStretches.count(); i++)
-        out << FullStretches[i];
+    for (int i = 0; i < (int)slices.fullStretches.count(); i++)
+        out << slices.fullStretches[i];
     out << slices.zsparsity;
     out << ThreeDmode;
     out <<  BrushY;
@@ -2692,13 +2698,17 @@ void ReadSettings()
     if (!in.atEnd()) in >> MenuInfoChecked;
     if (!in.atEnd()) in >> CurrentZoom;
     if (!in.atEnd()) in >> ShowSlicePosition;
-    FullStretches.clear();
+    QList<double> readStretches;
     if (!in.atEnd())
         for (int i = 0; i < requireProject()->slices().fileCount; i++)
         {
             in >> dummy_double;
-            FullStretches.append(dummy_double);
+            readStretches.append(dummy_double);
         }
+    requireProject()->updateSlices([&readStretches](ProjectSlices &slices)
+    {
+        slices.fullStretches = readStretches;
+    });
 
     // Fix for zoom factors that are wrongly saved as 0.1
     if (CurrentZoom == 0.1 && version <= 2)
@@ -2784,15 +2794,18 @@ void ReadSettings()
         }
     });
     //do similar for stretches
-    if (requireProject()->slices().zsparsity > 1)
+    requireProject()->updateSlices([](ProjectSlices &slices)
     {
-        Stretches.clear();
-        for (int i = 0; i < FullStretches.count(); i += requireProject()->slices().zsparsity)
+        if (slices.zsparsity > 1)
         {
-            Stretches.append(FullStretches[i]);
+            slices.stretches.clear();
+            for (int i = 0; i < slices.fullStretches.count(); i += slices.zsparsity)
+            {
+                slices.stretches.append(slices.fullStretches[i]);
+            }
         }
-    }
-    else Stretches = FullStretches;
+        else slices.stretches = slices.fullStretches;
+    });
 
 
     //ML stuff

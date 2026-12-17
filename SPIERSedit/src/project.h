@@ -72,6 +72,8 @@ struct ProjectSlices
     QStringList fullFiles; /// Every source slice file
     int fileCount = 0;     /// Number of working slices (normally files.count())
     int zsparsity = 0;     /// Z sampling: use every zsparsity-th source slice
+    QList<double> stretches;     /// Position of each working slice: every zsparsity-th entry of fullStretches
+    QList<double> fullStretches; /// Position of every source slice, in slice units
 };
 
 /**

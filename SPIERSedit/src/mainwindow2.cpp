@@ -829,7 +829,7 @@ QString MainWindow::TextForSliceSelectorBox(int i)
 
     QString s = QString ("%1").arg(i + 1, chars, 10, QChar('0'));
 
-    QString pos = QString ("%1").arg(static_cast<double>(Stretches[i]) * (1. / requireProject()->slicePerMM()), 0, 'f', 3);
+    QString pos = QString ("%1").arg(static_cast<double>(slices.stretches[i]) * (1. / requireProject()->slicePerMM()), 0, 'f', 3);
 
     if (ShowSlicePosition)  s += " - " + pos + "mm";
     else s += " (" + sfname + ")";
@@ -850,23 +850,29 @@ void MainWindow::SetUpGUIFromSettings()
 
     plainTextEdit->setPlainText(requireProject()->notes());
     //set up stretches
-    if (FullStretches.count() != slices.fullFiles.count())
+    requireProject()->updateSlices([](ProjectSlices &slices)
     {
-        FullStretches.clear();
-        for (int i = 0; i < slices.fullFiles.count(); i++)
-            FullStretches.append(i + 1);
-    }
+        if (slices.fullStretches.count() != slices.fullFiles.count())
+        {
+            slices.fullStretches.clear();
+            for (int i = 0; i < slices.fullFiles.count(); i++)
+                slices.fullStretches.append(i + 1);
+        }
+    });
 
     //do similar for stretches
-    if (slices.zsparsity > 1)
+    requireProject()->updateSlices([](ProjectSlices &slices)
     {
-        Stretches.clear();
-        for (int i = 0; i < FullStretches.count(); i += slices.zsparsity)
+        if (slices.zsparsity > 1)
         {
-            Stretches.append(FullStretches[i]);
+            slices.stretches.clear();
+            for (int i = 0; i < slices.fullStretches.count(); i += slices.zsparsity)
+            {
+                slices.stretches.append(slices.fullStretches[i]);
+            }
         }
-    }
-    else Stretches = FullStretches;
+        else slices.stretches = slices.fullStretches;
+    });
 
     SliderPos->setMaximum(slices.fileCount);
     PosSpinBox->setMaximum(slices.fileCount);
@@ -3330,15 +3336,18 @@ void MainWindow::FixUpStretches()
     const ProjectSlices slices = requireProject()->slices();
     //check there IS an increasing sequence!
     int affectedslice = -1;
-    for (int i = 1; i < slices.fullFiles.count(); i++)
+    requireProject()->updateSlices([&affectedslice](ProjectSlices &slices)
     {
-        if (FullStretches[i] <= FullStretches[i - 1])
+        for (int i = 1; i < slices.fullFiles.count(); i++)
         {
-            if (affectedslice == -1) affectedslice = i;
-            do FullStretches[i]++;
-            while (FullStretches[i] <= FullStretches[i - 1]);
+            if (slices.fullStretches[i] <= slices.fullStretches[i - 1])
+            {
+                if (affectedslice == -1) affectedslice = i;
+                do slices.fullStretches[i]++;
+                while (slices.fullStretches[i] <= slices.fullStretches[i - 1]);
+            }
         }
-    }
+    });
 
     if (affectedslice != -1)
     {
@@ -3348,21 +3357,27 @@ void MainWindow::FixUpStretches()
         if (QMessageBox::warning(this, "Change Slice Spacing", mess, QMessageBox::Ok | QMessageBox::Cancel)
                 != QMessageBox::Ok)
         {
-            FullStretches = OldStretches;
+            requireProject()->updateSlices([this](ProjectSlices &slices)
+            {
+                slices.fullStretches = OldStretches;
+            });
             return;
         }
     }
 
     //Redo Stretches from FullStretches
-    if (slices.zsparsity > 1)
+    requireProject()->updateSlices([](ProjectSlices &slices)
     {
-        Stretches.clear();
-        for (int i = 0; i < FullStretches.count(); i += slices.zsparsity)
+        if (slices.zsparsity > 1)
         {
-            Stretches.append(FullStretches[i]);
+            slices.stretches.clear();
+            for (int i = 0; i < slices.fullStretches.count(); i += slices.zsparsity)
+            {
+                slices.stretches.append(slices.fullStretches[i]);
+            }
         }
-    }
-    else Stretches = FullStretches;
+        else slices.stretches = slices.fullStretches;
+    });
 
 
     //It's OK - modify the box
@@ -3384,18 +3399,27 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
         return;
     }
 
-    OldStretches = FullStretches; // backup copy
+    OldStretches = requireProject()->slices().fullStretches; // backup copy
     //TO DO - a warning if slice 0 is selected
     slicespacingdialogImpl dialog;
     dialog.exec();
     if (dialog.relative < 0) return;
 
     //OK, we have something to do!
-    if (SliceSelectorList->item(0)->isSelected()) FullStretches[0] = dialog.relative;
-    for (int i = 1; i < slices.fileCount; i++)
+    QList<bool> selected;
+    for (int i = 0; i < slices.fileCount; i++)
     {
-        if (SliceSelectorList->item(i)->isSelected()) FullStretches[i * slices.zsparsity] = FullStretches[(i - 1) * slices.zsparsity] + dialog.relative;
+        selected.append(SliceSelectorList->item(i)->isSelected());
     }
+    const double relative = dialog.relative;
+    requireProject()->updateSlices([&selected, relative](ProjectSlices &slices)
+    {
+        if (selected[0]) slices.fullStretches[0] = relative;
+        for (int i = 1; i < slices.fileCount; i++)
+        {
+            if (selected[i]) slices.fullStretches[i * slices.zsparsity] = slices.fullStretches[(i - 1) * slices.zsparsity] + relative;
+        }
+    });
 
     FixUpStretches();
 }
@@ -3410,7 +3434,7 @@ void MainWindow::on_actionSet_slice_position_triggered()
         return;
     }
 
-    OldStretches = FullStretches; // backup copy
+    OldStretches = requireProject()->slices().fullStretches; // backup copy
 
     int firstsel = -1;
     for (int i = 0; i < slices.fileCount; i++)
@@ -3422,9 +3446,9 @@ void MainWindow::on_actionSet_slice_position_triggered()
 
     if (firstsel == -1) Error ("Internal error - failed to find selected slice");
     if (firstsel == 0) lowvalue = 0;
-    else lowvalue = FullStretches[(firstsel - 1) * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
+    else lowvalue = requireProject()->slices().fullStretches[(firstsel - 1) * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
 
-    currentvalue = FullStretches[firstsel * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
+    currentvalue = requireProject()->slices().fullStretches[firstsel * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
 
     bool ok;
     double NewPos = QInputDialog::getDouble(this, tr("New position"),
@@ -3433,8 +3457,16 @@ void MainWindow::on_actionSet_slice_position_triggered()
     if (ok)
     {
         double offset = (NewPos - currentvalue) * requireProject()->slicePerMM();
+        QList<bool> selected;
         for (int i = 0; i < slices.fileCount; i++)
-            if (SliceSelectorList->item(i)->isSelected()) FullStretches[i * slices.zsparsity] += offset;
+        {
+            selected.append(SliceSelectorList->item(i)->isSelected());
+        }
+        requireProject()->updateSlices([&selected, offset](ProjectSlices &slices)
+        {
+            for (int i = 0; i < slices.fileCount; i++)
+                if (selected[i]) slices.fullStretches[i * slices.zsparsity] += offset;
+        });
     }
     FixUpStretches();
 }
