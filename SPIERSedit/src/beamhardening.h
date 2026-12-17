@@ -29,7 +29,7 @@ class BeamHardening
 public:
     BeamHardening();
     void Measure(QListWidget *SliceSelectorList, int cX, int cY, QLabel *label, int radius);
-    int GetCorrectionAtWorkingImageCoordinates(int x, int y);
+    int GetCorrectionAtWorkingImageCoordinates(int x, int y, const ProjectGeometry &geometry);
     bool HasSample();
     void SetParams(int x, int y, int radius, int adjust);
 private:

@@ -562,7 +562,7 @@ void MLInterface::CreateSingletonsIfNeeded()
             if (ColArray.isGrayscale()) isGrey = true;
         }
 
-        data = new MLCachedAccess(FileCount, !isGrey, geometry.fwidth, geometry.fheight, ColMonoScale, ZDownsample);
+        data = new MLCachedAccess(FileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, ZDownsample);
 
         if (uiManager != nullptr)
         {

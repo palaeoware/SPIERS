@@ -170,6 +170,7 @@ void myscene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 void myscene::DoAction(int x, int y)
 //Brushing action required - work it out, call appropriate brush
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (ThreeDmode && CurrentMode != 2) //curve manipulation not applicable to 3D brush
     {
         CopyingImpl cop;
@@ -254,8 +255,8 @@ void myscene::DoAction(int x, int y)
                     CurvesUndoDirty = true;
                     if (CurveShapeLocked)
                     {
-                        double offsetx = ((double)x / static_cast<double>(ColMonoScale)) - Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X[CurrentClosestNode];
-                        double offsety = ((double)y / static_cast<double>(ColMonoScale)) - Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y[CurrentClosestNode];
+                        double offsetx = ((double)x / static_cast<double>(geometry.colMonoScale)) - Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X[CurrentClosestNode];
+                        double offsety = ((double)y / static_cast<double>(geometry.colMonoScale)) - Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y[CurrentClosestNode];
                         for (int n = 0; n < Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Count; n++)
                         {
                             Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X[n] += offsetx;
@@ -264,8 +265,8 @@ void myscene::DoAction(int x, int y)
                     }
                     else
                     {
-                        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X[CurrentClosestNode] = ((double)x / static_cast<double>(ColMonoScale));
-                        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y[CurrentClosestNode] = ((double)y / static_cast<double>(ColMonoScale));
+                        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X[CurrentClosestNode] = ((double)x / static_cast<double>(geometry.colMonoScale));
+                        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y[CurrentClosestNode] = ((double)y / static_cast<double>(geometry.colMonoScale));
                     }
                 }
             }

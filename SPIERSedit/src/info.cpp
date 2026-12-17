@@ -24,8 +24,8 @@ extern void ShowInfo(int x, int y)
 
     //x and y are in HiRes
     int lx, ly;
-    lx = x / ColMonoScale;
-    ly = y / ColMonoScale;
+    lx = x / geometry.colMonoScale;
+    ly = y / geometry.colMonoScale;
     //first find pointer to the text label!
     QLabel *label = mainwin->InfoLabel;
     QString out;
@@ -71,7 +71,7 @@ extern void ShowInfo(int x, int y)
     if (GreyImage) o << "Greyscale, ";
     else o << "RGB Colour, ";
     o << geometry.cwidth << "x" << geometry.cheight << "\n";
-    o << "1:" << ColMonoScale << ", " << geometry.fwidth << "x" << geometry.fheight;
+    o << "1:" << geometry.colMonoScale << ", " << geometry.fwidth << "x" << geometry.fheight;
     label->setText(out);
 
 }

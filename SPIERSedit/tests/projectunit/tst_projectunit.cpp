@@ -405,18 +405,21 @@ void TestProjectUnit::geometryIsReadAsOneValue()
     Project project;
     QCOMPARE(project.geometry().cwidth, 0);
     QCOMPARE(project.geometry().cheight, 0);
+    QCOMPARE(project.geometry().colMonoScale, 0);
     QCOMPARE(project.geometry().fwidth, 0);
     QCOMPARE(project.geometry().fheight, 0);
 
     ProjectGeometry loaded;
     loaded.cwidth = 98;
     loaded.cheight = 75;
+    loaded.colMonoScale = 2;
     loaded.fwidth = 49;
     loaded.fwidth4 = 52;
     loaded.fheight = 37;
     project.setGeometry(loaded);
     QCOMPARE(project.geometry().cwidth, 98);
     QCOMPARE(project.geometry().cheight, 75);
+    QCOMPARE(project.geometry().colMonoScale, 2);
     QCOMPARE(project.geometry().fwidth4, 52);
     project.setGeometry(ProjectGeometry());
 

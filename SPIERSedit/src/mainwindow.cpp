@@ -1346,9 +1346,9 @@ void MainWindow::Start()
     {
         geometry.cwidth = sourceWidth;
         geometry.cheight = sourceHeight;
-        geometry.fwidth = sourceWidth / ColMonoScale;
+        geometry.fwidth = sourceWidth / geometry.colMonoScale;
         geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
-        geometry.fheight = sourceHeight / ColMonoScale;
+        geometry.fheight = sourceHeight / geometry.colMonoScale;
     });
 
     LoadAllData(CurrentFile);
@@ -1777,7 +1777,11 @@ void MainWindow::Menu_File_New()  //create from scratch
     requireProject()->setPixPerMM(impdialog.pixPerMM());
     requireProject()->setSlicePerMM(impdialog.slicePerMM());
 
-    ColMonoScale = impdialog.spinBox->value();
+    const int colMonoScale = impdialog.spinBox->value();
+    requireProject()->updateGeometry([colMonoScale](ProjectGeometry &geometry)
+    {
+        geometry.colMonoScale = colMonoScale;
+    });
     zsparsity = impdialog.spinBoxZ->value();
     OutputMirroring = impdialog.CheckMirrored->isChecked();
     if (zsparsity > 1)

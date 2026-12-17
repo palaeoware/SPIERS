@@ -75,7 +75,6 @@ QByteArray Locks;
 QByteArray dirty;
 
 int cwidth4 = 0;
-int ColMonoScale = 0;
 
 QList<double> Stretches;
 QList<double> FullStretches;

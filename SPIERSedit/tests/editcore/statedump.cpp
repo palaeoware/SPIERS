@@ -145,7 +145,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("fwidth"), requireProject()->geometry().fwidth);
     dump.add(QStringLiteral("fheight"), requireProject()->geometry().fheight);
     dump.add(QStringLiteral("CurrentZoom"), CurrentZoom);
-    dump.add(QStringLiteral("ColMonoScale"), ColMonoScale);
+    dump.add(QStringLiteral("ColMonoScale"), requireProject()->geometry().colMonoScale);
     dump.add(QStringLiteral("Trans"), Trans);
     dump.add(QStringLiteral("CMin"), CMin);
     dump.add(QStringLiteral("CMax"), CMax);

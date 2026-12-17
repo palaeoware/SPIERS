@@ -636,8 +636,8 @@ void AlterImage(QImage *myimage)
     int c3 = 0;
     Q_UNUSED(c3);
 
-    tcwidth = geometry.fwidth * ColMonoScale;
-    tcheight = geometry.fheight * ColMonoScale; //now use fwidth, fheight
+    tcwidth = geometry.fwidth * geometry.colMonoScale;
+    tcheight = geometry.fheight * geometry.colMonoScale; //now use fwidth, fheight
 
     if (GreyImage)   //code for GS/Col copied and altered for speed
     {
@@ -645,7 +645,7 @@ void AlterImage(QImage *myimage)
         {
             for (j = 0; j < geometry.cwidth; j++)
             {
-                c2 = 4 * ((i / ColMonoScale) * geometry.fwidth + j / ColMonoScale);
+                c2 = 4 * ((i / geometry.colMonoScale) * geometry.fwidth + j / geometry.colMonoScale);
                 c = 4 * (i * geometry.cwidth + j);
 
                 Col = ((static_cast<double>(colpointer[i * cwidth4 + j])) - subtract) * addon;
@@ -706,7 +706,7 @@ void AlterImage(QImage *myimage)
         {
             for (j = 0; j < geometry.cwidth; j++)
             {
-                c2 = 4 * ((i / ColMonoScale) * geometry.fwidth + j / ColMonoScale);
+                c2 = 4 * ((i / geometry.colMonoScale) * geometry.fwidth + j / geometry.colMonoScale);
                 c = (i * geometry.cwidth + j) * 4;
                 Col = ((static_cast<double>(RED(colpointer, c))) - subtract) * addon;
                 if (Col > 255) Col = 255;
@@ -1150,36 +1150,36 @@ double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg)
 
 uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry)
 {
-    w *= ColMonoScale;
-    h *= ColMonoScale;
+    w *= geometry.colMonoScale;
+    h *= geometry.colMonoScale;
     int rtot = 0, gtot = 0, btot = 0;
     Segment *seg = Segments[s];
     uchar *data = ColArray.bits();
 
     if (GreyImage)
     {
-        for (int n = w; n < (w + ColMonoScale); n++)
-            for (int m = h; m < (h + ColMonoScale); m++)
+        for (int n = w; n < (w + geometry.colMonoScale); n++)
+            for (int m = h; m < (h + geometry.colMonoScale); m++)
             {
                 rtot += static_cast<int>(data[n + m * cwidth4]);
             }
-        rtot /= (ColMonoScale * ColMonoScale);
+        rtot /= (geometry.colMonoScale * geometry.colMonoScale);
         gtot = rtot;
         btot = rtot;
     }
     else
     {
-        for (int n = w; n < (w + ColMonoScale); n++)
-            for (int m = h; m < (h + ColMonoScale); m++)
+        for (int n = w; n < (w + geometry.colMonoScale); n++)
+            for (int m = h; m < (h + geometry.colMonoScale); m++)
             {
                 int p = 4 * (n + m * geometry.cwidth);
                 rtot += static_cast<int>(RED(data, p));
                 gtot += static_cast<int>(GREEN(data, p));
                 btot += static_cast<int>(BLUE(data, p));
             }
-        rtot /=  (ColMonoScale * ColMonoScale);
-        gtot /=  (ColMonoScale * ColMonoScale);
-        btot /=  (ColMonoScale * ColMonoScale);
+        rtot /=  (geometry.colMonoScale * geometry.colMonoScale);
+        gtot /=  (geometry.colMonoScale * geometry.colMonoScale);
+        btot /=  (geometry.colMonoScale * geometry.colMonoScale);
     }
 
     //have my average RGB values  - work out function!
@@ -1196,35 +1196,35 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
     Q_UNUSED(bot);
     Q_UNUSED(top);
 
-    w *= ColMonoScale;
-    h *= ColMonoScale;
+    w *= geometry.colMonoScale;
+    h *= geometry.colMonoScale;
     int rtot = 0, gtot = 0, btot = 0;
     int r;
     uchar *data = ColArray.bits();
 
     if (GreyImage)
     {
-        for (int n = w; n < (w + ColMonoScale); n++)
-            for (int m = h; m < (h + ColMonoScale); m++)
+        for (int n = w; n < (w + geometry.colMonoScale); n++)
+            for (int m = h; m < (h + geometry.colMonoScale); m++)
             {
                 rtot += static_cast<int>(data[n + m * cwidth4]);
             }
-        rtot /= (ColMonoScale * ColMonoScale);
+        rtot /= (geometry.colMonoScale * geometry.colMonoScale);
         r = rtot;
     }
     else
     {
-        for (int n = w; n < (w + ColMonoScale); n++)
-            for (int m = h; m < (h + ColMonoScale); m++)
+        for (int n = w; n < (w + geometry.colMonoScale); n++)
+            for (int m = h; m < (h + geometry.colMonoScale); m++)
             {
                 int p = 4 * (n + m * geometry.cwidth);
                 rtot += static_cast<int>(RED(data, p));
                 gtot += static_cast<int>(GREEN(data, p));
                 btot += static_cast<int>(BLUE(data, p));
             }
-        rtot /=  (ColMonoScale * ColMonoScale);
-        gtot /=  (ColMonoScale * ColMonoScale);
-        btot /=  (ColMonoScale * ColMonoScale);
+        rtot /=  (geometry.colMonoScale * geometry.colMonoScale);
+        gtot /=  (geometry.colMonoScale * geometry.colMonoScale);
+        btot /=  (geometry.colMonoScale * geometry.colMonoScale);
         r = (rtot + gtot + btot) / 3;
     }
 
@@ -1335,7 +1335,7 @@ uchar RadialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, Bea
 
     int val = (int)original_data[w + geometry.fwidth4*h];
 
-    val += bh->GetCorrectionAtWorkingImageCoordinates(w,h);
+    val += bh->GetCorrectionAtWorkingImageCoordinates(w, h, geometry);
 
     if (val>255) val = 255;
     if (val<0) val = 0;
@@ -1390,24 +1390,24 @@ uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const 
 
 uchar GreyScalePixel(int w, int h, int r, int g, int b, int glob, const ProjectGeometry &geometry)
 {
-    w *= ColMonoScale;
-    h *= ColMonoScale;
+    w *= geometry.colMonoScale;
+    h *= geometry.colMonoScale;
     int rtot = 0;
     uchar *data = ColArray.bits();
     int temp;
     if (GreyImage)
     {
-        for (int n = w; n < (w + ColMonoScale); n++)
-            for (int m = h; m < (h + ColMonoScale); m++)
+        for (int n = w; n < (w + geometry.colMonoScale); n++)
+            for (int m = h; m < (h + geometry.colMonoScale); m++)
             {
                 rtot += static_cast<int>(data[n + m * cwidth4]) * (glob - 1) / 50;
             }
-        temp = rtot / (ColMonoScale * ColMonoScale);
+        temp = rtot / (geometry.colMonoScale * geometry.colMonoScale);
     }
     else
     {
-        for (int n = w; n < (w + ColMonoScale); n++)
-            for (int m = h; m < (h + ColMonoScale); m++)
+        for (int n = w; n < (w + geometry.colMonoScale); n++)
+            for (int m = h; m < (h + geometry.colMonoScale); m++)
             {
                 int p = 4 * (n + m * geometry.cwidth);
                 rtot += static_cast<int>(RED(data, p)) * r;
@@ -1415,7 +1415,7 @@ uchar GreyScalePixel(int w, int h, int r, int g, int b, int glob, const ProjectG
                 rtot += static_cast<int>(BLUE(data, p)) * b;
             }
         rtot *= glob;
-        temp = rtot / (ColMonoScale * ColMonoScale * 10000);
+        temp = rtot / (geometry.colMonoScale * geometry.colMonoScale * 10000);
     }
 
 

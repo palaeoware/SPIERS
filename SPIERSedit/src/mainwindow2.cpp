@@ -1082,9 +1082,9 @@ void MainWindow::SetUpGUIFromSettings()
     {
         geometry.cwidth = sourceWidth;
         geometry.cheight = sourceHeight;
-        geometry.fwidth = sourceWidth / ColMonoScale;
+        geometry.fwidth = sourceWidth / geometry.colMonoScale;
         geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
-        geometry.fheight = sourceHeight / ColMonoScale;
+        geometry.fheight = sourceHeight / geometry.colMonoScale;
     });
     //qDebug()<<"MG7";
 

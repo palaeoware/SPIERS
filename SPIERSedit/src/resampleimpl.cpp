@@ -27,12 +27,13 @@
 resampleImpl::resampleImpl(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     setupUi(this);
     setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     QString t = label->text();
     QTextStream ts(&t);
-    ts << ColMonoScale << ")";
+    ts << geometry.colMonoScale << ")";
     label->setText(t);
 
     t = label2->text();
@@ -40,7 +41,7 @@ resampleImpl::resampleImpl(QWidget *parent, Qt::WindowFlags f)
     ts2 << zsparsity << ")";
     label2->setText(t);
 
-    spinBox->setValue(ColMonoScale);
+    spinBox->setValue(geometry.colMonoScale);
     SpinBoxZ->setValue(zsparsity);
 }
 
@@ -294,23 +295,23 @@ void resampleImpl::on_buttonBox_accepted()
         ResetFilesDirty();
     }
 
-    if (ColMonoScale != spinBox->value())
+    if (geometry.colMonoScale != spinBox->value())
     {
 
-        if (spinBox->value() < ColMonoScale) mess = "This will increase reconstruction resolution, but reduce performance and increase disk-space usage. Are you sure?";
-        if (spinBox->value() > ColMonoScale) mess =
+        if (spinBox->value() < geometry.colMonoScale) mess = "This will increase reconstruction resolution, but reduce performance and increase disk-space usage. Are you sure?";
+        if (spinBox->value() > geometry.colMonoScale) mess =
                 "This will decrease reconstruction resolution, but increase performance and decrease disk-space usage.\nResolution from downsampling is NOT recoverable by later upsampling. Are you sure you want to continue?";
 
         if (QMessageBox::question(this, "Resample files", mess, QMessageBox::Yes | QMessageBox::Cancel)
                 == QMessageBox::Yes)
         {
-            int OldColMonoScale = ColMonoScale;
+            int OldColMonoScale = geometry.colMonoScale;
             int oldfwidth = geometry.fwidth;
             int oldfwidth4 = geometry.fwidth4;
             int oldfheight = geometry.fheight;
-            ColMonoScale = spinBox->value();
-            geometry.fheight = geometry.cheight / ColMonoScale;
-            geometry.fwidth = geometry.cwidth / ColMonoScale;
+            geometry.colMonoScale = spinBox->value();
+            geometry.fheight = geometry.cheight / geometry.colMonoScale;
+            geometry.fwidth = geometry.cwidth / geometry.colMonoScale;
             geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
             requireProject()->setGeometry(geometry);
             uchar *data1, *data2;
@@ -358,7 +359,7 @@ void resampleImpl::on_buttonBox_accepted()
 
 
 
-                    if (ColMonoScale == 1) newlocks = biglocks;
+                    if (geometry.colMonoScale == 1) newlocks = biglocks;
                     else
                     {
                         //downsampling needed
@@ -370,12 +371,12 @@ void resampleImpl::on_buttonBox_accepted()
                             for (int y = 0; y < geometry.fheight; y++)
                             {
                                 int count = 0;
-                                for (int a = 0; a < ColMonoScale; a++)
-                                    for (int b = 0; b < ColMonoScale; b++)
+                                for (int a = 0; a < geometry.colMonoScale; a++)
+                                    for (int b = 0; b < geometry.colMonoScale; b++)
                                     {
-                                        if (data1[2 * (x * ColMonoScale + a + (y * ColMonoScale + b)*geometry.cwidth)]) count++;
+                                        if (data1[2 * (x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b)*geometry.cwidth)]) count++;
                                     }
-                                if (count >= (ColMonoScale * ColMonoScale) / 2) data2[x * geometry.fwidth + y] = 255;
+                                if (count >= (geometry.colMonoScale * geometry.colMonoScale) / 2) data2[x * geometry.fwidth + y] = 255;
                                 else data2[x * geometry.fwidth + y] = 0;
                             }
                     }
@@ -409,7 +410,7 @@ void resampleImpl::on_buttonBox_accepted()
                     }
 
 
-                    if (ColMonoScale == 1) newmasks = bigmasks;
+                    if (geometry.colMonoScale == 1) newmasks = bigmasks;
                     else
                     {
                         //downsampling needed
@@ -424,10 +425,10 @@ void resampleImpl::on_buttonBox_accepted()
                                 for (int j = 0; j <= MaxUsedMask; j++)
                                     mcount[j] = 0;
 
-                                for (int a = 0; a < ColMonoScale; a++)
-                                    for (int b = 0; b < ColMonoScale; b++)
+                                for (int a = 0; a < geometry.colMonoScale; a++)
+                                    for (int b = 0; b < geometry.colMonoScale; b++)
                                     {
-                                        mcount[data1[(x * ColMonoScale + a + (y * ColMonoScale + b)*geometry.cwidth)]]++;
+                                        mcount[data1[(x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b)*geometry.cwidth)]]++;
                                     }
 
                                 int best = -1;
@@ -499,13 +500,13 @@ void resampleImpl::on_buttonBox_accepted()
                             {
                                 int tot = 0;
 
-                                for (int a = 0; a < ColMonoScale; a++)
-                                    for (int b = 0; b < ColMonoScale; b++)
+                                for (int a = 0; a < geometry.colMonoScale; a++)
+                                    for (int b = 0; b < geometry.colMonoScale; b++)
                                     {
-                                        if (x < bigwidth && y < bigheight) tot += (uchar)data1[(x * ColMonoScale + a + (y * ColMonoScale + b) * bigwidth4)];
+                                        if (x < bigwidth && y < bigheight) tot += (uchar)data1[(x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b) * bigwidth4)];
                                     }
 
-                                tot /= (ColMonoScale * ColMonoScale);
+                                tot /= (geometry.colMonoScale * geometry.colMonoScale);
 
                                 data2[(y * geometry.fwidth4 + x)] = (uchar) tot;
                             }
@@ -515,7 +516,7 @@ void resampleImpl::on_buttonBox_accepted()
             }
 
             //2b. Do I need to redo curves? Yes!
-            double factor = static_cast<double>(OldColMonoScale) / static_cast<double>(ColMonoScale);
+            double factor = static_cast<double>(OldColMonoScale) / static_cast<double>(geometry.colMonoScale);
             for (int i = 0; i < FullFiles.count(); i++)
                 for (int j = 0; j < CurveCount; j++)
                 {

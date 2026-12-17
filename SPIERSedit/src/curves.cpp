@@ -111,6 +111,7 @@ double limity(double y)
 
 void AddNode()
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     int sn, sm, sx, sy, d, mind, mindSegment = 0;
     double sm2, mx, my;
@@ -126,8 +127,8 @@ void AddNode()
     }
 
     FilesDirty[CurrentFile] = true;
-    mx = static_cast<double>(LastMouseX) / static_cast<double>(ColMonoScale);
-    my = static_cast<double>(LastMouseY) / static_cast<double>(ColMonoScale);
+    mx = static_cast<double>(LastMouseX) / static_cast<double>(geometry.colMonoScale);
+    my = static_cast<double>(LastMouseY) / static_cast<double>(geometry.colMonoScale);
 
     if (Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Count == 0)
     {
@@ -246,6 +247,7 @@ void KillNode(MainWindow *th)
 
 int FindClosestNode(double X, double Y)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     //Which of the spline points is closest?
     double d, d2, min;
     int n, which;
@@ -259,9 +261,9 @@ int FindClosestNode(double X, double Y)
     for (n = 0; n < p->Count; n++)
     {
         //get distance
-        d = p->X[n] * ColMonoScale - X;
+        d = p->X[n] * geometry.colMonoScale - X;
         d *= d;
-        d2 = p->Y[n] * ColMonoScale - Y;
+        d2 = p->Y[n] * geometry.colMonoScale - Y;
         d2 *= d2;
         d += d2;
         if (d < min)
@@ -1244,6 +1246,7 @@ void addMarkerLine(QGraphicsScene *scene, double x1, double y1, double x2, doubl
 
 void DrawCurveMarkers(QGraphicsScene *scene)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (MarkerList.count() > 0)
         foreach (QGraphicsItem *item, MarkerList)
         {
@@ -1301,25 +1304,25 @@ void DrawCurveMarkers(QGraphicsScene *scene)
                 const QPen markerPen = fixed ? fixedPen : calculatedPen;
                 addMarkerLine(
                     scene,
-                    p->X[i] * ColMonoScale - markerHalf,
-                    p->Y[i] * ColMonoScale,
-                    p->X[i] * ColMonoScale + markerHalf,
-                    p->Y[i] * ColMonoScale,
+                    p->X[i] * geometry.colMonoScale - markerHalf,
+                    p->Y[i] * geometry.colMonoScale,
+                    p->X[i] * geometry.colMonoScale + markerHalf,
+                    p->Y[i] * geometry.colMonoScale,
                     markerPen);
                 addMarkerLine(
                     scene,
-                    p->X[i] * ColMonoScale,
-                    p->Y[i] * ColMonoScale - markerHalf,
-                    p->X[i] * ColMonoScale,
-                    p->Y[i] * ColMonoScale + markerHalf,
+                    p->X[i] * geometry.colMonoScale,
+                    p->Y[i] * geometry.colMonoScale - markerHalf,
+                    p->X[i] * geometry.colMonoScale,
+                    p->Y[i] * geometry.colMonoScale + markerHalf,
                     markerPen);
             }
             else
             {
                 addMarkerEllipse(
                     scene,
-                    p->X[i] * ColMonoScale - markerHalf,
-                    p->Y[i] * ColMonoScale - markerHalf,
+                    p->X[i] * geometry.colMonoScale - markerHalf,
+                    p->Y[i] * geometry.colMonoScale - markerHalf,
                     markerSize,
                     markerSize,
                     fixed ? fixedPen : calculatedPen,
@@ -1347,34 +1350,34 @@ void DrawCurveMarkers(QGraphicsScene *scene)
             if (i == 0)
             {
                 //first - green box AND cross
-                addMarkerRect(scene, (p->X[i])*ColMonoScale - size2, (p->Y[i])*ColMonoScale - size2, size, size, mypen);
+                addMarkerRect(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, mypen);
             }
             else if (i == p->Count - 1)
             {
                 //last - red box
-                addMarkerRect(scene, (p->X[i])*ColMonoScale - size2, (p->Y[i])*ColMonoScale - size2, size, size, redpen);
+                addMarkerRect(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, redpen);
             }
             //always do a cross
             const QPen crosspen = (i >= p->Count - 2) ? redpen : mypen;
-            addMarkerLine(scene, (p->X[i])*ColMonoScale - size2, (p->Y[i])*ColMonoScale, (p->X[i])*ColMonoScale + size2, (p->Y[i])*ColMonoScale, crosspen);
-            addMarkerLine(scene, (p->X[i])*ColMonoScale, (p->Y[i])*ColMonoScale - size2, (p->X[i])*ColMonoScale, (p->Y[i])*ColMonoScale + size2, crosspen);
+            addMarkerLine(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale, (p->X[i])*geometry.colMonoScale + size2, (p->Y[i])*geometry.colMonoScale, crosspen);
+            addMarkerLine(scene, (p->X[i])*geometry.colMonoScale, (p->Y[i])*geometry.colMonoScale - size2, (p->X[i])*geometry.colMonoScale, (p->Y[i])*geometry.colMonoScale + size2, crosspen);
         }
         else     //plain circle markers
         {
             if (i == 0)
             {
                 //first - green box
-                addMarkerRect(scene, (p->X[i])*ColMonoScale - size2, (p->Y[i])*ColMonoScale - size2, size, size, mypen);
+                addMarkerRect(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, mypen);
             }
             else if (i == p->Count - 1)
             {
                 //last - red box
-                addMarkerRect(scene, (p->X[i])*ColMonoScale - size2, (p->Y[i])*ColMonoScale - size2, size, size, redpen);
+                addMarkerRect(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, redpen);
             }
             else
             {
                 //otherwise - plain old marker
-                addMarkerEllipse(scene, (p->X[i])*ColMonoScale - size2, (p->Y[i])*ColMonoScale - size2, size, size, (i == p->Count - 2) ? redpen : mypen);
+                addMarkerEllipse(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, (i == p->Count - 2) ? redpen : mypen);
             }
         }
     }

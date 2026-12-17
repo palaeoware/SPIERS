@@ -431,6 +431,7 @@ void Brush_class::resize(int size, int shape, double o)
 
 void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     const double pixPerMM = requireProject()->pixPerMM();
     const double slicePerMM = requireProject()->slicePerMM();
 
@@ -443,13 +444,13 @@ void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCo
 //                                        "Slices:", 0, -10000, 10000, 2, &ok);
     //for now assume it's a circle
     //qDebug()<<"offset is "<<offset;
-    double R = static_cast<double>(Brush_Size) * pixPerMM * static_cast<double>(ColMonoScale);
+    double R = static_cast<double>(Brush_Size) * pixPerMM * static_cast<double>(geometry.colMonoScale);
     double O = offset * (1.0 / (slicePerMM));
     //O and R are in mm.
     if (O < R)
     {
         double LR = sqrt(R * R - O * O);
-        LR /= (pixPerMM * static_cast<double>(ColMonoScale));
+        LR /= (pixPerMM * static_cast<double>(geometry.colMonoScale));
         int s = static_cast<int>(LR);
         double LR2 = LR * LR;
         //now fill circle with LR
@@ -487,7 +488,7 @@ bool Brush_class::draw(int x, int y)
     int n;
     bool NoRecreateFlag = false;
     QPen MyPen;
-    qreal rcms = static_cast<qreal>(ColMonoScale);
+    qreal rcms = static_cast<qreal>(geometry.colMonoScale);
     qreal rx1, rx2, ry1, ry2;
     int lx, ly;
 
@@ -520,8 +521,8 @@ bool Brush_class::draw(int x, int y)
     int counter = 0;
     for (n = 0; n < LeftLinesCount; n++)
     {
-        lx = LeftLinesX[n] + (x / ColMonoScale);
-        ly = LeftLinesY[n] + (y / ColMonoScale);
+        lx = LeftLinesX[n] + (x / geometry.colMonoScale);
+        ly = LeftLinesY[n] + (y / geometry.colMonoScale);
 
         if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
@@ -545,8 +546,8 @@ bool Brush_class::draw(int x, int y)
 
     for (n = 0; n < RightLinesCount; n++)
     {
-        lx = RightLinesX[n] + (x / ColMonoScale);
-        ly = RightLinesY[n] + (y / ColMonoScale);
+        lx = RightLinesX[n] + (x / geometry.colMonoScale);
+        ly = RightLinesY[n] + (y / geometry.colMonoScale);
 
         if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
@@ -570,8 +571,8 @@ bool Brush_class::draw(int x, int y)
 
     for (n = 0; n < BottomLinesCount; n++)
     {
-        lx = BottomLinesX[n] + (x / ColMonoScale);
-        ly = BottomLinesY[n] + (y / ColMonoScale);
+        lx = BottomLinesX[n] + (x / geometry.colMonoScale);
+        ly = BottomLinesY[n] + (y / geometry.colMonoScale);
 
         if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
@@ -595,8 +596,8 @@ bool Brush_class::draw(int x, int y)
 
     for (n = 0; n < TopLinesCount; n++)
     {
-        lx = TopLinesX[n] + (x / ColMonoScale);
-        ly = TopLinesY[n] + (y / ColMonoScale);
+        lx = TopLinesX[n] + (x / geometry.colMonoScale);
+        ly = TopLinesY[n] + (y / geometry.colMonoScale);
 
         if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
@@ -641,8 +642,8 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
     int act_effect = effect; // won't get changed if no soft-brushing
 
     if (Segments[segment]->Locked) return;
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
     data = GA[segment]->bits();
     bool flag = false;
     for (n = 0; n < SegmentCount; n++) if (Segments[n]->Locked)flag = true;
@@ -741,8 +742,8 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
     //segBuffer is a fixed-size array
     if (SegmentCount > static_cast<int>(std::size(segBuffer))) return;
 
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
 
     for (n = 0; n < PixelCount; n++)
     {
@@ -795,8 +796,8 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
     }
 
     if (Segments[segment]->Locked) return;
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
     data = GA[segment]->bits();
     //bool flag=false; - don't do this exception for recalc
     //for (n=0; n<SegmentCount; n++) if (Segments[n]->Locked) flag=true;
@@ -837,8 +838,8 @@ void Brush_class::mask(int x, int y, int mask)
     uchar m = static_cast<uchar>(mask);
     uchar tmp;
 
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
     data = (uchar *) Masks.data();
     for (n = 0; n < PixelCount; n++)
     {
@@ -871,8 +872,8 @@ void Brush_class::lock(int x, int y, int effect)
     int xoff, yoff;
     int ax, ay;
 
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
     data = (uchar *) Locks.data();
 
     for (n = 0; n < PixelCount; n++)
@@ -914,8 +915,8 @@ void Brush_class::segment(int x, int y, int effect)
 
     if (effect) m = SelectedMask;
     else m = SelectedRMask;
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
 
     if (effect) s = CurrentSegment;
     else s = CurrentRSegment;

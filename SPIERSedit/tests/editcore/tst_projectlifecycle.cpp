@@ -79,7 +79,7 @@ void TestProjectLifecycle::newProjectDownsampled()
 
     QString error;
     QVERIFY2(Harness::createProject(spec, 2, &error), qPrintable(error));
-    QCOMPARE(ColMonoScale, 2);
+    QCOMPARE(requireProject()->geometry().colMonoScale, 2);
     QCOMPARE(requireProject()->geometry().fwidth, 61);
     QCOMPARE(requireProject()->geometry().fheight, 48);
     QCOMPARE(requireProject()->geometry().fwidth4, 64);

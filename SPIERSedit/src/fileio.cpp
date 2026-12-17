@@ -1972,7 +1972,11 @@ void GetSettingsMinus6(QDataStream *in)
     itemp = GetShort(in);
 
     //v4 now
-    ColMonoScale = GetShort(in);
+    const int colMonoScale = GetShort(in);
+    requireProject()->updateGeometry([colMonoScale](ProjectGeometry &geometry)
+    {
+        geometry.colMonoScale = colMonoScale;
+    });
 
     itemp = GetShort(in); //allows for 0 base of RangeBases array - which appears to be an error
     for (n = 0; n < 8; n++)
@@ -2113,7 +2117,7 @@ void DumpSettings()
     qDebug() << requireProject()->fileNotes();
     qDebug() << FileCount << CurrentFile << geometry.cwidth << geometry.cheight;
     qDebug() << geometry.fwidth << geometry.fheight;
-    qDebug() << static_cast<int>(CurrentZoom) << ColMonoScale << Trans;
+    qDebug() << static_cast<int>(CurrentZoom) << geometry.colMonoScale << Trans;
     qDebug() << CMin << CMax;
     qDebug() << HiddenMasksLockedForGeneration;
     qDebug() << SegmentBrushAppliesMasks;
@@ -2222,7 +2226,7 @@ void WriteSettings()
 
     out << CurrentFile << geometry.cwidth << geometry.cheight;
     out << geometry.fwidth << geometry.fheight;
-    out << static_cast<int>(CurrentZoom) << ColMonoScale << Trans;
+    out << static_cast<int>(CurrentZoom) << geometry.colMonoScale << Trans;
     out << CMin << CMax;
     out << HiddenMasksLockedForGeneration;
     out << SegmentBrushAppliesMasks;
@@ -2452,10 +2456,13 @@ void ReadSettings()
     int fileWidth = 0;
     int fileHeight = 0;
     in >> fileWidth >> fileHeight;
-    requireProject()->updateGeometry([sourceWidth, sourceHeight, fileWidth, fileHeight](ProjectGeometry &geometry)
+    int colMonoScale = 0;
+    in >> dummy_int >> colMonoScale >> Trans;
+    requireProject()->updateGeometry([sourceWidth, sourceHeight, fileWidth, fileHeight, colMonoScale](ProjectGeometry &geometry)
     {
         geometry.cwidth = sourceWidth;
         geometry.cheight = sourceHeight;
+        geometry.colMonoScale = colMonoScale;
         geometry.fwidth = fileWidth;
         // Kept in step with fwidth here so no reader sees a new width with the
         // previous project's row stride (the old code left fwidth4 until
@@ -2463,7 +2470,6 @@ void ReadSettings()
         geometry.fwidth4 = ProjectGeometry::paddedWidth(fileWidth);
         geometry.fheight = fileHeight;
     });
-    in >> dummy_int >> ColMonoScale >> Trans;
     in >> CMin >> CMax;
 
     in >> HiddenMasksLockedForGeneration;

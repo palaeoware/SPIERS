@@ -564,7 +564,7 @@ void ExportSPV::RunLegacy(int flag)
 
     out << static_cast<double>(-1);
     out << static_cast<int>(5);
-    out << requireProject()->pixPerMM() / (static_cast<double>(XYDownsample * ColMonoScale));
+    out << requireProject()->pixPerMM() / (static_cast<double>(XYDownsample * geometry.colMonoScale));
     out << requireProject()->slicePerMM();
     out << SkewDown << SkewLeft;
     out << awidth << aheight;
@@ -788,7 +788,7 @@ void ExportSPV::Run(int flag)
 
     out << static_cast<double>(-1);
     out << static_cast<int>(SPVFILEVERSION);
-    out << requireProject()->pixPerMM() / (static_cast<double>(XYDownsample * ColMonoScale));
+    out << requireProject()->pixPerMM() / (static_cast<double>(XYDownsample * geometry.colMonoScale));
     out << requireProject()->slicePerMM();
     out << SkewDown << SkewLeft;
     out << awidth << aheight;

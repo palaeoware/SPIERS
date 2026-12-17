@@ -432,6 +432,7 @@ void MLCachedSlice::FetchFeatureData(
 
 void MLCachedSlice::FetchSourceData()
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     cache->IncrementTimestamp();
     lastUsed = cache->timeStamp;
     bool ok;
@@ -452,7 +453,7 @@ void MLCachedSlice::FetchSourceData()
                 .arg(sliceIndex));
         sourceImage = MLFileIO::LoadMatFromImageFile(sliceIndex, cache->GetSourceColour());
 
-        if (ColMonoScale==1)
+        if (geometry.colMonoScale==1)
         {
             MLFileIO::SaveMatBinary(cache->GetSourceImageFeatureName(),
                                         sourceImage, sliceIndex);
@@ -465,7 +466,7 @@ void MLCachedSlice::FetchSourceData()
             cv::Mat binned;
 
             cv::resize(sourceImage, binned,
-                       cv::Size(sourceImage.cols/ColMonoScale, sourceImage.rows/ColMonoScale),
+                       cv::Size(sourceImage.cols/geometry.colMonoScale, sourceImage.rows/geometry.colMonoScale),
                        0, 0,
                        cv::INTER_AREA);
             sourceImage.release();

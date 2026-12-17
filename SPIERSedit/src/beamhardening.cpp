@@ -145,10 +145,10 @@ bool BeamHardening::HasSample()
         return true;
 }
 
-int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y)
+int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y, const ProjectGeometry &geometry)
 {
-    x *= ColMonoScale;
-    y *= ColMonoScale;
+    x *= geometry.colMonoScale;
+    y *= geometry.colMonoScale;
 
     int dx = cx - x;
     int dy = cy - y;
@@ -196,8 +196,8 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
 //check for pixel lock
 bool BeamHardening::IsLocked(int x, int y, const ProjectGeometry &geometry)
 {
-    int xWk = x / ColMonoScale;
-    int yWk = y / ColMonoScale;
+    int xWk = x / geometry.colMonoScale;
+    int yWk = y / geometry.colMonoScale;
     uchar *data = (uchar *) Locks.data();
 
     int pos = ((geometry.fheight - yWk - 1) * geometry.fwidth + xWk) * 2; //magic formula copied from elsewhere. Why *2? Who knows!
