@@ -1412,7 +1412,7 @@ void ApplyDefaultSettings()
     CurveCount = 0;
 
     requireProject()->setPixPerMM(1);
-    SlicePerMM = 1;
+    requireProject()->setSlicePerMM(1);
     SkewDown = 0;
     SkewLeft = 0;
     FirstOutputFile = 0;
@@ -1916,7 +1916,7 @@ void GetSettingsMinus6(QDataStream *in)
             }
 
     requireProject()->setPixPerMM(GetDouble(in));
-    SlicePerMM = GetDouble(in);
+    requireProject()->setSlicePerMM(GetDouble(in));
     SkewDown = GetDouble(in);
     SkewLeft = GetDouble(in);
 
@@ -2114,7 +2114,7 @@ void DumpSettings()
     qDebug() << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
     qDebug() << SegsFlag << SampleArraySize << MaxUsedMask << SelectedMask;
     qDebug() << SelectedRMask << SelectedCurve << CurveCount << OutputObjectsCount;
-    qDebug() << requireProject()->pixPerMM() << SlicePerMM << SkewDown << SkewLeft;
+    qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     qDebug() << FirstOutputFile << LastOutputFile << MaxTriangles;
     qDebug() << RangeHardFill << RangeSelectedOnly << OutputMirroring;
     qDebug() << PixSens << XYDownsample << ZDownsample << SquareBrush;
@@ -2222,7 +2222,7 @@ void WriteSettings()
     out << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
     out << SegsFlag << SampleArraySize << MaxUsedMask << SelectedMask;
     out << SelectedRMask << SelectedCurve << CurveCount << OutputObjectsCount;
-    out << requireProject()->pixPerMM() << SlicePerMM << SkewDown << SkewLeft;
+    out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     out << FirstOutputFile << LastOutputFile << MaxTriangles;
     out << RangeHardFill << RangeSelectedOnly << OutputMirroring;
     out << PixSens << XYDownsample << ZDownsample << SquareBrush;
@@ -2450,8 +2450,10 @@ void ReadSettings()
     in >> SelectedRMask >> SelectedCurve >> CurveCount >> OutputObjectsCount;
 
     double pixPerMM = 0.0;
-    in >> pixPerMM >> SlicePerMM >> SkewDown >> SkewLeft;
+    double slicePerMM = 0.0;
+    in >> pixPerMM >> slicePerMM >> SkewDown >> SkewLeft;
     requireProject()->setPixPerMM(pixPerMM);
+    requireProject()->setSlicePerMM(slicePerMM);
     in >> FirstOutputFile >> LastOutputFile >> MaxTriangles;
 
     in >> RangeHardFill >> RangeSelectedOnly >> OutputMirroring;

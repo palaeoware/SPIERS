@@ -432,6 +432,7 @@ void Brush_class::resize(int size, int shape, double o)
 void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode)
 {
     const double pixPerMM = requireProject()->pixPerMM();
+    const double slicePerMM = requireProject()->slicePerMM();
 
     Q_UNUSED(mode);
     //returns pixel list of 3D slice, offset is slice offset - in slices (i.e. multiply by 1/slicepermm to get dist)
@@ -443,7 +444,7 @@ void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCo
     //for now assume it's a circle
     //qDebug()<<"offset is "<<offset;
     double R = static_cast<double>(Brush_Size) * pixPerMM * static_cast<double>(ColMonoScale);
-    double O = offset * (1.0 / (SlicePerMM));
+    double O = offset * (1.0 / (slicePerMM));
     //O and R are in mm.
     if (O < R)
     {

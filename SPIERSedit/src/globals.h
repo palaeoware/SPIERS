@@ -288,7 +288,6 @@ extern QList<double> Stretches;             /// Per-slice pixel stretch mapping
 extern QList<double> FullStretches;         /// Full resolution stretch mapping
 extern int zsparsity;                       /// Slice sampling sparsity factor
 extern double SkewDown, SkewLeft;           /// Image alignment skew parameters
-extern double SlicePerMM;                   /// Slices per millimeter calibration
 
 extern bool GreyImage;                      /// Flag: project is greyscale (not RGB)
 extern QString FileNotes;                   /// File-level notes

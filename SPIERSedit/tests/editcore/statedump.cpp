@@ -177,7 +177,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("CurveCount"), CurveCount);
     dump.add(QStringLiteral("OutputObjectsCount"), OutputObjectsCount);
     dump.add(QStringLiteral("PixPerMM"), requireProject()->pixPerMM());
-    dump.add(QStringLiteral("SlicePerMM"), SlicePerMM);
+    dump.add(QStringLiteral("SlicePerMM"), requireProject()->slicePerMM());
     dump.add(QStringLiteral("SkewDown"), SkewDown);
     dump.add(QStringLiteral("SkewLeft"), SkewLeft);
     dump.add(QStringLiteral("FirstOutputFile"), FirstOutputFile);

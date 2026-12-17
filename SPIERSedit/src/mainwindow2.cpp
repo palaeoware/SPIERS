@@ -827,7 +827,7 @@ QString MainWindow::TextForSliceSelectorBox(int i)
 
     QString s = QString ("%1").arg(i + 1, chars, 10, QChar('0'));
 
-    QString pos = QString ("%1").arg(static_cast<double>(Stretches[i]) * (1. / SlicePerMM), 0, 'f', 3);
+    QString pos = QString ("%1").arg(static_cast<double>(Stretches[i]) * (1. / requireProject()->slicePerMM()), 0, 'f', 3);
 
     if (ShowSlicePosition)  s += " - " + pos + "mm";
     else s += " (" + sfname + ")";
@@ -962,7 +962,7 @@ void MainWindow::SetUpGUIFromSettings()
     OOTreeWidget->setUniformRowHeights(true);
 
     //GUI elements for generation toolbox
-    Slices_Per_MM->setValue(SlicePerMM);
+    Slices_Per_MM->setValue(requireProject()->slicePerMM());
     Pixels_Per_MM->setValue(requireProject()->pixPerMM());
     Edge_Down_MM->setValue(SkewDown);
     Edge_Left_MM->setValue(SkewLeft);
@@ -3394,9 +3394,9 @@ void MainWindow::on_actionSet_slice_position_triggered()
 
     if (firstsel == -1) Error ("Internal error - failed to find selected slice");
     if (firstsel == 0) lowvalue = 0;
-    else lowvalue = FullStretches[(firstsel - 1) * zsparsity] * (1.0 / SlicePerMM);
+    else lowvalue = FullStretches[(firstsel - 1) * zsparsity] * (1.0 / requireProject()->slicePerMM());
 
-    currentvalue = FullStretches[firstsel * zsparsity] * (1.0 / SlicePerMM);
+    currentvalue = FullStretches[firstsel * zsparsity] * (1.0 / requireProject()->slicePerMM());
 
     bool ok;
     double NewPos = QInputDialog::getDouble(this, tr("New position"),
@@ -3404,7 +3404,7 @@ void MainWindow::on_actionSet_slice_position_triggered()
                                             currentvalue, lowvalue + .001, 1000000, 3, &ok);
     if (ok)
     {
-        double offset = (NewPos - currentvalue) * SlicePerMM;
+        double offset = (NewPos - currentvalue) * requireProject()->slicePerMM();
         for (int i = 0; i < FileCount; i++)
             if (SliceSelectorList->item(i)->isSelected()) FullStretches[i * zsparsity] += offset;
     }

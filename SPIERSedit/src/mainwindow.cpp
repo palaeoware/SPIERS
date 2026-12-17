@@ -1768,7 +1768,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 
     // Apply user-specified pixel spacing
     requireProject()->setPixPerMM(impdialog.pixPerMM());
-    SlicePerMM = impdialog.slicePerMM();
+    requireProject()->setSlicePerMM(impdialog.slicePerMM());
 
     ColMonoScale = impdialog.spinBox->value();
     zsparsity = impdialog.spinBoxZ->value();
@@ -1815,7 +1815,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 
 void MainWindow::on_Slices_Per_MM_valueChanged(double value)
 {
-    SlicePerMM = value;
+    requireProject()->setSlicePerMM(value);
     if (Active)
         for (int i = 0; i < FileCount; i++)
             SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
