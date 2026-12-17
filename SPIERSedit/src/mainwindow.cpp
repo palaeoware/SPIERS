@@ -594,13 +594,22 @@ void MainWindow::Undo()
     bool OK = false;
     if (Active)
     {
-        if (UndoEvents.count() < 2) Error("Not enough undo objects");
-
         //Back to last or one before? Depends if any changes since last...
         if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
         else for (int i = 0; i < SegmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
 
         if (OK) UndoEvents.prepend(new UndoEvent(-1, -1)); //Store changes as an undo event
+
+        // Undo restores UndoEvents[1]. Check only after unsaved changes have been
+        // stored above: with one event plus edits there is something to undo. If
+        // there is still nothing, do nothing (this used to call Error(), which quits).
+        if (UndoEvents.count() < 2)
+        {
+            actionUndo->setEnabled(false);
+            if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
+            else actionRedo->setEnabled(false);
+            return;
+        }
 
         //if it's a curve operation, ask!
         bool proceed = false;
@@ -636,7 +645,12 @@ void MainWindow::Redo()
 {
     if (Active)
     {
-        if (RedoEvents.count() < 1) Error("Not enough redo objects");
+        if (RedoEvents.count() < 1)
+        {
+            // Nothing to redo: do nothing (this used to call Error(), which quits).
+            actionRedo->setEnabled(false);
+            return;
+        }
 
         //Ignore dirtyness
 
@@ -1335,7 +1349,7 @@ void MainWindow::Start()
     }
 
     BuildRecentFiles();
-    dirty.resize(fheight * fwidth);
+    dirty.fill(0, fheight * fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
 
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + Files[CurrentFile]);
     Active = true; //flag that we are GO

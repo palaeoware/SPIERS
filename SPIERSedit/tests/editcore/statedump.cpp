@@ -131,13 +131,8 @@ private:
  *
  * Everything WriteSettings() stores in the .spe file, in the same order.
  *
- * Segment's constructor leaves PolyKall and the Poly*Consts arrays
- * uninitialised (a known bug, to be fixed separately), so a new project holds
- * different values on every run. They are left out of golden comparisons
- * (@p includeUninitialised false) but kept for same-process save/reopen checks.
- *
  **/
-void addPersistent(Dump &dump, bool includeUninitialised)
+void addPersistent(Dump &dump)
 {
     dump.add(QStringLiteral("SettingsFileName"), SettingsFileName);
     dump.add(QStringLiteral("FullSettingsFileName"), FullSettingsFileName);
@@ -214,10 +209,7 @@ void addPersistent(Dump &dump, bool includeUninitialised)
         dump.add(prefix + QStringLiteral("NeighbourBright"), segment->NeighbourBright);
         dump.add(prefix + QStringLiteral("NeighbourSparse"), segment->NeighbourSparse);
         dump.add(prefix + QStringLiteral("NeighbourSingle"), segment->NeighbourSingle);
-        if (includeUninitialised)
-        {
-            dump.add(prefix + QStringLiteral("PolyKall"), segment->PolyKall);
-        }
+        dump.add(prefix + QStringLiteral("PolyKall"), segment->PolyKall);
         dump.add(prefix + QStringLiteral("PolyOrder"), segment->PolyOrder);
         dump.add(prefix + QStringLiteral("PolySparse"), segment->PolySparse);
         dump.add(prefix + QStringLiteral("PolyRetries"), segment->PolyRetries);
@@ -228,12 +220,9 @@ void addPersistent(Dump &dump, bool includeUninitialised)
         dump.add(prefix + QStringLiteral("RangeTop"), segment->RangeTop);
         dump.add(prefix + QStringLiteral("RangeGradient"), segment->RangeGradient);
         dump.add(prefix + QStringLiteral("RangeCenter"), segment->RangeCenter);
-        if (includeUninitialised)
-        {
-            dump.addDoubles(prefix + QStringLiteral("PolyRedConsts"), segment->PolyRedConsts, 10);
-            dump.addDoubles(prefix + QStringLiteral("PolyGreenConsts"), segment->PolyGreenConsts, 10);
-            dump.addDoubles(prefix + QStringLiteral("PolyBlueConsts"), segment->PolyBlueConsts, 10);
-        }
+        dump.addDoubles(prefix + QStringLiteral("PolyRedConsts"), segment->PolyRedConsts, 10);
+        dump.addDoubles(prefix + QStringLiteral("PolyGreenConsts"), segment->PolyGreenConsts, 10);
+        dump.addDoubles(prefix + QStringLiteral("PolyBlueConsts"), segment->PolyBlueConsts, 10);
         dump.add(prefix + QStringLiteral("ListOrder"), segment->ListOrder);
         dump.add(prefix + QStringLiteral("Locked"), segment->Locked);
         dump.add(prefix + QStringLiteral("Activated"), segment->Activated);
@@ -407,14 +396,14 @@ QString hashImageRows(const QImage *image, int width, int height)
 QStringList dumpPersistentSettings(const QString &projectRoot)
 {
     Dump dump(projectRoot);
-    addPersistent(dump, true);
+    addPersistent(dump);
     return dump.lines();
 }
 
 QStringList dumpProjectState(const QString &projectRoot)
 {
     Dump dump(projectRoot);
-    addPersistent(dump, false);
+    addPersistent(dump);
 
     dump.add(QStringLiteral("Active"), Active);
     dump.add(QStringLiteral("GreyImage"), GreyImage);

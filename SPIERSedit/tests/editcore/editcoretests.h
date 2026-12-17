@@ -58,6 +58,8 @@ private slots:
     void segmentBrush();
     void editsPersistAcrossSliceChanges();
     void undoRedoRestoresBuffers();
+    void undoWithoutHistoryDoesNothing();
+    void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();
     void curvesRoundTripAndMaskFromCurve();
     void cleanup();

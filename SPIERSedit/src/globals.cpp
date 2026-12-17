@@ -17,6 +17,7 @@
 
 #include "globals.h"
 
+#include <cstdlib>
 #include <math.h>
 #include <QRandomGenerator>
 #include <QSettings>
@@ -286,6 +287,15 @@ Segment::Segment(QString name)
     LinGlobal = 100;
     LinInvert = false;
 
+    // No polynomial has been fitted yet: zero the constants so they are not
+    // left uninitialised and then written to the .spe file.
+    PolyKall = 0.0;
+    for (int i = 0; i < 10; i++)
+    {
+        PolyRedConsts[i] = 0.0;
+        PolyGreenConsts[i] = 0.0;
+        PolyBlueConsts[i] = 0.0;
+    }
     PolyOrder = 4;
     PolySparse = 1;
     PolyRetries = 10;
@@ -463,7 +473,7 @@ void Message1(char *message, int x)
 void Error(QString message)
 {
     QMessageBox::critical(nullptr, "ERROR", message, QMessageBox::Ok);
-    exit(0);
+    exit(EXIT_FAILURE); // a fatal error must not report success to the caller
 }
 
 int randn(int n)

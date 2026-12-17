@@ -23,6 +23,7 @@
 #include "mainwindow.h"
 #include "statedump.h"
 #include "testharness.h"
+#include "undo.h"
 
 #include <QTest>
 
@@ -112,7 +113,8 @@ void TestEditing::brightenBrush()
 
     CurrentMode = 0;
     CurrentSegment = 0;
-    Harness::endStroke();
+    // No endStroke() first: the first stroke after opening relies on the
+    // stroke buffer starting at zero.
     Brush.resize(6, 0, 0);
     Brush.brighten(20, 20, 0, 40);
     Brush.brighten(22, 24, 0, 40);   // same stroke: overlapping pixels are not brightened twice
@@ -194,7 +196,7 @@ void TestEditing::undoRedoRestoresBuffers()
     QVERIFY(before != after);
 
     // In the application Undo only becomes available once the undo timer has
-    // stored a step; calling Undo() with a single undo event ends the program.
+    // stored a step.
     invokeSlot("UndoTimer");
     QVERIFY(Harness::window()->actionUndo->isEnabled());
     invokeSlot("Undo");
@@ -213,6 +215,77 @@ void TestEditing::undoRedoRestoresBuffers()
     QCOMPARE(Harness::currentSliceFingerprint(), sliceThreeEdited);
 
     VERIFY_GOLDEN(QStringLiteral("editing_undo_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Undo and Redo with no history left must do nothing. They used to call
+ * Error(), which ends the program. Undo straight after an edit, before the
+ * undo timer has stored a step, must still undo that edit.
+ *
+ **/
+void TestEditing::undoWithoutHistoryDoesNothing()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_undo_empty"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    SelectedMask = 1;
+    const QString start = Harness::currentSliceFingerprint();
+
+    // Run out of history in both directions.
+    for (int i = 0; i < 4; i++)
+    {
+        invokeSlot("Undo");
+    }
+    QCOMPARE(Harness::currentSliceFingerprint(), start);
+    QVERIFY(UndoEvents.count() < 2);
+    QVERIFY(!Harness::window()->actionUndo->isEnabled());
+    while (!RedoEvents.isEmpty())
+    {
+        invokeSlot("Redo");
+    }
+    invokeSlot("Redo");
+    QCOMPARE(Harness::currentSliceFingerprint(), start);
+    QVERIFY(!Harness::window()->actionRedo->isEnabled());
+
+    // Edit, then undo at once: the pending edit is stored and undone.
+    for (int i = 0; i < 4; i++)
+    {
+        invokeSlot("Undo");
+    }
+    const QString beforeEdit = Harness::currentSliceFingerprint();
+    Brush.resize(7, 0, 0);
+    Brush.mask(30, 30, 1);
+    QVERIFY(Harness::currentSliceFingerprint() != beforeEdit);
+    invokeSlot("Undo");
+    QCOMPARE(Harness::currentSliceFingerprint(), beforeEdit);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
+             qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+}
+
+/**
+ *
+ * A new project must start with a zeroed stroke buffer. Leave a stroke
+ * unfinished so the buffer holds marks, then start a project of the same size:
+ * resizing alone would keep the old marks and spoil the first stroke.
+ *
+ **/
+void TestEditing::newProjectClearsStrokeBuffer()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_stroke_buffer"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    CurrentMode = 0;
+    CurrentSegment = 0;
+    Brush.resize(6, 0, 0);
+    Brush.brighten(20, 20, 0, 40); // stroke left open: the buffer now has marks
+    QVERIFY(dirty.count('\0') < dirty.size());
+
+    // A different name: File > New saves the open project first, so reusing its
+    // name would recreate its .spe and the new project would be refused.
+    QVERIFY2(freshProject(QStringLiteral("editing_stroke_buffer_next"), &error), qPrintable(error));
+    QCOMPARE(dirty.size(), fwidth * fheight);
+    QCOMPARE(dirty.count('\0'), dirty.size());
 }
 
 void TestEditing::addMaskAndSegment()

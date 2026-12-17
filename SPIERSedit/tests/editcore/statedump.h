@@ -48,7 +48,7 @@ QString hashImageRows(const QImage *image, int width, int height);
 /// Every project-level global, including hashes of the current slice's buffers
 QStringList dumpProjectState(const QString &projectRoot);
 
-/// Everything the .spe file stores (including uninitialised Segment fields), for same-process save/reopen checks only
+/// Everything the .spe file stores, for save/reopen round-trip checks
 QStringList dumpPersistentSettings(const QString &projectRoot);
 
 /// Hashes of every working file (segment greys, masks, locks) for every slice, read straight from disk

@@ -46,9 +46,9 @@ namespace {
 
 /**
  *
- * SPIERSedit's Error() shows a message box then calls exit(0), which would end
- * the run with a success code. This turns any exit() before the suites finish
- * into a failure.
+ * SPIERSedit's Error() shows a message box then calls exit(). This turns any
+ * exit() before the suites finish into a failure (exit code 3), reports the
+ * dialogs seen, and restores the developer's settings.
  *
  **/
 void exitGuard()

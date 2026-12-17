@@ -367,11 +367,23 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
         return true;
     });
 
+    const int messagesBefore = DialogResponder::instance()->messages().count();
     QMetaObject::invokeMethod(mainWindow, "Menu_File_New", Qt::DirectConnection);
     stopBackgroundTimers();
     processEvents();
 
-    if (!Active || FullSettingsFileName.isEmpty())
+    // Active alone is not enough: if File > New is refused, the previous
+    // project is still open and active.
+    bool refused = false;
+    const QStringList messages = DialogResponder::instance()->messages();
+    for (int i = messagesBefore; i < messages.count(); i++)
+    {
+        if (messages.at(i).contains(QStringLiteral("ERROR")))
+        {
+            refused = true;
+        }
+    }
+    if (refused || !Active || FullSettingsFileName.isEmpty() || SettingsFileName != spec.name)
     {
         if (errorMessage != nullptr)
         {

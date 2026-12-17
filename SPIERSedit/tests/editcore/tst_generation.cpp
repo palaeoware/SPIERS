@@ -115,9 +115,26 @@ void TestGeneration::displayComposite()
         ThreshFlag = (combination & 1) != 0;
         MasksFlag = (combination & 2) != 0;
         SegsFlag = (combination & 4) != 0;
+        const QImage composite = GenerateThresh();
         lines.append(QStringLiteral("thresh=%1 masks=%2 segs=%3 -> %4")
                      .arg(ThreshFlag).arg(MasksFlag).arg(SegsFlag)
-                     .arg(hashImage(GenerateThresh())));
+                     .arg(hashImage(composite)));
+
+        // Format_RGB32 requires every pixel's fourth byte to be 0xFF.
+        QCOMPARE(composite.format(), QImage::Format_RGB32);
+        int badAlpha = 0;
+        for (int y = 0; y < composite.height(); y++)
+        {
+            const QRgb *row = reinterpret_cast<const QRgb *>(composite.constScanLine(y));
+            for (int x = 0; x < composite.width(); x++)
+            {
+                if (qAlpha(row[x]) != 255)
+                {
+                    badAlpha++;
+                }
+            }
+        }
+        QVERIFY2(badAlpha == 0, qPrintable(QStringLiteral("combination %1: %2 pixels without alpha 0xFF").arg(combination).arg(badAlpha)));
     }
     ThreshFlag = savedThresh;
     MasksFlag = savedMasks;

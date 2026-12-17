@@ -316,6 +316,9 @@ QImage GenerateThresh()
 
         //First - set up Thresh to correct size
         QImage Thresh(fwidth, fheight, QImage::Format_RGB32); //set up buffer
+        // The loops below write only the colour bytes. Format_RGB32 requires the
+        // fourth byte to be 0xFF, and a new QImage leaves it uninitialised.
+        Thresh.fill(0xFF000000u);
 
         data = Thresh.bits(); //pointer to data
 
