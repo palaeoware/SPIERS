@@ -179,7 +179,7 @@ void TestProjectLifecycle::notesFollowTheProject()
     auto notesState = [](const QString &when) -> QStringList
     {
         QString box = Harness::window()->plainTextEdit->toPlainText();
-        QString stored = Notes;
+        QString stored = requireProject()->notes();
         return {when + QStringLiteral(" Notes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
                 when + QStringLiteral(" box = ") + box.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
     };

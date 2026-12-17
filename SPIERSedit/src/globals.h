@@ -292,7 +292,6 @@ extern double PixPerMM;                     /// Pixels per millimeter calibratio
 extern double SlicePerMM;                   /// Slices per millimeter calibration
 
 extern bool GreyImage;                      /// Flag: project is greyscale (not RGB)
-extern QString Notes;                       /// Project notes/description
 extern QString FileNotes;                   /// File-level notes
 extern QVector<int> SegmentMap;             /// Per-project segment mapping table
 

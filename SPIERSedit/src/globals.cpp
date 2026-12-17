@@ -92,7 +92,6 @@ double PixPerMM = 1.0;
 double SlicePerMM = 1.0;
 
 bool GreyImage = false;
-QString Notes;
 QString FileNotes;
 QVector<int> SegmentMap;
 

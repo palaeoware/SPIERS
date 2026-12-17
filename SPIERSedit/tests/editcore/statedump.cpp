@@ -312,7 +312,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("yaw"), yaw);
     dump.add(QStringLiteral("pitch"), pitch);
     dump.add(QStringLiteral("roll"), roll);
-    dump.add(QStringLiteral("Notes"), Notes);
+    dump.add(QStringLiteral("Notes"), requireProject()->notes());
     dump.add(QStringLiteral("LCE_Boost"), LCE_Boost);
     dump.add(QStringLiteral("LCE_Radius"), LCE_Radius);
     dump.add(QStringLiteral("LCE_Adjust"), LCE_Adjust);

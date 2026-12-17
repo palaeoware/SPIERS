@@ -18,6 +18,7 @@
 #include "fileio.h"
 #include "globals.h"
 #include "mlinterface.h"
+#include "projectmanager.h"
 #include "sourceimagenormalizer.h"
 #include <QDateTime>
 #include <QDir>
@@ -1325,7 +1326,7 @@ void SaveLocks(int fnum)
 
 void ApplyDefaultSettings()
 {
-    Notes = "";
+    requireProject()->setNotes(QString());
     ThreeDmode = false;
     yaw = 0;
     pitch = 0;
@@ -2175,7 +2176,7 @@ void WriteSettings()
 {
     //DumpSettings();
 
-    Notes = mainwin->plainTextEdit->toPlainText();
+    requireProject()->setNotes(mainwin->plainTextEdit->toPlainText());
     int n;
     QString Fname = Files.at(0);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
@@ -2324,7 +2325,7 @@ void WriteSettings()
     out <<  yaw;
     out <<  pitch;
     out <<  roll;
-    out << Notes;
+    out << requireProject()->notes();
 
     out << LCE_Boost;
     out << LCE_Radius;
@@ -2646,7 +2647,13 @@ void ReadSettings()
     if (!in.atEnd()) in >> pitch;
     if (!in.atEnd()) in >> roll;
 
-    if (!in.atEnd()) in >> Notes;
+    if (!in.atEnd())
+    {
+        // Older files may end before the notes; then the notes are left as they were.
+        QString notes;
+        in >> notes;
+        requireProject()->setNotes(notes);
+    }
 
     if (!in.atEnd()) in >> LCE_Boost;
     if (!in.atEnd()) in >> LCE_Radius;

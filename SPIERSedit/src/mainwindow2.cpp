@@ -845,7 +845,7 @@ void MainWindow::SetUpGUIFromSettings()
     bool t = Active;
     Active = false; //turn off updates while I do this
 
-    plainTextEdit->setPlainText(Notes);
+    plainTextEdit->setPlainText(requireProject()->notes());
     //set up stretches
     if (FullStretches.count() != FullFiles.count())
     {

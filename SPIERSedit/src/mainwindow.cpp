@@ -66,7 +66,13 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     DontRedoZoom = false;
     mainwin = this;
     AppMainWindow = this;
-    m_projectManager = new ProjectManager(this);  // NEW: Create project manager, parented to this
+    m_projectManager = new ProjectManager(this);  // Owns the project data being moved out of the globals
+    // While the globals are migrated one at a time, a single Project lives for
+    // the whole session, just as the globals do: values carry over between
+    // projects exactly as before. Anything not yet migrated still lives in the
+    // globals (so the project is created with no files). Replacing the project
+    // on File > New / Open comes once every field has moved.
+    m_projectManager->newProject(QStringList());
     ReadSuperGlobals();
     setupUi(this);
     setStatusBar(nullptr);

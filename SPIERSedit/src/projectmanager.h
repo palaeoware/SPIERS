@@ -18,13 +18,13 @@
 #ifndef PROJECTMANAGER_H
 #define PROJECTMANAGER_H
 
+#include "project.h"
+
 #include <QAtomicPointer>
 #include <QMutex>
 #include <QObject>
 #include <QString>
 #include <QStringList>
-
-#include "project.h"
 
 /**
  *
@@ -142,6 +142,20 @@ inline ProjectManager *projectManager()
 inline ProjectPtr currentProject()
 {
     return ProjectManager::current();
+}
+
+/**
+ *
+ * The current project, for code that runs once MainWindow exists: MainWindow
+ * opens a project at startup and keeps one open, so this is never null there.
+ * Asserts in debug builds if called with no project.
+ *
+ **/
+inline ProjectPtr requireProject()
+{
+    ProjectPtr project = ProjectManager::current();
+    Q_ASSERT_X(!project.isNull(), "requireProject", "no project is open (is MainWindow constructed?)");
+    return project;
 }
 
 #endif // PROJECTMANAGER_H
