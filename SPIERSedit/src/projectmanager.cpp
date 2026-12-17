@@ -41,10 +41,10 @@ ProjectManager *ProjectManager::instance()
  * Convenience static accessor for current project.
  *
  **/
-Project *ProjectManager::current()
+ProjectPtr ProjectManager::current()
 {
     ProjectManager *manager = instance();
-    return manager != nullptr ? manager->currentProject() : nullptr;
+    return manager != nullptr ? manager->currentProject() : ProjectPtr();
 }
 
 /**
@@ -54,7 +54,7 @@ Project *ProjectManager::current()
  *
  **/
 ProjectManager::ProjectManager(QObject *parent)
-    : QObject(parent), m_currentProject(nullptr)
+    : QObject(parent)
 {
     if (!s_instance.testAndSetOrdered(nullptr, this))
     {
@@ -70,17 +70,16 @@ ProjectManager::ProjectManager(QObject *parent)
  **/
 ProjectManager::~ProjectManager()
 {
-    Project *project = nullptr;
+    ProjectPtr project;
     {
         QMutexLocker locker(&m_projectMutex);
-        project = m_currentProject;
-        m_currentProject = nullptr;
+        project.swap(m_currentProject);
     }
-    if (project != nullptr)
+    if (!project.isNull())
     {
-        disconnect(project, nullptr, this, nullptr);
-        delete project;
+        disconnect(project.data(), nullptr, this, nullptr);
     }
+    // Dropping our reference deletes the project later, unless a worker still holds one.
     s_instance.testAndSetOrdered(this, nullptr);
 }
 
@@ -95,7 +94,7 @@ ProjectManager::~ProjectManager()
  **/
 bool ProjectManager::newProject(const QStringList &imagePaths)
 {
-    Project *project = new Project(this);
+    ProjectPtr project = createProject();
 
     // setFiles() also creates one dirty flag per file.
     project->setFiles(imagePaths);
@@ -120,7 +119,7 @@ bool ProjectManager::openProject(const QString &settingsPath)
         return false;
     }
 
-    Project *project = new Project(this);
+    ProjectPtr project = createProject();
     project->setSettingsFileName(settingsPath);
     project->setFullSettingsFileName(settingsPath);
 
@@ -137,7 +136,7 @@ bool ProjectManager::saveProject()
 {
     QMutexLocker locker(&m_projectMutex);
 
-    if (m_currentProject == nullptr)
+    if (m_currentProject.isNull())
     {
         return false;
     }
@@ -156,7 +155,7 @@ bool ProjectManager::saveProjectAs(const QString &settingsPath)
 {
     QMutexLocker locker(&m_projectMutex);
 
-    if (m_currentProject == nullptr)
+    if (m_currentProject.isNull())
     {
         return false;
     }
@@ -182,7 +181,7 @@ bool ProjectManager::saveProjectAs(const QString &settingsPath)
 bool ProjectManager::closeProject()
 {
     // TODO: Save current state before closing (if auto-save enabled)
-    return replaceCurrentProject(nullptr);
+    return replaceCurrentProject(ProjectPtr());
 }
 
 // ---- State Queries ----
@@ -195,15 +194,15 @@ bool ProjectManager::closeProject()
 bool ProjectManager::hasOpenProject() const
 {
     QMutexLocker locker(&m_projectMutex);
-    return m_currentProject != nullptr;
+    return !m_currentProject.isNull();
 }
 
 /**
  *
- * Get pointer to current project (may be nullptr if no project open).
+ * Get the current project (null if no project is open).
  *
  **/
-Project *ProjectManager::currentProject() const
+ProjectPtr ProjectManager::currentProject() const
 {
     QMutexLocker locker(&m_projectMutex);
     return m_currentProject;
@@ -221,7 +220,7 @@ int ProjectManager::currentFile() const
 {
     QMutexLocker locker(&m_projectMutex);
 
-    if (m_currentProject == nullptr)
+    if (m_currentProject.isNull())
     {
         return -1;
     }
@@ -238,7 +237,7 @@ void ProjectManager::setCurrentFile(int index)
 {
     QMutexLocker locker(&m_projectMutex);
 
-    if (m_currentProject != nullptr)
+    if (!m_currentProject.isNull())
     {
         m_currentProject->setCurrentFile(index);
     }
@@ -253,7 +252,7 @@ int ProjectManager::segmentCount() const
 {
     QMutexLocker locker(&m_projectMutex);
 
-    if (m_currentProject == nullptr)
+    if (m_currentProject.isNull())
     {
         return 0;
     }
@@ -265,7 +264,20 @@ int ProjectManager::segmentCount() const
 
 /**
  *
- * Make @p project the current project (nullptr just closes). Callers build and
+ * Create a project owned by a shared pointer whose deleter is deleteLater(),
+ * so whichever thread drops the last reference, the project is deleted on the
+ * thread it lives on (the GUI thread). It has no QObject parent: the shared
+ * pointer alone owns it.
+ *
+ **/
+ProjectPtr ProjectManager::createProject()
+{
+    return ProjectPtr(new Project(), &QObject::deleteLater);
+}
+
+/**
+ *
+ * Make @p project the current project (null just closes). Callers build and
  * validate the new project first, so a failure never disturbs the open one.
  *
  * Order: the old project is taken out and projectClosed is emitted while no
@@ -275,32 +287,35 @@ int ProjectManager::segmentCount() const
  * may briefly see no project, which every caller must handle anyway. No signal
  * is emitted while the lock is held. Returns true if anything changed.
  *
+ * The old project is deleted once the last ProjectPtr to it is released, so a
+ * worker still using it is safe.
+ *
  **/
-bool ProjectManager::replaceCurrentProject(Project *project)
+bool ProjectManager::replaceCurrentProject(const ProjectPtr &project)
 {
-    Project *previous = nullptr;
+    ProjectPtr previous;
     {
         QMutexLocker locker(&m_projectMutex);
-        previous = m_currentProject;
-        m_currentProject = nullptr;
+        previous.swap(m_currentProject);
     }
-    if (previous != nullptr)
+    const bool closed = !previous.isNull();
+    if (closed)
     {
-        disconnect(previous, nullptr, this, nullptr);
-        previous->deleteLater();
+        disconnect(previous.data(), nullptr, this, nullptr);
+        previous.reset();
         emit projectClosed();
     }
 
-    if (project != nullptr)
+    if (!project.isNull())
     {
-        connect(project, &Project::projectChanged, this, &ProjectManager::onProjectChanged);
+        connect(project.data(), &Project::projectChanged, this, &ProjectManager::onProjectChanged);
         {
             QMutexLocker locker(&m_projectMutex);
             m_currentProject = project;
         }
         emit projectOpened(project);
     }
-    return previous != nullptr || project != nullptr;
+    return closed || !project.isNull();
 }
 
 /**

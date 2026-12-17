@@ -29,10 +29,12 @@
 
 #include <QAtomicInt>
 #include <QCoreApplication>
+#include <QPointer>
 #include <QImage>
 #include <QList>
 #include <QSignalSpy>
 #include <QTest>
+#include <QThread>
 #include <QtConcurrent>
 
 namespace {
@@ -66,6 +68,8 @@ private slots:
     void clearRestoresDefaults();
     void concurrentAddsAreAllKept();
     void concurrentScalarAccessIsConsistent();
+    void withSegmentsEditsAreAtomic();
+    void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
     void managerStartsWithoutProject();
@@ -77,6 +81,8 @@ private slots:
     void replacingProjectEmitsClosedThenOpened();
     void signalReceiversCanCallBackIntoManager();
     void destructorEmitsNothing();
+    void closedProjectIsDeletedWhenUnused();
+    void workerKeepsClosedProjectAlive();
     void closeProjectEmitsClosed();
     void saveProjectAsUpdatesFileName();
     void delegatesWithoutProject();
@@ -84,8 +90,8 @@ private slots:
 
 void TestProjectUnit::initTestCase()
 {
-    // QSignalSpy needs the pointer type registered to record projectOpened(Project *).
-    qRegisterMetaType<Project *>();
+    // QSignalSpy needs the type registered to record projectOpened(ProjectPtr).
+    qRegisterMetaType<ProjectPtr>();
 }
 
 void TestProjectUnit::cleanup()
@@ -331,6 +337,96 @@ void TestProjectUnit::concurrentScalarAccessIsConsistent()
     QCOMPARE(badReads.loadRelaxed(), 0);
 }
 
+void TestProjectUnit::withSegmentsEditsAreAtomic()
+{
+    // Writers add segments in pairs inside one withSegments() call; readers
+    // keep reading until every writer is done, and must never see an odd
+    // count, which they would if a pair were split.
+    Project project;
+    QAtomicInt oddCounts(0);
+    QAtomicInt writersRunning(4);
+    QAtomicInt reads(0);
+    QList<int> workers = {0, 1, 2, 3, 4, 5, 6, 7};
+    QtConcurrent::blockingMap(workers, [&project, &oddCounts, &writersRunning, &reads](int worker)
+    {
+        if (worker % 2 == 0)
+        {
+            for (int i = 0; i < 2000; i++)
+            {
+                project.withSegments([worker, i](QList<Segment *> &segments)
+                {
+                    segments.append(fakePointer<Segment>(worker * 10000 + i * 2 + 1));
+                    QThread::yieldCurrentThread(); // widen the window a reader would need to see half an edit
+                    segments.append(fakePointer<Segment>(worker * 10000 + i * 2 + 2));
+                });
+            }
+            writersRunning.fetchAndSubRelaxed(1);
+        }
+        else
+        {
+            while (writersRunning.loadRelaxed() > 0)
+            {
+                if (project.segments().count() % 2 != 0)
+                {
+                    oddCounts.fetchAndAddRelaxed(1);
+                }
+                reads.fetchAndAddRelaxed(1);
+            }
+        }
+    });
+    QVERIFY(reads.loadRelaxed() > 0);
+    QCOMPARE(oddCounts.loadRelaxed(), 0);
+    QCOMPARE(project.segments().count(), 4 * 2000 * 2);
+}
+
+void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
+{
+    // One worker per lock group, plus clear() and isEmpty(), which take
+    // several groups. A lock-order mistake shows up as a hang here.
+    Project project;
+    QList<int> workers = {0, 1, 2, 3, 4, 5};
+    QtConcurrent::blockingMap(workers, [&project](int worker)
+    {
+        for (int i = 0; i < 3000; i++)
+        {
+            switch (worker)
+            {
+            case 0:
+                project.setFiles({QStringLiteral("a.png"), QStringLiteral("b.png")});
+                project.setFileDirty(1, false);
+                project.filesDirty();
+                break;
+            case 1:
+                project.addSegment(fakePointer<Segment>(i + 1));
+                project.setSegmentCount(i);
+                project.segments();
+                break;
+            case 2:
+                project.setGAImage(i % 3, new QImage(2, 2, QImage::Format_Grayscale8));
+                project.setMaskBinaryData(QByteArray(8, 'm'));
+                project.gaImages();
+                break;
+            case 3:
+                project.setNotes(QStringLiteral("n"));
+                project.setCurrentZoom(2.0);
+                project.notes();
+                break;
+            case 4:
+                if (i % 100 == 0)
+                {
+                    project.clear();
+                }
+                break;
+            default:
+                project.isEmpty();
+                break;
+            }
+        }
+    });
+    project.clear();
+    QVERIFY(project.isEmpty());
+}
+
 // ---------------------------------------------------------------------------
 // ProjectManager
 // ---------------------------------------------------------------------------
@@ -339,7 +435,7 @@ void TestProjectUnit::managerStartsWithoutProject()
 {
     ProjectManager manager;
     QVERIFY(!manager.hasOpenProject());
-    QVERIFY(manager.currentProject() == nullptr);
+    QVERIFY(manager.currentProject().isNull());
 }
 
 void TestProjectUnit::managerConstructedInstanceIsSingleton()
@@ -357,8 +453,8 @@ void TestProjectUnit::managerConstructedInstanceIsSingleton()
     }
     // Destroying it clears the singleton. instance() never creates one itself.
     QVERIFY(ProjectManager::instance() == nullptr);
-    QVERIFY(ProjectManager::current() == nullptr);
-    QVERIFY(currentProject() == nullptr);
+    QVERIFY(ProjectManager::current().isNull());
+    QVERIFY(currentProject().isNull());
 }
 
 void TestProjectUnit::newProjectStoresFiles()
@@ -391,7 +487,7 @@ void TestProjectUnit::openProjectWithBadPathKeepsOpenProject()
 {
     ProjectManager manager;
     QVERIFY(manager.newProject({QStringLiteral("a.png")}));
-    Project *open = manager.currentProject();
+    const ProjectPtr open = manager.currentProject();
     QSignalSpy closedSpy(&manager, &ProjectManager::projectClosed);
     QVERIFY(!manager.openProject(QString()));
     QCOMPARE(manager.currentProject(), open);
@@ -407,9 +503,9 @@ void TestProjectUnit::replacingProjectEmitsClosedThenOpened()
     connect(&manager, &ProjectManager::projectClosed, this, [&events, &manager]()
     {
         // The old project is gone and the new one is not installed yet.
-        events.append(manager.currentProject() == nullptr ? QStringLiteral("closed") : QStringLiteral("closed-with-project"));
+        events.append(manager.currentProject().isNull() ? QStringLiteral("closed") : QStringLiteral("closed-with-project"));
     });
-    connect(&manager, &ProjectManager::projectOpened, this, [&events, &manager](Project *project)
+    connect(&manager, &ProjectManager::projectOpened, this, [&events, &manager](ProjectPtr project)
     {
         // The new project is already current when receivers hear about it.
         events.append(manager.currentProject() == project ? QStringLiteral("opened") : QStringLiteral("opened-stale"));
@@ -430,10 +526,10 @@ void TestProjectUnit::signalReceiversCanCallBackIntoManager()
     connect(&manager, &ProjectManager::projectClosed, this, [&manager, &calls, &openWhenClosed]()
     {
         openWhenClosed.append(manager.hasOpenProject());
-        QVERIFY(manager.currentProject() == nullptr);
+        QVERIFY(manager.currentProject().isNull());
         calls++;
     }, Qt::DirectConnection);
-    connect(&manager, &ProjectManager::projectOpened, this, [&manager, &calls](Project *)
+    connect(&manager, &ProjectManager::projectOpened, this, [&manager, &calls](ProjectPtr)
     {
         QVERIFY(manager.hasOpenProject());
         QCOMPARE(manager.segmentCount(), 0);
@@ -456,12 +552,49 @@ void TestProjectUnit::destructorEmitsNothing()
         {
             signalsSeen++;
         });
-        connect(&manager, &ProjectManager::projectOpened, this, [&signalsSeen](Project *)
+        connect(&manager, &ProjectManager::projectOpened, this, [&signalsSeen](ProjectPtr)
         {
             signalsSeen++;
         });
     }
     QCOMPARE(signalsSeen, 0);
+}
+
+void TestProjectUnit::closedProjectIsDeletedWhenUnused()
+{
+    ProjectManager manager;
+    QVERIFY(manager.newProject({QStringLiteral("a.png")}));
+    QPointer<Project> watch(manager.currentProject().data());
+    QVERIFY(manager.closeProject());
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(watch.isNull());
+}
+
+void TestProjectUnit::workerKeepsClosedProjectAlive()
+{
+    // A worker that took a ProjectPtr before the project was closed can keep
+    // using it; the project is deleted only after the worker lets go, and on
+    // the GUI thread (deleteLater) even though the worker dropped it.
+    ProjectManager manager;
+    QVERIFY(manager.newProject({QStringLiteral("a.png"), QStringLiteral("b.png")}));
+    ProjectPtr held = manager.currentProject();
+    QPointer<Project> watch(held.data());
+
+    QVERIFY(manager.closeProject());
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(!watch.isNull());
+
+    QFuture<int> work = QtConcurrent::run([moved = std::move(held)]() mutable
+    {
+        const int count = moved->files().count();
+        moved.reset(); // the last reference is dropped on the worker thread
+        return count;
+    });
+    QCOMPARE(work.result(), 2);
+    QVERIFY(held.isNull());
+    QVERIFY(!watch.isNull()); // deletion is posted to the GUI thread, not done on the worker
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(watch.isNull());
 }
 
 void TestProjectUnit::closeProjectEmitsClosed()

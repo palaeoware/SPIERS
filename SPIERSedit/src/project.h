@@ -18,26 +18,61 @@
 #ifndef PROJECT_H
 #define PROJECT_H
 
-#include <QObject>
+#include <QByteArray>
+#include <QImage>
 #include <QList>
+#include <QObject>
+#include <QReadWriteLock>
+#include <QSharedPointer>
 #include <QString>
 #include <QStringList>
-#include <QImage>
-#include <QByteArray>
-#include <QRecursiveMutex>
 
-class Segment;
-class Mask;
+#include <functional>
+
 class Curve;
+class Mask;
 class OutputObject;
+class Segment;
 
 /**
  *
- * Project encapsulates all per-project data that was previously stored in global
- * variables. This includes image data, segment/mask/curve definitions, project
- * metadata, and rendering state.
+ * Project holds the per-project data that is still being moved out of
+ * SPIERSedit's global variables.
  *
- * Thread-safe: All data access is protected by QRecursiveMutex.
+ * Thread safety
+ * -------------
+ * The data is split into four groups, each guarded by its own QReadWriteLock:
+ *
+ *   1. files    - file lists, per-file dirty flags, current file
+ *   2. objects  - segments, mask settings, curves, output objects and their counts
+ *   3. pixels   - grey-array images and the mask / lock / dirty buffers
+ *   4. view     - zoom, mode, selection, contrast, calibration and metadata
+ *
+ * Getters return copies (snapshots), so a caller never holds a reference into
+ * locked data. Compound edits use the with...() functions, which run a caller
+ * function while holding the group's write lock.
+ *
+ * Lock rules:
+ * - The locks are leaf locks: no signal is emitted, and no caller code other
+ *   than a with...() function runs, while one is held.
+ * - A with...() function must not call back into this Project, emit a signal,
+ *   or take the legacy global mutex. The locks are not recursive, so a call
+ *   back into Project deadlocks.
+ * - The legacy global mutex is always taken before any Project lock, never
+ *   after one.
+ * - A method that needs more than one group takes them in the order above.
+ *
+ * Ownership: Project owns its GA images and deletes them. It does not own
+ * Segment, Mask, Curve or OutputObject objects; whoever creates them deletes
+ * them, as the global code does today.
+ *
+ * ProjectManager holds the open project in a QSharedPointer (see ProjectPtr),
+ * so a worker thread holding a ProjectPtr keeps the project alive after it is
+ * closed.
+ *
+ * The view group (zoom, mode, current segment, transparency, contrast) is user
+ * interface state. It is here for now but must only be written from the GUI
+ * thread.
  *
  **/
 class Project : public QObject
@@ -52,56 +87,58 @@ public:
     Project(const Project &) = delete;
     Project &operator=(const Project &) = delete;
 
-    // ---- Image Data Accessors ----
+    // ---- Image Data Accessors (pixels group) ----
 
-    /// Get grey array images (shallow copy for thread safety)
+    /// Get grey array image pointers (a copy of the list; the images stay owned by Project)
     QList<QImage *> gaImages() const;
     /// Set GA image at index, padding with nullptr entries if the list is shorter; takes ownership and deletes any image it replaces
     void setGAImage(int index, QImage *image);
-    /// Get single GA image at index (thread-safe)
+    /// Get single GA image at index; valid only until the image is replaced or cleared
     QImage *getGAImage(int index) const;
-    /// Clear all GA images
+    /// Delete and remove all GA images
     void clearGAImages();
+    /// Run @p function with the GA image list under the pixels write lock (see the class lock rules)
+    void withGAImages(const std::function<void(QList<QImage *> &)> &function);
 
-    // ---- Segment/Mask/Curve/Output Object Accessors ----
+    // ---- Segment/Mask/Curve/Output Object Accessors (objects group) ----
 
-    /// Get segments list
+    /// Get segments list (snapshot)
     QList<Segment *> segments() const;
-    /// Get mutable segments list (caller responsible for thread safety)
-    QList<Segment *> &segmentsRef();
-    /// Add segment to list
+    /// Add segment to list (nullptr is ignored)
     void addSegment(Segment *segment);
     /// Remove segment from list (does not delete)
     void removeSegment(Segment *segment);
+    /// Run @p function with the segments list under the objects write lock (see the class lock rules)
+    void withSegments(const std::function<void(QList<Segment *> &)> &function);
 
-    /// Get mask settings list
+    /// Get mask settings list (snapshot)
     QList<Mask *> maskSettings() const;
-    /// Get mutable mask settings list
-    QList<Mask *> &maskSettingsRef();
-    /// Add mask to settings list
+    /// Add mask to settings list (nullptr is ignored)
     void addMaskSetting(Mask *mask);
     /// Remove mask from settings list (does not delete)
     void removeMaskSetting(Mask *mask);
+    /// Run @p function with the mask settings list under the objects write lock (see the class lock rules)
+    void withMaskSettings(const std::function<void(QList<Mask *> &)> &function);
 
-    /// Get curves list
+    /// Get curves list (snapshot)
     QList<Curve *> curves() const;
-    /// Get mutable curves list
-    QList<Curve *> &curvesRef();
-    /// Add curve to list
+    /// Add curve to list (nullptr is ignored)
     void addCurve(Curve *curve);
     /// Remove curve from list (does not delete)
     void removeCurve(Curve *curve);
+    /// Run @p function with the curves list under the objects write lock (see the class lock rules)
+    void withCurves(const std::function<void(QList<Curve *> &)> &function);
 
-    /// Get output objects list
+    /// Get output objects list (snapshot)
     QList<OutputObject *> outputObjects() const;
-    /// Get mutable output objects list
-    QList<OutputObject *> &outputObjectsRef();
-    /// Add output object to list
+    /// Add output object to list (nullptr is ignored)
     void addOutputObject(OutputObject *obj);
     /// Remove output object from list (does not delete)
     void removeOutputObject(OutputObject *obj);
+    /// Run @p function with the output objects list under the objects write lock (see the class lock rules)
+    void withOutputObjects(const std::function<void(QList<OutputObject *> &)> &function);
 
-    // ---- File List Accessors ----
+    // ---- File List Accessors (files group) ----
 
     /// Get slice file paths (relative)
     QStringList files() const;
@@ -112,14 +149,21 @@ public:
     /// Set full file paths
     void setFullFiles(const QStringList &fullFiles);
 
-    // ---- Current File / Index Accessors ----
-
     /// Get current file index being edited
     int currentFile() const;
     /// Set current file index
     void setCurrentFile(int index);
 
-    // ---- Count Accessors ----
+    /// Get dirty flags for all files
+    QList<bool> filesDirty() const;
+    /// Set dirty flag for single file (out-of-range indexes are ignored)
+    void setFileDirty(int fileIndex, bool dirty);
+    /// Mark all files dirty
+    void markAllFilesDirty();
+    /// Clear all dirty flags
+    void clearAllDirtyFlags();
+
+    // ---- Count Accessors (objects group) ----
 
     /// Get total segment count
     int segmentCount() const;
@@ -136,18 +180,7 @@ public:
     /// Set highest used mask index
     void setMaxUsedMask(int index);
 
-    // ---- Dirty/State Flags ----
-
-    /// Get dirty flags for all files
-    QList<bool> filesDirty() const;
-    /// Set dirty flag for single file
-    void setFileDirty(int fileIndex, bool dirty);
-    /// Mark all files dirty
-    void markAllFilesDirty();
-    /// Clear all dirty flags
-    void clearAllDirtyFlags();
-
-    // ---- Rendering/Display Accessors ----
+    // ---- Rendering/Display Accessors (view group, GUI thread writes only) ----
 
     /// Get current zoom level
     double currentZoom() const;
@@ -179,7 +212,7 @@ public:
     /// Set contrast maximum
     void setContrastMax(int cmax);
 
-    // ---- Binary Data Accessors ----
+    // ---- Binary Data Accessors (pixels group) ----
 
     /// Get binary mask data
     QByteArray maskBinaryData() const;
@@ -196,7 +229,7 @@ public:
     /// Set binary dirty pixel tracking data
     void setDirtyBinaryData(const QByteArray &data);
 
-    // ---- Calibration Accessors ----
+    // ---- Calibration Accessors (view group) ----
 
     /// Get pixels per millimeter
     double pixPerMM() const;
@@ -208,7 +241,7 @@ public:
     /// Set slices per millimeter
     void setSlicePerMM(double slice);
 
-    // ---- Metadata Accessors ----
+    // ---- Metadata Accessors (view group) ----
 
     /// Get project notes
     QString notes() const;
@@ -227,7 +260,7 @@ public:
 
     // ---- Project Lifecycle ----
 
-    /// Clear all project data to empty/null state (safe for reuse)
+    /// Clear all project data to empty/null state (safe for reuse); deletes GA images only
     void clear();
 
     /// Check if project has data
@@ -244,13 +277,26 @@ signals:
     void segmentModified(int index);
 
 private:
-    /// Protect all member data from concurrent access
-    mutable QRecursiveMutex m_dataMutex;
+    // ---- Locks, in acquisition order (see the class comment) ----
 
-    // ---- Project Data Members ----
+    mutable QReadWriteLock m_filesLock;   /// Guards the files group
+    mutable QReadWriteLock m_objectsLock; /// Guards the objects group
+    mutable QReadWriteLock m_pixelsLock;  /// Guards the pixels group
+    mutable QReadWriteLock m_viewLock;    /// Guards the view group
 
-    /// Grey array images - one per segment
-    QList<QImage *> m_gaImages;
+    // ---- Files group ----
+
+    /// Image slice file paths (relative)
+    QStringList m_files;
+    /// Full paths to image slice files
+    QStringList m_fullFiles;
+    /// Dirty flags for each slice file (true if needs re-rendering)
+    QList<bool> m_filesDirty;
+    /// Current slice being edited (index into Files list)
+    int m_currentFile;
+
+    // ---- Objects group ----
+
     /// Segment objects with metadata
     QList<Segment *> m_segments;
     /// Mask settings objects
@@ -259,15 +305,6 @@ private:
     QList<Curve *> m_curves;
     /// 3D output objects for export
     QList<OutputObject *> m_outputObjects;
-
-    /// Image slice file paths (relative)
-    QStringList m_files;
-    /// Full paths to image slice files
-    QStringList m_fullFiles;
-
-
-    /// Current slice being edited (index into Files list)
-    int m_currentFile;
     /// Total number of segments
     int m_segmentCount;
     /// Total number of curves
@@ -275,23 +312,10 @@ private:
     /// Highest mask index in use
     int m_maxUsedMask;
 
-    /// Dirty flags for each slice file (true if needs re-rendering)
-    QList<bool> m_filesDirty;
+    // ---- Pixels group ----
 
-    /// Current zoom level of slice viewer
-    double m_currentZoom;
-    /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
-    int m_currentMode;
-    /// Index of currently selected segment
-    int m_currentSegment;
-
-    /// Transparency setting for color images
-    int m_trans;
-    /// Contrast minimum for color images
-    int m_cmin;
-    /// Contrast maximum for color images
-    int m_cmax;
-
+    /// Grey array images - one per segment (owned)
+    QList<QImage *> m_gaImages;
     /// Binary mask data
     QByteArray m_maskBinaryData;
     /// Binary lock pixel data
@@ -299,11 +323,24 @@ private:
     /// Binary dirty pixel tracking
     QByteArray m_dirtyBinaryData;
 
+    // ---- View group ----
+
+    /// Current zoom level of slice viewer
+    double m_currentZoom;
+    /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
+    int m_currentMode;
+    /// Index of currently selected segment
+    int m_currentSegment;
+    /// Transparency setting for color images
+    int m_trans;
+    /// Contrast minimum for color images
+    int m_cmin;
+    /// Contrast maximum for color images
+    int m_cmax;
     /// Pixels per millimeter calibration
     double m_pixPerMM;
     /// Slices per millimeter calibration
     double m_slicePerMM;
-
     /// Project notes/description
     QString m_notes;
     /// Current project settings file name (relative)
@@ -311,5 +348,8 @@ private:
     /// Full path to current project settings file
     QString m_fullSettingsFileName;
 };
+
+/// Shared handle to a project. Holding one keeps the project alive after ProjectManager closes it.
+typedef QSharedPointer<Project> ProjectPtr;
 
 #endif // PROJECT_H

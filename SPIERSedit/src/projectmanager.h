@@ -24,7 +24,7 @@
 #include <QString>
 #include <QStringList>
 
-class Project;
+#include "project.h"
 
 /**
  *
@@ -41,7 +41,7 @@ class Project;
  *
  * Replacing a project closes the old one (projectClosed, with no project
  * current) before installing the new one (projectOpened), so other threads
- * can briefly see no project and must handle nullptr. Call newProject(),
+ * can briefly see no project and must handle a null ProjectPtr. Call newProject(),
  * openProject() and closeProject() only from the GUI thread; other threads
  * only read the current project.
  *
@@ -54,8 +54,8 @@ public:
     /// Get the singleton instance (the first manager constructed), or nullptr if none exists
     static ProjectManager *instance();
 
-    /// Convenience static accessor for current project (may be nullptr)
-    static Project *current();
+    /// Convenience static accessor for the current project (null if none, or no manager)
+    static ProjectPtr current();
 
     /// Explicitly set this as parent during construction
     explicit ProjectManager(QObject *parent = nullptr);
@@ -87,8 +87,8 @@ public:
     /// Check if a project is currently open
     bool hasOpenProject() const;
 
-    /// Get pointer to current project (may be nullptr)
-    Project *currentProject() const;
+    /// Get the current project (null if none). Holding the returned pointer keeps the project alive after it is closed.
+    ProjectPtr currentProject() const;
 
     // ---- Convenience Methods ----
 
@@ -103,7 +103,7 @@ public:
 
 signals:
     /// Emitted when a project is successfully opened
-    void projectOpened(Project *project);
+    void projectOpened(ProjectPtr project);
 
     /// Emitted when the current project is closed
     void projectClosed();
@@ -122,11 +122,14 @@ private:
     /// Protect m_currentProject from concurrent access
     mutable QMutex m_projectMutex;
 
-    /// The single open project (nullptr if no project open)
-    Project *m_currentProject;
+    /// The open project (null if none). Created with a deleteLater() deleter, so it is deleted on its own thread.
+    ProjectPtr m_currentProject;
+
+    /// Helper: create a project owned by a ProjectPtr with a deleteLater() deleter
+    static ProjectPtr createProject();
 
     /// Helper: close the current project (emit projectClosed), then install @p project if not nullptr (emit projectOpened)
-    bool replaceCurrentProject(Project *project);
+    bool replaceCurrentProject(const ProjectPtr &project);
 };
 
 /// Global convenience function (Qt-style accessor)
@@ -135,11 +138,10 @@ inline ProjectManager *projectManager()
     return ProjectManager::instance();
 }
 
-/// Global convenience function for getting current project
-inline Project *currentProject()
+/// Global convenience function for getting current project (null if none)
+inline ProjectPtr currentProject()
 {
-    auto pm = ProjectManager::instance();
-    return pm ? pm->currentProject() : nullptr;
+    return ProjectManager::current();
 }
 
 #endif // PROJECTMANAGER_H
