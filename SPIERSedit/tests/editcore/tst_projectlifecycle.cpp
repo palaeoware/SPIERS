@@ -23,6 +23,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QScopeGuard>
 #include <QTest>
 
 void TestProjectLifecycle::initTestCase()
@@ -253,4 +254,55 @@ void TestProjectLifecycle::fileNotesFollowTheProject()
     lines += fileNotesState(QStringLiteral("reopened"));
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_filenotes"), lines);
+}
+
+/**
+ *
+ * The legacy sample array (SampleArraySize entries of 4 bytes, carried
+ * through from older project files): saved, and restored on reopen. Records
+ * what File > New does to it today, so migrating it cannot change that
+ * unnoticed.
+ *
+ **/
+void TestProjectLifecycle::sampleArrayFollowsTheProject()
+{
+    auto sampleState = [](const QString &when) -> QStringList
+    {
+        return {when + QStringLiteral(" SampleArraySize = ") + QString::number(SampleArraySize),
+                when + QStringLiteral(" SampleArray = ") + shortHash(SampleArray)};
+    };
+
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_samples_first");
+    first.slices = 4;
+    first.seed = 51;
+    QString error;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+
+    // File > New resets SampleArraySize but not SampleArray, so the array
+    // would carry into every later test's project. Clear it however this
+    // test ends.
+    auto restore = qScopeGuard([]()
+    {
+        SampleArraySize = 0;
+        SampleArray.clear();
+    });
+
+    SampleArraySize = 3;
+    SampleArray = QByteArray("ABCDEFGHIJKL");
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    QStringList lines = sampleState(QStringLiteral("saved"));
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_samples_second");
+    second.slices = 3;
+    second.seed = 52;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    lines += sampleState(QStringLiteral("other-new"));
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    lines += sampleState(QStringLiteral("reopened"));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_samplearray"), lines);
 }

@@ -39,6 +39,7 @@ private slots:
     void switchingProjectsResetsState();
     void notesFollowTheProject();
     void fileNotesFollowTheProject();
+    void sampleArrayFollowsTheProject();
     void cleanup();
 };
 
