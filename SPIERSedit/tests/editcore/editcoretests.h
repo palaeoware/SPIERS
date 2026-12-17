@@ -1,0 +1,156 @@
+/**
+ * @file
+ * Header: Test classes of the SPIERSedit characterisation suite
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#ifndef EDITCORETESTS_H
+#define EDITCORETESTS_H
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+
+/**
+ *
+ * Creating, saving and reopening projects through File > New / Save / Open.
+ *
+ **/
+class TestProjectLifecycle : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void newProjectFullResolution();
+    void newProjectDownsampled();
+    void saveAndReopenRoundTrip();
+    void switchingProjectsResetsState();
+    void cleanup();
+};
+
+/**
+ *
+ * Brush editing of masks, locks, segments and brightness, slice navigation,
+ * undo / redo, and adding masks and segments.
+ *
+ **/
+class TestEditing : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void maskBrush();
+    void lockBrush();
+    void brightenBrush();
+    void segmentBrush();
+    void editsPersistAcrossSliceChanges();
+    void undoRedoRestoresBuffers();
+    void addMaskAndSegment();
+    void curvesRoundTripAndMaskFromCurve();
+    void cleanup();
+
+private:
+    QString m_root; /// Project folder for this suite
+};
+
+/**
+ *
+ * Segment generation (linear, range, local contrast) over the whole stack and
+ * the composite image the editor displays.
+ *
+ **/
+class TestGeneration : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void linearGeneration();
+    void rangeGeneration();
+    void localContrastGeneration();
+    void displayComposite();
+    void machineLearningTrainAndGenerate();
+    void cleanup();
+
+private:
+    QString m_root; /// Project folder for this suite
+};
+
+/**
+ *
+ * SPIERSview export (current and legacy code paths) and volume measurement.
+ *
+ **/
+class TestExport : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void spvExportIsRepeatable();
+    void spvExportMatchesGolden();
+    void legacySpvExportMatchesGolden();
+    void measureVolumes();
+    void cleanup();
+
+private:
+    QString exportTo(const QString &fileName, bool legacy);
+
+    QString m_root; /// Project folder for this suite
+};
+
+/**
+ *
+ * Stress tests for the background threads that read the project globals:
+ * the 3D preview builder thread and the QtConcurrent export workers.
+ *
+ **/
+class TestConcurrency : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void previewBuildLeavesEditorBuffersIntact();
+    void navigationDuringPreviewBuilds();
+    void editingDuringPreviewBuilds();
+    void projectSwitchDuringPreviewBuild();
+    void cleanup();
+
+private:
+    QStringList m_sliceBaseline; /// Per-slice in-memory buffer hashes with no background work
+    QString m_root;              /// Project folder for this suite
+};
+
+/**
+ *
+ * Timings of the hot paths, run only with --benchmarks, to show the cost of
+ * added locking.
+ *
+ **/
+class TestBenchmarks : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void sliceNavigation();
+    void linearGenerationAllSlices();
+    void displayComposite();
+    void spvExport();
+};
+
+#endif // EDITCORETESTS_H

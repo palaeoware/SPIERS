@@ -14,6 +14,10 @@ HEADERS += src/myfeature.h
 SOURCES += src/myfeature.cpp
 ```
 
+**SPIERSedit exception:** its forms, headers and sources (everything except `src/main.cpp`) are
+listed in `SPIERSedit/spierseditsources.pri`, which both `SPIERSedit.pro` and the test harness
+`SPIERSedit/tests/editcore/editcore.pro` include. Add new SPIERSedit files there, with a `$$PWD/` prefix.
+
 If a file is **shared** (belongs in `SPIERScommon/src/`), add it to **all four** `.pro` files:
 ```qmake
 HEADERS += ../SPIERScommon/src/mysharedfile.h
@@ -96,3 +100,34 @@ From the command line:
 qmake SPIERS.pro && make -j4
 ```
 Always run qmake (not just make) after changing `.pro`, `.pri`, or `.qrc` files.
+
+## SPIERSedit Regression Tests
+
+`SPIERSedit/tests/tests.pro` builds two Qt Test programs (shadow build them; they are not in `SPIERS.pro`):
+
+- `tst_projectunit`: unit tests for `Project` / `ProjectManager`. `QEXPECT_FAIL` marks known gaps; an XPASS means a fix has landed and the marker should go.
+- `tst_editcore`: drives a real `MainWindow` through File > New/Open/Save, brushes, generation, undo, SPV export and the 3D preview thread, and compares state dumps with `tests/editcore/golden/*.txt`.
+  - Options: `--suite Name`, `--benchmarks`, and the usual Qt Test options (`-o` is split per suite).
+  - Environment: `SPIERS_UPDATE_GOLDEN=1` (rewrite the golden files; only on known-good code), `SPIERS_STRESS_ROUNDS=N`, `SPIERS_TEST_KEEP_FILES=1`.
+  - It swaps the developer's `QSettings("Palaeoware", "SPIERSedit")` for fixed values during the run and restores them afterwards.
+
+When moving a global into `Project`, update only `statedump.cpp` (and the harness, if it reads the variable). The golden files must not change.
+
+Benchmark baseline from the unmodified code: `SPIERSedit/tests/editcore/benchmarks/baseline-phase0-win-msvc2022-qt6.12.1.xml`.
+To compare, run `tst_editcore --suite Benchmarks -iterations 10 -o after.xml,xml` on the same machine.
+
+### Manual GUI Smoke Checklist (run after each migration phase)
+
+The automated suites do not cover mouse interaction, painting on screen or the 3D view itself. Use a real
+dataset, such as `examples/SPIERSedit/TestCube_1pxTo1mm.zip`, and check each step in the running application:
+
+1. File > New from an image folder; File > Open an existing `.spe`; File > Open Recent.
+2. Move through slices with the slider, the spin box and the slice list. The display follows and nothing flickers or shows stale data.
+3. Paint with each brush mode (brighten, mask, lock, segment, recalc), in 2D and 3D brush, square and round. Undo and Redo several steps, including across a slice change.
+4. Add, rename, recolour, hide, lock and delete masks, segments and curves. Draw a curve on several slices, then Create mask from curve.
+5. Generate with each tab (linear, ML, range, LCE, radial, gradient) on one slice and on a selection.
+6. ML: apply a preset, train, generate, and use the mask flood fill.
+7. 3D preview: each render mode, zoom and rotate, Z range and step changes. Keep painting while it rebuilds.
+8. Export to SPIERSview (current and legacy code), Export and launch, Export DXF, Measure volumes, Output visible image set.
+9. Save, close, reopen: everything is as it was. Settings dialog changes persist after restart.
+10. Leave the program idle for 5 minutes with a project open: autosave and the undo timer run without errors.

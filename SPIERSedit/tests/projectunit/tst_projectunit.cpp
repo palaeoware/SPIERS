@@ -1,0 +1,394 @@
+/**
+ * @file
+ * Source: Unit tests for the Project and ProjectManager classes
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+/**
+ *
+ * These tests pin down what Project and ProjectManager do today. Tests marked
+ * with QEXPECT_FAIL describe the intended contract that the current code does
+ * not meet yet (to be fixed in Phase 1). When a fix lands, the test reports
+ * XPASS and fails, which is the cue to remove the QEXPECT_FAIL.
+ *
+ **/
+
+#include "project.h"
+#include "projectmanager.h"
+
+#include <QAtomicInt>
+#include <QCoreApplication>
+#include <QImage>
+#include <QList>
+#include <QSignalSpy>
+#include <QTest>
+#include <QtConcurrent>
+
+namespace
+{
+
+/// Project only stores these pointers and never dereferences them, so tagged fakes are enough.
+template <typename T>
+T *fakePointer(int index)
+{
+    return reinterpret_cast<T *>(static_cast<quintptr>(0x10000 + index * 16));
+}
+
+}
+
+class TestProjectUnit : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void cleanup();
+
+    // Project
+    void projectDefaults();
+    void scalarSettersRoundTrip();
+    void listGettersReturnSnapshots();
+    void addAndRemoveObjects();
+    void nullObjectsAreIgnored();
+    void fileListsRoundTrip();
+    void filesDirtyFollowsFileList();
+    void gaImagesCanBeAdded();
+    void clearRestoresDefaults();
+    void concurrentAddsAreAllKept();
+    void concurrentScalarAccessIsConsistent();
+
+    // ProjectManager
+    void managerStartsWithoutProject();
+    void managerConstructedInstanceIsSingleton();
+    void newProjectStoresFiles();
+    void projectOpenedEmittedOnce();
+    void openProjectRejectsEmptyPath();
+    void closeProjectEmitsClosed();
+    void saveProjectAsUpdatesFileName();
+    void delegatesWithoutProject();
+};
+
+void TestProjectUnit::initTestCase()
+{
+    // QSignalSpy needs the pointer type registered to record projectOpened(Project *).
+    qRegisterMetaType<Project *>();
+}
+
+void TestProjectUnit::cleanup()
+{
+    // Run any deleteLater() from ProjectManager so each test starts clean.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+// ---------------------------------------------------------------------------
+// Project
+// ---------------------------------------------------------------------------
+
+void TestProjectUnit::projectDefaults()
+{
+    Project project;
+    QCOMPARE(project.currentFile(), 0);
+    QCOMPARE(project.segmentCount(), 0);
+    QCOMPARE(project.curveCount(), 0);
+    QCOMPARE(project.maxUsedMask(), -1);
+    QCOMPARE(project.currentZoom(), 1.0);
+    QCOMPARE(project.currentMode(), 0);
+    QCOMPARE(project.currentSegment(), -1);
+    QCOMPARE(project.transparency(), 255);
+    QCOMPARE(project.contrastMin(), 0);
+    QCOMPARE(project.contrastMax(), 255);
+    QCOMPARE(project.pixPerMM(), 1.0);
+    QCOMPARE(project.slicePerMM(), 1.0);
+    QVERIFY(project.notes().isEmpty());
+    QVERIFY(project.files().isEmpty());
+    QVERIFY(project.segments().isEmpty());
+    QVERIFY(project.isEmpty());
+}
+
+void TestProjectUnit::scalarSettersRoundTrip()
+{
+    Project project;
+    project.setCurrentFile(7);
+    project.setSegmentCount(3);
+    project.setCurveCount(4);
+    project.setMaxUsedMask(5);
+    project.setCurrentZoom(2.5);
+    project.setCurrentMode(4);
+    project.setCurrentSegment(2);
+    project.setTransparency(128);
+    project.setContrastMin(10);
+    project.setContrastMax(200);
+    project.setPixPerMM(12.5);
+    project.setSlicePerMM(3.25);
+    project.setNotes(QStringLiteral("notes"));
+    project.setSettingsFileName(QStringLiteral("name"));
+    project.setFullSettingsFileName(QStringLiteral("/path/name.spe"));
+    project.setMaskBinaryData(QByteArray("mask"));
+    project.setLockBinaryData(QByteArray("lock"));
+    project.setDirtyBinaryData(QByteArray("dirty"));
+
+    QCOMPARE(project.currentFile(), 7);
+    QCOMPARE(project.segmentCount(), 3);
+    QCOMPARE(project.curveCount(), 4);
+    QCOMPARE(project.maxUsedMask(), 5);
+    QCOMPARE(project.currentZoom(), 2.5);
+    QCOMPARE(project.currentMode(), 4);
+    QCOMPARE(project.currentSegment(), 2);
+    QCOMPARE(project.transparency(), 128);
+    QCOMPARE(project.contrastMin(), 10);
+    QCOMPARE(project.contrastMax(), 200);
+    QCOMPARE(project.pixPerMM(), 12.5);
+    QCOMPARE(project.slicePerMM(), 3.25);
+    QCOMPARE(project.notes(), QStringLiteral("notes"));
+    QCOMPARE(project.settingsFileName(), QStringLiteral("name"));
+    QCOMPARE(project.fullSettingsFileName(), QStringLiteral("/path/name.spe"));
+    QCOMPARE(project.maskBinaryData(), QByteArray("mask"));
+    QCOMPARE(project.lockBinaryData(), QByteArray("lock"));
+    QCOMPARE(project.dirtyBinaryData(), QByteArray("dirty"));
+}
+
+void TestProjectUnit::listGettersReturnSnapshots()
+{
+    Project project;
+    project.addSegment(fakePointer<Segment>(1));
+    const QList<Segment *> snapshot = project.segments();
+    project.addSegment(fakePointer<Segment>(2));
+    QCOMPARE(snapshot.count(), 1);
+    QCOMPARE(project.segments().count(), 2);
+}
+
+void TestProjectUnit::addAndRemoveObjects()
+{
+    Project project;
+    project.addSegment(fakePointer<Segment>(1));
+    project.addSegment(fakePointer<Segment>(2));
+    project.addMaskSetting(fakePointer<Mask>(3));
+    project.addCurve(fakePointer<Curve>(4));
+    project.addOutputObject(fakePointer<OutputObject>(5));
+    QCOMPARE(project.segments().count(), 2);
+    QCOMPARE(project.maskSettings().count(), 1);
+    QCOMPARE(project.curves().count(), 1);
+    QCOMPARE(project.outputObjects().count(), 1);
+    QVERIFY(!project.isEmpty());
+
+    project.removeSegment(fakePointer<Segment>(1));
+    project.removeMaskSetting(fakePointer<Mask>(3));
+    project.removeCurve(fakePointer<Curve>(4));
+    project.removeOutputObject(fakePointer<OutputObject>(5));
+    QCOMPARE(project.segments(), QList<Segment *>{fakePointer<Segment>(2)});
+    QVERIFY(project.maskSettings().isEmpty());
+    QVERIFY(project.curves().isEmpty());
+    QVERIFY(project.outputObjects().isEmpty());
+}
+
+void TestProjectUnit::nullObjectsAreIgnored()
+{
+    Project project;
+    project.addSegment(nullptr);
+    project.addMaskSetting(nullptr);
+    project.addCurve(nullptr);
+    project.addOutputObject(nullptr);
+    QVERIFY(project.segments().isEmpty());
+    QVERIFY(project.maskSettings().isEmpty());
+    QVERIFY(project.curves().isEmpty());
+    QVERIFY(project.outputObjects().isEmpty());
+}
+
+void TestProjectUnit::fileListsRoundTrip()
+{
+    Project project;
+    const QStringList files = {QStringLiteral("a.png"), QStringLiteral("b.png")};
+    const QStringList fullFiles = {QStringLiteral("/data/a.png"), QStringLiteral("/data/b.png")};
+    project.setFiles(files);
+    project.setFullFiles(fullFiles);
+    QCOMPARE(project.files(), files);
+    QCOMPARE(project.fullFiles(), fullFiles);
+    QVERIFY(!project.isEmpty());
+}
+
+void TestProjectUnit::filesDirtyFollowsFileList()
+{
+    Project project;
+    project.setFiles({QStringLiteral("a.png"), QStringLiteral("b.png"), QStringLiteral("c.png")});
+    project.setFileDirty(1, true);
+    QEXPECT_FAIL("", "Phase 1: setFiles() does not size the per-file dirty flags, so setFileDirty() is ignored", Abort);
+    QCOMPARE(project.filesDirty().count(), 3);
+    QCOMPARE(project.filesDirty().at(1), true);
+}
+
+void TestProjectUnit::gaImagesCanBeAdded()
+{
+    Project project;
+    QImage *image = new QImage(4, 4, QImage::Format_Grayscale8);
+    project.setGAImage(0, image);
+    QEXPECT_FAIL("", "Phase 1: setGAImage() only replaces existing entries, so an empty project can never hold images", Abort);
+    QCOMPARE(project.getGAImage(0), image);
+}
+
+void TestProjectUnit::clearRestoresDefaults()
+{
+    Project project;
+    project.setFiles({QStringLiteral("a.png")});
+    project.addSegment(fakePointer<Segment>(1));
+    project.setCurrentFile(3);
+    project.setSegmentCount(2);
+    project.setMaxUsedMask(4);
+    project.setTransparency(10);
+    project.clear();
+    QVERIFY(project.isEmpty());
+    QCOMPARE(project.currentFile(), 0);
+    QCOMPARE(project.segmentCount(), 0);
+    QCOMPARE(project.maxUsedMask(), -1);
+    QCOMPARE(project.transparency(), 255);
+}
+
+void TestProjectUnit::concurrentAddsAreAllKept()
+{
+    Project project;
+    const int threads = 8;
+    const int perThread = 2000;
+    QList<int> workers;
+    for (int i = 0; i < threads; i++)
+    {
+        workers.append(i);
+    }
+    QtConcurrent::blockingMap(workers, [&project, perThread](int worker)
+    {
+        for (int i = 0; i < perThread; i++)
+        {
+            project.addSegment(fakePointer<Segment>(worker * perThread + i + 1));
+            project.segments();
+        }
+    });
+    QCOMPARE(project.segments().count(), threads * perThread);
+}
+
+void TestProjectUnit::concurrentScalarAccessIsConsistent()
+{
+    Project project;
+    QAtomicInt badReads(0);
+    QList<int> workers = {0, 1, 2, 3, 4, 5, 6, 7};
+    QtConcurrent::blockingMap(workers, [&project, &badReads](int worker)
+    {
+        for (int i = 0; i < 20000; i++)
+        {
+            if (worker % 2 == 0)
+            {
+                project.setCurrentFile(i % 100);
+                project.setNotes(QStringLiteral("note %1").arg(i % 100));
+            }
+            else
+            {
+                const int value = project.currentFile();
+                if (value < 0 || value >= 100)
+                {
+                    badReads.fetchAndAddRelaxed(1);
+                }
+                if (!project.notes().isEmpty() && !project.notes().startsWith(QStringLiteral("note ")))
+                {
+                    badReads.fetchAndAddRelaxed(1);
+                }
+            }
+        }
+    });
+    QCOMPARE(badReads.loadRelaxed(), 0);
+}
+
+// ---------------------------------------------------------------------------
+// ProjectManager
+// ---------------------------------------------------------------------------
+
+void TestProjectUnit::managerStartsWithoutProject()
+{
+    ProjectManager manager;
+    QVERIFY(!manager.hasOpenProject());
+    QVERIFY(manager.currentProject() == nullptr);
+}
+
+void TestProjectUnit::managerConstructedInstanceIsSingleton()
+{
+    {
+        ProjectManager manager;
+        QCOMPARE(ProjectManager::instance(), &manager);
+        QCOMPARE(projectManager(), &manager);
+    }
+    // Destroying it clears the singleton; instance() then creates a fresh one.
+    ProjectManager *created = ProjectManager::instance();
+    QVERIFY(created != nullptr);
+    delete created;
+}
+
+void TestProjectUnit::newProjectStoresFiles()
+{
+    ProjectManager manager;
+    const QStringList files = {QStringLiteral("/data/a.png"), QStringLiteral("/data/b.png")};
+    QVERIFY(manager.newProject(files));
+    QVERIFY(manager.hasOpenProject());
+    QCOMPARE(manager.currentProject()->files(), files);
+    QCOMPARE(manager.currentProject()->fullFiles(), files);
+    QCOMPARE(currentProject(), manager.currentProject());
+}
+
+void TestProjectUnit::projectOpenedEmittedOnce()
+{
+    ProjectManager manager;
+    QSignalSpy spy(&manager, &ProjectManager::projectOpened);
+    QVERIFY(manager.newProject({QStringLiteral("a.png"), QStringLiteral("b.png")}));
+    QEXPECT_FAIL("", "Phase 1: newProject() emits projectOpened twice (setCurrentProject() and newProject() both emit)", Continue);
+    QCOMPARE(spy.count(), 1);
+}
+
+void TestProjectUnit::openProjectRejectsEmptyPath()
+{
+    ProjectManager manager;
+    QVERIFY(!manager.openProject(QString()));
+    QVERIFY(!manager.hasOpenProject());
+}
+
+void TestProjectUnit::closeProjectEmitsClosed()
+{
+    ProjectManager manager;
+    QVERIFY(manager.newProject({QStringLiteral("a.png"), QStringLiteral("b.png")}));
+    QSignalSpy spy(&manager, &ProjectManager::projectClosed);
+    QVERIFY(manager.closeProject());
+    QCOMPARE(spy.count(), 1);
+    QVERIFY(!manager.hasOpenProject());
+    QVERIFY(!manager.closeProject());
+    QCOMPARE(spy.count(), 1);
+}
+
+void TestProjectUnit::saveProjectAsUpdatesFileName()
+{
+    ProjectManager manager;
+    QVERIFY(!manager.saveProjectAs(QStringLiteral("/data/x.spe")));
+    QVERIFY(manager.newProject({QStringLiteral("a.png"), QStringLiteral("b.png")}));
+    QVERIFY(!manager.saveProjectAs(QString()));
+    QVERIFY(manager.saveProjectAs(QStringLiteral("/data/x.spe")));
+    QCOMPARE(manager.currentProject()->fullSettingsFileName(), QStringLiteral("/data/x.spe"));
+}
+
+void TestProjectUnit::delegatesWithoutProject()
+{
+    ProjectManager manager;
+    QCOMPARE(manager.currentFile(), -1);
+    QCOMPARE(manager.segmentCount(), 0);
+    manager.setCurrentFile(3); // must not crash
+    QVERIFY(manager.newProject({QStringLiteral("a.png"), QStringLiteral("b.png")}));
+    manager.setCurrentFile(1);
+    QCOMPARE(manager.currentFile(), 1);
+}
+
+QTEST_GUILESS_MAIN(TestProjectUnit)
+
+#include "tst_projectunit.moc"

@@ -1,0 +1,301 @@
+/**
+ * @file
+ * Source: Brush editing, navigation and undo characterisation tests
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "brush.h"
+#include "curves.h"
+#include "editcoretests.h"
+#include "fileio.h"
+#include "globals.h"
+#include "mainwindow.h"
+#include "statedump.h"
+#include "testharness.h"
+
+#include <QTest>
+
+namespace
+{
+
+/**
+ *
+ * Each editing test starts from its own new 10-slice project so the tests do
+ * not depend on each other's order.
+ *
+ **/
+bool freshProject(const QString &name, QString *error)
+{
+    DatasetSpec spec;
+    spec.name = name;
+    spec.slices = 10;
+    spec.seed = 101;
+    return Harness::createProject(spec, 1, error);
+}
+
+void invokeSlot(const char *slot)
+{
+    QMetaObject::invokeMethod(Harness::window(), slot, Qt::DirectConnection);
+    Harness::processEvents();
+    Harness::fixRandomColours();
+}
+
+}
+
+void TestEditing::initTestCase()
+{
+    QVERIFY(Harness::window() != nullptr);
+}
+
+void TestEditing::cleanup()
+{
+    QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
+    DialogResponder::instance()->reset();
+}
+
+void TestEditing::maskBrush()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_mask"), &error), qPrintable(error));
+
+    invokeSlot("on_MaskAdd_pressed");
+    QCOMPARE(MasksSettings.count(), 2);
+    CurrentMode = 1;
+    SelectedMask = 1;
+    Brush.resize(7, 0, 0);
+    Brush.mask(30, 30, 1);
+    Brush.mask(34, 32, 1);
+    Brush.mask(60, 50, 1);
+    Brush.resize(3, 0, 0);
+    Brush.mask(0, 0, 1);       // corner: brush partly outside the image
+    Brush.mask(97, 74, 1);     // opposite corner
+    QVERIFY(MasksDirty);
+
+    VERIFY_GOLDEN(QStringLiteral("editing_mask_state"), dumpProjectState(Harness::projectRoot()));
+    WriteAllData(CurrentFile);
+    VERIFY_GOLDEN(QStringLiteral("editing_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+void TestEditing::lockBrush()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_lock"), &error), qPrintable(error));
+
+    CurrentMode = 3;
+    Brush.resize(9, 0, 0);
+    Brush.lock(40, 40, 255);
+    Brush.lock(48, 40, 255);
+    Brush.resize(3, 0, 0);
+    Brush.lock(44, 40, 0);     // unlock a hole in the middle
+    QVERIFY(LocksDirty);
+
+    VERIFY_GOLDEN(QStringLiteral("editing_lock_state"), dumpProjectState(Harness::projectRoot()));
+    WriteAllData(CurrentFile);
+    VERIFY_GOLDEN(QStringLiteral("editing_lock_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+void TestEditing::brightenBrush()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_brighten"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+
+    CurrentMode = 0;
+    CurrentSegment = 0;
+    Harness::endStroke();
+    Brush.resize(6, 0, 0);
+    Brush.brighten(20, 20, 0, 40);
+    Brush.brighten(22, 24, 0, 40);   // same stroke: overlapping pixels are not brightened twice
+    Harness::endStroke();
+    Brush.brighten(70, 60, 0, -30);
+    Harness::endStroke();
+
+    VERIFY_GOLDEN(QStringLiteral("editing_brighten_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+void TestEditing::segmentBrush()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_segment"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    invokeSlot("on_SegmentAdd_pressed");
+    QCOMPARE(SegmentCount, 2);
+
+    CurrentMode = 4;
+    CurrentSegment = 1;
+    Brush.resize(8, 0, 0);
+    Brush.segment(50, 40, 255);
+    Brush.segment(56, 44, 255);
+    CurrentRSegment = -2;      // right button in delete mode
+    Brush.resize(4, 0, 0);
+    Brush.segment(53, 42, 0);
+
+    VERIFY_GOLDEN(QStringLiteral("editing_segment_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Moving to another slice writes the current one out and loads the next; the
+ * edits on each slice must be exactly what comes back on return.
+ *
+ **/
+void TestEditing::editsPersistAcrossSliceChanges()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_navigation"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    SelectedMask = 1;
+
+    Brush.resize(7, 0, 0);
+    Brush.mask(25, 25, 1);
+    const QString sliceZero = Harness::currentSliceFingerprint();
+
+    Harness::gotoSlice(4);
+    QCOMPARE(CurrentFile, 4);
+    Brush.lock(60, 30, 255);
+    Brush.mask(65, 35, 1);
+    const QString sliceFour = Harness::currentSliceFingerprint();
+    QVERIFY(sliceFour != sliceZero);
+
+    Harness::gotoSlice(0);
+    QCOMPARE(Harness::currentSliceFingerprint(), sliceZero);
+    Harness::gotoSlice(4);
+    QCOMPARE(Harness::currentSliceFingerprint(), sliceFour);
+    Harness::gotoSlice(9);
+    Harness::gotoSlice(4);
+    QCOMPARE(Harness::currentSliceFingerprint(), sliceFour);
+
+    WriteAllData(CurrentFile);
+    VERIFY_GOLDEN(QStringLiteral("editing_navigation_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+void TestEditing::undoRedoRestoresBuffers()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_undo"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    SelectedMask = 1;
+
+    const QString before = Harness::currentSliceFingerprint();
+    Brush.resize(7, 0, 0);
+    Brush.mask(30, 30, 1);
+    Brush.lock(50, 30, 255);
+    const QString after = Harness::currentSliceFingerprint();
+    QVERIFY(before != after);
+
+    // In the application Undo only becomes available once the undo timer has
+    // stored a step; calling Undo() with a single undo event ends the program.
+    invokeSlot("UndoTimer");
+    QVERIFY(Harness::window()->actionUndo->isEnabled());
+    invokeSlot("Undo");
+    QCOMPARE(Harness::currentSliceFingerprint(), before);
+    invokeSlot("Redo");
+    QCOMPARE(Harness::currentSliceFingerprint(), after);
+
+    // Undo across a slice change: the move is itself an undo step.
+    Harness::gotoSlice(3);
+    Brush.mask(40, 40, 1);
+    const QString sliceThreeEdited = Harness::currentSliceFingerprint();
+    invokeSlot("UndoTimer");
+    invokeSlot("Undo");
+    QVERIFY(Harness::currentSliceFingerprint() != sliceThreeEdited);
+    invokeSlot("Redo");
+    QCOMPARE(Harness::currentSliceFingerprint(), sliceThreeEdited);
+
+    VERIFY_GOLDEN(QStringLiteral("editing_undo_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+void TestEditing::addMaskAndSegment()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_add"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+    QCOMPARE(MasksSettings.count(), 3);
+    QCOMPARE(SegmentCount, 3);
+
+    VERIFY_GOLDEN(QStringLiteral("editing_add_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("editing_add_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Curves built with the editor's own node insertion (AddNode, as a click in
+ * curve mode does) on several slices: their points must survive save/reopen,
+ * and Create mask from curve must fill the same pixels every time.
+ *
+ **/
+void TestEditing::curvesRoundTripAndMaskFromCurve()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_curves"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_Curve_Add_pressed");
+    QCOMPARE(CurveCount, 1);
+    SelectedCurve = 0;
+    CurrentMode = 2;
+
+    const int slices[] = {0, 3, 6};
+    for (int slice : slices)
+    {
+        Harness::gotoSlice(slice);
+        const int points[][2] = {{20, 20}, {70, 22}, {72, 60}, {45, 66}, {18, 55}};
+        for (const auto &point : points)
+        {
+            LastMouseX = point[0] + slice;
+            LastMouseY = point[1];
+            AddNode();
+        }
+    }
+    Curves[0]->Closed = true;
+    Curves[0]->Filled = true;
+    CurvesDirty = true;
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    const QStringList saved = dumpPersistentSettings(Harness::projectRoot());
+    VERIFY_GOLDEN(QStringLiteral("editing_curves_state"), dumpProjectState(Harness::projectRoot()));
+
+    DatasetSpec other;
+    other.name = QStringLiteral("editing_curves_other");
+    other.slices = 3;
+    other.seed = 7;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    const QStringList reopened = dumpPersistentSettings(Harness::projectRoot());
+    QCOMPARE(reopened.count(), saved.count());
+    for (int i = 0; i < saved.count(); i++)
+    {
+        // SelectedCurve is saved, but reopening rebuilds the curve list with
+        // nothing selected, so it always comes back as -1 (existing behaviour).
+        if (saved.at(i).startsWith(QStringLiteral("SelectedCurve =")))
+        {
+            QCOMPARE(reopened.at(i), QStringLiteral("SelectedCurve = -1"));
+            continue;
+        }
+        QCOMPARE(reopened.at(i), saved.at(i));
+    }
+
+    // Create mask from curve over every slice, into mask 1.
+    SelectedMask = 1;
+    Harness::selectAllSlices();
+    QVERIFY(Curves[0]->widgetitem != nullptr);
+    Curves[0]->widgetitem->setSelected(true);
+    QMetaObject::invokeMethod(Harness::window(), "on_actionCreate_mask_from_curve_triggered", Qt::DirectConnection);
+    Harness::processEvents();
+    WriteAllData(CurrentFile);
+    VERIFY_GOLDEN(QStringLiteral("editing_curves_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
+}

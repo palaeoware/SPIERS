@@ -1,0 +1,189 @@
+/**
+ * @file
+ * Source: Segment generation and display composite characterisation tests
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "brush.h"
+#include "editcoretests.h"
+#include "globals.h"
+#include "mlfeaturepresets.h"
+#include "mlinterface.h"
+#include "statedump.h"
+#include "testharness.h"
+
+#include <QTest>
+
+extern QImage GenerateThresh();
+
+namespace
+{
+
+bool generationProject(const QString &name, QString *error)
+{
+    DatasetSpec spec;
+    spec.name = name;
+    spec.slices = 12;
+    spec.seed = 202;
+    return Harness::createProject(spec, 1, error);
+}
+
+}
+
+void TestGeneration::initTestCase()
+{
+    QVERIFY(Harness::window() != nullptr);
+}
+
+void TestGeneration::cleanup()
+{
+    QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
+    DialogResponder::instance()->reset();
+}
+
+void TestGeneration::linearGeneration()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_linear"), &error), qPrintable(error));
+    Segments[0]->LinPercent[0] = 60;
+    Segments[0]->LinPercent[1] = 30;
+    Segments[0]->LinPercent[2] = 10;
+    Segments[0]->LinGlobal = 120;
+    Harness::pressGenerate(0);
+
+    VERIFY_GOLDEN(QStringLiteral("generation_linear_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_linear_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+void TestGeneration::rangeGeneration()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_range"), &error), qPrintable(error));
+    Segments[0]->RangeBase = 60;
+    Segments[0]->RangeTop = 170;
+    Harness::pressGenerate(2);
+
+    VERIFY_GOLDEN(QStringLiteral("generation_range_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_range_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+void TestGeneration::localContrastGeneration()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_lce"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    Harness::pressGenerate(3);
+
+    VERIFY_GOLDEN(QStringLiteral("generation_lce_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_lce_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * The image the editor paints (GenerateThresh) under each combination of the
+ * threshold / masks / segments display flags, with a mask and a lock painted.
+ *
+ **/
+void TestGeneration::displayComposite()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_display"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::fixRandomColours();
+    SelectedMask = 1;
+    Brush.resize(8, 0, 0);
+    Brush.mask(40, 30, 1);
+    Brush.lock(20, 50, 255);
+
+    QStringList lines;
+    const bool savedThresh = ThreshFlag;
+    const bool savedMasks = MasksFlag;
+    const bool savedSegs = SegsFlag;
+    for (int combination = 0; combination < 8; combination++)
+    {
+        ThreshFlag = (combination & 1) != 0;
+        MasksFlag = (combination & 2) != 0;
+        SegsFlag = (combination & 4) != 0;
+        lines.append(QStringLiteral("thresh=%1 masks=%2 segs=%3 -> %4")
+                     .arg(ThreshFlag).arg(MasksFlag).arg(SegsFlag)
+                     .arg(hashImage(GenerateThresh())));
+    }
+    ThreshFlag = savedThresh;
+    MasksFlag = savedMasks;
+    SegsFlag = savedSegs;
+
+    VERIFY_GOLDEN(QStringLiteral("generation_display_composite"), lines);
+}
+
+/**
+ *
+ * Machine learning segmentation end to end: two segments, locked training
+ * pixels on three slices, Train, then Generate with the ML tab. Training uses
+ * OpenCV random forests across QtConcurrent workers, so this is also the
+ * coverage for that thread pool.
+ *
+ **/
+void TestGeneration::machineLearningTrainAndGenerate()
+{
+    if (mlInterface == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_ml"), &error), qPrintable(error));
+
+    // Segment 0: bright material (linear); segment 1: everything darker (range).
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+    Harness::fixRandomColours();
+    QCOMPARE(SegmentCount, 2);
+    CurrentSegment = 1;
+    Segments[1]->RangeBase = 0;
+    Segments[1]->RangeTop = 90;
+    Harness::pressGenerate(2);
+    CurrentSegment = 0;
+
+    // Locked pixels are the training labels.
+    CurrentMode = 3;
+    Brush.resize(6, 0, 0);
+    const int slices[] = {2, 6, 9};
+    for (int slice : slices)
+    {
+        Harness::gotoSlice(slice);
+        Brush.lock(40, 40, 255);    // inside the sphere
+        Brush.lock(8, 8, 255);      // background corner
+        Brush.lock(90, 68, 255);    // other background corner
+    }
+    Harness::gotoSlice(0);
+
+    // A new project has no ML features; use the Colour (simple) preset from the ML menu.
+    mlInterface->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::processEvents(200);
+
+    DialogResponder::instance()->reset();
+    Harness::selectAllSlices();
+    QMetaObject::invokeMethod(Harness::window(), "on_trainML_clicked", Qt::DirectConnection);
+    Harness::processEvents(200);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
+             qPrintable(QStringLiteral("training reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+
+    Harness::pressGenerate(1);
+    Harness::processEvents(200);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
+             qPrintable(QStringLiteral("generation reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+
+    VERIFY_GOLDEN(QStringLiteral("generation_ml_files"), dumpWorkingFiles(Harness::projectRoot()));
+}

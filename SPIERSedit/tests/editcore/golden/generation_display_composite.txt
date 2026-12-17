@@ -1,0 +1,8 @@
+thresh=0 masks=0 segs=0 -> d8705b984238548a (98x75 format 4)
+thresh=1 masks=0 segs=0 -> 71021bc2bd7fd6ee (98x75 format 4)
+thresh=0 masks=1 segs=0 -> d8705b984238548a (98x75 format 4)
+thresh=1 masks=1 segs=0 -> 953cfb87441bc298 (98x75 format 4)
+thresh=0 masks=0 segs=1 -> d8705b984238548a (98x75 format 4)
+thresh=1 masks=0 segs=1 -> 71021bc2bd7fd6ee (98x75 format 4)
+thresh=0 masks=1 segs=1 -> d8705b984238548a (98x75 format 4)
+thresh=1 masks=1 segs=1 -> 953cfb87441bc298 (98x75 format 4)

@@ -1,0 +1,167 @@
+/**
+ * @file
+ * Source: Project creation, save and reopen characterisation tests
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "editcoretests.h"
+#include "globals.h"
+#include "statedump.h"
+#include "testharness.h"
+
+#include <QFile>
+#include <QTest>
+
+void TestProjectLifecycle::initTestCase()
+{
+    QVERIFY(Harness::window() != nullptr);
+}
+
+void TestProjectLifecycle::cleanup()
+{
+    QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
+    DialogResponder::instance()->reset();
+}
+
+/**
+ *
+ * File > New on a full resolution stack: every global it sets, and the blank
+ * working files it writes for every slice.
+ *
+ **/
+void TestProjectLifecycle::newProjectFullResolution()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_full");
+    spec.width = 98;
+    spec.height = 75;
+    spec.slices = 12;
+    spec.seed = 11;
+
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(FileCount, spec.slices);
+    QCOMPARE(fwidth, spec.width);
+    QCOMPARE(fheight, spec.height);
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_new_full_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_new_full_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * File > New with 2x downsampling and an odd output width, which exercises the
+ * fwidth4 row padding used throughout the code.
+ *
+ **/
+void TestProjectLifecycle::newProjectDownsampled()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_downsampled");
+    spec.width = 122;
+    spec.height = 96;
+    spec.slices = 9;
+    spec.seed = 23;
+
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 2, &error), qPrintable(error));
+    QCOMPARE(ColMonoScale, 2);
+    QCOMPARE(fwidth, 61);
+    QCOMPARE(fheight, 48);
+    QCOMPARE(fwidth4, 64);
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_new_downsampled_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_new_downsampled_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Save, open something else, reopen: everything the .spe stores must come back
+ * unchanged, and the reopened state must match its golden file.
+ *
+ **/
+void TestProjectLifecycle::saveAndReopenRoundTrip()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_roundtrip");
+    spec.slices = 8;
+    spec.seed = 37;
+
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    // Change a spread of stored settings so the round trip covers more than defaults.
+    Segments[0]->LinPercent[0] = 70;
+    Segments[0]->LinPercent[1] = 20;
+    Segments[0]->LinPercent[2] = 10;
+    Segments[0]->RangeBase = 40;
+    Segments[0]->RangeTop = 180;
+    PixPerMM = 12.5;
+    SlicePerMM = 4.25;
+    MaxTriangles = 2500;
+    Harness::gotoSlice(5);
+    Harness::gotoSlice(2);
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    QVERIFY(QFile::exists(speFile));
+    const QStringList saved = dumpPersistentSettings(Harness::projectRoot());
+
+    DatasetSpec other;
+    other.name = QStringLiteral("lifecycle_roundtrip_other");
+    other.slices = 4;
+    other.seed = 41;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    const QStringList reopened = dumpPersistentSettings(Harness::projectRoot());
+    for (int i = 0; i < qMin(saved.count(), reopened.count()); i++)
+    {
+        QCOMPARE(reopened.at(i), saved.at(i));
+    }
+    QCOMPARE(reopened.count(), saved.count());
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_reopened_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Opening a project after another one must not carry over segments, masks,
+ * curves, output objects or buffers from the first.
+ *
+ **/
+void TestProjectLifecycle::switchingProjectsResetsState()
+{
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_switch_first");
+    first.slices = 6;
+    first.seed = 53;
+    QString error;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::processEvents();
+    Harness::fixRandomColours();
+    QCOMPARE(SegmentCount, 2);
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_switch_second");
+    second.width = 64;
+    second.height = 48;
+    second.slices = 5;
+    second.seed = 59;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_switched_state"), dumpProjectState(Harness::projectRoot()));
+}
