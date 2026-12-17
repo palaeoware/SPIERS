@@ -136,7 +136,7 @@ void addPersistent(Dump &dump)
 {
     dump.add(QStringLiteral("SettingsFileName"), SettingsFileName);
     dump.add(QStringLiteral("FullSettingsFileName"), FullSettingsFileName);
-    dump.add(QStringLiteral("FileNotes"), FileNotes);
+    dump.add(QStringLiteral("FileNotes"), requireProject()->fileNotes());
     dump.add(QStringLiteral("FileCount"), FileCount);
     dump.add(QStringLiteral("FullFiles.count"), static_cast<int>(FullFiles.count()));
     dump.add(QStringLiteral("CurrentFile"), CurrentFile);

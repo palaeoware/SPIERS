@@ -16,6 +16,7 @@
  */
 
 #include "globals.h"
+#include "projectmanager.h"
 
 #include <cstdlib>
 #include <math.h>
@@ -90,7 +91,6 @@ double SkewDown = 0.0;
 double SkewLeft = 0.0;
 
 bool GreyImage = false;
-QString FileNotes;
 QVector<int> SegmentMap;
 
 // ============================================================================
@@ -508,7 +508,7 @@ void RecentFile(QString fname)
 
     RecentFiles rf;
     rf.File = fname;
-    rf.Notes = FileNotes;
+    rf.Notes = requireProject()->fileNotes();
     RecentFileList.prepend(rf);
 }
 

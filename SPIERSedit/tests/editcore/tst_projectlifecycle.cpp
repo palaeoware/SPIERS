@@ -222,7 +222,7 @@ void TestProjectLifecycle::fileNotesFollowTheProject()
 {
     auto fileNotesState = [](const QString &when) -> QStringList
     {
-        QString stored = FileNotes;
+        QString stored = requireProject()->fileNotes();
         QString recent = RecentFileList.isEmpty() ? QStringLiteral("<none>") : RecentFileList.first().Notes;
         QString recentFile = RecentFileList.isEmpty() ? QString() : QFileInfo(RecentFileList.first().File).fileName();
         return {when + QStringLiteral(" FileNotes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),

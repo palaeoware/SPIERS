@@ -480,6 +480,18 @@ void Project::setNotes(const QString &notes)
     m_notes = notes;
 }
 
+QString Project::fileNotes() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_fileNotes;
+}
+
+void Project::setFileNotes(const QString &notes)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_fileNotes = notes;
+}
+
 QString Project::settingsFileName() const
 {
     QReadLocker locker(&m_viewLock);
@@ -548,6 +560,7 @@ void Project::clear()
     m_pixPerMM = 1.0;
     m_slicePerMM = 1.0;
     m_notes.clear();
+    m_fileNotes.clear();
     m_settingsFileName.clear();
     m_fullSettingsFileName.clear();
 }

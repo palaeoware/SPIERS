@@ -2100,7 +2100,7 @@ void DumpSettings()
     qDebug() << SettingsFileName;
 
     //Do all the simple stuff first
-    qDebug() << FileNotes;
+    qDebug() << requireProject()->fileNotes();
     qDebug() << FileCount << CurrentFile << cwidth << cheight;
     qDebug() << fwidth << fheight;
     qDebug() << static_cast<int>(CurrentZoom) << ColMonoScale << Trans;
@@ -2205,7 +2205,7 @@ void WriteSettings()
     out << SettingsFileName;
 
     //Do all the simple stuff first
-    out << FileNotes;
+    out << requireProject()->fileNotes();
 
     out << (int)FullFiles.count();
 
@@ -2431,7 +2431,9 @@ void ReadSettings()
     createTieredSpeBackup(FullSettingsFileName, SettingsFileName);
 
     //Do all the simple stuff first
-    in >> FileNotes;
+    QString fileNotes;
+    in >> fileNotes;
+    requireProject()->setFileNotes(fileNotes);
     in >> FileCount >> CurrentFile >> cwidth >> cheight;
     in >> fwidth >> fheight;
     in >> dummy_int >> ColMonoScale >> Trans;

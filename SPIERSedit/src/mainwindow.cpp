@@ -1622,7 +1622,7 @@ void MainWindow::Menu_File_Import()
     settings2.remove(); //delete test version
     FullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
     SettingsFileName = impdialog.fname;
-    FileNotes = impdialog.notes; //get globals in
+    requireProject()->setFileNotes(impdialog.notes);
 
     setname = Fname.left(lastsep) + "/imed";
     QDir fromdir(setname);
@@ -1739,7 +1739,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 
     FullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
     SettingsFileName = impdialog.fname;
-    FileNotes = impdialog.notes; //get globals in
+    requireProject()->setFileNotes(impdialog.notes);
 
     QDir temp(Fname.left(lastsep)); //root directory
     if (temp.mkdir(SettingsFileName) == false)   //make my new subdirectory, check worked OK

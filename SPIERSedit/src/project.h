@@ -248,6 +248,11 @@ public:
     /// Set project notes
     void setNotes(const QString &notes);
 
+    /// Get file notes (entered in the File > New / Import dialog; also shown in the recent files list)
+    QString fileNotes() const;
+    /// Set file notes
+    void setFileNotes(const QString &notes);
+
     /// Get settings file name (relative)
     QString settingsFileName() const;
     /// Set settings file name
@@ -343,6 +348,8 @@ private:
     double m_slicePerMM;
     /// Project notes/description
     QString m_notes;
+    /// File notes from the File > New / Import dialog
+    QString m_fileNotes;
     /// Current project settings file name (relative)
     QString m_settingsFileName;
     /// Full path to current project settings file
