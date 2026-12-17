@@ -350,10 +350,11 @@ void LoadAllData(int fnum)
 
 bool SimpleLoadColourData(QString fname)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     QImage Data(fname); //load
     if (Data.isNull()) Error("Couldn't load source data file in SimpleLoadColourData " + fname);
-    if (Data.width() != cwidth || Data.height() != cheight)
+    if (Data.width() != geometry.cwidth || Data.height() != geometry.cheight)
     {
         Error ("Source file has wrong dimensions - all source images dimensions need to be the same ");
     }
@@ -372,6 +373,7 @@ void LoadColourData(int fnum)
 //Get info from colour file
 {
     mutex.lock();
+    const ProjectGeometry geometry = requireProject()->geometry();
     //check cache
     int i;
     if (RenderCache) goto past;
@@ -405,7 +407,7 @@ past:  //so can get here with a valid cache entry but no colour file
         QImage Data(Files.at(fnum)); //load
         if (Data.isNull())
             Error("Couldn't load source data file in LoadColourData: " + Files.at(fnum));
-        if (Data.width() != cwidth || Data.height() != cheight)
+        if (Data.width() != geometry.cwidth || Data.height() != geometry.cheight)
         {
             Error ("Source file has wrong dimensions - all source images dimensions need to be the same ");
         }
@@ -456,8 +458,8 @@ past:  //so can get here with a valid cache entry but no colour file
     normalizeIndexedSourceImage(ColArray);
     if (ColArray.format() == QImage::Format_Indexed8 || ColArray.format() == QImage::Format_Grayscale8) GreyImage = true;
     else GreyImage = false;
-    cwidth4 = cwidth;
-    if (GreyImage) if ((cwidth % 4) != 0) cwidth4 = (cwidth / 4) * 4 + 4;
+    cwidth4 = geometry.cwidth;
+    if (GreyImage) if ((geometry.cwidth % 4) != 0) cwidth4 = (geometry.cwidth / 4) * 4 + 4;
 
     mutex.unlock();
 }
@@ -2109,7 +2111,7 @@ void DumpSettings()
 
     //Do all the simple stuff first
     qDebug() << requireProject()->fileNotes();
-    qDebug() << FileCount << CurrentFile << cwidth << cheight;
+    qDebug() << FileCount << CurrentFile << geometry.cwidth << geometry.cheight;
     qDebug() << geometry.fwidth << geometry.fheight;
     qDebug() << static_cast<int>(CurrentZoom) << ColMonoScale << Trans;
     qDebug() << CMin << CMax;
@@ -2218,7 +2220,7 @@ void WriteSettings()
 
     out << (int)FullFiles.count();
 
-    out << CurrentFile << cwidth << cheight;
+    out << CurrentFile << geometry.cwidth << geometry.cheight;
     out << geometry.fwidth << geometry.fheight;
     out << static_cast<int>(CurrentZoom) << ColMonoScale << Trans;
     out << CMin << CMax;
@@ -2444,12 +2446,16 @@ void ReadSettings()
     QString fileNotes;
     in >> fileNotes;
     requireProject()->setFileNotes(fileNotes);
-    in >> FileCount >> CurrentFile >> cwidth >> cheight;
+    int sourceWidth = 0;
+    int sourceHeight = 0;
+    in >> FileCount >> CurrentFile >> sourceWidth >> sourceHeight;
     int fileWidth = 0;
     int fileHeight = 0;
     in >> fileWidth >> fileHeight;
-    requireProject()->updateGeometry([fileWidth, fileHeight](ProjectGeometry &geometry)
+    requireProject()->updateGeometry([sourceWidth, sourceHeight, fileWidth, fileHeight](ProjectGeometry &geometry)
     {
+        geometry.cwidth = sourceWidth;
+        geometry.cheight = sourceHeight;
         geometry.fwidth = fileWidth;
         // Kept in step with fwidth here so no reader sees a new width with the
         // previous project's row stride (the old code left fwidth4 until

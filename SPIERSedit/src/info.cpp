@@ -70,7 +70,7 @@ extern void ShowInfo(int x, int y)
     //Source - size, format
     if (GreyImage) o << "Greyscale, ";
     else o << "RGB Colour, ";
-    o << cwidth << "x" << cheight << "\n";
+    o << geometry.cwidth << "x" << geometry.cheight << "\n";
     o << "1:" << ColMonoScale << ", " << geometry.fwidth << "x" << geometry.fheight;
     label->setText(out);
 

@@ -1340,20 +1340,24 @@ void MainWindow::Start()
 
     InitImage(graphicsView);
 
-    requireProject()->updateGeometry([](ProjectGeometry &geometry)
+    const int sourceWidth = MainImage->pixmap().width();
+    const int sourceHeight = MainImage->pixmap().height();
+    requireProject()->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
     {
-        geometry.fwidth = cwidth / ColMonoScale;
+        geometry.cwidth = sourceWidth;
+        geometry.cheight = sourceHeight;
+        geometry.fwidth = sourceWidth / ColMonoScale;
         geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
-        geometry.fheight = cheight / ColMonoScale;
+        geometry.fheight = sourceHeight / ColMonoScale;
     });
 
     LoadAllData(CurrentFile);
     SliceSelectorList->setCurrentRow(CurrentFile);
 
-    cwidth4 = cwidth;
+    cwidth4 = sourceWidth;
     if (GreyImage)
     {
-        if ((cwidth % 4) != 0) cwidth4 = (cwidth / 4) * 4 + 4;
+        if ((sourceWidth % 4) != 0) cwidth4 = (sourceWidth / 4) * 4 + 4;
     }
 
     BuildRecentFiles();

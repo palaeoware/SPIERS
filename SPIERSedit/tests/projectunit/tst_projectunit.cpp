@@ -403,8 +403,22 @@ void TestProjectUnit::geometryIsReadAsOneValue()
     QCOMPARE(ProjectGeometry::paddedWidth(61), 64);
 
     Project project;
+    QCOMPARE(project.geometry().cwidth, 0);
+    QCOMPARE(project.geometry().cheight, 0);
     QCOMPARE(project.geometry().fwidth, 0);
     QCOMPARE(project.geometry().fheight, 0);
+
+    ProjectGeometry loaded;
+    loaded.cwidth = 98;
+    loaded.cheight = 75;
+    loaded.fwidth = 49;
+    loaded.fwidth4 = 52;
+    loaded.fheight = 37;
+    project.setGeometry(loaded);
+    QCOMPARE(project.geometry().cwidth, 98);
+    QCOMPARE(project.geometry().cheight, 75);
+    QCOMPARE(project.geometry().fwidth4, 52);
+    project.setGeometry(ProjectGeometry());
 
     // Writers keep fwidth == fheight + 1 and fwidth4 == paddedWidth(fwidth);
     // a reader must never see a mix of two updates.
@@ -454,6 +468,8 @@ void TestProjectUnit::geometryIsReadAsOneValue()
     project.clear();
     QCOMPARE(project.geometry().fwidth, 0);
     QCOMPARE(project.geometry().fwidth4, 0);
+    QCOMPARE(project.geometry().cwidth, 0);
+    QCOMPARE(project.geometry().cheight, 0);
 }
 
 void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()

@@ -1075,21 +1075,23 @@ void MainWindow::SetUpGUIFromSettings()
     Active = t;
     //work out cwidth and cheight and fwidth, fheight
     QImage f(Files[0]);
-    cwidth = f.width();
-    cheight = f.height();
+    const int sourceWidth = f.width();
+    const int sourceHeight = f.height();
 
-    requireProject()->updateGeometry([](ProjectGeometry &geometry)
+    requireProject()->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
     {
-        geometry.fwidth = cwidth / ColMonoScale;
+        geometry.cwidth = sourceWidth;
+        geometry.cheight = sourceHeight;
+        geometry.fwidth = sourceWidth / ColMonoScale;
         geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
-        geometry.fheight = cheight / ColMonoScale;
+        geometry.fheight = sourceHeight / ColMonoScale;
     });
     //qDebug()<<"MG7";
 
-    cwidth4 = cwidth;
+    cwidth4 = sourceWidth;
     if (GreyImage)
     {
-        if ((cwidth % 4) != 0) cwidth4 = (cwidth / 4) * 4 + 4;
+        if ((sourceWidth % 4) != 0) cwidth4 = (sourceWidth / 4) * 4 + 4;
     }
 
     actionMask_Advance_slice_after_copy_operation->setChecked(MasksMoveForward);

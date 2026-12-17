@@ -45,7 +45,7 @@ bool MyThread::TryCaching(int fnumber)
         //colour first
         QImage *Data = new QImage(Files.at(fnumber));
         if (Data->isNull()) Error("Couldn't load source data file");
-        if (Data->width() != cwidth || Data->height() != cheight) Error ("Source file has wrong dimensions - all source images dimensions need to be the same");
+        if (Data->width() != geometry.cwidth || Data->height() != geometry.cheight) Error ("Source file has wrong dimensions - all source images dimensions need to be the same");
 
         int d = Data->format();
         if (d != QImage::Format_RGB32 && d != QImage::Format_ARGB32 && d != QImage::Format_Indexed8)

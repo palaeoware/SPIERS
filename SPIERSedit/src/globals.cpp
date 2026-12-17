@@ -74,8 +74,6 @@ QByteArray Masks;
 QByteArray Locks;
 QByteArray dirty;
 
-int cwidth = 0;
-int cheight = 0;
 int cwidth4 = 0;
 int ColMonoScale = 0;
 

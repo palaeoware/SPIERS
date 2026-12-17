@@ -36,6 +36,7 @@ void BeamHardening::SetParams(int x, int y, int radius, int adjust)
 //Get the sample, and compute the correction buffer
 void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLabel *label, int radius)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     WriteAllData(CurrentFile);
 
@@ -59,7 +60,7 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
         return;
     }
 
-    sampleBufferSize = qMax(cwidth, cheight); //really only needs root2 x max, but this will be safer
+    sampleBufferSize = qMax(geometry.cwidth, geometry.cheight); //really only needs root2 x max, but this will be safer
     sampleBuffer = (int *)malloc(sampleBufferSize*sizeof(int));
     sampleCountBuffer = (int *)malloc(sampleBufferSize*sizeof(int));
 
@@ -170,8 +171,8 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
     LoadLocks(slice);
     const ProjectGeometry geometry = requireProject()->geometry();
 
-    for (int x=0; x<cwidth; x++)
-        for (int y=0; y<cheight; y++)
+    for (int x=0; x<geometry.cwidth; x++)
+        for (int y=0; y<geometry.cheight; y++)
         {
             if (IsLocked(x, y, geometry))
             {

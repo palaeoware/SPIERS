@@ -140,8 +140,8 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("FileCount"), FileCount);
     dump.add(QStringLiteral("FullFiles.count"), static_cast<int>(FullFiles.count()));
     dump.add(QStringLiteral("CurrentFile"), CurrentFile);
-    dump.add(QStringLiteral("cwidth"), cwidth);
-    dump.add(QStringLiteral("cheight"), cheight);
+    dump.add(QStringLiteral("cwidth"), requireProject()->geometry().cwidth);
+    dump.add(QStringLiteral("cheight"), requireProject()->geometry().cheight);
     dump.add(QStringLiteral("fwidth"), requireProject()->geometry().fwidth);
     dump.add(QStringLiteral("fheight"), requireProject()->geometry().fheight);
     dump.add(QStringLiteral("CurrentZoom"), CurrentZoom);

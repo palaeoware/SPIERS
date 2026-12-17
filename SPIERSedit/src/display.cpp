@@ -579,10 +579,8 @@ void InitImage(QGraphicsView *gv)
     if (Active) ClearCache();
     for (i = 0; i < SegmentCount; i++) GA.append(nullptr); //sets up segment arrays
 
-    //also set up dirty array
-
-    cheight = (MainImage->pixmap()).height();
-    cwidth = (MainImage->pixmap()).width();
+    // The source image size (MainImage's pixmap) is stored by the caller,
+    // MainWindow::Start(), together with the working size in one step.
 
     MainImage->setCursor(Qt::BlankCursor);
     MainImage->setZValue(0);
@@ -645,10 +643,10 @@ void AlterImage(QImage *myimage)
     {
         for (i = 0; i < tcheight; i++)
         {
-            for (j = 0; j < cwidth; j++)
+            for (j = 0; j < geometry.cwidth; j++)
             {
                 c2 = 4 * ((i / ColMonoScale) * geometry.fwidth + j / ColMonoScale);
-                c = 4 * (i * cwidth + j);
+                c = 4 * (i * geometry.cwidth + j);
 
                 Col = ((static_cast<double>(colpointer[i * cwidth4 + j])) - subtract) * addon;
                 if (Col > 255) Col = 255;
@@ -688,10 +686,10 @@ void AlterImage(QImage *myimage)
             //now do any extra rows of colour only
         }
         c3 = 0;
-        for (i = tcheight; i < cheight; i++)
-            for (j = 0; j < cwidth; j++)
+        for (i = tcheight; i < geometry.cheight; i++)
+            for (j = 0; j < geometry.cwidth; j++)
             {
-                c = 4 * (i * cwidth + j);
+                c = 4 * (i * geometry.cwidth + j);
                 Col = ((static_cast<double>(colpointer[i * cwidth4 + j])) - subtract) * addon;
                 Col *= Transf;
                 if (Col > 255) Col = 255;
@@ -706,10 +704,10 @@ void AlterImage(QImage *myimage)
     {
         for (i = 0; i < tcheight; i++)
         {
-            for (j = 0; j < cwidth; j++)
+            for (j = 0; j < geometry.cwidth; j++)
             {
                 c2 = 4 * ((i / ColMonoScale) * geometry.fwidth + j / ColMonoScale);
-                c = (i * cwidth + j) * 4;
+                c = (i * geometry.cwidth + j) * 4;
                 Col = ((static_cast<double>(RED(colpointer, c))) - subtract) * addon;
                 if (Col > 255) Col = 255;
                 if (Col < 0) Col = 0;
@@ -753,10 +751,10 @@ void AlterImage(QImage *myimage)
             }
             //now do any extra rows of colour only
         }
-        for (i = tcheight; i < cheight; i++)
-            for (j = 0; j < cwidth; j++)
+        for (i = tcheight; i < geometry.cheight; i++)
+            for (j = 0; j < geometry.cwidth; j++)
             {
-                c = (i * cwidth + j) * 4;
+                c = (i * geometry.cwidth + j) * 4;
                 Col = ((static_cast<double>(RED(colpointer, c))) - subtract) * addon;
                 if (Col > 255) Col = 255;
                 if (Col < 0) Col = 0;
@@ -792,12 +790,13 @@ void AlterImage(QImage *myimage)
 
 void ShowImage(QGraphicsView *gv)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
         //qDebug()<<"Here in Graphics View2";
         //qDebug()<<GA.count();
 //        for (int i=0; i<GA.count(); i++) qDebug()<<GA[i];
     QTransform identity; //will default to this
     if (Active == false) return;
-    QImage myimage(cwidth, cheight, QImage::Format_RGB32);
+    QImage myimage(geometry.cwidth, geometry.cheight, QImage::Format_RGB32);
 
     //qDebug()<<cwidth;
     //qDebug()<<cheight;
@@ -1031,7 +1030,7 @@ void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - GreyScalePixel(w, h, r, g, b, glob);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - GreyScalePixel(w, h, r, g, b, glob, geometry);
             }
     }
     else
@@ -1039,7 +1038,7 @@ void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = GreyScalePixel(w, h, r, g, b, glob);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = GreyScalePixel(w, h, r, g, b, glob, geometry);
             }
     }
 
@@ -1091,7 +1090,7 @@ void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
     for (int h = 0; h < geometry.fheight; h++)
         for (int w = 0; w < geometry.fwidth; w++)
         {
-            if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = RangePixel(w, h, b, t, c, g, seg);
+            if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = RangePixel(w, h, b, t, c, g, seg, geometry);
         }
     if (!flag) SaveGreyData(fnum, seg);
 
@@ -1149,7 +1148,7 @@ double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg)
     return result;
 }
 
-uchar PolyPixel(int w, int h, int s)
+uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry)
 {
     w *= ColMonoScale;
     h *= ColMonoScale;
@@ -1173,7 +1172,7 @@ uchar PolyPixel(int w, int h, int s)
         for (int n = w; n < (w + ColMonoScale); n++)
             for (int m = h; m < (h + ColMonoScale); m++)
             {
-                int p = 4 * (n + m * cwidth);
+                int p = 4 * (n + m * geometry.cwidth);
                 rtot += static_cast<int>(RED(data, p));
                 gtot += static_cast<int>(GREEN(data, p));
                 btot += static_cast<int>(BLUE(data, p));
@@ -1192,7 +1191,7 @@ uchar PolyPixel(int w, int h, int s)
 }
 
 
-uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg)
+uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry)
 {
     Q_UNUSED(bot);
     Q_UNUSED(top);
@@ -1218,7 +1217,7 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
         for (int n = w; n < (w + ColMonoScale); n++)
             for (int m = h; m < (h + ColMonoScale); m++)
             {
-                int p = 4 * (n + m * cwidth);
+                int p = 4 * (n + m * geometry.cwidth);
                 rtot += static_cast<int>(RED(data, p));
                 gtot += static_cast<int>(GREEN(data, p));
                 btot += static_cast<int>(BLUE(data, p));
@@ -1276,7 +1275,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - PolyPixel(w, h, seg);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - PolyPixel(w, h, seg, geometry);
             }
     }
     else
@@ -1284,7 +1283,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = PolyPixel(w, h, seg);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = PolyPixel(w, h, seg, geometry);
             }
     }
     if (!flag) SaveGreyData(fnum, seg);
@@ -1298,7 +1297,7 @@ uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, c
     if (tabwidget->currentIndex() == 0)
     {
         uchar t = GreyScalePixel( x,  y,  Segments[s]->LinPercent[0],
-                                  Segments[s]->LinPercent[1],  Segments[s]->LinPercent[2],  Segments[s]->LinGlobal);
+                                  Segments[s]->LinPercent[1],  Segments[s]->LinPercent[2],  Segments[s]->LinGlobal, geometry);
 
         if (Segments[s]->LinInvert) return 255 - t;
         else return t;
@@ -1318,7 +1317,7 @@ uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, c
         double g;
         if (b == t) g = 500;
         else g = (127.0) / ((static_cast<double>(t - b)) / 2.0);
-        uchar t2 = RangePixel(x, y, b, t, c, g, s);
+        uchar t2 = RangePixel(x, y, b, t, c, g, s, geometry);
         return t2;
     }
 
@@ -1389,7 +1388,7 @@ uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const 
     return static_cast<uchar>(val);
 }
 
-uchar GreyScalePixel(int w, int h, int r, int g, int b, int glob)
+uchar GreyScalePixel(int w, int h, int r, int g, int b, int glob, const ProjectGeometry &geometry)
 {
     w *= ColMonoScale;
     h *= ColMonoScale;
@@ -1410,7 +1409,7 @@ uchar GreyScalePixel(int w, int h, int r, int g, int b, int glob)
         for (int n = w; n < (w + ColMonoScale); n++)
             for (int m = h; m < (h + ColMonoScale); m++)
             {
-                int p = 4 * (n + m * cwidth);
+                int p = 4 * (n + m * geometry.cwidth);
                 rtot += static_cast<int>(RED(data, p)) * r;
                 rtot += static_cast<int>(GREEN(data, p)) * g;
                 rtot += static_cast<int>(BLUE(data, p)) * b;

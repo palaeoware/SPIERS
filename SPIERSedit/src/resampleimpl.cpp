@@ -309,8 +309,8 @@ void resampleImpl::on_buttonBox_accepted()
             int oldfwidth4 = geometry.fwidth4;
             int oldfheight = geometry.fheight;
             ColMonoScale = spinBox->value();
-            geometry.fheight = cheight / ColMonoScale;
-            geometry.fwidth = cwidth / ColMonoScale;
+            geometry.fheight = geometry.cheight / ColMonoScale;
+            geometry.fwidth = geometry.cwidth / ColMonoScale;
             geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
             requireProject()->setGeometry(geometry);
             uchar *data1, *data2;
@@ -333,7 +333,7 @@ void resampleImpl::on_buttonBox_accepted()
 
                 //First up -Locks
                 QByteArray locks;
-                QByteArray biglocks(cwidth * cheight * 2, 0);
+                QByteArray biglocks(geometry.cwidth * geometry.cheight * 2, 0);
                 QByteArray newlocks(geometry.fwidth * geometry.fheight * 2, 0);
 
                 if (SimpleLoadLocks(i, oldfwidth * oldfheight * 2, &locks))
@@ -351,7 +351,7 @@ void resampleImpl::on_buttonBox_accepted()
                                 for (int a = 0; a < OldColMonoScale; a++)
                                     for (int b = 0; b < OldColMonoScale; b++)
                                     {
-                                        data1[2 * (x * OldColMonoScale + a + (y * OldColMonoScale + b)*cwidth)] = data2[2 * (y * oldfwidth + x)];
+                                        data1[2 * (x * OldColMonoScale + a + (y * OldColMonoScale + b)*geometry.cwidth)] = data2[2 * (y * oldfwidth + x)];
                                     }
                             }
                     }
@@ -373,7 +373,7 @@ void resampleImpl::on_buttonBox_accepted()
                                 for (int a = 0; a < ColMonoScale; a++)
                                     for (int b = 0; b < ColMonoScale; b++)
                                     {
-                                        if (data1[2 * (x * ColMonoScale + a + (y * ColMonoScale + b)*cwidth)]) count++;
+                                        if (data1[2 * (x * ColMonoScale + a + (y * ColMonoScale + b)*geometry.cwidth)]) count++;
                                     }
                                 if (count >= (ColMonoScale * ColMonoScale) / 2) data2[x * geometry.fwidth + y] = 255;
                                 else data2[x * geometry.fwidth + y] = 0;
@@ -386,7 +386,7 @@ void resampleImpl::on_buttonBox_accepted()
                 //Now masks
 
                 QByteArray masks;
-                QByteArray bigmasks(cwidth * cheight, 0);
+                QByteArray bigmasks(geometry.cwidth * geometry.cheight, 0);
                 QByteArray newmasks(geometry.fwidth * geometry.fheight, 0);
                 if (SimpleLoadMasks(i, oldfwidth * oldfheight, &masks))
                 {
@@ -403,7 +403,7 @@ void resampleImpl::on_buttonBox_accepted()
                                 for (int a = 0; a < OldColMonoScale; a++)
                                     for (int b = 0; b < OldColMonoScale; b++)
                                     {
-                                        data1[(x * OldColMonoScale + a + (y * OldColMonoScale + b)*cwidth)] = data2[(y * oldfwidth + x)];
+                                        data1[(x * OldColMonoScale + a + (y * OldColMonoScale + b)*geometry.cwidth)] = data2[(y * oldfwidth + x)];
                                     }
                             }
                     }
@@ -427,7 +427,7 @@ void resampleImpl::on_buttonBox_accepted()
                                 for (int a = 0; a < ColMonoScale; a++)
                                     for (int b = 0; b < ColMonoScale; b++)
                                     {
-                                        mcount[data1[(x * ColMonoScale + a + (y * ColMonoScale + b)*cwidth)]]++;
+                                        mcount[data1[(x * ColMonoScale + a + (y * ColMonoScale + b)*geometry.cwidth)]]++;
                                     }
 
                                 int best = -1;

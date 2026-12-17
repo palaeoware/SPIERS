@@ -44,6 +44,8 @@ class Segment;
  **/
 struct ProjectGeometry
 {
+    int cwidth = 0;  /// Source (colour) image width in pixels
+    int cheight = 0; /// Source (colour) image height in pixels
     int fwidth = 0;  /// Working (segment) image width in pixels
     int fwidth4 = 0; /// Working image row stride: fwidth rounded up to a multiple of 4
     int fheight = 0; /// Working (segment) image height in pixels
