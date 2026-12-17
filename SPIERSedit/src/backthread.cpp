@@ -280,7 +280,7 @@ void MyThread::TimerFired()
     const ProjectSlices slices = requireProject()->slices();
     if (BackgroundCacheFilling && Active)
     {
-        int pos = CurrentFile;
+        int pos = requireProject()->currentFile();
         //The algorithm:
 
         long long int SizeTotal = 0;

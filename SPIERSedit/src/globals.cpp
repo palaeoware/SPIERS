@@ -61,7 +61,6 @@ QList<RecentFiles> RecentFileList;
 // PROJECT-SPECIFIC: FILE & IMAGE DATA
 // ============================================================================
 
-int CurrentFile = 0;
 
 QList<QImage *> GA;
 QImage ColArray;

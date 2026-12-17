@@ -139,7 +139,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("FileNotes"), requireProject()->fileNotes());
     dump.add(QStringLiteral("FileCount"), requireProject()->slices().fileCount);
     dump.add(QStringLiteral("FullFiles.count"), static_cast<int>(requireProject()->slices().fullFiles.count()));
-    dump.add(QStringLiteral("CurrentFile"), CurrentFile);
+    dump.add(QStringLiteral("CurrentFile"), requireProject()->currentFile());
     dump.add(QStringLiteral("cwidth"), requireProject()->geometry().cwidth);
     dump.add(QStringLiteral("cheight"), requireProject()->geometry().cheight);
     dump.add(QStringLiteral("fwidth"), requireProject()->geometry().fwidth);

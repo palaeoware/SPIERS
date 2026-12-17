@@ -760,7 +760,7 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
                         if (locks->at(pos)==0)
                         {
                             //no model, failed prediction or visibility changed since training - leave pixel alone
-                            if (!mlInterface->GetProbabilitiesAllSegments(ax,ay,CurrentFile,segBuffer))
+                            if (!mlInterface->GetProbabilitiesAllSegments(ax,ay,requireProject()->currentFile(),segBuffer))
                                 continue;
                             for (int i=0; i<SegmentCount; i++)
                             {

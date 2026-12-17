@@ -679,7 +679,7 @@ void MainWindow::Redo()
 
 void MainWindow::SaveSettings()
 {
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     WriteSettings();
     WriteSuperGlobals();
     Message("Settings saved");
@@ -782,7 +782,7 @@ void MainWindow::ScreenUpdate()
 
         // Notify 3D preview that the current slice may have changed
         if (wasEdited)
-            previewWidget3D->markSliceDirty(CurrentFile);
+            previewWidget3D->markSliceDirty(requireProject()->currentFile());
     }
     else
     {
@@ -825,12 +825,12 @@ void MainWindow::a_pressed()
 
 void MainWindow::right_pressed()
 {
-    SliderPos->setValue(CurrentFile + 2);
+    SliderPos->setValue(requireProject()->currentFile() + 2);
 }
 
 void MainWindow::left_pressed()
 {
-    SliderPos->setValue(CurrentFile);
+    SliderPos->setValue(requireProject()->currentFile());
 }
 
 void MainWindow:: MouseZoom(int delta)
@@ -846,8 +846,8 @@ void MainWindow:: MouseZoom(int delta)
     }
     else if (QGuiApplication::keyboardModifiers() == Qt::SHIFT)
     {
-        CurrentFile += delta / 10;
-        SliderPos->setValue(CurrentFile);
+        requireProject()->setCurrentFile(requireProject()->currentFile() + delta / 10);
+        SliderPos->setValue(requireProject()->currentFile());
     }
     else ZoomSlider->setValue(ZoomSlider->value() + delta / 5);
 }
@@ -941,7 +941,7 @@ MainWindow::~MainWindow()
 //  qDebug()<<"In destructor2";
     WriteSuperGlobals();
 //  qDebug()<<"In destructor3";
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 //  qDebug()<<"In destructor4";
 
 //  qDebug()<<"In destructor5";
@@ -1352,8 +1352,8 @@ void MainWindow::Start()
         geometry.fheight = sourceHeight / geometry.colMonoScale;
     });
 
-    LoadAllData(CurrentFile);
-    SliceSelectorList->setCurrentRow(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
+    SliceSelectorList->setCurrentRow(requireProject()->currentFile());
 
     cwidth4 = sourceWidth;
     if (GreyImage)
@@ -1365,7 +1365,7 @@ void MainWindow::Start()
     const ProjectGeometry geometry = requireProject()->geometry();
     dirty.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
 
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[CurrentFile]);
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[requireProject()->currentFile()]);
     Active = true; //flag that we are GO
     SetWindowMenuState(true);  // Enable window menu items now that a project has been loaded
 
@@ -1554,7 +1554,7 @@ void MainWindow::SaveAs()
     RecentFile(FullSettingsFileName);
     BuildRecentFiles();
     WriteSuperGlobals();
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[CurrentFile]);
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[requireProject()->currentFile()]);
 }
 
 void MainWindow::Menu_File_Import()

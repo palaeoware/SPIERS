@@ -281,7 +281,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
 {
     const ProjectSlices slices = requireProject()->slices();
     CreateSingletonsIfNeeded();
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 
     if (!rf->IsValid())
     {
@@ -347,7 +347,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
 
     }
 
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     MLUpdateBlockingDialog::hideDialog();
 }
 
@@ -585,7 +585,7 @@ void MLInterface::CalculateFeatureData()
 {
     const ProjectSlices slices = requireProject()->slices();
     CreateSingletonsIfNeeded();
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 
     MLUpdateBlockingDialog::showDialog(mainWin, "Initialising", "", "Calculating Feature Data");
     int featureCount = data->GetFeatureCount();
@@ -612,7 +612,7 @@ void MLInterface::AutoSampleTrainAndGenerate()
     if (mainWin->SliceSelectorList->selectedItems().count() != 1)
         return;
 
-    if (!mainWin->SliceSelectorList->item(CurrentFile)->isSelected())
+    if (!mainWin->SliceSelectorList->item(requireProject()->currentFile())->isSelected())
         return;
 
 
@@ -622,12 +622,12 @@ void MLInterface::AutoSampleTrainAndGenerate()
     if (!Train(false))
         return;
 
-    ComputeSliceProbabilitiesFromVotes(CurrentFile);
+    ComputeSliceProbabilitiesFromVotes(requireProject()->currentFile());
 
     for (int i = 0; i < SegmentCount; i++)
     {
         if (!Segments[i]->Locked)
-            SaveGreyData(CurrentFile, i);
+            SaveGreyData(requireProject()->currentFile(), i);
     }
 
     ShowImage(mainWin->graphicsView);
@@ -930,7 +930,7 @@ void MLInterface::DoImportances()
 void MLInterface::SampleAndTrain(bool autoGen)
 {
     CreateSingletonsIfNeeded();
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 
     if (autoGen)
     {

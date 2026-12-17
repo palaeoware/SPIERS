@@ -264,7 +264,6 @@ extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern int CurrentFile;                     /// Currently loaded slice index
 
 extern QList<QImage *> GA;                  /// Grey array images (one per slice)
 extern QImage ColArray;                     /// Current color source image

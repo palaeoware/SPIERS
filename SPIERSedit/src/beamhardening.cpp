@@ -39,7 +39,7 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 
     long pixelCount = 0;
     int fileCount = 0;
@@ -134,7 +134,7 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
     //Done - sample buffer is now how much we should increase by at that distance
 
     //restore setup
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
 
 }
 

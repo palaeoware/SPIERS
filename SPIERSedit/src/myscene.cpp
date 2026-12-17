@@ -64,8 +64,8 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         // get data from GA array
         memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
         //get the per pixel locks - need to load current masks and locks file first
-        LoadMasks(CurrentFile);
-        LoadLocks(CurrentFile);
+        LoadMasks(requireProject()->currentFile());
+        LoadLocks(requireProject()->currentFile());
 
         got_LCE_sample=true;
     }
@@ -232,7 +232,7 @@ void myscene::DoAction(int x, int y)
                                ->AutomaticallyInterpolated)
                     {
                         const int storedSlice =
-                            CurrentFile * slices.zsparsity;
+                            requireProject()->currentFile() * slices.zsparsity;
                         Curve *curve = Curves[SelectedCurve];
                         if (storedSlice
                                 < curve->AutomaticStartSlice
@@ -251,23 +251,23 @@ void myscene::DoAction(int x, int y)
                         automaticCurveDragWholeCurve =
                             CurveShapeLocked;
                     }
-                    FilesDirty[CurrentFile] = true;
+                    FilesDirty[requireProject()->currentFile()] = true;
                     CurvesDirty = true;
                     CurvesUndoDirty = true;
                     if (CurveShapeLocked)
                     {
-                        double offsetx = ((double)x / static_cast<double>(geometry.colMonoScale)) - Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->X[CurrentClosestNode];
-                        double offsety = ((double)y / static_cast<double>(geometry.colMonoScale)) - Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Y[CurrentClosestNode];
-                        for (int n = 0; n < Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Count; n++)
+                        double offsetx = ((double)x / static_cast<double>(geometry.colMonoScale)) - Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
+                        double offsety = ((double)y / static_cast<double>(geometry.colMonoScale)) - Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];
+                        for (int n = 0; n < Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Count; n++)
                         {
-                            Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->X[n] += offsetx;
-                            Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Y[n] += offsety;
+                            Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[n] += offsetx;
+                            Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[n] += offsety;
                         }
                     }
                     else
                     {
-                        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->X[CurrentClosestNode] = ((double)x / static_cast<double>(geometry.colMonoScale));
-                        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Y[CurrentClosestNode] = ((double)y / static_cast<double>(geometry.colMonoScale));
+                        Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode] = ((double)x / static_cast<double>(geometry.colMonoScale));
+                        Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[CurrentClosestNode] = ((double)y / static_cast<double>(geometry.colMonoScale));
                     }
                 }
             }
@@ -325,7 +325,7 @@ void myscene::MouseUp()
     {
         if (!FixAndInterpolateCurveNode(
                 automaticCurveDragCurve,
-                CurrentFile,
+                requireProject()->currentFile(),
                 automaticCurveDragNode,
                 automaticCurveDragWholeCurve))
         {

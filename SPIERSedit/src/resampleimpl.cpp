@@ -107,14 +107,14 @@ void resampleImpl::on_buttonBox_accepted()
     //sort out zsparsity
     if (requireProject()->slices().zsparsity != SpinBoxZ->value())
     {
-        WriteAllData(CurrentFile);
+        WriteAllData(requireProject()->currentFile());
         int oldzsparsity = requireProject()->slices().zsparsity;
         const int newZsparsity = SpinBoxZ->value();
         requireProject()->updateSlices([newZsparsity](ProjectSlices &slices)
         {
             slices.zsparsity = newZsparsity;
         });
-        CurrentFile = (CurrentFile * oldzsparsity) / requireProject()->slices().zsparsity;
+        requireProject()->setCurrentFile((requireProject()->currentFile() * oldzsparsity) / requireProject()->slices().zsparsity);
         restartflag = true;
 
         QStringList NewFiles;
@@ -335,7 +335,7 @@ void resampleImpl::on_buttonBox_accepted()
             //Right, let's get on with it
             //Plan:
             //1. Save all data
-            WriteAllData(CurrentFile);
+            WriteAllData(requireProject()->currentFile());
 
             //2. Go through each lock, mask and greyscale file, load, resample, write back (in accordance with current compression settings)
             //Will first upsample to 1:1, then downsample if necessary again

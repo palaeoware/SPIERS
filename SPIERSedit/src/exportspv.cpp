@@ -452,7 +452,7 @@ void ExportSPV::MeasureVols()
     this->setWindowTitle("Counting voxels in volume...");
     copying = true;
 
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     WriteSettings();
     progressBar->setMaximum(ActualOutputObjectCount);
 
@@ -467,7 +467,7 @@ void ExportSPV::MeasureVols()
 
     DoOutputRecursive(&translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1, asize, filesused, awidth, aheight, static_cast<QDataStream *>(nullptr), &stretches);
 
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     close();
     Message(CountMessage);
@@ -599,7 +599,7 @@ void ExportSPV::RunLegacy(int flag)
     this->setWindowTitle("Creating SPIERSview file...");
     copying = true;
 
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     WriteSettings();
     progressBar->setMaximum(ActualOutputObjectCount);
 
@@ -641,7 +641,7 @@ void ExportSPV::RunLegacy(int flag)
     }
 
     File.close();
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     close();
 
@@ -821,7 +821,7 @@ void ExportSPV::Run(int flag)
 
     for (n = 0; n <= (filesused + 1); n++) out << stretches2[n];
 
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     WriteSettings();
     show();
     this->setWindowTitle("Creating SPIERSview file...");
@@ -1084,8 +1084,8 @@ void ExportSPV::Run(int flag)
     }
 
     // Restore slice data for the currently displayed file
-    for (int j = 0; j < SegmentCount; j++) LoadGreyData(CurrentFile, j);
-    LoadMasks(CurrentFile);
+    for (int j = 0; j < SegmentCount; j++) LoadGreyData(requireProject()->currentFile(), j);
+    LoadMasks(requireProject()->currentFile());
 
     // Write all compressed data per object
     foreach (OutputObject *Object, outlist)
@@ -1143,7 +1143,7 @@ void ExportSPV::Run(int flag)
     }
 
     File.close();
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     close();
 

@@ -83,7 +83,7 @@ void TestEditing::maskBrush()
     QVERIFY(MasksDirty);
 
     VERIFY_GOLDEN(QStringLiteral("editing_mask_state"), dumpProjectState(Harness::projectRoot()));
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -101,7 +101,7 @@ void TestEditing::lockBrush()
     QVERIFY(LocksDirty);
 
     VERIFY_GOLDEN(QStringLiteral("editing_lock_state"), dumpProjectState(Harness::projectRoot()));
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_lock_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -163,7 +163,7 @@ void TestEditing::editsPersistAcrossSliceChanges()
     const QString sliceZero = Harness::currentSliceFingerprint();
 
     Harness::gotoSlice(4);
-    QCOMPARE(CurrentFile, 4);
+    QCOMPARE(requireProject()->currentFile(), 4);
     Brush.lock(60, 30, 255);
     Brush.mask(65, 35, 1);
     const QString sliceFour = Harness::currentSliceFingerprint();
@@ -177,7 +177,7 @@ void TestEditing::editsPersistAcrossSliceChanges()
     Harness::gotoSlice(4);
     QCOMPARE(Harness::currentSliceFingerprint(), sliceFour);
 
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_navigation_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -368,6 +368,6 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     Curves[0]->widgetitem->setSelected(true);
     QMetaObject::invokeMethod(Harness::window(), "on_actionCreate_mask_from_curve_triggered", Qt::DirectConnection);
     Harness::processEvents();
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_curves_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
 }

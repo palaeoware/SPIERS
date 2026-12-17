@@ -1391,7 +1391,7 @@ void ApplyDefaultSettings()
     GradientMaxDistValue=10;
     //qDebug()<<"Done defaults";
     previewGradient = false;
-    CurrentFile = 0;
+    requireProject()->setCurrentFile(0);
     CurrentZoom = 1;
     //ColMonoScale=2;
     CMax = 255;
@@ -2143,7 +2143,7 @@ void DumpSettings()
 
     //Do all the simple stuff first
     qDebug() << requireProject()->fileNotes();
-    qDebug() << slices.fileCount << CurrentFile << geometry.cwidth << geometry.cheight;
+    qDebug() << slices.fileCount << requireProject()->currentFile() << geometry.cwidth << geometry.cheight;
     qDebug() << geometry.fwidth << geometry.fheight;
     qDebug() << static_cast<int>(CurrentZoom) << geometry.colMonoScale << Trans;
     qDebug() << CMin << CMax;
@@ -2253,7 +2253,7 @@ void WriteSettings()
 
     out << (int)slices.fullFiles.count();
 
-    out << CurrentFile << geometry.cwidth << geometry.cheight;
+    out << requireProject()->currentFile() << geometry.cwidth << geometry.cheight;
     out << geometry.fwidth << geometry.fheight;
     out << static_cast<int>(CurrentZoom) << geometry.colMonoScale << Trans;
     out << CMin << CMax;
@@ -2482,7 +2482,9 @@ void ReadSettings()
     int sourceWidth = 0;
     int sourceHeight = 0;
     int fileCount = 0;
-    in >> fileCount >> CurrentFile >> sourceWidth >> sourceHeight;
+    int currentFile = 0;
+    in >> fileCount >> currentFile >> sourceWidth >> sourceHeight;
+    requireProject()->setCurrentFile(currentFile);
     requireProject()->updateSlices([fileCount](ProjectSlices &slices)
     {
         slices.fileCount = fileCount;

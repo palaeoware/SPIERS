@@ -111,7 +111,7 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
 
     progressBar->setMaximum(slices.files.count() + 1);
 
-    SaveMasks(CurrentFile);
+    SaveMasks(requireProject()->currentFile());
     for (int i = 0; i < slices.files.count(); i++)
     {
         LoadMasks(i);
@@ -120,7 +120,7 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
         progressBar->setValue(i + 1);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
-    LoadMasks(CurrentFile);
+    LoadMasks(requireProject()->currentFile());
 
     //Now hack apart the actual masksdetails list - move pointers as above
 

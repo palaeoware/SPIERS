@@ -386,7 +386,7 @@ void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
     copying = true; //what does this do? Block GUI?
 
     this->setWindowTitle("Perfoming Local Contrast Enhancement (LCE)...");
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -397,7 +397,7 @@ void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
         if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
     //restore setup
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close(); //close dialog
 }
@@ -420,7 +420,7 @@ void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
     copying = true; //what does this do? Block GUI?
 
     this->setWindowTitle("Applying gradient corrections ...");
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -438,7 +438,7 @@ void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
         }
     }
     //restore setup
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close(); //close dialog
 }
@@ -456,7 +456,7 @@ void CopyingImpl::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *
     copying = true; //what does this do? Block GUI?
 
     this->setWindowTitle("Perfoming radial corrections ...");
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -467,7 +467,7 @@ void CopyingImpl::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *
         if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
     //restore setup
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close(); //close dialog
 }
@@ -479,7 +479,7 @@ void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
     if (c > 1) show();
     copying = true;
     this->setWindowTitle("Generating linear segment files...");
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -489,7 +489,7 @@ void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
         if (c > 1) progressBar->setValue(item_count++);
         if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close();
 }
@@ -511,7 +511,7 @@ void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
     if (c > 1) show();
     copying = true;
     this->setWindowTitle("Generating machine learning predictions...");
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -520,7 +520,7 @@ void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
         if (c > 1) progressBar->setValue(item_count++);
         if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close();
 }
@@ -537,7 +537,7 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
     if (c > 1) show();
     copying = true;
     this->setWindowTitle("Generating range segment files...");
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -549,7 +549,7 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
         if (c > 1) progressBar->setValue(item_count++);
         if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close();
 }
@@ -574,7 +574,7 @@ void CopyingImpl::GenerateAllLinear()
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
 
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     close();
 }
@@ -599,7 +599,7 @@ void CopyingImpl::GenerateAllBlank()
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
 
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
     close();
 }
@@ -627,7 +627,7 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
             copying = true;
             progressBar->setMaximum(mw->SliceSelectorList->selectedItems().count());
         }
-        SaveMasks(CurrentFile);
+        SaveMasks(requireProject()->currentFile());
         LoadMasks(fromfile);
         QByteArray FromMasks = Masks;
         int fsize = Masks.size();
@@ -665,7 +665,7 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
             copying = false;
             hide();
         }
-        LoadMasks(CurrentFile);
+        LoadMasks(requireProject()->currentFile());
         ShowImage(mw->graphicsView);
     }
 }
@@ -681,7 +681,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
     if (selitems.count() == 0) Message("No masks selected to copy");
     else
     {
-        SaveMasks(CurrentFile);
+        SaveMasks(requireProject()->currentFile());
         QByteArray ToMasks = Masks; //store current masks
         int fsize = Masks.size();
 
@@ -697,7 +697,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
                 }
             }
         Masks = ToMasks;
-        SaveMasks(CurrentFile);
+        SaveMasks(requireProject()->currentFile());
         ShowImage(mw->graphicsView);
     }
 }
@@ -741,7 +741,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
             progressBar->setMaximum(mw->SliceSelectorList->selectedItems().count());
         }
 
-        SaveMasks(CurrentFile);
+        SaveMasks(requireProject()->currentFile());
         for (int i = 0; i < slices.fileCount; i++)
             if (mw->SliceSelectorList->item(i)->isSelected())
             {
@@ -766,7 +766,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
                         if (array[(geometry.fheight - 1 - j)*geometry.fwidth + k]) if (MasksSettings[(quint8)Masks[j * geometry.fwidth + k]]->Lock == false) Masks[j * geometry.fwidth + k] = SelectedMask;
                 SaveMasks(i);
             }
-        LoadMasks(CurrentFile);
+        LoadMasks(requireProject()->currentFile());
         if (IsShow)
         {
             copying = false;
@@ -785,7 +785,7 @@ void CopyingImpl::CompressAllWorkingFiles(int level)
     const ProjectSlices slices = requireProject()->slices();
     int before = FileCompressionLevel;
 
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     FileCompressionLevel = level;
 
     show();
@@ -808,7 +808,7 @@ void CopyingImpl::CompressAllWorkingFiles(int level)
     }
     FileCompressionLevel = before;
 
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     copying = false;
 }
 
@@ -944,8 +944,8 @@ void CopyingImpl::Apply3DBrush(int button)
     //work out first and last files.
     //bodge for now - assume count is radius * 2
     progressBar->setMaximum(Brush_Size * 2);
-    double BaseOffset = slices.stretches[CurrentFile];
-    int wfile = CurrentFile;
+    double BaseOffset = slices.stretches[requireProject()->currentFile()];
+    int wfile = requireProject()->currentFile();
 
     bool forwards = true;
     bool done = false;
@@ -1020,7 +1020,7 @@ void CopyingImpl::Apply3DBrush(int button)
             if (forwards)
             {
                 forwards = false;    //switch direction - or stop!
-                wfile = CurrentFile - 1;
+                wfile = requireProject()->currentFile() - 1;
                 goto past;
             }
             else
@@ -1037,7 +1037,7 @@ void CopyingImpl::Apply3DBrush(int button)
             if (forwards)
             {
                 forwards = false;
-                wfile = CurrentFile - 1;
+                wfile = requireProject()->currentFile() - 1;
             }
             else done = true;
         }
@@ -1048,6 +1048,6 @@ past:
     while (done == false);
 
     copying = false;
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     Brush.resize(Brush_Size, 2, 0);
 }

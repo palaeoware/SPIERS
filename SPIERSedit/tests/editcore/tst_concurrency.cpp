@@ -79,7 +79,7 @@ void runEditScript(bool withPreviewBuilds)
         QCoreApplication::processEvents();
     }
     Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 }
 
 }

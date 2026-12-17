@@ -114,7 +114,7 @@ QByteArray* GetGradientArray()
     {
         QList<bool> useMasks;
         for (int i=0; i<=MaxUsedMask; i++) useMasks.append(true);  //use all - get excluded later
-        DrawCurveOutput(curveIndex, CurrentFile, (uchar *)curveInsides.data(), &useMasks, false);
+        DrawCurveOutput(curveIndex, requireProject()->currentFile(), (uchar *)curveInsides.data(), &useMasks, false);
     }
 
     for (int x=0; x<geometry.fwidth; x++)
@@ -457,9 +457,9 @@ QImage GenerateThresh()
 
 
         //Curves now
-        if (CurrentMode == 2)  for (sn = 0; sn < CurveCount; sn++) DrawCurve(sn, 1, CurrentFile, &Thresh);
-        else if (CurrentMode == 1 || MergeMasks2)  for (sn = 0; sn < CurveCount; sn++) DrawCurve(sn, 2, CurrentFile, &Thresh);
-        else for (sn = 0; sn < CurveCount; sn++) DrawCurve(sn, 0, CurrentFile, &Thresh);
+        if (CurrentMode == 2)  for (sn = 0; sn < CurveCount; sn++) DrawCurve(sn, 1, requireProject()->currentFile(), &Thresh);
+        else if (CurrentMode == 1 || MergeMasks2)  for (sn = 0; sn < CurveCount; sn++) DrawCurve(sn, 2, requireProject()->currentFile(), &Thresh);
+        else for (sn = 0; sn < CurveCount; sn++) DrawCurve(sn, 0, requireProject()->currentFile(), &Thresh);
 
         if (previewGradient) delete gradientArray;
         return Thresh;
@@ -490,7 +490,7 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
 {
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
-    SaveLocks(CurrentFile);
+    SaveLocks(requireProject()->currentFile());
 
     //First - work out segments at each point
     QList<LabelledPoint> labels;
@@ -548,9 +548,9 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
     //Restore data for normal operation
     for (int n = 0; n < SegmentCount; n++)
     {
-        LoadGreyData(CurrentFile, n);
+        LoadGreyData(requireProject()->currentFile(), n);
     }
-    LoadLocks(CurrentFile);
+    LoadLocks(requireProject()->currentFile());
     return labels;
 }
 
@@ -983,10 +983,10 @@ void ApplyGradient(int seg, int fnum)
     QByteArray NewLocks = DoMaskLocking();
 
     //GetGradientArray uses currentfile - so bodge this
-    int oldCurrentFile = CurrentFile;
-    CurrentFile = fnum;
+    int oldCurrentFile = requireProject()->currentFile();
+    requireProject()->setCurrentFile(fnum);
     QByteArray *gradientData = GetGradientArray();
-    CurrentFile = oldCurrentFile;
+    requireProject()->setCurrentFile(oldCurrentFile);
 
     for (int h = 0; h < geometry.fheight; h++)
         for (int w = 0; w < geometry.fwidth; w++)

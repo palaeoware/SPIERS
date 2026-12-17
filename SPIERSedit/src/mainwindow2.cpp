@@ -568,7 +568,7 @@ void MainWindow::RefreshOneCurveItem(QTreeWidgetItem *item, int i)
     //Grey out name if appropriate
     if (actionGrey_out_curves_not_no_current_slice->isChecked())
     {
-        if (Curves[i]->SplinePoints[CurrentFile]->Count == 0)
+        if (Curves[i]->SplinePoints[requireProject()->currentFile()]->Count == 0)
         {
             item->setForeground(0, QBrush(QColor(Qt::gray)));
         }
@@ -878,8 +878,8 @@ void MainWindow::SetUpGUIFromSettings()
     PosSpinBox->setMaximum(slices.fileCount);
     SliderPos->setMinimum(1);
     PosSpinBox->setMinimum(1);
-    SliderPos->setValue(CurrentFile + 1);
-    PosSpinBox->setValue(CurrentFile + 1);
+    SliderPos->setValue(requireProject()->currentFile() + 1);
+    PosSpinBox->setValue(requireProject()->currentFile() + 1);
 
     //SliderPos->setValue(CurrentFile);
     //work out slider etc settings from currentzoom
@@ -1070,7 +1070,7 @@ void MainWindow::SetUpGUIFromSettings()
     }
     //qDebug()<<"MG6";
 
-    SliceSelectorList->item(CurrentFile)->setSelected(true);
+    SliceSelectorList->item(requireProject()->currentFile())->setSelected(true);
     //qDebug()<<"MG7";
 
     //set the selected curve (if there is one)
@@ -1155,7 +1155,7 @@ void MainWindow::on_SegmentAdd_pressed()
     mutex.lock();
     ClearCache();
     SegmentCount++;
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
 
     Segments[SegmentCount - 1]->widgetitem = item; //store pointer
     RefreshOneSegmentItem(item, SegmentCount - 1);
@@ -1172,7 +1172,7 @@ void MainWindow::on_SegmentAdd_pressed()
 void MainWindow::on_SegmentDelete_pressed()
 {
     const ProjectSlices slices = requireProject()->slices();
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
     QList <int> list;
     for (int i = 0;  i < SegmentCount; i++)
     {
@@ -1203,7 +1203,7 @@ void MainWindow::on_SegmentDelete_pressed()
             RefreshCurves();
             RefreshSegmentsBoxes();
             InvalidateAllGreyCaches();
-            LoadAllData(CurrentFile);
+            LoadAllData(requireProject()->currentFile());
             ShowImage(graphicsView);
             ResetUndo();
             mlInterface->ResetRFAndSample();
@@ -1562,7 +1562,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
         Message("Select an automated curve");
         return;
     }
-    const int storedSlice = CurrentFile * slices.zsparsity;
+    const int storedSlice = requireProject()->currentFile() * slices.zsparsity;
     const Curve *curve = Curves[SelectedCurve];
     if (storedSlice <= curve->AutomaticStartSlice
         || storedSlice >= curve->AutomaticEndSlice)
@@ -1583,7 +1583,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
     QString errorMessage;
     if (!ReleaseAutomatedCurveNode(
             SelectedCurve,
-            CurrentFile,
+            requireProject()->currentFile(),
             node,
             false,
             &errorMessage))
@@ -1604,7 +1604,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
         Message("Select an automated curve");
         return;
     }
-    const int storedSlice = CurrentFile * slices.zsparsity;
+    const int storedSlice = requireProject()->currentFile() * slices.zsparsity;
     const Curve *curve = Curves[SelectedCurve];
     if (storedSlice <= curve->AutomaticStartSlice
         || storedSlice >= curve->AutomaticEndSlice)
@@ -1619,7 +1619,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
     QString errorMessage;
     if (!ReleaseAutomatedCurveNode(
             SelectedCurve,
-            CurrentFile,
+            requireProject()->currentFile(),
             -1,
             true,
             &errorMessage))
@@ -1950,8 +1950,8 @@ void MainWindow::CurveCopy(int fromfile)
 
 void MainWindow::on_actionCopyCurvesFromPrevious_triggered()
 {
-    if (CurrentFile == 0) Message("This is the first slice image in the dataset");
-    else CurveCopy(CurrentFile - 1);
+    if (requireProject()->currentFile() == 0) Message("This is the first slice image in the dataset");
+    else CurveCopy(requireProject()->currentFile() - 1);
     //ResetUndo();
     RefreshCurves();
 }
@@ -1959,8 +1959,8 @@ void MainWindow::on_actionCopyCurvesFromPrevious_triggered()
 void MainWindow::on_actionCopyCurvesFromNext_triggered()
 {
     const ProjectSlices slices = requireProject()->slices();
-    if (CurrentFile == slices.files.count() - 1) Message("This is the last slice image in the dataset");
-    else CurveCopy(CurrentFile + 1);
+    if (requireProject()->currentFile() == slices.files.count() - 1) Message("This is the last slice image in the dataset");
+    else CurveCopy(requireProject()->currentFile() + 1);
     //ResetUndo();
     RefreshCurves();
 }
@@ -1993,8 +1993,8 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             }
             copiesAutomaticCurve = true;
             const int sourceStored = sourceSlice * slices.zsparsity;
-            const int destinationStored = CurrentFile * slices.zsparsity;
-            if (sourceSlice == CurrentFile)
+            const int destinationStored = requireProject()->currentFile() * slices.zsparsity;
+            if (sourceSlice == requireProject()->currentFile())
             {
                 Message("The curve source and destination are the same slice");
                 return;
@@ -2020,26 +2020,26 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                 if ((Curves[j]->widgetitem) == selitems[i])   //found a selected curve
                 {
                     for (int k = 0; k < slices.files.count(); k++)
-                        if (SliceSelectorList->item(k)->isSelected() && k != CurrentFile)
+                        if (SliceSelectorList->item(k)->isSelected() && k != requireProject()->currentFile())
                         {
                             //k is slice, c is curve
-                            Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->X.clear();
-                            Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->Y.clear();
-                            Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->Fixed.clear();
+                            Curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X.clear();
+                            Curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y.clear();
+                            Curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Fixed.clear();
                             for (int l = 0; l < Curves[j]->SplinePoints[k * slices.zsparsity]->Count; l++)
                             {
-                                Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->X.append(Curves[j]->SplinePoints[k * slices.zsparsity]->X[l]);
-                                Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->Y.append(Curves[j]->SplinePoints[k * slices.zsparsity]->Y[l]);
+                                Curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X.append(Curves[j]->SplinePoints[k * slices.zsparsity]->X[l]);
+                                Curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y.append(Curves[j]->SplinePoints[k * slices.zsparsity]->Y[l]);
                             }
-                            Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->Count = Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->X.count();
+                            Curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Count = Curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X.count();
                             if (Curves[j]->AutomaticallyInterpolated)
                             {
                                 Curves[j]
-                                    ->SplinePoints[CurrentFile * slices.zsparsity]
+                                    ->SplinePoints[requireProject()->currentFile() * slices.zsparsity]
                                     ->Fixed.fill(
                                         char(1),
                                         Curves[j]
-                                            ->SplinePoints[CurrentFile * slices.zsparsity]
+                                            ->SplinePoints[requireProject()->currentFile() * slices.zsparsity]
                                             ->Count);
                                 if (!RecalculateAutomatedCurve(j))
                                 {
@@ -2056,7 +2056,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
         ShowImage(graphicsView);
         CurvesDirty = true;
         CurvesUndoDirty = true;
-        FilesDirty[CurrentFile] = true;
+        FilesDirty[requireProject()->currentFile()] = true;
         RefreshCurves();
     }
 }
@@ -2064,7 +2064,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
 
 void MainWindow::on_actionCopy_from_current_slice_to_selected_triggered()
 {
-    CurveCopy(CurrentFile);
+    CurveCopy(requireProject()->currentFile());
     //ResetUndo();
     RefreshCurves();
 }
@@ -3099,21 +3099,21 @@ void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
 {
     const ProjectSlices slices = requireProject()->slices();
     CopyingImpl cop;
-    if (CurrentFile == 0) Message("This is the first slice image in the dataset");
+    if (requireProject()->currentFile() == 0) Message("This is the first slice image in the dataset");
     else
     {
-        cop.MaskCopy(CurrentFile - 1, this);
+        cop.MaskCopy(requireProject()->currentFile() - 1, this);
         ResetUndo();
         //do advance/back
         if (MasksMoveForward)
         {
-            if (CurrentFile == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
-            else SliderPos->setValue(CurrentFile + 2);
+            if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+            else SliderPos->setValue(requireProject()->currentFile() + 2);
         }
         else if (MasksMoveBack)
         {
-            if (CurrentFile == 0) Message ("This is the first file - can't move back!");
-            else SliderPos->setValue(CurrentFile);
+            if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
+            else SliderPos->setValue(requireProject()->currentFile());
         }
     }
 }
@@ -3122,18 +3122,18 @@ void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current 
 {
     const ProjectSlices slices = requireProject()->slices();
     CopyingImpl cop;
-    cop.MaskCopy(CurrentFile, this);
+    cop.MaskCopy(requireProject()->currentFile(), this);
     ResetUndo();
     //do advance/back
     if (MasksMoveForward)
     {
-        if (CurrentFile == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
-        else SliderPos->setValue(CurrentFile + 2);
+        if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+        else SliderPos->setValue(requireProject()->currentFile() + 2);
     }
     else if (MasksMoveBack)
     {
-        if (CurrentFile == 0) Message ("This is the first file - can't move back!");
-        else SliderPos->setValue(CurrentFile);
+        if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
+        else SliderPos->setValue(requireProject()->currentFile());
     }
 }
 
@@ -3141,21 +3141,21 @@ void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next ac
 {
     const ProjectSlices slices = requireProject()->slices();
     CopyingImpl cop;
-    if (CurrentFile == slices.fileCount - 1) Message("This is the last slice image in the dataset");
+    if (requireProject()->currentFile() == slices.fileCount - 1) Message("This is the last slice image in the dataset");
     else
     {
-        cop.MaskCopy(CurrentFile + 1, this);
+        cop.MaskCopy(requireProject()->currentFile() + 1, this);
 
         //do advance/back
         if (MasksMoveForward)
         {
-            if (CurrentFile == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
-            else SliderPos->setValue(CurrentFile + 2);
+            if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+            else SliderPos->setValue(requireProject()->currentFile() + 2);
         }
         else if (MasksMoveBack)
         {
-            if (CurrentFile == 0) Message ("This is the first file - can't move back!");
-            else SliderPos->setValue(CurrentFile);
+            if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
+            else SliderPos->setValue(requireProject()->currentFile());
         }
 
         ResetUndo();
@@ -3167,7 +3167,7 @@ void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy fro
     const ProjectSlices slices = requireProject()->slices();
     CopyingImpl cop;
     if (SliceSelectorList->selectedItems().count() == 0 || SliceSelectorList->selectedItems().count() > 1 || (SliceSelectorList->selectedItems().count() == 1
-                                                                                                              && SliceSelectorList->item(CurrentFile)->isSelected()))
+                                                                                                              && SliceSelectorList->item(requireProject()->currentFile())->isSelected()))
         Message("Select ONE other slice to copy from");
     else
         for (int i = 0; i < slices.fileCount; i++)
@@ -3178,13 +3178,13 @@ void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy fro
                 //do advance/back
                 if (MasksMoveForward)
                 {
-                    if (CurrentFile == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
-                    else SliderPos->setValue(CurrentFile + 2);
+                    if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+                    else SliderPos->setValue(requireProject()->currentFile() + 2);
                 }
                 else if (MasksMoveBack)
                 {
-                    if (CurrentFile == 0) Message ("This is the first file - can't move back!");
-                    else SliderPos->setValue(CurrentFile);
+                    if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
+                    else SliderPos->setValue(requireProject()->currentFile());
                 }
                 ResetUndo();
             }
@@ -3243,17 +3243,17 @@ void MainWindow::Moveimage(int imageno)
     const ProjectSlices slices = requireProject()->slices();
 
     if (!Active) return;
-    if (CurrentFile == imageno - 1) return; //can happen if moved by direct call to Moved_Image
+    if (requireProject()->currentFile() == imageno - 1) return; //can happen if moved by direct call to Moved_Image
 
     PosSpinBox->setValue(imageno);
     temptestflag = true;
-    WriteAllData(CurrentFile);  //store before we move
+    WriteAllData(requireProject()->currentFile());  //store before we move
     UndoTimer(); //write if any changes
 
     if (HorribleBodgeFlagDontStoreUndo == false) //have I blocked undo storing? if not..
-        UndoEvents.prepend(new UndoEvent(CurrentFile, imageno - 1)); //add the move event to undo list - store move FROM not to!
-    CurrentFile = imageno - 1;
-    LoadAllData(-10000 + CurrentFile);
+        UndoEvents.prepend(new UndoEvent(requireProject()->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
+    requireProject()->setCurrentFile(imageno - 1);
+    LoadAllData(-10000 + requireProject()->currentFile());
     if (previewWidget3D->isShowingPositionIndicator())
         previewWidget3D->update();
 
@@ -3274,10 +3274,10 @@ void MainWindow::Moveimage(int imageno)
 
     ShowImage(graphicsView);
 
-    setWindowTitle("SPIERSEdit - " + SettingsFileName + " - " + slices.files[CurrentFile]);
+    setWindowTitle("SPIERSEdit - " + SettingsFileName + " - " + slices.files[requireProject()->currentFile()]);
     SliceSelectorList->clearSelection();
-    SliceSelectorList->item(CurrentFile)->setSelected(true);
-    SliceSelectorList->scrollToItem(SliceSelectorList->item(CurrentFile)); //make sure selected is visible
+    SliceSelectorList->item(requireProject()->currentFile())->setSelected(true);
+    SliceSelectorList->scrollToItem(SliceSelectorList->item(requireProject()->currentFile())); //make sure selected is visible
 
     graphicsView->viewport()->repaint();
 

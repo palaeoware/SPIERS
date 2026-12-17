@@ -329,7 +329,8 @@ void MainWindow::on_actionImport_Curves_as_CSV_triggered()
 void MainWindow::on_actionOutput_visible_image_set_triggered()
 {
     const ProjectSlices slices = requireProject()->slices();
-    int SaveCurrentFile = CurrentFile = SliderPos->value();
+    requireProject()->setCurrentFile(SliderPos->value());
+    int SaveCurrentFile = requireProject()->currentFile();
     if (ExportingImages == true)
     {
         ExportingImages = false;

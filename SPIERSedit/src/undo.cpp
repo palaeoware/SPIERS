@@ -32,7 +32,7 @@ UndoDataObject::UndoDataObject(
 {
     const ProjectSlices slices = requireProject()->slices();
     Type = type;
-    FileNumber = CurrentFile;
+    FileNumber = requireProject()->currentFile();
     CurveFileNumberIsStoredIndex = false;
     CurveAutomaticallyInterpolated = false;
     CurveAutomaticStartSlice = -1;
@@ -55,7 +55,7 @@ UndoDataObject::UndoDataObject(
         const int sourceSlice =
             storedCurveSlice >= 0
                 ? storedCurveSlice
-                : CurrentFile * slices.zsparsity;
+                : requireProject()->currentFile() * slices.zsparsity;
         CurvePoints.X =
             Curves[curve_index]->SplinePoints[sourceSlice]->X;
         CurvePoints.Y =
@@ -70,7 +70,7 @@ UndoDataObject::UndoDataObject(
         FileNumber =
             storedCurveSlice >= 0
                 ? storedCurveSlice
-                : CurrentFile;
+                : requireProject()->currentFile();
         CurveFileNumberIsStoredIndex =
             storedCurveSlice >= 0;
         CurveAutomaticallyInterpolated =
@@ -133,7 +133,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
             for (int i = 0; i < CurveCount; i++)
             {
                 UndoDataObject *d = new  UndoDataObject(-1, i);
-                d->FileNumber = CurrentFile;
+                d->FileNumber = requireProject()->currentFile();
                 DataObjects.append(d);
             }
     }

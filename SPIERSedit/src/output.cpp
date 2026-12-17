@@ -353,8 +353,8 @@ break2:
     }
 
     //restore settings for current file
-    for (int j = 0; j < SegmentCount; j++) LoadGreyData(CurrentFile, j);
-    LoadMasks(CurrentFile);
+    for (int j = 0; j < SegmentCount; j++) LoadGreyData(requireProject()->currentFile(), j);
+    LoadMasks(requireProject()->currentFile());
 
     return;
 

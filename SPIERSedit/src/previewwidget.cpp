@@ -457,7 +457,7 @@ void PreviewWidget::rebuildAll()
                                         slices.fileCount, SegmentCount,
                                         geometry.fwidth, geometry.fheight,
                                         static_cast<int>(m_renderMode),
-                                        CurrentFile,
+                                        requireProject()->currentFile(),
                                         m_masksAtRebuild,
                                         m_zMin, m_zMax,
                                         m_xyStep,
@@ -827,7 +827,7 @@ void PreviewWidget::onDebounceTimeout()
         return;
     }
 
-    const int savedFile = CurrentFile;
+    const int savedFile = requireProject()->currentFile();
 
     // Snapshot the current in-memory Masks before touching any other slice.
     //
@@ -906,7 +906,7 @@ void PreviewWidget::onBuildFinished(int buildId)
     // painted since rebuildAll() was triggered.  Leave Masks as-is: it
     // already holds the correct in-memory state.
     if (IsDatasetLoaded())
-        for (int s = 0; s < SegmentCount; s++) LoadGreyData(CurrentFile, s);
+        for (int s = 0; s < SegmentCount; s++) LoadGreyData(requireProject()->currentFile(), s);
 
     m_loading         = false;
     m_loadingProgress = 100;
@@ -964,7 +964,7 @@ void PreviewWidget::drawPositionIndicator()
     const int physD = (m_physicalDepth > 0) ? m_physicalDepth : m_texD;
     if (physD > 1)
         zObj = qBound(-0.5f,
-                      float(CurrentFile - m_zMin) / float(physD - 1) - 0.5f,
+                      float(requireProject()->currentFile() - m_zMin) / float(physD - 1) - 0.5f,
                       0.5f);
 
     // ---- Compute XY hover position (LastMouseX/Y are image-pixel coords) ----
