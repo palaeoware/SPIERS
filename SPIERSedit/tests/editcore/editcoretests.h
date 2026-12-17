@@ -41,6 +41,7 @@ private slots:
     void fileNotesFollowTheProject();
     void sampleArrayFollowsTheProject();
     void zSamplingFollowsTheProject();
+    void sliceSpacingFollowsTheProject();
     void cleanup();
 };
 

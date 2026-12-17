@@ -19,11 +19,15 @@
 #include "globals.h"
 #include "mainwindow.h"
 #include "resampleimpl.h"
+#include "slicespacingdialogimpl.h"
 #include "statedump.h"
 #include "testharness.h"
 
 #include <QFile>
 #include <QFileInfo>
+#include <QInputDialog>
+#include <QListWidget>
+#include <QPushButton>
 #include <QScopeGuard>
 #include <QTest>
 
@@ -356,4 +360,86 @@ void TestProjectLifecycle::zSamplingFollowsTheProject()
     Harness::processEvents();
     VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_resampled_state"), dumpProjectState(Harness::projectRoot()));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_resampled_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Slice spacing on a z-sampled project (12 slices, every second one used):
+ * Change slice spacing on two working slices, then Set slice position on a
+ * third, through the real dialogs. FullStretches holds a position for every
+ * source slice and Stretches the sampled ones; both must survive save and
+ * reopen. A 4-slice project is created first to fix the carried-over
+ * LastOutputFile (see zSamplingFollowsTheProject).
+ *
+ **/
+void TestProjectLifecycle::sliceSpacingFollowsTheProject()
+{
+    QString error;
+    DatasetSpec other;
+    other.name = QStringLiteral("lifecycle_slicespacing_other");
+    other.slices = 4;
+    other.seed = 67;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+    const QString otherSpeFile = Harness::settingsFile();
+
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_slicespacing");
+    spec.slices = 12;
+    spec.seed = 61;
+    spec.zSparsity = 2;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    QListWidget *sliceList = Harness::window()->SliceSelectorList;
+    const auto selectOnly = [sliceList](const QList<int> &rows)
+    {
+        sliceList->clearSelection();
+        for (const int row : rows)
+        {
+            sliceList->item(row)->setSelected(true);
+        }
+        Harness::processEvents();
+    };
+
+    // Change slice spacing: slices 2 and 3 sit 2.5 slice units after the slice before them.
+    selectOnly({2, 3});
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        slicespacingdialogImpl *dialog = qobject_cast<slicespacingdialogImpl *>(widget);
+        if (dialog == nullptr)
+        {
+            return false;
+        }
+        dialog->Relative->setValue(250.0);
+        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+        return true;
+    });
+    QMetaObject::invokeMethod(Harness::window(), "on_actionChange_slice_spacing_triggered", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+
+    // Set slice position: move slice 4 (and with it nothing else) to 14.5.
+    selectOnly({4});
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        QInputDialog *dialog = qobject_cast<QInputDialog *>(widget);
+        if (dialog == nullptr)
+        {
+            return false;
+        }
+        dialog->setDoubleValue(14.5);
+        dialog->accept();
+        return true;
+    });
+    QMetaObject::invokeMethod(Harness::window(), "on_actionSet_slice_position_triggered", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    sliceList->clearSelection();
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_slicespacing_state"), dumpProjectState(Harness::projectRoot()));
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    QVERIFY2(Harness::openProject(otherSpeFile, &error), qPrintable(error));
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_slicespacing_reopened_state"), dumpProjectState(Harness::projectRoot()));
 }
