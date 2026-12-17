@@ -17,10 +17,10 @@
 
 /**
  *
- * These tests pin down what Project and ProjectManager do today. Tests marked
- * with QEXPECT_FAIL describe the intended contract that the current code does
- * not meet yet (to be fixed in Phase 1). When a fix lands, the test reports
- * XPASS and fails, which is the cue to remove the QEXPECT_FAIL.
+ * These tests pin down the contract of Project and ProjectManager. A test
+ * marked with QEXPECT_FAIL describes behaviour the code does not meet yet;
+ * when a fix lands it reports XPASS and fails, which is the cue to remove the
+ * QEXPECT_FAIL.
  *
  **/
 
@@ -73,6 +73,10 @@ private slots:
     void newProjectStoresFiles();
     void projectOpenedEmittedOnce();
     void openProjectRejectsEmptyPath();
+    void openProjectWithBadPathKeepsOpenProject();
+    void replacingProjectEmitsClosedThenOpened();
+    void signalReceiversCanCallBackIntoManager();
+    void destructorEmitsNothing();
     void closeProjectEmitsClosed();
     void saveProjectAsUpdatesFileName();
     void delegatesWithoutProject();
@@ -220,10 +224,17 @@ void TestProjectUnit::filesDirtyFollowsFileList()
 {
     Project project;
     project.setFiles({QStringLiteral("a.png"), QStringLiteral("b.png"), QStringLiteral("c.png")});
+    // Like ResetFilesDirty(): one flag per file, all set.
+    QCOMPARE(project.filesDirty(), QList<bool>({true, true, true}));
+    project.clearAllDirtyFlags();
     project.setFileDirty(1, true);
-    QEXPECT_FAIL("", "Phase 1: setFiles() does not size the per-file dirty flags, so setFileDirty() is ignored", Abort);
+    QCOMPARE(project.filesDirty(), QList<bool>({false, true, false}));
+    project.setFileDirty(3, true); // out of range: ignored
     QCOMPARE(project.filesDirty().count(), 3);
-    QCOMPARE(project.filesDirty().at(1), true);
+
+    // A new file list resizes the flags.
+    project.setFiles({QStringLiteral("a.png")});
+    QCOMPARE(project.filesDirty(), QList<bool>({true}));
 }
 
 void TestProjectUnit::gaImagesCanBeAdded()
@@ -231,8 +242,24 @@ void TestProjectUnit::gaImagesCanBeAdded()
     Project project;
     QImage *image = new QImage(4, 4, QImage::Format_Grayscale8);
     project.setGAImage(0, image);
-    QEXPECT_FAIL("", "Phase 1: setGAImage() only replaces existing entries, so an empty project can never hold images", Abort);
     QCOMPARE(project.getGAImage(0), image);
+
+    // A higher index pads with empty entries, as fileio does for the GA global.
+    QImage *third = new QImage(4, 4, QImage::Format_Grayscale8);
+    project.setGAImage(2, third);
+    QCOMPARE(project.gaImages().count(), 3);
+    QVERIFY(project.getGAImage(1) == nullptr);
+    QCOMPARE(project.getGAImage(2), third);
+
+    // Setting the same pointer again must not delete it.
+    project.setGAImage(2, third);
+    QCOMPARE(project.getGAImage(2)->width(), 4);
+
+    // Replacing deletes the old image (ASan reports a leak or double free otherwise).
+    project.setGAImage(0, new QImage(2, 2, QImage::Format_Grayscale8));
+    QCOMPARE(project.getGAImage(0)->width(), 2);
+    project.setGAImage(-1, nullptr); // ignored
+    QCOMPARE(project.gaImages().count(), 3);
 }
 
 void TestProjectUnit::clearRestoresDefaults()
@@ -317,15 +344,21 @@ void TestProjectUnit::managerStartsWithoutProject()
 
 void TestProjectUnit::managerConstructedInstanceIsSingleton()
 {
+    QVERIFY(ProjectManager::instance() == nullptr);
     {
         ProjectManager manager;
         QCOMPARE(ProjectManager::instance(), &manager);
         QCOMPARE(projectManager(), &manager);
+
+        // A second manager works but does not take over the singleton.
+        QTest::ignoreMessage(QtWarningMsg, "ProjectManager: an instance already exists; this one is not the singleton");
+        ProjectManager second;
+        QCOMPARE(ProjectManager::instance(), &manager);
     }
-    // Destroying it clears the singleton; instance() then creates a fresh one.
-    ProjectManager *created = ProjectManager::instance();
-    QVERIFY(created != nullptr);
-    delete created;
+    // Destroying it clears the singleton. instance() never creates one itself.
+    QVERIFY(ProjectManager::instance() == nullptr);
+    QVERIFY(ProjectManager::current() == nullptr);
+    QVERIFY(currentProject() == nullptr);
 }
 
 void TestProjectUnit::newProjectStoresFiles()
@@ -344,7 +377,6 @@ void TestProjectUnit::projectOpenedEmittedOnce()
     ProjectManager manager;
     QSignalSpy spy(&manager, &ProjectManager::projectOpened);
     QVERIFY(manager.newProject({QStringLiteral("a.png"), QStringLiteral("b.png")}));
-    QEXPECT_FAIL("", "Phase 1: newProject() emits projectOpened twice (setCurrentProject() and newProject() both emit)", Continue);
     QCOMPARE(spy.count(), 1);
 }
 
@@ -353,6 +385,83 @@ void TestProjectUnit::openProjectRejectsEmptyPath()
     ProjectManager manager;
     QVERIFY(!manager.openProject(QString()));
     QVERIFY(!manager.hasOpenProject());
+}
+
+void TestProjectUnit::openProjectWithBadPathKeepsOpenProject()
+{
+    ProjectManager manager;
+    QVERIFY(manager.newProject({QStringLiteral("a.png")}));
+    Project *open = manager.currentProject();
+    QSignalSpy closedSpy(&manager, &ProjectManager::projectClosed);
+    QVERIFY(!manager.openProject(QString()));
+    QCOMPARE(manager.currentProject(), open);
+    QCOMPARE(closedSpy.count(), 0);
+}
+
+void TestProjectUnit::replacingProjectEmitsClosedThenOpened()
+{
+    ProjectManager manager;
+    QVERIFY(manager.newProject({QStringLiteral("a.png")}));
+
+    QStringList events;
+    connect(&manager, &ProjectManager::projectClosed, this, [&events, &manager]()
+    {
+        // The old project is gone and the new one is not installed yet.
+        events.append(manager.currentProject() == nullptr ? QStringLiteral("closed") : QStringLiteral("closed-with-project"));
+    });
+    connect(&manager, &ProjectManager::projectOpened, this, [&events, &manager](Project *project)
+    {
+        // The new project is already current when receivers hear about it.
+        events.append(manager.currentProject() == project ? QStringLiteral("opened") : QStringLiteral("opened-stale"));
+    });
+    QVERIFY(manager.openProject(QStringLiteral("/data/x.spe")));
+    QCOMPARE(events, QStringList({QStringLiteral("closed"), QStringLiteral("opened")}));
+}
+
+void TestProjectUnit::signalReceiversCanCallBackIntoManager()
+{
+    // Signals are emitted with the manager's (non-recursive) lock released.
+    // Before the fix, projectClosed was emitted under it and this test hung.
+    // projectClosed always arrives with no project current, including when
+    // one project replaces another.
+    ProjectManager manager;
+    int calls = 0;
+    QList<bool> openWhenClosed;
+    connect(&manager, &ProjectManager::projectClosed, this, [&manager, &calls, &openWhenClosed]()
+    {
+        openWhenClosed.append(manager.hasOpenProject());
+        QVERIFY(manager.currentProject() == nullptr);
+        calls++;
+    }, Qt::DirectConnection);
+    connect(&manager, &ProjectManager::projectOpened, this, [&manager, &calls](Project *)
+    {
+        QVERIFY(manager.hasOpenProject());
+        QCOMPARE(manager.segmentCount(), 0);
+        calls++;
+    }, Qt::DirectConnection);
+    QVERIFY(manager.newProject({QStringLiteral("a.png")}));
+    QVERIFY(manager.newProject({QStringLiteral("b.png")}));
+    QVERIFY(manager.closeProject());
+    QCOMPARE(calls, 4); // opened, closed + opened, closed
+    QCOMPARE(openWhenClosed, QList<bool>({false, false}));
+}
+
+void TestProjectUnit::destructorEmitsNothing()
+{
+    int signalsSeen = 0;
+    {
+        ProjectManager manager;
+        QVERIFY(manager.newProject({QStringLiteral("a.png")}));
+        connect(&manager, &ProjectManager::projectClosed, this, [&signalsSeen]()
+        {
+            signalsSeen++;
+        });
+        connect(&manager, &ProjectManager::projectOpened, this, [&signalsSeen](Project *)
+        {
+            signalsSeen++;
+        });
+    }
+    QCOMPARE(signalsSeen, 0);
 }
 
 void TestProjectUnit::closeProjectEmitsClosed()

@@ -56,7 +56,7 @@ public:
 
     /// Get grey array images (shallow copy for thread safety)
     QList<QImage *> gaImages() const;
-    /// Set single GA image at index
+    /// Set GA image at index, padding with nullptr entries if the list is shorter; takes ownership and deletes any image it replaces
     void setGAImage(int index, QImage *image);
     /// Get single GA image at index (thread-safe)
     QImage *getGAImage(int index) const;
@@ -105,7 +105,7 @@ public:
 
     /// Get slice file paths (relative)
     QStringList files() const;
-    /// Set slice file paths
+    /// Set slice file paths; also resets the per-file dirty flags to one set flag per file
     void setFiles(const QStringList &files);
     /// Get full file paths
     QStringList fullFiles() const;

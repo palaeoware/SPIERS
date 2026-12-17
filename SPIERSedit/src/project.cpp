@@ -62,12 +62,18 @@ QList<QImage *> Project::gaImages() const
 void Project::setGAImage(int index, QImage *image)
 {
     QMutexLocker locker(&m_dataMutex);
-    if (index >= 0 && index < m_gaImages.size())
+    if (index < 0)
     {
-        if (m_gaImages[index] != nullptr)
-        {
-            delete m_gaImages[index];
-        }
+        return;
+    }
+    // Pad with empty entries up to the index, as fileio does for the GA global.
+    while (m_gaImages.size() <= index)
+    {
+        m_gaImages.append(nullptr);
+    }
+    if (m_gaImages[index] != image)
+    {
+        delete m_gaImages[index];
         m_gaImages[index] = image;
     }
 }
@@ -221,6 +227,14 @@ void Project::setFiles(const QStringList &files)
 {
     QMutexLocker locker(&m_dataMutex);
     m_files = files;
+
+    // One dirty flag per file, all set, as ResetFilesDirty() does for the FilesDirty global.
+    m_filesDirty.clear();
+    m_filesDirty.reserve(files.count());
+    for (int i = 0; i < files.count(); ++i)
+    {
+        m_filesDirty.append(true);
+    }
 }
 
 QStringList Project::fullFiles() const

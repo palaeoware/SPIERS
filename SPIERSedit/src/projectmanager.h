@@ -18,10 +18,11 @@
 #ifndef PROJECTMANAGER_H
 #define PROJECTMANAGER_H
 
+#include <QAtomicPointer>
+#include <QMutex>
 #include <QObject>
 #include <QString>
 #include <QStringList>
-#include <QMutex>
 
 class Project;
 
@@ -31,7 +32,18 @@ class Project;
  * current Project. It creates, loads, saves, and closes projects. It provides
  * the primary access point for code to get the current project instance.
  *
- * Thread-safe: Uses QMutex to protect project pointer transitions.
+ * Thread-safe: a QMutex protects the current-project pointer. Signals are
+ * never emitted while it is held. Lock order: this manager's lock before the
+ * project's own lock, never the other way round.
+ *
+ * MainWindow constructs and owns the single instance; instance() returns it,
+ * or nullptr before it exists or after it is destroyed.
+ *
+ * Replacing a project closes the old one (projectClosed, with no project
+ * current) before installing the new one (projectOpened), so other threads
+ * can briefly see no project and must handle nullptr. Call newProject(),
+ * openProject() and closeProject() only from the GUI thread; other threads
+ * only read the current project.
  *
  **/
 class ProjectManager : public QObject
@@ -39,7 +51,7 @@ class ProjectManager : public QObject
     Q_OBJECT
 
 public:
-    /// Get singleton instance
+    /// Get the singleton instance (the first manager constructed), or nullptr if none exists
     static ProjectManager *instance();
 
     /// Convenience static accessor for current project (may be nullptr)
@@ -104,8 +116,8 @@ private slots:
     void onProjectChanged();
 
 private:
-    /// Singular static instance
-    static ProjectManager *s_instance;
+    /// The registered singleton (first manager constructed), or nullptr
+    static QAtomicPointer<ProjectManager> s_instance;
 
     /// Protect m_currentProject from concurrent access
     mutable QMutex m_projectMutex;
@@ -113,11 +125,8 @@ private:
     /// The single open project (nullptr if no project open)
     Project *m_currentProject;
 
-    /// Helper: Set current project and emit signals
-    void setCurrentProject(Project *project);
-
-    /// Helper: Delete and clear current project
-    void destroyCurrentProject();
+    /// Helper: close the current project (emit projectClosed), then install @p project if not nullptr (emit projectOpened)
+    bool replaceCurrentProject(Project *project);
 };
 
 /// Global convenience function (Qt-style accessor)
