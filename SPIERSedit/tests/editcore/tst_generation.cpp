@@ -27,8 +27,7 @@
 
 extern QImage GenerateThresh();
 
-namespace
-{
+namespace {
 
 bool generationProject(const QString &name, QString *error)
 {

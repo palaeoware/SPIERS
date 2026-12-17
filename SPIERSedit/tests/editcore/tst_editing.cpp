@@ -26,8 +26,7 @@
 
 #include <QTest>
 
-namespace
-{
+namespace {
 
 /**
  *

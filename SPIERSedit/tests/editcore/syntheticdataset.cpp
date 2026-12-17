@@ -21,8 +21,7 @@
 #include <QImage>
 #include <QtGlobal>
 
-namespace
-{
+namespace {
 
 /**
  *

@@ -30,8 +30,7 @@
 #include <QFileInfo>
 #include <QTextStream>
 
-namespace
-{
+namespace {
 
 /**
  *

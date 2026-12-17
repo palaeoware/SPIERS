@@ -27,8 +27,7 @@
 #include <QTest>
 #include <QThread>
 
-namespace
-{
+namespace {
 
 const int PREVIEW_TIMEOUT_MS = 60000;
 

@@ -35,8 +35,7 @@
 #include <QTest>
 #include <QtConcurrent>
 
-namespace
-{
+namespace {
 
 /// Project only stores these pointers and never dereferences them, so tagged fakes are enough.
 template <typename T>
@@ -186,7 +185,7 @@ void TestProjectUnit::addAndRemoveObjects()
     project.removeMaskSetting(fakePointer<Mask>(3));
     project.removeCurve(fakePointer<Curve>(4));
     project.removeOutputObject(fakePointer<OutputObject>(5));
-    QCOMPARE(project.segments(), QList<Segment *>{fakePointer<Segment>(2)});
+    QCOMPARE(project.segments(), QList<Segment *> {fakePointer<Segment>(2)});
     QVERIFY(project.maskSettings().isEmpty());
     QVERIFY(project.curves().isEmpty());
     QVERIFY(project.outputObjects().isEmpty());
