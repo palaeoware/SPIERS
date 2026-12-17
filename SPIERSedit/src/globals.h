@@ -278,8 +278,7 @@ extern QByteArray Locks;                    /// Binary lock pixel data
 extern QByteArray dirty;                    /// Binary dirty pixel tracking
 
 extern int cwidth, cheight;                 /// Color source image dimensions
-extern int fwidth, fheight;                 /// Mono output image dimensions
-extern int cwidth4, fwidth4;                /// Width×4 (for pixel arithmetic)
+extern int cwidth4;                /// Width×4 (for pixel arithmetic)
 extern int ColMonoScale;                    /// Resample/binning factor (source→output)
 
 extern QList<double> Stretches;             /// Per-slice pixel stretch mapping

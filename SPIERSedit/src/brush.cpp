@@ -483,6 +483,7 @@ bool Brush_class::draw(int x, int y)
 //Draw the lines onto the graphicsscene
 //returns true if anything drawn, otherwise false (allows cursor to change)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     bool NoRecreateFlag = false;
     QPen MyPen;
@@ -522,7 +523,7 @@ bool Brush_class::draw(int x, int y)
         lx = LeftLinesX[n] + (x / ColMonoScale);
         ly = LeftLinesY[n] + (y / ColMonoScale);
 
-        if (lx >= 0 && lx < (fwidth) && ly >= 0 && ly < (fheight))   //pixel is in range
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
             rx1 = static_cast<qreal>(lx) * rcms;
             rx2 = rx1;
@@ -547,7 +548,7 @@ bool Brush_class::draw(int x, int y)
         lx = RightLinesX[n] + (x / ColMonoScale);
         ly = RightLinesY[n] + (y / ColMonoScale);
 
-        if (lx >= 0 && lx < (fwidth) && ly >= 0 && ly < (fheight))   //pixel is in range
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
             rx1 = (static_cast<qreal>(lx) + 1) * rcms;
             rx2 = rx1;
@@ -572,7 +573,7 @@ bool Brush_class::draw(int x, int y)
         lx = BottomLinesX[n] + (x / ColMonoScale);
         ly = BottomLinesY[n] + (y / ColMonoScale);
 
-        if (lx >= 0 && lx < (fwidth) && ly >= 0 && ly < (fheight))   //pixel is in range
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
             rx1 = static_cast<qreal>(lx) * rcms;
             rx2 = (static_cast<qreal>(lx) + 1) * rcms;
@@ -597,7 +598,7 @@ bool Brush_class::draw(int x, int y)
         lx = TopLinesX[n] + (x / ColMonoScale);
         ly = TopLinesY[n] + (y / ColMonoScale);
 
-        if (lx >= 0 && lx < (fwidth) && ly >= 0 && ly < (fheight))   //pixel is in range
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
             rx1 = static_cast<qreal>(lx) * rcms;
             rx2 = (static_cast<qreal>(lx) + 1) * rcms;
@@ -623,6 +624,7 @@ bool Brush_class::draw(int x, int y)
 
 void Brush_class::brighten(int x, int y, int segment, int effect)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<x<<y<<segment<<effect;
     int n;
     int soft_effect = 10 - mainwin->SpinSoft->value();
@@ -648,14 +650,14 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ay * fwidth + ax;
-                        int pos4 = ay * fwidth4 + ax;
+                        pos = ay * geometry.fwidth + ax;
+                        int pos4 = ay * geometry.fwidth4 + ax;
                         //work out distance
 
                         if (soft_effect != 10)
@@ -730,6 +732,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
 
 void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     int pos;
     int xoff, yoff;
@@ -745,14 +748,14 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ay * fwidth + ax;
-                        int pos4 = ay * fwidth4 + ax;
+                        pos = ay * geometry.fwidth + ax;
+                        int pos4 = ay * geometry.fwidth4 + ax;
                         if (locks->at(pos)==0)
                         {
                             //no model, failed prediction or visibility changed since training - leave pixel alone
@@ -778,6 +781,7 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 
 void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     uchar *data;
     int pos;
@@ -800,17 +804,17 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ay * fwidth + ax;
-                        int pos4 = ay * fwidth4 + ax;
+                        pos = ay * geometry.fwidth + ax;
+                        int pos4 = ay * geometry.fwidth4 + ax;
                         if (locks->at(pos)==0)
                         {
-                            data[pos4] = GenPixel(ax, ay, segment, sample, locks);
+                            data[pos4] = GenPixel(ax, ay, segment, sample, locks, geometry);
                             dirty[pos] = 1;
                         }
                     }
@@ -824,6 +828,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
 
 void Brush_class::mask(int x, int y, int mask)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     uchar *data;
     int pos;
@@ -839,13 +844,13 @@ void Brush_class::mask(int x, int y, int mask)
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ((fheight - ay - 1) * fwidth + ax);
+                        pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                         tmp = data[pos];
                         if (tmp <= MaxUsedMask) if ((MasksSettings[(int)tmp]->Lock) == false) data[pos] = m;
                     }
@@ -859,6 +864,7 @@ void Brush_class::mask(int x, int y, int mask)
 
 void Brush_class::lock(int x, int y, int effect)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     uchar *data;
     int pos;
@@ -873,13 +879,13 @@ void Brush_class::lock(int x, int y, int effect)
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ((fheight - ay - 1) * fwidth + ax) * 2;
+                        pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax) * 2;
                         if (effect) data[pos] = 255;
                         else data[pos] = 0;
                     }
@@ -892,6 +898,7 @@ void Brush_class::lock(int x, int y, int effect)
 
 void Brush_class::segment(int x, int y, int effect)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n, i, smax;
     uchar max;
     int pos;
@@ -917,17 +924,17 @@ void Brush_class::segment(int x, int y, int effect)
     {
         ay = Ypos[i] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[i] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
 
 
                         if (SegmentBrushAppliesMasks)
                         {
-                            pos = ((fheight - ay - 1) * fwidth + ax);
+                            pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                             tmp = mdata[pos];
                             if (tmp <= MaxUsedMask)
                                 if ((MasksSettings[static_cast<int>(tmp)]->Lock) == false)
@@ -937,12 +944,12 @@ void Brush_class::segment(int x, int y, int effect)
 
                         if (s == -2)   //delete mode
                         {
-                            pos = (ay * fwidth4 + ax);
+                            pos = (ay * geometry.fwidth4 + ax);
                             for (n = 0; n < SegmentCount; n++) if (!(Segments[n]->Locked))(data[n])[pos] = 0; // all segments blank
                         }
                         else     //not delete - normal segment mode
                         {
-                            pos = (ay * fwidth4 + ax);
+                            pos = (ay * geometry.fwidth4 + ax);
                             max = 128;
                             smax = 0;
                             bool flag = false;
@@ -978,7 +985,7 @@ void Brush_class::segment(int x, int y, int effect)
                                     if (SegmentBrushAppliesLocks)
                                     {
 
-                                        pos = ((fheight - ay - 1) * fwidth + ax) * 2;
+                                        pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax) * 2;
                                         if (s==-2)
                                             ldata[pos] = 0;
                                         else

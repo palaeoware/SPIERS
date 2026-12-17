@@ -197,12 +197,13 @@ void CopyingImpl::Copy(QDir source, QDir dest)
  */
 void CopyingImpl::MakeNewSegFiles(int snum)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     show();
     this->setWindowTitle("Creating Files...");
     copying = true;
     progressBar->setMaximum(Files.count());    
 
-    QImage tempimage(fwidth, fheight, QImage::Format_Indexed8);
+    QImage tempimage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
 
     QVector <QRgb> ctable;
     ctable.resize(256);
@@ -696,6 +697,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
  */
 void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     QList <QTreeWidgetItem *> selitems = mw->CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0)
     {
@@ -738,7 +740,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
                 }
 
                 //draw all the curves
-                QByteArray array(fwidth * fheight, 0); //initialise
+                QByteArray array(geometry.fwidth * geometry.fheight, 0); //initialise
 
                 for (int sn = 0; sn < CurveCount; sn++)
                 {
@@ -747,9 +749,9 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
                 }
 
                 LoadMasks(i);
-                for (int j = 0; j < fheight; j++)
-                    for (int k = 0; k < fwidth; k++)
-                        if (array[(fheight - 1 - j)*fwidth + k]) if (MasksSettings[(quint8)Masks[j * fwidth + k]]->Lock == false) Masks[j * fwidth + k] = SelectedMask;
+                for (int j = 0; j < geometry.fheight; j++)
+                    for (int k = 0; k < geometry.fwidth; k++)
+                        if (array[(geometry.fheight - 1 - j)*geometry.fwidth + k]) if (MasksSettings[(quint8)Masks[j * geometry.fwidth + k]]->Lock == false) Masks[j * geometry.fwidth + k] = SelectedMask;
                 SaveMasks(i);
             }
         LoadMasks(CurrentFile);
@@ -908,6 +910,7 @@ void CopyingImpl::CompressAllSourceFiles(int level)
  */
 void CopyingImpl::Apply3DBrush(int button)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     //ML recalc only predicts for the current slice, so would write wrong data to other slices
     if (CurrentMode == 5 && tabwidget->currentIndex() == 1)
     {
@@ -960,10 +963,10 @@ void CopyingImpl::Apply3DBrush(int button)
 
                 if (tabwidget->currentIndex()==3) //LCE mode
                 {
-                    if (LCE_sample.size()!=fwidth*fheight) LCE_sample.resize(fwidth4 * fheight);
+                    if (LCE_sample.size()!=geometry.fwidth*geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
                     // get data from GA array
 
-                    memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),fwidth4*fheight);
+                    memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
                 }
 
                 //recalc reads a lock entry for every brushed pixel, in every mode
@@ -978,10 +981,10 @@ void CopyingImpl::Apply3DBrush(int button)
 
                 if (tabwidget->currentIndex()==3) //LCE mode
                 {
-                    if (LCE_sample.size()!=fwidth*fheight) LCE_sample.resize(fwidth4 * fheight);
+                    if (LCE_sample.size()!=geometry.fwidth*geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
                     // get data from GA array
 
-                    memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),fwidth4*fheight);
+                    memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
                 }
                 NewLocks = DoMaskLocking();
                 for (int i = 0; i < SegmentCount; i++) if (Segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &NewLocks);

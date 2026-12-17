@@ -422,6 +422,7 @@ void ExportSPV::GetOutputList(QList<OutputObject *> *outlist, QList<int> *transl
 
 void ExportSPV::MeasureVols()
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     long long int asize = 0;
     int flen, pos;
@@ -441,10 +442,10 @@ void ExportSPV::MeasureVols()
 
     int filesused = LastOutputFile - FirstOutputFile + 1;
     pos = 0;
-    flen = fwidth * fheight - 1;
+    flen = geometry.fwidth * geometry.fheight - 1;
 
-    aheight = (fheight - fheight % XYDownsample) / XYDownsample;
-    awidth = (fwidth - fwidth % XYDownsample) / XYDownsample;
+    aheight = (geometry.fheight - geometry.fheight % XYDownsample) / XYDownsample;
+    awidth = (geometry.fwidth - geometry.fwidth % XYDownsample) / XYDownsample;
     filesused = (filesused - filesused % ZDownsample) / ZDownsample;
 
     show();
@@ -478,6 +479,7 @@ void ExportSPV::MeasureVols()
 
 void ExportSPV::RunLegacy(int flag)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     long long int asize = 0;
     QString outputfile;
@@ -525,10 +527,10 @@ void ExportSPV::RunLegacy(int flag)
     QFile File(outputfile);
 
     pos = 0;
-    flen = fwidth * fheight - 1;
+    flen = geometry.fwidth * geometry.fheight - 1;
 
-    aheight = (fheight - fheight % XYDownsample) / XYDownsample;
-    awidth = (fwidth - fwidth % XYDownsample) / XYDownsample;
+    aheight = (geometry.fheight - geometry.fheight % XYDownsample) / XYDownsample;
+    awidth = (geometry.fwidth - geometry.fwidth % XYDownsample) / XYDownsample;
     filesused = (filesused - filesused % ZDownsample) / ZDownsample;
 
     if (ZDownsample == 1) stretches2 = stretches;
@@ -693,6 +695,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     QString outputfile;
     QList<double> stretches, stretches2;
@@ -741,10 +744,10 @@ void ExportSPV::Run(int flag)
     QFile File(outputfile);
 
     pos = 0;
-    flen = fwidth * fheight - 1;
+    flen = geometry.fwidth * geometry.fheight - 1;
 
-    aheight = (fheight - fheight % XYDownsample) / XYDownsample;
-    awidth = (fwidth - fwidth % XYDownsample) / XYDownsample;
+    aheight = (geometry.fheight - geometry.fheight % XYDownsample) / XYDownsample;
+    awidth = (geometry.fwidth - geometry.fwidth % XYDownsample) / XYDownsample;
     filesused = (filesused - filesused % ZDownsample) / ZDownsample;
 
     if (ZDownsample == 1) stretches2 = stretches;
@@ -848,7 +851,7 @@ void ExportSPV::Run(int flag)
         //qDebug()<<"Object name"<<Object->Name<<"MasksList"<<Object->UseMasks<<"SegList"<<Object->UseSegs<<"OA:"<<Object->Outputarray.size()<<fwidth<<fheight<<fwidth*fheight;
     }
 
-    const int fmax = (fwidth * fheight) - 1;
+    const int fmax = (geometry.fwidth * geometry.fheight) - 1;
 
     int loopfrom, loopto, loopstep;
     if (OutputMirroring)
@@ -929,17 +932,17 @@ void ExportSPV::Run(int flag)
 
                         if (XYDownsample * ZDownsample == 1)
                         {
-                            for (int y = fheight - 1; y >= 0; y--)
-                                for (int x = 0; x < fwidth; x++)
+                            for (int y = geometry.fheight - 1; y >= 0; y--)
+                                for (int x = 0; x < geometry.fwidth; x++)
                                 {
-                                    if ((*uMasks)[static_cast<quint8>(Masks.at(y * fwidth + x))])
+                                    if ((*uMasks)[static_cast<quint8>(Masks.at(y * geometry.fwidth + x))])
                                     {
                                         int high = 128, seg = -1;
                                         for (int s = 0; s < SegmentCount; s++)
                                         {
                                             if (Segments[s]->Activated)
                                             {
-                                                int pval = static_cast<int>(*((GA[s]->constBits()) + (fheight - 1 - y) * fwidth4 + x));
+                                                int pval = static_cast<int>(*((GA[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                                 if (pval >= high)
                                                 {
                                                     high = pval;
@@ -966,17 +969,17 @@ void ExportSPV::Run(int flag)
                         else
                         {
                             int mi = i * (fmax + 1);
-                            for (int y = fheight - 1; y >= 0; y--)
-                                for (int x = 0; x < fwidth; x++)
+                            for (int y = geometry.fheight - 1; y >= 0; y--)
+                                for (int x = 0; x < geometry.fwidth; x++)
                                 {
-                                    if ((*uMasks)[static_cast<quint8>(Masks.at(y * fwidth + x))])
+                                    if ((*uMasks)[static_cast<quint8>(Masks.at(y * geometry.fwidth + x))])
                                     {
                                         int high = 128, seg = -1;
                                         for (int s = 0; s < SegmentCount; s++)
                                         {
                                             if (Segments[s]->Activated)
                                             {
-                                                int pval = static_cast<int>(*((GA[s]->constBits()) + (fheight - 1 - y) * fwidth4 + x));
+                                                int pval = static_cast<int>(*((GA[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                                 if (pval >= high)
                                                 {
                                                     high = pval;
@@ -1024,7 +1027,7 @@ void ExportSPV::Run(int flag)
                 {
                     for (int pn = 0; pn < awidth; pn++)
                         for (int pm = 0; pm < aheight; pm++)
-                            if (ResampleForLoRes(pn * XYDownsample, pm * XYDownsample, tmpArr))
+                            if (ResampleForLoRes(pn * XYDownsample, pm * XYDownsample, tmpArr, geometry))
                                 (*outArr)[pm * awidth + pn] = 255u;
                 }
 

@@ -55,8 +55,8 @@ void TestProjectLifecycle::newProjectFullResolution()
     QString error;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     QCOMPARE(FileCount, spec.slices);
-    QCOMPARE(fwidth, spec.width);
-    QCOMPARE(fheight, spec.height);
+    QCOMPARE(requireProject()->geometry().fwidth, spec.width);
+    QCOMPARE(requireProject()->geometry().fheight, spec.height);
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_new_full_state"), dumpProjectState(Harness::projectRoot()));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_new_full_files"), dumpWorkingFiles(Harness::projectRoot()));
@@ -80,9 +80,9 @@ void TestProjectLifecycle::newProjectDownsampled()
     QString error;
     QVERIFY2(Harness::createProject(spec, 2, &error), qPrintable(error));
     QCOMPARE(ColMonoScale, 2);
-    QCOMPARE(fwidth, 61);
-    QCOMPARE(fheight, 48);
-    QCOMPARE(fwidth4, 64);
+    QCOMPARE(requireProject()->geometry().fwidth, 61);
+    QCOMPARE(requireProject()->geometry().fheight, 48);
+    QCOMPARE(requireProject()->geometry().fwidth4, 64);
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_new_downsampled_state"), dumpProjectState(Harness::projectRoot()));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_new_downsampled_files"), dumpWorkingFiles(Harness::projectRoot()));

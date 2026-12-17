@@ -104,6 +104,26 @@ void Project::withGAImages(const std::function<void(QList<QImage *> &)> &functio
     function(m_gaImages);
 }
 
+// ---- Image Geometry (pixels group) ----
+
+ProjectGeometry Project::geometry() const
+{
+    QReadLocker locker(&m_pixelsLock);
+    return m_geometry;
+}
+
+void Project::setGeometry(const ProjectGeometry &geometry)
+{
+    QWriteLocker locker(&m_pixelsLock);
+    m_geometry = geometry;
+}
+
+void Project::updateGeometry(const std::function<void(ProjectGeometry &)> &function)
+{
+    QWriteLocker locker(&m_pixelsLock);
+    function(m_geometry);
+}
+
 // ---- Segment/Mask/Curve/Output Object Accessors (objects group) ----
 
 QList<Segment *> Project::segments() const
@@ -572,6 +592,7 @@ void Project::clear()
 
     qDeleteAll(m_gaImages);
     m_gaImages.clear();
+    m_geometry = ProjectGeometry();
     m_maskBinaryData.clear();
     m_lockBinaryData.clear();
     m_dirtyBinaryData.clear();

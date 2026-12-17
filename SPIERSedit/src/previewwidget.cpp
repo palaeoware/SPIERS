@@ -86,6 +86,7 @@ void PreviewBuilderWorker::process()
 
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     // Hold the outer recursive lock for the entire load+build sequence.
     // LoadGreyData() and LoadMasks() also call mutex.lock() internally —
     // that is safe because mutex is a QRecursiveMutex.
@@ -155,7 +156,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
                     if (!Segments[s]->Activated) continue;
                     if (!GA[s] || GA[s]->isNull()) continue;
                     const int val = static_cast<int>(
-                        *(GA[s]->bits() + (m_height - 1 - y) * fwidth4 + x));
+                        *(GA[s]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
                     if (val >= bestVal) { bestVal = val; bestSeg = s; }
                 }
 
@@ -212,7 +213,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
                         if (segIdx < 0 || segIdx >= m_segCount) continue;
                         if (!GA[segIdx] || GA[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
-                            *(GA[segIdx]->bits() + (m_height - 1 - y) * fwidth4 + x));
+                            *(GA[segIdx]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
                         if (val >= bestVal)
                         {
                             bestVal = val;
@@ -391,6 +392,7 @@ PreviewWidget::~PreviewWidget()
 
 void PreviewWidget::rebuildAll()
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (m_renderMode == RenderMode::NoneMode)
     {
         cancelWorker();
@@ -428,8 +430,8 @@ void PreviewWidget::rebuildAll()
     m_physicalDepth = m_zMax - m_zMin + 1;
 
     // Ceiling division — matches the loop iteration counts in buildSliceLocal().
-    const int texW = qMax(1, (fwidth  + m_xyStep - 1) / m_xyStep);
-    const int texH = qMax(1, (fheight + m_xyStep - 1) / m_xyStep);
+    const int texW = qMax(1, (geometry.fwidth  + m_xyStep - 1) / m_xyStep);
+    const int texH = qMax(1, (geometry.fheight + m_xyStep - 1) / m_xyStep);
     const int texD = qMax(1, (m_physicalDepth + m_zStep - 1) / m_zStep);
 
     makeCurrent();
@@ -452,7 +454,7 @@ void PreviewWidget::rebuildAll()
 
     m_worker = new PreviewBuilderWorker(buildId,
                                         FileCount, SegmentCount,
-                                        fwidth, fheight,
+                                        geometry.fwidth, geometry.fheight,
                                         static_cast<int>(m_renderMode),
                                         CurrentFile,
                                         m_masksAtRebuild,
@@ -577,11 +579,12 @@ void PreviewWidget::resetPreviewBounds()
 
 qint64 PreviewWidget::estimatedVRAMBytes(int xyStep, int physicalDepth, int zStep) const
 {
-    if (!IsDatasetLoaded() || fwidth <= 0 || fheight <= 0
+    const ProjectGeometry geometry = requireProject()->geometry();
+    if (!IsDatasetLoaded() || geometry.fwidth <= 0 || geometry.fheight <= 0
             || physicalDepth <= 0 || xyStep <= 0 || zStep <= 0)
         return 0;
-    const qint64 tw = (static_cast<qint64>(fwidth)        + xyStep - 1) / xyStep;
-    const qint64 th = (static_cast<qint64>(fheight)       + xyStep - 1) / xyStep;
+    const qint64 tw = (static_cast<qint64>(geometry.fwidth)        + xyStep - 1) / xyStep;
+    const qint64 th = (static_cast<qint64>(geometry.fheight)       + xyStep - 1) / xyStep;
     const qint64 td = (static_cast<qint64>(physicalDepth) + zStep  - 1) / zStep;
     return tw * th * td * 4;  // RGBA = 4 bytes/texel
 }
@@ -793,6 +796,7 @@ void PreviewWidget::wheelEvent(QWheelEvent *e)
 
 void PreviewWidget::onDebounceTimeout()
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     // Suppress incremental updates during a full async rebuild —
     // rebuildAll() will cover all slices when it finishes.
     if (m_loading) return;
@@ -807,8 +811,8 @@ void PreviewWidget::onDebounceTimeout()
     makeCurrent();
 
     const int physD = m_zMax - m_zMin + 1;
-    const int expW = qMax(1, (fwidth  + m_xyStep - 1) / m_xyStep);  // ceiling
-    const int expH = qMax(1, (fheight + m_xyStep - 1) / m_xyStep);  // ceiling
+    const int expW = qMax(1, (geometry.fwidth  + m_xyStep - 1) / m_xyStep);  // ceiling
+    const int expH = qMax(1, (geometry.fheight + m_xyStep - 1) / m_xyStep);  // ceiling
     const int expD = qMax(1, (physD   + m_zStep  - 1) / m_zStep);
 
     if (m_texW != expW || m_texH != expH || m_texD != expD)
@@ -949,6 +953,7 @@ void PreviewWidget::setShowPositionIndicator(bool show)
 
 void PreviewWidget::drawPositionIndicator()
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     // ---- Compute Z position of the current slice in object space [-0.5, 0.5] ----
     // Use physical depth so the indicator tracks correctly at all z-step values.
     float zObj = 0.0f;
@@ -959,11 +964,11 @@ void PreviewWidget::drawPositionIndicator()
                       0.5f);
 
     // ---- Compute XY hover position (LastMouseX/Y are image-pixel coords) ----
-    const bool hasHover = (fwidth > 0 && fheight > 0 &&
-                           LastMouseX >= 0 && LastMouseX < fwidth &&
-                           LastMouseY >= 0 && LastMouseY < fheight);
-    const float xObj = hasHover ? float(LastMouseX) / float(fwidth)  - 0.5f : 0.0f;
-    const float yObj = hasHover ? 0.5f - float(LastMouseY) / float(fheight) : 0.0f;
+    const bool hasHover = (geometry.fwidth > 0 && geometry.fheight > 0 &&
+                           LastMouseX >= 0 && LastMouseX < geometry.fwidth &&
+                           LastMouseY >= 0 && LastMouseY < geometry.fheight);
+    const float xObj = hasHover ? float(LastMouseX) / float(geometry.fwidth)  - 0.5f : 0.0f;
+    const float yObj = hasHover ? 0.5f - float(LastMouseY) / float(geometry.fheight) : 0.0f;
 
     // ---- Build vertex data ----
     // Rectangle: 4 edges × 2 endpoints = 8 vertices (verts 0–7)
@@ -1156,17 +1161,18 @@ void PreviewWidget::uploadSlice(int z, const QByteArray &rgba)
 
 QByteArray PreviewWidget::buildSliceRGBA() const
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     // Ceiling division — must match buildSliceLocal() for identical buffer layout.
-    const int outW = qMax(1, (fwidth  + m_xyStep - 1) / m_xyStep);
-    const int outH = qMax(1, (fheight + m_xyStep - 1) / m_xyStep);
+    const int outW = qMax(1, (geometry.fwidth  + m_xyStep - 1) / m_xyStep);
+    const int outH = qMax(1, (geometry.fheight + m_xyStep - 1) / m_xyStep);
     QByteArray out(outW * outH * 4, static_cast<char>(0));
     uchar *dst = reinterpret_cast<uchar *>(out.data());
 
     if (m_renderMode == RenderMode::SegmentMode)
     {
-        for (int y = 0; y < fheight; y += m_xyStep)
+        for (int y = 0; y < geometry.fheight; y += m_xyStep)
         {
-            for (int x = 0; x < fwidth; x += m_xyStep)
+            for (int x = 0; x < geometry.fwidth; x += m_xyStep)
             {
                 int bestVal = VOXEL_THRESHOLD, bestSeg = -1;
                 for (int s = 0; s < SegmentCount; s++)
@@ -1174,7 +1180,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                     if (!Segments[s]->Activated) continue;
                     if (!GA[s] || GA[s]->isNull()) continue;
                     const int val = static_cast<int>(
-                        *(GA[s]->bits() + (fheight - 1 - y) * fwidth4 + x));
+                        *(GA[s]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                     if (val >= bestVal) { bestVal = val; bestSeg = s; }
                 }
                 if (bestSeg >= 0)
@@ -1203,11 +1209,11 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                 if (mi >= 0 && mi < 256) objMasks[i][mi] = true;
         }
 
-        for (int y = 0; y < fheight; y += m_xyStep)
+        for (int y = 0; y < geometry.fheight; y += m_xyStep)
         {
-            for (int x = 0; x < fwidth; x += m_xyStep)
+            for (int x = 0; x < geometry.fwidth; x += m_xyStep)
             {
-                const uchar maskIdx = static_cast<uchar>(Masks[y * fwidth + x]);
+                const uchar maskIdx = static_cast<uchar>(Masks[y * geometry.fwidth + x]);
                 int  bestVal = VOXEL_THRESHOLD;
                 int  bestR = 0, bestG = 0, bestB = 0;
                 bool hit    = false;
@@ -1224,7 +1230,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                         if (segIdx < 0 || segIdx >= SegmentCount) continue;
                         if (!GA[segIdx] || GA[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
-                            *(GA[segIdx]->bits() + (fheight - 1 - y) * fwidth4 + x));
+                            *(GA[segIdx]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                         if (val >= bestVal)
                         {
                             bestVal = val;
@@ -1286,6 +1292,7 @@ static QVector3D dataScale(bool hasData, int fw, int fh, int texD)
 
 QMatrix4x4 PreviewWidget::mvpMatrix() const
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     const float aspect = width() > 0
         ? static_cast<float>(width()) / static_cast<float>(height() > 0 ? height() : 1)
         : 1.0f;
@@ -1295,7 +1302,7 @@ QMatrix4x4 PreviewWidget::mvpMatrix() const
     // m_zStep).  Always use m_physicalDepth (actual slice count in range), not
     // m_texD (texel count), so z-step downsampling does not squash the volume.
     const int scaleD = (m_physicalDepth > 0) ? m_physicalDepth : m_texD;
-    const QVector3D ds = dataScale(m_hasData, fwidth, fheight, scaleD);
+    const QVector3D ds = dataScale(m_hasData, geometry.fwidth, geometry.fheight, scaleD);
 
     QMatrix4x4 proj, view, model;
     proj.perspective(45.0f, aspect, 0.01f, 100.0f);
@@ -1313,11 +1320,12 @@ QMatrix4x4 PreviewWidget::mvpMatrix() const
 
 QVector3D PreviewWidget::cameraPosObj() const
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     // Camera sits at (tx, ty, 2/zoom) in world space after pan (view.lookAt above).
     // To get texture-space position we must undo the full model transform
     // M = R * S:  c_tex = S^-1 * R^-1 * c_world + (0.5, 0.5, 0.5).
     const int scaleD2 = (m_physicalDepth > 0) ? m_physicalDepth : m_texD;
-    const QVector3D ds = dataScale(m_hasData, fwidth, fheight, scaleD2);
+    const QVector3D ds = dataScale(m_hasData, geometry.fwidth, geometry.fheight, scaleD2);
 
     QMatrix4x4 invR;
     invR.rotate(m_rotation.inverted());

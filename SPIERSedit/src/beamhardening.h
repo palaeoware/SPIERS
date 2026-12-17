@@ -17,6 +17,8 @@
 #ifndef BEAMHARDENING_H
 #define BEAMHARDENING_H
 
+#include "project.h"
+
 #include <QImage>
 #include <QList>
 #include <QListWidget>
@@ -34,7 +36,7 @@ private:
     int *sampleBuffer, *sampleCountBuffer;
     int sampleBufferSize;
     long Sample(int file, int centerX, int centerY);
-    bool IsLocked(int x, int y);
+    bool IsLocked(int x, int y, const ProjectGeometry &geometry);
     int cx, cy, rad, adj;
 };
 

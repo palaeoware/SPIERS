@@ -80,6 +80,9 @@ int resampleImpl::ClosestTo(QString NewFileString)
 }
 void resampleImpl::on_buttonBox_accepted()
 {
+    // Local copy: changed part-way through when the binning changes, then
+    // stored back in one step; the loops below read only this copy.
+    ProjectGeometry geometry = requireProject()->geometry();
     if (zsparsity != SpinBoxZ->value())
     {
         for (const Curve *curve : Curves)
@@ -121,9 +124,9 @@ void resampleImpl::on_buttonBox_accepted()
 
         progressBar->setMaximum(NewFiles.count());
         //Blank masks and locks - this is so generation works properly
-        for (int i = 0; i < fheight * fwidth; i++)
+        for (int i = 0; i < geometry.fheight * geometry.fwidth; i++)
             Masks[i] = 0;
-        for (int i = 0; i < fheight * fwidth * 2; i++)
+        for (int i = 0; i < geometry.fheight * geometry.fwidth * 2; i++)
             Locks[i] = 0;
 
         for (int i = 0; i < NewFiles.count(); i++)
@@ -251,7 +254,7 @@ void resampleImpl::on_buttonBox_accepted()
                         Files = NewFiles;
                         QImage *backup = GA[seg];
                         //create NEW GA...
-                        GA[seg] = new QImage(fwidth, fheight, QImage::Format_Indexed8);
+                        GA[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
                         QVector <QRgb> clut(256);
                         for (int ic = 0; ic < 256; ic++)
                             clut[ic] = qRgb(ic, ic, ic);
@@ -302,14 +305,14 @@ void resampleImpl::on_buttonBox_accepted()
                 == QMessageBox::Yes)
         {
             int OldColMonoScale = ColMonoScale;
-            int oldfwidth = fwidth;
-            int oldfwidth4 = fwidth4;
-            int oldfheight = fheight;
+            int oldfwidth = geometry.fwidth;
+            int oldfwidth4 = geometry.fwidth4;
+            int oldfheight = geometry.fheight;
             ColMonoScale = spinBox->value();
-            fheight = cheight / ColMonoScale;
-            fwidth = cwidth / ColMonoScale;
-            if ((fwidth % 4) == 0) fwidth4 = fwidth; // no problem with width
-            else fwidth4 = (fwidth / 4) * 4 + 4;
+            geometry.fheight = cheight / ColMonoScale;
+            geometry.fwidth = cwidth / ColMonoScale;
+            geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
+            requireProject()->setGeometry(geometry);
             uchar *data1, *data2;
 
 
@@ -331,7 +334,7 @@ void resampleImpl::on_buttonBox_accepted()
                 //First up -Locks
                 QByteArray locks;
                 QByteArray biglocks(cwidth * cheight * 2, 0);
-                QByteArray newlocks(fwidth * fheight * 2, 0);
+                QByteArray newlocks(geometry.fwidth * geometry.fheight * 2, 0);
 
                 if (SimpleLoadLocks(i, oldfwidth * oldfheight * 2, &locks))
                 {
@@ -363,8 +366,8 @@ void resampleImpl::on_buttonBox_accepted()
                         //now downsample into newlocks
                         data1 = (uchar *) biglocks.data();
                         data2  = (uchar *) newlocks.data();
-                        for (int x = 0; x < fwidth; x++)
-                            for (int y = 0; y < fheight; y++)
+                        for (int x = 0; x < geometry.fwidth; x++)
+                            for (int y = 0; y < geometry.fheight; y++)
                             {
                                 int count = 0;
                                 for (int a = 0; a < ColMonoScale; a++)
@@ -372,8 +375,8 @@ void resampleImpl::on_buttonBox_accepted()
                                     {
                                         if (data1[2 * (x * ColMonoScale + a + (y * ColMonoScale + b)*cwidth)]) count++;
                                     }
-                                if (count >= (ColMonoScale * ColMonoScale) / 2) data2[x * fwidth + y] = 255;
-                                else data2[x * fwidth + y] = 0;
+                                if (count >= (ColMonoScale * ColMonoScale) / 2) data2[x * geometry.fwidth + y] = 255;
+                                else data2[x * geometry.fwidth + y] = 0;
                             }
                     }
 
@@ -384,7 +387,7 @@ void resampleImpl::on_buttonBox_accepted()
 
                 QByteArray masks;
                 QByteArray bigmasks(cwidth * cheight, 0);
-                QByteArray newmasks(fwidth * fheight, 0);
+                QByteArray newmasks(geometry.fwidth * geometry.fheight, 0);
                 if (SimpleLoadMasks(i, oldfwidth * oldfheight, &masks))
                 {
                     //set up biglocks
@@ -415,8 +418,8 @@ void resampleImpl::on_buttonBox_accepted()
                         data1 = (uchar *) bigmasks.data();
                         data2  = (uchar *) newmasks.data();
                         int mcount[255]; //nice and simple!
-                        for (int x = 0; x < fwidth; x++)
-                            for (int y = 0; y < fheight; y++)
+                        for (int x = 0; x < geometry.fwidth; x++)
+                            for (int y = 0; y < geometry.fheight; y++)
                             {
                                 for (int j = 0; j <= MaxUsedMask; j++)
                                     mcount[j] = 0;
@@ -438,7 +441,7 @@ void resampleImpl::on_buttonBox_accepted()
                                     }
                                 }
                                 //best is now mask to use - the most used in this square
-                                data2[(y * fwidth + x)] = best;
+                                data2[(y * geometry.fwidth + x)] = best;
                             }
                     }
 
@@ -482,7 +485,7 @@ void resampleImpl::on_buttonBox_accepted()
 
                         //Do resample even if new scale is 1 - will add the 0's to pad on edge!
                         //set up target image
-                        QImage greydata2(fwidth, fheight, QImage::Format_Indexed8);
+                        QImage greydata2(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
 
                         //give it a clut
                         greydata2.setColorTable(clut);
@@ -491,8 +494,8 @@ void resampleImpl::on_buttonBox_accepted()
                         //now do resample bearing in mind possible overflows and all my *4 problems! May get messy.
                         data1 = (uchar *) greydata.bits();
                         data2  = (uchar *) greydata2.bits();
-                        for (int x = 0; x < fwidth; x++)
-                            for (int y = 0; y < fheight; y++)
+                        for (int x = 0; x < geometry.fwidth; x++)
+                            for (int y = 0; y < geometry.fheight; y++)
                             {
                                 int tot = 0;
 
@@ -504,7 +507,7 @@ void resampleImpl::on_buttonBox_accepted()
 
                                 tot /= (ColMonoScale * ColMonoScale);
 
-                                data2[(y * fwidth4 + x)] = (uchar) tot;
+                                data2[(y * geometry.fwidth4 + x)] = (uchar) tot;
                             }
                         SimpleSaveGreyData(i, s, greydata2);
                     }

@@ -36,6 +36,27 @@ class Segment;
 
 /**
  *
+ * Image geometry of the open project, read and written as one value so a
+ * reader never sees, for example, a new width with an old height. Code reads
+ * it once, usually at the top of a function, and works from that copy; it is
+ * cheap to copy and needs no lock once copied.
+ *
+ **/
+struct ProjectGeometry
+{
+    int fwidth = 0;  /// Working (segment) image width in pixels
+    int fwidth4 = 0; /// Working image row stride: fwidth rounded up to a multiple of 4
+    int fheight = 0; /// Working (segment) image height in pixels
+
+    /// Row stride for a working image of width @p width: rounded up to a multiple of 4
+    static int paddedWidth(int width)
+    {
+        return (width % 4) == 0 ? width : (width / 4) * 4 + 4;
+    }
+};
+
+/**
+ *
  * Project holds the per-project data that is still being moved out of
  * SPIERSedit's global variables.
  *
@@ -45,7 +66,7 @@ class Segment;
  *
  *   1. files    - file lists, per-file dirty flags, current file
  *   2. objects  - segments, mask settings, curves, output objects and their counts
- *   3. pixels   - grey-array images and the mask / lock / dirty buffers
+ *   3. pixels   - image geometry, grey-array images and the mask / lock / dirty buffers
  *   4. view     - zoom, mode, selection, contrast, calibration and metadata
  *
  * Getters return copies (snapshots), so a caller never holds a reference into
@@ -99,6 +120,15 @@ public:
     void clearGAImages();
     /// Run @p function with the GA image list under the pixels write lock (see the class lock rules)
     void withGAImages(const std::function<void(QList<QImage *> &)> &function);
+
+    // ---- Image Geometry (pixels group) ----
+
+    /// Get the image geometry (a copy, consistent across all its fields)
+    ProjectGeometry geometry() const;
+    /// Replace the whole image geometry
+    void setGeometry(const ProjectGeometry &geometry);
+    /// Change some geometry fields in one locked step (see the class lock rules for @p function)
+    void updateGeometry(const std::function<void(ProjectGeometry &)> &function);
 
     // ---- Segment/Mask/Curve/Output Object Accessors (objects group) ----
 
@@ -330,6 +360,8 @@ private:
 
     /// Grey array images - one per segment (owned)
     QList<QImage *> m_gaImages;
+    /// Image geometry
+    ProjectGeometry m_geometry;
     /// Binary mask data
     QByteArray m_maskBinaryData;
     /// Binary lock pixel data

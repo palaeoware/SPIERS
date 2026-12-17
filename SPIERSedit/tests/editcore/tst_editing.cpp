@@ -284,7 +284,7 @@ void TestEditing::newProjectClearsStrokeBuffer()
     // A different name: File > New saves the open project first, so reusing its
     // name would recreate its .spe and the new project would be refused.
     QVERIFY2(freshProject(QStringLiteral("editing_stroke_buffer_next"), &error), qPrintable(error));
-    QCOMPARE(dirty.size(), fwidth * fheight);
+    QCOMPARE(dirty.size(), requireProject()->geometry().fwidth * requireProject()->geometry().fheight);
     QCOMPARE(dirty.count('\0'), dirty.size());
 }
 

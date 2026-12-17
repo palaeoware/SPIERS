@@ -1340,10 +1340,12 @@ void MainWindow::Start()
 
     InitImage(graphicsView);
 
-    fwidth = cwidth / ColMonoScale;
-    if ((fwidth % 4) == 0) fwidth4 = fwidth; // no problem with width
-    else fwidth4 = (fwidth / 4) * 4 + 4;
-    fheight = cheight / ColMonoScale;
+    requireProject()->updateGeometry([](ProjectGeometry &geometry)
+    {
+        geometry.fwidth = cwidth / ColMonoScale;
+        geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
+        geometry.fheight = cheight / ColMonoScale;
+    });
 
     LoadAllData(CurrentFile);
     SliceSelectorList->setCurrentRow(CurrentFile);
@@ -1355,7 +1357,8 @@ void MainWindow::Start()
     }
 
     BuildRecentFiles();
-    dirty.fill(0, fheight * fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
+    const ProjectGeometry geometry = requireProject()->geometry();
+    dirty.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
 
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + Files[CurrentFile]);
     Active = true; //flag that we are GO

@@ -142,8 +142,8 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("CurrentFile"), CurrentFile);
     dump.add(QStringLiteral("cwidth"), cwidth);
     dump.add(QStringLiteral("cheight"), cheight);
-    dump.add(QStringLiteral("fwidth"), fwidth);
-    dump.add(QStringLiteral("fheight"), fheight);
+    dump.add(QStringLiteral("fwidth"), requireProject()->geometry().fwidth);
+    dump.add(QStringLiteral("fheight"), requireProject()->geometry().fheight);
     dump.add(QStringLiteral("CurrentZoom"), CurrentZoom);
     dump.add(QStringLiteral("ColMonoScale"), ColMonoScale);
     dump.add(QStringLiteral("Trans"), Trans);
@@ -407,7 +407,7 @@ QStringList dumpProjectState(const QString &projectRoot)
 
     dump.add(QStringLiteral("Active"), Active);
     dump.add(QStringLiteral("GreyImage"), GreyImage);
-    dump.add(QStringLiteral("fwidth4"), fwidth4);
+    dump.add(QStringLiteral("fwidth4"), requireProject()->geometry().fwidth4);
     dump.add(QStringLiteral("cwidth4"), cwidth4);
     for (int i = 0; i < Files.count(); i++)
     {
@@ -439,7 +439,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.add(QStringLiteral("GA.count"), static_cast<int>(GA.count()));
     for (int i = 0; i < GA.count(); i++)
     {
-        dump.add(QStringLiteral("GA[%1]").arg(i), hashImageRows(GA.at(i), fwidth, fheight));
+        dump.add(QStringLiteral("GA[%1]").arg(i), hashImageRows(GA.at(i), requireProject()->geometry().fwidth, requireProject()->geometry().fheight));
     }
     dump.add(QStringLiteral("Masks"), shortHash(Masks));
     dump.add(QStringLiteral("Locks"), shortHash(Locks));
@@ -461,7 +461,7 @@ QStringList dumpWorkingFiles(const QString &projectRoot)
 {
     Dump dump(projectRoot);
     const QString workingDirectory = QDir::fromNativeSeparators(projectRoot) + QLatin1Char('/') + SettingsFileName;
-    const int maskBytes = fwidth * fheight;
+    const int maskBytes = requireProject()->geometry().fwidth * requireProject()->geometry().fheight;
 
     for (int slice = 0; slice < FullFiles.count(); slice++)
     {
@@ -479,7 +479,7 @@ QStringList dumpWorkingFiles(const QString &projectRoot)
             QImage grey;
             if (QFile::exists(path) && grey.load(path))
             {
-                dump.add(prefix + QStringLiteral("Grey[%1]").arg(segment), hashImageRows(&grey, fwidth, fheight));
+                dump.add(prefix + QStringLiteral("Grey[%1]").arg(segment), hashImageRows(&grey, requireProject()->geometry().fwidth, requireProject()->geometry().fheight));
             }
             else
             {

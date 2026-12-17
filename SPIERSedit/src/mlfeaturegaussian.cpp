@@ -95,12 +95,13 @@ QString MLFeatureGaussian::Get3DForFile()
 
 void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     float sigma = std::pow(2.0f,_arg1);
 
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
 
     int idx = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, _channel, false, 0, 0);
@@ -122,11 +123,11 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
     for (float &v : kernel)
         v /= sum;
 
-    cv::Mat temp(fheight, fwidth, CV_32F);
+    cv::Mat temp(geometry.fheight, geometry.fwidth, CV_32F);
 
     // --- horizontal pass ---
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         float *inRow = slice.ptr<float>(y);
         float *outRow = temp.ptr<float>(y);
@@ -135,16 +136,16 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
                     .arg(GetPrettyFullName())
-                    .arg((y*50)/fheight)
+                    .arg((y*50)/geometry.fheight)
                 );
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double acc = 0.0;
 
             for (int k = -r; k <= r; ++k)
             {
-                int xx = std::max(0, std::min(fwidth - 1, x + k));
+                int xx = std::max(0, std::min(geometry.fwidth - 1, x + k));
                 acc += kernel[k + r] * inRow[xx];
             }
 
@@ -154,25 +155,25 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
 
     // --- vertical pass ---
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
 
         if (y%150==0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
                     .arg(GetPrettyFullName())
-                    .arg((y*50)/fheight)
+                    .arg((y*50)/geometry.fheight)
                 );
 
         float* outRow = mat.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double acc = 0.0;
 
             for (int k = -r; k <= r; ++k)
             {
-                int yy = std::max(0, std::min(fheight - 1, y + k));
+                int yy = std::max(0, std::min(geometry.fheight - 1, y + k));
                 float *row = temp.ptr<float>(yy);
 
                 acc += kernel[k + r] * row[x];
@@ -186,12 +187,13 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
 
 void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     float sigma = std::pow(2.0f,_arg1);
 
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
 
     int gau2index = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, _arg2);
@@ -230,18 +232,18 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
     for (float w : zweights)
         wsum += w;
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y%150==0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
                     .arg(GetPrettyFullName())
-                    .arg((y*100)/fheight)
+                    .arg((y*100)/geometry.fheight)
                 );
 
         float* outRow = mat.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double acc = 0.0;
 

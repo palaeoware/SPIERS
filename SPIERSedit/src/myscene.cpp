@@ -50,6 +50,7 @@ myscene::myscene() : QGraphicsScene()
 
 void myscene::DoMouse(int x, int y, int PressedButton)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     if (PressedButton!=0) mouse_down=true;
 
@@ -58,10 +59,10 @@ void myscene::DoMouse(int x, int y, int PressedButton)
     if (!got_LCE_sample && tabwidget->currentIndex()==3 && CurrentMode==5 && mouse_down)
     {
         //ensure correct size
-        if (LCE_sample.size()!=fwidth4*fheight) LCE_sample.resize(fwidth4 * fheight);
+        if (LCE_sample.size()!=geometry.fwidth4*geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
 
         // get data from GA array
-        memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),fwidth4*fheight);
+        memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
         //get the per pixel locks - need to load current masks and locks file first
         LoadMasks(CurrentFile);
         LoadLocks(CurrentFile);
@@ -316,6 +317,7 @@ void myscene::mousePressEvent(QGraphicsSceneMouseEvent *event )
 void myscene::MouseUp()
 //Handle mouse release - mainly resetting of dirty array
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     if (automaticCurveDrag)
     {
@@ -341,7 +343,7 @@ void myscene::MouseUp()
     mouse_down=false;
     got_LCE_sample=false;
     maskFloodFillStroke = false;
-    for (n = 0; n < fwidth * fheight; n++) dirty[n] = 0;
+    for (n = 0; n < geometry.fwidth * geometry.fheight; n++) dirty[n] = 0;
     return;
 }
 

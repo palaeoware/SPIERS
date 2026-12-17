@@ -1078,11 +1078,16 @@ void MainWindow::SetUpGUIFromSettings()
     cwidth = f.width();
     cheight = f.height();
 
-    fwidth = cwidth / ColMonoScale;
-    fheight = cheight / ColMonoScale;
+    requireProject()->updateGeometry([](ProjectGeometry &geometry)
+    {
+        geometry.fwidth = cwidth / ColMonoScale;
+        geometry.fheight = cheight / ColMonoScale;
+    });
 
-    if ((fwidth % 4) == 0) fwidth4 = fwidth; // no problem with width
-    else fwidth4 = (fwidth / 4) * 4 + 4;
+    requireProject()->updateGeometry([](ProjectGeometry &geometry)
+    {
+        geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
+    });
     //qDebug()<<"MG7";
 
     cwidth4 = cwidth;

@@ -55,12 +55,13 @@ QString MLFeatureGradientComponent::GetDirectionString() const
 
 void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     float sigma = std::pow(2.0f, static_cast<float>(_arg1));
     float scaleFactor = sigma;
 
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
 
     MLUpdateBlockingDialog::updateDetailText(
@@ -114,6 +115,7 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     const float scaleFactor =
         std::pow(2.0f, static_cast<float>(_arg1));
     const GradientDirection direction = GetDirection();
@@ -165,7 +167,7 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
             for (int y = tile.top(); y <= tile.bottom(); y++)
             {
                 const int previousY = qMax(0, y - 1);
-                const int nextY = qMin(fheight - 1, y + 1);
+                const int nextY = qMin(geometry.fheight - 1, y + 1);
                 const float *currentRow =
                     zDirection ? nullptr : current.ptr<float>(y);
                 const float *previousYRow =
@@ -189,7 +191,7 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
                     case GradientDirection::X:
                     {
                         const int previousX = qMax(0, x - 1);
-                        const int nextX = qMin(fwidth - 1, x + 1);
+                        const int nextX = qMin(geometry.fwidth - 1, x + 1);
                         outputRow[x] =
                             scaleFactor * 0.5f
                             * (currentRow[nextX]

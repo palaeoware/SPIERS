@@ -20,6 +20,7 @@
 
 extern void ShowInfo(int x, int y)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     //x and y are in HiRes
     int lx, ly;
@@ -30,7 +31,7 @@ extern void ShowInfo(int x, int y)
     QString out;
     QTextStream o(&out);
 
-    if (lx < 0 || lx >= fwidth || ly < 0 || ly >= fheight)
+    if (lx < 0 || lx >= geometry.fwidth || ly < 0 || ly >= geometry.fheight)
     {
         o << "(--,--) [--,--]\n------ (------)\n";
 
@@ -39,19 +40,19 @@ extern void ShowInfo(int x, int y)
     {
         o << "(" << x << "," << y << ") ";
         o << "[" << lx << "," << ly << "]\n";
-        qDebug()<<"Pos"<<(fheight - ly - 1) * fwidth + lx << "Mask len"<<Masks.count();
+        qDebug()<<"Pos"<<(geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len"<<Masks.count();
         if (Masks.count()==0)
         {
             label->setText(QString("Masks empty!"));
             return;
         }
-        qDebug()<<"Mask"<<Masks[(fheight - ly - 1) * fwidth + lx];
+        qDebug()<<"Mask"<<Masks[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
         qDebug()<<"MaskSettings len"<<MasksSettings.count();
-        QString mn = MasksSettings[static_cast<quint8>(Masks[(fheight - ly - 1) * fwidth + lx])]->Name;
+        QString mn = MasksSettings[static_cast<quint8>(Masks[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->Name;
         if (mn.length() >= 15) mn = mn.left(12) + "...";
         o << mn << " (";
 
-        int seg = SegmentMap[ly * fwidth + lx];
+        int seg = SegmentMap[ly * geometry.fwidth + lx];
 
 
         if (seg == -1) o << "None";
@@ -62,7 +63,7 @@ extern void ShowInfo(int x, int y)
             o << nm;
         }
         o << ")";
-        if (Locks[((fheight - ly - 1)*fwidth + lx) * 2]) o << " [Yes]\n";
+        if (Locks[((geometry.fheight - ly - 1)*geometry.fwidth + lx) * 2]) o << " [Yes]\n";
         else o << "\n";
     }
     //now do general image details
@@ -70,7 +71,7 @@ extern void ShowInfo(int x, int y)
     if (GreyImage) o << "Greyscale, ";
     else o << "RGB Colour, ";
     o << cwidth << "x" << cheight << "\n";
-    o << "1:" << ColMonoScale << ", " << fwidth << "x" << fheight;
+    o << "1:" << ColMonoScale << ", " << geometry.fwidth << "x" << geometry.fheight;
     label->setText(out);
 
 }

@@ -498,6 +498,7 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
 void LoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     while (GA.count() <= seg) GA.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
     //qDebug()<<"In LGD, file"<<fnum<<"seg"<<seg<<"GA count"<<GA.count();
     //check cache
@@ -597,7 +598,7 @@ void LoadGreyData(int fnum, int seg)
     else
     {
         //qDebug()<<"It didn't exist - creating";
-        GA[seg] = new QImage(fwidth, fheight, QImage::Format_Indexed8);
+        GA[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
         //set up the CLUT
         QVector <QRgb> clut(256);
 
@@ -633,6 +634,7 @@ void LoadGreyData(int fnum, int seg)
 void OldLoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     {
         //check cache
         int i=CacheIndex(fnum);
@@ -702,7 +704,7 @@ void OldLoadGreyData(int fnum, int seg)
             }
             else
             {
-                Data = new QImage(fwidth, fheight, QImage::Format_Indexed8);
+                Data = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
                 //set up the CLUT
                 QVector <QRgb> clut(256);
 
@@ -870,6 +872,7 @@ void SaveGreyData(int fnum, int seg)
 void LoadMasks(int fnum)
 //Load the masks as a byte array
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     mutex.lock();
 
@@ -916,8 +919,8 @@ past:  //so can get here with a valid cache entry but no grey file
         m = new QByteArray;
         if (!(file.exists()) || file.size() == 0)
         {
-            m->resize(fwidth * fheight);
-            for (int i = 0; i < fwidth * fheight; i++) (*m)[i] = 0;
+            m->resize(geometry.fwidth * geometry.fheight);
+            for (int i = 0; i < geometry.fwidth * geometry.fheight; i++) (*m)[i] = 0;
         }
         else
         {
@@ -925,7 +928,7 @@ past:  //so can get here with a valid cache entry but no grey file
             //Use read to read directly into the byte array
             *m = file.readAll();
         }
-        if (m->size() == fwidth * fheight) //no compression
+        if (m->size() == geometry.fwidth * geometry.fheight) //no compression
             Masks = *m;
         else
         {
@@ -947,7 +950,7 @@ past:  //so can get here with a valid cache entry but no grey file
         }
         else
         {
-            if (m->size() != fwidth * fheight) //compressed file - stash it
+            if (m->size() != geometry.fwidth * geometry.fheight) //compressed file - stash it
             {
                 Caches[newcache]->Masks = m;
             }
@@ -1152,6 +1155,7 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
 void LoadLocks(int fnum)
 //Load the locks as a byte array
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     mutex.lock();
     //qDebug()<<"LL";
     //check cache
@@ -1197,8 +1201,8 @@ past:  //so can get here with a valid cache entry but no grey file
         m = new QByteArray;
         if (!(file.exists()) || file.size() == 0)
         {
-            m->resize(fwidth * fheight * 2);
-            for (int i = 0; i < (fwidth * fheight * 2); i++) (*m)[i] = 0;
+            m->resize(geometry.fwidth * geometry.fheight * 2);
+            for (int i = 0; i < (geometry.fwidth * geometry.fheight * 2); i++) (*m)[i] = 0;
             //qDebug()<<"H1";
         }
         else
@@ -1211,7 +1215,7 @@ past:  //so can get here with a valid cache entry but no grey file
         }
 
         //m is now locks data
-        if (m->size() == fwidth * fheight * 2) //no compression
+        if (m->size() == geometry.fwidth * geometry.fheight * 2) //no compression
             Locks = (*m);
         else
         {
@@ -1237,7 +1241,7 @@ past:  //so can get here with a valid cache entry but no grey file
             else
             {
                 //qDebug()<<"H5";
-                if (m->size() != fwidth * fheight * 2) //compressed file - stash it
+                if (m->size() != geometry.fwidth * geometry.fheight * 2) //compressed file - stash it
                 {
                     Caches[newcache]->Locks = m;
                     //qDebug()<<"H6";
@@ -2096,6 +2100,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     //Message("HERE");
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
     qDebug() << QString("SPIERSedit settings file");
@@ -2105,7 +2110,7 @@ void DumpSettings()
     //Do all the simple stuff first
     qDebug() << requireProject()->fileNotes();
     qDebug() << FileCount << CurrentFile << cwidth << cheight;
-    qDebug() << fwidth << fheight;
+    qDebug() << geometry.fwidth << geometry.fheight;
     qDebug() << static_cast<int>(CurrentZoom) << ColMonoScale << Trans;
     qDebug() << CMin << CMax;
     qDebug() << HiddenMasksLockedForGeneration;
@@ -2177,6 +2182,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     //DumpSettings();
 
     requireProject()->setNotes(mainwin->plainTextEdit->toPlainText());
@@ -2213,7 +2219,7 @@ void WriteSettings()
     out << (int)FullFiles.count();
 
     out << CurrentFile << cwidth << cheight;
-    out << fwidth << fheight;
+    out << geometry.fwidth << geometry.fheight;
     out << static_cast<int>(CurrentZoom) << ColMonoScale << Trans;
     out << CMin << CMax;
     out << HiddenMasksLockedForGeneration;
@@ -2439,7 +2445,14 @@ void ReadSettings()
     in >> fileNotes;
     requireProject()->setFileNotes(fileNotes);
     in >> FileCount >> CurrentFile >> cwidth >> cheight;
-    in >> fwidth >> fheight;
+    int fileWidth = 0;
+    int fileHeight = 0;
+    in >> fileWidth >> fileHeight;
+    requireProject()->updateGeometry([fileWidth, fileHeight](ProjectGeometry &geometry)
+    {
+        geometry.fwidth = fileWidth;
+        geometry.fheight = fileHeight;
+    });
     in >> dummy_int >> ColMonoScale >> Trans;
     in >> CMin >> CMax;
 

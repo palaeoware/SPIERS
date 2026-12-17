@@ -38,6 +38,7 @@ void MyThread::run()
 
 bool MyThread::TryCaching(int fnumber)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (CacheIndex(fnumber) == -1)
     {
         QString filename = Files.at(0); //record the one we are cacheing
@@ -105,7 +106,7 @@ bool MyThread::TryCaching(int fnumber)
             (*m) = file.readAll();
             //if (Masks!=NULL) delete Masks;
             //check it's really OK
-            if (m->size() != fwidth * fheight && m->size() != 0) //it's compressed
+            if (m->size() != geometry.fwidth * geometry.fheight && m->size() != 0) //it's compressed
             {
                 mcomp = new QByteArray;
 
@@ -139,7 +140,7 @@ bool MyThread::TryCaching(int fnumber)
 
             (*m2) = file2.readAll();
             //check size (if locks file corrupt or similat may not be correct)
-            if (m2->size() != fwidth * fheight * 2 && m2->size() != 0)
+            if (m2->size() != geometry.fwidth * geometry.fheight * 2 && m2->size() != 0)
             {
                 m2comp = new QByteArray;
                 *m2comp = qUncompress(*m2);

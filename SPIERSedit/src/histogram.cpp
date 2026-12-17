@@ -58,6 +58,7 @@ void histgv::resizeEvent ( QResizeEvent *event )
  */
 void histgv::Refresh()
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     if (!Active) return;
     int bins[256];
@@ -79,7 +80,7 @@ void histgv::Refresh()
 
     uchar *data;
     data = GA[CurrentSegment]->bits();
-    int max = fwidth * fheight;
+    int max = geometry.fwidth * geometry.fheight;
 
     if (MenuHistSelectedOnly)
         for (int i = 0; i < max; i++)
@@ -87,10 +88,10 @@ void histgv::Refresh()
             if (Locks[i * 2]) bins[data[i]]++;
         }
     else
-        for (int ix = 0; ix < fwidth; ix++)
-            for (int iy = 0; iy < fheight; iy++)
+        for (int ix = 0; ix < geometry.fwidth; ix++)
+            for (int iy = 0; iy < geometry.fheight; iy++)
             {
-                bins[data[fwidth4 * iy + ix]]++;
+                bins[data[geometry.fwidth4 * iy + ix]]++;
             }
 
     mutex.unlock();

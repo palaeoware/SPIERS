@@ -79,28 +79,32 @@ int CatmullRomSpline(double X, double v1, double v2, double v3, double v4)
 
 int limitx(int x)
 {
-    if (x >= fwidth) return fwidth;
+    const ProjectGeometry geometry = requireProject()->geometry();
+    if (x >= geometry.fwidth) return geometry.fwidth;
     if (x < 0) return 0;
     return x;
 }
 
 double limitx(double x)
 {
-    if (x >= static_cast<double>(fwidth)) return static_cast<double>(fwidth);
+    const ProjectGeometry geometry = requireProject()->geometry();
+    if (x >= static_cast<double>(geometry.fwidth)) return static_cast<double>(geometry.fwidth);
     if (x < 0) return 0;
     return x;
 }
 
 int limity(int y)
 {
-    if (y >= fwidth) return fwidth;
+    const ProjectGeometry geometry = requireProject()->geometry();
+    if (y >= geometry.fwidth) return geometry.fwidth;
     if (y < 0) return 0;
     return y;
 }
 
 double limity(double y)
 {
-    if (y >= static_cast<double>(fwidth)) return static_cast<double>(fwidth);
+    const ProjectGeometry geometry = requireProject()->geometry();
+    if (y >= static_cast<double>(geometry.fwidth)) return static_cast<double>(geometry.fwidth);
     if (y < 0) return 0;
     return y;
 }
@@ -669,6 +673,7 @@ bool ReleaseAutomatedCurveNode(
 
 void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     //Direct conversion from VB
 
     Curve *cv = Curves[c];
@@ -710,7 +715,7 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
     LPointList->Y.append(LPointList->Y[0]);
     LPointList->Count++;
 
-    for (n = 0; n < fheight; n++)
+    for (n = 0; n < geometry.fheight; n++)
     {
         //new scanline
         intersections.clear();
@@ -756,7 +761,7 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
             //now we can fill these parts
             fill = true;
             nextiter = 1;
-            for (m = qRound(intersections[0]); m < fwidth; m++)
+            for (m = qRound(intersections[0]); m < geometry.fwidth; m++)
             {
                 //flick the fill flag if necessary
                 if (m > qRound(intersections[nextiter]))
@@ -770,8 +775,8 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
                 {
                     if (m >= 0)   //watch for 'off left' errors
                     {
-                        apos = (n * fwidth + m) * 4; //offset for array
-                        SegmentMap[n * fwidth + m] = cv->Segment - 1;
+                        apos = (n * geometry.fwidth + m) * 4; //offset for array
+                        SegmentMap[n * geometry.fwidth + m] = cv->Segment - 1;
                         if (mycol < 2  || cv->Segment == 0)
                         {
                             //use spline colours
@@ -781,7 +786,7 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
                         }
                         else     //mask colours
                         {
-                            Mask *M = MasksSettings[static_cast<quint8>(Masks[(fheight - n - 1) * fwidth + m])];
+                            Mask *M = MasksSettings[static_cast<quint8>(Masks[(geometry.fheight - n - 1) * geometry.fwidth + m])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);
@@ -798,6 +803,7 @@ nextrow:
 
 void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <bool> *UseMasks, uchar setval)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_UNUSED(c);
     //qDebug()<<"In scanline - uchar is "<<setval;
     //Curve *cv = Curves[c];
@@ -816,7 +822,7 @@ void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <
     LPointList->Count++;
 
 
-    for (n = 0; n < fheight; n++)
+    for (n = 0; n < geometry.fheight; n++)
     {
         //new scanline
         intersections.clear();
@@ -862,7 +868,7 @@ void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <
             //now we can fill these parts
             fill = true;
             nextiter = 1;
-            for (m = qRound(intersections[0]); m < fwidth; m++)
+            for (m = qRound(intersections[0]); m < geometry.fwidth; m++)
             {
                 //flick the fill flag if necessary
                 if (m > qRound(intersections[nextiter]))
@@ -875,7 +881,7 @@ void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <
                 if (fill)
                 {
                     if (m >= 0) //watch for 'off left' errors
-                        if ((*UseMasks)[static_cast<quint8>(Masks[(fheight - 1 - n)*fwidth + m])]) data[n * fwidth + m] = setval;
+                        if ((*UseMasks)[static_cast<quint8>(Masks[(geometry.fheight - 1 - n)*geometry.fwidth + m])]) data[n * geometry.fwidth + m] = setval;
                 }
             }
         }
@@ -894,6 +900,7 @@ void setcval(uchar *data, int offset, uchar setval)
 
 void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool remove)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     //This modified from C++ DrawCurve rather than VB DrawCurveOutput
 
     double d, d2, dist, sm2;
@@ -944,8 +951,8 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
                         LPointList.X.append(sx);
                         LPointList.Y.append(sy);
                     }
-                    if (sy >= 0 && sy < fheight && sx >= 0 && sx < fwidth)
-                        if ((*UseMasks)[static_cast<quint8>(Masks[(fheight - 1 - sy)*fwidth + sx])]) data[sy * fwidth + sx] = setval;
+                    if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
+                        if ((*UseMasks)[static_cast<quint8>(Masks[(geometry.fheight - 1 - sy)*geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
                 }
             }
         }
@@ -973,8 +980,8 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
                     sx = CatmullRomSpline(sm2, p->X[sn - 1], p->X[sn], p->X[sn + 1], p->X[sn + 2]);
                     sy = CatmullRomSpline(sm2, p->Y[sn - 1], p->Y[sn], p->Y[sn + 1], p->Y[sn + 2]);
 
-                    if (sy >= 0 && sy < fheight && sx >= 0 && sx < fwidth)
-                        if ((*UseMasks)[static_cast<quint8>(Masks[(fheight - 1 - sy)*fwidth + sx])]) data[sy * fwidth + sx] = setval;
+                    if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
+                        if ((*UseMasks)[static_cast<quint8>(Masks[(geometry.fheight - 1 - sy)*geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
                 }
             }
         }
@@ -984,6 +991,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
 
 void DrawCurve(int c, int mycol, int file, QImage *Thresh)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
 
 //Direct translation from old VB sub
@@ -1057,10 +1065,10 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                         LPointList.X.append(sx);
                         LPointList.Y.append(sy);
                     }
-                    if (sy >= 0 && sy < fheight && sx >= 0 && sx < fwidth)
+                    if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                     {
-                        SegmentMap[sy * fwidth + sx] = cv->Segment - 1;
-                        apos = (sy) * fwidth * 4 + sx * 4; //offset for array
+                        SegmentMap[sy * geometry.fwidth + sx] = cv->Segment - 1;
+                        apos = (sy) * geometry.fwidth * 4 + sx * 4; //offset for array
 
                         if (mycol < 2  || cv->Segment == 0)
                         {
@@ -1080,7 +1088,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                             //}
                             //else //background - no seg over 128
                             //{
-                            Mask *M = MasksSettings[static_cast<quint8>(Masks[(fheight - sy - 1) * fwidth + sx])];
+                            Mask *M = MasksSettings[static_cast<quint8>(Masks[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);
@@ -1115,10 +1123,10 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                     sx = CatmullRomSpline(sm2, p->X[sn - 1], p->X[sn], p->X[sn + 1], p->X[sn + 2]);
                     sy = CatmullRomSpline(sm2, p->Y[sn - 1], p->Y[sn], p->Y[sn + 1], p->Y[sn + 2]);
 
-                    if (sy >= 0 && sy < fheight && sx >= 0 && sx < fwidth)
+                    if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                     {
-                        apos = (sy) * fwidth * 4 + sx * 4; //offset for array
-                        SegmentMap[sy * fwidth + sx] = cv->Segment - 1;
+                        apos = (sy) * geometry.fwidth * 4 + sx * 4; //offset for array
+                        SegmentMap[sy * geometry.fwidth + sx] = cv->Segment - 1;
 
                         if (mycol < 2  || cv->Segment == 0)
                         {
@@ -1129,7 +1137,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                         }
                         else     //mask colours
                         {
-                            Mask *M = MasksSettings[static_cast<quint8>(Masks[(fheight - sy - 1) * fwidth + sx])];
+                            Mask *M = MasksSettings[static_cast<quint8>(Masks[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);

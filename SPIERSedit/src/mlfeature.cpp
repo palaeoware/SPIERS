@@ -311,10 +311,11 @@ QString MLFeature::GetPrettyChannel(Channel ch)
 void MLFeature::CalcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
                                                           MLCachedAccess *data, int featureIndex1, int featureIndex2)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
 
     MLUpdateBlockingDialog::updateDetailText(
@@ -374,6 +375,7 @@ void MLFeature::CalcTensorComponentROI(
     int radiusLog2,
     const MLROISlice &roi)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     static constexpr int X = 0;
     static constexpr int Y = 1;
     static constexpr int Z = 2;
@@ -449,13 +451,13 @@ void MLFeature::CalcTensorComponentROI(
             for (int y = tile.top(); y <= tile.bottom(); y++)
             {
                 const int firstY = qMax(0, y - radius);
-                const int lastY = qMin(fheight - 1, y + radius);
+                const int lastY = qMin(geometry.fheight - 1, y + radius);
                 float *outputRow = mat.ptr<float>(y);
 
                 for (int x = tile.left(); x <= tile.right(); x++)
                 {
                     const int firstX = qMax(0, x - radius);
-                    const int lastX = qMin(fwidth - 1, x + radius);
+                    const int lastX = qMin(geometry.fwidth - 1, x + radius);
                     double sum = 0.0;
                     int sampleCount = 0;
 
@@ -701,28 +703,29 @@ void MLFeature::CalcTensorCoherenceROI(
 
 void MLFeature::CalcLocalMean2D(cv::Mat &out, const cv::Mat &in, int radiusLog2)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int r = pow(2.0f,radiusLog2);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
 
         if (y%150==0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating 2D mean: %1%")
-                    .arg((y*100)/fheight)
+                    .arg((y*100)/geometry.fheight)
                 );
         float* outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double sum = 0.0;
             int count = 0;
 
             int y0 = std::max(0, y - r);
-            int y1 = std::min(fheight - 1, y + r);
+            int y1 = std::min(geometry.fheight - 1, y + r);
 
             int x0 = std::max(0, x - r);
-            int x1 = std::min(fwidth - 1, x + r);
+            int x1 = std::min(geometry.fwidth - 1, x + r);
 
 
             for (int yy = y0; yy <= y1; ++yy)
@@ -748,6 +751,7 @@ void MLFeature::CalcZMean(cv::Mat &out,
                           int centralSliceIndex,
                           int radiusLog2)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int r = pow(2.0f, radiusLog2);
 
     int z0 = centralSliceIndex - r;
@@ -756,12 +760,12 @@ void MLFeature::CalcZMean(cv::Mat &out,
     Q_ASSERT(z0 >= 0);
     Q_ASSERT(z1 < slicesIn.count());
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating mean Z %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         float* outRow = out.ptr<float>(y);
@@ -773,7 +777,7 @@ void MLFeature::CalcZMean(cv::Mat &out,
         for (int z = z0; z <= z1; ++z)
             rows.append(slicesIn[z].ptr<float>(y));
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double sum = 0.0;
             int count = 0;
@@ -792,9 +796,10 @@ void MLFeature::CalcZMean(cv::Mat &out,
 
 void MLFeature::CalcLaplacian2D(cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(in.type() == CV_32F);
-    Q_ASSERT(in.cols == fwidth);
-    Q_ASSERT(in.rows == fheight);
+    Q_ASSERT(in.cols == geometry.fwidth);
+    Q_ASSERT(in.rows == geometry.fheight);
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating Laplacian XY")
@@ -806,27 +811,28 @@ void MLFeature::CalcLaplacian2D(cv::Mat &out, const cv::Mat &in, float scaleFact
 
 void MLFeature::CalcSecondDerivativeXX(cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(in.type() == CV_32F);
-    Q_ASSERT(in.cols == fwidth);
-    Q_ASSERT(in.rows == fheight);
+    Q_ASSERT(in.cols == geometry.fwidth);
+    Q_ASSERT(in.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating second derivative XX %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         const float *inRow = in.ptr<float>(y);
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             int xm1 = std::max(0, x - 1);
-            int xp1 = std::min(fwidth - 1, x + 1);
+            int xp1 = std::min(geometry.fwidth - 1, x + 1);
 
             outRow[x] = scaleFactor * (inRow[xp1] - 2.0f * inRow[x] + inRow[xm1]);
         }
@@ -836,29 +842,30 @@ void MLFeature::CalcSecondDerivativeXX(cv::Mat &out, const cv::Mat &in, float sc
 
 void MLFeature::CalcSecondDerivativeYY(cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(in.type() == CV_32F);
-    Q_ASSERT(in.cols == fwidth);
-    Q_ASSERT(in.rows == fheight);
+    Q_ASSERT(in.cols == geometry.fwidth);
+    Q_ASSERT(in.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating second derivative YY %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         int ym1 = std::max(0, y - 1);
-        int yp1 = std::min(fheight - 1, y + 1);
+        int yp1 = std::min(geometry.fheight - 1, y + 1);
 
         const float *rowM1 = in.ptr<float>(ym1);
         const float *row0  = in.ptr<float>(y);
         const float *rowP1 = in.ptr<float>(yp1);
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
             outRow[x] = scaleFactor * (rowP1[x] - 2.0f * row0[x] + rowM1[x]);
     }
 }
@@ -866,31 +873,32 @@ void MLFeature::CalcSecondDerivativeYY(cv::Mat &out, const cv::Mat &in, float sc
 
 void MLFeature::CalcSecondDerivativeXY(cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(in.type() == CV_32F);
-    Q_ASSERT(in.cols == fwidth);
-    Q_ASSERT(in.rows == fheight);
+    Q_ASSERT(in.cols == geometry.fwidth);
+    Q_ASSERT(in.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating second derivative XY %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         int ym1 = std::max(0, y - 1);
-        int yp1 = std::min(fheight - 1, y + 1);
+        int yp1 = std::min(geometry.fheight - 1, y + 1);
 
         const float *rowM1 = in.ptr<float>(ym1);
         const float *rowP1 = in.ptr<float>(yp1);
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             int xm1 = std::max(0, x - 1);
-            int xp1 = std::min(fwidth - 1, x + 1);
+            int xp1 = std::min(geometry.fwidth - 1, x + 1);
 
             float v =
                 rowP1[xp1]
@@ -911,6 +919,7 @@ void MLFeature::CalcSecondDerivativeZZ(cv::Mat &out,
                                        int centralSliceIndex,
                                        float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(!slicesIn.isEmpty());
     Q_ASSERT(centralSliceIndex >= 0);
     Q_ASSERT(centralSliceIndex < slicesIn.count());
@@ -926,18 +935,18 @@ void MLFeature::CalcSecondDerivativeZZ(cv::Mat &out,
     Q_ASSERT(cur.type() == CV_32F);
     Q_ASSERT(next.type() == CV_32F);
 
-    Q_ASSERT(prev.cols == fwidth && prev.rows == fheight);
-    Q_ASSERT(cur.cols == fwidth && cur.rows == fheight);
-    Q_ASSERT(next.cols == fwidth && next.rows == fheight);
+    Q_ASSERT(prev.cols == geometry.fwidth && prev.rows == geometry.fheight);
+    Q_ASSERT(cur.cols == geometry.fwidth && cur.rows == geometry.fheight);
+    Q_ASSERT(next.cols == geometry.fwidth && next.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating second derivative ZZ %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         const float *prevRow = prev.ptr<float>(y);
@@ -945,7 +954,7 @@ void MLFeature::CalcSecondDerivativeZZ(cv::Mat &out,
         const float *nextRow = next.ptr<float>(y);
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
             outRow[x] = scaleFactor * (nextRow[x] - 2.0f * curRow[x] + prevRow[x]);
     }
 }
@@ -956,6 +965,7 @@ void MLFeature::CalcSecondDerivativeXZ(cv::Mat &out,
                                        int centralSliceIndex,
                                        float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(!slicesIn.isEmpty());
     Q_ASSERT(centralSliceIndex >= 0);
     Q_ASSERT(centralSliceIndex < slicesIn.count());
@@ -968,27 +978,27 @@ void MLFeature::CalcSecondDerivativeXZ(cv::Mat &out,
 
     Q_ASSERT(prev.type() == CV_32F);
     Q_ASSERT(next.type() == CV_32F);
-    Q_ASSERT(prev.cols == fwidth && prev.rows == fheight);
-    Q_ASSERT(next.cols == fwidth && next.rows == fheight);
+    Q_ASSERT(prev.cols == geometry.fwidth && prev.rows == geometry.fheight);
+    Q_ASSERT(next.cols == geometry.fwidth && next.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating second derivative XZ %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         const float *prevRow = prev.ptr<float>(y);
         const float *nextRow = next.ptr<float>(y);
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             int xm1 = std::max(0, x - 1);
-            int xp1 = std::min(fwidth - 1, x + 1);
+            int xp1 = std::min(geometry.fwidth - 1, x + 1);
 
             float v =
                 nextRow[xp1]
@@ -1007,6 +1017,7 @@ void MLFeature::CalcSecondDerivativeYZ(cv::Mat &out,
                                        int centralSliceIndex,
                                        float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(!slicesIn.isEmpty());
     Q_ASSERT(centralSliceIndex >= 0);
     Q_ASSERT(centralSliceIndex < slicesIn.count());
@@ -1019,21 +1030,21 @@ void MLFeature::CalcSecondDerivativeYZ(cv::Mat &out,
 
     Q_ASSERT(prev.type() == CV_32F);
     Q_ASSERT(next.type() == CV_32F);
-    Q_ASSERT(prev.cols == fwidth && prev.rows == fheight);
-    Q_ASSERT(next.cols == fwidth && next.rows == fheight);
+    Q_ASSERT(prev.cols == geometry.fwidth && prev.rows == geometry.fheight);
+    Q_ASSERT(next.cols == geometry.fwidth && next.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating second derivative YZ %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         int ym1 = std::max(0, y - 1);
-        int yp1 = std::min(fheight - 1, y + 1);
+        int yp1 = std::min(geometry.fheight - 1, y + 1);
 
         const float *prevRowM1 = prev.ptr<float>(ym1);
         const float *prevRowP1 = prev.ptr<float>(yp1);
@@ -1042,7 +1053,7 @@ void MLFeature::CalcSecondDerivativeYZ(cv::Mat &out,
 
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             float v =
                 nextRowP1[x]
@@ -1082,9 +1093,10 @@ void MLFeature::CalcGaussian1DKernel(QVector<float> &kernel, float sigma)
 
 void MLFeature::CalcGaussian2D(cv::Mat &out, const cv::Mat &in, float sigma)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(in.type() == CV_32F);
-    Q_ASSERT(in.cols == fwidth);
-    Q_ASSERT(in.rows == fheight);
+    Q_ASSERT(in.cols == geometry.fwidth);
+    Q_ASSERT(in.rows == geometry.fheight);
     Q_ASSERT(sigma > 0.0f);
 
     QVector<float> kernel;
@@ -1092,27 +1104,27 @@ void MLFeature::CalcGaussian2D(cv::Mat &out, const cv::Mat &in, float sigma)
 
     int r = (kernel.size() - 1) / 2;
 
-    cv::Mat temp(fheight, fwidth, CV_32F);
+    cv::Mat temp(geometry.fheight, geometry.fwidth, CV_32F);
 
     // horizontal pass
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating Gaussian 2D: %1%")
-                    .arg((y * 50) / fheight)
+                    .arg((y * 50) / geometry.fheight)
                 );
 
         const float *inRow = in.ptr<float>(y);
         float *tempRow = temp.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double acc = 0.0;
 
             for (int k = -r; k <= r; ++k)
             {
-                int xx = std::max(0, std::min(fwidth - 1, x + k));
+                int xx = std::max(0, std::min(geometry.fwidth - 1, x + k));
                 acc += kernel[k + r] * inRow[xx];
             }
 
@@ -1120,26 +1132,26 @@ void MLFeature::CalcGaussian2D(cv::Mat &out, const cv::Mat &in, float sigma)
         }
     }
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
     // vertical pass
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating Gaussian 2D: %1%")
-                    .arg(50 + (y * 50) / fheight)
+                    .arg(50 + (y * 50) / geometry.fheight)
                 );
 
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double acc = 0.0;
 
             for (int k = -r; k <= r; ++k)
             {
-                int yy = std::max(0, std::min(fheight - 1, y + k));
+                int yy = std::max(0, std::min(geometry.fheight - 1, y + k));
                 const float *tempRow = temp.ptr<float>(yy);
                 acc += kernel[k + r] * tempRow[x];
             }
@@ -1151,27 +1163,28 @@ void MLFeature::CalcGaussian2D(cv::Mat &out, const cv::Mat &in, float sigma)
 
 void MLFeature::CalcFirstDerivativeX(cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(in.type() == CV_32F);
-    Q_ASSERT(in.cols == fwidth);
-    Q_ASSERT(in.rows == fheight);
+    Q_ASSERT(in.cols == geometry.fwidth);
+    Q_ASSERT(in.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating first derivative X %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         const float *inRow = in.ptr<float>(y);
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             int xm1 = std::max(0, x - 1);
-            int xp1 = std::min(fwidth - 1, x + 1);
+            int xp1 = std::min(geometry.fwidth - 1, x + 1);
 
             outRow[x] = scaleFactor * 0.5f * (inRow[xp1] - inRow[xm1]);
         }
@@ -1180,28 +1193,29 @@ void MLFeature::CalcFirstDerivativeX(cv::Mat &out, const cv::Mat &in, float scal
 
 void MLFeature::CalcFirstDerivativeY(cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(in.type() == CV_32F);
-    Q_ASSERT(in.cols == fwidth);
-    Q_ASSERT(in.rows == fheight);
+    Q_ASSERT(in.cols == geometry.fwidth);
+    Q_ASSERT(in.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating first derivative Y %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         int ym1 = std::max(0, y - 1);
-        int yp1 = std::min(fheight - 1, y + 1);
+        int yp1 = std::min(geometry.fheight - 1, y + 1);
 
         const float *rowM1 = in.ptr<float>(ym1);
         const float *rowP1 = in.ptr<float>(yp1);
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
             outRow[x] = scaleFactor * 0.5f * (rowP1[x] - rowM1[x]);
     }
 }
@@ -1211,6 +1225,7 @@ void MLFeature::CalcFirstDerivativeZ(cv::Mat &out,
                                      int centralSliceIndex,
                                      float scaleFactor)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(!slicesIn.isEmpty());
     Q_ASSERT(centralSliceIndex >= 0);
     Q_ASSERT(centralSliceIndex < slicesIn.count());
@@ -1223,24 +1238,24 @@ void MLFeature::CalcFirstDerivativeZ(cv::Mat &out,
 
     Q_ASSERT(prev.type() == CV_32F);
     Q_ASSERT(next.type() == CV_32F);
-    Q_ASSERT(prev.cols == fwidth && prev.rows == fheight);
-    Q_ASSERT(next.cols == fwidth && next.rows == fheight);
+    Q_ASSERT(prev.cols == geometry.fwidth && prev.rows == geometry.fheight);
+    Q_ASSERT(next.cols == geometry.fwidth && next.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating first derivative Z %1%")
-                    .arg((y * 100) / fheight)
+                    .arg((y * 100) / geometry.fheight)
                 );
 
         const float *prevRow = prev.ptr<float>(y);
         const float *nextRow = next.ptr<float>(y);
         float *outRow = out.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
             outRow[x] = scaleFactor * 0.5f * (nextRow[x] - prevRow[x]);
     }
 }
@@ -1248,9 +1263,10 @@ void MLFeature::CalcFirstDerivativeZ(cv::Mat &out,
 void MLFeature::CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
                                              MLCachedAccess *data, int featureIndex1, int featureIndex2)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
 
     MLUpdateBlockingDialog::updateDetailText(
@@ -1266,11 +1282,12 @@ void MLFeature::CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
 
 void MLFeature::CalcMatrixProduct(cv::Mat &out, const cv::Mat &in1, const cv::Mat &in2)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(in1.type() == CV_32F);
     Q_ASSERT(in2.type() == CV_32F);
-    Q_ASSERT(in1.cols == fwidth && in1.rows == fheight);
-    Q_ASSERT(in2.cols == fwidth && in2.rows == fheight);
+    Q_ASSERT(in1.cols == geometry.fwidth && in1.rows == geometry.fheight);
+    Q_ASSERT(in2.cols == geometry.fwidth && in2.rows == geometry.fheight);
 
-    out.create(fheight, fwidth, CV_32F);
+    out.create(geometry.fheight, geometry.fwidth, CV_32F);
     cv::multiply(in1, in2, out);
 }

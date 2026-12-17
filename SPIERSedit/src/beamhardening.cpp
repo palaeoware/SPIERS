@@ -168,11 +168,12 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
     long count=0;
     LoadColourData(slice);
     LoadLocks(slice);
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     for (int x=0; x<cwidth; x++)
         for (int y=0; y<cheight; y++)
         {
-            if (IsLocked(x,y))
+            if (IsLocked(x, y, geometry))
             {
                 //work out distance
                 int dx = x-centerX;
@@ -192,13 +193,13 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
 }
 
 //check for pixel lock
-bool BeamHardening::IsLocked(int x, int y)
+bool BeamHardening::IsLocked(int x, int y, const ProjectGeometry &geometry)
 {
     int xWk = x / ColMonoScale;
     int yWk = y / ColMonoScale;
     uchar *data = (uchar *) Locks.data();
 
-    int pos = ((fheight - yWk - 1) * fwidth + xWk) * 2; //magic formula copied from elsewhere. Why *2? Who knows!
+    int pos = ((geometry.fheight - yWk - 1) * geometry.fwidth + xWk) * 2; //magic formula copied from elsewhere. Why *2? Who knows!
     return (data[pos] == 255);
 }
 

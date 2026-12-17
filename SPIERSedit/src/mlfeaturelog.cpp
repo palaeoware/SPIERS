@@ -39,6 +39,7 @@ bool MLFeatureLoG::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     const float sigma = std::pow(2.0f, _arg1);
     const float scaleFactor = sigma * sigma;
     const MLROISlice sourceROI = roi.expandedByPixels(1);
@@ -81,7 +82,7 @@ bool MLFeatureLoG::CalculateFeatureROI(
             for (int y = tile.top(); y <= tile.bottom(); y++)
             {
                 const int previousY = qMax(0, y - 1);
-                const int nextY = qMin(fheight - 1, y + 1);
+                const int nextY = qMin(geometry.fheight - 1, y + 1);
                 const float *currentRow = current.ptr<float>(y);
                 const float *previousYRow =
                     current.ptr<float>(previousY);
@@ -95,7 +96,7 @@ bool MLFeatureLoG::CalculateFeatureROI(
                 for (int x = tile.left(); x <= tile.right(); x++)
                 {
                     const int previousX = qMax(0, x - 1);
-                    const int nextX = qMin(fwidth - 1, x + 1);
+                    const int nextX = qMin(geometry.fwidth - 1, x + 1);
                     const float centre = currentRow[x];
                     float laplacian =
                         currentRow[previousX]
@@ -164,12 +165,13 @@ QString MLFeatureLoG::Get3DForFile()
 
 void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     float sigma = std::pow(2.0f, _arg1);
     float scaleFactor = sigma * sigma;
 
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
 
     int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, 0);
@@ -185,12 +187,13 @@ void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *d
 
 void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     float sigma = std::pow(2.0f, _arg1);
     float scaleFactor = sigma * sigma;
 
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
 
     int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, true, _arg1, 0);
@@ -204,8 +207,8 @@ void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *d
 
     int centralSliceIndex = sliceID - z0;
 
-    cv::Mat xyTerm(fheight, fwidth, CV_32F);
-    cv::Mat zTerm(fheight, fwidth, CV_32F);
+    cv::Mat xyTerm(geometry.fheight, geometry.fwidth, CV_32F);
+    cv::Mat zTerm(geometry.fheight, geometry.fwidth, CV_32F);
 
     CalcLaplacian2D(xyTerm, slices[centralSliceIndex], scaleFactor);
     CalcSecondDerivativeZZ(zTerm, slices, centralSliceIndex, scaleFactor);

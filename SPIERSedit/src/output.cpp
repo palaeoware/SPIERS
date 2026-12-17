@@ -20,7 +20,7 @@
 #include "curves.h"
 #include "fileio.h"
 
-uchar ResampleForLoRes(int X, int Y, QByteArray *a)
+uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry)
 {
     int n, m, o, c = 0, max;
 
@@ -28,12 +28,12 @@ uchar ResampleForLoRes(int X, int Y, QByteArray *a)
     int lry = Y + XYDownsample;
     int zr = ZDownsample;
 
-    max = fheight * fwidth;
+    max = geometry.fheight * geometry.fwidth;
 
     for (n = X; n < lrx; n++)
         for (m = Y; m < lry; m++)
             for (o = 0; o < zr; o++)
-                if (a->at(o * max + m * fwidth + n))
+                if (a->at(o * max + m * geometry.fwidth + n))
                     if (++c >= PixSens) return static_cast<uchar>(255);
 
     return static_cast<uchar>(0);
@@ -61,6 +61,7 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int f, bigpos, n, m, max, temp;
     Q_UNUSED(max);
     int seg, i, bigposfirst;
@@ -71,7 +72,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
     OutputArray.resize(awidth * aheight);
     max = (awidth * aheight) - 1; //downsampled
 
-    fmax = fwidth * fheight - 1;   //not downsampled
+    fmax = geometry.fwidth * geometry.fheight - 1;   //not downsampled
 
 
     //   qDebug()<<"Doing resample";
@@ -142,11 +143,11 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
 
 
                     bigposfirst = bigpos;
-                    for (int y = fheight - 1; y >= 0; y--)
-                        for (int x = 0; x < fwidth; x++)
+                    for (int y = geometry.fheight - 1; y >= 0; y--)
+                        for (int x = 0; x < geometry.fwidth; x++)
                         {
                             //work out segment - not in a function for speed
-                            if ((UseMasks[static_cast<quint8>(Masks[y * fwidth + x])]))
+                            if ((UseMasks[static_cast<quint8>(Masks[y * geometry.fwidth + x])]))
                             {
                                 int high = 128;
                                 seg = -1;
@@ -154,7 +155,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                                 {
                                     if (Segments[s]->Activated)
                                     {
-                                        temp = (int)  * ((GA[s]->bits()) + (fheight - 1 - y) * fwidth4 + x);
+                                        temp = (int)  * ((GA[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
                                         if (temp >= high)
                                         {
                                             high = temp;
@@ -193,11 +194,11 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
 
                     mi = i * (fmax + 1);
 
-                    for (int y = fheight - 1; y >= 0; y--)
-                        for (int x = 0; x < fwidth; x++)
+                    for (int y = geometry.fheight - 1; y >= 0; y--)
+                        for (int x = 0; x < geometry.fwidth; x++)
                             //work out segment - not in a function for speed
                         {
-                            if ((UseMasks[static_cast<quint8>(Masks[y * fwidth + x])]))
+                            if ((UseMasks[static_cast<quint8>(Masks[y * geometry.fwidth + x])]))
                             {
                                 int high = 128;
                                 seg = -1;
@@ -206,7 +207,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                                     if (Segments[s]->Activated)
                                     {
                                         //RJG - have left a few of these old style cast due to the fact that these are pointers and don't necessarily need a static cast
-                                        temp = (int)  * ((GA[s]->bits()) + (fheight - 1 - y) * fwidth4 + x);
+                                        temp = (int)  * ((GA[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
                                         if (temp >= high)
                                         {
                                             high = temp;
@@ -246,7 +247,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
         if (XYDownsample * ZDownsample > 1)
         {
             for (n = 0; n < awidth; n++) for (m = 0; m < aheight; m++)
-                    if (ResampleForLoRes(n * XYDownsample, m * XYDownsample, &temparray)) OutputArray[m * awidth + n] = static_cast<char>(255);
+                    if (ResampleForLoRes(n * XYDownsample, m * XYDownsample, &temparray, geometry)) OutputArray[m * awidth + n] = static_cast<char>(255);
         }
 
         if (*Count == -1)

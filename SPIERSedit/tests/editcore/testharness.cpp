@@ -486,7 +486,7 @@ QString Harness::currentSliceFingerprint()
     QStringList parts;
     for (int i = 0; i < SegmentCount && i < GA.count(); i++)
     {
-        parts.append(hashImageRows(GA.at(i), fwidth, fheight));
+        parts.append(hashImageRows(GA.at(i), requireProject()->geometry().fwidth, requireProject()->geometry().fheight));
     }
     parts.append(shortHash(Masks));
     parts.append(shortHash(Locks));

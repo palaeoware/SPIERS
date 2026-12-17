@@ -69,6 +69,7 @@ private slots:
     void concurrentAddsAreAllKept();
     void concurrentScalarAccessIsConsistent();
     void withSegmentsEditsAreAtomic();
+    void geometryIsReadAsOneValue();
     void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
@@ -392,6 +393,57 @@ void TestProjectUnit::withSegmentsEditsAreAtomic()
     QVERIFY(reads.loadRelaxed() > 0);
     QCOMPARE(oddCounts.loadRelaxed(), 0);
     QCOMPARE(project.segments().count(), 4 * 2000 * 2);
+}
+
+void TestProjectUnit::geometryIsReadAsOneValue()
+{
+    QCOMPARE(ProjectGeometry::paddedWidth(96), 96);
+    QCOMPARE(ProjectGeometry::paddedWidth(98), 100);
+    QCOMPARE(ProjectGeometry::paddedWidth(61), 64);
+
+    Project project;
+    QCOMPARE(project.geometry().fwidth, 0);
+    QCOMPARE(project.geometry().fheight, 0);
+
+    // Writers keep fwidth == fheight + 1 and fwidth4 == paddedWidth(fwidth);
+    // a reader must never see a mix of two updates.
+    QAtomicInt mixed(0);
+    QAtomicInt writersRunning(2);
+    QList<int> workers = {0, 1, 2, 3};
+    QtConcurrent::blockingMap(workers, [&project, &mixed, &writersRunning](int worker)
+    {
+        if (worker < 2)
+        {
+            for (int i = 1; i < 5000; i++)
+            {
+                project.updateGeometry([i](ProjectGeometry &geometry)
+                {
+                    geometry.fheight = i;
+                    QThread::yieldCurrentThread();
+                    geometry.fwidth = i + 1;
+                    geometry.fwidth4 = ProjectGeometry::paddedWidth(i + 1);
+                });
+            }
+            writersRunning.fetchAndSubRelaxed(1);
+        }
+        else
+        {
+            while (writersRunning.loadRelaxed() > 0)
+            {
+                const ProjectGeometry geometry = project.geometry();
+                if (geometry.fheight != 0
+                        && (geometry.fwidth != geometry.fheight + 1 || geometry.fwidth4 != ProjectGeometry::paddedWidth(geometry.fwidth)))
+                {
+                    mixed.fetchAndAddRelaxed(1);
+                }
+            }
+        }
+    });
+    QCOMPARE(mixed.loadRelaxed(), 0);
+
+    project.clear();
+    QCOMPARE(project.geometry().fwidth, 0);
+    QCOMPARE(project.geometry().fwidth4, 0);
 }
 
 void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
