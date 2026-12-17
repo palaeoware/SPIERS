@@ -38,6 +38,7 @@ private slots:
     void saveAndReopenRoundTrip();
     void switchingProjectsResetsState();
     void notesFollowTheProject();
+    void fileNotesFollowTheProject();
     void cleanup();
 };
 

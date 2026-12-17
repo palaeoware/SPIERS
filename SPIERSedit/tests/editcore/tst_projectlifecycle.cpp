@@ -22,6 +22,7 @@
 #include "testharness.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QTest>
 
 void TestProjectLifecycle::initTestCase()
@@ -208,4 +209,48 @@ void TestProjectLifecycle::notesFollowTheProject()
     lines += notesState(QStringLiteral("reopened"));
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_notes"), lines);
+}
+
+/**
+ *
+ * File notes: typed into the File > New dialog, saved with the project,
+ * restored on reopen and shown in the recent files list. Records what each
+ * step does today, so migrating FileNotes cannot change it unnoticed.
+ *
+ **/
+void TestProjectLifecycle::fileNotesFollowTheProject()
+{
+    auto fileNotesState = [](const QString &when) -> QStringList
+    {
+        QString stored = FileNotes;
+        QString recent = RecentFileList.isEmpty() ? QStringLiteral("<none>") : RecentFileList.first().Notes;
+        QString recentFile = RecentFileList.isEmpty() ? QString() : QFileInfo(RecentFileList.first().File).fileName();
+        return {when + QStringLiteral(" FileNotes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
+                when + QStringLiteral(" recent[0] = ") + recentFile + QStringLiteral(" : ") + recent.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
+    };
+
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_filenotes_first");
+    first.slices = 4;
+    first.seed = 41;
+    first.notes = QStringLiteral("CT scan of specimen B\nvoxel 12 um");
+    QString error;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    QStringList lines = fileNotesState(QStringLiteral("new"));
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    lines += fileNotesState(QStringLiteral("saved"));
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_filenotes_second");
+    second.slices = 3;
+    second.seed = 42;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    lines += fileNotesState(QStringLiteral("other-new"));
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    lines += fileNotesState(QStringLiteral("reopened"));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_filenotes"), lines);
 }

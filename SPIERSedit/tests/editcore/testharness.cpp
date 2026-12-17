@@ -362,6 +362,10 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
         }
         dialog->listFiles->addItems(files);
         dialog->lineEdit->setText(spec.name);
+        if (!spec.notes.isEmpty())
+        {
+            dialog->textEdit->setPlainText(spec.notes);
+        }
         dialog->spinBox->setValue(colMonoScale);
         dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
         return true;

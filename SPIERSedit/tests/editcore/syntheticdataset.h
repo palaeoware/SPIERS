@@ -35,6 +35,7 @@ struct DatasetSpec
     int height = 75;   /// Source image height in pixels
     int slices = 12;   /// Number of slices in the stack
     int seed = 1;      /// Seed for the deterministic noise generator
+    QString notes;     /// Notes typed into the File > New dialog (empty by default)
 };
 
 /**
