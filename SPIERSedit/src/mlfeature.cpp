@@ -311,12 +311,13 @@ QString MLFeature::GetPrettyChannel(Channel ch)
 void MLFeature::CalcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
                                                           MLCachedAccess *data, int featureIndex1, int featureIndex2)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")
@@ -1263,11 +1264,12 @@ void MLFeature::CalcFirstDerivativeZ(cv::Mat &out,
 void MLFeature::CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
                                              MLCachedAccess *data, int featureIndex1, int featureIndex2)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")

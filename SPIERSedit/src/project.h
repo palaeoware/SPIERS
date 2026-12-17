@@ -60,6 +60,22 @@ struct ProjectGeometry
 
 /**
  *
+ * The slice list of the open project: which image files make up the stack and
+ * how they are sampled. Like ProjectGeometry it is read and written as one value,
+ * so a reader never pairs a new file list with an old count or sampling. Copies
+ * are cheap (Qt lists are shared until changed).
+ *
+ **/
+struct ProjectSlices
+{
+    QStringList files;     /// Working slice files: every zsparsity-th entry of fullFiles
+    QStringList fullFiles; /// Every source slice file
+    int fileCount = 0;     /// Number of working slices (normally files.count())
+    int zsparsity = 0;     /// Z sampling: use every zsparsity-th source slice
+};
+
+/**
+ *
  * Project holds the per-project data that is still being moved out of
  * SPIERSedit's global variables.
  *
@@ -173,14 +189,13 @@ public:
 
     // ---- File List Accessors (files group) ----
 
-    /// Get slice file paths (relative)
-    QStringList files() const;
-    /// Set slice file paths; also resets the per-file dirty flags to one set flag per file
-    void setFiles(const QStringList &files);
-    /// Get full file paths
-    QStringList fullFiles() const;
-    /// Set full file paths
-    void setFullFiles(const QStringList &fullFiles);
+    /// Get the slice list (a copy, consistent across all its fields; const so that
+    /// requireProject()->slices().files.append(...) cannot compile and silently change a temporary)
+    const ProjectSlices slices() const;
+    /// Replace the whole slice list (the dirty flags are not changed)
+    void setSlices(const ProjectSlices &slices);
+    /// Change some slice list fields in one locked step (see the class lock rules for @p function)
+    void updateSlices(const std::function<void(ProjectSlices &)> &function);
 
     /// Get current file index being edited
     int currentFile() const;
@@ -195,6 +210,8 @@ public:
     void markAllFilesDirty();
     /// Clear all dirty flags
     void clearAllDirtyFlags();
+    /// One dirty flag per working slice file, all set (as the ResetFilesDirty() global function does)
+    void resetFilesDirty();
 
     // ---- Count Accessors (objects group) ----
 
@@ -333,10 +350,8 @@ private:
 
     // ---- Files group ----
 
-    /// Image slice file paths (relative)
-    QStringList m_files;
-    /// Full paths to image slice files
-    QStringList m_fullFiles;
+    /// Slice list
+    ProjectSlices m_slices;
     /// Dirty flags for each slice file (true if needs re-rendering)
     QList<bool> m_filesDirty;
     /// Current slice being edited (index into Files list)

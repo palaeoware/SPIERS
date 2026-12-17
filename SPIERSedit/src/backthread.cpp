@@ -38,12 +38,13 @@ void MyThread::run()
 
 bool MyThread::TryCaching(int fnumber)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (CacheIndex(fnumber) == -1)
     {
-        QString filename = Files.at(0); //record the one we are cacheing
+        QString filename = slices.files.at(0); //record the one we are cacheing
         //colour first
-        QImage *Data = new QImage(Files.at(fnumber));
+        QImage *Data = new QImage(slices.files.at(fnumber));
         if (Data->isNull()) Error("Couldn't load source data file");
         if (Data->width() != geometry.cwidth || Data->height() != geometry.cheight) Error ("Source file has wrong dimensions - all source images dimensions need to be the same");
 
@@ -58,7 +59,7 @@ bool MyThread::TryCaching(int fnumber)
         for (int seg = 0; seg < SegmentCount; seg++)
         {
             int lastsep, lastdot;
-            QString Fname = Files.at(fnumber);
+            QString Fname = slices.files.at(fnumber);
             lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
             lastdot = Fname.lastIndexOf(".");
             QString sfname = Fname.left(lastsep);
@@ -83,7 +84,7 @@ bool MyThread::TryCaching(int fnumber)
         int lastsep, lastdot;
         //uchar *pos;
 
-        QString Fname = Files.at(fnumber);
+        QString Fname = slices.files.at(fnumber);
         lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
@@ -118,7 +119,7 @@ bool MyThread::TryCaching(int fnumber)
         }
 
         //LOCKS
-        QString Fname2 = Files.at(fnumber);
+        QString Fname2 = slices.files.at(fnumber);
         lastsep = qMax(Fname2.lastIndexOf("\\"), Fname2.lastIndexOf("/")); //this is last separator in path
         lastdot = Fname2.lastIndexOf(".");
         QString sfname2 = Fname2.left(lastsep);
@@ -155,8 +156,8 @@ bool MyThread::TryCaching(int fnumber)
         //NOW START CACHEING
 
         bool flag = false;
-        if (Files.count() == 0) flag = true;
-        else if (Files.at(0) != filename) flag = true;
+        if (slices.files.count() == 0) flag = true;
+        else if (slices.files.at(0) != filename) flag = true;
 
         if (flag == true)
         {
@@ -276,6 +277,7 @@ void MyThread::TimerFired()
 {
     //qDebug()<<"Back timer in";
     QMutexLocker locker(&mutex);
+    const ProjectSlices slices = requireProject()->slices();
     if (BackgroundCacheFilling && Active)
     {
         int pos = CurrentFile;
@@ -291,10 +293,10 @@ void MyThread::TimerFired()
 
         //Method:
         //Count alternating either side of current position - first thing we find without a cached entry, load it!
-        for (int j = 1; j < Files.count(); j++)
+        for (int j = 1; j < slices.files.count(); j++)
         {
             bool OK = false;
-            if ((pos + j) < Files.count()) OK = TryCaching(pos + j);
+            if ((pos + j) < slices.files.count()) OK = TryCaching(pos + j);
             if (OK == false) if ((pos - j) > 0) OK = TryCaching(pos - j);
             if (OK)
             {

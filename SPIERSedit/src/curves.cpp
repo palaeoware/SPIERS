@@ -111,6 +111,7 @@ double limity(double y)
 
 void AddNode()
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     int sn, sm, sx, sy, d, mind, mindSegment = 0;
@@ -130,22 +131,22 @@ void AddNode()
     mx = static_cast<double>(LastMouseX) / static_cast<double>(geometry.colMonoScale);
     my = static_cast<double>(LastMouseY) / static_cast<double>(geometry.colMonoScale);
 
-    if (Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Count == 0)
+    if (Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Count == 0)
     {
         //initial create - have to have 4 nodes - create then get out
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Count = 4;
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Count = 4;
 
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X.append(mx);
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y.append(limity(my + 5));
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->X.append(mx);
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Y.append(limity(my + 5));
 
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X.append(mx);
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y.append(my);
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->X.append(mx);
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Y.append(my);
 
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X.append(limitx(mx + 5));
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y.append(my);
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->X.append(limitx(mx + 5));
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Y.append(my);
 
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X.append(limitx(mx + 5));
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y.append(limity(my + 5));
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->X.append(limitx(mx + 5));
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Y.append(limity(my + 5));
 
         CurvesDirty = true;
         CurvesUndoDirty = true;
@@ -156,7 +157,7 @@ void AddNode()
     //first trick - find the line point which we are closest too...
     mind = 10000000;
 
-    PointList *p = Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity];
+    PointList *p = Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity];
     if (Curves[SelectedCurve]->Closed)   //closed loop
     {
         for (sn = 0; sn < p->Count; sn++)   //all the line segments
@@ -206,6 +207,7 @@ void AddNode()
 
 void KillNode(MainWindow *th)
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (SelectedCurve >= 0
         && Curves[SelectedCurve]->AutomaticallyInterpolated)
     {
@@ -222,22 +224,22 @@ void KillNode(MainWindow *th)
 
     if (node >= 0)   //selected curve must be 0 or more for this to be the case
     {
-        if (Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Count == 4)
+        if (Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Count == 4)
         {
             if (QMessageBox::question(th, "Remove Nodes", "Minimum of four points required - do you want to remove all curve points from this image?", QMessageBox::Ok | QMessageBox::Cancel)
                     == QMessageBox::Ok)
             {
-                Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Count = 0;
-                Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X.clear();
-                Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y.clear();
+                Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Count = 0;
+                Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->X.clear();
+                Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Y.clear();
             }
             return;
         }
 
         //remove the specified node then redraw
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Count--;
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X.removeAt(node);
-        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y.removeAt(node);
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Count--;
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->X.removeAt(node);
+        Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity]->Y.removeAt(node);
         CurvesDirty = true;
         CurvesUndoDirty = true;
         return;
@@ -247,12 +249,13 @@ void KillNode(MainWindow *th)
 
 int FindClosestNode(double X, double Y)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //Which of the spline points is closest?
     double d, d2, min;
     int n, which;
     if (SelectedCurve == -1) return -1;
-    PointList *p = Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity];
+    PointList *p = Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity];
 
     //Y=(double)cheight-Y;
     which = -1;
@@ -296,10 +299,11 @@ void MarkCurveRangeDirty(
     if (curve->Segment == 0 || FilesDirty.isEmpty())
         return;
 
-    const int firstFile = qMax(0, firstStoredSlice / zsparsity);
+    const ProjectSlices slices = requireProject()->slices();
+    const int firstFile = qMax(0, firstStoredSlice / slices.zsparsity);
     const int lastFile = qMin(
         FilesDirty.size() - 1,
-        lastStoredSlice / zsparsity);
+        lastStoredSlice / slices.zsparsity);
     for (int file = firstFile; file <= lastFile; file++)
         FilesDirty[file] = true;
 }
@@ -431,6 +435,7 @@ bool AutomateCurve(
     int sourceSlice,
     QString *errorMessage)
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (curveIndex < 0 || curveIndex >= Curves.size())
     {
         SetCurveAutomationError(
@@ -439,7 +444,7 @@ bool AutomateCurve(
         return false;
     }
     if (firstSlice < 0
-        || lastSlice >= Files.size()
+        || lastSlice >= slices.files.size()
         || firstSlice >= lastSlice
         || sourceSlice < firstSlice
         || sourceSlice > lastSlice)
@@ -463,9 +468,9 @@ bool AutomateCurve(
         return false;
     }
 
-    const int firstStoredSlice = firstSlice * zsparsity;
-    const int lastStoredSlice = lastSlice * zsparsity;
-    const int sourceStoredSlice = sourceSlice * zsparsity;
+    const int firstStoredSlice = firstSlice * slices.zsparsity;
+    const int lastStoredSlice = lastSlice * slices.zsparsity;
+    const int sourceStoredSlice = sourceSlice * slices.zsparsity;
     if (lastStoredSlice >= curve->SplinePoints.size())
     {
         SetCurveAutomationError(
@@ -579,10 +584,11 @@ bool FixAndInterpolateCurveNode(
     int nodeIndex,
     bool wholeCurve)
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (curveIndex < 0 || curveIndex >= Curves.size())
         return false;
     Curve *curve = Curves[curveIndex];
-    const int storedSlice = sliceIndex * zsparsity;
+    const int storedSlice = sliceIndex * slices.zsparsity;
     if (!AutomatedCurveIsConsistent(curve)
         || storedSlice < curve->AutomaticStartSlice
         || storedSlice > curve->AutomaticEndSlice)
@@ -620,6 +626,7 @@ bool ReleaseAutomatedCurveNode(
     bool wholeSlice,
     QString *errorMessage)
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (curveIndex < 0 || curveIndex >= Curves.size())
     {
         SetCurveAutomationError(
@@ -628,7 +635,7 @@ bool ReleaseAutomatedCurveNode(
         return false;
     }
     Curve *curve = Curves[curveIndex];
-    const int storedSlice = sliceIndex * zsparsity;
+    const int storedSlice = sliceIndex * slices.zsparsity;
     if (!AutomatedCurveIsConsistent(curve, errorMessage))
         return false;
     if (storedSlice <= curve->AutomaticStartSlice
@@ -902,13 +909,14 @@ void setcval(uchar *data, int offset, uchar setval)
 
 void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool remove)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //This modified from C++ DrawCurve rather than VB DrawCurveOutput
 
     double d, d2, dist, sm2;
     int sn, sm, sx, sy;
     class PointList LPointList; //the list for filling
-    file *= zsparsity;
+    file *= slices.zsparsity;
 
     uchar setval;
     if (remove) setval = 0;
@@ -993,6 +1001,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
 
 void DrawCurve(int c, int mycol, int file, QImage *Thresh)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
 
@@ -1005,7 +1014,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
     if (Thresh->width() == 0) return; //can get here with empty QImage apparently
     data = Thresh->bits();
     Curve *cv = Curves[c];
-    file *= zsparsity;
+    file *= slices.zsparsity;
 
     uchar r = 0, g = 0, b = 0;
     if (mycol == 1 || cv->Segment == 0)   //curve mode
@@ -1246,6 +1255,7 @@ void addMarkerLine(QGraphicsScene *scene, double x1, double y1, double x2, doubl
 
 void DrawCurveMarkers(QGraphicsScene *scene)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (MarkerList.count() > 0)
         foreach (QGraphicsItem *item, MarkerList)
@@ -1263,14 +1273,14 @@ void DrawCurveMarkers(QGraphicsScene *scene)
     double size = MARKER_BASE_SIZE / (CurrentZoom);
     double size2 = size / 2.0;
 
-    PointList *p = Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity];
+    PointList *p = Curves[SelectedCurve]->SplinePoints[CurrentFile * slices.zsparsity];
     QPen mypen = QPen(QBrush(QColor(0, 255, 0)), MARKER_PEN_WIDTH);
     mypen.setCosmetic(true);
     QPen redpen = QPen(QBrush(QColor(0, 100, 255)), MARKER_PEN_WIDTH);
     redpen.setCosmetic(true);
 
     Curve *selectedCurve = Curves[SelectedCurve];
-    const int storedSlice = CurrentFile * zsparsity;
+    const int storedSlice = CurrentFile * slices.zsparsity;
     if (selectedCurve->AutomaticallyInterpolated
         && storedSlice >= selectedCurve->AutomaticStartSlice
         && storedSlice <= selectedCurve->AutomaticEndSlice
@@ -1390,6 +1400,7 @@ void DrawCurveMarkers(QGraphicsScene *scene)
 
 double GetLinearSplineLength(int scurve, int filenum, QList <double> *NodeSpacings)
 {
+    const ProjectSlices slices = requireProject()->slices();
     //calc and return spline length ignoring curvature of segments
     double s1, s2;
     int i;
@@ -1397,23 +1408,23 @@ double GetLinearSplineLength(int scurve, int filenum, QList <double> *NodeSpacin
     double GetLinearSplineLength = 0;
     if (Curves[scurve]->Closed)
     {
-        for (i = 1; i < Curves[scurve]->SplinePoints[filenum * zsparsity]->Count; i++)
+        for (i = 1; i < Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Count; i++)
         {
-            s1 = Curves[scurve]->SplinePoints[filenum * zsparsity]->X[i] - Curves[scurve]->SplinePoints[filenum * zsparsity]->X[i - 1];
-            s2 = Curves[scurve]->SplinePoints[filenum * zsparsity]->Y[i] - Curves[scurve]->SplinePoints[filenum * zsparsity]->Y[i - 1];
+            s1 = Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i] - Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i - 1];
+            s2 = Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i] - Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i - 1];
             GetLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
         }
         //and the 'wrapround' one
-        s1 = Curves[scurve]->SplinePoints[filenum * zsparsity]->X[i - 1] - Curves[scurve]->SplinePoints[filenum * zsparsity]->X[0];
-        s2 = Curves[scurve]->SplinePoints[filenum * zsparsity]->Y[i - 1] - Curves[scurve]->SplinePoints[filenum * zsparsity]->Y[0];
+        s1 = Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i - 1] - Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[0];
+        s2 = Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i - 1] - Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[0];
         GetLinearSplineLength += (*NodeSpacings)[0] = sqrt(s1 * s1 + s2 * s2);
     }
     else
     {
-        for (i = 2; i < Curves[scurve]->SplinePoints[filenum * zsparsity]->Count - 1; i++)
+        for (i = 2; i < Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Count - 1; i++)
         {
-            s1 = Curves[scurve]->SplinePoints[filenum * zsparsity]->X[i] - Curves[scurve]->SplinePoints[filenum * zsparsity]->X[i - 1];
-            s2 = Curves[scurve]->SplinePoints[filenum * zsparsity]->Y[i] - Curves[scurve]->SplinePoints[filenum * zsparsity]->Y[i - 1];
+            s1 = Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i] - Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i - 1];
+            s2 = Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i] - Curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i - 1];
             GetLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
         }
     }
@@ -1423,6 +1434,7 @@ double GetLinearSplineLength(int scurve, int filenum, QList <double> *NodeSpacin
 void WorkOutNewNodes(int scurve, int filenum, double SplineLength, QList <double> *NodeSpacings, int NodesToUse, QList <double> *NodeX, QList <double> *NodeY, QList <double> *NodeNormX,
                      QList <double> *NodeNormY, int ArrayBase)
 {
+    const ProjectSlices slices = requireProject()->slices();
     Q_UNUSED(NodeNormY);
     int nextpoint, i, v1, v2, v3, v4, currentpoint;
     double DistIncrement, currentpos, ratiopos,  ratiopos2, ratiopos1, scaledown;
@@ -1431,7 +1443,7 @@ void WorkOutNewNodes(int scurve, int filenum, double SplineLength, QList <double
     //work out X and Y for specified number of nodes along line
     //note fudge to get round issues from false rounding
     DistIncrement = (SplineLength / static_cast<double>(NodesToUse - 1)) - 0.00000001;
-    PointList *p = Curves[scurve]->SplinePoints[filenum * zsparsity];
+    PointList *p = Curves[scurve]->SplinePoints[filenum * slices.zsparsity];
 
     currentpos = 0;
     if (Curves[scurve]->Closed)
@@ -1557,12 +1569,13 @@ double GetZpos(int Index, QList <double> *stretches)
 
 void SurfaceCurve(int scurve, int firstfile, int lastfile, QList <double> *stretches, int resamps, QVector <double> *TrigArray, int *TrigCount)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int n, i, m, NodesToUse, tpos = 0;
     double SplineLength;
 
     //find the biggest spline count
     int max = 0;
-    for (i = firstfile; i <= lastfile; i++) if (max < Curves[scurve]->SplinePoints[i * zsparsity]->Count) max = Curves[scurve]->SplinePoints[i * zsparsity]->Count;
+    for (i = firstfile; i <= lastfile; i++) if (max < Curves[scurve]->SplinePoints[i * slices.zsparsity]->Count) max = Curves[scurve]->SplinePoints[i * slices.zsparsity]->Count;
     QList <double> NodeSpacings;
     for (i = 0; i < max; i++) NodeSpacings.append(0); //initialise to 0's
     //should produce nodespacings of correct size
@@ -1620,7 +1633,7 @@ void SurfaceCurve(int scurve, int firstfile, int lastfile, QList <double> *stret
     for (n = nmin; n != nmax; n += nstep)
     {
         Present[Arrayn] = false;
-        if (Curves[scurve]->SplinePoints[n * zsparsity]->Count > 0)
+        if (Curves[scurve]->SplinePoints[n * slices.zsparsity]->Count > 0)
         {
             Present[Arrayn] = true;
             SplineLength = GetLinearSplineLength(scurve, n, &NodeSpacings);  //needs fnum

@@ -55,6 +55,7 @@ QString MLFeatureGradientComponent::GetDirectionString() const
 
 void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices sliceList = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     float sigma = std::pow(2.0f, static_cast<float>(_arg1));
     float scaleFactor = sigma;
@@ -62,7 +63,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < sliceList.fileCount);
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")
@@ -92,7 +93,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
         int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, true, _arg1, 0);
 
         int prevSlice = std::max(0, sliceID - 1);
-        int nextSlice = std::min(FileCount - 1, sliceID + 1);
+        int nextSlice = std::min(sliceList.fileCount - 1, sliceID + 1);
 
         QVector<cv::Mat> slices;
         slices.append(data->GetWholeSliceFeature(prevSlice, gauIndex));
@@ -115,6 +116,7 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     const float scaleFactor =
         std::pow(2.0f, static_cast<float>(_arg1));
@@ -135,7 +137,7 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
     if (zDirection)
     {
         const int previousSlice = qMax(0, sliceID - 1);
-        const int nextSlice = qMin(FileCount - 1, sliceID + 1);
+        const int nextSlice = qMin(slices.fileCount - 1, sliceID + 1);
         previous = data->GetROISliceFeature(
             previousSlice,
             gaussianIndex,

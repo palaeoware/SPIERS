@@ -279,6 +279,7 @@ bool MLInterface::TestML()
 
 void MLInterface::Generate(QListWidget *SliceSelectorList)
 {
+    const ProjectSlices slices = requireProject()->slices();
     CreateSingletonsIfNeeded();
     WriteAllData(CurrentFile);
 
@@ -317,7 +318,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
 
     MLUpdateBlockingDialog::showDialog(mainwin, "", "", "Creating segments using ML data");
 
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
 
         if ((SliceSelectorList->item(i))->isSelected())
@@ -548,6 +549,7 @@ void MLInterface::UpdateStatusLabel()
 
 void MLInterface::CreateSingletonsIfNeeded()
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (data == nullptr)
     {
@@ -562,7 +564,7 @@ void MLInterface::CreateSingletonsIfNeeded()
             if (ColArray.isGrayscale()) isGrey = true;
         }
 
-        data = new MLCachedAccess(FileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, ZDownsample);
+        data = new MLCachedAccess(slices.fileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, ZDownsample);
 
         if (uiManager != nullptr)
         {
@@ -581,12 +583,13 @@ void MLInterface::CreateSingletonsIfNeeded()
 
 void MLInterface::CalculateFeatureData()
 {
+    const ProjectSlices slices = requireProject()->slices();
     CreateSingletonsIfNeeded();
     WriteAllData(CurrentFile);
 
     MLUpdateBlockingDialog::showDialog(mainWin, "Initialising", "", "Calculating Feature Data");
     int featureCount = data->GetFeatureCount();
-    for (int k = 0; k < Files.count(); k++)
+    for (int k = 0; k < slices.files.count(); k++)
     {
         if (mainWin->SliceSelectorList->item(k)->isSelected())
         {
@@ -642,6 +645,7 @@ void MLInterface::ResizeCache()
 
 bool MLInterface::Sample(bool incremental, bool noMessages)
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (SegmentCount < 2)
     {
         if (!noMessages) Message(QString("You need at least two segments to perform training"));
@@ -660,7 +664,7 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
     if (incremental)
     {
         //remove any labels in selected files
-        for (int k = 0; k < Files.count(); k++)
+        for (int k = 0; k < slices.files.count(); k++)
         {
             if (mainWin->SliceSelectorList->item(k)->isSelected())
             {
@@ -686,6 +690,7 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
 
 bool MLInterface::Train(bool noMessages)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //Hidden segments are absent from ML work - only labels for visible segments are used
     const QVector<bool> active = activeSegments();
@@ -733,13 +738,13 @@ bool MLInterface::Train(bool noMessages)
     cv::Mat trainingDataMat(trainingLabels.count(), featureCount, CV_32F);
     cv::Mat labelsMat(trainingLabels.count(), 1, CV_32S);
 
-    QVector<QVector<int>> sampleRowsBySlice(FileCount);
+    QVector<QVector<int>> sampleRowsBySlice(slices.fileCount);
     for (int i = 0; i < trainingLabels.count(); i++)
     {
         const LabelledPoint &point = trainingLabels.at(i);
         Q_ASSERT(point.x >= 0 && point.x < geometry.fwidth);
         Q_ASSERT(point.y >= 0 && point.y < geometry.fheight);
-        Q_ASSERT(point.z >= 0 && point.z < FileCount);
+        Q_ASSERT(point.z >= 0 && point.z < slices.fileCount);
         labelsMat.at<int>(i, 0) = point.segment;
         sampleRowsBySlice[point.z].append(i);
     }

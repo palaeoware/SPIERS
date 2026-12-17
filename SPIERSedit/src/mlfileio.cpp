@@ -635,7 +635,8 @@ void MLFileIO::SaveSignedVisualisation(
 
 QString MLFileIO::GetFileName(const QString &fname, int index)
 {
-    QString Fname = Files.at(index);
+    const ProjectSlices slices = requireProject()->slices();
+    QString Fname = slices.files.at(index);
     int lastsep = lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     QString sfname = Fname.left(lastsep);
     QString temp = "/" + SettingsFileName + "/" + QString("ml_%1").arg(index,6,10,QChar('0')) + QString("_")
@@ -657,7 +658,8 @@ QString MLFileIO::GetTiledFileName(
 
 QString MLFileIO::GetWorkingPath()
 {
-    QFileInfo fi(Files.at(0));
+    const ProjectSlices slices = requireProject()->slices();
+    QFileInfo fi(slices.files.at(0));
     return fi.path() + "/" + SettingsFileName;
 }
 
@@ -752,10 +754,11 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
 
 cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
 {
+    const ProjectSlices slices = requireProject()->slices();
     MLUpdateBlockingDialog::updateDetailText(
         QString("Converting source file for slice %1").arg(sliceIndex)
             );
-    QString filename = Files[sliceIndex];
+    QString filename = slices.files[sliceIndex];
     cv::Mat img = cv::imread(filename.toStdString(), cv::IMREAD_UNCHANGED);
 
     if (img.type() == CV_8UC1 && !expectColour)

@@ -328,6 +328,7 @@ void MainWindow::on_actionImport_Curves_as_CSV_triggered()
 
 void MainWindow::on_actionOutput_visible_image_set_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     int SaveCurrentFile = CurrentFile = SliderPos->value();
     if (ExportingImages == true)
     {
@@ -335,20 +336,20 @@ void MainWindow::on_actionOutput_visible_image_set_triggered()
         return;
     }
 
-    if (FullFiles.length() == 0) return;
+    if (slices.fullFiles.length() == 0) return;
     //Get current dir
-    int lastsep = qMax(FullFiles.at(0).lastIndexOf("\\"), FullFiles.at(0).lastIndexOf("/")); //this is last separator in path
-    QString workingdir = FullFiles.at(0).left(lastsep);
+    int lastsep = qMax(slices.fullFiles.at(0).lastIndexOf("\\"), slices.fullFiles.at(0).lastIndexOf("/")); //this is last separator in path
+    QString workingdir = slices.fullFiles.at(0).left(lastsep);
 
     QString targetdir = QFileDialog::getExistingDirectory(nullptr, "Select output directory", workingdir);
 
     //loop through all files
 
     ExportingImages = true;
-    for (int i = 0; i < FileCount; i++)
+    for (int i = 0; i < slices.fileCount; i++)
     {
         Moveimage(i + 1);
-        int percentcomplete = (i * 100) / FileCount;
+        int percentcomplete = (i * 100) / slices.fileCount;
 
         statusBar()->showMessage(QString("Exporting images... %1%. Select menu item again to abort.").arg(percentcomplete));
         qApp->processEvents();

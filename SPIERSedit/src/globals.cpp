@@ -61,9 +61,6 @@ QList<RecentFiles> RecentFileList;
 // PROJECT-SPECIFIC: FILE & IMAGE DATA
 // ============================================================================
 
-QStringList Files;
-QStringList FullFiles;
-int FileCount = 0;
 int CurrentFile = 0;
 
 QList<QImage *> GA;
@@ -78,7 +75,6 @@ int cwidth4 = 0;
 
 QList<double> Stretches;
 QList<double> FullStretches;
-int zsparsity = 0;
 double SkewDown = 0.0;
 double SkewLeft = 0.0;
 
@@ -334,6 +330,7 @@ Segment::~Segment()
 
 Curve::Curve(QString name)
 {
+    const ProjectSlices slices = requireProject()->slices();
     Name = name;
     quint64 n = static_cast<quint64>(50.0 * static_cast<double>(QRandomGenerator::global()->generate()));
     Colour[0] = 128 + int(static_cast<double>(126) * sin(static_cast<double>(n)));
@@ -347,7 +344,7 @@ Curve::Curve(QString name)
     AutomaticStartSlice = -1;
     AutomaticEndSlice = -1;
 
-    for (int i = 0; i < FullFiles.count(); i++)
+    for (int i = 0; i < slices.fullFiles.count(); i++)
     {
         SplinePoints.append(new PointList());
     }
@@ -357,11 +354,12 @@ Curve::Curve(QString name)
 
 Curve::~Curve()
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (Segment != 0)
     {
-        for (int j = 0; j < Files.count(); j++)
+        for (int j = 0; j < slices.files.count(); j++)
         {
-            if (SplinePoints[j * zsparsity]->Count > 0)
+            if (SplinePoints[j * slices.zsparsity]->Count > 0)
             {
                 FilesDirty[j] = true;
             }
@@ -406,11 +404,12 @@ OutputObject::~OutputObject()
 
 void OutputObject::SetUpForRender()
 {
+    const ProjectSlices slices = requireProject()->slices();
     temparray.clear();
 
     if (CompressedSPVarrays.isEmpty())
     {
-        for (int i = 0; i < Files.count(); i++)
+        for (int i = 0; i < slices.files.count(); i++)
         {
             CompressedSPVarrays.append(new QByteArray);
             GridArrays.append(new QByteArray);
@@ -474,8 +473,9 @@ int randn(int n)
 
 void ResetFilesDirty()
 {
+    const ProjectSlices slices = requireProject()->slices();
     FilesDirty.clear();
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         FilesDirty.append(true);
     }
@@ -483,7 +483,8 @@ void ResetFilesDirty()
 
 bool IsDatasetLoaded()
 {
-    return Files.count() > 0;
+    const ProjectSlices slices = requireProject()->slices();
+    return slices.files.count() > 0;
 }
 
 void RecentFile(QString fname)

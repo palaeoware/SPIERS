@@ -260,7 +260,8 @@ int CacheIndex(int fnum)
 
 void CacheDebug(int i, QString message)
 {
-    qDebug() << message << " cache#" << i << " fnum" << Caches[i]->Filenum << "=" << Files[Caches[i]->Filenum] << "Size" << Caches[i]->Size;
+    const ProjectSlices slices = requireProject()->slices();
+    qDebug() << message << " cache#" << i << " fnum" << Caches[i]->Filenum << "=" << slices.files[Caches[i]->Filenum] << "Size" << Caches[i]->Size;
     qDebug() << "  ColCompressed " << Caches[i]->ColDataCompressed << " ColData" << Caches[i]->ColData;
     qDebug() << "  Locks" << Caches[i]->Locks << "  Masks" << Caches[i]->Masks;
     qDebug() << "  ColData" << Caches[i]->ColDataCompressed;
@@ -373,6 +374,7 @@ void LoadColourData(int fnum)
 //Get info from colour file
 {
     mutex.lock();
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //check cache
     int i;
@@ -404,9 +406,9 @@ void LoadColourData(int fnum)
 past:  //so can get here with a valid cache entry but no colour file
 //      qDebug()<<"Didn't find cache entry, loading from disk";
 
-        QImage Data(Files.at(fnum)); //load
+        QImage Data(slices.files.at(fnum)); //load
         if (Data.isNull())
-            Error("Couldn't load source data file in LoadColourData: " + Files.at(fnum));
+            Error("Couldn't load source data file in LoadColourData: " + slices.files.at(fnum));
         if (Data.width() != geometry.cwidth || Data.height() != geometry.cheight)
         {
             Error ("Source file has wrong dimensions - all source images dimensions need to be the same ");
@@ -466,7 +468,8 @@ past:  //so can get here with a valid cache entry but no colour file
 
 bool SimpleLoadGreyData(int fnum, int seg, QImage *greydata)
 {
-    return SimpleLoadGreyDataForFile(FullFiles.at(fnum), seg, greydata);
+    const ProjectSlices slices = requireProject()->slices();
+    return SimpleLoadGreyDataForFile(slices.fullFiles.at(fnum), seg, greydata);
 }
 
 bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydata)
@@ -504,6 +507,7 @@ void LoadGreyData(int fnum, int seg)
     //qDebug()<<"In LGD, file"<<fnum<<"seg"<<seg<<"GA count"<<GA.count();
     //check cache
     mutex.lock();
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     int i = CacheIndex(fnum);
 
@@ -546,7 +550,7 @@ void LoadGreyData(int fnum, int seg)
 
     //qDebug()<<"Past cache";
     int lastsep, lastdot;
-    QString Fname = Files.at(fnum);
+    QString Fname = slices.files.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -636,6 +640,7 @@ void LoadGreyData(int fnum, int seg)
 void OldLoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     {
         //check cache
@@ -654,7 +659,7 @@ void OldLoadGreyData(int fnum, int seg)
                         {
                             qDebug()<<"Loading a cached copy"<<GAdelete[seg]<<GA[seg];
                             if (GAdelete[seg]) if (GA[seg]) delete GA[seg];
-                            GA[seg]->load(Files[fnum]);
+                            GA[seg]->load(slices.files[fnum]);
                             GA[seg] = Caches[i]->GreyData[seg]->Data;
                             Caches[i]->GreyData[seg]->Compressed=false;
                             GAdelete[i]=false;
@@ -684,7 +689,7 @@ void OldLoadGreyData(int fnum, int seg)
             qDebug()<<"Didn't find cache entry, loading from disk";
 
             int lastsep, lastdot;
-            QString Fname = Files.at(fnum);
+            QString Fname = slices.files.at(fnum);
             lastsep=Fname.lastIndexOf("\\");  //this is last separator in path
             lastdot=Fname.lastIndexOf(".");
             QString sfname=Fname.left(lastsep);
@@ -781,8 +786,9 @@ void WriteAllData(int fnum)
 
 void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
-    QString Fname = FullFiles.at(fnum);
+    QString Fname = slices.fullFiles.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -814,9 +820,10 @@ void SaveGreyData(int fnum, int seg)
     FilesDirty[fnum] = true;
 
     mutex.lock();
+    const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
-    QString Fname = Files.at(fnum);
+    QString Fname = slices.files.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -876,6 +883,7 @@ void LoadMasks(int fnum)
 {
 
     mutex.lock();
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     //check cache
@@ -905,7 +913,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
         int lastsep, lastdot;
 
-        QString Fname = Files.at(fnum);
+        QString Fname = slices.files.at(fnum);
         lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
@@ -974,10 +982,11 @@ void SaveMasks(int fnum)
 //Save the masks as a byte array
 {
     mutex.lock();
+    const ProjectSlices slices = requireProject()->slices();
     FilesDirty[fnum] = true;
     int lastsep, lastdot;
 
-    QString Fname = Files.at(fnum);
+    QString Fname = slices.files.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -1027,7 +1036,8 @@ void SaveMasks(int fnum)
 
 void SimpleSaveLocks(int fnum, QByteArray array)
 {
-    QString Fname = FullFiles.at(fnum);
+    const ProjectSlices slices = requireProject()->slices();
+    QString Fname = slices.fullFiles.at(fnum);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     int lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -1054,7 +1064,8 @@ void SimpleSaveLocks(int fnum, QByteArray array)
 
 void SimpleSaveMasks(int fnum, QByteArray array)
 {
-    QString Fname = FullFiles.at(fnum);
+    const ProjectSlices slices = requireProject()->slices();
+    QString Fname = slices.fullFiles.at(fnum);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     int lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -1087,9 +1098,10 @@ void SimpleSaveMasks(int fnum, QByteArray array)
 
 bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
-    QString Fname = FullFiles.at(fnum);
+    QString Fname = slices.fullFiles.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -1119,7 +1131,8 @@ bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
 
 bool SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array)
 {
-    return SimpleLoadMasksForFile(FullFiles.at(fnum), expectedsize, array);
+    const ProjectSlices slices = requireProject()->slices();
+    return SimpleLoadMasksForFile(slices.fullFiles.at(fnum), expectedsize, array);
 }
 
 bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArray *array)
@@ -1158,6 +1171,7 @@ void LoadLocks(int fnum)
 //Load the locks as a byte array
 {
     mutex.lock();
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<"LL";
     //check cache
@@ -1187,7 +1201,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
         int lastsep, lastdot;
 
-        QString Fname = Files.at(fnum);
+        QString Fname = slices.files.at(fnum);
         lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
@@ -1275,9 +1289,10 @@ past:  //so can get here with a valid cache entry but no grey file
 void SaveLocks(int fnum)
 {
     mutex.lock();
+    const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
-    QString Fname = Files.at(fnum);
+    QString Fname = slices.files.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -1337,7 +1352,10 @@ void ApplyDefaultSettings()
     yaw = 0;
     pitch = 0;
     roll = 0;
-    zsparsity = 1;
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        slices.zsparsity = 1;
+    });
     GreyImage = false;
     Stretches.clear();
     ShowSlicePosition = false;
@@ -1422,7 +1440,7 @@ void ApplyDefaultSettings()
     SkewDown = 0;
     SkewLeft = 0;
     FirstOutputFile = 0;
-    LastOutputFile = FileCount - 1;
+    LastOutputFile = requireProject()->slices().fileCount - 1;
     MaxTriangles = 4000;
     RangeHardFill = false;
     RangeSelectedOnly = false;
@@ -1838,7 +1856,10 @@ void GetSettingsMinus6(QDataStream *in)
     //qDeleteAll(Curves.begin(), Curves.end());
     //Curves.clear();
 
-    FullFiles = Files; //need this for appending a curve.... might do some harm later, so will clear it
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        slices.fullFiles = slices.files;
+    }); //need this for appending a curve.... might do some harm later, so will clear it
     for (n = 0; n < CurveCount; n++)
     {
         Curves.append(new Curve(QString::asprintf("Curve %d", n + 1)));
@@ -2027,7 +2048,7 @@ void GetSettingsMinus6(QDataStream *in)
 
 //      FullFiles=Files; //back it up
     Stretches.clear();
-    for (int i = 0; i <= Files.count(); i++) Stretches.append(i);
+    for (int i = 0; i <= requireProject()->slices().files.count(); i++) Stretches.append(i);
 
     FullStretches = Stretches;
 
@@ -2106,6 +2127,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //Message("HERE");
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
@@ -2115,7 +2137,7 @@ void DumpSettings()
 
     //Do all the simple stuff first
     qDebug() << requireProject()->fileNotes();
-    qDebug() << FileCount << CurrentFile << geometry.cwidth << geometry.cheight;
+    qDebug() << slices.fileCount << CurrentFile << geometry.cwidth << geometry.cheight;
     qDebug() << geometry.fwidth << geometry.fheight;
     qDebug() << static_cast<int>(CurrentZoom) << geometry.colMonoScale << Trans;
     qDebug() << CMin << CMax;
@@ -2134,7 +2156,7 @@ void DumpSettings()
     qDebug() << PixSens << XYDownsample << ZDownsample << SquareBrush;
 
     //qDebug().writeRawData(SampleArray.data(),SampleArraySize*4);
-    foreach (QString str, Files) qDebug() << str;
+    foreach (QString str, slices.files) qDebug() << str;
 
     //It seems there ARE no segments - just reading masks -
     foreach (class Segment *seg, Segments)
@@ -2188,12 +2210,13 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //DumpSettings();
 
     requireProject()->setNotes(mainwin->plainTextEdit->toPlainText());
     int n;
-    QString Fname = Files.at(0);
+    QString Fname = slices.files.at(0);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     QString sfname = Fname.left(lastsep);
     sfname.append("/" + SettingsFileName + ".spe");
@@ -2222,7 +2245,7 @@ void WriteSettings()
     //Do all the simple stuff first
     out << requireProject()->fileNotes();
 
-    out << (int)FullFiles.count();
+    out << (int)slices.fullFiles.count();
 
     out << CurrentFile << geometry.cwidth << geometry.cheight;
     out << geometry.fwidth << geometry.fheight;
@@ -2246,7 +2269,7 @@ void WriteSettings()
     const QByteArray sampleArray = requireProject()->sampleArray();
     out.writeRawData(sampleArray.constData(), requireProject()->sampleArraySize() * 4);
 
-    foreach (QString str, FullFiles) out << str;
+    foreach (QString str, slices.fullFiles) out << str;
 
     foreach (class Segment *seg, Segments)
     {
@@ -2281,7 +2304,7 @@ void WriteSettings()
         out << c->Closed << c->Filled << c->Segment;
         out << c->ListOrder;
         //now the hard stuff
-        for (int i = 0; i < (int)FullFiles.count(); i++)
+        for (int i = 0; i < (int)slices.fullFiles.count(); i++)
         {
             out << c->SplinePoints[i]->Count;
             for (int k = 0; k < (c->SplinePoints[i]->Count); k++)
@@ -2334,7 +2357,7 @@ void WriteSettings()
     out << ShowSlicePosition;
     for (int i = 0; i < (int)FullStretches.count(); i++)
         out << FullStretches[i];
-    out << zsparsity;
+    out << slices.zsparsity;
     out << ThreeDmode;
     out <<  BrushY;
     out <<  BrushZ;
@@ -2452,7 +2475,12 @@ void ReadSettings()
     requireProject()->setFileNotes(fileNotes);
     int sourceWidth = 0;
     int sourceHeight = 0;
-    in >> FileCount >> CurrentFile >> sourceWidth >> sourceHeight;
+    int fileCount = 0;
+    in >> fileCount >> CurrentFile >> sourceWidth >> sourceHeight;
+    requireProject()->updateSlices([fileCount](ProjectSlices &slices)
+    {
+        slices.fileCount = fileCount;
+    });
     int fileWidth = 0;
     int fileHeight = 0;
     in >> fileWidth >> fileHeight;
@@ -2506,9 +2534,9 @@ void ReadSettings()
     requireProject()->setSampleArray(sampleArray);
 
     //Read Filenames
-    Files.clear();
+    QStringList readFiles;
 
-    for (n = 0; n < FileCount; n++)
+    for (n = 0; n < requireProject()->slices().fileCount; n++)
     {
         in >> dummy;
 
@@ -2516,11 +2544,15 @@ void ReadSettings()
         //RJG - Linux doesn't like backslashes - leads to accoasional, odd errors with cache when moving windows -->linux
         dummy.replace("\\", "/");
 
-        Files.append(dummy);
+        readFiles.append(dummy);
     }
 
     //fix path if necessary
-    FullFiles = Files; //back it up - needed for curve import
+    requireProject()->updateSlices([&readFiles](ProjectSlices &slices)
+    {
+        slices.files = readFiles;
+        slices.fullFiles = readFiles; //back it up - needed for curve import
+    });
 
     //Segments
     qDeleteAll(Segments.begin(), Segments.end());
@@ -2582,7 +2614,7 @@ void ReadSettings()
         in >> c->ListOrder;
 
         //now the hard stuff
-        for (int j = 0; j < Files.count(); j++)
+        for (int j = 0; j < requireProject()->slices().files.count(); j++)
         {
             in >> c->SplinePoints[j]->Count;
             for (int k = 0; k < (c->SplinePoints[j]->Count); k++)
@@ -2662,7 +2694,7 @@ void ReadSettings()
     if (!in.atEnd()) in >> ShowSlicePosition;
     FullStretches.clear();
     if (!in.atEnd())
-        for (int i = 0; i < FileCount; i++)
+        for (int i = 0; i < requireProject()->slices().fileCount; i++)
         {
             in >> dummy_double;
             FullStretches.append(dummy_double);
@@ -2677,11 +2709,22 @@ void ReadSettings()
     //To fix and retain back-compatibility, code belows fixes path of files
     //to path of SPE
     QString PathOfSPE = FullSettingsFileName.left(qMax(FullSettingsFileName.lastIndexOf("\\"), FullSettingsFileName.lastIndexOf("/")));
-    for (int i = 0; i < FileCount; i++)
-        Files[i] = PathOfSPE + Files[i].mid
-                   (qMax(Files[i].lastIndexOf("\\"), Files[i].lastIndexOf("/")));
+    requireProject()->updateSlices([&PathOfSPE](ProjectSlices &slices)
+    {
+        for (int i = 0; i < slices.fileCount; i++)
+            slices.files[i] = PathOfSPE + slices.files[i].mid
+                              (qMax(slices.files[i].lastIndexOf("\\"), slices.files[i].lastIndexOf("/")));
+    });
 
-    if (!in.atEnd()) in >> zsparsity;
+    if (!in.atEnd())
+    {
+        int zsparsity = 0;
+        in >> zsparsity;
+        requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
+        {
+            slices.zsparsity = zsparsity;
+        });
+    }
     if (!in.atEnd()) in >> ThreeDmode;
     if (!in.atEnd()) in >> BrushY;
     if (!in.atEnd()) in >> BrushZ;
@@ -2728,20 +2771,23 @@ void ReadSettings()
     mainwin->SetGradientMinDistValue(GradientMinDistValue);
 
     //now doctor Files array using zsparsity, if necessary
-    if (zsparsity > 1)
+    requireProject()->updateSlices([](ProjectSlices &slices)
     {
-        Files.clear();
-        for (int i = 0; i < FullFiles.count(); i += zsparsity)
+        if (slices.zsparsity > 1)
         {
-            Files.append(FullFiles[i]);
+            slices.files.clear();
+            for (int i = 0; i < slices.fullFiles.count(); i += slices.zsparsity)
+            {
+                slices.files.append(slices.fullFiles[i]);
+            }
+            slices.fileCount = slices.files.count();
         }
-        FileCount = Files.count();
-    }
+    });
     //do similar for stretches
-    if (zsparsity > 1)
+    if (requireProject()->slices().zsparsity > 1)
     {
         Stretches.clear();
-        for (int i = 0; i < FullStretches.count(); i += zsparsity)
+        for (int i = 0; i < FullStretches.count(); i += requireProject()->slices().zsparsity)
         {
             Stretches.append(FullStretches[i]);
         }

@@ -65,11 +65,12 @@ int MLFeatureTensorComponentWide::GetIntegrationRadiusLog2() const
 
 void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")

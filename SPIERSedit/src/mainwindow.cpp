@@ -1326,6 +1326,7 @@ void MainWindow::openMore()
 void MainWindow::Start()
 //runs after new dataset loaded
 {
+    const ProjectSlices slices = requireProject()->slices();
     //Make sure undo and redo are cleared
     qDeleteAll(RedoEvents.begin(), RedoEvents.end());
     RedoEvents.clear();
@@ -1364,7 +1365,7 @@ void MainWindow::Start()
     const ProjectGeometry geometry = requireProject()->geometry();
     dirty.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
 
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + Files[CurrentFile]);
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[CurrentFile]);
     Active = true; //flag that we are GO
     SetWindowMenuState(true);  // Enable window menu items now that a project has been loaded
 
@@ -1391,10 +1392,10 @@ void MainWindow::Start()
         const QSignalBlocker b3(preview3DXYStepCombo);
         const QSignalBlocker b4(preview3DZStepCombo);
         const QSignalBlocker b5(preview3DModeCombo);
-        preview3DZMinSpin->setMaximum(FileCount - 1);
-        preview3DZMaxSpin->setMaximum(FileCount - 1);
+        preview3DZMinSpin->setMaximum(slices.fileCount - 1);
+        preview3DZMaxSpin->setMaximum(slices.fileCount - 1);
         preview3DZMinSpin->setValue(0);
-        preview3DZMaxSpin->setValue(FileCount - 1);
+        preview3DZMaxSpin->setValue(slices.fileCount - 1);
         preview3DXYStepCombo->setCurrentIndex(3);   // "⅛" — fast default
         preview3DZStepCombo->setCurrentIndex(3);    // "⅛" Z default — fast initial load
         preview3DModeCombo->setCurrentIndex(1);     // "Segments" — default render mode
@@ -1485,6 +1486,7 @@ void MainWindow::SaveAs()
 {
 
     QMutexLocker locker(&mutex);
+    const ProjectSlices slices = requireProject()->slices();
     bool ok;
     QString file = QInputDialog::getText(this, tr("Save As"),
                                          tr("Enter new filename:"), QLineEdit::Normal,
@@ -1552,7 +1554,7 @@ void MainWindow::SaveAs()
     RecentFile(FullSettingsFileName);
     BuildRecentFiles();
     WriteSuperGlobals();
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + Files[CurrentFile]);
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[CurrentFile]);
 }
 
 void MainWindow::Menu_File_Import()
@@ -1652,8 +1654,11 @@ void MainWindow::Menu_File_Import()
         Brush.Brush_Flag_Restart();
         ClearImages();
     }
-    Files = files; //best make a copy I think
-    FileCount = Files.count();
+    requireProject()->updateSlices([&files](ProjectSlices &slices)
+    {
+        slices.files = files; //best make a copy I think
+        slices.fileCount = slices.files.count();
+    });
 
     GetSettings(fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
 
@@ -1666,7 +1671,10 @@ void MainWindow::Menu_File_Import()
 
 
     RecentFile(FullSettingsFileName);
-    FullFiles = Files;
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        slices.fullFiles = slices.files;
+    });
 
     // Almostly certainly could be cleaned up here!
     currentOpenFileName = FullSettingsFileName;
@@ -1766,8 +1774,11 @@ void MainWindow::Menu_File_New()  //create from scratch
         Brush.Brush_Flag_Restart();
         ClearImages();
     }
-    FullFiles = Files = files; //best make a copy I think
-    FileCount = Files.count();
+    requireProject()->updateSlices([&files](ProjectSlices &slices)
+    {
+        slices.fullFiles = slices.files = files; //best make a copy I think
+        slices.fileCount = slices.files.count();
+    });
     ResetFilesDirty();
 
 
@@ -1782,17 +1793,21 @@ void MainWindow::Menu_File_New()  //create from scratch
     {
         geometry.colMonoScale = colMonoScale;
     });
-    zsparsity = impdialog.spinBoxZ->value();
+    const int zsparsity = impdialog.spinBoxZ->value();
     OutputMirroring = impdialog.CheckMirrored->isChecked();
-    if (zsparsity > 1)
+    requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
     {
-        Files.clear();
-        for (int i = 0; i < FullFiles.count(); i += zsparsity)
+        slices.zsparsity = zsparsity;
+        if (slices.zsparsity > 1)
         {
-            Files.append(FullFiles[i]);
+            slices.files.clear();
+            for (int i = 0; i < slices.fullFiles.count(); i += slices.zsparsity)
+            {
+                slices.files.append(slices.fullFiles[i]);
+            }
+            slices.fileCount = slices.files.count();
         }
-        FileCount = Files.count();
-    }
+    });
 
     SetUpGUIFromSettings();
     //Raise the slice selector so it is clear this is tabbed but present
@@ -1826,9 +1841,10 @@ void MainWindow::Menu_File_New()  //create from scratch
 
 void MainWindow::on_Slices_Per_MM_valueChanged(double value)
 {
+    const ProjectSlices slices = requireProject()->slices();
     requireProject()->setSlicePerMM(value);
     if (Active)
-        for (int i = 0; i < FileCount; i++)
+        for (int i = 0; i < slices.fileCount; i++)
             SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
 }
 

@@ -392,6 +392,7 @@ PreviewWidget::~PreviewWidget()
 
 void PreviewWidget::rebuildAll()
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (m_renderMode == RenderMode::NoneMode)
     {
@@ -421,7 +422,7 @@ void PreviewWidget::rebuildAll()
     // Clamp Z-range to the actual dataset extent.
     // m_zMax == 0 on first open (before resetPreviewBounds() sets it) — treat
     // that as "full range" so the very first build always shows everything.
-    if (m_zMax <= 0 || m_zMax >= FileCount)  m_zMax = FileCount - 1;
+    if (m_zMax <= 0 || m_zMax >= slices.fileCount)  m_zMax = slices.fileCount - 1;
     if (m_zMin < 0)                          m_zMin = 0;
     if (m_zMin > m_zMax)                     m_zMin = m_zMax;
 
@@ -453,7 +454,7 @@ void PreviewWidget::rebuildAll()
     m_masksAtRebuild = Masks;
 
     m_worker = new PreviewBuilderWorker(buildId,
-                                        FileCount, SegmentCount,
+                                        slices.fileCount, SegmentCount,
                                         geometry.fwidth, geometry.fheight,
                                         static_cast<int>(m_renderMode),
                                         CurrentFile,
@@ -487,7 +488,8 @@ void PreviewWidget::rebuildAll()
 
 void PreviewWidget::markSliceDirty(int z)
 {
-    if (z < 0 || z >= FileCount) return;
+    const ProjectSlices slices = requireProject()->slices();
+    if (z < 0 || z >= slices.fileCount) return;
     if (z < m_zMin || z > m_zMax) return;  // outside current Z-range ROI — skip
     m_dirtySlices.insert(z);
     m_debounceTimer.start();
@@ -550,8 +552,9 @@ void PreviewWidget::forceRebuild()
 
 void PreviewWidget::setZRange(int zMin, int zMax)
 {
+    const ProjectSlices slices = requireProject()->slices();
     zMin = qMax(0, zMin);
-    zMax = qMin(zMax, FileCount - 1);
+    zMax = qMin(zMax, slices.fileCount - 1);
     if (zMin > zMax) return;       // invalid range — ignore
     if (zMin == m_zMin && zMax == m_zMax) return;
     m_zMin = zMin;
@@ -570,8 +573,9 @@ void PreviewWidget::setXYStep(int step)
 
 void PreviewWidget::resetPreviewBounds()
 {
+    const ProjectSlices slices = requireProject()->slices();
     m_zMin   = 0;
-    m_zMax   = qMax(0, FileCount - 1);
+    m_zMax   = qMax(0, slices.fileCount - 1);
     m_xyStep = 8;   // ⅛ default — fast initial load; user raises quality as needed
     m_zStep  = 8;   // ⅛ default — matches XY default
     rebuildAll();

@@ -95,6 +95,7 @@ QString MLFeatureGaussian::Get3DForFile()
 
 void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     float sigma = std::pow(2.0f,_arg1);
@@ -102,7 +103,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     int idx = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, _channel, false, 0, 0);
     cv::Mat slice = data->GetWholeSliceFeature(sliceID, idx);
@@ -187,6 +188,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
 
 void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices sliceList = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     float sigma = std::pow(2.0f,_arg1);
@@ -194,7 +196,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < sliceList.fileCount);
 
     int gau2index = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, _arg2);
 
@@ -215,7 +217,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
         v /= sum;
 
     int z0 = std::max(0, sliceID - r);
-    int z1 = std::min(FileCount - 1, sliceID + r);
+    int z1 = std::min(sliceList.fileCount - 1, sliceID + r);
 
     QVector<cv::Mat> slices;
     QVector<float> zweights;
@@ -362,6 +364,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
+    const ProjectSlices sliceList = requireProject()->slices();
     const float sigma = std::pow(2.0f, _arg1);
     const int radius = static_cast<int>(std::ceil(3.0 * sigma));
     const int kernelSize = 2 * radius + 1;
@@ -385,7 +388,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
         _arg1,
         0);
     const int firstSlice = qMax(0, sliceID - radius);
-    const int lastSlice = qMin(FileCount - 1, sliceID + radius);
+    const int lastSlice = qMin(sliceList.fileCount - 1, sliceID + radius);
 
     QVector<cv::Mat> slices;
     QVector<float> weights;

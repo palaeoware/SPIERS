@@ -41,11 +41,12 @@ bool MLFeatureVariance::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     const int radius =
         static_cast<int>(std::pow(2.0f, _arg1));
@@ -77,7 +78,7 @@ bool MLFeatureVariance::CalculateFeatureROI(
         const int z = qBound(
             0,
             sliceID + zOffset,
-            FileCount - 1);
+            slices.fileCount - 1);
         intensitySlices.append(data->GetROISliceFeature(
             z,
             intensityIndex,
@@ -218,11 +219,12 @@ QString MLFeatureVariance::Get3DForFile()
 
 void MLFeatureVariance::CalcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     int idxIntensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, _channel, false, 0, 0);
     int idxSquare    = data->GetIndexForFeature(MLFeature::FeatureType::Square, _channel, false, 0, 0);
@@ -265,11 +267,12 @@ void MLFeatureVariance::CalcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCache
 
 void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     int idxIntensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, _channel, false, 0, 0);
     int idxSquare    = data->GetIndexForFeature(MLFeature::FeatureType::Square, _channel, false, 0, 0);
@@ -288,7 +291,7 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
     {
         int z = sliceID + i;
         if (z<0) z=0;
-        if (z>FileCount - 1) z = FileCount - 1;
+        if (z>slices.fileCount - 1) z = slices.fileCount - 1;
         cv::Mat intensity = data->GetWholeSliceFeature(z, idxIntensity);
         cv::Mat square    = data->GetWholeSliceFeature(z, idxSquare);
 

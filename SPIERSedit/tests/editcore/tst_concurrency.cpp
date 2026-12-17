@@ -73,7 +73,7 @@ void runEditScript(bool withPreviewBuilds)
         {
             Harness::window()->previewWidget3D->forceRebuild();
         }
-        Harness::gotoSlice((step * 5) % FileCount);
+        Harness::gotoSlice((step * 5) % requireProject()->slices().fileCount);
         Brush.mask(10 + step * 3, 20 + step, 1);
         Brush.lock(70 - step, 40, step % 2 == 0 ? 255 : 0);
         QCoreApplication::processEvents();
@@ -92,7 +92,7 @@ void TestConcurrency::initTestCase()
 
     // Baseline: each slice's in-memory buffers with nothing running in the background.
     m_sliceBaseline.clear();
-    for (int slice = 0; slice < FileCount; slice++)
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
     {
         Harness::gotoSlice(slice);
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
@@ -146,9 +146,9 @@ void TestConcurrency::navigationDuringPreviewBuilds()
     for (int round = 0; round < rounds; round++)
     {
         Harness::window()->previewWidget3D->forceRebuild();
-        for (int step = 0; step < FileCount; step++)
+        for (int step = 0; step < requireProject()->slices().fileCount; step++)
         {
-            const int slice = (step * 7 + round) % FileCount;
+            const int slice = (step * 7 + round) % requireProject()->slices().fileCount;
             Harness::gotoSlice(slice);
             const QString fingerprint = Harness::currentSliceFingerprint();
             if (fingerprint != m_sliceBaseline.at(slice))

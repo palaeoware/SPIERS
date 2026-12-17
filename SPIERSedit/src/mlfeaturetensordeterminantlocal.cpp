@@ -27,13 +27,14 @@ MLFeatureTensorDeterminantLocal::MLFeatureTensorDeterminantLocal(Channel channel
 
 void MLFeatureTensorDeterminantLocal::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     using TC = MLFeatureTensorComponentLocal::TensorComponent;
 
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, _channel, false, _arg1, static_cast<int>(TC::XX));
     int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, _channel, false, _arg1, static_cast<int>(TC::YY));

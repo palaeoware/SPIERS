@@ -27,6 +27,7 @@
 resampleImpl::resampleImpl(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     setupUi(this);
     setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
@@ -38,17 +39,18 @@ resampleImpl::resampleImpl(QWidget *parent, Qt::WindowFlags f)
 
     t = label2->text();
     QTextStream ts2(&t);
-    ts2 << zsparsity << ")";
+    ts2 << slices.zsparsity << ")";
     label2->setText(t);
 
     spinBox->setValue(geometry.colMonoScale);
-    SpinBoxZ->setValue(zsparsity);
+    SpinBoxZ->setValue(slices.zsparsity);
 }
 
 int resampleImpl::ClosestTo(QString NewFileString)
 {
+    const ProjectSlices slices = requireProject()->slices();
     //find the closest entry in Files to this
-    int i = FullFiles.indexOf(NewFileString);
+    int i = slices.fullFiles.indexOf(NewFileString);
 
     if (i == -1) Error("Error in ClosestTo");
 
@@ -60,9 +62,9 @@ int resampleImpl::ClosestTo(QString NewFileString)
         if (up)
         {
             posup++;
-            if (posup < FullFiles.count())
+            if (posup < slices.fullFiles.count())
             {
-                if (Files.indexOf(FullFiles[posup]) != -1) return posup;
+                if (slices.files.indexOf(slices.fullFiles[posup]) != -1) return posup;
             }
         }
         else
@@ -70,18 +72,18 @@ int resampleImpl::ClosestTo(QString NewFileString)
             posdown--;
             if (posdown >= 0)
             {
-                if (Files.indexOf(FullFiles[posdown]) != -1) return posdown;
+                if (slices.files.indexOf(slices.fullFiles[posdown]) != -1) return posdown;
             }
         }
         up = !up;
     }
-    while (posup < FullFiles.count() || posdown >= 0);
+    while (posup < slices.fullFiles.count() || posdown >= 0);
     Error ("Fell off while loop in ClosestTo");
     return 0;
 }
 void resampleImpl::on_buttonBox_accepted()
 {
-    if (zsparsity != SpinBoxZ->value())
+    if (requireProject()->slices().zsparsity != SpinBoxZ->value())
     {
         for (const Curve *curve : Curves)
         {
@@ -103,24 +105,31 @@ void resampleImpl::on_buttonBox_accepted()
     QString mess;
     bool restartflag = false;
     //sort out zsparsity
-    if (zsparsity != SpinBoxZ->value())
+    if (requireProject()->slices().zsparsity != SpinBoxZ->value())
     {
         WriteAllData(CurrentFile);
-        int oldzsparsity = zsparsity;
-        zsparsity = SpinBoxZ->value();
-        CurrentFile = (CurrentFile * oldzsparsity) / zsparsity;
+        int oldzsparsity = requireProject()->slices().zsparsity;
+        const int newZsparsity = SpinBoxZ->value();
+        requireProject()->updateSlices([newZsparsity](ProjectSlices &slices)
+        {
+            slices.zsparsity = newZsparsity;
+        });
+        CurrentFile = (CurrentFile * oldzsparsity) / requireProject()->slices().zsparsity;
         restartflag = true;
 
         QStringList NewFiles;
-        if (zsparsity == 1) NewFiles = FullFiles;
-        else if (zsparsity > 1)
+        if (requireProject()->slices().zsparsity == 1) NewFiles = requireProject()->slices().fullFiles;
+        else if (requireProject()->slices().zsparsity > 1)
         {
             NewFiles.clear();
-            for (int i = 0; i < FullFiles.count(); i += zsparsity)
+            for (int i = 0; i < requireProject()->slices().fullFiles.count(); i += requireProject()->slices().zsparsity)
             {
-                NewFiles.append(FullFiles[i]);
+                NewFiles.append(requireProject()->slices().fullFiles[i]);
             }
-            FileCount = Files.count();
+            requireProject()->updateSlices([](ProjectSlices &slices)
+            {
+                slices.fileCount = slices.files.count();
+            });
         }
 
         progressBar->setMaximum(NewFiles.count());
@@ -137,7 +146,7 @@ void resampleImpl::on_buttonBox_accepted()
             qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
 
 //          qDebug()<<Files.indexOf(NewFiles[i]);
-            if (Files.indexOf(NewFiles[i]) == -1)
+            if (requireProject()->slices().files.indexOf(NewFiles[i]) == -1)
             {
 //              qDebug()<<"In";
                 int c = ClosestTo(NewFiles[i]); //c is index of correct file in FullFiles
@@ -162,7 +171,7 @@ void resampleImpl::on_buttonBox_accepted()
                     //Need  to copy both locks, masks and curves from the closest entry in Files
 
                     //work out lock name of FROM file
-                    QString Fname = FullFiles.at(c);
+                    QString Fname = requireProject()->slices().fullFiles.at(c);
                     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
                     int lastdot = Fname.lastIndexOf(".");
                     QString sfname = Fname.left(lastsep);
@@ -195,7 +204,7 @@ void resampleImpl::on_buttonBox_accepted()
                     }
 
                     //now repeat for masks
-                    Fname = FullFiles.at(c);
+                    Fname = requireProject()->slices().fullFiles.at(c);
                     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
                     lastdot = Fname.lastIndexOf(".");
                     sfname = Fname.left(lastsep);
@@ -251,8 +260,11 @@ void resampleImpl::on_buttonBox_accepted()
                     {
                         // bodging - make backups of current GA pointer, files list
 //                      qDebug()<<"File"<<sfname;
-                        QStringList OldFiles = Files;
-                        Files = NewFiles;
+                        QStringList OldFiles = requireProject()->slices().files;
+                        requireProject()->updateSlices([&NewFiles](ProjectSlices &slices)
+                        {
+                            slices.files = NewFiles;
+                        });
                         QImage *backup = GA[seg];
                         //create NEW GA...
                         GA[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
@@ -264,7 +276,7 @@ void resampleImpl::on_buttonBox_accepted()
                         RangeSelectedOnly = true;
 
 //                      qDebug()<<"About to load";
-                        SimpleLoadColourData(Files[i]);
+                        SimpleLoadColourData(requireProject()->slices().files[i]);
 
                         if (tabwidget->currentIndex() == 0) MakeLinearGreyScale(seg, i, true);
                         // Tab 1 was the old Polynomial tab and is now Machine Learning,
@@ -278,13 +290,16 @@ void resampleImpl::on_buttonBox_accepted()
                         }
                         if (tabwidget->currentIndex() == 2) MakeRangeGreyScale(seg, i, true);
 
-                        SimpleSaveGreyData(FullFiles.indexOf(NewFiles[i]), seg, *GA[seg]);
+                        SimpleSaveGreyData(requireProject()->slices().fullFiles.indexOf(NewFiles[i]), seg, *GA[seg]);
 //                      qDebug()<<"Saved";
 
                         //debodge!
                         delete GA[seg];
                         GA[seg] = backup;
-                        Files = OldFiles;
+                        requireProject()->updateSlices([&OldFiles](ProjectSlices &slices)
+                        {
+                            slices.files = OldFiles;
+                        });
                         RangeSelectedOnly = OldRangeSelectedOnly;
 //                      qDebug()<<"Debodged";
                     }
@@ -324,9 +339,9 @@ void resampleImpl::on_buttonBox_accepted()
 
             //2. Go through each lock, mask and greyscale file, load, resample, write back (in accordance with current compression settings)
             //Will first upsample to 1:1, then downsample if necessary again
-            progressBar->setMaximum(Files.count());
+            progressBar->setMaximum(requireProject()->slices().files.count());
 
-            for (int i = 0; i < FullFiles.count(); i++)
+            for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
             {
                 progressBar->setValue(i);
                 qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
@@ -517,7 +532,7 @@ void resampleImpl::on_buttonBox_accepted()
 
             //2b. Do I need to redo curves? Yes!
             double factor = static_cast<double>(OldColMonoScale) / static_cast<double>(geometry.colMonoScale);
-            for (int i = 0; i < FullFiles.count(); i++)
+            for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
                 for (int j = 0; j < CurveCount; j++)
                 {
                     PointList *p = Curves[j]->SplinePoints[i];

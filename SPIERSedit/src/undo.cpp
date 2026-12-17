@@ -30,6 +30,7 @@ UndoDataObject::UndoDataObject(
     int curve_index,
     int storedCurveSlice)
 {
+    const ProjectSlices slices = requireProject()->slices();
     Type = type;
     FileNumber = CurrentFile;
     CurveFileNumberIsStoredIndex = false;
@@ -54,7 +55,7 @@ UndoDataObject::UndoDataObject(
         const int sourceSlice =
             storedCurveSlice >= 0
                 ? storedCurveSlice
-                : CurrentFile * zsparsity;
+                : CurrentFile * slices.zsparsity;
         CurvePoints.X =
             Curves[curve_index]->SplinePoints[sourceSlice]->X;
         CurvePoints.Y =
@@ -163,6 +164,7 @@ UndoEvent::~UndoEvent()
 //Copy undo information back whence it came - assumes currentfile is correct
 void UndoEvent::Undo(MainWindow *m)
 {
+    const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<"Doing an undo pointer is "<<this<<" object count is "<<DataObjects.count()<<" type is "<<Type;
     TotalUndoSize += 100; // guess for overhead on one of these classes - those empty lists/images must take up something though!
     if (FileNumber != -1) //move event
@@ -197,7 +199,7 @@ void UndoEvent::Undo(MainWindow *m)
                     const int storedSlice =
                         o->CurveFileNumberIsStoredIndex
                             ? o->FileNumber
-                            : o->FileNumber * zsparsity;
+                            : o->FileNumber * slices.zsparsity;
                     if (storedSlice < 0
                         || storedSlice
                                >= Curves[o->CurveNumber]
@@ -238,6 +240,7 @@ void UndoEvent::Undo(MainWindow *m)
 //Similar to undo - but moves work in opposite direction
 void UndoEvent::Redo(MainWindow *m)
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (FileNumber != -1) //move event
     {
         HorribleBodgeFlagDontStoreUndo = true; //Global to flag move system not to store a new undo event. Shudder.
@@ -269,7 +272,7 @@ void UndoEvent::Redo(MainWindow *m)
                     const int storedSlice =
                         o->CurveFileNumberIsStoredIndex
                             ? o->FileNumber
-                            : o->FileNumber * zsparsity;
+                            : o->FileNumber * slices.zsparsity;
                     if (storedSlice < 0
                         || storedSlice
                                >= Curves[o->CurveNumber]

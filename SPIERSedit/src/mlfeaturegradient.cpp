@@ -38,6 +38,7 @@ bool MLFeatureGradient::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     const MLROISlice sourceROI = roi.expandedByPixels(1);
     const int gaussianIndex = data->GetIndexForFeature(
@@ -48,7 +49,7 @@ bool MLFeatureGradient::CalculateFeatureROI(
         0);
 
     const int previousSlice = qMax(0, sliceID - 1);
-    const int nextSlice = qMin(FileCount - 1, sliceID + 1);
+    const int nextSlice = qMin(slices.fileCount - 1, sliceID + 1);
     const cv::Mat current = data->GetROISliceFeature(
         sliceID,
         gaussianIndex,
@@ -168,11 +169,12 @@ QString MLFeatureGradient::Get3DForFile()
 
 void MLFeatureGradient::CalcFeatureGradient2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     int idx = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, _arg2);
     cv::Mat slice = data->GetWholeSliceFeature(sliceID, idx);
@@ -206,16 +208,17 @@ void MLFeatureGradient::CalcFeatureGradient2D(cv::Mat &mat, int sliceID, MLCache
 
 void MLFeatureGradient::CalcFeatureGradient3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     int idx = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, true, _arg1, _arg2);
 
     int z0 = std::max(0, sliceID - 1);
-    int z1 = std::min(FileCount - 1, sliceID + 1);
+    int z1 = std::min(slices.fileCount - 1, sliceID + 1);
 
     cv::Mat slice0 = data->GetWholeSliceFeature(z0, idx);
     cv::Mat slice  = data->GetWholeSliceFeature(sliceID, idx);

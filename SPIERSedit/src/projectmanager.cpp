@@ -96,9 +96,13 @@ bool ProjectManager::newProject(const QStringList &imagePaths)
 {
     ProjectPtr project = createProject();
 
-    // setFiles() also creates one dirty flag per file.
-    project->setFiles(imagePaths);
-    project->setFullFiles(imagePaths);  // TODO: Convert to full paths when wired to fileio
+    project->updateSlices([&imagePaths](ProjectSlices &slices)
+    {
+        slices.files = imagePaths;
+        slices.fullFiles = imagePaths; // TODO: Convert to full paths when wired to fileio
+        slices.fileCount = imagePaths.count();
+    });
+    project->resetFilesDirty();
 
     replaceCurrentProject(project);
     return true;

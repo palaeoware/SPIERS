@@ -488,13 +488,14 @@ uint32_t SampleHash(int x, int y, int z)
 //A few other simplfications too
 QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     SaveLocks(CurrentFile);
 
     //First - work out segments at each point
     QList<LabelledPoint> labels;
 
-    for (int k = 0; k < Files.count(); k++)
+    for (int k = 0; k < slices.files.count(); k++)
     {
         if (mw->SliceSelectorList->item(k)->isSelected())
         {
@@ -563,12 +564,13 @@ void ClearImages()
 
 void InitImage(QGraphicsView *gv)
 {
+    const ProjectSlices slices = requireProject()->slices();
     //Set up all display objects after a load
     int i;
 
 //  if (Active==false) return;
 
-    MainImage = new QGraphicsPixmapItem(Files.at(0));
+    MainImage = new QGraphicsPixmapItem(slices.files.at(0));
     scene = new myscene;
 
     //if (Active) qDeleteAll(GA.begin(), GA.end());

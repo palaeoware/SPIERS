@@ -479,6 +479,7 @@ void ExportSPV::MeasureVols()
 
 void ExportSPV::RunLegacy(int flag)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     long long int asize = 0;
@@ -516,7 +517,7 @@ void ExportSPV::RunLegacy(int flag)
     else
     {
         int lastsep, lastdot;
-        QString Fname = Files.at(0);
+        QString Fname = slices.files.at(0);
         lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/"));
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
@@ -695,6 +696,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     QString outputfile;
@@ -733,7 +735,7 @@ void ExportSPV::Run(int flag)
     else
     {
         int lastsep, lastdot;
-        QString Fname = Files.at(0);
+        QString Fname = slices.files.at(0);
         lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/"));
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
@@ -907,7 +909,7 @@ void ExportSPV::Run(int flag)
             for (int i = 0; i < ZDownsample; i++)
             {
                 int usefile = f + i;
-                if (usefile >= FileCount) usefile = FileCount - 1;
+                if (usefile >= slices.fileCount) usefile = slices.fileCount - 1;
 
                 // Sequential: writes to global GA[] and Masks[]
                 for (int j = 0; j < SegmentCount; j++) LoadGreyData(usefile, j);

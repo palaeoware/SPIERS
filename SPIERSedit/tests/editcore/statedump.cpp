@@ -137,8 +137,8 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("SettingsFileName"), SettingsFileName);
     dump.add(QStringLiteral("FullSettingsFileName"), FullSettingsFileName);
     dump.add(QStringLiteral("FileNotes"), requireProject()->fileNotes());
-    dump.add(QStringLiteral("FileCount"), FileCount);
-    dump.add(QStringLiteral("FullFiles.count"), static_cast<int>(FullFiles.count()));
+    dump.add(QStringLiteral("FileCount"), requireProject()->slices().fileCount);
+    dump.add(QStringLiteral("FullFiles.count"), static_cast<int>(requireProject()->slices().fullFiles.count()));
     dump.add(QStringLiteral("CurrentFile"), CurrentFile);
     dump.add(QStringLiteral("cwidth"), requireProject()->geometry().cwidth);
     dump.add(QStringLiteral("cheight"), requireProject()->geometry().cheight);
@@ -191,9 +191,9 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("ZDownsample"), ZDownsample);
     dump.add(QStringLiteral("SegmentCount"), SegmentCount);
 
-    for (int i = 0; i < FullFiles.count(); i++)
+    for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
     {
-        dump.add(QStringLiteral("FullFiles[%1]").arg(i), FullFiles.at(i));
+        dump.add(QStringLiteral("FullFiles[%1]").arg(i), requireProject()->slices().fullFiles.at(i));
     }
 
     dump.add(QStringLiteral("Segments.count"), static_cast<int>(Segments.count()));
@@ -307,7 +307,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("MasksMoveForward"), MasksMoveForward);
     dump.add(QStringLiteral("ShowSlicePosition"), ShowSlicePosition);
     dump.addDoubleList(QStringLiteral("FullStretches"), FullStretches);
-    dump.add(QStringLiteral("zsparsity"), zsparsity);
+    dump.add(QStringLiteral("zsparsity"), requireProject()->slices().zsparsity);
     dump.add(QStringLiteral("ThreeDmode"), ThreeDmode);
     dump.add(QStringLiteral("yaw"), yaw);
     dump.add(QStringLiteral("pitch"), pitch);
@@ -409,9 +409,9 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.add(QStringLiteral("GreyImage"), GreyImage);
     dump.add(QStringLiteral("fwidth4"), requireProject()->geometry().fwidth4);
     dump.add(QStringLiteral("cwidth4"), cwidth4);
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < requireProject()->slices().files.count(); i++)
     {
-        dump.add(QStringLiteral("Files[%1]").arg(i), Files.at(i));
+        dump.add(QStringLiteral("Files[%1]").arg(i), requireProject()->slices().files.at(i));
     }
     dump.addDoubleList(QStringLiteral("Stretches"), Stretches);
 
@@ -463,9 +463,9 @@ QStringList dumpWorkingFiles(const QString &projectRoot)
     const QString workingDirectory = QDir::fromNativeSeparators(projectRoot) + QLatin1Char('/') + SettingsFileName;
     const int maskBytes = requireProject()->geometry().fwidth * requireProject()->geometry().fheight;
 
-    for (int slice = 0; slice < FullFiles.count(); slice++)
+    for (int slice = 0; slice < requireProject()->slices().fullFiles.count(); slice++)
     {
-        const QString baseName = QFileInfo(FullFiles.at(slice)).completeBaseName();
+        const QString baseName = QFileInfo(requireProject()->slices().fullFiles.at(slice)).completeBaseName();
         const QString prefix = QStringLiteral("Slice[%1].").arg(slice);
 
         for (int segment = 0; segment < SegmentCount; segment++)

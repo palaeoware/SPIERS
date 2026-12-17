@@ -55,7 +55,7 @@ void TestProjectLifecycle::newProjectFullResolution()
 
     QString error;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
-    QCOMPARE(FileCount, spec.slices);
+    QCOMPARE(requireProject()->slices().fileCount, spec.slices);
     QCOMPARE(requireProject()->geometry().fwidth, spec.width);
     QCOMPARE(requireProject()->geometry().fheight, spec.height);
 

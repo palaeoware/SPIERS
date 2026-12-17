@@ -555,6 +555,7 @@ void MainWindow::RefreshOO()
  */
 void MainWindow::RefreshOneCurveItem(QTreeWidgetItem *item, int i)
 {
+    const ProjectSlices slices = requireProject()->slices();
     /// Return early if index is out of range
     if (i < 0) return;
     /// Create color swatch for curve color
@@ -602,7 +603,7 @@ void MainWindow::RefreshOneCurveItem(QTreeWidgetItem *item, int i)
     QString str;
     QTextStream s(&str);
     int temp = -1;
-    for (int j = 0; j < FileCount; j++)
+    for (int j = 0; j < slices.fileCount; j++)
     {
         if (Curves[i]->SplinePoints[j]->Count > 0)
         {
@@ -614,7 +615,7 @@ void MainWindow::RefreshOneCurveItem(QTreeWidgetItem *item, int i)
     }
 
     str = "";
-    for (int j = FileCount - 1; j > 0; j--)
+    for (int j = slices.fileCount - 1; j > 0; j--)
     {
         if (Curves[i]->SplinePoints[j]->Count > 0)
         {
@@ -808,17 +809,18 @@ void MainWindow::RefreshMasksBoxes()
 
 QString MainWindow::TextForSliceSelectorBox(int i)
 {
+    const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<"in TTFSSB";
     int chars = 1;
-    if (Files.count() > 9) chars = 2;
-    if (Files.count() > 99) chars = 3;
-    if (Files.count() > 999) chars = 4;
-    if (Files.count() > 9999) chars = 5;
-    if (Files.count() > 99999) chars = 6;
+    if (slices.files.count() > 9) chars = 2;
+    if (slices.files.count() > 99) chars = 3;
+    if (slices.files.count() > 999) chars = 4;
+    if (slices.files.count() > 9999) chars = 5;
+    if (slices.files.count() > 99999) chars = 6;
 
 
     //qDebug()<<"in TTFSSB1"<<i;
-    QString Fname = Files.at(i);
+    QString Fname = slices.files.at(i);
 
     //qDebug()<<"TTFSSB-"<<Fname;
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
@@ -839,6 +841,7 @@ QString MainWindow::TextForSliceSelectorBox(int i)
 
 void MainWindow::SetUpGUIFromSettings()
 {
+    const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<QImageReader::supportedImageFormats ();
     //qDebug()<<QImageWriter::supportedImageFormats ();
     ClearCache(); //make sure cache is empty
@@ -847,26 +850,26 @@ void MainWindow::SetUpGUIFromSettings()
 
     plainTextEdit->setPlainText(requireProject()->notes());
     //set up stretches
-    if (FullStretches.count() != FullFiles.count())
+    if (FullStretches.count() != slices.fullFiles.count())
     {
         FullStretches.clear();
-        for (int i = 0; i < FullFiles.count(); i++)
+        for (int i = 0; i < slices.fullFiles.count(); i++)
             FullStretches.append(i + 1);
     }
 
     //do similar for stretches
-    if (zsparsity > 1)
+    if (slices.zsparsity > 1)
     {
         Stretches.clear();
-        for (int i = 0; i < FullStretches.count(); i += zsparsity)
+        for (int i = 0; i < FullStretches.count(); i += slices.zsparsity)
         {
             Stretches.append(FullStretches[i]);
         }
     }
     else Stretches = FullStretches;
 
-    SliderPos->setMaximum(FileCount);
-    PosSpinBox->setMaximum(FileCount);
+    SliderPos->setMaximum(slices.fileCount);
+    PosSpinBox->setMaximum(slices.fileCount);
     SliderPos->setMinimum(1);
     PosSpinBox->setMinimum(1);
     SliderPos->setValue(CurrentFile + 1);
@@ -966,8 +969,8 @@ void MainWindow::SetUpGUIFromSettings()
     Pixels_Per_MM->setValue(requireProject()->pixPerMM());
     Edge_Down_MM->setValue(SkewDown);
     Edge_Left_MM->setValue(SkewLeft);
-    FirstFile->setMaximum(FileCount);
-    LastFile->setMaximum(FileCount);
+    FirstFile->setMaximum(slices.fileCount);
+    LastFile->setMaximum(slices.fileCount);
     FirstFile->setValue(FirstOutputFile + 1);
     LastFile->setValue(LastOutputFile + 1);
     PixelSensitivity->setValue(PixSens);
@@ -1034,7 +1037,7 @@ void MainWindow::SetUpGUIFromSettings()
     SliceSelectorList->clear();
     //Now populate the slice list
     //qDebug()<<"MG5"<<Files.count();
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
 
         QString Fname = TextForSliceSelectorBox(i);
@@ -1074,7 +1077,7 @@ void MainWindow::SetUpGUIFromSettings()
     //qDebug()<<"MG6";
     Active = t;
     //work out cwidth and cheight and fwidth, fheight
-    QImage f(Files[0]);
+    QImage f(slices.files[0]);
     const int sourceWidth = f.width();
     const int sourceHeight = f.height();
 
@@ -1162,6 +1165,7 @@ void MainWindow::on_SegmentAdd_pressed()
 
 void MainWindow::on_SegmentDelete_pressed()
 {
+    const ProjectSlices slices = requireProject()->slices();
     WriteAllData(CurrentFile);
     QList <int> list;
     for (int i = 0;  i < SegmentCount; i++)
@@ -1180,7 +1184,7 @@ void MainWindow::on_SegmentDelete_pressed()
     if (list.count() > 0)
     {
         QString mess = "";
-        if (zsparsity > 1) mess = ", even where excluded from the current dataset by your Z sparsity setting";
+        if (slices.zsparsity > 1) mess = ", even where excluded from the current dataset by your Z sparsity setting";
         if (QMessageBox::question(this, "Delete Segments", "This will remove these segments and delete all their associated files" + mess + " - are you sure?", QMessageBox::Ok | QMessageBox::Cancel)
                 == QMessageBox::Ok)
         {
@@ -1232,7 +1236,8 @@ void MainWindow::on_GenerateAuto_toggled(bool checked)
 
 void MainWindow::on_GenerateButton_clicked()
 {
-    if (FileCount==0) return;
+    const ProjectSlices slices = requireProject()->slices();
+    if (slices.fileCount==0) return;
 
     //save all my data
     CopyingImpl dialog;
@@ -1284,6 +1289,7 @@ void MainWindow::on_LinearGlobalSpinBox_valueChanged(int value )
 
 void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
     for (int i = 0; i < CurveCount; i++)
         if (item == Curves[i]->widgetitem)   //found it
@@ -1304,7 +1310,7 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
                     Curves[i]->Closed = false;
                     Curves[i]->Filled = false;
                 }
-                if (Curves[i]->Segment != 0) for (int j = 0; j < Files.count(); j++) if (Curves[i]->SplinePoints[j * zsparsity]->Count > 0) FilesDirty[j] = true;
+                if (Curves[i]->Segment != 0) for (int j = 0; j < slices.files.count(); j++) if (Curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) FilesDirty[j] = true;
             }
 
             if (column == 0)
@@ -1336,7 +1342,7 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
                 if (dialog.Cancelled == false)
                 {
                     Curves[i]->Segment = dialog.RetValue;
-                    for (int j = 0; j < Files.count(); j++) if (Curves[i]->SplinePoints[j * zsparsity]->Count > 0) FilesDirty[j] = true;
+                    for (int j = 0; j < slices.files.count(); j++) if (Curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) FilesDirty[j] = true;
 
                 }
             }
@@ -1359,9 +1365,10 @@ void MainWindow::on_CurvesTreeWidget_currentItemChanged(QTreeWidgetItem *current
 //Slice selector underlining
 void MainWindow::on_SliceSelectorList_itemSelectionChanged()
 {
+    const ProjectSlices slices = requireProject()->slices();
     //do the underlining trick
-    if (SliceSelectorList->count() == FileCount) //if not it's just been cleared - avoids crash on reload!
-        for (int i = 0; i < FileCount; i++)
+    if (SliceSelectorList->count() == slices.fileCount) //if not it's just been cleared - avoids crash on reload!
+        for (int i = 0; i < slices.fileCount; i++)
         {
             QListWidgetItem *t =    SliceSelectorList->item(i);
             QFont f = t->font();
@@ -1420,6 +1427,7 @@ void MainWindow::on_actionRemove_node_under_cursor_triggered()
 
 void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     const QList<QTreeWidgetItem *> selectedCurves =
         CurvesTreeWidget->selectedItems();
     if (selectedCurves.size() != 1)
@@ -1453,7 +1461,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
     int sourceSlice = -1;
     int sourceCount = 0;
     int selectedSliceCount = 0;
-    for (int slice = 0; slice < Files.size(); slice++)
+    for (int slice = 0; slice < slices.files.size(); slice++)
     {
         if (!SliceSelectorList->item(slice)->isSelected())
             continue;
@@ -1462,7 +1470,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
             firstSlice = slice;
         lastSlice = slice;
         if (Curves[curveIndex]
-                ->SplinePoints[slice * zsparsity]
+                ->SplinePoints[slice * slices.zsparsity]
                 ->Count > 0)
         {
             sourceSlice = slice;
@@ -1482,7 +1490,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
         return;
     }
 
-    const int sourceStoredSlice = sourceSlice * zsparsity;
+    const int sourceStoredSlice = sourceSlice * slices.zsparsity;
     for (int slice = 0;
          slice < Curves[curveIndex]->SplinePoints.size();
          slice++)
@@ -1541,13 +1549,14 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
 
 void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (SelectedCurve < 0
         || !Curves[SelectedCurve]->AutomaticallyInterpolated)
     {
         Message("Select an automated curve");
         return;
     }
-    const int storedSlice = CurrentFile * zsparsity;
+    const int storedSlice = CurrentFile * slices.zsparsity;
     const Curve *curve = Curves[SelectedCurve];
     if (storedSlice <= curve->AutomaticStartSlice
         || storedSlice >= curve->AutomaticEndSlice)
@@ -1582,13 +1591,14 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
 
 void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (SelectedCurve < 0
         || !Curves[SelectedCurve]->AutomaticallyInterpolated)
     {
         Message("Select an automated curve");
         return;
     }
-    const int storedSlice = CurrentFile * zsparsity;
+    const int storedSlice = CurrentFile * slices.zsparsity;
     const Curve *curve = Curves[SelectedCurve];
     if (storedSlice <= curve->AutomaticStartSlice
         || storedSlice >= curve->AutomaticEndSlice)
@@ -1838,12 +1848,13 @@ void MainWindow::on_CurveMoveDown_pressed()
 
 void MainWindow::CurveCopy(int fromfile)
 {
+    const ProjectSlices slices = requireProject()->slices();
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0) Message("No curves selected to copy");
     else
     {
         QList<int> destinationSlices;
-        for (int slice = 0; slice < Files.count(); slice++)
+        for (int slice = 0; slice < slices.files.count(); slice++)
         {
             if (SliceSelectorList->item(slice)->isSelected()
                 && slice != fromfile)
@@ -1864,9 +1875,9 @@ void MainWindow::CurveCopy(int fromfile)
                         "only be copied to one slice at a time");
                     return;
                 }
-                const int sourceStored = fromfile * zsparsity;
+                const int sourceStored = fromfile * slices.zsparsity;
                 const int destinationStored =
-                    destinationSlices.first() * zsparsity;
+                    destinationSlices.first() * slices.zsparsity;
                 if (sourceStored < curve->AutomaticStartSlice
                     || sourceStored > curve->AutomaticEndSlice
                     || destinationStored
@@ -1888,27 +1899,27 @@ void MainWindow::CurveCopy(int fromfile)
             {
                 if ((Curves[j]->widgetitem) == selitems[i])   //found a selected curve
                 {
-                    for (int k = 0; k < Files.count(); k++)
+                    for (int k = 0; k < slices.files.count(); k++)
                         if (SliceSelectorList->item(k)->isSelected() && k != fromfile)
                         {
                             //k is slice, c is curve
-                            Curves[j]->SplinePoints[k * zsparsity]->X.clear();
-                            Curves[j]->SplinePoints[k * zsparsity]->Y.clear();
-                            Curves[j]->SplinePoints[k * zsparsity]->Fixed.clear();
-                            for (int l = 0; l < Curves[j]->SplinePoints[fromfile * zsparsity]->Count; l++)
+                            Curves[j]->SplinePoints[k * slices.zsparsity]->X.clear();
+                            Curves[j]->SplinePoints[k * slices.zsparsity]->Y.clear();
+                            Curves[j]->SplinePoints[k * slices.zsparsity]->Fixed.clear();
+                            for (int l = 0; l < Curves[j]->SplinePoints[fromfile * slices.zsparsity]->Count; l++)
                             {
-                                Curves[j]->SplinePoints[k * zsparsity]->X.append(Curves[j]->SplinePoints[fromfile * zsparsity]->X[l]);
-                                Curves[j]->SplinePoints[k * zsparsity]->Y.append(Curves[j]->SplinePoints[fromfile * zsparsity]->Y[l]);
+                                Curves[j]->SplinePoints[k * slices.zsparsity]->X.append(Curves[j]->SplinePoints[fromfile * slices.zsparsity]->X[l]);
+                                Curves[j]->SplinePoints[k * slices.zsparsity]->Y.append(Curves[j]->SplinePoints[fromfile * slices.zsparsity]->Y[l]);
                             }
-                            Curves[j]->SplinePoints[k * zsparsity]->Count = Curves[j]->SplinePoints[k * zsparsity]->X.count();
+                            Curves[j]->SplinePoints[k * slices.zsparsity]->Count = Curves[j]->SplinePoints[k * slices.zsparsity]->X.count();
                             if (Curves[j]->AutomaticallyInterpolated)
                             {
                                 Curves[j]
-                                    ->SplinePoints[k * zsparsity]
+                                    ->SplinePoints[k * slices.zsparsity]
                                     ->Fixed.fill(
                                         char(1),
                                         Curves[j]
-                                            ->SplinePoints[k * zsparsity]
+                                            ->SplinePoints[k * slices.zsparsity]
                                             ->Count);
                                 if (!RecalculateAutomatedCurve(j))
                                 {
@@ -1941,7 +1952,8 @@ void MainWindow::on_actionCopyCurvesFromPrevious_triggered()
 
 void MainWindow::on_actionCopyCurvesFromNext_triggered()
 {
-    if (CurrentFile == Files.count() - 1) Message("This is the last slice image in the dataset");
+    const ProjectSlices slices = requireProject()->slices();
+    if (CurrentFile == slices.files.count() - 1) Message("This is the last slice image in the dataset");
     else CurveCopy(CurrentFile + 1);
     //ResetUndo();
     RefreshCurves();
@@ -1949,13 +1961,14 @@ void MainWindow::on_actionCopyCurvesFromNext_triggered()
 
 void MainWindow::on_actionCopyCurvesToCurrent_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
     QList <QListWidgetItem *> selslices = SliceSelectorList->selectedItems();
     if (selslices.count() != 1) Message("Select a single slice to copy curves from");
     else
     {
         int sourceSlice = -1;
-        for (int slice = 0; slice < Files.count(); slice++)
+        for (int slice = 0; slice < slices.files.count(); slice++)
         {
             if (SliceSelectorList->item(slice)->isSelected())
             {
@@ -1973,8 +1986,8 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                 continue;
             }
             copiesAutomaticCurve = true;
-            const int sourceStored = sourceSlice * zsparsity;
-            const int destinationStored = CurrentFile * zsparsity;
+            const int sourceStored = sourceSlice * slices.zsparsity;
+            const int destinationStored = CurrentFile * slices.zsparsity;
             if (sourceSlice == CurrentFile)
             {
                 Message("The curve source and destination are the same slice");
@@ -2000,27 +2013,27 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             {
                 if ((Curves[j]->widgetitem) == selitems[i])   //found a selected curve
                 {
-                    for (int k = 0; k < Files.count(); k++)
+                    for (int k = 0; k < slices.files.count(); k++)
                         if (SliceSelectorList->item(k)->isSelected() && k != CurrentFile)
                         {
                             //k is slice, c is curve
-                            Curves[j]->SplinePoints[CurrentFile * zsparsity]->X.clear();
-                            Curves[j]->SplinePoints[CurrentFile * zsparsity]->Y.clear();
-                            Curves[j]->SplinePoints[CurrentFile * zsparsity]->Fixed.clear();
-                            for (int l = 0; l < Curves[j]->SplinePoints[k * zsparsity]->Count; l++)
+                            Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->X.clear();
+                            Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->Y.clear();
+                            Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->Fixed.clear();
+                            for (int l = 0; l < Curves[j]->SplinePoints[k * slices.zsparsity]->Count; l++)
                             {
-                                Curves[j]->SplinePoints[CurrentFile * zsparsity]->X.append(Curves[j]->SplinePoints[k * zsparsity]->X[l]);
-                                Curves[j]->SplinePoints[CurrentFile * zsparsity]->Y.append(Curves[j]->SplinePoints[k * zsparsity]->Y[l]);
+                                Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->X.append(Curves[j]->SplinePoints[k * slices.zsparsity]->X[l]);
+                                Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->Y.append(Curves[j]->SplinePoints[k * slices.zsparsity]->Y[l]);
                             }
-                            Curves[j]->SplinePoints[CurrentFile * zsparsity]->Count = Curves[j]->SplinePoints[CurrentFile * zsparsity]->X.count();
+                            Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->Count = Curves[j]->SplinePoints[CurrentFile * slices.zsparsity]->X.count();
                             if (Curves[j]->AutomaticallyInterpolated)
                             {
                                 Curves[j]
-                                    ->SplinePoints[CurrentFile * zsparsity]
+                                    ->SplinePoints[CurrentFile * slices.zsparsity]
                                     ->Fixed.fill(
                                         char(1),
                                         Curves[j]
-                                            ->SplinePoints[CurrentFile * zsparsity]
+                                            ->SplinePoints[CurrentFile * slices.zsparsity]
                                             ->Count);
                                 if (!RecalculateAutomatedCurve(j))
                                 {
@@ -2052,6 +2065,7 @@ void MainWindow::on_actionCopy_from_current_slice_to_selected_triggered()
 
 void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
     for (Curve *curve : Curves)
     {
@@ -2072,14 +2086,14 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
         {
             if ((Curves[j]->widgetitem) == selitems[i])   //found a selected curve
             {
-                for (int k = 0; k < Files.count(); k++)
+                for (int k = 0; k < slices.files.count(); k++)
                     if (SliceSelectorList->item(k)->isSelected())   //and a selected slice
                     {
                         //k is slice, j is curve
-                        Curves[j]->SplinePoints[k * zsparsity]->X.clear();
-                        Curves[j]->SplinePoints[k * zsparsity]->Y.clear();
-                        Curves[j]->SplinePoints[k * zsparsity]->Fixed.clear();
-                        Curves[j]->SplinePoints[k * zsparsity]->Count = 0;
+                        Curves[j]->SplinePoints[k * slices.zsparsity]->X.clear();
+                        Curves[j]->SplinePoints[k * slices.zsparsity]->Y.clear();
+                        Curves[j]->SplinePoints[k * slices.zsparsity]->Fixed.clear();
+                        Curves[j]->SplinePoints[k * slices.zsparsity]->Count = 0;
                         if (Curves[j]->Segment != 0) FilesDirty[k] = true;
                     }
             }
@@ -2092,6 +2106,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
 
 void MainWindow::on_actionResize_keeping_curve_shape_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     //this works on all selected slices
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0) Message ("No curves selected");
@@ -2120,26 +2135,26 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
                 {
                     if ((Curves[j]->widgetitem) == selitems[i])   //found a selected curve
                     {
-                        for (int k = 0; k < Files.count(); k++)
+                        for (int k = 0; k < slices.files.count(); k++)
                             if (SliceSelectorList->item(k)->isSelected())   //and a selected slice
                             {
                                 //k is slice, j is curve
                                 //find centroid
                                 double xpos = 0;
                                 double ypos = 0;
-                                for (int n = 0; n < Curves[j]->SplinePoints[k * zsparsity]->Count; n++)
+                                for (int n = 0; n < Curves[j]->SplinePoints[k * slices.zsparsity]->Count; n++)
                                 {
-                                    xpos += Curves[j]->SplinePoints[k * zsparsity]->X[n];
-                                    ypos += Curves[j]->SplinePoints[k * zsparsity]->Y[n];
+                                    xpos += Curves[j]->SplinePoints[k * slices.zsparsity]->X[n];
+                                    ypos += Curves[j]->SplinePoints[k * slices.zsparsity]->Y[n];
                                 }
-                                xpos /= Curves[j]->SplinePoints[k * zsparsity]->Count;
-                                ypos /= Curves[j]->SplinePoints[k * zsparsity]->Count;
+                                xpos /= Curves[j]->SplinePoints[k * slices.zsparsity]->Count;
+                                ypos /= Curves[j]->SplinePoints[k * slices.zsparsity]->Count;
 
                                 //now redo all positions in terms of percent to here!
-                                for (int n = 0; n < Curves[j]->SplinePoints[k * zsparsity]->Count; n++)
+                                for (int n = 0; n < Curves[j]->SplinePoints[k * slices.zsparsity]->Count; n++)
                                 {
-                                    Curves[j]->SplinePoints[k * zsparsity]->X[n] = xpos + (Curves[j]->SplinePoints[k * zsparsity]->X[n] - xpos) * percentsize / 100;
-                                    Curves[j]->SplinePoints[k * zsparsity]->Y[n] = ypos + (Curves[j]->SplinePoints[k * zsparsity]->Y[n] - ypos) * percentsize / 100;
+                                    Curves[j]->SplinePoints[k * slices.zsparsity]->X[n] = xpos + (Curves[j]->SplinePoints[k * slices.zsparsity]->X[n] - xpos) * percentsize / 100;
+                                    Curves[j]->SplinePoints[k * slices.zsparsity]->Y[n] = ypos + (Curves[j]->SplinePoints[k * slices.zsparsity]->Y[n] - ypos) * percentsize / 100;
                                 }
                                 if (Curves[j]->Segment != 0) FilesDirty[k] = true;
                             }
@@ -2364,6 +2379,7 @@ void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, 
 
 void MainWindow::on_OOTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
     for (int i = 0; i < OutputObjectsCount; i++)
         if (item == OutputObjects[i]->widgetitem)   //found it
@@ -2429,7 +2445,7 @@ void MainWindow::on_OOTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int co
 
                 //Complex filedirty issue
                 if (OutputObjects[i]->Show == true)
-                    for (int x = 0; x < Files.count(); x++)
+                    for (int x = 0; x < slices.files.count(); x++)
                         if (OutputObjects[i]->Outputarray.isEmpty()) FilesDirty[x] = true;
 
                 RefreshOneOOItem(OutputObjects[i]->widgetitem, i);
@@ -3075,6 +3091,7 @@ void MainWindow::on_actionView_in_SPIERSview_triggered()
 
 void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     CopyingImpl cop;
     if (CurrentFile == 0) Message("This is the first slice image in the dataset");
     else
@@ -3084,7 +3101,7 @@ void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
         //do advance/back
         if (MasksMoveForward)
         {
-            if (CurrentFile == FileCount - 1) Message ("This is the last file - can't move forward!");
+            if (CurrentFile == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
             else SliderPos->setValue(CurrentFile + 2);
         }
         else if (MasksMoveBack)
@@ -3097,13 +3114,14 @@ void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
 
 void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current actually
 {
+    const ProjectSlices slices = requireProject()->slices();
     CopyingImpl cop;
     cop.MaskCopy(CurrentFile, this);
     ResetUndo();
     //do advance/back
     if (MasksMoveForward)
     {
-        if (CurrentFile == FileCount - 1) Message ("This is the last file - can't move forward!");
+        if (CurrentFile == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
         else SliderPos->setValue(CurrentFile + 2);
     }
     else if (MasksMoveBack)
@@ -3115,8 +3133,9 @@ void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current 
 
 void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next actually
 {
+    const ProjectSlices slices = requireProject()->slices();
     CopyingImpl cop;
-    if (CurrentFile == FileCount - 1) Message("This is the last slice image in the dataset");
+    if (CurrentFile == slices.fileCount - 1) Message("This is the last slice image in the dataset");
     else
     {
         cop.MaskCopy(CurrentFile + 1, this);
@@ -3124,7 +3143,7 @@ void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next ac
         //do advance/back
         if (MasksMoveForward)
         {
-            if (CurrentFile == FileCount - 1) Message ("This is the last file - can't move forward!");
+            if (CurrentFile == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
             else SliderPos->setValue(CurrentFile + 2);
         }
         else if (MasksMoveBack)
@@ -3139,12 +3158,13 @@ void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next ac
 
 void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy from selected to current
 {
+    const ProjectSlices slices = requireProject()->slices();
     CopyingImpl cop;
     if (SliceSelectorList->selectedItems().count() == 0 || SliceSelectorList->selectedItems().count() > 1 || (SliceSelectorList->selectedItems().count() == 1
                                                                                                               && SliceSelectorList->item(CurrentFile)->isSelected()))
         Message("Select ONE other slice to copy from");
     else
-        for (int i = 0; i < FileCount; i++)
+        for (int i = 0; i < slices.fileCount; i++)
             if (SliceSelectorList->item(i)->isSelected())
             {
                 cop.MaskCopy2(i, this);
@@ -3152,7 +3172,7 @@ void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy fro
                 //do advance/back
                 if (MasksMoveForward)
                 {
-                    if (CurrentFile == FileCount - 1) Message ("This is the last file - can't move forward!");
+                    if (CurrentFile == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
                     else SliderPos->setValue(CurrentFile + 2);
                 }
                 else if (MasksMoveBack)
@@ -3214,6 +3234,7 @@ void MainWindow::on_PosSpinBox_valueChanged(int val)
 void MainWindow::Moveimage(int imageno)
 //scroll bar moved - change the current image
 {
+    const ProjectSlices slices = requireProject()->slices();
 
     if (!Active) return;
     if (CurrentFile == imageno - 1) return; //can happen if moved by direct call to Moved_Image
@@ -3247,7 +3268,7 @@ void MainWindow::Moveimage(int imageno)
 
     ShowImage(graphicsView);
 
-    setWindowTitle("SPIERSEdit - " + SettingsFileName + " - " + Files[CurrentFile]);
+    setWindowTitle("SPIERSEdit - " + SettingsFileName + " - " + slices.files[CurrentFile]);
     SliceSelectorList->clearSelection();
     SliceSelectorList->item(CurrentFile)->setSelected(true);
     SliceSelectorList->scrollToItem(SliceSelectorList->item(CurrentFile)); //make sure selected is visible
@@ -3296,18 +3317,20 @@ void MainWindow::changeEvent(QEvent *event)
 
 void MainWindow::on_actionShow_position_slice_selector_toggled(bool tog)
 {
+    const ProjectSlices slices = requireProject()->slices();
     Q_UNUSED(tog);
     ShowSlicePosition = actionShow_position_slice_selector->isChecked();
-    for (int i = 0; i < FileCount; i++)
+    for (int i = 0; i < slices.fileCount; i++)
         SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
 }
 
 
 void MainWindow::FixUpStretches()
 {
+    const ProjectSlices slices = requireProject()->slices();
     //check there IS an increasing sequence!
     int affectedslice = -1;
-    for (int i = 1; i < FullFiles.count(); i++)
+    for (int i = 1; i < slices.fullFiles.count(); i++)
     {
         if (FullStretches[i] <= FullStretches[i - 1])
         {
@@ -3331,10 +3354,10 @@ void MainWindow::FixUpStretches()
     }
 
     //Redo Stretches from FullStretches
-    if (zsparsity > 1)
+    if (slices.zsparsity > 1)
     {
         Stretches.clear();
-        for (int i = 0; i < FullStretches.count(); i += zsparsity)
+        for (int i = 0; i < FullStretches.count(); i += slices.zsparsity)
         {
             Stretches.append(FullStretches[i]);
         }
@@ -3343,7 +3366,7 @@ void MainWindow::FixUpStretches()
 
 
     //It's OK - modify the box
-    for (int i = 0; i < FileCount; i++)
+    for (int i = 0; i < slices.fileCount; i++)
     {
         SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
     }
@@ -3353,6 +3376,7 @@ void MainWindow::FixUpStretches()
 
 void MainWindow::on_actionChange_slice_spacing_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     // This is relative slice spacing
     if (SliceSelectorList->selectedItems().count() == 0)
     {
@@ -3368,9 +3392,9 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
 
     //OK, we have something to do!
     if (SliceSelectorList->item(0)->isSelected()) FullStretches[0] = dialog.relative;
-    for (int i = 1; i < FileCount; i++)
+    for (int i = 1; i < slices.fileCount; i++)
     {
-        if (SliceSelectorList->item(i)->isSelected()) FullStretches[i * zsparsity] = FullStretches[(i - 1) * zsparsity] + dialog.relative;
+        if (SliceSelectorList->item(i)->isSelected()) FullStretches[i * slices.zsparsity] = FullStretches[(i - 1) * slices.zsparsity] + dialog.relative;
     }
 
     FixUpStretches();
@@ -3378,6 +3402,7 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
 
 void MainWindow::on_actionSet_slice_position_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
     double lowvalue, currentvalue;
     if (SliceSelectorList->selectedItems().count() == 0)
     {
@@ -3388,7 +3413,7 @@ void MainWindow::on_actionSet_slice_position_triggered()
     OldStretches = FullStretches; // backup copy
 
     int firstsel = -1;
-    for (int i = 0; i < FileCount; i++)
+    for (int i = 0; i < slices.fileCount; i++)
         if (SliceSelectorList->item(i)->isSelected())
         {
             firstsel = i;
@@ -3397,9 +3422,9 @@ void MainWindow::on_actionSet_slice_position_triggered()
 
     if (firstsel == -1) Error ("Internal error - failed to find selected slice");
     if (firstsel == 0) lowvalue = 0;
-    else lowvalue = FullStretches[(firstsel - 1) * zsparsity] * (1.0 / requireProject()->slicePerMM());
+    else lowvalue = FullStretches[(firstsel - 1) * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
 
-    currentvalue = FullStretches[firstsel * zsparsity] * (1.0 / requireProject()->slicePerMM());
+    currentvalue = FullStretches[firstsel * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
 
     bool ok;
     double NewPos = QInputDialog::getDouble(this, tr("New position"),
@@ -3408,8 +3433,8 @@ void MainWindow::on_actionSet_slice_position_triggered()
     if (ok)
     {
         double offset = (NewPos - currentvalue) * requireProject()->slicePerMM();
-        for (int i = 0; i < FileCount; i++)
-            if (SliceSelectorList->item(i)->isSelected()) FullStretches[i * zsparsity] += offset;
+        for (int i = 0; i < slices.fileCount; i++)
+            if (SliceSelectorList->item(i)->isSelected()) FullStretches[i * slices.zsparsity] += offset;
     }
     FixUpStretches();
 }
@@ -3471,6 +3496,7 @@ void MainWindow::on_actionMeasure_Volumes_triggered()
 
 void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
 {
+    const ProjectSlices slices = requireProject()->slices();
 
     //Interpolate selected curve(s) from first to last selected slice
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
@@ -3498,7 +3524,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
             //work out first and last slices
 
             int FirstFile = -1, LastFile = -1;
-            for (int i = 0; i < Files.count(); i++)
+            for (int i = 0; i < slices.files.count(); i++)
             {
                 if (SliceSelectorList->item(i)->isSelected())
                 {
@@ -3506,8 +3532,8 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                     LastFile = i;
                 }
             }
-            FirstFile *= zsparsity;
-            LastFile *= zsparsity;
+            FirstFile *= slices.zsparsity;
+            LastFile *= slices.zsparsity;
             if (FirstFile + 1 >= LastFile)
             {
                 Message("Nothing to interpolate!");
@@ -3535,7 +3561,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                         Curves[c]->SplinePoints[i]->Y.clear();
                         Curves[c]->SplinePoints[i]->Fixed.clear();
                         //qDebug()<<"Dirtying "<<i<<" Files(i) is "<<Files[i];
-                        if (Curves[c]->Segment != 0) FilesDirty[i / zsparsity] = true;
+                        if (Curves[c]->Segment != 0) FilesDirty[i / slices.zsparsity] = true;
                     }
                     for (int j = 0; j < Curves[c]->SplinePoints[FirstFile]->Count; j++)
                     {
@@ -3563,14 +3589,16 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
 
 void MainWindow::on_SetCentre_clicked()
 {
-    if (FileCount==0) return;
+    const ProjectSlices slices = requireProject()->slices();
+    if (slices.fileCount==0) return;
     CentreX->setValue(ColArray.width()/2);
     CentreY->setValue(ColArray.height()/2);
 }
 
 void MainWindow::on_Measure_clicked()
 {
-    if (FileCount==0) return;
+    const ProjectSlices slices = requireProject()->slices();
+    if (slices.fileCount==0) return;
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value()); //just in case
     bh->Measure(SliceSelectorList, CentreX->value(), CentreY->value(), labelHardeningData, HardeningRadiusSpinBox->value());
 }

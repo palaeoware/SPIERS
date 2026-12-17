@@ -264,9 +264,6 @@ extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern QStringList Files;                   /// Slice file paths (relative)
-extern QStringList FullFiles;               /// Slice file full paths
-extern int FileCount;                       /// Total number of slice files
 extern int CurrentFile;                     /// Currently loaded slice index
 
 extern QList<QImage *> GA;                  /// Grey array images (one per slice)
@@ -281,7 +278,6 @@ extern int cwidth4;                /// Width×4 (for pixel arithmetic)
 
 extern QList<double> Stretches;             /// Per-slice pixel stretch mapping
 extern QList<double> FullStretches;         /// Full resolution stretch mapping
-extern int zsparsity;                       /// Slice sampling sparsity factor
 extern double SkewDown, SkewLeft;           /// Image alignment skew parameters
 
 extern bool GreyImage;                      /// Flag: project is greyscale (not RGB)

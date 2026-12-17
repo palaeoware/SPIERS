@@ -47,6 +47,17 @@ T *fakePointer(int index)
     return reinterpret_cast<T *>(static_cast<quintptr>(0x10000 + index * 16));
 }
 
+/// Set the working file list and give each file a set dirty flag, as File > New does
+void setFileList(Project &project, const QStringList &files)
+{
+    project.updateSlices([&files](ProjectSlices &slices)
+    {
+        slices.files = files;
+        slices.fileCount = files.count();
+    });
+    project.resetFilesDirty();
+}
+
 }
 
 class TestProjectUnit : public QObject
@@ -125,7 +136,7 @@ void TestProjectUnit::projectDefaults()
     QVERIFY(project.fileNotes().isEmpty());
     QVERIFY(project.sampleArray().isEmpty());
     QCOMPARE(project.sampleArraySize(), 0);
-    QVERIFY(project.files().isEmpty());
+    QVERIFY(project.slices().files.isEmpty());
     QVERIFY(project.segments().isEmpty());
     QVERIFY(project.isEmpty());
 }
@@ -230,17 +241,25 @@ void TestProjectUnit::fileListsRoundTrip()
     Project project;
     const QStringList files = {QStringLiteral("a.png"), QStringLiteral("b.png")};
     const QStringList fullFiles = {QStringLiteral("/data/a.png"), QStringLiteral("/data/b.png")};
-    project.setFiles(files);
-    project.setFullFiles(fullFiles);
-    QCOMPARE(project.files(), files);
-    QCOMPARE(project.fullFiles(), fullFiles);
+    ProjectSlices slices;
+    slices.files = files;
+    slices.fullFiles = fullFiles;
+    slices.fileCount = 2;
+    slices.zsparsity = 3;
+    project.setSlices(slices);
+    QCOMPARE(project.slices().files, files);
+    QCOMPARE(project.slices().fullFiles, fullFiles);
+    QCOMPARE(project.slices().fileCount, 2);
+    QCOMPARE(project.slices().zsparsity, 3);
+    // Setting the slice list leaves the dirty flags alone.
+    QVERIFY(project.filesDirty().isEmpty());
     QVERIFY(!project.isEmpty());
 }
 
 void TestProjectUnit::filesDirtyFollowsFileList()
 {
     Project project;
-    project.setFiles({QStringLiteral("a.png"), QStringLiteral("b.png"), QStringLiteral("c.png")});
+    setFileList(project, {QStringLiteral("a.png"), QStringLiteral("b.png"), QStringLiteral("c.png")});
     // Like ResetFilesDirty(): one flag per file, all set.
     QCOMPARE(project.filesDirty(), QList<bool>({true, true, true}));
     project.clearAllDirtyFlags();
@@ -250,7 +269,7 @@ void TestProjectUnit::filesDirtyFollowsFileList()
     QCOMPARE(project.filesDirty().count(), 3);
 
     // A new file list resizes the flags.
-    project.setFiles({QStringLiteral("a.png")});
+    setFileList(project, {QStringLiteral("a.png")});
     QCOMPARE(project.filesDirty(), QList<bool>({true}));
 }
 
@@ -282,7 +301,7 @@ void TestProjectUnit::gaImagesCanBeAdded()
 void TestProjectUnit::clearRestoresDefaults()
 {
     Project project;
-    project.setFiles({QStringLiteral("a.png")});
+    setFileList(project, {QStringLiteral("a.png")});
     project.addSegment(fakePointer<Segment>(1));
     project.setCurrentFile(3);
     project.setSegmentCount(2);
@@ -488,7 +507,7 @@ void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
             switch (worker)
             {
             case 0:
-                project.setFiles({QStringLiteral("a.png"), QStringLiteral("b.png")});
+                setFileList(project, {QStringLiteral("a.png"), QStringLiteral("b.png")});
                 project.setFileDirty(1, false);
                 project.filesDirty();
                 break;
@@ -559,8 +578,8 @@ void TestProjectUnit::newProjectStoresFiles()
     const QStringList files = {QStringLiteral("/data/a.png"), QStringLiteral("/data/b.png")};
     QVERIFY(manager.newProject(files));
     QVERIFY(manager.hasOpenProject());
-    QCOMPARE(manager.currentProject()->files(), files);
-    QCOMPARE(manager.currentProject()->fullFiles(), files);
+    QCOMPARE(manager.currentProject()->slices().files, files);
+    QCOMPARE(manager.currentProject()->slices().fullFiles, files);
     QCOMPARE(currentProject(), manager.currentProject());
 }
 
@@ -682,7 +701,7 @@ void TestProjectUnit::workerKeepsClosedProjectAlive()
 
     QFuture<int> work = QtConcurrent::run([moved = std::move(held)]() mutable
     {
-        const int count = moved->files().count();
+        const int count = moved->slices().files.count();
         moved.reset(); // the last reference is dropped on the worker thread
         return count;
     });

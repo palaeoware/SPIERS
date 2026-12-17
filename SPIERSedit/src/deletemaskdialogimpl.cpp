@@ -81,6 +81,7 @@ void DeleteMaskDialogImpl::Timer()
 
 void DeleteMaskDialogImpl::on_buttonBox_accepted()
 {
+    const ProjectSlices slices = requireProject()->slices();
     //This may get hairy!
     int TargetMask = (ListTargetMasks->currentItem()->data(Qt::UserRole)).toInt();
 
@@ -108,10 +109,10 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
 
     //now do main loop - apply to ALL mask bytes in all files
 
-    progressBar->setMaximum(Files.count() + 1);
+    progressBar->setMaximum(slices.files.count() + 1);
 
     SaveMasks(CurrentFile);
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         LoadMasks(i);
         for (int j = 0; j < Masks.size(); j++) Masks[j] = ToMasks[(quint8)Masks[j]]; // new mask from table

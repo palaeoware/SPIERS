@@ -197,11 +197,12 @@ void CopyingImpl::Copy(QDir source, QDir dest)
  */
 void CopyingImpl::MakeNewSegFiles(int snum)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     show();
     this->setWindowTitle("Creating Files...");
     copying = true;
-    progressBar->setMaximum(Files.count());    
+    progressBar->setMaximum(slices.files.count());    
 
     QImage tempimage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
 
@@ -215,9 +216,9 @@ void CopyingImpl::MakeNewSegFiles(int snum)
     tempimage.fill(0);
 
     int lastsep, lastdot;
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
-        QString Fname = Files.at(i);
+        QString Fname = slices.files.at(i);
         lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
         lastdot = Fname.lastIndexOf(".");
 
@@ -242,6 +243,7 @@ void CopyingImpl::MakeNewSegFiles(int snum)
  */
 void CopyingImpl::DeleteSegments(QList <int> list)
 {
+    const ProjectSlices slices = requireProject()->slices();
     //1. Assemble a before and after list
     //2. Rename all the files
     //3. delete Segment items
@@ -265,9 +267,9 @@ void CopyingImpl::DeleteSegments(QList <int> list)
 
 
     //OK, should now have correct conversion list - now handle file changes
-    progressBar->setMaximum(FullFiles.count() + 1);
+    progressBar->setMaximum(slices.fullFiles.count() + 1);
 
-    for (int i = 0; i < FullFiles.count(); i++)
+    for (int i = 0; i < slices.fullFiles.count(); i++)
     {
         for (int seg = 0; seg < SegmentCount; seg++)
         {
@@ -275,7 +277,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
             if (ToSegs[seg] != seg)
             {
                 int lastsep, lastdot;
-                QString Fname = FullFiles.at(i);
+                QString Fname = slices.fullFiles.at(i);
                 lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
                 lastdot = Fname.lastIndexOf(".");
 
@@ -304,7 +306,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
                     {
                         // Rename
                         int lastsep, lastdot;
-                        QString Fname = FullFiles.at(i);
+                        QString Fname = slices.fullFiles.at(i);
                         lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
                         lastdot = Fname.lastIndexOf(".");
 
@@ -378,6 +380,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
 //Base is copy of generateLinear
 void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show(); //show progress dialog if multifile
     copying = true; //what does this do? Block GUI?
@@ -386,7 +389,7 @@ void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
     WriteAllData(CurrentFile);
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
         if ((SliceSelectorList->item(i))->isSelected()) ApplyLCE(CurrentSegment, i, false);
@@ -401,6 +404,7 @@ void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
 
 void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int curveCount = 0;
     for (int i=0; i<Curves.count(); i++)
         if (Curves[i]->widgetitem->isSelected())
@@ -419,7 +423,7 @@ void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
     WriteAllData(CurrentFile);
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
         if ((SliceSelectorList->item(i))->isSelected())
@@ -441,6 +445,7 @@ void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
 
 void CopyingImpl::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *bh)
 {
+    const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<"Here";
     if (!bh->HasSample())
         return;
@@ -454,7 +459,7 @@ void CopyingImpl::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *
     WriteAllData(CurrentFile);
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
         if ((SliceSelectorList->item(i))->isSelected()) ApplyRadial(CurrentSegment, i, bh, false);
@@ -469,6 +474,7 @@ void CopyingImpl::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *
 
 void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show();
     copying = true;
@@ -476,7 +482,7 @@ void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
     WriteAllData(CurrentFile);
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
 
         if ((SliceSelectorList->item(i))->isSelected()) MakeLinearGreyScale(CurrentSegment, i, false);
@@ -500,6 +506,7 @@ void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
  */
 void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show();
     copying = true;
@@ -507,7 +514,7 @@ void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
     WriteAllData(CurrentFile);
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         if ((SliceSelectorList->item(i))->isSelected()) MakePolyGreyScale(CurrentSegment, i, false);
         if (c > 1) progressBar->setValue(item_count++);
@@ -525,6 +532,7 @@ void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
  */
 void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show();
     copying = true;
@@ -532,7 +540,7 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
     WriteAllData(CurrentFile);
     if (c > 1)  progressBar->setMaximum(c);
     int item_count=0;
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         if (RangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected()) MakeRangeGreyScale(CurrentSegment, i, false);
         if (!RangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected())
@@ -553,12 +561,13 @@ void CopyingImpl::GenerateAllLinear()
 {
 
     QMutexLocker locker(&mutex);
+    const ProjectSlices slices = requireProject()->slices();
     show();
     this->setWindowTitle("Creating initial segment files...");
     copying = true;
     //WriteAllData(CurrentFile);
-    progressBar->setMaximum(Files.count());
-    for (int i = 0; i < Files.count(); i++)
+    progressBar->setMaximum(slices.files.count());
+    for (int i = 0; i < slices.files.count(); i++)
     {
         MakeLinearGreyScale(CurrentSegment, i, false);
         progressBar->setValue(i);
@@ -577,12 +586,13 @@ void CopyingImpl::GenerateAllBlank()
 {
 
     QMutexLocker locker(&mutex);
+    const ProjectSlices slices = requireProject()->slices();
     show();
     this->setWindowTitle("Creating initial segment files...");
     copying = true;
     //WriteAllData(CurrentFile);
-    progressBar->setMaximum(Files.count());
-    for (int i = 0; i < Files.count(); i++)
+    progressBar->setMaximum(slices.files.count());
+    for (int i = 0; i < slices.files.count(); i++)
     {
         MakeBlankGreyScale(CurrentSegment, i, false);
         progressBar->setValue(i);
@@ -601,6 +611,7 @@ void CopyingImpl::GenerateAllBlank()
  */
 void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
 {
+    const ProjectSlices slices = requireProject()->slices();
     bool IsShow = false;
     int count = 0;
     if (mw->SliceSelectorList->selectedItems().count() > 1) IsShow = true;
@@ -620,7 +631,7 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
         LoadMasks(fromfile);
         QByteArray FromMasks = Masks;
         int fsize = Masks.size();
-        for (int k = 0; k < Files.count(); k++)
+        for (int k = 0; k < slices.files.count(); k++)
         {
             if (mw->SliceSelectorList->item(k)->isSelected() && k != fromfile)
             {
@@ -697,6 +708,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
  */
 void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     QList <QTreeWidgetItem *> selitems = mw->CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0)
@@ -730,7 +742,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
         }
 
         SaveMasks(CurrentFile);
-        for (int i = 0; i < FileCount; i++)
+        for (int i = 0; i < slices.fileCount; i++)
             if (mw->SliceSelectorList->item(i)->isSelected())
             {
                 if (IsShow)
@@ -770,6 +782,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
  */
 void CopyingImpl::CompressAllWorkingFiles(int level)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int before = FileCompressionLevel;
 
     WriteAllData(CurrentFile);
@@ -778,9 +791,9 @@ void CopyingImpl::CompressAllWorkingFiles(int level)
     show();
     this->setWindowTitle("Recompressing Files...");
     copying = true;
-    progressBar->setMaximum(FileCount);
+    progressBar->setMaximum(slices.fileCount);
 
-    for (int i = 0; i < FileCount; i++)
+    for (int i = 0; i < slices.fileCount; i++)
     {
         //qDebug()<<"About to load "<<FullFiles[i];
         for (int n = 0; n < SegmentCount; n++) LoadGreyData(i, n);
@@ -808,15 +821,15 @@ void CopyingImpl::CompressAllSourceFiles(int level)
     show();
     this->setWindowTitle("Recompressing Files...");
     copying = true;
-    progressBar->setMaximum(FullFiles.count());
+    progressBar->setMaximum(requireProject()->slices().fullFiles.count());
     QImage image;
 
     //do GS check
 
     bool GSflag = false;
-    image.load(FullFiles[0]);
+    image.load(requireProject()->slices().fullFiles[0]);
 
-    image.load(FullFiles[0]);
+    image.load(requireProject()->slices().fullFiles[0]);
 
     if (image.allGray() && image.format() != QImage::Format_Indexed8)
         if (QMessageBox::question(this, "Convert to Greyscale?",
@@ -829,12 +842,12 @@ void CopyingImpl::CompressAllSourceFiles(int level)
     for (int i = 0; i < 256; i++)
         clut[i] = qRgb(i, i, i);
 
-    for (int i = 0; i < FullFiles.count(); i++)
+    for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
     {
-        image.load(FullFiles[i]);
+        image.load(requireProject()->slices().fullFiles[i]);
 
         int lastdot;
-        QString Fname = FullFiles.at(i);
+        QString Fname = requireProject()->slices().fullFiles.at(i);
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastdot);
         if (level == 0) sfname += ".bmp";
@@ -875,28 +888,33 @@ void CopyingImpl::CompressAllSourceFiles(int level)
             }
         }
         //remove old one if they are different
-        if  (FullFiles[i].toLower() != sfname.toLower())
+        if  (requireProject()->slices().fullFiles[i].toLower() != sfname.toLower())
         {
-            QFile f(FullFiles[i]);
+            QFile f(requireProject()->slices().fullFiles[i]);
             f.remove();
         }
-        FullFiles[i] = sfname;
+        requireProject()->updateSlices([i, &sfname](ProjectSlices &slices)
+        {
+            slices.fullFiles[i] = sfname;
+        });
 
         progressBar->setValue(i);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
 
-    if (zsparsity > 1)
+    requireProject()->updateSlices([](ProjectSlices &slices)
     {
-        //int count=0;
-        Files.clear();
-        for (int i = 0; i < FullFiles.count(); i += zsparsity)
+        if (slices.zsparsity > 1)
         {
-            Files.append(FullFiles[i]);
+            slices.files.clear();
+            for (int i = 0; i < slices.fullFiles.count(); i += slices.zsparsity)
+            {
+                slices.files.append(slices.fullFiles[i]);
+            }
+            slices.fileCount = slices.files.count();
         }
-        FileCount = Files.count();
-    }
-    else Files = FullFiles;
+        else slices.files = slices.fullFiles;
+    });
 
     if (GSflag) GreyImage = true;
     if (GSflag) ClearCache();
@@ -910,6 +928,7 @@ void CopyingImpl::CompressAllSourceFiles(int level)
  */
 void CopyingImpl::Apply3DBrush(int button)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //ML recalc only predicts for the current slice, so would write wrong data to other slices
     if (CurrentMode == 5 && tabwidget->currentIndex() == 1)
@@ -1013,7 +1032,7 @@ void CopyingImpl::Apply3DBrush(int button)
 
         if (forwards) wfile++;
         else wfile--;
-        if (wfile >= Files.count() || wfile < 0)
+        if (wfile >= slices.files.count() || wfile < 0)
         {
             if (forwards)
             {

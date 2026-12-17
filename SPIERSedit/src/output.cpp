@@ -61,6 +61,7 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     int f, bigpos, n, m, max, temp;
     Q_UNUSED(max);
@@ -132,7 +133,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
         for (i = 0; i < ZDownsample; i++)
         {
             int usefile = f + i;
-            if ((usefile) >= FileCount) usefile = FileCount - 1; //off end! - can't go off start I hope. Just repeat last file
+            if ((usefile) >= slices.fileCount) usefile = slices.fileCount - 1; //off end! - can't go off start I hope. Just repeat last file
             {
                 for (int j = 0; j < SegmentCount; j++) LoadGreyData(usefile, j);
                 LoadMasks(usefile);

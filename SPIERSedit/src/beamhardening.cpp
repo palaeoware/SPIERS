@@ -36,6 +36,7 @@ void BeamHardening::SetParams(int x, int y, int radius, int adjust)
 //Get the sample, and compute the correction buffer
 void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLabel *label, int radius)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     WriteAllData(CurrentFile);
@@ -44,7 +45,7 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
     int fileCount = 0;
 
 
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         if ((SliceSelectorList->item(i))->isSelected()) fileCount++;
     }
@@ -71,7 +72,7 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
     }
 
     int thisFcount=0;
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
         if ((SliceSelectorList->item(i))->isSelected())

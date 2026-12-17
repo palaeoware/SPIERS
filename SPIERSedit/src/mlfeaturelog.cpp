@@ -39,6 +39,7 @@ bool MLFeatureLoG::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     const float sigma = std::pow(2.0f, _arg1);
     const float scaleFactor = sigma * sigma;
@@ -63,7 +64,7 @@ bool MLFeatureLoG::CalculateFeatureROI(
             gaussianIndex,
             sourceROI);
         next = data->GetROISliceFeature(
-            qMin(FileCount - 1, sliceID + 1),
+            qMin(slices.fileCount - 1, sliceID + 1),
             gaussianIndex,
             sourceROI);
     }
@@ -165,6 +166,7 @@ QString MLFeatureLoG::Get3DForFile()
 
 void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     float sigma = std::pow(2.0f, _arg1);
     float scaleFactor = sigma * sigma;
@@ -172,7 +174,7 @@ void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *d
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, 0);
     cv::Mat slice = data->GetWholeSliceFeature(sliceID, gauIndex);
@@ -187,6 +189,7 @@ void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *d
 
 void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices sliceList = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     float sigma = std::pow(2.0f, _arg1);
     float scaleFactor = sigma * sigma;
@@ -194,12 +197,12 @@ void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *d
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(sliceID >= 0 && sliceID < sliceList.fileCount);
 
     int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, true, _arg1, 0);
 
     int z0 = std::max(0, sliceID - 1);
-    int z1 = std::min(FileCount - 1, sliceID + 1);
+    int z1 = std::min(sliceList.fileCount - 1, sliceID + 1);
 
     QVector<cv::Mat> slices;
     for (int z = z0; z <= z1; ++z)

@@ -52,7 +52,7 @@ void TestBenchmarks::sliceNavigation()
     int step = 0;
     QBENCHMARK
     {
-        Harness::gotoSlice((step++ * 7) % FileCount);
+        Harness::gotoSlice((step++ * 7) % requireProject()->slices().fileCount);
     }
 }
 

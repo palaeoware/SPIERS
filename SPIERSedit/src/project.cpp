@@ -240,36 +240,22 @@ void Project::withOutputObjects(const std::function<void(QList<OutputObject *> &
 
 // ---- File List Accessors (files group) ----
 
-QStringList Project::files() const
+const ProjectSlices Project::slices() const
 {
     QReadLocker locker(&m_filesLock);
-    return m_files;
+    return m_slices;
 }
 
-void Project::setFiles(const QStringList &files)
+void Project::setSlices(const ProjectSlices &slices)
 {
     QWriteLocker locker(&m_filesLock);
-    m_files = files;
-
-    // One dirty flag per file, all set, as ResetFilesDirty() does for the FilesDirty global.
-    m_filesDirty.clear();
-    m_filesDirty.reserve(files.count());
-    for (int i = 0; i < files.count(); ++i)
-    {
-        m_filesDirty.append(true);
-    }
+    m_slices = slices;
 }
 
-QStringList Project::fullFiles() const
-{
-    QReadLocker locker(&m_filesLock);
-    return m_fullFiles;
-}
-
-void Project::setFullFiles(const QStringList &fullFiles)
+void Project::updateSlices(const std::function<void(ProjectSlices &)> &function)
 {
     QWriteLocker locker(&m_filesLock);
-    m_fullFiles = fullFiles;
+    function(m_slices);
 }
 
 int Project::currentFile() const
@@ -309,6 +295,17 @@ void Project::clearAllDirtyFlags()
 {
     QWriteLocker locker(&m_filesLock);
     m_filesDirty.fill(false);
+}
+
+void Project::resetFilesDirty()
+{
+    QWriteLocker locker(&m_filesLock);
+    m_filesDirty.clear();
+    m_filesDirty.reserve(m_slices.files.count());
+    for (int i = 0; i < m_slices.files.count(); ++i)
+    {
+        m_filesDirty.append(true);
+    }
 }
 
 // ---- Count Accessors (objects group) ----
@@ -577,8 +574,7 @@ void Project::clear()
     QWriteLocker pixelsLocker(&m_pixelsLock);
     QWriteLocker viewLocker(&m_viewLock);
 
-    m_files.clear();
-    m_fullFiles.clear();
+    m_slices = ProjectSlices();
     m_filesDirty.clear();
     m_currentFile = 0;
 
@@ -624,5 +620,5 @@ bool Project::isEmpty() const
     QReadLocker filesLocker(&m_filesLock);
     QReadLocker objectsLocker(&m_objectsLock);
     QReadLocker pixelsLocker(&m_pixelsLock);
-    return m_files.isEmpty() && m_segments.isEmpty() && m_gaImages.isEmpty();
+    return m_slices.files.isEmpty() && m_segments.isEmpty() && m_gaImages.isEmpty();
 }
