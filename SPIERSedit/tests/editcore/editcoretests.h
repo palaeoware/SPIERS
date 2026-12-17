@@ -89,6 +89,7 @@ private slots:
     void displayComposite();
     void machineLearningTrainAndGenerate();
     void legacyPolynomialOnlyForOlderProjects();
+    void resampleChangesBinning();
     void cleanup();
 
 private:

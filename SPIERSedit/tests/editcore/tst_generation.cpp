@@ -21,6 +21,7 @@
 #include "globals.h"
 #include "mlfeaturepresets.h"
 #include "mlinterface.h"
+#include "resampleimpl.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -246,4 +247,38 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
     QCOMPARE(hashImageRows(GA[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), legacy);
 
     VERIFY_GOLDEN(QStringLiteral("generation_legacy_polynomial"), QStringList({QStringLiteral("GA[0] = ") + legacy}));
+}
+
+/**
+ *
+ * Settings > Change downsampling with a new XY binning (1 to 2) on a project
+ * with generated grey data, a painted mask and a painted lock. Resample
+ * rebuilds the working image size, then resamples every slice's locks, masks
+ * and grey data to it. The default 98 x 75 dataset gives a 49 x 37 working
+ * image, whose row stride (52) is padded.
+ *
+ **/
+void TestGeneration::resampleChangesBinning()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_resample"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::fixRandomColours();
+    SelectedMask = 1;
+    Brush.resize(8, 0, 0);
+    Brush.mask(40, 30, 1);
+    Brush.lock(20, 50, 255);
+    Harness::endStroke();
+    Harness::saveProject();
+
+    {
+        resampleImpl dialog;
+        dialog.spinBox->setValue(2);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    Harness::processEvents();
+
+    VERIFY_GOLDEN(QStringLiteral("generation_resample_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_resample_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
