@@ -450,7 +450,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.add(QStringLiteral("FeaturesByteArray"), shortHash(FeaturesByteArray));
 
     QStringList segmentMap;
-    for (int value : std::as_const(SegmentMap))
+    for (int value : std::as_const(requireProject()->segmentMap()))
     {
         segmentMap.append(QString::number(value));
     }

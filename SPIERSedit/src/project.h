@@ -308,6 +308,8 @@ public:
     QByteArray &dirtyPixels();
     /// Colour (or grey) source image of the current slice, at source resolution
     QImage &colourArray();
+    /// Segment shown at each working-image pixel by the last threshold image (-1 for none)
+    QVector<int> &segmentMap();
 
     // ---- Calibration Accessors (view group) ----
 
@@ -420,6 +422,8 @@ private:
     QByteArray m_dirtyPixels;
     /// Source image of the current slice
     QImage m_colourArray;
+    /// Segment per working-image pixel from the last threshold image
+    QVector<int> m_segmentMap;
 
     // ---- View group ----
 

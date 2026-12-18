@@ -206,6 +206,7 @@ QVector<int> GetSegmentMap()
 
 QImage GenerateThresh()
 {
+    QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     //Using current settings generate the threshold file for output
@@ -235,7 +236,7 @@ QImage GenerateThresh()
 
 
     //First - work out segments at each point
-    SegmentMap.resize(geometry.fwidth * geometry.fheight);
+    segmentMapBuffer.resize(geometry.fwidth * geometry.fheight);
 
     QList <uchar *> GApointers;
     //set up my pointers - an optimisation to point straight to data
@@ -274,7 +275,7 @@ QImage GenerateThresh()
                     }
                 }
             }
-            SegmentMap[jy * geometry.fwidth + jx] = seg;
+            segmentMapBuffer[jy * geometry.fwidth + jx] = seg;
         }
 
 
@@ -359,7 +360,7 @@ QImage GenerateThresh()
                 else
                 {
                     m = n * 4;
-                    seg = SegmentMap[n];
+                    seg = segmentMapBuffer[n];
                     if (lockmode)
                     {
                         if (lockBuffer[invertedpos * 2])   //*2 as these are qint16's. Just look at one byte is fine though - bools!

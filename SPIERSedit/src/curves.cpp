@@ -690,6 +690,7 @@ bool ReleaseAutomatedCurveNode(
 
 void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
 {
+    QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -797,7 +798,7 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
                     if (m >= 0)   //watch for 'off left' errors
                     {
                         apos = (n * geometry.fwidth + m) * 4; //offset for array
-                        SegmentMap[n * geometry.fwidth + m] = cv->Segment - 1;
+                        segmentMapBuffer[n * geometry.fwidth + m] = cv->Segment - 1;
                         if (mycol < 2  || cv->Segment == 0)
                         {
                             //use spline colours
@@ -1016,6 +1017,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
 
 void DrawCurve(int c, int mycol, int file, QImage *Thresh)
 {
+    QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -1097,7 +1099,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                     }
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                     {
-                        SegmentMap[sy * geometry.fwidth + sx] = cv->Segment - 1;
+                        segmentMapBuffer[sy * geometry.fwidth + sx] = cv->Segment - 1;
                         apos = (sy) * geometry.fwidth * 4 + sx * 4; //offset for array
 
                         if (mycol < 2  || cv->Segment == 0)
@@ -1156,7 +1158,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                     {
                         apos = (sy) * geometry.fwidth * 4 + sx * 4; //offset for array
-                        SegmentMap[sy * geometry.fwidth + sx] = cv->Segment - 1;
+                        segmentMapBuffer[sy * geometry.fwidth + sx] = cv->Segment - 1;
 
                         if (mycol < 2  || cv->Segment == 0)
                         {

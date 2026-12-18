@@ -274,7 +274,6 @@ extern int cwidth4;                /// Width×4 (for pixel arithmetic)
 extern double SkewDown, SkewLeft;           /// Image alignment skew parameters
 
 extern bool GreyImage;                      /// Flag: project is greyscale (not RGB)
-extern QVector<int> SegmentMap;             /// Per-project segment mapping table
 
 // ============================================================================
 // PROJECT-SPECIFIC: DISPLAY & RENDERING STATE

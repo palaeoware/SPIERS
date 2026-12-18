@@ -369,11 +369,13 @@ void TestProjectUnit::pixelBuffersAreLiveReferences()
     project.locks() = QByteArray("lock");
     project.dirtyPixels() = QByteArray("dirty");
     project.colourArray() = QImage(2, 2, QImage::Format_RGB32);
+    project.segmentMap() = {1, -1};
     project.clear();
     QVERIFY(masks.isEmpty());
     QVERIFY(project.locks().isEmpty());
     QVERIFY(project.dirtyPixels().isEmpty());
     QVERIFY(project.colourArray().isNull());
+    QVERIFY(project.segmentMap().isEmpty());
 }
 
 void TestProjectUnit::clearRestoresDefaults()

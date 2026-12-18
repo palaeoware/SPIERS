@@ -20,6 +20,7 @@
 
 extern void ShowInfo(int x, int y)
 {
+    QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -56,7 +57,7 @@ extern void ShowInfo(int x, int y)
         if (mn.length() >= 15) mn = mn.left(12) + "...";
         o << mn << " (";
 
-        int seg = SegmentMap[ly * geometry.fwidth + lx];
+        int seg = segmentMapBuffer[ly * geometry.fwidth + lx];
 
 
         if (seg == -1) o << "None";

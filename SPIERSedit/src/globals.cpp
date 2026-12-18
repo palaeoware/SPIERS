@@ -72,7 +72,6 @@ double SkewDown = 0.0;
 double SkewLeft = 0.0;
 
 bool GreyImage = false;
-QVector<int> SegmentMap;
 
 // ============================================================================
 // PROJECT-SPECIFIC: DISPLAY & RENDERING STATE

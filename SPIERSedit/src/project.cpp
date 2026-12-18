@@ -527,6 +527,11 @@ QImage &Project::colourArray()
     return m_colourArray;
 }
 
+QVector<int> &Project::segmentMap()
+{
+    return m_segmentMap;
+}
+
 // ---- Calibration Accessors (view group) ----
 
 double Project::pixPerMM() const
@@ -663,6 +668,7 @@ void Project::clear()
     m_locks.clear();
     m_dirtyPixels.clear();
     m_colourArray = QImage();
+    m_segmentMap.clear();
 
     m_currentZoom = 1.0;
     m_currentMode = 0;
