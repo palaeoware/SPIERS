@@ -67,6 +67,8 @@ private slots:
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();
     void curvesRoundTripAndMaskFromCurve();
+    void deleteMaskSegmentAndCurve();
+    void outputObjectsNewGroupDelete();
     void cleanup();
 
 private:

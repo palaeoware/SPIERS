@@ -17,6 +17,7 @@
 
 #include "brush.h"
 #include "curves.h"
+#include "deletemaskdialogimpl.h"
 #include "editcoretests.h"
 #include "fileio.h"
 #include "globals.h"
@@ -25,7 +26,10 @@
 #include "testharness.h"
 #include "undo.h"
 
+#include <QDialogButtonBox>
+#include <QPushButton>
 #include <QTest>
+#include <QTreeWidgetItem>
 
 namespace {
 
@@ -49,6 +53,23 @@ void invokeSlot(const char *slot)
     QMetaObject::invokeMethod(Harness::window(), slot, Qt::DirectConnection);
     Harness::processEvents();
     Harness::fixRandomColours();
+}
+
+/**
+ *
+ * Select exactly the given rows of one of the editor's lists (masks,
+ * segments, curves or output objects), as clicks in the list would.
+ *
+ **/
+template <typename Item>
+void selectOnly(const QList<Item *> &items, const QList<int> &rows)
+{
+    for (int i = 0; i < items.count(); i++)
+    {
+        QTreeWidgetItem *widgetItem = items.at(i)->widgetitem;
+        QVERIFY(widgetItem != nullptr);
+        widgetItem->setSelected(rows.contains(i));
+    }
 }
 
 }
@@ -370,4 +391,126 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     Harness::processEvents();
     WriteAllData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_curves_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Deleting masks, segments and curves shrinks each list and renumbers what
+ * is left: the mask bytes in every slice file, the segment files, the curve
+ * list, and any output object that loses its segment (CleanseOO removes it).
+ *
+ **/
+void TestEditing::deleteMaskSegmentAndCurve()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_delete"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+    invokeSlot("on_Curve_Add_pressed");
+    invokeSlot("on_Curve_Add_pressed");
+    QCOMPARE(MaxUsedMask, 2);
+    QCOMPARE(SegmentCount, 3);
+    QCOMPARE(CurveCount, 2);
+
+    // Paint masks 1 and 2 so the remapping of mask bytes shows in the files.
+    CurrentMode = 1;
+    Brush.resize(7, 0, 0);
+    Brush.mask(30, 30, 1);
+    Brush.mask(60, 50, 2);
+    WriteAllData(requireProject()->currentFile());
+
+    // An output object built from mask 2 and segment 2: deleting segment 2
+    // leaves it without a segment, so it must go.
+    selectOnly(MasksSettings, {2});
+    selectOnly(Segments, {2});
+    selectOnly(Curves, {});
+    const int objectsBefore = OutputObjectsCount;
+    invokeSlot("on_OONew_clicked");
+    QCOMPARE(OutputObjectsCount, objectsBefore + 1);
+
+    // Delete mask 1, merging its pixels into mask 2 (the second target listed).
+    selectOnly(MasksSettings, {1});
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        DeleteMaskDialogImpl *dialog = qobject_cast<DeleteMaskDialogImpl *>(widget);
+        if (dialog == nullptr)
+        {
+            return false;
+        }
+        dialog->ListTargetMasks->setCurrentRow(1);
+        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+        return true;
+    });
+    invokeSlot("on_MaskDelete_pressed");
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(MaxUsedMask, 1);
+    QCOMPARE(MasksSettings.count(), 2);
+
+    selectOnly(Segments, {2});
+    invokeSlot("on_SegmentDelete_pressed");
+    QCOMPARE(SegmentCount, 2);
+    QCOMPARE(Segments.count(), 2);
+    QCOMPARE(OutputObjectsCount, objectsBefore);
+
+    selectOnly(Curves, {0});
+    invokeSlot("on_CurveDelete_pressed");
+    QCOMPARE(CurveCount, 1);
+    QCOMPARE(Curves.count(), 1);
+
+    VERIFY_GOLDEN(QStringLiteral("editing_delete_state"), dumpProjectState(Harness::projectRoot()));
+    WriteAllData(requireProject()->currentFile());
+    VERIFY_GOLDEN(QStringLiteral("editing_delete_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Output objects: New from the selected masks and segments, Group the
+ * selection, then Delete one object. The count and the list must agree at
+ * every step, and the result must survive save and reopen.
+ *
+ **/
+void TestEditing::outputObjectsNewGroupDelete()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_outputobjects"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+    const int objectsBefore = OutputObjectsCount;
+
+    selectOnly(MasksSettings, {1});
+    selectOnly(Segments, {0, 1});
+    selectOnly(OutputObjects, {});
+    invokeSlot("on_OONew_clicked");
+    selectOnly(MasksSettings, {2});
+    selectOnly(Segments, {1});
+    selectOnly(OutputObjects, {});
+    invokeSlot("on_OONew_clicked");
+    QCOMPARE(OutputObjectsCount, objectsBefore + 2);
+    QCOMPARE(OutputObjects.count(), OutputObjectsCount);
+
+    selectOnly(OutputObjects, {objectsBefore, objectsBefore + 1});
+    invokeSlot("on_OOGroup_clicked");
+    QCOMPARE(OutputObjectsCount, objectsBefore + 3);
+    QCOMPARE(OutputObjects.count(), OutputObjectsCount);
+
+    selectOnly(OutputObjects, {objectsBefore});
+    invokeSlot("on_OODelete_clicked");
+    QCOMPARE(OutputObjectsCount, objectsBefore + 2);
+    QCOMPARE(OutputObjects.count(), OutputObjectsCount);
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    const QStringList saved = dumpPersistentSettings(Harness::projectRoot());
+    VERIFY_GOLDEN(QStringLiteral("editing_outputobjects_state"), dumpProjectState(Harness::projectRoot()));
+
+    DatasetSpec other;
+    other.name = QStringLiteral("editing_outputobjects_other");
+    other.slices = 3;
+    other.seed = 7;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    QCOMPARE(dumpPersistentSettings(Harness::projectRoot()), saved);
 }
