@@ -36,7 +36,7 @@ private:
     int *sampleBuffer, *sampleCountBuffer;
     int sampleBufferSize;
     long Sample(int file, int centerX, int centerY);
-    bool IsLocked(int x, int y, const ProjectGeometry &geometry);
+    bool IsLocked(int x, int y, const ProjectGeometry &geometry, const QByteArray &lockBuffer);
     int cx, cy, rad, adj;
 };
 

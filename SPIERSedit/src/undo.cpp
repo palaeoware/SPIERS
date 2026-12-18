@@ -30,6 +30,7 @@ UndoDataObject::UndoDataObject(
     int curve_index,
     int storedCurveSlice)
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
@@ -48,8 +49,8 @@ UndoDataObject::UndoDataObject(
     }
     if (type == -2)
     {
-        StoredData = Locks;
-        undosize = Locks.size();
+        StoredData = lockBuffer;
+        undosize = lockBuffer.size();
         TotalUndoSize += undosize;
     }
     if (type == -1)
@@ -170,6 +171,7 @@ UndoEvent::~UndoEvent()
 //Copy undo information back whence it came - assumes currentfile is correct
 void UndoEvent::Undo(MainWindow *m)
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
@@ -197,7 +199,7 @@ void UndoEvent::Undo(MainWindow *m)
             }
             if (o->Type == -2)
             {
-                Locks = o->StoredData;
+                lockBuffer = o->StoredData;
                 LocksDirty = true;
                 LocksUndoDirty = false;
             }
@@ -250,6 +252,7 @@ void UndoEvent::Undo(MainWindow *m)
 //Similar to undo - but moves work in opposite direction
 void UndoEvent::Redo(MainWindow *m)
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
@@ -275,7 +278,7 @@ void UndoEvent::Redo(MainWindow *m)
             }
             if (o->Type == -2)
             {
-                Locks = o->StoredData;
+                lockBuffer = o->StoredData;
                 LocksDirty = true;
                 MasksUndoDirty = false;
             }

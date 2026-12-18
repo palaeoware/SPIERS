@@ -83,6 +83,7 @@ int resampleImpl::ClosestTo(QString NewFileString)
 }
 void resampleImpl::on_buttonBox_accepted()
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     if (requireProject()->slices().zsparsity != SpinBoxZ->value())
     {
@@ -143,7 +144,7 @@ void resampleImpl::on_buttonBox_accepted()
         for (int i = 0; i < geometry.fheight * geometry.fwidth; i++)
             maskBuffer[i] = 0;
         for (int i = 0; i < geometry.fheight * geometry.fwidth * 2; i++)
-            Locks[i] = 0;
+            lockBuffer[i] = 0;
 
         for (int i = 0; i < NewFiles.count(); i++)
         {

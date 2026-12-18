@@ -167,7 +167,7 @@ void TestProjectUnit::scalarSettersRoundTrip()
     project.setSettingsFileName(QStringLiteral("name"));
     project.setFullSettingsFileName(QStringLiteral("/path/name.spe"));
     project.masks() = QByteArray("mask");
-    project.setLockBinaryData(QByteArray("lock"));
+    project.locks() = QByteArray("lock");
     project.setDirtyBinaryData(QByteArray("dirty"));
 
     QCOMPARE(project.currentFile(), 7);
@@ -204,7 +204,7 @@ void TestProjectUnit::scalarSettersRoundTrip()
     QCOMPARE(project.settingsFileName(), QStringLiteral("name"));
     QCOMPARE(project.fullSettingsFileName(), QStringLiteral("/path/name.spe"));
     QCOMPARE(project.masks(), QByteArray("mask"));
-    QCOMPARE(project.lockBinaryData(), QByteArray("lock"));
+    QCOMPARE(project.locks(), QByteArray("lock"));
     QCOMPARE(project.dirtyBinaryData(), QByteArray("dirty"));
 }
 
@@ -366,8 +366,10 @@ void TestProjectUnit::pixelBuffersAreLiveReferences()
     project.masks()[2] = 7;
     QCOMPARE(masks.at(2), char(7));
     QCOMPARE(&project.masks(), &masks);
+    project.locks() = QByteArray("lock");
     project.clear();
     QVERIFY(masks.isEmpty());
+    QVERIFY(project.locks().isEmpty());
 }
 
 void TestProjectUnit::clearRestoresDefaults()

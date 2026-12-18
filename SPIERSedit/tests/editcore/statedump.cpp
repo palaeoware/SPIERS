@@ -443,7 +443,7 @@ QStringList dumpProjectState(const QString &projectRoot)
         dump.add(QStringLiteral("GA[%1]").arg(i), hashImageRows(GA.at(i), requireProject()->geometry().fwidth, requireProject()->geometry().fheight));
     }
     dump.add(QStringLiteral("Masks"), shortHash(requireProject()->masks()));
-    dump.add(QStringLiteral("Locks"), shortHash(Locks));
+    dump.add(QStringLiteral("Locks"), shortHash(requireProject()->locks()));
     dump.add(QStringLiteral("dirty.size"), static_cast<int>(dirty.size()));
     dump.add(QStringLiteral("ColArray"), hashImage(ColArray));
     dump.add(QStringLiteral("GradientArray"), shortHash(GradientArray));

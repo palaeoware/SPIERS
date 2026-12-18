@@ -20,6 +20,7 @@
 
 extern void ShowInfo(int x, int y)
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
@@ -66,7 +67,7 @@ extern void ShowInfo(int x, int y)
             o << nm;
         }
         o << ")";
-        if (Locks[((geometry.fheight - ly - 1)*geometry.fwidth + lx) * 2]) o << " [Yes]\n";
+        if (lockBuffer[((geometry.fheight - ly - 1)*geometry.fwidth + lx) * 2]) o << " [Yes]\n";
         else o << "\n";
     }
     //now do general image details

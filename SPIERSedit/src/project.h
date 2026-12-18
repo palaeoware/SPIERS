@@ -302,11 +302,8 @@ public:
 
     /// Mask index of every working-image pixel of the current slice
     QByteArray &masks();
-
-    /// Get binary lock data
-    QByteArray lockBinaryData() const;
-    /// Set binary lock data
-    void setLockBinaryData(const QByteArray &data);
+    /// Lock flag of every working-image pixel of the current slice
+    QByteArray &locks();
 
     /// Get binary dirty pixel tracking data
     QByteArray dirtyBinaryData() const;
@@ -418,8 +415,8 @@ private:
     ProjectGeometry m_geometry;
     /// Mask index per working-image pixel (current slice)
     QByteArray m_masks;
-    /// Binary lock pixel data
-    QByteArray m_lockBinaryData;
+    /// Lock flag per working-image pixel (current slice)
+    QByteArray m_locks;
     /// Binary dirty pixel tracking
     QByteArray m_dirtyBinaryData;
 

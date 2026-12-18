@@ -269,7 +269,6 @@ extern QList<QImage *> GA;                  /// Grey array images (one per slice
 extern QImage ColArray;                     /// Current color source image
 extern QByteArray GradientArray;            /// Gradient modifier array
 extern QByteArray FeaturesByteArray;        /// ML-extracted features
-extern QByteArray Locks;                    /// Binary lock pixel data
 extern QByteArray dirty;                    /// Binary dirty pixel tracking
 
 extern int cwidth4;                /// Width×4 (for pixel arithmetic)

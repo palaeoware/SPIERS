@@ -206,6 +206,7 @@ QVector<int> GetSegmentMap()
 
 QImage GenerateThresh()
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     //Using current settings generate the threshold file for output
     // GA[] data is shared with the background PreviewBuilderWorker thread.
@@ -361,7 +362,7 @@ QImage GenerateThresh()
                     seg = SegmentMap[n];
                     if (lockmode)
                     {
-                        if (Locks[invertedpos * 2])   //*2 as these are qint16's. Just look at one byte is fine though - bools!
+                        if (lockBuffer[invertedpos * 2])   //*2 as these are qint16's. Just look at one byte is fine though - bools!
                         {
                             //qDebug()<<"Drawinglock";
                             if (seg >= 0)
@@ -497,6 +498,7 @@ uint32_t SampleHash(int x, int y, int z)
 //A few other simplfications too
 QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -522,7 +524,7 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
             for (int n = 0; n < segmentCount; n++)
                 GApointers.append(GA[n]->bits());
 
-            uchar *ldata = (uchar *) Locks.data(); //ditto locks
+            uchar *ldata = (uchar *) lockBuffer.data(); //ditto locks
 
             for (int jx = 0; jx < geometry.fwidth; jx++)
                 for (int jy = 0; jy < geometry.fheight; jy++)
@@ -861,6 +863,7 @@ void DeleteDisplayObjects()
 
 QByteArray DoMaskLocking()
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -869,10 +872,10 @@ QByteArray DoMaskLocking()
     const qsizetype pixelCount = static_cast<qsizetype>(geometry.fwidth) * geometry.fheight;
     QByteArray newlocks(pixelCount, 0);
 
-    if (Locks.size() < pixelCount * 2)
+    if (lockBuffer.size() < pixelCount * 2)
     {
         qWarning() << "Cannot calculate mask locking: lock data has"
-                   << Locks.size() << "bytes; expected" << pixelCount * 2;
+                   << lockBuffer.size() << "bytes; expected" << pixelCount * 2;
         newlocks.fill(static_cast<char>(255));
         return newlocks;
     }
@@ -892,7 +895,7 @@ QByteArray DoMaskLocking()
         {
             const int hpos = (geometry.fheight - y - 1) * geometry.fwidth + x;
             const int outputPosition = geometry.fwidth * y + x;
-            if (Locks[hpos * 2])
+            if (lockBuffer[hpos * 2])
                 newlocks[outputPosition] = static_cast<char>(255);
 
             if (HiddenMasksLockedForGeneration)

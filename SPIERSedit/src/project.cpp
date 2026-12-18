@@ -512,19 +512,12 @@ QByteArray &Project::masks()
     return m_masks;
 }
 
+QByteArray &Project::locks()
+{
+    return m_locks;
+}
+
 // ---- Binary Data Accessors (pixels group) ----
-
-QByteArray Project::lockBinaryData() const
-{
-    QReadLocker locker(&m_pixelsLock);
-    return m_lockBinaryData;
-}
-
-void Project::setLockBinaryData(const QByteArray &data)
-{
-    QWriteLocker locker(&m_pixelsLock);
-    m_lockBinaryData = data;
-}
 
 QByteArray Project::dirtyBinaryData() const
 {
@@ -671,7 +664,7 @@ void Project::clear()
     m_gaImages.clear();
     m_geometry = ProjectGeometry();
     m_masks.clear();
-    m_lockBinaryData.clear();
+    m_locks.clear();
     m_dirtyBinaryData.clear();
 
     m_currentZoom = 1.0;

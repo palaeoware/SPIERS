@@ -171,11 +171,12 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
     LoadColourData(slice);
     LoadLocks(slice);
     const ProjectGeometry geometry = requireProject()->geometry();
+    const QByteArray &lockBuffer = requireProject()->locks();
 
     for (int x=0; x<geometry.cwidth; x++)
         for (int y=0; y<geometry.cheight; y++)
         {
-            if (IsLocked(x, y, geometry))
+            if (IsLocked(x, y, geometry, lockBuffer))
             {
                 //work out distance
                 int dx = x-centerX;
@@ -195,11 +196,12 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
 }
 
 //check for pixel lock
-bool BeamHardening::IsLocked(int x, int y, const ProjectGeometry &geometry)
+//Called per pixel: the caller passes its geometry copy and the lock buffer
+bool BeamHardening::IsLocked(int x, int y, const ProjectGeometry &geometry, const QByteArray &lockBuffer)
 {
     int xWk = x / geometry.colMonoScale;
     int yWk = y / geometry.colMonoScale;
-    uchar *data = (uchar *) Locks.data();
+    const uchar *data = reinterpret_cast<const uchar *>(lockBuffer.constData());
 
     int pos = ((geometry.fheight - yWk - 1) * geometry.fwidth + xWk) * 2; //magic formula copied from elsewhere. Why *2? Who knows!
     return (data[pos] == 255);

@@ -1179,6 +1179,7 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
 void LoadLocks(int fnum)
 //Load the locks as a byte array
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     mutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -1194,11 +1195,11 @@ void LoadLocks(int fnum)
         {
             if (CacheCompressionLevel > 0)
             {
-                Locks = qUncompress(*(Caches[i]->Locks));
+                lockBuffer = qUncompress(*(Caches[i]->Locks));
             }
             else
             {
-                Locks = *(Caches[i]->Locks);   //a physical copy
+                lockBuffer = *(Caches[i]->Locks);   //a physical copy
             }
         } //isn't an entry after all
         else goto past;
@@ -1241,10 +1242,10 @@ past:  //so can get here with a valid cache entry but no grey file
 
         //m is now locks data
         if (m->size() == geometry.fwidth * geometry.fheight * 2) //no compression
-            Locks = (*m);
+            lockBuffer = (*m);
         else
         {
-            Locks = qUncompress(*m);
+            lockBuffer = qUncompress(*m);
         }
 
         if (!RenderCache)
@@ -1260,7 +1261,7 @@ past:  //so can get here with a valid cache entry but no grey file
             if (CacheCompressionLevel == 0)
             {
                 //qDebug()<<"H4";
-                Caches[newcache]->Locks = new QByteArray(Locks);
+                Caches[newcache]->Locks = new QByteArray(lockBuffer);
                 delete m;
             }
             else
@@ -1297,6 +1298,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
 void SaveLocks(int fnum)
 {
+    QByteArray &lockBuffer = requireProject()->locks();
     mutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
@@ -1319,11 +1321,11 @@ void SaveLocks(int fnum)
     OutData = new QByteArray;
     if (FileCompressionLevel > 0)
     {
-        *OutData = qCompress(Locks, FileCompressionLevel);
+        *OutData = qCompress(lockBuffer, FileCompressionLevel);
         file.write(OutData->data(), static_cast<qint64>(OutData->size()));
     }
     else
-        file.write(Locks.data(), static_cast<qint64>(Locks.size()));
+        file.write(lockBuffer.data(), static_cast<qint64>(lockBuffer.size()));
 
     if (!RenderCache)
     {
@@ -1334,13 +1336,13 @@ void SaveLocks(int fnum)
         //OK, work out what to do with compression
         if (CacheCompressionLevel == 0)
         {
-            Caches[newcache]->Locks = new QByteArray(Locks);
+            Caches[newcache]->Locks = new QByteArray(lockBuffer);
             delete OutData;
         }
         else if (CacheCompressionLevel > 0 && CacheCompressionLevel != FileCompressionLevel)
         {
             //have to do my own compression
-            Caches[newcache]->Locks = new QByteArray(qCompress(Locks, CacheCompressionLevel));
+            Caches[newcache]->Locks = new QByteArray(qCompress(lockBuffer, CacheCompressionLevel));
             delete OutData;
         }
         else

@@ -58,6 +58,7 @@ void histgv::resizeEvent ( QResizeEvent *event )
  */
 void histgv::Refresh()
 {
+    QByteArray &lockBuffer = requireProject()->locks();
 
     if (!Active) return;
     int bins[256];
@@ -85,7 +86,7 @@ void histgv::Refresh()
     if (MenuHistSelectedOnly)
         for (int i = 0; i < max; i++)
         {
-            if (Locks[i * 2]) bins[data[i]]++;
+            if (lockBuffer[i * 2]) bins[data[i]]++;
         }
     else
         for (int ix = 0; ix < geometry.fwidth; ix++)
