@@ -314,6 +314,9 @@ void resampleImpl::on_buttonBox_accepted()
                 }
             }
         }
+        //The slice indices have changed, so the old output range no longer means anything: output the whole new stack
+        FirstOutputFile = 0;
+        LastOutputFile = NewFiles.count() - 1;
         WriteSettings();
         ResetFilesDirty();
     }

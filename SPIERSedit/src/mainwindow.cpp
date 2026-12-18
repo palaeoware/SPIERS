@@ -1819,6 +1819,8 @@ void MainWindow::Menu_File_New()  //create from scratch
             slices.fileCount = slices.files.count();
         }
     });
+    //ApplyDefaultSettings ran before the sampling, so it set the last output file from the full stack
+    LastOutputFile = requireProject()->slices().fileCount - 1;
 
     SetUpGUIFromSettings();
     //Raise the slice selector so it is clear this is tabbed but present
