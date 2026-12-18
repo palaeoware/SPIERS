@@ -22,6 +22,7 @@
 DeleteMaskDialogImpl::DeleteMaskDialogImpl(QList <int> MasksToDelete, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     setupUi(this);
     setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
@@ -29,7 +30,7 @@ DeleteMaskDialogImpl::DeleteMaskDialogImpl(QList <int> MasksToDelete, QWidget *p
     //Populate masks list
     MaskToDeleteIndex = MasksToDelete[0];
     MasksToDeleteList = MasksToDelete;
-    if (MasksToDelete.count() == 1) this->setWindowTitle("Delete Mask '" + MasksSettings[MaskToDeleteIndex]->Name + "'");
+    if (MasksToDelete.count() == 1) this->setWindowTitle("Delete Mask '" + maskSettings[MaskToDeleteIndex]->Name + "'");
     else
         this->setWindowTitle("Delete Multiple Masks");
     //first find lowest listorder...
@@ -43,9 +44,9 @@ DeleteMaskDialogImpl::DeleteMaskDialogImpl(QList <int> MasksToDelete, QWidget *p
         int lowestindex = -1;
         for (int j = 0; j <= maxUsedMask; j++)
         {
-            if (MasksSettings[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (maskSettings[j]->ListOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = MasksSettings[j]->ListOrder;
+                lowestval = maskSettings[j]->ListOrder;
                 lowestindex = j;
             }
         }
@@ -55,7 +56,7 @@ DeleteMaskDialogImpl::DeleteMaskDialogImpl(QList <int> MasksToDelete, QWidget *p
         if (MasksToDelete.indexOf(i) < 0) //can't merge with self
         {
             QListWidgetItem *item = new QListWidgetItem;
-            item->setText(MasksSettings[i]->Name);
+            item->setText(maskSettings[i]->Name);
             item->setData(Qt::UserRole, i);
             ListTargetMasks->addItem(item);
             if (flag == false) item->setSelected(true); //do the first one
@@ -126,18 +127,26 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
 
     //Now hack apart the actual masksdetails list - move pointers as above
 
-    //delete all the dead ones
-    for (int i = 0; i < MasksToDeleteList.count(); i++) delete MasksSettings[MasksToDeleteList[i]];
-
-    ToMaskPos = 0;
-    for (int i = 0; i <= requireProject()->maxUsedMask(); i++)
+    //Shuffle the list back and drop the dead ones in one step, then delete them
+    //(outside the Project lock, once no list holds them)
+    const int oldMaxUsedMask = requireProject()->maxUsedMask();
+    const QList<int> masksToDelete = MasksToDeleteList;
+    QList<Mask *> deadMasks;
+    requireProject()->withMaskSettings([&masksToDelete, &deadMasks, oldMaxUsedMask](QList<Mask *> &maskSettings)
     {
-        if (MasksToDeleteList.indexOf(i) < 0) //this is NOT one of the deleting ones
-            MasksSettings[ToMaskPos++] = MasksSettings[i];
-    }
-    //Finally can now remove the last  (n) entries
+        for (int i = 0; i < masksToDelete.count(); i++) deadMasks.append(maskSettings[masksToDelete[i]]);
+
+        int toMaskPos = 0;
+        for (int i = 0; i <= oldMaxUsedMask; i++)
+        {
+            if (masksToDelete.indexOf(i) < 0) //this is NOT one of the deleting ones
+                maskSettings[toMaskPos++] = maskSettings[i];
+        }
+        //Finally can now remove the last  (n) entries
+        for (int i = 0; i < masksToDelete.count(); i++) maskSettings.removeLast();
+    });
+    qDeleteAll(deadMasks);
     requireProject()->adjustMaxUsedMask(-MasksToDeleteList.count());
-    for (int i = 0; i < MasksToDeleteList.count(); i++) MasksSettings.removeLast();
 
     Cancelled = false;
 

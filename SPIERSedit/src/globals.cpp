@@ -101,7 +101,6 @@ int SelectedMask = 0;
 int SelectedRMask = 0;
 int SelectedCurve = 0;
 
-QList<Mask *> MasksSettings;
 QList<Curve *> Curves;
 QList<OutputObject *> OutputObjects;
 
@@ -246,7 +245,7 @@ Mask::Mask(QString name)
     Write = true;
     Lock = false;
     widgetitem = nullptr;
-    ListOrder = MasksSettings.count();
+    ListOrder = requireProject()->maskSettings().count();
 }
 
 Segment::Segment(QString name)

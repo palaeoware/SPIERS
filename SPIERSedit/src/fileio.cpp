@@ -1373,8 +1373,7 @@ void ApplyDefaultSettings()
     HorribleBodgeFlagDontStoreUndo = false;
     qDeleteAll(requireProject()->takeSegments());
     OutputObjects.clear();
-    qDeleteAll(MasksSettings.begin(), MasksSettings.end());
-    MasksSettings.clear();
+    qDeleteAll(requireProject()->takeMaskSettings());
     qDeleteAll(Curves.begin(), Curves.end());
     Curves.clear();
     qDeleteAll(OutputObjects.begin(), OutputObjects.end());
@@ -1384,7 +1383,6 @@ void ApplyDefaultSettings()
     qDeleteAll(RedoEvents.begin(), RedoEvents.end());
     RedoEvents.clear();
     TotalUndoSize = 0;
-    MasksSettings.clear();
     Curves.clear();
     OutputObjects.clear();
     requireProject()->setOutputObjectsCount(0);
@@ -1430,14 +1428,14 @@ void ApplyDefaultSettings()
     SegsFlag = false;
     requireProject()->setSampleArraySize(0);
     requireProject()->setMaxUsedMask(0);
-    MasksSettings.append(new Mask("Background"));
-    MasksSettings[0]->ForeColour[0] = 255;
-    MasksSettings[0]->ForeColour[1] = 255;
-    MasksSettings[0]->ForeColour[2] = 255;
-    MasksSettings[0]->BackColour[0] = 0;
-    MasksSettings[0]->BackColour[1] = 0;
-    MasksSettings[0]->BackColour[2] = 0;
-    MasksSettings[0]->Contrast = 4;
+    requireProject()->addMaskSetting(new Mask("Background"));
+    requireProject()->maskSettings()[0]->ForeColour[0] = 255;
+    requireProject()->maskSettings()[0]->ForeColour[1] = 255;
+    requireProject()->maskSettings()[0]->ForeColour[2] = 255;
+    requireProject()->maskSettings()[0]->BackColour[0] = 0;
+    requireProject()->maskSettings()[0]->BackColour[1] = 0;
+    requireProject()->maskSettings()[0]->BackColour[2] = 0;
+    requireProject()->maskSettings()[0]->Contrast = 4;
 
     SelectedMask = 0;
     SelectedRMask = 0;
@@ -1790,18 +1788,17 @@ void GetSettingsMinus6(QDataStream *in)
     SelectedRMask = GetShort(in);
 
     //NOW we can put them into mask settings structure
-    qDeleteAll(MasksSettings.begin(), MasksSettings.end());
-    MasksSettings.clear();
+    qDeleteAll(requireProject()->takeMaskSettings());
     for (n = 0; n <= requireProject()->maxUsedMask(); n++)
     {
-        MasksSettings.append(new Mask(QString::asprintf("Mask %d", n + 1)));
-        MasksSettings[n]->Name = MaskNames[n];
-        for (m = 0; m < 3; m++) MasksSettings[n]->ForeColour[m] = MaskForeColours[n][m]; //r,g,b
-        for (m = 0; m < 3; m++) MasksSettings[n]->BackColour[m] = MaskBackColours[n][m]; //r,g,b
-        MasksSettings[n]->Show = MaskShow[n];
-        MasksSettings[n]->Write = MaskWrite[n];
-        MasksSettings[n]->Contrast = MaskContrasts[n];
-        MasksSettings[n]->Lock = MaskLock[n];
+        requireProject()->addMaskSetting(new Mask(QString::asprintf("Mask %d", n + 1)));
+        requireProject()->maskSettings()[n]->Name = MaskNames[n];
+        for (m = 0; m < 3; m++) requireProject()->maskSettings()[n]->ForeColour[m] = MaskForeColours[n][m]; //r,g,b
+        for (m = 0; m < 3; m++) requireProject()->maskSettings()[n]->BackColour[m] = MaskBackColours[n][m]; //r,g,b
+        requireProject()->maskSettings()[n]->Show = MaskShow[n];
+        requireProject()->maskSettings()[n]->Write = MaskWrite[n];
+        requireProject()->maskSettings()[n]->Contrast = MaskContrasts[n];
+        requireProject()->maskSettings()[n]->Lock = MaskLock[n];
         //MasksSettings[n]->ListOrder=n;
     }
 
@@ -2138,6 +2135,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -2192,7 +2190,7 @@ void DumpSettings()
         //for(n=0; n<10; n++) qDebug()<<seg->PolyBlueConsts[n];
     }
 
-    foreach (class Mask *m, MasksSettings)
+    foreach (class Mask *m, maskSettings)
     {
         qDebug() << m->Name;
         qDebug() << m->ForeColour[0] << m->ForeColour[1] << m->ForeColour[2]; //r,g,b
@@ -2225,6 +2223,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -2308,7 +2307,7 @@ void WriteSettings()
         out << seg->Activated;
     }
 
-    foreach (class Mask *m, MasksSettings)
+    foreach (class Mask *m, maskSettings)
     {
         out << m->Name;
         out << m->ForeColour[0] << m->ForeColour[1] << m->ForeColour[2]; //r,g,b
@@ -2609,13 +2608,12 @@ void ReadSettings()
     }
 
     //Masks
-    qDeleteAll(MasksSettings.begin(), MasksSettings.end());
-    MasksSettings.clear();
+    qDeleteAll(requireProject()->takeMaskSettings());
     Mask *m;
     for (i = 0; i <= requireProject()->maxUsedMask(); i++)
     {
         m = new Mask("Default");
-        MasksSettings.append(m);
+        requireProject()->addMaskSetting(m);
         in >> m->Name;
         in >> m->ForeColour[0] >> m->ForeColour[1] >> m->ForeColour[2]; //r,g,b
         in >> m->BackColour[0] >> m->BackColour[1] >> m->BackColour[2]; //r,g,b

@@ -682,6 +682,7 @@ bool ReleaseAutomatedCurveNode(
 
 void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     //Direct conversion from VB
@@ -796,7 +797,7 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
                         }
                         else     //mask colours
                         {
-                            Mask *M = MasksSettings[static_cast<quint8>(Masks[(geometry.fheight - n - 1) * geometry.fwidth + m])];
+                            Mask *M = maskSettings[static_cast<quint8>(Masks[(geometry.fheight - n - 1) * geometry.fwidth + m])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);
@@ -1002,6 +1003,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
 
 void DrawCurve(int c, int mycol, int file, QImage *Thresh)
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -1101,7 +1103,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                             //}
                             //else //background - no seg over 128
                             //{
-                            Mask *M = MasksSettings[static_cast<quint8>(Masks[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
+                            Mask *M = maskSettings[static_cast<quint8>(Masks[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);
@@ -1150,7 +1152,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                         }
                         else     //mask colours
                         {
-                            Mask *M = MasksSettings[static_cast<quint8>(Masks[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
+                            Mask *M = maskSettings[static_cast<quint8>(Masks[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);

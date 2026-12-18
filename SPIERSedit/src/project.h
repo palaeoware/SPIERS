@@ -165,8 +165,10 @@ public:
     /// Run @p function with the segments list under the objects write lock (see the class lock rules)
     void withSegments(const std::function<void(QList<Segment *> &)> &function);
 
-    /// Get mask settings list (snapshot)
-    QList<Mask *> maskSettings() const;
+    /// Get mask settings list (a const snapshot, as segments())
+    const QList<Mask *> maskSettings() const;
+    /// Empty the mask settings list in one step and return what it held (the caller deletes them)
+    QList<Mask *> takeMaskSettings();
     /// Add mask to settings list (nullptr is ignored)
     void addMaskSetting(Mask *mask);
     /// Remove mask from settings list (does not delete)

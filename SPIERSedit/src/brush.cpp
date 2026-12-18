@@ -835,6 +835,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
 
 void Brush_class::mask(int x, int y, int mask)
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
@@ -860,7 +861,7 @@ void Brush_class::mask(int x, int y, int mask)
                     {
                         pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                         tmp = data[pos];
-                        if (tmp <= maxUsedMask) if ((MasksSettings[(int)tmp]->Lock) == false) data[pos] = m;
+                        if (tmp <= maxUsedMask) if ((maskSettings[(int)tmp]->Lock) == false) data[pos] = m;
                     }
             }
     }
@@ -906,6 +907,7 @@ void Brush_class::lock(int x, int y, int effect)
 
 void Brush_class::segment(int x, int y, int effect)
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int segmentCount = requireProject()->segmentCount();
@@ -948,7 +950,7 @@ void Brush_class::segment(int x, int y, int effect)
                             pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                             tmp = mdata[pos];
                             if (tmp <= maxUsedMask)
-                                if ((MasksSettings[static_cast<int>(tmp)]->Lock) == false)
+                                if ((maskSettings[static_cast<int>(tmp)]->Lock) == false)
                                     mdata[pos] = static_cast<uchar>(m);
                         }
                         //now do actual segmentation effect

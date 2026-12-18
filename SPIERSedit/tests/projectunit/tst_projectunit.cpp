@@ -250,6 +250,10 @@ void TestProjectUnit::takeEmptiesTheList()
     QCOMPARE(taken, (QList<Segment *> {fakePointer<Segment>(1), fakePointer<Segment>(2)}));
     QVERIFY(project.segments().isEmpty());
     QVERIFY(project.takeSegments().isEmpty());
+
+    project.addMaskSetting(fakePointer<Mask>(3));
+    QCOMPARE(project.takeMaskSettings(), QList<Mask *> {fakePointer<Mask>(3)});
+    QVERIFY(project.maskSettings().isEmpty());
 }
 
 void TestProjectUnit::nullObjectsAreIgnored()

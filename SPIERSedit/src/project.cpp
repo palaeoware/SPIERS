@@ -163,10 +163,18 @@ void Project::withSegments(const std::function<void(QList<Segment *> &)> &functi
     function(m_segments);
 }
 
-QList<Mask *> Project::maskSettings() const
+const QList<Mask *> Project::maskSettings() const
 {
     QReadLocker locker(&m_objectsLock);
     return m_maskSettings;
+}
+
+QList<Mask *> Project::takeMaskSettings()
+{
+    QWriteLocker locker(&m_objectsLock);
+    QList<Mask *> taken;
+    taken.swap(m_maskSettings);
+    return taken;
 }
 
 void Project::addMaskSetting(Mask *mask)

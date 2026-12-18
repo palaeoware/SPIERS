@@ -91,7 +91,7 @@ void TestEditing::maskBrush()
     QVERIFY2(freshProject(QStringLiteral("editing_mask"), &error), qPrintable(error));
 
     invokeSlot("on_MaskAdd_pressed");
-    QCOMPARE(MasksSettings.count(), 2);
+    QCOMPARE(requireProject()->maskSettings().count(), 2);
     CurrentMode = 1;
     SelectedMask = 1;
     Brush.resize(7, 0, 0);
@@ -317,7 +317,7 @@ void TestEditing::addMaskAndSegment()
     invokeSlot("on_MaskAdd_pressed");
     invokeSlot("on_SegmentAdd_pressed");
     invokeSlot("on_SegmentAdd_pressed");
-    QCOMPARE(MasksSettings.count(), 3);
+    QCOMPARE(requireProject()->maskSettings().count(), 3);
     QCOMPARE(requireProject()->segmentCount(), 3);
 
     VERIFY_GOLDEN(QStringLiteral("editing_add_state"), dumpProjectState(Harness::projectRoot()));
@@ -423,7 +423,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
 
     // An output object built from mask 2 and segment 2: deleting segment 2
     // leaves it without a segment, so it must go.
-    selectOnly(MasksSettings, {2});
+    selectOnly(requireProject()->maskSettings(), {2});
     selectOnly(requireProject()->segments(), {2});
     selectOnly(Curves, {});
     const int objectsBefore = requireProject()->outputObjectsCount();
@@ -431,7 +431,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 1);
 
     // Delete mask 1, merging its pixels into mask 2 (the second target listed).
-    selectOnly(MasksSettings, {1});
+    selectOnly(requireProject()->maskSettings(), {1});
     DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
     {
         DeleteMaskDialogImpl *dialog = qobject_cast<DeleteMaskDialogImpl *>(widget);
@@ -446,7 +446,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     invokeSlot("on_MaskDelete_pressed");
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QCOMPARE(requireProject()->maxUsedMask(), 1);
-    QCOMPARE(MasksSettings.count(), 2);
+    QCOMPARE(requireProject()->maskSettings().count(), 2);
 
     selectOnly(requireProject()->segments(), {2});
     invokeSlot("on_SegmentDelete_pressed");
@@ -480,11 +480,11 @@ void TestEditing::outputObjectsNewGroupDelete()
     invokeSlot("on_SegmentAdd_pressed");
     const int objectsBefore = requireProject()->outputObjectsCount();
 
-    selectOnly(MasksSettings, {1});
+    selectOnly(requireProject()->maskSettings(), {1});
     selectOnly(requireProject()->segments(), {0, 1});
     selectOnly(OutputObjects, {});
     invokeSlot("on_OONew_clicked");
-    selectOnly(MasksSettings, {2});
+    selectOnly(requireProject()->maskSettings(), {2});
     selectOnly(requireProject()->segments(), {1});
     selectOnly(OutputObjects, {});
     invokeSlot("on_OONew_clicked");

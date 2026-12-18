@@ -690,25 +690,27 @@ void MainWindow::SaveSettings()
 }
 void MainWindow::LeftMaskChanged(int index)
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     if (clearing == false)
     {
         int old = SelectedMask;
         SelectedMask = (MaskBoxLeft->itemData(index)).toInt();
 
-        RefreshOneMaskItem(MasksSettings[old]->widgetitem,  old);
-        RefreshOneMaskItem(MasksSettings[SelectedMask]->widgetitem,  SelectedMask);
+        RefreshOneMaskItem(maskSettings[old]->widgetitem,  old);
+        RefreshOneMaskItem(maskSettings[SelectedMask]->widgetitem,  SelectedMask);
     }
     return;
 }
 
 void MainWindow::RightMaskChanged(int index)
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     if (clearing == false)
     {
         int old = SelectedRMask;
         SelectedRMask = (MaskBoxRight->itemData(index)).toInt();
-        RefreshOneMaskItem(MasksSettings[old]->widgetitem,  old);
-        RefreshOneMaskItem(MasksSettings[SelectedRMask]->widgetitem,  SelectedRMask);
+        RefreshOneMaskItem(maskSettings[old]->widgetitem,  old);
+        RefreshOneMaskItem(maskSettings[SelectedRMask]->widgetitem,  SelectedRMask);
         return;
     }
 }
@@ -954,7 +956,7 @@ MainWindow::~MainWindow()
     //Free all 'newed' items in Lists
     qDeleteAll(requireProject()->takeSegments());
 //  qDebug()<<"In destructor6";
-    qDeleteAll(MasksSettings.begin(), MasksSettings.end());
+    qDeleteAll(requireProject()->takeMaskSettings());
 //  qDebug()<<"In destructor7";
     qDeleteAll(Curves.begin(), Curves.end());
 //  qDebug()<<"In destructor8";
@@ -1909,21 +1911,22 @@ void MainWindow::on_PixelSensitivity_valueChanged(int value)
 
 void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
     //invert a yes/no
     for (int i = 0; i <= maxUsedMask; i++)
-        if (item == MasksSettings[i]->widgetitem)   //found it
+        if (item == maskSettings[i]->widgetitem)   //found it
         {
             //if (column==4)    MasksSettings[i]->Write=!(MasksSettings[i]->Write);
-            if (column == 4)  MasksSettings[i]->Show = !(MasksSettings[i]->Show);
-            if (column == 5)  MasksSettings[i]->Lock = !(MasksSettings[i]->Lock);
+            if (column == 4)  maskSettings[i]->Show = !(maskSettings[i]->Show);
+            if (column == 5)  maskSettings[i]->Lock = !(maskSettings[i]->Lock);
             if (column == 1)
             {
                 QString temp =
-                    QInputDialog::getText (this, "", "", QLineEdit::Normal, MasksSettings[i]->Name);
+                    QInputDialog::getText (this, "", "", QLineEdit::Normal, maskSettings[i]->Name);
 
-                if (temp != "") MasksSettings[i]->Name = temp;
+                if (temp != "") maskSettings[i]->Name = temp;
                 RefreshOO();
             }
 
@@ -1931,18 +1934,18 @@ void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
             {
                 QColor newcol;
 
-                newcol = QColorDialog::getColor(QColor(MasksSettings[i]->ForeColour[0], MasksSettings[i]->ForeColour[1], MasksSettings[i]->ForeColour[2]));
+                newcol = QColorDialog::getColor(QColor(maskSettings[i]->ForeColour[0], maskSettings[i]->ForeColour[1], maskSettings[i]->ForeColour[2]));
                 if (newcol.isValid())
                 {
-                    MasksSettings[i]->ForeColour[0] = newcol.red();
-                    MasksSettings[i]->ForeColour[1] = newcol.green();
-                    MasksSettings[i]->ForeColour[2] = newcol.blue();
+                    maskSettings[i]->ForeColour[0] = newcol.red();
+                    maskSettings[i]->ForeColour[1] = newcol.green();
+                    maskSettings[i]->ForeColour[2] = newcol.blue();
 
-                    int c = MasksSettings[i]->Contrast + 1;
+                    int c = maskSettings[i]->Contrast + 1;
                     if (c == 6) c = 20000; //big value, want 0's!
-                    MasksSettings[i]->BackColour[0] = MasksSettings[i]->ForeColour[0] / c;
-                    MasksSettings[i]->BackColour[1] = MasksSettings[i]->ForeColour[1] / c;
-                    MasksSettings[i]->BackColour[2] = MasksSettings[i]->ForeColour[2] / c;
+                    maskSettings[i]->BackColour[0] = maskSettings[i]->ForeColour[0] / c;
+                    maskSettings[i]->BackColour[1] = maskSettings[i]->ForeColour[1] / c;
+                    maskSettings[i]->BackColour[2] = maskSettings[i]->ForeColour[2] / c;
                 }
             }
 
@@ -1952,7 +1955,7 @@ void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
                 ContrastImpl cdialog(i);
                 cdialog.exec();
             }
-            RefreshOneMaskItem(MasksSettings[i]->widgetitem, i);
+            RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
             MasksTreeWidget->resizeColumnToContents(1); //resize text column
             ShowImage(graphicsView);
         }
@@ -1969,42 +1972,45 @@ void MainWindow::on_MasksTreeWidget_itemChanged(QTreeWidgetItem *item, int colum
 
 void MainWindow::on_actionLock_Selected_Masks_triggered()
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
     {
-        if ((MasksSettings[i]->widgetitem) != nullptr)
-            if ((MasksSettings[i]->widgetitem)->isSelected())
+        if ((maskSettings[i]->widgetitem) != nullptr)
+            if ((maskSettings[i]->widgetitem)->isSelected())
             {
-                MasksSettings[i]->Lock = true;
-                RefreshOneMaskItem(MasksSettings[i]->widgetitem, i);
+                maskSettings[i]->Lock = true;
+                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
             }
     }
 }
 
 void MainWindow::on_actionUnlock_Selected_Masks_triggered()
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
     {
-        if ((MasksSettings[i]->widgetitem) != nullptr)
-            if ((MasksSettings[i]->widgetitem)->isSelected())
+        if ((maskSettings[i]->widgetitem) != nullptr)
+            if ((maskSettings[i]->widgetitem)->isSelected())
             {
-                MasksSettings[i]->Lock = false;
-                RefreshOneMaskItem(MasksSettings[i]->widgetitem, i);
+                maskSettings[i]->Lock = false;
+                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
             }
     }
 }
 
 void MainWindow::on_actionShow_Selected_Masks_triggered()
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
     {
-        if ((MasksSettings[i]->widgetitem) != nullptr)
-            if ((MasksSettings[i]->widgetitem)->isSelected())
+        if ((maskSettings[i]->widgetitem) != nullptr)
+            if ((maskSettings[i]->widgetitem)->isSelected())
             {
-                MasksSettings[i]->Show = true;
-                RefreshOneMaskItem(MasksSettings[i]->widgetitem, i);
+                maskSettings[i]->Show = true;
+                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
             }
     }
     ShowImage(graphicsView);
@@ -2012,14 +2018,15 @@ void MainWindow::on_actionShow_Selected_Masks_triggered()
 
 void MainWindow::on_actionUnShow_Selected_Masks_triggered()
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
     {
-        if ((MasksSettings[i]->widgetitem) != nullptr)
-            if ((MasksSettings[i]->widgetitem)->isSelected())
+        if ((maskSettings[i]->widgetitem) != nullptr)
+            if ((maskSettings[i]->widgetitem)->isSelected())
             {
-                MasksSettings[i]->Show = false;
-                RefreshOneMaskItem(MasksSettings[i]->widgetitem, i);
+                maskSettings[i]->Show = false;
+                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
             }
     }
     ShowImage(graphicsView);
@@ -2027,34 +2034,37 @@ void MainWindow::on_actionUnShow_Selected_Masks_triggered()
 
 void MainWindow::on_actionWrite_Selected_Masks_triggered()
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
     {
-        if ((MasksSettings[i]->widgetitem) != nullptr)
-            if ((MasksSettings[i]->widgetitem)->isSelected())
+        if ((maskSettings[i]->widgetitem) != nullptr)
+            if ((maskSettings[i]->widgetitem)->isSelected())
             {
-                MasksSettings[i]->Write = true;
-                RefreshOneMaskItem(MasksSettings[i]->widgetitem, i);
+                maskSettings[i]->Write = true;
+                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
             }
     }
 }
 
 void MainWindow::on_actionUnWrite_Selected_Masks_triggered()
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
     {
-        if ((MasksSettings[i]->widgetitem) != nullptr)
-            if ((MasksSettings[i]->widgetitem)->isSelected())
+        if ((maskSettings[i]->widgetitem) != nullptr)
+            if ((maskSettings[i]->widgetitem)->isSelected())
             {
-                MasksSettings[i]->Write = false;
-                RefreshOneMaskItem(MasksSettings[i]->widgetitem, i);
+                maskSettings[i]->Write = false;
+                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
             }
     }
 }
 
 void MainWindow::on_MaskMoveUp_pressed()
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     //Move selected mask up
     MasksTreeWidget->setUpdatesEnabled(false);
@@ -2064,36 +2074,36 @@ void MainWindow::on_MaskMoveUp_pressed()
     {
         for (int i = 0;  i <= maxUsedMask; i++)
         {
-            if ((MasksSettings[i]->widgetitem) != nullptr)
-                if ((MasksSettings[i]->widgetitem)->isSelected())
+            if ((maskSettings[i]->widgetitem) != nullptr)
+                if ((maskSettings[i]->widgetitem)->isSelected())
                 {
                     //found selected
                     //swap with one above in list
-                    QTreeWidgetItem *search = MasksTreeWidget->itemAbove(MasksSettings[i]->widgetitem);
+                    QTreeWidgetItem *search = MasksTreeWidget->itemAbove(maskSettings[i]->widgetitem);
                     if (search)
                         for (int j = 0;  j <= maxUsedMask; j++)
-                            if ((MasksSettings[j]->widgetitem) == search)
+                            if ((maskSettings[j]->widgetitem) == search)
                             {
                                 //found it
-                                int temp = MasksSettings[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = MasksSettings[i]->widgetitem;
-                                MasksSettings[i]->ListOrder = MasksSettings[j]->ListOrder;
-                                MasksSettings[i]->widgetitem = MasksSettings[j]->widgetitem;
+                                int temp = maskSettings[i]->ListOrder;
+                                QTreeWidgetItem *temp2 = maskSettings[i]->widgetitem;
+                                maskSettings[i]->ListOrder = maskSettings[j]->ListOrder;
+                                maskSettings[i]->widgetitem = maskSettings[j]->widgetitem;
 
-                                MasksSettings[j]->ListOrder = temp;
-                                MasksSettings[j]->widgetitem = temp2;
+                                maskSettings[j]->ListOrder = temp;
+                                maskSettings[j]->widgetitem = temp2;
 
-                                /*                  int index=MasksTreeWidget->indexOfTopLevelItem(MasksSettings[i]->widgetitem);
+                                /*                  int index=MasksTreeWidget->indexOfTopLevelItem(maskSettings[i]->widgetitem);
                                                     QTreeWidgetItem *temp1=MasksTreeWidget->takeTopLevelItem(index);
                                                     MasksTreeWidget->insertTopLevelItem(index-1,temp1);
                                 */
 
                                 MasksTreeWidget->setFocus(Qt::OtherFocusReason);
-                                MasksSettings[i]->widgetitem->setSelected(true);
-                                MasksSettings[j]->widgetitem->setSelected(false);
-                                MasksTreeWidget->scrollToItem(MasksSettings[j]->widgetitem);
-                                RefreshOneMaskItem(MasksSettings[i]->widgetitem, i);
-                                RefreshOneMaskItem(MasksSettings[j]->widgetitem, j);
+                                maskSettings[i]->widgetitem->setSelected(true);
+                                maskSettings[j]->widgetitem->setSelected(false);
+                                MasksTreeWidget->scrollToItem(maskSettings[j]->widgetitem);
+                                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
+                                RefreshOneMaskItem(maskSettings[j]->widgetitem, j);
                                 MasksTreeWidget->setUpdatesEnabled(true);
                                 RefreshMasksBoxes();
                                 return;
@@ -2107,6 +2117,7 @@ void MainWindow::on_MaskMoveUp_pressed()
 
 void MainWindow::on_MaskMoveDown_pressed()
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     //Move selected mask down
 //  QTime t;
@@ -2119,24 +2130,24 @@ void MainWindow::on_MaskMoveDown_pressed()
     {
         for (int i = 0;  i <= maxUsedMask; i++)
         {
-            if ((MasksSettings[i]->widgetitem) != nullptr)
-                if ((MasksSettings[i]->widgetitem)->isSelected())
+            if ((maskSettings[i]->widgetitem) != nullptr)
+                if ((maskSettings[i]->widgetitem)->isSelected())
                 {
                     //found selected
                     //swap with one above in list
-                    QTreeWidgetItem *search = MasksTreeWidget->itemBelow(MasksSettings[i]->widgetitem);
+                    QTreeWidgetItem *search = MasksTreeWidget->itemBelow(maskSettings[i]->widgetitem);
                     if (search)
                         for (int j = 0;  j <= maxUsedMask; j++)
-                            if ((MasksSettings[j]->widgetitem) == search)
+                            if ((maskSettings[j]->widgetitem) == search)
                             {
                                 //found it
-                                int temp = MasksSettings[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = MasksSettings[i]->widgetitem;
-                                MasksSettings[i]->ListOrder = MasksSettings[j]->ListOrder;
-                                MasksSettings[i]->widgetitem = MasksSettings[j]->widgetitem;
+                                int temp = maskSettings[i]->ListOrder;
+                                QTreeWidgetItem *temp2 = maskSettings[i]->widgetitem;
+                                maskSettings[i]->ListOrder = maskSettings[j]->ListOrder;
+                                maskSettings[i]->widgetitem = maskSettings[j]->widgetitem;
 
-                                MasksSettings[j]->ListOrder = temp;
-                                MasksSettings[j]->widgetitem = temp2;
+                                maskSettings[j]->ListOrder = temp;
+                                maskSettings[j]->widgetitem = temp2;
 
                                 //now do it in the widget
                                 //find index
@@ -2144,11 +2155,11 @@ void MainWindow::on_MaskMoveDown_pressed()
                                 //QTreeWidgetItem *temp1=MasksTreeWidget->takeTopLevelItem(index);
                                 //MasksTreeWidget->insertTopLevelItem(index+1,temp1);
                                 MasksTreeWidget->setFocus(Qt::OtherFocusReason);
-                                MasksSettings[i]->widgetitem->setSelected(true);
-                                MasksSettings[j]->widgetitem->setSelected(false);
-                                MasksTreeWidget->scrollToItem(MasksSettings[j]->widgetitem);
-                                RefreshOneMaskItem(MasksSettings[i]->widgetitem, i);
-                                RefreshOneMaskItem(MasksSettings[j]->widgetitem, j);
+                                maskSettings[i]->widgetitem->setSelected(true);
+                                maskSettings[j]->widgetitem->setSelected(false);
+                                MasksTreeWidget->scrollToItem(maskSettings[j]->widgetitem);
+                                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
+                                RefreshOneMaskItem(maskSettings[j]->widgetitem, j);
                                 MasksTreeWidget->setUpdatesEnabled(true);
                                 RefreshMasksBoxes();
                                 return;
@@ -2164,11 +2175,11 @@ void MainWindow::on_MaskAdd_pressed()
     QString s;
     QTextStream(&s) << "Mask " << requireProject()->maxUsedMask() + 1;
     Mask *m = new Mask(s);
-    MasksSettings.append(m);
+    requireProject()->addMaskSetting(m);
 
     QStringList strings;
     strings.append("");
-    strings.append(MasksSettings[requireProject()->maxUsedMask() + 1]->Name);
+    strings.append(requireProject()->maskSettings()[requireProject()->maxUsedMask() + 1]->Name);
     strings.append("");
     strings.append("");
     strings.append("");
@@ -2179,7 +2190,7 @@ void MainWindow::on_MaskAdd_pressed()
     item->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEditable | Qt::ItemIsEnabled);
     MasksTreeWidget->addTopLevelItem(item);
 
-    MasksSettings[requireProject()->maxUsedMask() + 1]->widgetitem = item; //store pointer
+    requireProject()->maskSettings()[requireProject()->maxUsedMask() + 1]->widgetitem = item; //store pointer
     RefreshOneMaskItem(item, requireProject()->maxUsedMask() + 1);
     requireProject()->adjustMaxUsedMask(1);
     RefreshMasksBoxes();
@@ -2190,6 +2201,7 @@ void MainWindow::on_MaskAdd_pressed()
 
 void MainWindow::on_MaskDelete_pressed()
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     if (maxUsedMask == 0)
     {
@@ -2199,8 +2211,8 @@ void MainWindow::on_MaskDelete_pressed()
     QList <int> list;
     for (int i = 0;  i <= maxUsedMask; i++)
     {
-        if ((MasksSettings[i]->widgetitem) != nullptr)
-            if ((MasksSettings[i]->widgetitem)->isSelected())
+        if ((maskSettings[i]->widgetitem) != nullptr)
+            if ((maskSettings[i]->widgetitem)->isSelected())
             {
                 list.append(i);
             }

@@ -20,6 +20,7 @@
 
 extern void ShowInfo(int x, int y)
 {
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -48,8 +49,8 @@ extern void ShowInfo(int x, int y)
             return;
         }
         qDebug()<<"Mask"<<Masks[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
-        qDebug()<<"MaskSettings len"<<MasksSettings.count();
-        QString mn = MasksSettings[static_cast<quint8>(Masks[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->Name;
+        qDebug()<<"MaskSettings len"<<maskSettings.count();
+        QString mn = maskSettings[static_cast<quint8>(Masks[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->Name;
         if (mn.length() >= 15) mn = mn.left(12) + "...";
         o << mn << " (";
 

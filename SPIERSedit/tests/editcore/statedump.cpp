@@ -228,10 +228,10 @@ void addPersistent(Dump &dump)
         dump.add(prefix + QStringLiteral("Activated"), segment->Activated);
     }
 
-    dump.add(QStringLiteral("MasksSettings.count"), static_cast<int>(MasksSettings.count()));
-    for (int i = 0; i < MasksSettings.count(); i++)
+    dump.add(QStringLiteral("MasksSettings.count"), static_cast<int>(requireProject()->maskSettings().count()));
+    for (int i = 0; i < requireProject()->maskSettings().count(); i++)
     {
-        const Mask *mask = MasksSettings.at(i);
+        const Mask *mask = requireProject()->maskSettings().at(i);
         const QString prefix = QStringLiteral("Mask[%1].").arg(i);
         dump.add(prefix + QStringLiteral("Name"), mask->Name);
         dump.addInts(prefix + QStringLiteral("ForeColour"), mask->ForeColour, 3);
