@@ -73,7 +73,7 @@ extern void ShowInfo(int x, int y)
     }
     //now do general image details
     //Source - size, format
-    if (GreyImage) o << "Greyscale, ";
+    if (geometry.greyImage) o << "Greyscale, ";
     else o << "RGB Colour, ";
     o << geometry.cwidth << "x" << geometry.cheight << "\n";
     o << "1:" << geometry.colMonoScale << ", " << geometry.fwidth << "x" << geometry.fheight;

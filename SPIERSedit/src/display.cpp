@@ -656,7 +656,7 @@ void AlterImage(QImage *myimage)
     tcwidth = geometry.fwidth * geometry.colMonoScale;
     tcheight = geometry.fheight * geometry.colMonoScale; //now use fwidth, fheight
 
-    if (GreyImage)   //code for GS/Col copied and altered for speed
+    if (geometry.greyImage)   //code for GS/Col copied and altered for speed
     {
         for (i = 0; i < tcheight; i++)
         {
@@ -665,7 +665,7 @@ void AlterImage(QImage *myimage)
                 c2 = 4 * ((i / geometry.colMonoScale) * geometry.fwidth + j / geometry.colMonoScale);
                 c = 4 * (i * geometry.cwidth + j);
 
-                Col = ((static_cast<double>(colpointer[i * cwidth4 + j])) - subtract) * addon;
+                Col = ((static_cast<double>(colpointer[i * geometry.cwidth4 + j])) - subtract) * addon;
                 if (Col > 255) Col = 255;
                 if (Col < 0) Col = 0;
                 Col *= Transf;
@@ -707,7 +707,7 @@ void AlterImage(QImage *myimage)
             for (j = 0; j < geometry.cwidth; j++)
             {
                 c = 4 * (i * geometry.cwidth + j);
-                Col = ((static_cast<double>(colpointer[i * cwidth4 + j])) - subtract) * addon;
+                Col = ((static_cast<double>(colpointer[i * geometry.cwidth4 + j])) - subtract) * addon;
                 Col *= Transf;
                 if (Col > 255) Col = 255;
                 if (Col < 0) Col = 0;
@@ -837,7 +837,7 @@ void ShowImage(QGraphicsView *gv)
     DrawCurveMarkers(gv->scene());
 
     MainWindow *mw = static_cast<MainWindow *>(gv->parent()->parent());
-    if (GreyImage)
+    if (geometry.greyImage)
     {
         mw->LinearRedSpinBox->setVisible(false);
         mw->LinearGreenSpinBox->setVisible(false);
@@ -1034,10 +1034,11 @@ void ApplyGradient(int seg, int fnum)
 void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
 {
     const QList<Segment *> segments = requireProject()->segments();
-    const ProjectGeometry geometry = requireProject()->geometry();
     QImage &colourImage = requireProject()->colourArray();
     //load data for file - can and should assume existing data is safe
     if (!flag) LoadAllData(fnum);
+    //after the load: loading a slice sets the source format (greyImage, cwidth4)
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     int r = segments[seg]->LinPercent[0];
     int g = segments[seg]->LinPercent[1];
@@ -1094,9 +1095,10 @@ void MakeBlankGreyScale(int seg, int fnum, bool flag = false)
 void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
 {
     const QList<Segment *> segments = requireProject()->segments();
-    const ProjectGeometry geometry = requireProject()->geometry();
     QImage &colourImage = requireProject()->colourArray();
     if (!flag) LoadAllData(fnum);
+    //after the load: loading a slice sets the source format (greyImage, cwidth4)
+    const ProjectGeometry geometry = requireProject()->geometry();
 
 
     if (segments[seg]->Locked) return;
@@ -1184,12 +1186,12 @@ uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QLis
     Segment *seg = segments[s];
     uchar *data = colourImage.bits();
 
-    if (GreyImage)
+    if (geometry.greyImage)
     {
         for (int n = w; n < (w + geometry.colMonoScale); n++)
             for (int m = h; m < (h + geometry.colMonoScale); m++)
             {
-                rtot += static_cast<int>(data[n + m * cwidth4]);
+                rtot += static_cast<int>(data[n + m * geometry.cwidth4]);
             }
         rtot /= (geometry.colMonoScale * geometry.colMonoScale);
         gtot = rtot;
@@ -1230,12 +1232,12 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
     int r;
     uchar *data = colourImage.bits();
 
-    if (GreyImage)
+    if (geometry.greyImage)
     {
         for (int n = w; n < (w + geometry.colMonoScale); n++)
             for (int m = h; m < (h + geometry.colMonoScale); m++)
             {
-                rtot += static_cast<int>(data[n + m * cwidth4]);
+                rtot += static_cast<int>(data[n + m * geometry.cwidth4]);
             }
         rtot /= (geometry.colMonoScale * geometry.colMonoScale);
         r = rtot;
@@ -1284,7 +1286,6 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
 void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 {
     const QList<Segment *> segments = requireProject()->segments();
-    const ProjectGeometry geometry = requireProject()->geometry();
     QImage &colourImage = requireProject()->colourArray();
     if (!HasLegacyPolynomial(segments[seg])) return;
 
@@ -1292,6 +1293,8 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 
     //load data for file - can and should assume existing data is safe
     if (!flag) LoadAllData(fnum);
+    //after the load: loading a slice sets the source format (greyImage, cwidth4)
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     if (segments[seg]->Locked) return;
     uchar *data;
@@ -1425,12 +1428,12 @@ uchar GreyScalePixel(int w, int h, int r, int g, int b, int glob, const ProjectG
     int rtot = 0;
     uchar *data = colourImage.bits();
     int temp;
-    if (GreyImage)
+    if (geometry.greyImage)
     {
         for (int n = w; n < (w + geometry.colMonoScale); n++)
             for (int m = h; m < (h + geometry.colMonoScale); m++)
             {
-                rtot += static_cast<int>(data[n + m * cwidth4]) * (glob - 1) / 50;
+                rtot += static_cast<int>(data[n + m * geometry.cwidth4]) * (glob - 1) / 50;
             }
         temp = rtot / (geometry.colMonoScale * geometry.colMonoScale);
     }

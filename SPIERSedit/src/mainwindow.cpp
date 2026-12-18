@@ -1366,11 +1366,10 @@ void MainWindow::Start()
     LoadAllData(requireProject()->currentFile());
     SliceSelectorList->setCurrentRow(requireProject()->currentFile());
 
-    cwidth4 = sourceWidth;
-    if (GreyImage)
+    requireProject()->updateGeometry([sourceWidth](ProjectGeometry &geometry)
     {
-        if ((sourceWidth % 4) != 0) cwidth4 = (sourceWidth / 4) * 4 + 4;
-    }
+        geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
+    });
 
     BuildRecentFiles();
     const ProjectGeometry geometry = requireProject()->geometry();

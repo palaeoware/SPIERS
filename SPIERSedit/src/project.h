@@ -46,6 +46,8 @@ struct ProjectGeometry
 {
     int cwidth = 0;  /// Source (colour) image width in pixels
     int cheight = 0; /// Source (colour) image height in pixels
+    int cwidth4 = 0; /// Source row stride in pixels: cwidth, padded to a multiple of 4 for greyscale sources
+    bool greyImage = false; /// Source images are 8-bit greyscale rather than RGB
     int colMonoScale = 0; /// XY binning: source pixels per working pixel along each axis
     int fwidth = 0;  /// Working (segment) image width in pixels
     int fwidth4 = 0; /// Working image row stride: fwidth rounded up to a multiple of 4

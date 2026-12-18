@@ -269,11 +269,9 @@ extern QList<QImage *> GA;                  /// Grey array images (one per slice
 extern QByteArray GradientArray;            /// Gradient modifier array
 extern QByteArray FeaturesByteArray;        /// ML-extracted features
 
-extern int cwidth4;                /// Width×4 (for pixel arithmetic)
 
 extern double SkewDown, SkewLeft;           /// Image alignment skew parameters
 
-extern bool GreyImage;                      /// Flag: project is greyscale (not RGB)
 
 // ============================================================================
 // PROJECT-SPECIFIC: DISPLAY & RENDERING STATE

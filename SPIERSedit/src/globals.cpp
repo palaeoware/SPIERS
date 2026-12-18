@@ -66,12 +66,10 @@ QList<QImage *> GA;
 QByteArray GradientArray;
 QByteArray FeaturesByteArray;
 
-int cwidth4 = 0;
 
 double SkewDown = 0.0;
 double SkewLeft = 0.0;
 
-bool GreyImage = false;
 
 // ============================================================================
 // PROJECT-SPECIFIC: DISPLAY & RENDERING STATE

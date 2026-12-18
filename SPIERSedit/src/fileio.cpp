@@ -464,10 +464,12 @@ past:  //so can get here with a valid cache entry but no colour file
 
     // Cached data created by older code may still contain palette indices.
     normalizeIndexedSourceImage(colourBuffer);
-    if (colourBuffer.format() == QImage::Format_Indexed8 || colourBuffer.format() == QImage::Format_Grayscale8) GreyImage = true;
-    else GreyImage = false;
-    cwidth4 = geometry.cwidth;
-    if (GreyImage) if ((geometry.cwidth % 4) != 0) cwidth4 = (geometry.cwidth / 4) * 4 + 4;
+    const bool greyImage = colourBuffer.format() == QImage::Format_Indexed8 || colourBuffer.format() == QImage::Format_Grayscale8;
+    requireProject()->updateGeometry([greyImage](ProjectGeometry &geometry)
+    {
+        geometry.greyImage = greyImage;
+        geometry.cwidth4 = greyImage ? ProjectGeometry::paddedWidth(geometry.cwidth) : geometry.cwidth;
+    });
 
     mutex.unlock();
 }
@@ -1369,7 +1371,10 @@ void ApplyDefaultSettings()
     {
         slices.zsparsity = 1;
     });
-    GreyImage = false;
+    requireProject()->updateGeometry([](ProjectGeometry &geometry)
+    {
+        geometry.greyImage = false;
+    });
     requireProject()->updateSlices([](ProjectSlices &slices)
     {
         slices.stretches.clear();

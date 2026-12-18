@@ -1117,11 +1117,10 @@ void MainWindow::SetUpGUIFromSettings()
     });
     //qDebug()<<"MG7";
 
-    cwidth4 = sourceWidth;
-    if (GreyImage)
+    requireProject()->updateGeometry([sourceWidth](ProjectGeometry &geometry)
     {
-        if ((sourceWidth % 4) != 0) cwidth4 = (sourceWidth / 4) * 4 + 4;
-    }
+        geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
+    });
 
     actionMask_Advance_slice_after_copy_operation->setChecked(MasksMoveForward);
     actionMaskGo_back_one_slice_after_copy->setChecked(MasksMoveBack);

@@ -945,7 +945,13 @@ void CopyingImpl::CompressAllSourceFiles(int level)
         else slices.files = slices.fullFiles;
     });
 
-    if (GSflag) GreyImage = true;
+    if (GSflag)
+    {
+        requireProject()->updateGeometry([](ProjectGeometry &geometry)
+        {
+            geometry.greyImage = true;
+        });
+    }
     if (GSflag) ClearCache();
     copying = false;
     WriteSettings();

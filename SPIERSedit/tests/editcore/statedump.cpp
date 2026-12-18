@@ -406,9 +406,9 @@ QStringList dumpProjectState(const QString &projectRoot)
     addPersistent(dump);
 
     dump.add(QStringLiteral("Active"), Active);
-    dump.add(QStringLiteral("GreyImage"), GreyImage);
+    dump.add(QStringLiteral("GreyImage"), requireProject()->geometry().greyImage);
     dump.add(QStringLiteral("fwidth4"), requireProject()->geometry().fwidth4);
-    dump.add(QStringLiteral("cwidth4"), cwidth4);
+    dump.add(QStringLiteral("cwidth4"), requireProject()->geometry().cwidth4);
     for (int i = 0; i < requireProject()->slices().files.count(); i++)
     {
         dump.add(QStringLiteral("Files[%1]").arg(i), requireProject()->slices().files.at(i));
