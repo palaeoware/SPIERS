@@ -92,6 +92,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     mutex.lock();
     const ProjectGeometry geometry = requireProject()->geometry();
     const QList<Segment *> segments = requireProject()->segments();
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
 
     if (cancelFlag.load(std::memory_order_relaxed))
     {
@@ -174,7 +175,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     }
     else  // OutputMode
     {
-        const int objCount = OutputObjects.count();
+        const int objCount = outputObjects.count();
 
         // Build per-object mask lookup: objMasks[i][maskByte] == true iff that
         // mask index is in the object's ComponentMasks list.
@@ -187,7 +188,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         for (auto &arr : objMasks) arr.fill(false);
         for (int i = 0; i < objCount; i++)
         {
-            const OutputObject *obj = OutputObjects[i];
+            const OutputObject *obj = outputObjects[i];
             if (!obj->Show || obj->IsGroup) continue;
             for (int mi : obj->ComponentMasks)
                 if (mi >= 0 && mi < 256) objMasks[i][mi] = true;
@@ -204,7 +205,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 
                 for (int i = 0; i < objCount; i++)
                 {
-                    const OutputObject *obj = OutputObjects[i];
+                    const OutputObject *obj = outputObjects[i];
                     if (!obj->Show || obj->IsGroup) continue;
                     if (!objMasks[i][maskIdx]) continue;  // pixel outside this object's masks
 
@@ -1169,6 +1170,7 @@ void PreviewWidget::uploadSlice(int z, const QByteArray &rgba)
 
 QByteArray PreviewWidget::buildSliceRGBA() const
 {
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -1206,14 +1208,14 @@ QByteArray PreviewWidget::buildSliceRGBA() const
     }
     else  // OutputMode
     {
-        const int objCount = OutputObjects.count();
+        const int objCount = outputObjects.count();
 
         // Build per-object mask lookup — see buildSliceLocal() for full comment.
         QVector<std::array<bool, 256>> objMasks(objCount);
         for (auto &arr : objMasks) arr.fill(false);
         for (int i = 0; i < objCount; i++)
         {
-            const OutputObject *obj = OutputObjects[i];
+            const OutputObject *obj = outputObjects[i];
             if (!obj->Show || obj->IsGroup) continue;
             for (int mi : obj->ComponentMasks)
                 if (mi >= 0 && mi < 256) objMasks[i][mi] = true;
@@ -1230,7 +1232,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
 
                 for (int i = 0; i < objCount; i++)
                 {
-                    const OutputObject *obj = OutputObjects[i];
+                    const OutputObject *obj = outputObjects[i];
                     if (!obj->Show || obj->IsGroup) continue;
                     if (!objMasks[i][maskIdx]) continue;  // pixel outside this object's masks
 

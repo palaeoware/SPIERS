@@ -1372,17 +1372,17 @@ void ApplyDefaultSettings()
     bodgeflag = false;
     HorribleBodgeFlagDontStoreUndo = false;
     qDeleteAll(requireProject()->takeSegments());
-    OutputObjects.clear();
+    // Existing behaviour: the output objects are dropped here without being deleted,
+    // so the qDeleteAll below finds an empty list (a leak, on the list of bugs to fix later)
+    requireProject()->takeOutputObjects();
     qDeleteAll(requireProject()->takeMaskSettings());
     qDeleteAll(requireProject()->takeCurves());
-    qDeleteAll(OutputObjects.begin(), OutputObjects.end());
-    OutputObjects.clear();
+    qDeleteAll(requireProject()->takeOutputObjects());
     qDeleteAll(UndoEvents.begin(), UndoEvents.end());
     UndoEvents.clear();
     qDeleteAll(RedoEvents.begin(), RedoEvents.end());
     RedoEvents.clear();
     TotalUndoSize = 0;
-    OutputObjects.clear();
     requireProject()->setOutputObjectsCount(0);
     LastMouseX = -1; //no cursor yet
     SquareBrush = true;
@@ -1917,8 +1917,7 @@ void GetSettingsMinus6(QDataStream *in)
 
     itemp = GetShort(in);
 
-    qDeleteAll(OutputObjects.begin(), OutputObjects.end());
-    OutputObjects.clear();
+    qDeleteAll(requireProject()->takeOutputObjects());
     requireProject()->setOutputObjectsCount(0);
 
     //  for (n=0; n<OutputObjectsCount; n++)
@@ -1927,8 +1926,8 @@ void GetSettingsMinus6(QDataStream *in)
     //stash keys and resamples
     /*  for (n=0; n<requireProject()->outputObjectsCount(); n++)
         {
-            OutputObjects[n]->Key=(uchar) OutKeys[n];
-            OutputObjects[n]->Resample=(int) OutResamples[n];
+            requireProject()->outputObjects()[n]->Key=(uchar) OutKeys[n];
+            requireProject()->outputObjects()[n]->Resample=(int) OutResamples[n];
         }
     */
     for (o = 0; o < 256; o++) for (m = 0; m < 8; m++) for (n = 0; n < 201; n++)
@@ -1938,9 +1937,9 @@ void GetSettingsMinus6(QDataStream *in)
                         {
                             if (temp) //mask o and seg m are a pair for object n
                             {
-                                OutputObjects[n]->ComponentMasks.append(o);
-                                OutputObjects[n]->ComponentSegments.append(m);
-                                OutputObjects[n]->ComponentCount++;
+                                requireProject()->outputObjects()[n]->ComponentMasks.append(o);
+                                requireProject()->outputObjects()[n]->ComponentSegments.append(m);
+                                requireProject()->outputObjects()[n]->ComponentCount++;
                             }
                             //OutputObjects[n]->ListOrder=n;
 
@@ -1959,7 +1958,7 @@ void GetSettingsMinus6(QDataStream *in)
     for (m = 0; m < 3; m++) for (n = 0; n < 201; n++)
         {
             itemp = GetShort(in);
-            if (n < requireProject()->outputObjectsCount()) OutputObjects[n]->Colour[m] = itemp;
+            if (n < requireProject()->outputObjectsCount()) requireProject()->outputObjects()[n]->Colour[m] = itemp;
         }
 
     temp = GetBool(in); // show toolbox setting - don't keep
@@ -2043,8 +2042,8 @@ void GetSettingsMinus6(QDataStream *in)
             temp = GetBool(in);
             /*      if (temp) //curve m is in object n
                     {
-                        OutputObjects[n]->CurveComponents.append(m);
-                        OutputObjects[n]->CurveComponentCount++;
+                        requireProject()->outputObjects()[n]->CurveComponents.append(m);
+                        requireProject()->outputObjects()[n]->CurveComponentCount++;
                     }
             */
         }
@@ -2133,6 +2132,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
@@ -2206,7 +2206,7 @@ void DumpSettings()
         //for (n=0; n<c->SplineCount; n++) qDebug()<<c->SplineY[n];
     }
 
-    foreach (class OutputObject *o, OutputObjects)
+    foreach (class OutputObject *o, outputObjects)
     {
         qDebug() << o->Name;
         qDebug() << o->Resample;
@@ -2222,6 +2222,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
@@ -2334,7 +2335,7 @@ void WriteSettings()
         }
     }
 
-    foreach (class OutputObject *o, OutputObjects)
+    foreach (class OutputObject *o, outputObjects)
     {
         out << o->Name;
         out << o->Resample;
@@ -2655,13 +2656,12 @@ void ReadSettings()
     }
 
     //OutputObjects
-    qDeleteAll(OutputObjects.begin(), OutputObjects.end());
-    OutputObjects.clear();
+    qDeleteAll(requireProject()->takeOutputObjects());
     OutputObject *o;
     for (i = 0; i < requireProject()->outputObjectsCount(); i++)
     {
         o = new OutputObject("Default");
-        OutputObjects.append(o);
+        requireProject()->addOutputObject(o);
         in >> o->Name;
         in >> o->Resample;
         in >> o->Colour[0] >> o->Colour[1] >> o->Colour[2]; //r,g,b

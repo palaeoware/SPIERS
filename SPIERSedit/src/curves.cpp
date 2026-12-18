@@ -1876,9 +1876,10 @@ void SurfaceCurve(int scurve, int firstfile, int lastfile, QList <double> *stret
 
 void PopulateTriangleList(int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount)
 {
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     int n;
     //ReDim OutTrigArray(0) As Double
-    for (n = 0; n < OutputObjects[OutObject]->CurveComponents.count(); n++)
+    for (n = 0; n < outputObjects[OutObject]->CurveComponents.count(); n++)
         SurfaceCurve (n, firstfile, lastfile, stretches, resamps, TrigArray, TrigCount);
 }
 

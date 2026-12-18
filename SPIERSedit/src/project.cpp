@@ -235,10 +235,28 @@ void Project::withCurves(const std::function<void(QList<Curve *> &)> &function)
     function(m_curves);
 }
 
-QList<OutputObject *> Project::outputObjects() const
+const QList<OutputObject *> Project::outputObjects() const
 {
     QReadLocker locker(&m_objectsLock);
     return m_outputObjects;
+}
+
+QList<OutputObject *> Project::takeOutputObjects()
+{
+    QWriteLocker locker(&m_objectsLock);
+    QList<OutputObject *> taken;
+    taken.swap(m_outputObjects);
+    return taken;
+}
+
+OutputObject *Project::takeOutputObjectAt(int index)
+{
+    QWriteLocker locker(&m_objectsLock);
+    if (index < 0 || index >= m_outputObjects.count())
+    {
+        return nullptr;
+    }
+    return m_outputObjects.takeAt(index);
 }
 
 void Project::addOutputObject(OutputObject *obj)

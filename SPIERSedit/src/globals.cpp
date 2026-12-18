@@ -101,7 +101,6 @@ int SelectedMask = 0;
 int SelectedRMask = 0;
 int SelectedCurve = 0;
 
-QList<OutputObject *> OutputObjects;
 
 // ============================================================================
 // PROJECT-SPECIFIC: DIRTY/UNDO TRACKING
@@ -372,7 +371,7 @@ OutputObject::OutputObject(QString name)
     Colour[0] = 255;
     Colour[1] = 255;
     Colour[2] = 255;
-    ListOrder = OutputObjects.count();
+    ListOrder = requireProject()->outputObjects().count();
     IsGroup = false;
     Parent = -1;
     Show = true;

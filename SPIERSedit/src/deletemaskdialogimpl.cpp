@@ -83,6 +83,7 @@ void DeleteMaskDialogImpl::Timer()
 
 void DeleteMaskDialogImpl::on_buttonBox_accepted()
 {
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const ProjectSlices slices = requireProject()->slices();
     //This may get hairy!
@@ -151,8 +152,8 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
     Cancelled = false;
 
     for (int i = 0; i < outputObjectsCount; i++)
-        for (int j = 0; j < OutputObjects[i]->ComponentMasks.count(); j++)
-            OutputObjects[i]->ComponentMasks[j] = ToMasks[OutputObjects[i]->ComponentMasks[j]];
+        for (int j = 0; j < outputObjects[i]->ComponentMasks.count(); j++)
+            outputObjects[i]->ComponentMasks[j] = ToMasks[outputObjects[i]->ComponentMasks[j]];
 
     close();
 }

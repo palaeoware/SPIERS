@@ -258,6 +258,14 @@ void TestProjectUnit::takeEmptiesTheList()
     project.addCurve(fakePointer<Curve>(4));
     QCOMPARE(project.takeCurves(), QList<Curve *> {fakePointer<Curve>(4)});
     QVERIFY(project.curves().isEmpty());
+
+    project.addOutputObject(fakePointer<OutputObject>(5));
+    project.addOutputObject(fakePointer<OutputObject>(6));
+    QCOMPARE(project.takeOutputObjectAt(0), fakePointer<OutputObject>(5));
+    QCOMPARE(project.takeOutputObjectAt(1), static_cast<OutputObject *>(nullptr));
+    QCOMPARE(project.takeOutputObjectAt(-1), static_cast<OutputObject *>(nullptr));
+    QCOMPARE(project.takeOutputObjects(), QList<OutputObject *> {fakePointer<OutputObject>(6)});
+    QVERIFY(project.outputObjects().isEmpty());
 }
 
 void TestProjectUnit::nullObjectsAreIgnored()

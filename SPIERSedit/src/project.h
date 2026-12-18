@@ -188,8 +188,12 @@ public:
     /// Run @p function with the curves list under the objects write lock (see the class lock rules)
     void withCurves(const std::function<void(QList<Curve *> &)> &function);
 
-    /// Get output objects list (snapshot)
-    QList<OutputObject *> outputObjects() const;
+    /// Get output objects list (a const snapshot, as segments())
+    const QList<OutputObject *> outputObjects() const;
+    /// Empty the output objects list in one step and return what it held (the caller deletes them)
+    QList<OutputObject *> takeOutputObjects();
+    /// Remove the output object at @p index and return it for the caller to delete (nullptr when out of range)
+    OutputObject *takeOutputObjectAt(int index);
     /// Add output object to list (nullptr is ignored)
     void addOutputObject(OutputObject *obj);
     /// Remove output object from list (does not delete)

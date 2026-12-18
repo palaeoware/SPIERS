@@ -304,7 +304,6 @@ extern int SelectedMask;                    /// Currently selected mask index
 extern int SelectedRMask;                   /// Currently selected range mask
 extern int SelectedCurve;                   /// Currently selected curve index
 
-extern QList<OutputObject *> OutputObjects; /// 3D output objects for export
 
 // ============================================================================
 // PROJECT-SPECIFIC: DIRTY/UNDO TRACKING

@@ -272,10 +272,10 @@ void addPersistent(Dump &dump)
         }
     }
 
-    dump.add(QStringLiteral("OutputObjects.count"), static_cast<int>(OutputObjects.count()));
-    for (int i = 0; i < OutputObjects.count(); i++)
+    dump.add(QStringLiteral("OutputObjects.count"), static_cast<int>(requireProject()->outputObjects().count()));
+    for (int i = 0; i < requireProject()->outputObjects().count(); i++)
     {
-        const OutputObject *object = OutputObjects.at(i);
+        const OutputObject *object = requireProject()->outputObjects().at(i);
         const QString prefix = QStringLiteral("OutputObject[%1].").arg(i);
         dump.add(prefix + QStringLiteral("Name"), object->Name);
         dump.add(prefix + QStringLiteral("Resample"), object->Resample);

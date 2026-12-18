@@ -61,6 +61,7 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -107,12 +108,12 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
     QList <bool> UseSegs;
 
     for (i = 0; i <= maxUsedMask; i++)
-        if ((OutputObjects[Object]->ComponentMasks.indexOf(i)) >= 0)
+        if ((outputObjects[Object]->ComponentMasks.indexOf(i)) >= 0)
             UseMasks.append(true);
         else UseMasks.append(false);
 
     for (i = 0; i < segmentCount; i++)
-        if ((OutputObjects[Object]->ComponentSegments.indexOf(i)) >= 0)
+        if ((outputObjects[Object]->ComponentSegments.indexOf(i)) >= 0)
             UseSegs.append(true);
         else UseSegs.append(false);
 

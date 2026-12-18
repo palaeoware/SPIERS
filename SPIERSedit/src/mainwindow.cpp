@@ -960,7 +960,7 @@ MainWindow::~MainWindow()
 //  qDebug()<<"In destructor7";
     qDeleteAll(requireProject()->takeCurves());
 //  qDebug()<<"In destructor8";
-    qDeleteAll(OutputObjects.begin(), OutputObjects.end());
+    qDeleteAll(requireProject()->takeOutputObjects());
 //  qDebug()<<"In destructor9";
     //qDeleteAll(GA.begin(), GA.end());
     if (RedoEvents.count()) qDeleteAll(RedoEvents.begin(), RedoEvents.end());
@@ -1833,7 +1833,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     o->Name = "Object";
     o->Key = 0;
     o->Parent = -1;
-    OutputObjects.append(o);
+    requireProject()->addOutputObject(o);
     requireProject()->adjustOutputObjectsCount(1);
 
     RefreshOO();
@@ -2590,8 +2590,9 @@ void MainWindow::onConnectivityChanged(bool online)
 
 void MainWindow::on_actionTEST_triggered()
 {
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
 
-    foreach (OutputObject *o, OutputObjects)
+    foreach (OutputObject *o, outputObjects)
     {
         o->ComponentSegments.append(1);
     }

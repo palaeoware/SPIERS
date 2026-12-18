@@ -482,24 +482,24 @@ void TestEditing::outputObjectsNewGroupDelete()
 
     selectOnly(requireProject()->maskSettings(), {1});
     selectOnly(requireProject()->segments(), {0, 1});
-    selectOnly(OutputObjects, {});
+    selectOnly(requireProject()->outputObjects(), {});
     invokeSlot("on_OONew_clicked");
     selectOnly(requireProject()->maskSettings(), {2});
     selectOnly(requireProject()->segments(), {1});
-    selectOnly(OutputObjects, {});
+    selectOnly(requireProject()->outputObjects(), {});
     invokeSlot("on_OONew_clicked");
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 2);
-    QCOMPARE(OutputObjects.count(), requireProject()->outputObjectsCount());
+    QCOMPARE(requireProject()->outputObjects().count(), requireProject()->outputObjectsCount());
 
-    selectOnly(OutputObjects, {objectsBefore, objectsBefore + 1});
+    selectOnly(requireProject()->outputObjects(), {objectsBefore, objectsBefore + 1});
     invokeSlot("on_OOGroup_clicked");
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 3);
-    QCOMPARE(OutputObjects.count(), requireProject()->outputObjectsCount());
+    QCOMPARE(requireProject()->outputObjects().count(), requireProject()->outputObjectsCount());
 
-    selectOnly(OutputObjects, {objectsBefore});
+    selectOnly(requireProject()->outputObjects(), {objectsBefore});
     invokeSlot("on_OODelete_clicked");
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 2);
-    QCOMPARE(OutputObjects.count(), requireProject()->outputObjectsCount());
+    QCOMPARE(requireProject()->outputObjects().count(), requireProject()->outputObjectsCount());
 
     Harness::saveProject();
     const QString speFile = Harness::settingsFile();
