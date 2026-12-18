@@ -105,7 +105,9 @@ ProjectManager::~ProjectManager()
 
 /**
  *
- * Create a new empty project from a list of image file paths. Replaces any
+ * Create a new empty project from a list of image file paths. MainWindow
+ * passes an empty list and fileio fills the project (see
+ * MainWindow::ReplaceWithFreshProject()). Replaces any
  * open project: projectClosed is emitted for the old one (with no project
  * current), then projectOpened once for the new one.
  *
@@ -117,80 +119,12 @@ bool ProjectManager::newProject(const QStringList &imagePaths)
     project->updateSlices([&imagePaths](ProjectSlices &slices)
     {
         slices.files = imagePaths;
-        slices.fullFiles = imagePaths; // TODO: Convert to full paths when wired to fileio
+        slices.fullFiles = imagePaths;
         slices.fileCount = imagePaths.count();
     });
     project->resetFilesDirty();
 
     replaceCurrentProject(project);
-    return true;
-}
-
-/**
- *
- * Open an existing project from disk. An invalid path is rejected before
- * anything changes, so the open project is kept.
- *
- **/
-bool ProjectManager::openProject(const QString &settingsPath)
-{
-    // TODO: Load project data from disk using FileIO module
-    // For now, just validate the path.
-    if (settingsPath.isEmpty())
-    {
-        return false;
-    }
-
-    ProjectPtr project = createProject();
-    project->setSettingsFileName(settingsPath);
-    project->setFullSettingsFileName(settingsPath);
-
-    replaceCurrentProject(project);
-    return true;
-}
-
-/**
- *
- * Save current project to disk (uses existing file path).
- *
- **/
-bool ProjectManager::saveProject()
-{
-    QMutexLocker locker(&m_projectMutex);
-
-    if (m_currentProject.isNull())
-    {
-        return false;
-    }
-
-    // TODO: Save project data to disk using FileIO module
-    // For now, just return success
-    return true;
-}
-
-/**
- *
- * Save project to new file path.
- *
- **/
-bool ProjectManager::saveProjectAs(const QString &settingsPath)
-{
-    QMutexLocker locker(&m_projectMutex);
-
-    if (m_currentProject.isNull())
-    {
-        return false;
-    }
-
-    if (settingsPath.isEmpty())
-    {
-        return false;
-    }
-
-    m_currentProject->setSettingsFileName(settingsPath);
-    m_currentProject->setFullSettingsFileName(settingsPath);
-
-    // TODO: Save project data to disk using FileIO module
     return true;
 }
 
@@ -202,7 +136,6 @@ bool ProjectManager::saveProjectAs(const QString &settingsPath)
  **/
 bool ProjectManager::closeProject()
 {
-    // TODO: Save current state before closing (if auto-save enabled)
     return replaceCurrentProject(ProjectPtr());
 }
 

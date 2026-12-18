@@ -29,8 +29,10 @@
 /**
  *
  * ProjectManager is a singleton responsible for managing the lifecycle of the
- * current Project. It creates, loads, saves, and closes projects. It provides
- * the primary access point for code to get the current project instance.
+ * current Project. It creates and closes projects; loading and saving are done
+ * by MainWindow and fileio, which fill a fresh project from
+ * MainWindow::ReplaceWithFreshProject(). It provides the primary access point
+ * for code to get the current project instance.
  *
  * Thread-safe: a QMutex protects the current-project pointer. Signals are
  * never emitted while it is held. Lock order: this manager's lock before the
@@ -41,8 +43,8 @@
  *
  * Replacing a project closes the old one (projectClosed, with no project
  * current) before installing the new one (projectOpened), so other threads
- * can briefly see no project and must handle a null ProjectPtr. Call newProject(),
- * openProject() and closeProject() only from the GUI thread; other threads
+ * can briefly see no project and must handle a null ProjectPtr. Call newProject()
+ * and closeProject() only from the GUI thread; other threads
  * only read the current project.
  *
  **/
@@ -72,15 +74,6 @@ public:
 
     /// Create a new empty project
     bool newProject(const QStringList &imagePaths);
-
-    /// Open an existing project from disk
-    bool openProject(const QString &settingsPath);
-
-    /// Save current project (uses existing file path)
-    bool saveProject();
-
-    /// Save project to new file path
-    bool saveProjectAs(const QString &settingsPath);
 
     /// Close current project
     bool closeProject();

@@ -91,15 +91,12 @@ private slots:
     void managerConstructedInstanceIsSingleton();
     void newProjectStoresFiles();
     void projectOpenedEmittedOnce();
-    void openProjectRejectsEmptyPath();
-    void openProjectWithBadPathKeepsOpenProject();
     void replacingProjectEmitsClosedThenOpened();
     void signalReceiversCanCallBackIntoManager();
     void destructorEmitsNothing();
     void closedProjectIsDeletedWhenUnused();
     void workerKeepsClosedProjectAlive();
     void closeProjectEmitsClosed();
-    void saveProjectAsUpdatesFileName();
     void delegatesWithoutProject();
 };
 
@@ -674,24 +671,6 @@ void TestProjectUnit::projectOpenedEmittedOnce()
     QCOMPARE(spy.count(), 1);
 }
 
-void TestProjectUnit::openProjectRejectsEmptyPath()
-{
-    ProjectManager manager;
-    QVERIFY(!manager.openProject(QString()));
-    QVERIFY(!manager.hasOpenProject());
-}
-
-void TestProjectUnit::openProjectWithBadPathKeepsOpenProject()
-{
-    ProjectManager manager;
-    QVERIFY(manager.newProject({QStringLiteral("a.png")}));
-    const ProjectPtr open = manager.currentProject();
-    QSignalSpy closedSpy(&manager, &ProjectManager::projectClosed);
-    QVERIFY(!manager.openProject(QString()));
-    QCOMPARE(manager.currentProject(), open);
-    QCOMPARE(closedSpy.count(), 0);
-}
-
 void TestProjectUnit::replacingProjectEmitsClosedThenOpened()
 {
     ProjectManager manager;
@@ -708,7 +687,7 @@ void TestProjectUnit::replacingProjectEmitsClosedThenOpened()
         // The new project is already current when receivers hear about it.
         events.append(manager.currentProject() == project ? QStringLiteral("opened") : QStringLiteral("opened-stale"));
     });
-    QVERIFY(manager.openProject(QStringLiteral("/data/x.spe")));
+    QVERIFY(manager.newProject({QStringLiteral("b.png")}));
     QCOMPARE(events, QStringList({QStringLiteral("closed"), QStringLiteral("opened")}));
 }
 
@@ -805,16 +784,6 @@ void TestProjectUnit::closeProjectEmitsClosed()
     QVERIFY(!manager.hasOpenProject());
     QVERIFY(!manager.closeProject());
     QCOMPARE(spy.count(), 1);
-}
-
-void TestProjectUnit::saveProjectAsUpdatesFileName()
-{
-    ProjectManager manager;
-    QVERIFY(!manager.saveProjectAs(QStringLiteral("/data/x.spe")));
-    QVERIFY(manager.newProject({QStringLiteral("a.png"), QStringLiteral("b.png")}));
-    QVERIFY(!manager.saveProjectAs(QString()));
-    QVERIFY(manager.saveProjectAs(QStringLiteral("/data/x.spe")));
-    QCOMPARE(manager.currentProject()->fullSettingsFileName(), QStringLiteral("/data/x.spe"));
 }
 
 void TestProjectUnit::delegatesWithoutProject()
