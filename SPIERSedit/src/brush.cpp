@@ -625,6 +625,7 @@ bool Brush_class::draw(int x, int y)
 
 void Brush_class::brighten(int x, int y, int segment, int effect)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -647,7 +648,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
     if (segments[segment]->Locked) return;
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
-    data = GA[segment]->bits();
+    data = greyArrays[segment]->bits();
     bool flag = false;
     for (n = 0; n < segmentCount; n++) if (segments[n]->Locked)flag = true;
     for (n = 0; n < PixelCount; n++)
@@ -684,7 +685,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
                                 {
                                     if (segments[i]->Activated)
                                     {
-                                        temp = (int)  * ((GA[i]->bits()) + pos4);
+                                        temp = (int)  * ((greyArrays[i]->bits()) + pos4);
                                         if (temp >= high)
                                         {
                                             high = temp;
@@ -736,6 +737,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
 
 void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -773,7 +775,7 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
                             {
                                 if (!segments[i]->Locked)
                                 {
-                                    GA[i]->bits()[pos4] = (uchar) segBuffer[i];
+                                    greyArrays[i]->bits()[pos4] = (uchar) segBuffer[i];
                                     segments[i]->Dirty = true;
                                     segments[i]->UndoDirty = true;
                                 }
@@ -789,6 +791,7 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 
 void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -808,7 +811,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
     if (segments[segment]->Locked) return;
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
-    data = GA[segment]->bits();
+    data = greyArrays[segment]->bits();
     //bool flag=false; - don't do this exception for recalc
     //for (n=0; n<SegmentCount; n++) if (Segments[n]->Locked) flag=true;
     for (n = 0; n < PixelCount; n++)
@@ -913,6 +916,7 @@ void Brush_class::lock(int x, int y, int effect)
 
 void Brush_class::segment(int x, int y, int effect)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -931,7 +935,7 @@ void Brush_class::segment(int x, int y, int effect)
     int m, s; //will be mask to apply
     QList <uchar *> data;
 
-    for (n = 0; n < segmentCount; n++) data.append(GA[n]->bits()); //get pointers to grey arrays
+    for (n = 0; n < segmentCount; n++) data.append(greyArrays[n]->bits()); //get pointers to grey arrays
 
     if (effect) m = SelectedMask;
     else m = SelectedRMask;

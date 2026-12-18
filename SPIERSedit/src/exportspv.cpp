@@ -712,6 +712,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
@@ -967,7 +968,7 @@ void ExportSPV::Run(int flag)
                                         {
                                             if (segments[s]->Activated)
                                             {
-                                                int pval = static_cast<int>(*((GA[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
+                                                int pval = static_cast<int>(*((greyArrays[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                                 if (pval >= high)
                                                 {
                                                     high = pval;
@@ -1004,7 +1005,7 @@ void ExportSPV::Run(int flag)
                                         {
                                             if (segments[s]->Activated)
                                             {
-                                                int pval = static_cast<int>(*((GA[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
+                                                int pval = static_cast<int>(*((greyArrays[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                                 if (pval >= high)
                                                 {
                                                     high = pval;

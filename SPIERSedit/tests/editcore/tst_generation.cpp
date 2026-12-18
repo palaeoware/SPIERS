@@ -265,9 +265,9 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
 
     // Current-program segment: no polynomial, nothing changes.
     QVERIFY(!HasLegacyPolynomial(segment));
-    const QString linear = hashImageRows(GA[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
+    const QString linear = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
     MakePolyGreyScale(0, requireProject()->currentFile(), true);
-    QCOMPARE(hashImageRows(GA[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), linear);
+    QCOMPARE(hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), linear);
     segment->PolyScale = 0.0;
     QVERIFY(!HasLegacyPolynomial(segment));
 
@@ -279,13 +279,13 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
     segment->PolyRedConsts[1] = -0.0004;
     QVERIFY(HasLegacyPolynomial(segment));
     MakePolyGreyScale(0, requireProject()->currentFile(), true);
-    const QString legacy = hashImageRows(GA[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
+    const QString legacy = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
     QVERIFY(legacy != linear);
 
     segment->PolyGreenConsts[0] = 5.0;
     segment->PolyBlueConsts[0] = -5.0;
     MakePolyGreyScale(0, requireProject()->currentFile(), true);
-    QCOMPARE(hashImageRows(GA[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), legacy);
+    QCOMPARE(hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), legacy);
 
     VERIFY_GOLDEN(QStringLiteral("generation_legacy_polynomial"), QStringList({QStringLiteral("GA[0] = ") + legacy}));
 }

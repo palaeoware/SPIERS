@@ -426,6 +426,7 @@ int MLInterface::GetTreeDepth()
 
 void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (!rf || !rf->IsValid())
@@ -455,7 +456,7 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
     {
         QVector<uchar *> outRows(segmentCount);
         for (int c = 0; c < segmentCount; ++c)
-            outRows[c] = GA[c]->scanLine(y);
+            outRows[c] = greyArrays[c]->scanLine(y);
 
         for (int x = 0; x < geometry.fwidth; ++x)
         {
@@ -1251,6 +1252,7 @@ bool MLInterface::FloodFillMask(
     bool fillHoles,
     QString *errorMessage)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QImage &colourBuffer = requireProject()->colourArray();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -1275,7 +1277,7 @@ bool MLInterface::FloodFillMask(
         return false;
     }
     if (maskBuffer.size() != geometry.fwidth * geometry.fheight
-        || GA.count() != segmentCount
+        || greyArrays.count() != segmentCount
         || colourBuffer.isNull())
     {
         if (errorMessage != nullptr)
@@ -1303,7 +1305,7 @@ bool MLInterface::FloodFillMask(
 
         for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
         {
-            const uchar *sourceRow = GA[sourceSegment]->constScanLine(rowIndex);
+            const uchar *sourceRow = greyArrays[sourceSegment]->constScanLine(rowIndex);
             memcpy(
                 sourceProbability.ptr<uchar>(rowIndex),
                 sourceRow,

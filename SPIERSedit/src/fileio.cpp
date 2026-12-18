@@ -149,6 +149,7 @@ CacheGreyData::CacheGreyData()
 
 CacheGreyData::~CacheGreyData()
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const int segmentCount = requireProject()->segmentCount();
     //delete things - but DO check that greyarray isn't in use!
     if (CompressedData) delete CompressedData;
@@ -156,7 +157,7 @@ CacheGreyData::~CacheGreyData()
     {
         bool flag = true;
         for (int i = 0; i < segmentCount; i++)
-            if (GA[i] == Data) flag = false;
+            if (greyArrays[i] == Data) flag = false;
         if (flag) delete Data;
     }
 }
@@ -511,7 +512,8 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
 void LoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
-    while (GA.count() <= seg) GA.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    while (greyArrays.count() <= seg) greyArrays.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
     //qDebug()<<"In LGD, file"<<fnum<<"seg"<<seg<<"GA count"<<GA.count();
     //check cache
     mutex.lock();
@@ -529,8 +531,8 @@ void LoadGreyData(int fnum, int seg)
             //qDebug()<<"PNG";
             if (Caches[i]->GreyData[seg]->CompressedData)
             {
-                if (GA[seg] == nullptr) GA[seg] = new QImage;
-                GA[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
+                if (greyArrays[seg] == nullptr) greyArrays[seg] = new QImage;
+                greyArrays[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
                 mutex.unlock();
                 //qDebug()<<"ret from PNG";
                 return;
@@ -541,8 +543,8 @@ void LoadGreyData(int fnum, int seg)
             //qDebug()<<"uncom";
             if (Caches[i]->GreyData[seg]->Data) //there IS data
             {
-                if (GA[seg] == nullptr) GA[seg] = new QImage;
-                GA[seg] = Caches[i]->GreyData[seg]->Data;
+                if (greyArrays[seg] == nullptr) greyArrays[seg] = new QImage;
+                greyArrays[seg] = Caches[i]->GreyData[seg]->Data;
                 mutex.unlock();
                 //qDebug()<<"Got cached copy, returning";
                 //qDebug()<<GA[seg];
@@ -595,30 +597,30 @@ void LoadGreyData(int fnum, int seg)
     //qDebug()<<"sfname"<<f.exists();
     if ((f.exists()))
     {
-        GA[seg] = new QImage;
+        greyArrays[seg] = new QImage;
 
-        bool r = GA[seg]->load(sfname);
+        bool r = greyArrays[seg]->load(sfname);
 
         //qDebug()<<"Loaded "<<sfname<<"- success is "<<r;
         //if it fails - just try again!
-        while (r == false || GA[seg]->isNull())
+        while (r == false || greyArrays[seg]->isNull())
         {
             //qDebug()<<"In warning";
             QMessageBox::warning(mainwin, "Problem opening file", "Couldn't load segment image, oh dear!  " + sfname + "\nWill try again - perhaps you can fix the file?");
-            r = GA[seg]->load(sfname);
+            r = greyArrays[seg]->load(sfname);
             //qDebug()<<"Tried again, now OK. tbuff is "<<tbuff;
         }
     }
     else
     {
         //qDebug()<<"It didn't exist - creating";
-        GA[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+        greyArrays[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
         //set up the CLUT
         QVector <QRgb> clut(256);
 
         for (int i = 0; i < 256; i++)
             clut[i] = qRgb(i, i, i);
-        GA[seg]->setColorTable(clut);
+        greyArrays[seg]->setColorTable(clut);
     }
 
     //qDebug()<<"GCI2";
@@ -628,7 +630,7 @@ void LoadGreyData(int fnum, int seg)
     if (CacheCompressionLevel == 0)
     {
 //                qDebug()<<"Putting into cache... item "<<newcache;
-        Caches[newcache]->GreyData[seg]->Data = GA[seg];
+        Caches[newcache]->GreyData[seg]->Data = greyArrays[seg];
 //                qDebug()<<"Stashed OK";
 //                qDebug()<<"Stashed OK"<<GA[seg]->size();
     }
@@ -638,7 +640,7 @@ void LoadGreyData(int fnum, int seg)
         Caches[newcache]->GreyData[seg]->CompressedData = new QByteArray;
         QBuffer buffer(Caches[newcache]->GreyData[seg]->CompressedData);
         buffer.open(QIODevice::WriteOnly);
-        GA[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
+        greyArrays[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
     Caches[newcache]->CalcMySize();
     mutex.unlock();
@@ -648,6 +650,7 @@ void LoadGreyData(int fnum, int seg)
 void OldLoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -666,10 +669,10 @@ void OldLoadGreyData(int fnum, int seg)
                         bool found=false;
                         if (Caches[i]->GreyData[seg]->Compressed==false && Caches[i]->GreyData[seg]->Data)  //not compressed, data exists
                         {
-                            qDebug()<<"Loading a cached copy"<<GAdelete[seg]<<GA[seg];
-                            if (GAdelete[seg]) if (GA[seg]) delete GA[seg];
-                            GA[seg]->load(slices.files[fnum]);
-                            GA[seg] = Caches[i]->GreyData[seg]->Data;
+                            qDebug()<<"Loading a cached copy"<<GAdelete[seg]<<greyArrays[seg];
+                            if (GAdelete[seg]) if (greyArrays[seg]) delete greyArrays[seg];
+                            greyArrays[seg]->load(slices.files[fnum]);
+                            greyArrays[seg] = Caches[i]->GreyData[seg]->Data;
                             Caches[i]->GreyData[seg]->Compressed=false;
                             GAdelete[i]=false;
                             found=true;
@@ -678,10 +681,10 @@ void OldLoadGreyData(int fnum, int seg)
                         else
                         if (Caches[i]->GreyData[seg]->Compressed==true && Caches[i]->GreyData[seg]->CompressedData)//compressed data
                         {
-                            if (GAdelete[seg])  if (GA[seg]) delete GA[seg];
+                            if (GAdelete[seg])  if (greyArrays[seg]) delete greyArrays[seg];
                             if (Caches[i]->GreyData[seg]->Data) delete Caches[i]->GreyData[seg]->Data;  //delete any uncomp data
-                            GA[seg]=new QImage;
-                            GA[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
+                            greyArrays[seg]=new QImage;
+                            greyArrays[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
                             Caches[i]->GreyData[seg]->Compressed=true;
                             GAdelete[i]=true;
                             found=true;
@@ -733,7 +736,7 @@ void OldLoadGreyData(int fnum, int seg)
             //if (GAdelete[seg]) delete GA[seg];
             //temp code
             //if (GA[seg]) delete GA[seg];
-            GA[seg] = Data; //assign to seg array
+            greyArrays[seg] = Data; //assign to seg array
 
             //Store in cache
             int newcache=GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
@@ -755,7 +758,7 @@ void OldLoadGreyData(int fnum, int seg)
                 //delete any uncompressed data - unless it's also pointer to by a GA? A sanity check!
                 if ( Caches[newcache]->GreyData[seg]->Data)
                 {
-                    for (int j=0; j<segmentCount; j++) if (GA[j]==Caches[j]->GreyData[seg]->Data) goto past2;
+                    for (int j=0; j<segmentCount; j++) if (greyArrays[j]==Caches[j]->GreyData[seg]->Data) goto past2;
                     delete Caches[newcache]->GreyData[seg]->Data;
                 }//shouldn't be any uncomp data at all!
 past2:
@@ -828,6 +831,7 @@ void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
 
 void SaveGreyData(int fnum, int seg)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     requireProject()->setFileDirty(fnum, true);
 
     mutex.lock();
@@ -851,12 +855,12 @@ void SaveGreyData(int fnum, int seg)
     //now write the data - autoguesses format, so this should do it!
     if (FileCompressionLevel == 0)
     {
-        GA[seg]->save(sfnamebmp);
+        greyArrays[seg]->save(sfnamebmp);
         QFile(sfnamepng).remove();
     }
     else
     {
-        GA[seg]->save(sfnamepng);
+        greyArrays[seg]->save(sfnamepng);
         QFile(sfnamebmp).remove();
     }
 
@@ -870,9 +874,9 @@ void SaveGreyData(int fnum, int seg)
         //if nothing stored, set to the GA array (if changed setting maybe)
         if (Caches[newcache]->GreyData[seg]->Data == nullptr)
         {
-            Caches[newcache]->GreyData[seg]->Data = GA[seg];
+            Caches[newcache]->GreyData[seg]->Data = greyArrays[seg];
         }
-        else if (Caches[newcache]->GreyData[seg]->Data != GA[seg])    Error("Oh dear, cache screw up");
+        else if (Caches[newcache]->GreyData[seg]->Data != greyArrays[seg])    Error("Oh dear, cache screw up");
     }
     else
     {
@@ -883,7 +887,7 @@ void SaveGreyData(int fnum, int seg)
         Caches[newcache]->GreyData[seg]->CompressedData = new QByteArray;
         QBuffer buffer(Caches[newcache]->GreyData[seg]->CompressedData);
         buffer.open(QIODevice::WriteOnly);
-        GA[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
+        greyArrays[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
     Caches[newcache]->CalcMySize();
     mutex.unlock();

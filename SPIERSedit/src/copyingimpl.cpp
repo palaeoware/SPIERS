@@ -243,6 +243,7 @@ void CopyingImpl::MakeNewSegFiles(int snum)
  */
 void CopyingImpl::DeleteSegments(QList <int> list)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
@@ -372,7 +373,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
     requireProject()->adjustSegmentCount(-list.count());
     for (int i = 0; i < list.count(); i++)
     {
-        GA.removeLast();
+        greyArrays.removeLast();
     }
 
     //sort out output objects
@@ -963,6 +964,7 @@ void CopyingImpl::CompressAllSourceFiles(int level)
  */
 void CopyingImpl::Apply3DBrush(int button)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -1022,7 +1024,7 @@ void CopyingImpl::Apply3DBrush(int button)
                     if (LCE_sample.size()!=geometry.fwidth*geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
                     // get data from GA array
 
-                    memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
+                    memcpy(LCE_sample.data(),greyArrays[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
                 }
 
                 //recalc reads a lock entry for every brushed pixel, in every mode
@@ -1040,7 +1042,7 @@ void CopyingImpl::Apply3DBrush(int button)
                     if (LCE_sample.size()!=geometry.fwidth*geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
                     // get data from GA array
 
-                    memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
+                    memcpy(LCE_sample.data(),greyArrays[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
                 }
                 NewLocks = DoMaskLocking();
                 for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &NewLocks);

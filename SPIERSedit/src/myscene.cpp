@@ -50,6 +50,7 @@ myscene::myscene() : QGraphicsScene()
 
 void myscene::DoMouse(int x, int y, int PressedButton)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     if (PressedButton!=0) mouse_down=true;
@@ -62,7 +63,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         if (LCE_sample.size()!=geometry.fwidth4*geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
 
         // get data from GA array
-        memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
+        memcpy(LCE_sample.data(),greyArrays[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
         //get the per pixel locks - need to load current masks and locks file first
         LoadMasks(requireProject()->currentFile());
         LoadLocks(requireProject()->currentFile());

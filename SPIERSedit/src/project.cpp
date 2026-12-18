@@ -46,63 +46,13 @@ Project::Project(QObject *parent)
 
 /**
  *
- * Destructor: deletes the GA images. Segments, masks, curves and output
- * objects are not owned and are not deleted.
+ * Destructor: owns none of the segments, masks, curves, output objects or
+ * grey array images, so it deletes none of them.
  *
  **/
 Project::~Project()
 {
     clear();
-}
-
-// ---- Image Data Accessors (pixels group) ----
-
-QList<QImage *> Project::gaImages() const
-{
-    QReadLocker locker(&m_pixelsLock);
-    return m_gaImages;
-}
-
-void Project::setGAImage(int index, QImage *image)
-{
-    if (index < 0)
-    {
-        return;
-    }
-    QWriteLocker locker(&m_pixelsLock);
-    // Pad with empty entries up to the index, as fileio does for the GA global.
-    while (m_gaImages.size() <= index)
-    {
-        m_gaImages.append(nullptr);
-    }
-    if (m_gaImages[index] != image)
-    {
-        delete m_gaImages[index];
-        m_gaImages[index] = image;
-    }
-}
-
-QImage *Project::getGAImage(int index) const
-{
-    QReadLocker locker(&m_pixelsLock);
-    if (index >= 0 && index < m_gaImages.size())
-    {
-        return m_gaImages[index];
-    }
-    return nullptr;
-}
-
-void Project::clearGAImages()
-{
-    QWriteLocker locker(&m_pixelsLock);
-    qDeleteAll(m_gaImages);
-    m_gaImages.clear();
-}
-
-void Project::withGAImages(const std::function<void(QList<QImage *> &)> &function)
-{
-    QWriteLocker locker(&m_pixelsLock);
-    function(m_gaImages);
 }
 
 // ---- Image Geometry (pixels group) ----
@@ -532,6 +482,11 @@ QVector<int> &Project::segmentMap()
     return m_segmentMap;
 }
 
+QList<QImage *> &Project::greyArrays()
+{
+    return m_greyArrays;
+}
+
 // ---- Calibration Accessors (view group) ----
 
 double Project::pixPerMM() const
@@ -661,8 +616,7 @@ void Project::clear()
     m_maxUsedMask = -1;
     m_outputObjectsCount = 0;
 
-    qDeleteAll(m_gaImages);
-    m_gaImages.clear();
+    m_greyArrays.clear();
     m_geometry = ProjectGeometry();
     m_masks.clear();
     m_locks.clear();
@@ -697,5 +651,5 @@ bool Project::isEmpty() const
     QReadLocker filesLocker(&m_filesLock);
     QReadLocker objectsLocker(&m_objectsLock);
     QReadLocker pixelsLocker(&m_pixelsLock);
-    return m_slices.files.isEmpty() && m_segments.isEmpty() && m_gaImages.isEmpty();
+    return m_slices.files.isEmpty() && m_segments.isEmpty() && m_greyArrays.isEmpty();
 }

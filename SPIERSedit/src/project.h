@@ -113,9 +113,9 @@ struct ProjectSlices
  * it. When that mutex is removed they move under the pixels lock, taken once
  * per slice.
  *
- * Ownership: Project owns its GA images and deletes them. It does not own
- * Segment, Mask, Curve or OutputObject objects; whoever creates them deletes
- * them, as the global code does today.
+ * Ownership: Project owns none of the Segment, Mask, Curve or OutputObject
+ * objects, nor the grey array images; whoever creates them deletes them, as
+ * the global code does today (the grey arrays are shared with the slice cache).
  *
  * ProjectManager holds the open project in a QSharedPointer (see ProjectPtr),
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
@@ -137,19 +137,6 @@ public:
     // Prevent copying
     Project(const Project &) = delete;
     Project &operator=(const Project &) = delete;
-
-    // ---- Image Data Accessors (pixels group) ----
-
-    /// Get grey array image pointers (a copy of the list; the images stay owned by Project)
-    QList<QImage *> gaImages() const;
-    /// Set GA image at index, padding with nullptr entries if the list is shorter; takes ownership and deletes any image it replaces
-    void setGAImage(int index, QImage *image);
-    /// Get single GA image at index; valid only until the image is replaced or cleared
-    QImage *getGAImage(int index) const;
-    /// Delete and remove all GA images
-    void clearGAImages();
-    /// Run @p function with the GA image list under the pixels write lock (see the class lock rules)
-    void withGAImages(const std::function<void(QList<QImage *> &)> &function);
 
     // ---- Image Geometry (pixels group) ----
 
@@ -312,6 +299,9 @@ public:
     QImage &colourArray();
     /// Segment shown at each working-image pixel by the last threshold image (-1 for none)
     QVector<int> &segmentMap();
+    /// Grey array image per segment for the current slice. Project does not own the
+    /// images: the loaders share them with the slice cache and decide what to delete
+    QList<QImage *> &greyArrays();
 
     // ---- Calibration Accessors (view group) ----
 
@@ -412,8 +402,6 @@ private:
 
     // ---- Pixels group ----
 
-    /// Grey array images - one per segment (owned)
-    QList<QImage *> m_gaImages;
     /// Image geometry
     ProjectGeometry m_geometry;
     /// Mask index per working-image pixel (current slice)
@@ -424,6 +412,8 @@ private:
     QByteArray m_dirtyPixels;
     /// Source image of the current slice
     QImage m_colourArray;
+    /// Grey array image per segment for the current slice (not owned)
+    QList<QImage *> m_greyArrays;
     /// Segment per working-image pixel from the last threshold image
     QVector<int> m_segmentMap;
 

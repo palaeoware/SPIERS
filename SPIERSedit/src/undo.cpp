@@ -30,6 +30,7 @@ UndoDataObject::UndoDataObject(
     int curve_index,
     int storedCurveSlice)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
@@ -89,8 +90,8 @@ UndoDataObject::UndoDataObject(
     }
     if (type >= 0)
     {
-        StoredImage = *GA[type];
-        undosize = (int) (GA[type]->sizeInBytes());
+        StoredImage = *greyArrays[type];
+        undosize = (int) (greyArrays[type]->sizeInBytes());
         TotalUndoSize += undosize;
     }
 }
@@ -171,6 +172,7 @@ UndoEvent::~UndoEvent()
 //Copy undo information back whence it came - assumes currentfile is correct
 void UndoEvent::Undo(MainWindow *m)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
@@ -241,7 +243,7 @@ void UndoEvent::Undo(MainWindow *m)
             }
             if (o->Type >= 0)
             {
-                *GA[o->Type] = o->StoredImage;
+                *greyArrays[o->Type] = o->StoredImage;
                 segments[o->Type]->Dirty = true;
                 segments[o->Type]->UndoDirty = false;
             }
@@ -252,6 +254,7 @@ void UndoEvent::Undo(MainWindow *m)
 //Similar to undo - but moves work in opposite direction
 void UndoEvent::Redo(MainWindow *m)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
@@ -319,7 +322,7 @@ void UndoEvent::Redo(MainWindow *m)
             }
             if (o->Type >= 0)
             {
-                *GA[o->Type] = o->StoredImage;
+                *greyArrays[o->Type] = o->StoredImage;
                 segments[o->Type]->Dirty = true;
                 segments[o->Type]->UndoDirty = false;
             }

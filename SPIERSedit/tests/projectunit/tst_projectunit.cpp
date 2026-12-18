@@ -77,7 +77,7 @@ private slots:
     void nullObjectsAreIgnored();
     void fileListsRoundTrip();
     void filesDirtyFollowsFileList();
-    void gaImagesCanBeAdded();
+    void greyArraysAreNotOwned();
     void pixelBuffersAreLiveReferences();
     void clearRestoresDefaults();
     void concurrentAddsAreAllKept();
@@ -327,29 +327,28 @@ void TestProjectUnit::filesDirtyFollowsFileList()
     QCOMPARE(project.filesDirty(), QList<bool>({true}));
 }
 
-void TestProjectUnit::gaImagesCanBeAdded()
+void TestProjectUnit::greyArraysAreNotOwned()
 {
-    Project project;
-    QImage *image = new QImage(4, 4, QImage::Format_Grayscale8);
-    project.setGAImage(0, image);
-    QCOMPARE(project.getGAImage(0), image);
-
-    // A higher index pads with empty entries, as fileio does for the GA global.
-    QImage *third = new QImage(4, 4, QImage::Format_Grayscale8);
-    project.setGAImage(2, third);
-    QCOMPARE(project.gaImages().count(), 3);
-    QVERIFY(project.getGAImage(1) == nullptr);
-    QCOMPARE(project.getGAImage(2), third);
-
-    // Setting the same pointer again must not delete it.
-    project.setGAImage(2, third);
-    QCOMPARE(project.getGAImage(2)->width(), 4);
-
-    // Replacing deletes the old image (ASan reports a leak or double free otherwise).
-    project.setGAImage(0, new QImage(2, 2, QImage::Format_Grayscale8));
-    QCOMPARE(project.getGAImage(0)->width(), 2);
-    project.setGAImage(-1, nullptr); // ignored
-    QCOMPARE(project.gaImages().count(), 3);
+    // The loaders share grey array images with the slice cache, so Project must
+    // never delete them: clear() and the destructor only drop the pointers
+    // (ASan reports a double free otherwise).
+    QImage first(4, 4, QImage::Format_Grayscale8);
+    QImage second(2, 2, QImage::Format_Grayscale8);
+    {
+        Project project;
+        QList<QImage *> &greyArrays = project.greyArrays();
+        greyArrays.append(&first);
+        greyArrays.append(nullptr);
+        project.greyArrays()[1] = &second;
+        QCOMPARE(greyArrays.count(), 2);
+        QCOMPARE(greyArrays.at(1), &second);
+        QVERIFY(!project.isEmpty());
+        project.clear();
+        QVERIFY(greyArrays.isEmpty());
+        greyArrays.append(&first);
+    }
+    QCOMPARE(first.width(), 4);
+    QCOMPARE(second.width(), 2);
 }
 
 /**
@@ -599,9 +598,11 @@ void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
                 project.segments();
                 break;
             case 2:
-                project.setGAImage(i % 3, new QImage(2, 2, QImage::Format_Grayscale8));
+                project.updateGeometry([i](ProjectGeometry &geometry)
+                {
+                    geometry.fwidth = i;
+                });
                 project.geometry();
-                project.gaImages();
                 break;
             case 3:
                 project.setNotes(QStringLiteral("n"));

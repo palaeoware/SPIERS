@@ -83,6 +83,7 @@ int resampleImpl::ClosestTo(QString NewFileString)
 }
 void resampleImpl::on_buttonBox_accepted()
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     if (requireProject()->slices().zsparsity != SpinBoxZ->value())
@@ -272,13 +273,13 @@ void resampleImpl::on_buttonBox_accepted()
                         {
                             slices.files = NewFiles;
                         });
-                        QImage *backup = GA[seg];
+                        QImage *backup = greyArrays[seg];
                         //create NEW GA...
-                        GA[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+                        greyArrays[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
                         QVector <QRgb> clut(256);
                         for (int ic = 0; ic < 256; ic++)
                             clut[ic] = qRgb(ic, ic, ic);
-                        GA[seg]->setColorTable(clut);
+                        greyArrays[seg]->setColorTable(clut);
                         bool OldRangeSelectedOnly = RangeSelectedOnly;
                         RangeSelectedOnly = true;
 
@@ -293,16 +294,16 @@ void resampleImpl::on_buttonBox_accepted()
                         if (tabwidget->currentIndex() == 1)
                         {
                             if (HasLegacyPolynomial(segments[seg])) MakePolyGreyScale(seg, i, true);
-                            else GA[seg]->fill(0);
+                            else greyArrays[seg]->fill(0);
                         }
                         if (tabwidget->currentIndex() == 2) MakeRangeGreyScale(seg, i, true);
 
-                        SimpleSaveGreyData(requireProject()->slices().fullFiles.indexOf(NewFiles[i]), seg, *GA[seg]);
+                        SimpleSaveGreyData(requireProject()->slices().fullFiles.indexOf(NewFiles[i]), seg, *greyArrays[seg]);
 //                      qDebug()<<"Saved";
 
                         //debodge!
-                        delete GA[seg];
-                        GA[seg] = backup;
+                        delete greyArrays[seg];
+                        greyArrays[seg] = backup;
                         requireProject()->updateSlices([&OldFiles](ProjectSlices &slices)
                         {
                             slices.files = OldFiles;

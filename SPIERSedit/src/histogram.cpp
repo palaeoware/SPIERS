@@ -58,6 +58,7 @@ void histgv::resizeEvent ( QResizeEvent *event )
  */
 void histgv::Refresh()
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
 
     if (!Active) return;
@@ -73,14 +74,14 @@ void histgv::Refresh()
     mutex.lock();
     const ProjectGeometry geometry = requireProject()->geometry();
 
-    if (CurrentSegment >= GA.count() || !GA[CurrentSegment] || GA[CurrentSegment]->isNull())
+    if (CurrentSegment >= greyArrays.count() || !greyArrays[CurrentSegment] || greyArrays[CurrentSegment]->isNull())
     {
         mutex.unlock();
         return;
     }
 
     uchar *data;
-    data = GA[CurrentSegment]->bits();
+    data = greyArrays[CurrentSegment]->bits();
     int max = geometry.fwidth * geometry.fheight;
 
     if (MenuHistSelectedOnly)

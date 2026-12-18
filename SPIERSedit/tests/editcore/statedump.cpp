@@ -437,10 +437,10 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.add(QStringLiteral("RedoEvents.count"), static_cast<int>(RedoEvents.count()));
 
     // Buffers of the slice currently in memory
-    dump.add(QStringLiteral("GA.count"), static_cast<int>(GA.count()));
-    for (int i = 0; i < GA.count(); i++)
+    dump.add(QStringLiteral("GA.count"), static_cast<int>(requireProject()->greyArrays().count()));
+    for (int i = 0; i < requireProject()->greyArrays().count(); i++)
     {
-        dump.add(QStringLiteral("GA[%1]").arg(i), hashImageRows(GA.at(i), requireProject()->geometry().fwidth, requireProject()->geometry().fheight));
+        dump.add(QStringLiteral("GA[%1]").arg(i), hashImageRows(requireProject()->greyArrays().at(i), requireProject()->geometry().fwidth, requireProject()->geometry().fheight));
     }
     dump.add(QStringLiteral("Masks"), shortHash(requireProject()->masks()));
     dump.add(QStringLiteral("Locks"), shortHash(requireProject()->locks()));

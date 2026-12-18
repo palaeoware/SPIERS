@@ -61,6 +61,7 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
@@ -163,7 +164,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                                 {
                                     if (segments[s]->Activated)
                                     {
-                                        temp = (int)  * ((GA[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
+                                        temp = (int)  * ((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
                                         if (temp >= high)
                                         {
                                             high = temp;
@@ -215,7 +216,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                                     if (segments[s]->Activated)
                                     {
                                         //RJG - have left a few of these old style cast due to the fact that these are pointers and don't necessarily need a static cast
-                                        temp = (int)  * ((GA[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
+                                        temp = (int)  * ((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
                                         if (temp >= high)
                                         {
                                             high = temp;

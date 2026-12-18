@@ -86,6 +86,7 @@ void PreviewBuilderWorker::process()
 
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &maskBuffer = requireProject()->masks();
     // Hold the outer recursive lock for the entire load+build sequence.
     // LoadGreyData() and LoadMasks() also call mutex.lock() internally —
@@ -157,9 +158,9 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
                 for (int s = 0; s < m_segCount; s++)
                 {
                     if (!segments[s]->Activated) continue;
-                    if (!GA[s] || GA[s]->isNull()) continue;
+                    if (!greyArrays[s] || greyArrays[s]->isNull()) continue;
                     const int val = static_cast<int>(
-                        *(GA[s]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
+                        *(greyArrays[s]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
                     if (val >= bestVal) { bestVal = val; bestSeg = s; }
                 }
 
@@ -214,9 +215,9 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
                     {
                         const int segIdx = obj->ComponentSegments[j];
                         if (segIdx < 0 || segIdx >= m_segCount) continue;
-                        if (!GA[segIdx] || GA[segIdx]->isNull()) continue;
+                        if (!greyArrays[segIdx] || greyArrays[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
-                            *(GA[segIdx]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
+                            *(greyArrays[segIdx]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
                         if (val >= bestVal)
                         {
                             bestVal = val;
@@ -1173,6 +1174,7 @@ void PreviewWidget::uploadSlice(int z, const QByteArray &rgba)
 
 QByteArray PreviewWidget::buildSliceRGBA() const
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Segment *> segments = requireProject()->segments();
@@ -1194,9 +1196,9 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                 for (int s = 0; s < segmentCount; s++)
                 {
                     if (!segments[s]->Activated) continue;
-                    if (!GA[s] || GA[s]->isNull()) continue;
+                    if (!greyArrays[s] || greyArrays[s]->isNull()) continue;
                     const int val = static_cast<int>(
-                        *(GA[s]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
+                        *(greyArrays[s]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                     if (val >= bestVal) { bestVal = val; bestSeg = s; }
                 }
                 if (bestSeg >= 0)
@@ -1244,9 +1246,9 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                     {
                         const int segIdx = obj->ComponentSegments[j];
                         if (segIdx < 0 || segIdx >= segmentCount) continue;
-                        if (!GA[segIdx] || GA[segIdx]->isNull()) continue;
+                        if (!greyArrays[segIdx] || greyArrays[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
-                            *(GA[segIdx]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
+                            *(greyArrays[segIdx]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                         if (val >= bestVal)
                         {
                             bestVal = val;

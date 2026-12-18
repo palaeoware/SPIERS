@@ -1143,6 +1143,7 @@ void MainWindow::SetUpGUIFromSettings()
 
 void MainWindow::on_SegmentAdd_pressed()
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
     //New Segment
     //Creates a new segment and adds it to the list
     //Will need to (a) Create segment structure and add it to segments
@@ -1169,7 +1170,7 @@ void MainWindow::on_SegmentAdd_pressed()
     CopyingImpl cop;
     cop.MakeNewSegFiles(requireProject()->segmentCount());
 
-    GA.append(nullptr);
+    greyArrays.append(nullptr);
 
     mutex.lock();
     ClearCache();
