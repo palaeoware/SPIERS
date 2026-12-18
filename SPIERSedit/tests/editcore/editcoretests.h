@@ -94,6 +94,7 @@ private slots:
     void machineLearningTrainAndGenerate();
     void legacyPolynomialOnlyForOlderProjects();
     void resampleChangesBinning();
+    void greyscaleSourceGeneration();
     void cleanup();
 
 private:

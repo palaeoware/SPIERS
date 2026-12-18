@@ -67,6 +67,47 @@ void TestGeneration::linearGeneration()
     VERIFY_GOLDEN(QStringLiteral("generation_linear_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
+/**
+ *
+ * A greyscale source stack: the source rows are padded to a multiple of 4
+ * bytes (98 pixels wide, so cwidth4 is 100), and the grey branches of the
+ * linear and range generators and of the display read through that stride.
+ * Saving and reopening must recompute the same format.
+ *
+ **/
+void TestGeneration::greyscaleSourceGeneration()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("generation_grey");
+    spec.slices = 6;
+    spec.seed = 303;
+    spec.greyscale = true;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    requireProject()->segments()[0]->LinPercent[0] = 50;
+    requireProject()->segments()[0]->LinPercent[1] = 30;
+    requireProject()->segments()[0]->LinPercent[2] = 20;
+    requireProject()->segments()[0]->LinGlobal = 110;
+    Harness::pressGenerate(0);
+    VERIFY_GOLDEN(QStringLiteral("generation_grey_linear_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_grey_linear_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    requireProject()->segments()[0]->RangeBase = 70;
+    requireProject()->segments()[0]->RangeTop = 160;
+    Harness::pressGenerate(2);
+    VERIFY_GOLDEN(QStringLiteral("generation_grey_range_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    DatasetSpec other;
+    other.name = QStringLiteral("generation_grey_other");
+    other.slices = 3;
+    other.seed = 7;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("generation_grey_reopened_state"), dumpProjectState(Harness::projectRoot()));
+}
+
 void TestGeneration::rangeGeneration()
 {
     QString error;

@@ -37,6 +37,7 @@ struct DatasetSpec
     int seed = 1;      /// Seed for the deterministic noise generator
     QString notes;     /// Notes typed into the File > New dialog (empty by default)
     int zSparsity = 1; /// Z sampling set in the File > New dialog: use every zSparsity-th slice
+    bool greyscale = false; /// Save the slices as 8-bit greyscale PNGs instead of RGB
 };
 
 /**

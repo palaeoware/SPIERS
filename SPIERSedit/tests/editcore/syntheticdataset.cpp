@@ -121,6 +121,11 @@ QStringList writeSyntheticDataset(const QString &directory, const DatasetSpec &s
             }
         }
 
+        if (spec.greyscale)
+        {
+            image = image.convertToFormat(QImage::Format_Grayscale8);
+        }
+
         const QString path = dir.absoluteFilePath(QStringLiteral("slice_%1.png").arg(z, 3, 10, QLatin1Char('0')));
         if (!image.save(path, "PNG"))
         {
