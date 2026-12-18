@@ -83,10 +83,9 @@ int resampleImpl::ClosestTo(QString NewFileString)
 }
 void resampleImpl::on_buttonBox_accepted()
 {
-    const QList<Segment *> segments = requireProject()->segments();
     if (requireProject()->slices().zsparsity != SpinBoxZ->value())
     {
-        for (const Curve *curve : Curves)
+        for (const Curve *curve : requireProject()->curves())
         {
             if (curve->AutomaticallyInterpolated)
             {
@@ -103,6 +102,8 @@ void resampleImpl::on_buttonBox_accepted()
     const int segmentCount = requireProject()->segmentCount();
     const int curveCount = requireProject()->curveCount();
     const int maxUsedMask = requireProject()->maxUsedMask();
+    const QList<Curve *> curves = requireProject()->curves();
+    const QList<Segment *> segments = requireProject()->segments();
     // Local copy: changed part-way through when the binning changes, then
     // stored back in one step; the loops below read only this copy.
     ProjectGeometry geometry = requireProject()->geometry();
@@ -162,9 +163,9 @@ void resampleImpl::on_buttonBox_accepted()
                     //OK, curves first. ONly task here is interpolation
                     for (int cu = 0; cu < curveCount; cu++)
                     {
-                        Curves[cu]->SplinePoints[i]->X = Curves[cu]->SplinePoints[c]->X;
-                        Curves[cu]->SplinePoints[i]->Y = Curves[cu]->SplinePoints[c]->Y;
-                        Curves[cu]->SplinePoints[i]->Count = Curves[cu]->SplinePoints[c]->Count;
+                        curves[cu]->SplinePoints[i]->X = curves[cu]->SplinePoints[c]->X;
+                        curves[cu]->SplinePoints[i]->Y = curves[cu]->SplinePoints[c]->Y;
+                        curves[cu]->SplinePoints[i]->Count = curves[cu]->SplinePoints[c]->Count;
                     }
                 }
 //              qDebug()<<"Done curves";
@@ -539,7 +540,7 @@ void resampleImpl::on_buttonBox_accepted()
             for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
                 for (int j = 0; j < curveCount; j++)
                 {
-                    PointList *p = Curves[j]->SplinePoints[i];
+                    PointList *p = curves[j]->SplinePoints[i];
 
                     for (int k = 0; k < p->Count; k++)
                     {

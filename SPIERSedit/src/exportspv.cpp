@@ -704,6 +704,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int curveCount = requireProject()->curveCount();
@@ -972,9 +973,9 @@ void ExportSPV::Run(int flag)
 
                             for (int sn = 0; sn < curveCount; sn++)
                             {
-                                if (Curves[sn]->Segment != 0)
+                                if (curves[sn]->Segment != 0)
                                 {
-                                    int segcv = Curves[sn]->Segment - 1;
+                                    int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
                                     DrawCurveOutput(sn, usefile, (uchar *)outArr->data(), uMasks, !visible);
                                 }
@@ -1009,9 +1010,9 @@ void ExportSPV::Run(int flag)
 
                             for (int sn = 0; sn < curveCount; sn++)
                             {
-                                if (Curves[sn]->Segment != 0)
+                                if (curves[sn]->Segment != 0)
                                 {
-                                    int segcv = Curves[sn]->Segment - 1;
+                                    int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
                                     DrawCurveOutput(sn, usefile, (uchar *)tmpArr->data() + mi, uMasks, !visible);
                                 }

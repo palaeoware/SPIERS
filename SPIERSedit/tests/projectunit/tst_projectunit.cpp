@@ -254,6 +254,10 @@ void TestProjectUnit::takeEmptiesTheList()
     project.addMaskSetting(fakePointer<Mask>(3));
     QCOMPARE(project.takeMaskSettings(), QList<Mask *> {fakePointer<Mask>(3)});
     QVERIFY(project.maskSettings().isEmpty());
+
+    project.addCurve(fakePointer<Curve>(4));
+    QCOMPARE(project.takeCurves(), QList<Curve *> {fakePointer<Curve>(4)});
+    QVERIFY(project.curves().isEmpty());
 }
 
 void TestProjectUnit::nullObjectsAreIgnored()

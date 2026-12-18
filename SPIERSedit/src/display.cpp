@@ -93,6 +93,7 @@ double FindDistanceToSegment(
 //This gets (as char array -128 to +127) the additions for each pixel to the gradient
 QByteArray* GetGradientArray()
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const ProjectGeometry geometry = requireProject()->geometry();
     QByteArray* gradientData = new QByteArray(geometry.fheight * geometry.fwidth, 0);
@@ -108,7 +109,7 @@ QByteArray* GetGradientArray()
 
     //qDebug()<<GradientDensity<<GradientMinDist<<GradientMaxDist<<GradientMinDistValue<<GradientMaxDistValue;
 
-    bool insideNeeded = Curves[curveIndex]->Filled;
+    bool insideNeeded = curves[curveIndex]->Filled;
 
     QByteArray curveInsides(geometry.fwidth * geometry.fheight, 0);
     if (insideNeeded)
@@ -205,8 +206,6 @@ QVector<int> GetSegmentMap()
 
 QImage GenerateThresh()
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const QList<Segment *> segments = requireProject()->segments();
     //Using current settings generate the threshold file for output
     // GA[] data is shared with the background PreviewBuilderWorker thread.
     // Hold the global recursive mutex for the entire function so that
@@ -215,6 +214,8 @@ QImage GenerateThresh()
     const ProjectGeometry geometry = requireProject()->geometry();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Segment *> segments = requireProject()->segments();
 
 //        qDebug()<<"In GT";
 //        qDebug()<<GA[0]->size();

@@ -30,6 +30,7 @@ UndoDataObject::UndoDataObject(
     int curve_index,
     int storedCurveSlice)
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     Type = type;
     FileNumber = requireProject()->currentFile();
@@ -57,14 +58,14 @@ UndoDataObject::UndoDataObject(
                 ? storedCurveSlice
                 : requireProject()->currentFile() * slices.zsparsity;
         CurvePoints.X =
-            Curves[curve_index]->SplinePoints[sourceSlice]->X;
+            curves[curve_index]->SplinePoints[sourceSlice]->X;
         CurvePoints.Y =
-            Curves[curve_index]->SplinePoints[sourceSlice]->Y;
+            curves[curve_index]->SplinePoints[sourceSlice]->Y;
         CurvePoints.Fixed =
-            Curves[curve_index]->SplinePoints[sourceSlice]
+            curves[curve_index]->SplinePoints[sourceSlice]
                 ->Fixed;
         CurvePoints.Count =
-            Curves[curve_index]->SplinePoints[sourceSlice]
+            curves[curve_index]->SplinePoints[sourceSlice]
                 ->Count;
         CurveNumber = curve_index;
         FileNumber =
@@ -74,11 +75,11 @@ UndoDataObject::UndoDataObject(
         CurveFileNumberIsStoredIndex =
             storedCurveSlice >= 0;
         CurveAutomaticallyInterpolated =
-            Curves[curve_index]->AutomaticallyInterpolated;
+            curves[curve_index]->AutomaticallyInterpolated;
         CurveAutomaticStartSlice =
-            Curves[curve_index]->AutomaticStartSlice;
+            curves[curve_index]->AutomaticStartSlice;
         CurveAutomaticEndSlice =
-            Curves[curve_index]->AutomaticEndSlice;
+            curves[curve_index]->AutomaticEndSlice;
         undosize = static_cast<int>(
             CurvePoints.Count * sizeof(double) * 2
             + CurvePoints.Fixed.size());
@@ -97,6 +98,7 @@ UndoDataObject::UndoDataObject(
 //If we need to stash all curves for all slices, passed -1, -2
 UndoEvent::UndoEvent(int Dfrom, int Dto)
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
@@ -121,7 +123,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
             {
                 for (int storedSlice = 0;
                      storedSlice
-                     < Curves[i]->SplinePoints.size();
+                     < curves[i]->SplinePoints.size();
                      storedSlice++)
                 {
                     DataObjects.append(
@@ -167,6 +169,7 @@ UndoEvent::~UndoEvent()
 //Copy undo information back whence it came - assumes currentfile is correct
 void UndoEvent::Undo(MainWindow *m)
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -207,25 +210,25 @@ void UndoEvent::Undo(MainWindow *m)
                             : o->FileNumber * slices.zsparsity;
                     if (storedSlice < 0
                         || storedSlice
-                               >= Curves[o->CurveNumber]
+                               >= curves[o->CurveNumber]
                                       ->SplinePoints.size())
                     {
                         continue;
                     }
                     PointList *points =
-                        Curves[o->CurveNumber]
+                        curves[o->CurveNumber]
                             ->SplinePoints[storedSlice];
                     points->X = o->CurvePoints.X;
                     points->Y = o->CurvePoints.Y;
                     points->Fixed = o->CurvePoints.Fixed;
                     points->Count = o->CurvePoints.Count;
-                    Curves[o->CurveNumber]
+                    curves[o->CurveNumber]
                         ->AutomaticallyInterpolated =
                         o->CurveAutomaticallyInterpolated;
-                    Curves[o->CurveNumber]
+                    curves[o->CurveNumber]
                         ->AutomaticStartSlice =
                         o->CurveAutomaticStartSlice;
-                    Curves[o->CurveNumber]
+                    curves[o->CurveNumber]
                         ->AutomaticEndSlice =
                         o->CurveAutomaticEndSlice;
                     CurvesDirty = true;
@@ -245,6 +248,7 @@ void UndoEvent::Undo(MainWindow *m)
 //Similar to undo - but moves work in opposite direction
 void UndoEvent::Redo(MainWindow *m)
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -282,25 +286,25 @@ void UndoEvent::Redo(MainWindow *m)
                             : o->FileNumber * slices.zsparsity;
                     if (storedSlice < 0
                         || storedSlice
-                               >= Curves[o->CurveNumber]
+                               >= curves[o->CurveNumber]
                                       ->SplinePoints.size())
                     {
                         continue;
                     }
                     PointList *points =
-                        Curves[o->CurveNumber]
+                        curves[o->CurveNumber]
                             ->SplinePoints[storedSlice];
                     points->X = o->CurvePoints.X;
                     points->Y = o->CurvePoints.Y;
                     points->Fixed = o->CurvePoints.Fixed;
                     points->Count = o->CurvePoints.Count;
-                    Curves[o->CurveNumber]
+                    curves[o->CurveNumber]
                         ->AutomaticallyInterpolated =
                         o->CurveAutomaticallyInterpolated;
-                    Curves[o->CurveNumber]
+                    curves[o->CurveNumber]
                         ->AutomaticStartSlice =
                         o->CurveAutomaticStartSlice;
-                    Curves[o->CurveNumber]
+                    curves[o->CurveNumber]
                         ->AutomaticEndSlice =
                         o->CurveAutomaticEndSlice;
                     CurvesDirty = true;

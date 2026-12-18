@@ -199,10 +199,18 @@ void Project::withMaskSettings(const std::function<void(QList<Mask *> &)> &funct
     function(m_maskSettings);
 }
 
-QList<Curve *> Project::curves() const
+const QList<Curve *> Project::curves() const
 {
     QReadLocker locker(&m_objectsLock);
     return m_curves;
+}
+
+QList<Curve *> Project::takeCurves()
+{
+    QWriteLocker locker(&m_objectsLock);
+    QList<Curve *> taken;
+    taken.swap(m_curves);
+    return taken;
 }
 
 void Project::addCurve(Curve *curve)

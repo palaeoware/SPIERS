@@ -958,7 +958,7 @@ MainWindow::~MainWindow()
 //  qDebug()<<"In destructor6";
     qDeleteAll(requireProject()->takeMaskSettings());
 //  qDebug()<<"In destructor7";
-    qDeleteAll(Curves.begin(), Curves.end());
+    qDeleteAll(requireProject()->takeCurves());
 //  qDebug()<<"In destructor8";
     qDeleteAll(OutputObjects.begin(), OutputObjects.end());
 //  qDebug()<<"In destructor9";

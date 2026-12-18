@@ -142,12 +142,12 @@ void CopyingImpl::Copy(QDir source, QDir dest)
                 {
 
 
-                    Curves[i]->SplinePoints[counter]->Count = SplineCount[i];
+                    requireProject()->curves()[i]->SplinePoints[counter]->Count = SplineCount[i];
 
                     for (int j = 0; j < SplineCount[i]; j++)
                     {
-                        Curves[i]->SplinePoints[counter]->X.append(SplineX[i][j]);
-                        Curves[i]->SplinePoints[counter]->Y.append(SplineY[i][j]);
+                        requireProject()->curves()[i]->SplinePoints[counter]->X.append(SplineX[i][j]);
+                        requireProject()->curves()[i]->SplinePoints[counter]->Y.append(SplineY[i][j]);
                     }
                 }
                 counter++;
@@ -159,11 +159,11 @@ void CopyingImpl::Copy(QDir source, QDir dest)
                 //Curve files the wrong size - need to just blank all the curves
                 for (int i = 0; i < curveCount; i++)
                 {
-                    if (counter < Curves[i]->SplinePoints.count())
+                    if (counter < requireProject()->curves()[i]->SplinePoints.count())
                     {
-                        Curves[i]->SplinePoints[counter]->Count = 0;
-                        Curves[i]->SplinePoints[counter]->X.clear();
-                        Curves[i]->SplinePoints[counter]->Y.clear();
+                        requireProject()->curves()[i]->SplinePoints[counter]->Count = 0;
+                        requireProject()->curves()[i]->SplinePoints[counter]->X.clear();
+                        requireProject()->curves()[i]->SplinePoints[counter]->Y.clear();
                     }
                 }
                 counter++;
@@ -183,8 +183,7 @@ void CopyingImpl::Copy(QDir source, QDir dest)
                 == QMessageBox::Yes)
             //clear all curves
         {
-            qDeleteAll(Curves.begin(), Curves.end());
-            Curves.clear();
+            qDeleteAll(requireProject()->takeCurves());
         }
     }
     copying = false;
@@ -244,6 +243,7 @@ void CopyingImpl::MakeNewSegFiles(int snum)
  */
 void CopyingImpl::DeleteSegments(QList <int> list)
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -337,11 +337,11 @@ void CopyingImpl::DeleteSegments(QList <int> list)
     //sort out the curve segment selection
     for (int i = 0; i < curveCount; i++)
     {
-        int oldseg = Curves[i]->Segment;
+        int oldseg = curves[i]->Segment;
         if (oldseg > 0)
         {
-            if (ToSegs[oldseg - 1] == -1) Curves[i]->Segment = 0;
-            else Curves[i]->Segment = ToSegs[oldseg - 1] + 1;
+            if (ToSegs[oldseg - 1] == -1) curves[i]->Segment = 0;
+            else curves[i]->Segment = ToSegs[oldseg - 1] + 1;
         }
     }
 
@@ -415,12 +415,13 @@ void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
 
 void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int curveCount = 0;
-    for (int i=0; i<Curves.count(); i++)
-        if (Curves[i]->widgetitem->isSelected())
+    for (int i=0; i<curves.count(); i++)
+        if (curves[i]->widgetitem->isSelected())
             curveCount++;
     if (SelectedCurve==-1 || curveCount!=1)
     {
@@ -727,6 +728,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
  */
 void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
@@ -778,7 +780,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 
                 for (int sn = 0; sn < curveCount; sn++)
                 {
-                    if (Curves[sn]->widgetitem->isSelected())
+                    if (curves[sn]->widgetitem->isSelected())
                         DrawCurveOutput(sn, i, (uchar *) array.data(), &UseMasks, false);
                 }
 

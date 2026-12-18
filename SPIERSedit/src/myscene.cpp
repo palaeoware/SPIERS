@@ -170,6 +170,7 @@ void myscene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 void myscene::DoAction(int x, int y)
 //Brushing action required - work it out, call appropriate brush
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -230,12 +231,12 @@ void myscene::DoAction(int x, int y)
                 if (CurrentClosestNode >= 0) //selected curve must be 0 or more for this
                 {
                     if (!automaticCurveDrag
-                        && Curves[SelectedCurve]
+                        && curves[SelectedCurve]
                                ->AutomaticallyInterpolated)
                     {
                         const int storedSlice =
                             requireProject()->currentFile() * slices.zsparsity;
-                        Curve *curve = Curves[SelectedCurve];
+                        Curve *curve = curves[SelectedCurve];
                         if (storedSlice
                                 < curve->AutomaticStartSlice
                             || storedSlice
@@ -258,18 +259,18 @@ void myscene::DoAction(int x, int y)
                     CurvesUndoDirty = true;
                     if (CurveShapeLocked)
                     {
-                        double offsetx = ((double)x / static_cast<double>(geometry.colMonoScale)) - Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
-                        double offsety = ((double)y / static_cast<double>(geometry.colMonoScale)) - Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];
-                        for (int n = 0; n < Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Count; n++)
+                        double offsetx = ((double)x / static_cast<double>(geometry.colMonoScale)) - curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
+                        double offsety = ((double)y / static_cast<double>(geometry.colMonoScale)) - curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];
+                        for (int n = 0; n < curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Count; n++)
                         {
-                            Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[n] += offsetx;
-                            Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[n] += offsety;
+                            curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[n] += offsetx;
+                            curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[n] += offsety;
                         }
                     }
                     else
                     {
-                        Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode] = ((double)x / static_cast<double>(geometry.colMonoScale));
-                        Curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[CurrentClosestNode] = ((double)y / static_cast<double>(geometry.colMonoScale));
+                        curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode] = ((double)x / static_cast<double>(geometry.colMonoScale));
+                        curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[CurrentClosestNode] = ((double)y / static_cast<double>(geometry.colMonoScale));
                     }
                 }
             }

@@ -326,7 +326,7 @@ void TestEditing::addMaskAndSegment()
 
 /**
  *
- * Curves built with the editor's own node insertion (AddNode, as a click in
+ * requireProject()->curves() built with the editor's own node insertion (AddNode, as a click in
  * curve mode does) on several slices: their points must survive save/reopen,
  * and Create mask from curve must fill the same pixels every time.
  *
@@ -353,8 +353,8 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
             AddNode();
         }
     }
-    Curves[0]->Closed = true;
-    Curves[0]->Filled = true;
+    requireProject()->curves()[0]->Closed = true;
+    requireProject()->curves()[0]->Filled = true;
     CurvesDirty = true;
 
     Harness::saveProject();
@@ -385,8 +385,8 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     // Create mask from curve over every slice, into mask 1.
     SelectedMask = 1;
     Harness::selectAllSlices();
-    QVERIFY(Curves[0]->widgetitem != nullptr);
-    Curves[0]->widgetitem->setSelected(true);
+    QVERIFY(requireProject()->curves()[0]->widgetitem != nullptr);
+    requireProject()->curves()[0]->widgetitem->setSelected(true);
     QMetaObject::invokeMethod(Harness::window(), "on_actionCreate_mask_from_curve_triggered", Qt::DirectConnection);
     Harness::processEvents();
     WriteAllData(requireProject()->currentFile());
@@ -425,7 +425,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     // leaves it without a segment, so it must go.
     selectOnly(requireProject()->maskSettings(), {2});
     selectOnly(requireProject()->segments(), {2});
-    selectOnly(Curves, {});
+    selectOnly(requireProject()->curves(), {});
     const int objectsBefore = requireProject()->outputObjectsCount();
     invokeSlot("on_OONew_clicked");
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 1);
@@ -454,10 +454,10 @@ void TestEditing::deleteMaskSegmentAndCurve()
     QCOMPARE(requireProject()->segments().count(), 2);
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore);
 
-    selectOnly(Curves, {0});
+    selectOnly(requireProject()->curves(), {0});
     invokeSlot("on_CurveDelete_pressed");
     QCOMPARE(requireProject()->curveCount(), 1);
-    QCOMPARE(Curves.count(), 1);
+    QCOMPARE(requireProject()->curves().count(), 1);
 
     VERIFY_GOLDEN(QStringLiteral("editing_delete_state"), dumpProjectState(Harness::projectRoot()));
     WriteAllData(requireProject()->currentFile());

@@ -243,10 +243,10 @@ void addPersistent(Dump &dump)
         dump.add(prefix + QStringLiteral("ListOrder"), mask->ListOrder);
     }
 
-    dump.add(QStringLiteral("Curves.count"), static_cast<int>(Curves.count()));
-    for (int i = 0; i < Curves.count(); i++)
+    dump.add(QStringLiteral("Curves.count"), static_cast<int>(requireProject()->curves().count()));
+    for (int i = 0; i < requireProject()->curves().count(); i++)
     {
-        const Curve *curve = Curves.at(i);
+        const Curve *curve = requireProject()->curves().at(i);
         const QString prefix = QStringLiteral("Curve[%1].").arg(i);
         dump.add(prefix + QStringLiteral("Name"), curve->Name);
         dump.addInts(prefix + QStringLiteral("Colour"), curve->Colour, 3);

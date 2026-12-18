@@ -443,11 +443,11 @@ void Harness::endStroke()
 
 void Harness::fixRandomColours()
 {
-    for (int i = 0; i < Curves.count(); i++)
+    for (int i = 0; i < requireProject()->curves().count(); i++)
     {
-        Curves[i]->Colour[0] = 40 + i * 50;
-        Curves[i]->Colour[1] = 220;
-        Curves[i]->Colour[2] = (i * 90) % 256;
+        requireProject()->curves()[i]->Colour[0] = 40 + i * 50;
+        requireProject()->curves()[i]->Colour[1] = 220;
+        requireProject()->curves()[i]->Colour[2] = (i * 90) % 256;
     }
     for (int i = 1; i < requireProject()->segments().count(); i++)
     {

@@ -61,6 +61,7 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
@@ -181,9 +182,9 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                     //Now curves
                     for (int sn = 0; sn < curveCount; sn++)
                     {
-                        if (Curves[sn]->Segment != 0) //0 means not in any seg
+                        if (curves[sn]->Segment != 0) //0 means not in any seg
                         {
-                            int segcv = Curves[sn]->Segment - 1;
+                            int segcv = curves[sn]->Segment - 1;
                             //qDebug()<<usefile<<segcv<< UseSegs[segcv];
                             if (segments[segcv]->Activated && UseSegs[segcv])
                                 DrawCurveOutput(sn, usefile, (uchar *) OutputArray.data(), &UseMasks, false);
@@ -233,9 +234,9 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                     //Now the curves
                     for (int sn = 0; sn < curveCount; sn++)
                     {
-                        if (Curves[sn]->Segment != 0) //0 means not in any seg
+                        if (curves[sn]->Segment != 0) //0 means not in any seg
                         {
-                            int segcv = Curves[sn]->Segment - 1;
+                            int segcv = curves[sn]->Segment - 1;
                             if (segments[segcv]->Activated && UseSegs[segcv])
                                 DrawCurveOutput(sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, false);
                             else

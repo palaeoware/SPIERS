@@ -101,7 +101,6 @@ int SelectedMask = 0;
 int SelectedRMask = 0;
 int SelectedCurve = 0;
 
-QList<Curve *> Curves;
 QList<OutputObject *> OutputObjects;
 
 // ============================================================================
@@ -338,7 +337,7 @@ Curve::Curve(QString name)
     {
         SplinePoints.append(new PointList());
     }
-    ListOrder = Curves.count();
+    ListOrder = requireProject()->curves().count();
     widgetitem = nullptr;
 }
 

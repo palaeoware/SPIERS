@@ -176,8 +176,11 @@ public:
     /// Run @p function with the mask settings list under the objects write lock (see the class lock rules)
     void withMaskSettings(const std::function<void(QList<Mask *> &)> &function);
 
-    /// Get curves list (snapshot)
-    QList<Curve *> curves() const;
+    /// Get curves list (a const snapshot, as segments())
+    const QList<Curve *> curves() const;
+    /// Empty the curves list in one step and return what it held (the caller deletes them,
+    /// outside any Project lock: Curve's destructor marks slices dirty)
+    QList<Curve *> takeCurves();
     /// Add curve to list (nullptr is ignored)
     void addCurve(Curve *curve);
     /// Remove curve from list (does not delete)

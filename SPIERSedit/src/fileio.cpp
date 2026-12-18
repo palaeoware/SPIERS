@@ -1374,8 +1374,7 @@ void ApplyDefaultSettings()
     qDeleteAll(requireProject()->takeSegments());
     OutputObjects.clear();
     qDeleteAll(requireProject()->takeMaskSettings());
-    qDeleteAll(Curves.begin(), Curves.end());
-    Curves.clear();
+    qDeleteAll(requireProject()->takeCurves());
     qDeleteAll(OutputObjects.begin(), OutputObjects.end());
     OutputObjects.clear();
     qDeleteAll(UndoEvents.begin(), UndoEvents.end());
@@ -1383,7 +1382,6 @@ void ApplyDefaultSettings()
     qDeleteAll(RedoEvents.begin(), RedoEvents.end());
     RedoEvents.clear();
     TotalUndoSize = 0;
-    Curves.clear();
     OutputObjects.clear();
     requireProject()->setOutputObjectsCount(0);
     LastMouseX = -1; //no cursor yet
@@ -1867,7 +1865,7 @@ void GetSettingsMinus6(QDataStream *in)
     }); //need this for appending a curve.... might do some harm later, so will clear it
     for (n = 0; n < requireProject()->curveCount(); n++)
     {
-        Curves.append(new Curve(QString::asprintf("Curve %d", n + 1)));
+        requireProject()->addCurve(new Curve(QString::asprintf("Curve %d", n + 1)));
     }
 
     //a dummy - don't ask why
@@ -1875,33 +1873,33 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 254; n++) //Does only seem to want 255 - no idea why, but it works
     {
         stemp = GetString(in);
-        if (n < requireProject()->curveCount()) Curves[n]->Name = stemp;
+        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Name = stemp;
     }
 
 
     for (m = 0; m < 3; m++) for (n = 0; n < 255; n++) //There are 255 not 256 curves
         {
             itemp = GetInt(in);
-            if (n < requireProject()->curveCount()) Curves[n]->Colour[m] = itemp;
+            if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Colour[m] = itemp;
         }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in);
-        if (n < requireProject()->curveCount()) Curves[n]->Closed = temp;
+        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Closed = temp;
     }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in);
-        if (n < requireProject()->curveCount()) Curves[n]->Filled = temp;
+        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Filled = temp;
     }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         itemp = GetShort(in);
-        if (n < requireProject()->curveCount()) Curves[n]->Segment = itemp;
+        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Segment = itemp;
     }
     SelectedCurve = GetShort(in);
 
-    for (n = 0; n < requireProject()->curveCount(); n++) Curves[n]->ListOrder = n;
+    for (n = 0; n < requireProject()->curveCount(); n++) requireProject()->curves()[n]->ListOrder = n;
 
     //Now Output Objects. Again, need to buffer to local arrays.
     //Currently DON'T store any of these - not importing output objects
@@ -2135,6 +2133,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
@@ -2198,7 +2197,7 @@ void DumpSettings()
         qDebug() << m->Show << m->Write << m->Contrast << m->Lock;
     }
 
-    foreach (class Curve *c, Curves)
+    foreach (class Curve *c, curves)
     {
         qDebug() << c->Name;
         qDebug() << c->Colour[0] << c->Colour[1] << c->Colour[2]; //r,g,b
@@ -2223,6 +2222,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
@@ -2316,7 +2316,7 @@ void WriteSettings()
         out << m->ListOrder;
     }
 
-    foreach (class Curve *c, Curves)
+    foreach (class Curve *c, curves)
     {
         out << c->Name;
         out << c->Colour[0] << c->Colour[1] << c->Colour[2]; //r,g,b
@@ -2415,8 +2415,8 @@ void WriteSettings()
     // Appended in SPE version 4 so older readers can still consume all
     // traditional curve geometry before ignoring this extension.
     out << kCurveAutomationMagic;
-    out << static_cast<quint32>(Curves.size());
-    for (const Curve *curve : Curves)
+    out << static_cast<quint32>(curves.size());
+    for (const Curve *curve : curves)
     {
         out << curve->AutomaticallyInterpolated;
         out << curve->AutomaticStartSlice;
@@ -2625,14 +2625,13 @@ void ReadSettings()
         in >> m->ListOrder;
     }
 
-    qDeleteAll(Curves);
-    Curves.clear();
+    qDeleteAll(requireProject()->takeCurves());
     Curve *c;
 
     for (i = 0; i < requireProject()->curveCount(); i++)
     {
         c = new Curve("Default");
-        Curves.append(c);
+        requireProject()->addCurve(c);
         in >> c->Name;
         in >> c->Colour[0] >> c->Colour[1] >> c->Colour[2]; //r,g,b
         //deal with bug in early versions that wrote out very large values for 3rd colour
@@ -2880,10 +2879,10 @@ void ReadSettings()
         in >> storedCurveCount;
         if (magic == kCurveAutomationMagic
             && storedCurveCount
-                   == static_cast<quint32>(Curves.size()))
+                   == static_cast<quint32>(requireProject()->curves().size()))
         {
             bool metadataValid = true;
-            for (Curve *curve : Curves)
+            for (Curve *curve : requireProject()->curves())
             {
                 quint32 storedSliceCount = 0;
                 in >> curve->AutomaticallyInterpolated;
@@ -2981,7 +2980,7 @@ void ReadSettings()
                 qWarning()
                     << "Ignoring truncated or incompatible automatic "
                        "curve metadata";
-                for (Curve *curve : Curves)
+                for (Curve *curve : requireProject()->curves())
                 {
                     curve->AutomaticallyInterpolated = false;
                     curve->AutomaticStartSlice = -1;

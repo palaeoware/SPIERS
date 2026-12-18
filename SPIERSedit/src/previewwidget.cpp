@@ -86,12 +86,12 @@ void PreviewBuilderWorker::process()
 
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
-    const QList<Segment *> segments = requireProject()->segments();
     // Hold the outer recursive lock for the entire load+build sequence.
     // LoadGreyData() and LoadMasks() also call mutex.lock() internally —
     // that is safe because mutex is a QRecursiveMutex.
     mutex.lock();
     const ProjectGeometry geometry = requireProject()->geometry();
+    const QList<Segment *> segments = requireProject()->segments();
 
     if (cancelFlag.load(std::memory_order_relaxed))
     {
