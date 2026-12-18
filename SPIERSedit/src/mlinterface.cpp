@@ -554,19 +554,20 @@ void MLInterface::UpdateStatusLabel()
 
 void MLInterface::CreateSingletonsIfNeeded()
 {
+    QImage &colourBuffer = requireProject()->colourArray();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (data == nullptr)
     {
         bool isGrey = false;
-        auto format = ColArray.format();
-        if (ColArray.format() == QImage::Format_Indexed8)
+        auto format = colourBuffer.format();
+        if (colourBuffer.format() == QImage::Format_Indexed8)
         {
-            if (ColArray.allGray()) isGrey = true;
+            if (colourBuffer.allGray()) isGrey = true;
         }
         else
         {
-            if (ColArray.isGrayscale()) isGrey = true;
+            if (colourBuffer.isGrayscale()) isGrey = true;
         }
 
         data = new MLCachedAccess(slices.fileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, ZDownsample);
@@ -1250,6 +1251,7 @@ bool MLInterface::FloodFillMask(
     bool fillHoles,
     QString *errorMessage)
 {
+    QImage &colourBuffer = requireProject()->colourArray();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -1274,7 +1276,7 @@ bool MLInterface::FloodFillMask(
     }
     if (maskBuffer.size() != geometry.fwidth * geometry.fheight
         || GA.count() != segmentCount
-        || ColArray.isNull())
+        || colourBuffer.isNull())
     {
         if (errorMessage != nullptr)
         {
@@ -1308,7 +1310,7 @@ bool MLInterface::FloodFillMask(
                 static_cast<size_t>(geometry.fwidth));
         }
 
-        ctImage = ColArray.convertToFormat(QImage::Format_Grayscale8).scaled(
+        ctImage = colourBuffer.convertToFormat(QImage::Format_Grayscale8).scaled(
             geometry.fwidth,
             geometry.fheight,
             Qt::IgnoreAspectRatio,

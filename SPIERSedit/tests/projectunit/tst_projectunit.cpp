@@ -368,10 +368,12 @@ void TestProjectUnit::pixelBuffersAreLiveReferences()
     QCOMPARE(&project.masks(), &masks);
     project.locks() = QByteArray("lock");
     project.dirtyPixels() = QByteArray("dirty");
+    project.colourArray() = QImage(2, 2, QImage::Format_RGB32);
     project.clear();
     QVERIFY(masks.isEmpty());
     QVERIFY(project.locks().isEmpty());
     QVERIFY(project.dirtyPixels().isEmpty());
+    QVERIFY(project.colourArray().isNull());
 }
 
 void TestProjectUnit::clearRestoresDefaults()

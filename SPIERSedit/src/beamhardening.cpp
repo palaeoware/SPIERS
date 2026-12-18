@@ -167,6 +167,7 @@ int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y, const Pr
 
 long BeamHardening::Sample(int slice, int centerX, int centerY)
 {
+    QImage &colourBuffer = requireProject()->colourArray();
     long count=0;
     LoadColourData(slice);
     LoadLocks(slice);
@@ -186,7 +187,7 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
                 qreal dist = qSqrt(dx2 + dy2);
                 int iDist = (int)dist;
 
-                sampleBuffer[iDist] += ColArray.pixelColor(x,y).red(); //use red value as proxy for greyscale value
+                sampleBuffer[iDist] += colourBuffer.pixelColor(x,y).red(); //use red value as proxy for greyscale value
                 sampleCountBuffer[iDist]++;
 
                 count++;

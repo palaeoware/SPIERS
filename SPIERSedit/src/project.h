@@ -306,6 +306,8 @@ public:
     QByteArray &locks();
     /// Per-pixel stroke buffer of the brighten/recalc brushes (cleared when a stroke ends)
     QByteArray &dirtyPixels();
+    /// Colour (or grey) source image of the current slice, at source resolution
+    QImage &colourArray();
 
     // ---- Calibration Accessors (view group) ----
 
@@ -416,6 +418,8 @@ private:
     QByteArray m_locks;
     /// Brush stroke buffer per working-image pixel
     QByteArray m_dirtyPixels;
+    /// Source image of the current slice
+    QImage m_colourArray;
 
     // ---- View group ----
 

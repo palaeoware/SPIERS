@@ -792,6 +792,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
+    QImage &colourImage = requireProject()->colourArray();
     int n;
     uchar *data;
     int pos;
@@ -824,7 +825,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
                         int pos4 = ay * geometry.fwidth4 + ax;
                         if (locks->at(pos)==0)
                         {
-                            data[pos4] = GenPixel(ax, ay, segment, sample, locks, geometry, segments);
+                            data[pos4] = GenPixel(ax, ay, segment, sample, locks, geometry, segments, colourImage);
                             dirtyBuffer[pos] = 1;
                         }
                     }

@@ -3714,10 +3714,11 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
 
 void MainWindow::on_SetCentre_clicked()
 {
+    QImage &colourBuffer = requireProject()->colourArray();
     const ProjectSlices slices = requireProject()->slices();
     if (slices.fileCount==0) return;
-    CentreX->setValue(ColArray.width()/2);
-    CentreY->setValue(ColArray.height()/2);
+    CentreX->setValue(colourBuffer.width()/2);
+    CentreY->setValue(colourBuffer.height()/2);
 }
 
 void MainWindow::on_Measure_clicked()

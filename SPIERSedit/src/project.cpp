@@ -522,6 +522,11 @@ QByteArray &Project::dirtyPixels()
     return m_dirtyPixels;
 }
 
+QImage &Project::colourArray()
+{
+    return m_colourArray;
+}
+
 // ---- Calibration Accessors (view group) ----
 
 double Project::pixPerMM() const
@@ -657,6 +662,7 @@ void Project::clear()
     m_masks.clear();
     m_locks.clear();
     m_dirtyPixels.clear();
+    m_colourArray = QImage();
 
     m_currentZoom = 1.0;
     m_currentMode = 0;

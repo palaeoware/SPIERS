@@ -355,6 +355,7 @@ void LoadAllData(int fnum)
 
 bool SimpleLoadColourData(QString fname)
 {
+    QImage &colourBuffer = requireProject()->colourArray();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     QImage Data(fname); //load
@@ -370,13 +371,14 @@ bool SimpleLoadColourData(QString fname)
     else
     {
         normalizeIndexedSourceImage(Data);
-        ColArray = Data;
+        colourBuffer = Data;
     }
     return true;
 }
 void LoadColourData(int fnum)
 //Get info from colour file
 {
+    QImage &colourBuffer = requireProject()->colourArray();
     mutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -392,7 +394,7 @@ void LoadColourData(int fnum)
         {
             if (Caches[i]->ColDataCompressed != nullptr)
             {
-                ColArray.loadFromData(*(Caches[i]->ColDataCompressed));
+                colourBuffer.loadFromData(*(Caches[i]->ColDataCompressed));
             }
             else goto past;
         }
@@ -400,7 +402,7 @@ void LoadColourData(int fnum)
         {
             if (Caches[i]->ColData != nullptr)
             {
-                ColArray = *(Caches[i]->ColData);
+                colourBuffer = *(Caches[i]->ColData);
             }
             else goto past;
         }
@@ -428,7 +430,7 @@ past:  //so can get here with a valid cache entry but no colour file
         else
         {
             normalizeIndexedSourceImage(Data);
-            ColArray = Data;
+            colourBuffer = Data;
         }
 
         if (!RenderCache)
@@ -451,9 +453,9 @@ past:  //so can get here with a valid cache entry but no colour file
                     QBuffer buffer(Caches[newcache]->ColDataCompressed);
                     buffer.open(QIODevice::WriteOnly);
                     if (CacheCompressionLevel == 1)
-                        ColArray.save(&buffer, "PNG", 99); // writes image into ba in PNG format
+                        colourBuffer.save(&buffer, "PNG", 99); // writes image into ba in PNG format
                     else
-                        ColArray.save(&buffer, "JPG", 100); //store as jpeg if on high compression!
+                        colourBuffer.save(&buffer, "JPG", 100); //store as jpeg if on high compression!
                 }
             }
             Caches[newcache]->CalcMySize();
@@ -461,8 +463,8 @@ past:  //so can get here with a valid cache entry but no colour file
     }
 
     // Cached data created by older code may still contain palette indices.
-    normalizeIndexedSourceImage(ColArray);
-    if (ColArray.format() == QImage::Format_Indexed8 || ColArray.format() == QImage::Format_Grayscale8) GreyImage = true;
+    normalizeIndexedSourceImage(colourBuffer);
+    if (colourBuffer.format() == QImage::Format_Indexed8 || colourBuffer.format() == QImage::Format_Grayscale8) GreyImage = true;
     else GreyImage = false;
     cwidth4 = geometry.cwidth;
     if (GreyImage) if ((geometry.cwidth % 4) != 0) cwidth4 = (geometry.cwidth / 4) * 4 + 4;

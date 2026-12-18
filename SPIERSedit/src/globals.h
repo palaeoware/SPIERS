@@ -266,7 +266,6 @@ extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 
 
 extern QList<QImage *> GA;                  /// Grey array images (one per slice)
-extern QImage ColArray;                     /// Current color source image
 extern QByteArray GradientArray;            /// Gradient modifier array
 extern QByteArray FeaturesByteArray;        /// ML-extracted features
 

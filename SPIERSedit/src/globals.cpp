@@ -63,7 +63,6 @@ QList<RecentFiles> RecentFileList;
 
 
 QList<QImage *> GA;
-QImage ColArray;
 QByteArray GradientArray;
 QByteArray FeaturesByteArray;
 
