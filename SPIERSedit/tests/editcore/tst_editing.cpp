@@ -426,9 +426,9 @@ void TestEditing::deleteMaskSegmentAndCurve()
     selectOnly(MasksSettings, {2});
     selectOnly(Segments, {2});
     selectOnly(Curves, {});
-    const int objectsBefore = OutputObjectsCount;
+    const int objectsBefore = requireProject()->outputObjectsCount();
     invokeSlot("on_OONew_clicked");
-    QCOMPARE(OutputObjectsCount, objectsBefore + 1);
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 1);
 
     // Delete mask 1, merging its pixels into mask 2 (the second target listed).
     selectOnly(MasksSettings, {1});
@@ -452,7 +452,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     invokeSlot("on_SegmentDelete_pressed");
     QCOMPARE(requireProject()->segmentCount(), 2);
     QCOMPARE(Segments.count(), 2);
-    QCOMPARE(OutputObjectsCount, objectsBefore);
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore);
 
     selectOnly(Curves, {0});
     invokeSlot("on_CurveDelete_pressed");
@@ -478,7 +478,7 @@ void TestEditing::outputObjectsNewGroupDelete()
     invokeSlot("on_MaskAdd_pressed");
     invokeSlot("on_MaskAdd_pressed");
     invokeSlot("on_SegmentAdd_pressed");
-    const int objectsBefore = OutputObjectsCount;
+    const int objectsBefore = requireProject()->outputObjectsCount();
 
     selectOnly(MasksSettings, {1});
     selectOnly(Segments, {0, 1});
@@ -488,18 +488,18 @@ void TestEditing::outputObjectsNewGroupDelete()
     selectOnly(Segments, {1});
     selectOnly(OutputObjects, {});
     invokeSlot("on_OONew_clicked");
-    QCOMPARE(OutputObjectsCount, objectsBefore + 2);
-    QCOMPARE(OutputObjects.count(), OutputObjectsCount);
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 2);
+    QCOMPARE(OutputObjects.count(), requireProject()->outputObjectsCount());
 
     selectOnly(OutputObjects, {objectsBefore, objectsBefore + 1});
     invokeSlot("on_OOGroup_clicked");
-    QCOMPARE(OutputObjectsCount, objectsBefore + 3);
-    QCOMPARE(OutputObjects.count(), OutputObjectsCount);
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 3);
+    QCOMPARE(OutputObjects.count(), requireProject()->outputObjectsCount());
 
     selectOnly(OutputObjects, {objectsBefore});
     invokeSlot("on_OODelete_clicked");
-    QCOMPARE(OutputObjectsCount, objectsBefore + 2);
-    QCOMPARE(OutputObjects.count(), OutputObjectsCount);
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 2);
+    QCOMPARE(OutputObjects.count(), requireProject()->outputObjectsCount());
 
     Harness::saveProject();
     const QString speFile = Harness::settingsFile();

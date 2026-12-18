@@ -124,6 +124,7 @@ void TestProjectUnit::projectDefaults()
     QCOMPARE(project.segmentCount(), 0);
     QCOMPARE(project.curveCount(), 0);
     QCOMPARE(project.maxUsedMask(), -1);
+    QCOMPARE(project.outputObjectsCount(), 0);
     QCOMPARE(project.currentZoom(), 1.0);
     QCOMPARE(project.currentMode(), 0);
     QCOMPARE(project.currentSegment(), -1);
@@ -148,6 +149,7 @@ void TestProjectUnit::scalarSettersRoundTrip()
     project.setSegmentCount(3);
     project.setCurveCount(4);
     project.setMaxUsedMask(5);
+    project.setOutputObjectsCount(6);
     project.setCurrentZoom(2.5);
     project.setCurrentMode(4);
     project.setCurrentSegment(2);
@@ -182,6 +184,9 @@ void TestProjectUnit::scalarSettersRoundTrip()
     QCOMPARE(project.maxUsedMask(), 6);
     project.adjustMaxUsedMask(-6);
     QCOMPARE(project.maxUsedMask(), 0);
+    QCOMPARE(project.outputObjectsCount(), 6);
+    project.adjustOutputObjectsCount(-2);
+    QCOMPARE(project.outputObjectsCount(), 4);
     QCOMPARE(project.currentZoom(), 2.5);
     QCOMPARE(project.currentMode(), 4);
     QCOMPARE(project.currentSegment(), 2);
@@ -326,6 +331,7 @@ void TestProjectUnit::clearRestoresDefaults()
     project.setCurrentFile(3);
     project.setSegmentCount(2);
     project.setMaxUsedMask(4);
+    project.setOutputObjectsCount(3);
     project.setTransparency(10);
     project.setFileNotes(QStringLiteral("file notes"));
     project.setSampleArray(QByteArray("samples!"));
@@ -338,6 +344,7 @@ void TestProjectUnit::clearRestoresDefaults()
     QCOMPARE(project.currentFile(), 0);
     QCOMPARE(project.segmentCount(), 0);
     QCOMPARE(project.maxUsedMask(), -1);
+    QCOMPARE(project.outputObjectsCount(), 0);
     QCOMPARE(project.transparency(), 255);
 }
 

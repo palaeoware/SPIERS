@@ -240,6 +240,13 @@ public:
     /// Add @p delta (negative to remove masks) to the highest used mask index in one locked step
     void adjustMaxUsedMask(int delta);
 
+    /// Get total output object count
+    int outputObjectsCount() const;
+    /// Set total output object count
+    void setOutputObjectsCount(int count);
+    /// Add @p delta (negative to remove) to the output object count in one locked step
+    void adjustOutputObjectsCount(int delta);
+
     // ---- Rendering/Display Accessors (view group, GUI thread writes only) ----
 
     /// Get current zoom level
@@ -383,6 +390,8 @@ private:
     int m_curveCount;
     /// Highest mask index in use
     int m_maxUsedMask;
+    /// Total number of output objects
+    int m_outputObjectsCount;
 
     // ---- Pixels group ----
 

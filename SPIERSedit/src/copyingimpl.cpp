@@ -244,6 +244,7 @@ void CopyingImpl::MakeNewSegFiles(int snum)
  */
 void CopyingImpl::DeleteSegments(QList <int> list)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     //1. Assemble a before and after list
@@ -366,7 +367,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
     }
 
     //sort out output objects
-    for (int i = 0; i < OutputObjectsCount; i++)
+    for (int i = 0; i < outputObjectsCount; i++)
         for (int j = 0; j < OutputObjects[i]->ComponentSegments.count(); j++)
             OutputObjects[i]->ComponentSegments[j] = ToSegs[OutputObjects[i]->ComponentSegments[j]];
 

@@ -100,7 +100,8 @@ void ExportSPV::ReverseStretches(QList<double> *stretches, int Sstart, int Sstop
 
 bool ExportSPV::DoIHaveChildren(int parent)
 {
-    for (int i = 0; i < OutputObjectsCount; i++)
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    for (int i = 0; i < outputObjectsCount; i++)
         if (OutputObjects[i]->IsGroup == false && OutputObjects[i]->Parent == parent && OutputObjects[i]->Show) return true;
         else
         {
@@ -118,13 +119,14 @@ bool ExportSPV::AmIMerged(int n)
 
 void ExportSPV::StupidBodgyFunction(QList<int> *tt, int parent)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList<bool> usedflags;
-    for (int i = 0; i < OutputObjectsCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < OutputObjectsCount; kloop++)
+    for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < outputObjectsCount; kloop++)
     {
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < OutputObjectsCount; j++)
+        for (int j = 0; j < outputObjectsCount; j++)
         {
             if (OutputObjects[j]->ListOrder < lowestval && usedflags[j] == false && OutputObjects[j]->Parent == parent)
             {
@@ -190,13 +192,14 @@ QByteArray ExportSPV::ExpandGrid(QByteArray *grid, int awidth, int aheight)
 void ExportSPV::MakeMergeObject(int *FullOutArrayCount, QByteArray *FullOutArray, QVector<double> *TrigArray, int *TrigCount, int parent, long long int asize, int filesused, int awidth,
                                 int aheight, QDataStream *out, QList<double> *stretches)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList<bool> usedflags;
-    for (int i = 0; i < OutputObjectsCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < OutputObjectsCount; kloop++)
+    for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < outputObjectsCount; kloop++)
     {
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < OutputObjectsCount; j++)
+        for (int j = 0; j < outputObjectsCount; j++)
         {
             if (OutputObjects[j]->ListOrder < lowestval && usedflags[j] == false && OutputObjects[j]->Parent == parent)
             {
@@ -231,13 +234,14 @@ void ExportSPV::MakeMergeObject(int *FullOutArrayCount, QByteArray *FullOutArray
 
 void ExportSPV::MakeMergeObject_2(int parent, OutputObject *target)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList<bool> usedflags;
-    for (int i = 0; i < OutputObjectsCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < OutputObjectsCount; kloop++)
+    for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < outputObjectsCount; kloop++)
     {
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < OutputObjectsCount; j++)
+        for (int j = 0; j < outputObjectsCount; j++)
         {
             if (OutputObjects[j]->ListOrder < lowestval && usedflags[j] == false && OutputObjects[j]->Parent == parent)
             {
@@ -264,13 +268,14 @@ void ExportSPV::MakeMergeObject_2(int parent, OutputObject *target)
 void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent, long long int asize, int filesused,
                                   int awidth, int aheight, QDataStream *out, QList<double> *stretches)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList<bool> usedflags;
-    for (int i = 0; i < OutputObjectsCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < OutputObjectsCount; kloop++)
+    for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < outputObjectsCount; kloop++)
     {
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < OutputObjectsCount; j++)
+        for (int j = 0; j < outputObjectsCount; j++)
         {
             if (OutputObjects[j]->ListOrder < lowestval && usedflags[j] == false && OutputObjects[j]->Parent == parent)
             {
@@ -363,13 +368,14 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
 
 void ExportSPV::GetOutputList(QList<OutputObject *> *outlist, QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList<bool> usedflags;
-    for (int i = 0; i < OutputObjectsCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < OutputObjectsCount; kloop++)
+    for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < outputObjectsCount; kloop++)
     {
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < OutputObjectsCount; j++)
+        for (int j = 0; j < outputObjectsCount; j++)
         {
             if (OutputObjects[j]->ListOrder < lowestval && usedflags[j] == false && OutputObjects[j]->Parent == parent)
             {
@@ -422,6 +428,7 @@ void ExportSPV::GetOutputList(QList<OutputObject *> *outlist, QList<int> *transl
 
 void ExportSPV::MeasureVols()
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     long long int asize = 0;
@@ -457,10 +464,10 @@ void ExportSPV::MeasureVols()
     progressBar->setMaximum(ActualOutputObjectCount);
 
     QList<int> translationtable;
-    for (int i = 0; i < OutputObjectsCount; i++) translationtable.append(0);
+    for (int i = 0; i < outputObjectsCount; i++) translationtable.append(0);
     int nexttransentry = 0, nexttransentry2 = 0;
     QList<int> translationtable2;
-    for (int i = 0; i < OutputObjectsCount; i++) translationtable2.append(0);
+    for (int i = 0; i < outputObjectsCount; i++) translationtable2.append(0);
 
     QList<double> stretches;
     for (n = 0; n <= filesused + 1; n++) stretches.append(n);
@@ -479,6 +486,7 @@ void ExportSPV::MeasureVols()
 
 void ExportSPV::RunLegacy(int flag)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
@@ -604,10 +612,10 @@ void ExportSPV::RunLegacy(int flag)
     progressBar->setMaximum(ActualOutputObjectCount);
 
     QList<int> translationtable;
-    for (int i = 0; i < OutputObjectsCount; i++) translationtable.append(0);
+    for (int i = 0; i < outputObjectsCount; i++) translationtable.append(0);
     int nexttransentry = 0, nexttransentry2 = 0;
     QList<int> translationtable2;
-    for (int i = 0; i < OutputObjectsCount; i++) translationtable2.append(0);
+    for (int i = 0; i < outputObjectsCount; i++) translationtable2.append(0);
 
     DoOutputRecursive(&translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1,
                       asize, filesused, awidth, aheight, &out, &stretches2);
@@ -696,6 +704,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -830,9 +839,9 @@ void ExportSPV::Run(int flag)
     copying = true;
 
     QList<int> translationtable;
-    for (int i = 0; i < OutputObjectsCount; i++) translationtable.append(0);
+    for (int i = 0; i < outputObjectsCount; i++) translationtable.append(0);
     QList<int> translationtable2;
-    for (int i = 0; i < OutputObjectsCount; i++) translationtable2.append(0);
+    for (int i = 0; i < outputObjectsCount; i++) translationtable2.append(0);
     int nexttransentry = 0, nexttransentry2 = 0;
 
     QList<OutputObject *> outlist;

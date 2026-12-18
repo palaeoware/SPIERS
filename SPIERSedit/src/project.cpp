@@ -31,6 +31,7 @@ Project::Project(QObject *parent)
       m_segmentCount(0),
       m_curveCount(0),
       m_maxUsedMask(-1),
+      m_outputObjectsCount(0),
       m_currentZoom(1.0),
       m_currentMode(0),
       m_currentSegment(-1),
@@ -370,6 +371,24 @@ void Project::adjustMaxUsedMask(int delta)
     m_maxUsedMask += delta;
 }
 
+int Project::outputObjectsCount() const
+{
+    QReadLocker locker(&m_objectsLock);
+    return m_outputObjectsCount;
+}
+
+void Project::setOutputObjectsCount(int count)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_outputObjectsCount = count;
+}
+
+void Project::adjustOutputObjectsCount(int delta)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_outputObjectsCount += delta;
+}
+
 // ---- Rendering/Display Accessors (view group) ----
 
 double Project::currentZoom() const
@@ -609,6 +628,7 @@ void Project::clear()
     m_segmentCount = 0;
     m_curveCount = 0;
     m_maxUsedMask = -1;
+    m_outputObjectsCount = 0;
 
     qDeleteAll(m_gaImages);
     m_gaImages.clear();

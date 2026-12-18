@@ -388,18 +388,19 @@ void MainWindow::RefreshOneOOItem(QTreeWidgetItem *item, int i)
 
 void MainWindow::OODrawChildren( QList <bool> selflags, int parent)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     QTreeWidgetItem *item;
 
 
     //first find lowest listorder...
     QList <bool> usedflags;
-    for (int i = 0; i < OutputObjectsCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < OutputObjectsCount; kloop++)
+    for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < outputObjectsCount; kloop++)
     {
         //find lowest
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < OutputObjectsCount; j++)
+        for (int j = 0; j < outputObjectsCount; j++)
         {
             if (OutputObjects[j]->ListOrder < lowestval && usedflags[j] == false && OutputObjects[j]->Parent == parent)
             {
@@ -443,7 +444,7 @@ void MainWindow::OODrawChildren( QList <bool> selflags, int parent)
 void MainWindow::RefreshOO()
 {
     /// Guard against calls with no active dataset
-    if (OutputObjectsCount <= 0 || OutputObjects.empty())
+    if (requireProject()->outputObjectsCount() <= 0 || OutputObjects.empty())
     {
         OOTreeWidget->clear();
         return;
@@ -455,14 +456,14 @@ void MainWindow::RefreshOO()
     do
     {
         flag = false;
-        for (int i = 0; i < OutputObjectsCount; i++)
+        for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
         {
             /// Skip null entries
             if (!OutputObjects[i])
                 continue;
             if (OutputObjects[i]->Parent != -1)
             {
-                if (OutputObjects[i]->Parent < 0 || OutputObjects[i]->Parent >= OutputObjectsCount ) flag = true;
+                if (OutputObjects[i]->Parent < 0 || OutputObjects[i]->Parent >= requireProject()->outputObjectsCount() ) flag = true;
                 else
                 {
                     if (OutputObjects[OutputObjects[i]->Parent]->IsGroup == false) flag = true;
@@ -474,7 +475,7 @@ void MainWindow::RefreshOO()
                 qDebug() << "Output Object " << i << " (" << OutputObjects[i]->Name << ") is incorrectly parented, and will be deleted";
 
                 //will be deleting this one, so reduce all parents indices that will be affected by 1
-                for (int j = 0; j < OutputObjectsCount; j++)
+                for (int j = 0; j < requireProject()->outputObjectsCount(); j++)
                 {
 
                     if (OutputObjects[j]->Parent == i) OutputObjects[j]->Parent = -1; //if anything has THIS as parent, put in root
@@ -482,7 +483,7 @@ void MainWindow::RefreshOO()
                 }
 
                 delete OutputObjects.takeAt(i); //will be deleted
-                OutputObjectsCount--;
+                requireProject()->adjustOutputObjectsCount(-1);
                 break;
             }
         }
@@ -495,7 +496,7 @@ void MainWindow::RefreshOO()
 
     OOTreeWidget->setUpdatesEnabled(false);
     //first record selected
-    for (int i = 0; i < OutputObjectsCount; i++)
+    for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
     {
 
         bool sf;
@@ -512,7 +513,7 @@ void MainWindow::RefreshOO()
     OOTreeWidget->clear();
     OODrawChildren(selflags, -1); //start by drawing root children
 
-    for (int i = 0; i < OutputObjectsCount; i++)
+    for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
     {
         if (OutputObjects[i]->widgetitem)
         {
@@ -527,7 +528,7 @@ void MainWindow::RefreshOO()
     on_OOTreeWidget_itemSelectionChanged();
 
     /*
-     for (int i=0; i<OutputObjectsCount; i++)
+     for (int i=0; i<requireProject()->outputObjectsCount(); i++)
     {   qDebug()<<"OO"<<i<<" WI="<<OutputObjects[i]->widgetitem<<" Name"<<OutputObjects[i]->Name;
         //if (OutputObjects[i]->widgetitem==0)
         {
@@ -1678,6 +1679,7 @@ void MainWindow::on_Curve_Add_pressed()
 
 void MainWindow::on_CurveDelete_pressed()
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList <int> list;
     for (int i = 0;  i < requireProject()->curveCount(); i++)
     {
@@ -1759,7 +1761,7 @@ void MainWindow::on_CurveDelete_pressed()
             RefreshCurves();
 
             //sort out output objects
-            for (int i = 0; i < OutputObjectsCount; i++)
+            for (int i = 0; i < outputObjectsCount; i++)
                 for (int j = 0; j < OutputObjects[i]->CurveComponents.count(); j++)
                     OutputObjects[i]->CurveComponents[j] = ToCurves[OutputObjects[i]->CurveComponents[j]];
 
@@ -2403,9 +2405,10 @@ void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, 
 
 void MainWindow::on_OOTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     const ProjectSlices slices = requireProject()->slices();
     if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
-    for (int i = 0; i < OutputObjectsCount; i++)
+    for (int i = 0; i < outputObjectsCount; i++)
         if (item == OutputObjects[i]->widgetitem)   //found it
         {
             if (column == 0)   //Name
@@ -2525,7 +2528,7 @@ void MainWindow::on_OONew_clicked()
 
     QList <QTreeWidgetItem *> selitems = OOTreeWidget->selectedItems();
     if (selitems.count() == 1)
-        for (int i = 0; i < OutputObjectsCount; i++)
+        for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
             if (OutputObjects[i]->widgetitem == selitems[0])
                 if (OutputObjects[i]->IsGroup) parent = i;
 
@@ -2637,12 +2640,12 @@ void MainWindow::on_OONew_clicked()
     o->Colour[2] = b;
 
     int max = -1;
-    for (int i = 0; i < OutputObjectsCount; i++)
+    for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
         if (OutputObjects[i]->ListOrder > max) max = OutputObjects[i]->ListOrder;
 
     o->ListOrder = max + 1;
     OutputObjects.append(o);
-    OutputObjectsCount++;
+    requireProject()->adjustOutputObjectsCount(1);
 
     ResetFilesDirty();
 
@@ -2661,12 +2664,12 @@ void MainWindow::on_OOGroup_clicked()
     {
         //OK, do grouping
         for (int i = 0; i < selected.count(); i++)
-            for (int j = 0; j < OutputObjectsCount; j++)
+            for (int j = 0; j < requireProject()->outputObjectsCount(); j++)
                 if (OutputObjects[j]->widgetitem == selected[i])
                 {
                     if (oldparent == -2) oldparent = OutputObjects[j]->Parent;
                     if (oldparent != OutputObjects[j]->Parent) flag = true; //this will have to be root level
-                    OutputObjects[j]->Parent = OutputObjectsCount; //reparents if necessary of course
+                    OutputObjects[j]->Parent = requireProject()->outputObjectsCount(); //reparents if necessary of course
                 }
 
         OutputObject *o = new OutputObject("Group");
@@ -2677,12 +2680,12 @@ void MainWindow::on_OOGroup_clicked()
         if (flag) o->Parent = -1;
         else o->Parent = oldparent;
         int max = -1;
-        for (int i = 0; i < OutputObjectsCount; i++)
+        for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
             if (OutputObjects[i]->ListOrder > max) max = OutputObjects[i]->ListOrder;
 
         o->ListOrder = max + 1;
         OutputObjects.append(o);
-        OutputObjectsCount++;
+        requireProject()->adjustOutputObjectsCount(1);
 
         ResetFilesDirty(); //need in case one of objects in group was in a merged group previously
         RefreshOO();
@@ -2694,7 +2697,7 @@ void MainWindow::on_OODelete_clicked()
 {
     QList <int> list;
 restart:
-    for (int i = 0; i < OutputObjectsCount; i++)
+    for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
     {
         if (OutputObjects[i]->widgetitem)
             if (OutputObjects[i]->widgetitem->isSelected())
@@ -2703,7 +2706,7 @@ restart:
                 if (OutputObjects[i]->IsGroup == true && OutputObjects[i]->widgetitem->isExpanded() == false)
                 {
                     //unexpanded group - if there are any unselected in here we want to ask if they should be deleted too
-                    for (int j = 0; j < OutputObjectsCount; j++)
+                    for (int j = 0; j < requireProject()->outputObjectsCount(); j++)
                         if (OutputObjects[j]->Parent == i)
                         {
                             if (OutputObjects[j]->widgetitem)
@@ -2717,13 +2720,13 @@ restart:
                     if (QMessageBox::question(this, "Delete Output Objects", "Delete objects within group " + OutputObjects[i]->Name + "?", QMessageBox::Yes | QMessageBox::No)
                             == QMessageBox::Yes)
                         //Yes, delete them - simply select them
-                        for (int j = 0; j < OutputObjectsCount; j++)
+                        for (int j = 0; j < requireProject()->outputObjectsCount(); j++)
                             if (OutputObjects[j]->Parent == i)
                                 if (OutputObjects[j]->widgetitem) OutputObjects[j]->widgetitem->setSelected(true);
                 }
 
                 //will be deleting this one, so reduce all parents indices that will be affected by 1
-                for (int j = 0; j < OutputObjectsCount; j++)
+                for (int j = 0; j < requireProject()->outputObjectsCount(); j++)
                 {
 
                     if (OutputObjects[j]->Parent == i) OutputObjects[j]->Parent = OutputObjects[i]->Parent;
@@ -2731,7 +2734,7 @@ restart:
                 }
 
                 delete OutputObjects.takeAt(i); //will be deleted
-                OutputObjectsCount--;
+                requireProject()->adjustOutputObjectsCount(-1);
 
                 goto restart;
             }
@@ -2742,11 +2745,12 @@ restart:
 
 void MainWindow::on_OOUp_clicked()
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList <QTreeWidgetItem *> selected = OOTreeWidget->selectedItems();
     if (selected.count() != 1) Message("Select a single item to move up");
     else
     {
-        for (int i = 0; i < OutputObjectsCount; i++)
+        for (int i = 0; i < outputObjectsCount; i++)
         {
             if (OutputObjects[i]->widgetitem == selected[0])
             {
@@ -2754,7 +2758,7 @@ void MainWindow::on_OOUp_clicked()
                 //find  one to swap with
                 int highestval = -1;
                 int highindex = -1;
-                for (int j = 0; j < OutputObjectsCount; j++)
+                for (int j = 0; j < outputObjectsCount; j++)
                 {
                     if ((OutputObjects[j]->ListOrder) > highestval && (OutputObjects[j]->ListOrder) < OutputObjects[i]->ListOrder && (OutputObjects[j]->Parent) == (OutputObjects[i]->Parent))
                     {
@@ -2778,11 +2782,12 @@ void MainWindow::on_OOUp_clicked()
 
 void MainWindow::on_OODown_clicked()
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList <QTreeWidgetItem *> selected = OOTreeWidget->selectedItems();
     if (selected.count() != 1) Message("Select a single item to move down");
     else
     {
-        for (int i = 0; i < OutputObjectsCount; i++)
+        for (int i = 0; i < outputObjectsCount; i++)
         {
             if (OutputObjects[i]->widgetitem == selected[0])
             {
@@ -2790,7 +2795,7 @@ void MainWindow::on_OODown_clicked()
                 //find  one to swap with
                 int lowestval = 9999999;
                 int lowestindex = -1;
-                for (int j = 0; j < OutputObjectsCount; j++)
+                for (int j = 0; j < outputObjectsCount; j++)
                 {
                     if ((OutputObjects[j]->ListOrder) < lowestval && (OutputObjects[j]->ListOrder) > OutputObjects[i]->ListOrder && (OutputObjects[j]->Parent) == (OutputObjects[i]->Parent))
                     {
@@ -2904,12 +2909,12 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
     if (OutputRegroupMode)
     {
         int count = 0;
-        for (int i = 0; i < OutputObjectsCount; i++)
+        for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
         {
             if (OutputObjects[i]->widgetitem->isSelected() && OutputObjects[i]->IsGroup && !OutputObjects[i]->TempSelected)
             {
                 //move all to this group
-                for (int j = 0; j < OutputObjectsCount; j++)
+                for (int j = 0; j < requireProject()->outputObjectsCount(); j++)
                 {
                     if  (OutputObjects[j]->TempSelected)
                     {
@@ -2952,7 +2957,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
     QList <QTreeWidgetItem *> t = OOTreeWidget->selectedItems();
     if (t.count() == 1)
     {
-        for (int i = 0; i < OutputObjectsCount; i++)
+        for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
             if (OutputObjects[i]->widgetitem == t[0])
             {
                 //single selection - alter selections of other stuff
@@ -2982,11 +2987,12 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
 
 void MainWindow::on_actionUngroup_triggered()
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     //Ungroup command
     //For all selected objects:
     //QMessageBox::information(this,"","About to try ungrouping");
     bool flag = true;
-    for (int i = 0; i < OutputObjectsCount; i++)
+    for (int i = 0; i < outputObjectsCount; i++)
     {
         if (OutputObjects[i]->widgetitem->isSelected())
         {
@@ -3015,8 +3021,9 @@ void MainWindow::on_actionUngroup_triggered()
 
 void MainWindow::on_actionMove_item_to_Group_triggered()
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     int count = 0;
-    for (int i = 0; i < OutputObjectsCount; i++)
+    for (int i = 0; i < outputObjectsCount; i++)
     {
         if (OutputObjects[i]->widgetitem->isSelected())
         {
@@ -3036,7 +3043,7 @@ void MainWindow::CleanseOO()
 {
     //need to go through all the lists and remove anything that's -1
 
-    for (int i = 0; i < OutputObjectsCount; i++)
+    for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
     {
         if (!(OutputObjects[i]->IsGroup))
         {
@@ -3071,7 +3078,7 @@ void MainWindow::CleanseOO()
                 //item now empty
                 delete OutputObjects.takeAt(i);
                 i--;
-                OutputObjectsCount--;
+                requireProject()->adjustOutputObjectsCount(-1);
             }
             else
             {
@@ -3082,7 +3089,7 @@ void MainWindow::CleanseOO()
                         // if only one mask OR segment and no curves - can delete the whole object
                         delete OutputObjects.takeAt(i);
                         i--;
-                        OutputObjectsCount--;
+                        requireProject()->adjustOutputObjectsCount(-1);
                     }
                     else     //there are curves - so delete the remaining seg/mask - just clear both lists - but leave object
                     {

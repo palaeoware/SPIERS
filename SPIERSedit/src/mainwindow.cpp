@@ -1827,7 +1827,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     o->Key = 0;
     o->Parent = -1;
     OutputObjects.append(o);
-    OutputObjectsCount++;
+    requireProject()->adjustOutputObjectsCount(1);
 
     RefreshOO();
 

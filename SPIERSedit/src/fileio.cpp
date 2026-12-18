@@ -1387,7 +1387,7 @@ void ApplyDefaultSettings()
     MasksSettings.clear();
     Curves.clear();
     OutputObjects.clear();
-    OutputObjectsCount = 0;
+    requireProject()->setOutputObjectsCount(0);
     LastMouseX = -1; //no cursor yet
     SquareBrush = true;
     GradientDensity = 3;
@@ -1925,13 +1925,13 @@ void GetSettingsMinus6(QDataStream *in)
 
     qDeleteAll(OutputObjects.begin(), OutputObjects.end());
     OutputObjects.clear();
-    OutputObjectsCount = 0;
+    requireProject()->setOutputObjectsCount(0);
 
     //  for (n=0; n<OutputObjectsCount; n++)
 //      {sstring.sprintf("Output Object %d",n+1); OutputObjects.append(new OutputObject(sstring));}
 
     //stash keys and resamples
-    /*  for (n=0; n<OutputObjectsCount; n++)
+    /*  for (n=0; n<requireProject()->outputObjectsCount(); n++)
         {
             OutputObjects[n]->Key=(uchar) OutKeys[n];
             OutputObjects[n]->Resample=(int) OutResamples[n];
@@ -1940,7 +1940,7 @@ void GetSettingsMinus6(QDataStream *in)
     for (o = 0; o < 256; o++) for (m = 0; m < 8; m++) for (n = 0; n < 201; n++)
             {
                 temp = GetBool(in);
-                /*      if (n<OutputObjectsCount)
+                /*      if (n<requireProject()->outputObjectsCount())
                         {
                             if (temp) //mask o and seg m are a pair for object n
                             {
@@ -1965,7 +1965,7 @@ void GetSettingsMinus6(QDataStream *in)
     for (m = 0; m < 3; m++) for (n = 0; n < 201; n++)
         {
             itemp = GetShort(in);
-            if (n < OutputObjectsCount) OutputObjects[n]->Colour[m] = itemp;
+            if (n < requireProject()->outputObjectsCount()) OutputObjects[n]->Colour[m] = itemp;
         }
 
     temp = GetBool(in); // show toolbox setting - don't keep
@@ -2139,6 +2139,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -2163,7 +2164,7 @@ void DumpSettings()
     qDebug() << Brush_Size << BrightUp << BrightDown;
     qDebug() << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
     qDebug() << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
-    qDebug() << SelectedRMask << SelectedCurve << curveCount << OutputObjectsCount;
+    qDebug() << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
     qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     qDebug() << FirstOutputFile << LastOutputFile << MaxTriangles;
     qDebug() << RangeHardFill << RangeSelectedOnly << OutputMirroring;
@@ -2224,6 +2225,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
@@ -2276,7 +2278,7 @@ void WriteSettings()
     out << Brush_Size << BrightUp << BrightDown;
     out << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
     out << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
-    out << SelectedRMask << SelectedCurve << curveCount << OutputObjectsCount;
+    out << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
     out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     out << FirstOutputFile << LastOutputFile << MaxTriangles;
     out << RangeHardFill << RangeSelectedOnly << OutputMirroring;
@@ -2534,8 +2536,10 @@ void ReadSettings()
     requireProject()->setMaxUsedMask(maxUsedMaskRead);
     requireProject()->setSampleArraySize(sampleArraySize);
     int curveCountRead;
-    in >> SelectedRMask >> SelectedCurve >> curveCountRead >> OutputObjectsCount;
+    int outputObjectsCountRead;
+    in >> SelectedRMask >> SelectedCurve >> curveCountRead >> outputObjectsCountRead;
     requireProject()->setCurveCount(curveCountRead);
+    requireProject()->setOutputObjectsCount(outputObjectsCountRead);
 
     double pixPerMM = 0.0;
     double slicePerMM = 0.0;
@@ -2657,7 +2661,7 @@ void ReadSettings()
     qDeleteAll(OutputObjects.begin(), OutputObjects.end());
     OutputObjects.clear();
     OutputObject *o;
-    for (i = 0; i < OutputObjectsCount; i++)
+    for (i = 0; i < requireProject()->outputObjectsCount(); i++)
     {
         o = new OutputObject("Default");
         OutputObjects.append(o);

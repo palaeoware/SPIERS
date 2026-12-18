@@ -303,7 +303,6 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 extern int SelectedMask;                    /// Currently selected mask index
 extern int SelectedRMask;                   /// Currently selected range mask
 extern int SelectedCurve;                   /// Currently selected curve index
-extern int OutputObjectsCount;              /// Total number of output objects
 
 extern QList<Segment *> Segments;           /// Segment objects with metadata
 extern QList<Mask *> MasksSettings;         /// Mask settings objects

@@ -100,7 +100,6 @@ double CurrentPolyContrast = 0.0;
 int SelectedMask = 0;
 int SelectedRMask = 0;
 int SelectedCurve = 0;
-int OutputObjectsCount = 0;
 
 QList<Segment *> Segments;
 QList<Mask *> MasksSettings;
