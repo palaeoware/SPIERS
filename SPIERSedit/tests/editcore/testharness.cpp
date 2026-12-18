@@ -449,11 +449,11 @@ void Harness::fixRandomColours()
         Curves[i]->Colour[1] = 220;
         Curves[i]->Colour[2] = (i * 90) % 256;
     }
-    for (int i = 1; i < Segments.count(); i++)
+    for (int i = 1; i < requireProject()->segments().count(); i++)
     {
-        Segments[i]->Colour[0] = (i * 70) % 256;
-        Segments[i]->Colour[1] = (i * 130) % 256;
-        Segments[i]->Colour[2] = 200;
+        requireProject()->segments()[i]->Colour[0] = (i * 70) % 256;
+        requireProject()->segments()[i]->Colour[1] = (i * 130) % 256;
+        requireProject()->segments()[i]->Colour[2] = 200;
     }
     for (int i = 1; i < MasksSettings.count(); i++)
     {

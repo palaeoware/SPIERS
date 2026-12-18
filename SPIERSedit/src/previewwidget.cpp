@@ -86,6 +86,7 @@ void PreviewBuilderWorker::process()
 
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     // Hold the outer recursive lock for the entire load+build sequence.
     // LoadGreyData() and LoadMasks() also call mutex.lock() internally —
     // that is safe because mutex is a QRecursiveMutex.
@@ -153,7 +154,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 
                 for (int s = 0; s < m_segCount; s++)
                 {
-                    if (!Segments[s]->Activated) continue;
+                    if (!segments[s]->Activated) continue;
                     if (!GA[s] || GA[s]->isNull()) continue;
                     const int val = static_cast<int>(
                         *(GA[s]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
@@ -162,9 +163,9 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 
                 if (bestSeg >= 0)
                 {
-                    dst[0] = static_cast<uchar>(Segments[bestSeg]->Colour[0]);
-                    dst[1] = static_cast<uchar>(Segments[bestSeg]->Colour[1]);
-                    dst[2] = static_cast<uchar>(Segments[bestSeg]->Colour[2]);
+                    dst[0] = static_cast<uchar>(segments[bestSeg]->Colour[0]);
+                    dst[1] = static_cast<uchar>(segments[bestSeg]->Colour[1]);
+                    dst[2] = static_cast<uchar>(segments[bestSeg]->Colour[2]);
                     dst[3] = 255;
                 }
                 dst += 4;
@@ -1168,6 +1169,7 @@ void PreviewWidget::uploadSlice(int z, const QByteArray &rgba)
 
 QByteArray PreviewWidget::buildSliceRGBA() const
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     // Ceiling division — must match buildSliceLocal() for identical buffer layout.
@@ -1185,7 +1187,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                 int bestVal = VOXEL_THRESHOLD, bestSeg = -1;
                 for (int s = 0; s < segmentCount; s++)
                 {
-                    if (!Segments[s]->Activated) continue;
+                    if (!segments[s]->Activated) continue;
                     if (!GA[s] || GA[s]->isNull()) continue;
                     const int val = static_cast<int>(
                         *(GA[s]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
@@ -1193,9 +1195,9 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                 }
                 if (bestSeg >= 0)
                 {
-                    dst[0] = static_cast<uchar>(Segments[bestSeg]->Colour[0]);
-                    dst[1] = static_cast<uchar>(Segments[bestSeg]->Colour[1]);
-                    dst[2] = static_cast<uchar>(Segments[bestSeg]->Colour[2]);
+                    dst[0] = static_cast<uchar>(segments[bestSeg]->Colour[0]);
+                    dst[1] = static_cast<uchar>(segments[bestSeg]->Colour[1]);
+                    dst[2] = static_cast<uchar>(segments[bestSeg]->Colour[2]);
                     dst[3] = 255;
                 }
                 dst += 4;

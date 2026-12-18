@@ -35,9 +35,9 @@ void TestExport::initTestCase()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
     // Two segments and two masks so the export has more than one object to write.
-    Segments[0]->LinPercent[0] = 60;
-    Segments[0]->LinPercent[1] = 30;
-    Segments[0]->LinPercent[2] = 10;
+    requireProject()->segments()[0]->LinPercent[0] = 60;
+    requireProject()->segments()[0]->LinPercent[1] = 30;
+    requireProject()->segments()[0]->LinPercent[2] = 10;
     Harness::pressGenerate(0);
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();

@@ -153,8 +153,11 @@ public:
 
     // ---- Segment/Mask/Curve/Output Object Accessors (objects group) ----
 
-    /// Get segments list (snapshot)
-    QList<Segment *> segments() const;
+    /// Get segments list (a snapshot; const so that rearranging it, e.g.
+    /// requireProject()->segments()[i] = ..., cannot compile and silently change a temporary)
+    const QList<Segment *> segments() const;
+    /// Empty the segments list in one step and return what it held (the caller deletes them)
+    QList<Segment *> takeSegments();
     /// Add segment to list (nullptr is ignored)
     void addSegment(Segment *segment);
     /// Remove segment from list (does not delete)

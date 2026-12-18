@@ -773,12 +773,13 @@ past2:
 */
 void WriteAllData(int fnum)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     //save all data for this slice
     for (int i = 0; i < segmentCount; i++)
     {
-        if (Segments[i]->Dirty) SaveGreyData(fnum, i);
-        Segments[i]->Dirty = false;
+        if (segments[i]->Dirty) SaveGreyData(fnum, i);
+        segments[i]->Dirty = false;
     }
     const bool masksWereDirty = MasksDirty;
     if (masksWereDirty) SaveMasks(fnum);
@@ -1370,7 +1371,7 @@ void ApplyDefaultSettings()
     ShowSlicePosition = false;
     bodgeflag = false;
     HorribleBodgeFlagDontStoreUndo = false;
-    qDeleteAll(Segments.begin(), Segments.end());
+    qDeleteAll(requireProject()->takeSegments());
     OutputObjects.clear();
     qDeleteAll(MasksSettings.begin(), MasksSettings.end());
     MasksSettings.clear();
@@ -1383,7 +1384,6 @@ void ApplyDefaultSettings()
     qDeleteAll(RedoEvents.begin(), RedoEvents.end());
     RedoEvents.clear();
     TotalUndoSize = 0;
-    Segments.clear();
     MasksSettings.clear();
     Curves.clear();
     OutputObjects.clear();
@@ -1406,10 +1406,10 @@ void ApplyDefaultSettings()
     if (QThread::idealThreadCount () > 1) BackgroundCacheFilling = true;
     else BackgroundCacheFilling = false;
     requireProject()->setSegmentCount(1);
-    Segments.append(new Segment("Default"));
-    Segments[0]->Colour[0] = 255;
-    Segments[0]->Colour[1] = 255;
-    Segments[0]->Colour[2] = 255;
+    requireProject()->addSegment(new Segment("Default"));
+    requireProject()->segments()[0]->Colour[0] = 255;
+    requireProject()->segments()[0]->Colour[1] = 255;
+    requireProject()->segments()[0]->Colour[2] = 255;
 
 
     CurrentMode = 0;
@@ -1660,11 +1660,10 @@ void GetSettingsMinus6(QDataStream *in)
     requireProject()->setSegmentCount(GetShort(in));
 
     //set up segment structures - clear any existing
-    qDeleteAll(Segments.begin(), Segments.end());
-    Segments.clear();
+    qDeleteAll(requireProject()->takeSegments());
     for (n = 0; n < requireProject()->segmentCount(); n++)
     {
-        Segments.append(new Segment(QString::asprintf("Segment %d", n + 1)));
+        requireProject()->addSegment(new Segment(QString::asprintf("Segment %d", n + 1)));
     }
 
 
@@ -1676,7 +1675,7 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         stemp = GetString(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->Name = stemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Name = stemp;
     }
 
     //now seg colours - a 2D variant array - yuck! This seems to work...
@@ -1684,21 +1683,21 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->Colour[0] = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Colour[0] = itemp;
     }
 
     itemp = GetVariantInt(in); //dummy - should be 0
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->Colour[1] = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Colour[1] = itemp;
     }
 
     itemp = GetVariantInt(in); //dummy - should be 0
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->Colour[2] = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Colour[2] = itemp;
     }
 
     //now LinPercents
@@ -1706,34 +1705,34 @@ void GetSettingsMinus6(QDataStream *in)
         for (m = 0; m < 3; m++)
         {
             itemp = GetShort(in);
-            if (n < requireProject()->segmentCount()) Segments[n]->LinPercent[m] = itemp;
+            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->LinPercent[m] = itemp;
         }
 
 
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->LinGlobal = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->LinGlobal = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         temp = GetBool(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->LinInvert = temp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->LinInvert = temp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->NeighbourBright = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->NeighbourBright = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetInt(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->NeighbourSparse = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->NeighbourSparse = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         temp = GetBool(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->NeighbourSingle = temp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->NeighbourSingle = temp;
     }
 
 
@@ -1810,52 +1809,52 @@ void GetSettingsMinus6(QDataStream *in)
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in);
-            if (n < requireProject()->segmentCount()) Segments[n]->PolyRedConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyRedConsts[m] = dtemp;
         }
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in);
-            if (n < requireProject()->segmentCount()) Segments[n]->PolyGreenConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyGreenConsts[m] = dtemp;
         }
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in);
-            if (n < requireProject()->segmentCount()) Segments[n]->PolyBlueConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyBlueConsts[m] = dtemp;
         }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->PolyKall = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyKall = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->PolyOrder = static_cast<int>(dtemp);
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyOrder = static_cast<int>(dtemp);
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->PolySparse = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolySparse = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->PolyRetries = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyRetries = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->PolyConverge = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyConverge = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->PolyScale = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyScale = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->PolyContrast = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyContrast = itemp;
     }
     //all seems to work fine here... as if I care!
     //for (n=0; n<SegmentCount; n++) Segments[n]->ListOrder=n;
@@ -2012,22 +2011,22 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->RangeBase = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeBase = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->RangeTop = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeTop = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->RangeCenter = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeCenter = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < requireProject()->segmentCount()) Segments[n]->RangeGradient = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeGradient = dtemp;
     }
 
     RangeHardFill = GetBool(in);
@@ -2139,6 +2138,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
@@ -2174,7 +2174,7 @@ void DumpSettings()
     foreach (QString str, slices.files) qDebug() << str;
 
     //It seems there ARE no segments - just reading masks -
-    foreach (class Segment *seg, Segments)
+    foreach (class Segment *seg, segments)
     {
         qDebug() << seg->Name;
         //qDebug()<<"HERE";
@@ -2225,6 +2225,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
@@ -2290,7 +2291,7 @@ void WriteSettings()
 
     foreach (QString str, slices.fullFiles) out << str;
 
-    foreach (class Segment *seg, Segments)
+    foreach (class Segment *seg, segments)
     {
         out << seg->Name;
         out << seg->Colour[0] << seg->Colour[1] << seg->Colour[2]; //r,g,b
@@ -2584,14 +2585,13 @@ void ReadSettings()
     });
 
     //Segments
-    qDeleteAll(Segments.begin(), Segments.end());
-    Segments.clear();
+    qDeleteAll(requireProject()->takeSegments());
 
     Segment *seg;
     for (i = 0; i < requireProject()->segmentCount(); i++)
     {
         seg = new Segment("Default");
-        Segments.append(seg);
+        requireProject()->addSegment(seg);
         in >> seg->Name;
         in >> seg->Colour[0] >> seg->Colour[1] >> seg->Colour[2]; //r,g,b
         in >> seg->LinPercent[0] >> seg->LinPercent[1] >> seg->LinPercent[2]; //r,g,b

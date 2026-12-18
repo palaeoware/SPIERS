@@ -704,6 +704,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
@@ -953,7 +954,7 @@ void ExportSPV::Run(int flag)
                                         int high = 128, seg = -1;
                                         for (int s = 0; s < segmentCount; s++)
                                         {
-                                            if (Segments[s]->Activated)
+                                            if (segments[s]->Activated)
                                             {
                                                 int pval = static_cast<int>(*((GA[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                                 if (pval >= high)
@@ -974,7 +975,7 @@ void ExportSPV::Run(int flag)
                                 if (Curves[sn]->Segment != 0)
                                 {
                                     int segcv = Curves[sn]->Segment - 1;
-                                    bool visible = Segments[segcv]->Activated && (*uSegs)[segcv];
+                                    bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
                                     DrawCurveOutput(sn, usefile, (uchar *)outArr->data(), uMasks, !visible);
                                 }
                             }
@@ -990,7 +991,7 @@ void ExportSPV::Run(int flag)
                                         int high = 128, seg = -1;
                                         for (int s = 0; s < segmentCount; s++)
                                         {
-                                            if (Segments[s]->Activated)
+                                            if (segments[s]->Activated)
                                             {
                                                 int pval = static_cast<int>(*((GA[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                                 if (pval >= high)
@@ -1011,7 +1012,7 @@ void ExportSPV::Run(int flag)
                                 if (Curves[sn]->Segment != 0)
                                 {
                                     int segcv = Curves[sn]->Segment - 1;
-                                    bool visible = Segments[segcv]->Activated && (*uSegs)[segcv];
+                                    bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
                                     DrawCurveOutput(sn, usefile, (uchar *)tmpArr->data() + mi, uMasks, !visible);
                                 }
                             }

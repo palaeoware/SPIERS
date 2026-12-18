@@ -127,10 +127,18 @@ void Project::updateGeometry(const std::function<void(ProjectGeometry &)> &funct
 
 // ---- Segment/Mask/Curve/Output Object Accessors (objects group) ----
 
-QList<Segment *> Project::segments() const
+const QList<Segment *> Project::segments() const
 {
     QReadLocker locker(&m_objectsLock);
     return m_segments;
+}
+
+QList<Segment *> Project::takeSegments()
+{
+    QWriteLocker locker(&m_objectsLock);
+    QList<Segment *> taken;
+    taken.swap(m_segments);
+    return taken;
 }
 
 void Project::addSegment(Segment *segment)

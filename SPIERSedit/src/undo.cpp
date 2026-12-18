@@ -97,6 +97,7 @@ UndoDataObject::UndoDataObject(
 //If we need to stash all curves for all slices, passed -1, -2
 UndoEvent::UndoEvent(int Dfrom, int Dto)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     //qDebug()<<"Creating Undo "<<Dfrom<<","<<Dto<<" pointer"<<this;
@@ -106,7 +107,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     DataObjects.clear();
     Type = "";
     if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
-    else for (int i = 0; i < segmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
+    else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
     //qDebug()<<"Making an undo"<<Dfrom<<","<<Dto<<" pointer is "<<this;
     //for now - stash all at every point
@@ -142,7 +143,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     for (int i = 0; i < segmentCount; i++)
     {
         if (OK) DataObjects.append(new UndoDataObject(i));
-        Segments[i]->UndoDirty = false;
+        segments[i]->UndoDirty = false;
     }
 
     MasksUndoDirty = false;
@@ -166,6 +167,7 @@ UndoEvent::~UndoEvent()
 //Copy undo information back whence it came - assumes currentfile is correct
 void UndoEvent::Undo(MainWindow *m)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<"Doing an undo pointer is "<<this<<" object count is "<<DataObjects.count()<<" type is "<<Type;
@@ -233,8 +235,8 @@ void UndoEvent::Undo(MainWindow *m)
             if (o->Type >= 0)
             {
                 *GA[o->Type] = o->StoredImage;
-                Segments[o->Type]->Dirty = true;
-                Segments[o->Type]->UndoDirty = false;
+                segments[o->Type]->Dirty = true;
+                segments[o->Type]->UndoDirty = false;
             }
         }
     }
@@ -243,6 +245,7 @@ void UndoEvent::Undo(MainWindow *m)
 //Similar to undo - but moves work in opposite direction
 void UndoEvent::Redo(MainWindow *m)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     if (FileNumber != -1) //move event
@@ -307,8 +310,8 @@ void UndoEvent::Redo(MainWindow *m)
             if (o->Type >= 0)
             {
                 *GA[o->Type] = o->StoredImage;
-                Segments[o->Type]->Dirty = true;
-                Segments[o->Type]->UndoDirty = false;
+                segments[o->Type]->Dirty = true;
+                segments[o->Type]->UndoDirty = false;
             }
         }
     }

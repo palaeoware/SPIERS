@@ -110,11 +110,11 @@ void TestProjectLifecycle::saveAndReopenRoundTrip()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
     // Change a spread of stored settings so the round trip covers more than defaults.
-    Segments[0]->LinPercent[0] = 70;
-    Segments[0]->LinPercent[1] = 20;
-    Segments[0]->LinPercent[2] = 10;
-    Segments[0]->RangeBase = 40;
-    Segments[0]->RangeTop = 180;
+    requireProject()->segments()[0]->LinPercent[0] = 70;
+    requireProject()->segments()[0]->LinPercent[1] = 20;
+    requireProject()->segments()[0]->LinPercent[2] = 10;
+    requireProject()->segments()[0]->RangeBase = 40;
+    requireProject()->segments()[0]->RangeTop = 180;
     requireProject()->setPixPerMM(12.5);
     requireProject()->setSlicePerMM(4.25);
     MaxTriangles = 2500;

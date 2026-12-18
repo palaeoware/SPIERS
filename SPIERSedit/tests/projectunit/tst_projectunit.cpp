@@ -73,6 +73,7 @@ private slots:
     void scalarSettersRoundTrip();
     void listGettersReturnSnapshots();
     void addAndRemoveObjects();
+    void takeEmptiesTheList();
     void nullObjectsAreIgnored();
     void fileListsRoundTrip();
     void filesDirtyFollowsFileList();
@@ -238,6 +239,17 @@ void TestProjectUnit::addAndRemoveObjects()
     QVERIFY(project.maskSettings().isEmpty());
     QVERIFY(project.curves().isEmpty());
     QVERIFY(project.outputObjects().isEmpty());
+}
+
+void TestProjectUnit::takeEmptiesTheList()
+{
+    Project project;
+    project.addSegment(fakePointer<Segment>(1));
+    project.addSegment(fakePointer<Segment>(2));
+    const QList<Segment *> taken = project.takeSegments();
+    QCOMPARE(taken, (QList<Segment *> {fakePointer<Segment>(1), fakePointer<Segment>(2)}));
+    QVERIFY(project.segments().isEmpty());
+    QVERIFY(project.takeSegments().isEmpty());
 }
 
 void TestProjectUnit::nullObjectsAreIgnored()

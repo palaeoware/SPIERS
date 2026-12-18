@@ -552,6 +552,7 @@ void MainWindow::autosave()
 void MainWindow::MakeUndo(QString type)
 //type is type of curve operation. If its empty, not a curve undo
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     bool allcurves = false;
     if (type.length() != 0) allcurves = true; //
@@ -561,7 +562,7 @@ void MainWindow::MakeUndo(QString type)
         if (allcurves) CurvesUndoDirty = true;
         //anything dirty?
         if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
-        else for (int i = 0; i < segmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
+        else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
         //if so, add a new undo event, and kill all the redo events
         if (OK)
@@ -598,13 +599,14 @@ void MainWindow::UndoTimer()
 
 void MainWindow::Undo()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     bool OK = false;
     if (Active)
     {
         //Back to last or one before? Depends if any changes since last...
         if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
-        else for (int i = 0; i < segmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
+        else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
         if (OK) UndoEvents.prepend(new UndoEvent(-1, -1)); //Store changes as an undo event
 
@@ -747,12 +749,13 @@ bool MainWindow::MaskFloodFillForAllClicks() const
 
 void MainWindow::LeftSegChanged(int index)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     if (clearing == false)
     {
         int old = CurrentSegment;
         CurrentSegment = (SegBoxLeft->itemData(index)).toInt();
-        if (old >= 0) RefreshOneSegmentItem(Segments[old]->widgetitem,  old);
-        if (CurrentSegment >= 0) RefreshOneSegmentItem(Segments[CurrentSegment]->widgetitem,  CurrentSegment);
+        if (old >= 0) RefreshOneSegmentItem(segments[old]->widgetitem,  old);
+        if (CurrentSegment >= 0) RefreshOneSegmentItem(segments[CurrentSegment]->widgetitem,  CurrentSegment);
         SetUpGenerationToolbox(CurrentSegment);
         ShowImage(graphicsView); //might update if grey mode
         rangescene->Refresh();
@@ -760,13 +763,14 @@ void MainWindow::LeftSegChanged(int index)
 }
 void MainWindow::RightSegChanged(int index)
 {
+    const QList<Segment *> segments = requireProject()->segments();
 
     if (clearing == false)
     {
         int old = CurrentRSegment;
         CurrentRSegment = (SegBoxRight->itemData(index)).toInt();
-        if (old >= 0)RefreshOneSegmentItem(Segments[old]->widgetitem,  old);
-        if (CurrentRSegment >= 0) RefreshOneSegmentItem(Segments[CurrentRSegment]->widgetitem,  CurrentRSegment);
+        if (old >= 0)RefreshOneSegmentItem(segments[old]->widgetitem,  old);
+        if (CurrentRSegment >= 0) RefreshOneSegmentItem(segments[CurrentRSegment]->widgetitem,  CurrentRSegment);
         ShowImage(graphicsView); //might update if grey mode
     }
 }
@@ -948,7 +952,7 @@ MainWindow::~MainWindow()
 
 //  qDebug()<<"In destructor5";
     //Free all 'newed' items in Lists
-    qDeleteAll(Segments.begin(), Segments.end());
+    qDeleteAll(requireProject()->takeSegments());
 //  qDebug()<<"In destructor6";
     qDeleteAll(MasksSettings.begin(), MasksSettings.end());
 //  qDebug()<<"In destructor7";
@@ -1328,6 +1332,7 @@ void MainWindow::openMore()
 void MainWindow::Start()
 //runs after new dataset loaded
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     //Make sure undo and redo are cleared
@@ -1412,7 +1417,7 @@ void MainWindow::Start()
     MasksUndoDirty = true;
     LocksUndoDirty = true;
     CurvesUndoDirty = true;
-    for (int i = 0; i < segmentCount; i++) Segments[i]->UndoDirty = true;
+    for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
     UndoEvents.prepend(new UndoEvent(-1, -1));
     rangescene->Refresh();
 
@@ -2228,40 +2233,43 @@ void MainWindow::on_SegmentsTreeWidget_doubleClicked(QModelIndex index)
 
 void MainWindow::on_actionLock_selected_segments_triggered()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     for (int i = 0;  i < segmentCount; i++)
     {
-        if ((Segments[i]->widgetitem) != nullptr)
-            if ((Segments[i]->widgetitem)->isSelected())
+        if ((segments[i]->widgetitem) != nullptr)
+            if ((segments[i]->widgetitem)->isSelected())
             {
-                Segments[i]->Locked = true;
-                RefreshOneSegmentItem(Segments[i]->widgetitem, i);
+                segments[i]->Locked = true;
+                RefreshOneSegmentItem(segments[i]->widgetitem, i);
             }
     }
 }
 
 void MainWindow::on_actionUnlock_selected_segments_triggered()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     for (int i = 0;  i < segmentCount; i++)
     {
-        if ((Segments[i]->widgetitem) != nullptr) if ((Segments[i]->widgetitem)->isSelected())
+        if ((segments[i]->widgetitem) != nullptr) if ((segments[i]->widgetitem)->isSelected())
             {
-                Segments[i]->Locked = false;
-                RefreshOneSegmentItem(Segments[i]->widgetitem, i);
+                segments[i]->Locked = false;
+                RefreshOneSegmentItem(segments[i]->widgetitem, i);
             }
     }
 }
 
 void MainWindow::on_actionActivate_selected_segments_triggered()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     for (int i = 0;  i < segmentCount; i++)
     {
-        if ((Segments[i]->widgetitem) != nullptr) if ((Segments[i]->widgetitem)->isSelected())
+        if ((segments[i]->widgetitem) != nullptr) if ((segments[i]->widgetitem)->isSelected())
             {
-                Segments[i]->Activated = true;
-                RefreshOneSegmentItem(Segments[i]->widgetitem, i);
+                segments[i]->Activated = true;
+                RefreshOneSegmentItem(segments[i]->widgetitem, i);
             }
     }
     ShowImage(graphicsView);
@@ -2271,13 +2279,14 @@ void MainWindow::on_actionActivate_selected_segments_triggered()
 
 void MainWindow::on_actionDeactivate_selected_segments_triggered()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     for (int i = 0;  i < segmentCount; i++)
     {
-        if ((Segments[i]->widgetitem) != nullptr) if ((Segments[i]->widgetitem)->isSelected())
+        if ((segments[i]->widgetitem) != nullptr) if ((segments[i]->widgetitem)->isSelected())
             {
-                Segments[i]->Activated = false;
-                RefreshOneSegmentItem(Segments[i]->widgetitem, i);
+                segments[i]->Activated = false;
+                RefreshOneSegmentItem(segments[i]->widgetitem, i);
             }
     }
     ShowImage(graphicsView);
@@ -2288,6 +2297,7 @@ void MainWindow::on_actionDeactivate_selected_segments_triggered()
 
 void MainWindow::on_SegmentMoveUp_pressed()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     //Move selected segment up list - code from masks equivalent
     SegmentsTreeWidget->setUpdatesEnabled(false);
@@ -2298,32 +2308,32 @@ void MainWindow::on_SegmentMoveUp_pressed()
     {
         for (int i = 0;  i < segmentCount; i++)
         {
-            if ((Segments[i]->widgetitem) != nullptr)
-                if ((Segments[i]->widgetitem)->isSelected())
+            if ((segments[i]->widgetitem) != nullptr)
+                if ((segments[i]->widgetitem)->isSelected())
                 {
                     //found selected
                     //swap with one above in list
-                    QTreeWidgetItem *search = SegmentsTreeWidget->itemAbove(Segments[i]->widgetitem);
+                    QTreeWidgetItem *search = SegmentsTreeWidget->itemAbove(segments[i]->widgetitem);
                     if (search)
                         for (int j = 0;  j < segmentCount; j++)
-                            if ((Segments[j]->widgetitem) == search)
+                            if ((segments[j]->widgetitem) == search)
                             {
                                 //found it
-                                int temp = Segments[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = Segments[i]->widgetitem;
-                                Segments[i]->ListOrder = Segments[j]->ListOrder;
-                                Segments[i]->widgetitem = Segments[j]->widgetitem;
+                                int temp = segments[i]->ListOrder;
+                                QTreeWidgetItem *temp2 = segments[i]->widgetitem;
+                                segments[i]->ListOrder = segments[j]->ListOrder;
+                                segments[i]->widgetitem = segments[j]->widgetitem;
 
-                                Segments[j]->ListOrder = temp;
-                                Segments[j]->widgetitem = temp2;
+                                segments[j]->ListOrder = temp;
+                                segments[j]->widgetitem = temp2;
 
                                 //now do it in the widget
                                 SegmentsTreeWidget->setFocus(Qt::OtherFocusReason);
-                                Segments[i]->widgetitem->setSelected(true);
-                                Segments[j]->widgetitem->setSelected(false);
-                                SegmentsTreeWidget->scrollToItem(Segments[j]->widgetitem);
-                                RefreshOneSegmentItem(Segments[i]->widgetitem, i);
-                                RefreshOneSegmentItem(Segments[j]->widgetitem, j);
+                                segments[i]->widgetitem->setSelected(true);
+                                segments[j]->widgetitem->setSelected(false);
+                                SegmentsTreeWidget->scrollToItem(segments[j]->widgetitem);
+                                RefreshOneSegmentItem(segments[i]->widgetitem, i);
+                                RefreshOneSegmentItem(segments[j]->widgetitem, j);
                                 SegmentsTreeWidget->setUpdatesEnabled(true);
                                 RefreshSegmentsBoxes();
                                 return;
@@ -2336,6 +2346,7 @@ void MainWindow::on_SegmentMoveUp_pressed()
 
 void MainWindow::on_SegmentMoveDown_pressed()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     //Move selected segment down list - code from masks equivalent
     SegmentsTreeWidget->setUpdatesEnabled(false);
@@ -2346,32 +2357,32 @@ void MainWindow::on_SegmentMoveDown_pressed()
     {
         for (int i = 0;  i < segmentCount; i++)
         {
-            if ((Segments[i]->widgetitem) != nullptr)
-                if ((Segments[i]->widgetitem)->isSelected())
+            if ((segments[i]->widgetitem) != nullptr)
+                if ((segments[i]->widgetitem)->isSelected())
                 {
                     //found selected
                     //swap with one above in list
-                    QTreeWidgetItem *search = SegmentsTreeWidget->itemBelow(Segments[i]->widgetitem);
+                    QTreeWidgetItem *search = SegmentsTreeWidget->itemBelow(segments[i]->widgetitem);
                     if (search)
                         for (int j = 0;  j < segmentCount; j++)
-                            if ((Segments[j]->widgetitem) == search)
+                            if ((segments[j]->widgetitem) == search)
                             {
                                 //found it
-                                int temp = Segments[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = Segments[i]->widgetitem;
-                                Segments[i]->ListOrder = Segments[j]->ListOrder;
-                                Segments[i]->widgetitem = Segments[j]->widgetitem;
+                                int temp = segments[i]->ListOrder;
+                                QTreeWidgetItem *temp2 = segments[i]->widgetitem;
+                                segments[i]->ListOrder = segments[j]->ListOrder;
+                                segments[i]->widgetitem = segments[j]->widgetitem;
 
-                                Segments[j]->ListOrder = temp;
-                                Segments[j]->widgetitem = temp2;
+                                segments[j]->ListOrder = temp;
+                                segments[j]->widgetitem = temp2;
 
                                 //now do it in the widget
                                 SegmentsTreeWidget->setFocus(Qt::OtherFocusReason);
-                                Segments[i]->widgetitem->setSelected(true);
-                                Segments[j]->widgetitem->setSelected(false);
-                                SegmentsTreeWidget->scrollToItem(Segments[j]->widgetitem);
-                                RefreshOneSegmentItem(Segments[i]->widgetitem, i);
-                                RefreshOneSegmentItem(Segments[j]->widgetitem, j);
+                                segments[i]->widgetitem->setSelected(true);
+                                segments[j]->widgetitem->setSelected(false);
+                                SegmentsTreeWidget->scrollToItem(segments[j]->widgetitem);
+                                RefreshOneSegmentItem(segments[i]->widgetitem, i);
+                                RefreshOneSegmentItem(segments[j]->widgetitem, j);
                                 SegmentsTreeWidget->setUpdatesEnabled(true);
                                 RefreshSegmentsBoxes();
                                 return;

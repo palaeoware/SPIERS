@@ -424,7 +424,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     // An output object built from mask 2 and segment 2: deleting segment 2
     // leaves it without a segment, so it must go.
     selectOnly(MasksSettings, {2});
-    selectOnly(Segments, {2});
+    selectOnly(requireProject()->segments(), {2});
     selectOnly(Curves, {});
     const int objectsBefore = requireProject()->outputObjectsCount();
     invokeSlot("on_OONew_clicked");
@@ -448,10 +448,10 @@ void TestEditing::deleteMaskSegmentAndCurve()
     QCOMPARE(requireProject()->maxUsedMask(), 1);
     QCOMPARE(MasksSettings.count(), 2);
 
-    selectOnly(Segments, {2});
+    selectOnly(requireProject()->segments(), {2});
     invokeSlot("on_SegmentDelete_pressed");
     QCOMPARE(requireProject()->segmentCount(), 2);
-    QCOMPARE(Segments.count(), 2);
+    QCOMPARE(requireProject()->segments().count(), 2);
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore);
 
     selectOnly(Curves, {0});
@@ -481,11 +481,11 @@ void TestEditing::outputObjectsNewGroupDelete()
     const int objectsBefore = requireProject()->outputObjectsCount();
 
     selectOnly(MasksSettings, {1});
-    selectOnly(Segments, {0, 1});
+    selectOnly(requireProject()->segments(), {0, 1});
     selectOnly(OutputObjects, {});
     invokeSlot("on_OONew_clicked");
     selectOnly(MasksSettings, {2});
-    selectOnly(Segments, {1});
+    selectOnly(requireProject()->segments(), {1});
     selectOnly(OutputObjects, {});
     invokeSlot("on_OONew_clicked");
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 2);

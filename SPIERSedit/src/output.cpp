@@ -61,6 +61,7 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
@@ -157,7 +158,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                                 seg = -1;
                                 for (int s = 0; s < segmentCount; s++)
                                 {
-                                    if (Segments[s]->Activated)
+                                    if (segments[s]->Activated)
                                     {
                                         temp = (int)  * ((GA[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
                                         if (temp >= high)
@@ -184,7 +185,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         {
                             int segcv = Curves[sn]->Segment - 1;
                             //qDebug()<<usefile<<segcv<< UseSegs[segcv];
-                            if (Segments[segcv]->Activated && UseSegs[segcv])
+                            if (segments[segcv]->Activated && UseSegs[segcv])
                                 DrawCurveOutput(sn, usefile, (uchar *) OutputArray.data(), &UseMasks, false);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
@@ -208,7 +209,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                                 seg = -1;
                                 for (int s = 0; s < segmentCount; s++)
                                 {
-                                    if (Segments[s]->Activated)
+                                    if (segments[s]->Activated)
                                     {
                                         //RJG - have left a few of these old style cast due to the fact that these are pointers and don't necessarily need a static cast
                                         temp = (int)  * ((GA[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
@@ -235,7 +236,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         if (Curves[sn]->Segment != 0) //0 means not in any seg
                         {
                             int segcv = Curves[sn]->Segment - 1;
-                            if (Segments[segcv]->Activated && UseSegs[segcv])
+                            if (segments[segcv]->Activated && UseSegs[segcv])
                                 DrawCurveOutput(sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, false);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!

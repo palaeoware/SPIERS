@@ -83,6 +83,7 @@ int resampleImpl::ClosestTo(QString NewFileString)
 }
 void resampleImpl::on_buttonBox_accepted()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     if (requireProject()->slices().zsparsity != SpinBoxZ->value())
     {
         for (const Curve *curve : Curves)
@@ -288,7 +289,7 @@ void resampleImpl::on_buttonBox_accepted()
                         // left empty rather than given a meaningless polynomial result.
                         if (tabwidget->currentIndex() == 1)
                         {
-                            if (HasLegacyPolynomial(Segments[seg])) MakePolyGreyScale(seg, i, true);
+                            if (HasLegacyPolynomial(segments[seg])) MakePolyGreyScale(seg, i, true);
                             else GA[seg]->fill(0);
                         }
                         if (tabwidget->currentIndex() == 2) MakeRangeGreyScale(seg, i, true);

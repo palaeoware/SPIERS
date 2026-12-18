@@ -196,10 +196,10 @@ void addPersistent(Dump &dump)
         dump.add(QStringLiteral("FullFiles[%1]").arg(i), requireProject()->slices().fullFiles.at(i));
     }
 
-    dump.add(QStringLiteral("Segments.count"), static_cast<int>(Segments.count()));
-    for (int i = 0; i < Segments.count(); i++)
+    dump.add(QStringLiteral("Segments.count"), static_cast<int>(requireProject()->segments().count()));
+    for (int i = 0; i < requireProject()->segments().count(); i++)
     {
-        const Segment *segment = Segments.at(i);
+        const Segment *segment = requireProject()->segments().at(i);
         const QString prefix = QStringLiteral("Segment[%1].").arg(i);
         dump.add(prefix + QStringLiteral("Name"), segment->Name);
         dump.addInts(prefix + QStringLiteral("Colour"), segment->Colour, 3);
@@ -427,7 +427,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.add(QStringLiteral("CurvesDirty"), CurvesDirty);
 
     QStringList segmentDirty;
-    for (const Segment *segment : std::as_const(Segments))
+    for (const Segment *segment : requireProject()->segments())
     {
         segmentDirty.append(QStringLiteral("%1/%2").arg(segment->Dirty ? 1 : 0).arg(segment->UndoDirty ? 1 : 0));
     }

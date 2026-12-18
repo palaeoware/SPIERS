@@ -279,6 +279,7 @@ bool MLInterface::TestML()
 
 void MLInterface::Generate(QListWidget *SliceSelectorList)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     CreateSingletonsIfNeeded();
@@ -302,7 +303,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
     for (int s = 0; s < segmentCount; s++)
     {
         if (!m_trainedSegments.at(s) && writable.at(s))
-            zeroedNames.append(Segments[s]->Name);
+            zeroedNames.append(segments[s]->Name);
     }
 
     if (!zeroedNames.isEmpty())
@@ -484,6 +485,7 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 //Describes the labels actually used to train the model; absent (hidden) segments shown as '-'
 QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels, const QVector<bool> &trained) const
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     if (trainingLabels.count() == 0)
     {
@@ -515,7 +517,7 @@ QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels
             else
             {
                 parts << QStringLiteral("-");
-                absentNames << Segments[s]->Name;
+                absentNames << segments[s]->Name;
             }
         }
 
@@ -612,6 +614,7 @@ void MLInterface::CalculateFeatureData()
 
 void MLInterface::AutoSampleTrainAndGenerate()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     if (mainWin->SliceSelectorList->selectedItems().count() != 1)
         return;
@@ -630,7 +633,7 @@ void MLInterface::AutoSampleTrainAndGenerate()
 
     for (int i = 0; i < segmentCount; i++)
     {
-        if (!Segments[i]->Locked)
+        if (!segments[i]->Locked)
             SaveGreyData(requireProject()->currentFile(), i);
     }
 
@@ -695,6 +698,7 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
 
 bool MLInterface::Train(bool noMessages)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -723,7 +727,7 @@ bool MLInterface::Train(bool noMessages)
         {
             QStringList names;
             for (int s : shortSegments)
-                names.append(Segments[s]->Name);
+                names.append(segments[s]->Name);
 
             MLUpdateBlockingDialog::hideDialog();
             if (!noMessages)
@@ -1088,8 +1092,6 @@ bool MLInterface::EnsureSliceProbabilityCache(
     int sliceID,
     const MLROISlice *roi)
 {
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
     if (data == nullptr)
         return false;
 
@@ -1107,6 +1109,10 @@ bool MLInterface::EnsureSliceProbabilityCache(
             return true;
         }
     }
+
+    //Read only on a cache miss: the brush calls this once per pixel
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     cv::Mat samples;
     if (!BuildSliceSampleMatrix(sliceID, samples, roi))
@@ -1156,10 +1162,10 @@ bool MLInterface::EnsureSliceProbabilityCache(
 }
 
 //Returns false if no values could be computed - the caller must then write nothing
-bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer)
+//Called per pixel: the caller passes its own copies of the project values
+bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer, const ProjectGeometry &geometry,
+                                              const QList<Segment *> &segments, int segmentCount)
 {
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
     if (segBuffer == nullptr)
         return false;
 
@@ -1172,7 +1178,7 @@ bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffe
     if (x < 0 || x >= geometry.fwidth || y < 0 || y >= geometry.fheight)
         return false;
 
-    if (!visibilityMatchesTrainedSegments())
+    if (!visibilityMatchesTrainedSegments(segments, segmentCount))
         return false;
 
     if (!EnsureSliceProbabilityCache(z))
@@ -1184,7 +1190,7 @@ bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffe
     //Called per pixel, so refill a reused buffer rather than allocating
     m_writableScratch.resize(segmentCount);
     for (int s = 0; s < segmentCount; s++)
-        m_writableScratch[s] = !Segments[s]->Locked;
+        m_writableScratch[s] = !segments[s]->Locked;
 
     //Caller (recalc brush) writes only unlocked segments
     MLSegmentValues::probabilitiesToSegmentValues(
@@ -1198,13 +1204,17 @@ bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffe
 
 bool MLInterface::visibilityMatchesTrainedSegments() const
 {
-    const int segmentCount = requireProject()->segmentCount();
+    return visibilityMatchesTrainedSegments(requireProject()->segments(), requireProject()->segmentCount());
+}
+
+bool MLInterface::visibilityMatchesTrainedSegments(const QList<Segment *> &segments, int segmentCount) const
+{
     if (m_trainedSegments.size() != segmentCount)
         return false;
 
     for (int s = 0; s < segmentCount; s++)
     {
-        if (m_trainedSegments.at(s) != Segments[s]->Activated)
+        if (m_trainedSegments.at(s) != segments[s]->Activated)
             return false;
     }
     return true;
@@ -1212,19 +1222,21 @@ bool MLInterface::visibilityMatchesTrainedSegments() const
 
 QVector<bool> MLInterface::activeSegments() const
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     QVector<bool> active(segmentCount, false);
     for (int s = 0; s < segmentCount; s++)
-        active[s] = Segments[s]->Activated;
+        active[s] = segments[s]->Activated;
     return active;
 }
 
 QVector<bool> MLInterface::writableSegments() const
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     QVector<bool> writable(segmentCount, false);
     for (int s = 0; s < segmentCount; s++)
-        writable[s] = !Segments[s]->Locked;
+        writable[s] = !segments[s]->Locked;
     return writable;
 }
 

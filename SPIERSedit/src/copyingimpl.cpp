@@ -349,20 +349,28 @@ void CopyingImpl::DeleteSegments(QList <int> list)
     if (CurrentRSegment >= 0) if (ToSegs[CurrentRSegment] == -1) CurrentRSegment = 0;
     //Now hack apart the actual masksdetails list - move pointers as above
 
-    //delete all the dead ones
-    for (int i = 0; i < list.count(); i++) delete Segments[list[i]];
-
-    //shuffle list back
-    for (int i = 0; i < requireProject()->segmentCount(); i++)
+    //Shuffle the list back and drop the dead ones in one step, then delete them
+    //(outside the Project lock, once no list holds them)
+    const int oldSegmentCount = requireProject()->segmentCount();
+    QList<Segment *> deadSegments;
+    requireProject()->withSegments([&list, &ToSegs, &deadSegments, oldSegmentCount](QList<Segment *> &segments)
     {
-        if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
-            Segments[ToSegs[i]] = Segments[i];
-    }
+        for (int i = 0; i < list.count(); i++) deadSegments.append(segments[list[i]]);
+
+        //shuffle list back
+        for (int i = 0; i < oldSegmentCount; i++)
+        {
+            if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
+                segments[ToSegs[i]] = segments[i];
+        }
+
+        for (int i = 0; i < list.count(); i++) segments.removeLast();
+    });
+    qDeleteAll(deadSegments);
 
     requireProject()->adjustSegmentCount(-list.count());
     for (int i = 0; i < list.count(); i++)
     {
-        Segments.removeLast();
         GA.removeLast();
     }
 
@@ -407,6 +415,7 @@ void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
 
 void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int curveCount = 0;
@@ -432,7 +441,7 @@ void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
         //for each file
         if ((SliceSelectorList->item(i))->isSelected())
         {
-            for (int j = 0; j < segmentCount; j++) if (Segments[j]->Activated) ApplyGradient(CurrentSegment, i);
+            for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) ApplyGradient(CurrentSegment, i);
             item_count++;
             if (c > 1)
             {
@@ -536,6 +545,7 @@ void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
  */
 void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
@@ -549,7 +559,7 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
     {
         if (RangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected()) MakeRangeGreyScale(CurrentSegment, i, false);
         if (!RangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected())
-                for (int j = 0; j < segmentCount; j++) if (Segments[j]->Activated) MakeRangeGreyScale(j, i, false);
+                for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) MakeRangeGreyScale(j, i, false);
 
         if (c > 1) progressBar->setValue(item_count++);
         if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
@@ -938,6 +948,7 @@ void CopyingImpl::CompressAllSourceFiles(int level)
  */
 void CopyingImpl::Apply3DBrush(int button)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -1017,7 +1028,7 @@ void CopyingImpl::Apply3DBrush(int button)
                     memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
                 }
                 NewLocks = DoMaskLocking();
-                for (int i = 0; i < segmentCount; i++) if (Segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &NewLocks);
+                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &NewLocks);
             }
             break;
 

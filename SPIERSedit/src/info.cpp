@@ -20,6 +20,7 @@
 
 extern void ShowInfo(int x, int y)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     //x and y are in HiRes
@@ -58,7 +59,7 @@ extern void ShowInfo(int x, int y)
         if (seg == -1) o << "None";
         else
         {
-            QString nm = Segments[seg]->Name;
+            QString nm = segments[seg]->Name;
             if (nm.length() >= 15) nm = nm.left(12) + "...";
             o << nm;
         }

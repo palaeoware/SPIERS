@@ -682,6 +682,7 @@ bool ReleaseAutomatedCurveNode(
 
 void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     //Direct conversion from VB
 
@@ -704,9 +705,9 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
     }
     else if (mycol == 0)     //seg colours
     {
-        red = static_cast<uchar>(Segments[(cv->Segment) - 1]->Colour[0]);
-        g = static_cast<uchar>(Segments[(cv->Segment) - 1]->Colour[1]);
-        b = static_cast<uchar>(Segments[(cv->Segment) - 1]->Colour[2]);
+        red = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[0]);
+        g = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[1]);
+        b = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[2]);
     }
 
     if (LPointList->Count == 0) return;
@@ -1001,6 +1002,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
 
 void DrawCurve(int c, int mycol, int file, QImage *Thresh)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -1026,9 +1028,9 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
     }
     else if (mycol == 0)     //seg colours //seg mode or similar
     {
-        r = static_cast<uchar>(Segments[(cv->Segment) - 1]->Colour[0]);
-        g = static_cast<uchar>(Segments[(cv->Segment) - 1]->Colour[1]);
-        b = static_cast<uchar>(Segments[(cv->Segment) - 1]->Colour[2]);
+        r = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[0]);
+        g = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[1]);
+        b = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[2]);
     }
 
     PointList *p;

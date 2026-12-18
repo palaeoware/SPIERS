@@ -162,6 +162,7 @@ QByteArray* GetGradientArray()
 
 QVector<int> GetSegmentMap()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     QVector<int> segMap;
@@ -183,7 +184,7 @@ QVector<int> GetSegmentMap()
 
             for (int i = 0; i < segmentCount; i++)
             {
-                if (Segments[i]->Activated)
+                if (segments[i]->Activated)
                 {
                     int temp = (int)  * ((GApointers[i]) + jy * geometry.fwidth4 + jx);
 
@@ -204,6 +205,7 @@ QVector<int> GetSegmentMap()
 
 QImage GenerateThresh()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     //Using current settings generate the threshold file for output
     // GA[] data is shared with the background PreviewBuilderWorker thread.
     // Hold the global recursive mutex for the entire function so that
@@ -249,7 +251,7 @@ QImage GenerateThresh()
             //n=j*4;
             for (i = 0; i < segmentCount; i++)
             {
-                if (Segments[i]->Activated)
+                if (segments[i]->Activated)
                 {
                     if (previewGradient)
                         gradientAddition = ((int)(gradientArray->at(jy * geometry.fwidth + jx)));
@@ -361,9 +363,9 @@ QImage GenerateThresh()
                             //qDebug()<<"Drawinglock";
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>((Segments[seg]->Colour[0]) / 3);
-                                GREEN(data, m) = static_cast<uchar>((Segments[seg]->Colour[1]) / 3);
-                                BLUE(data, m) = static_cast<uchar>((Segments[seg]->Colour[2]));
+                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 3);
+                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 3);
+                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]));
                             }
                             else     //'background - no seg over 128
                             {
@@ -376,9 +378,9 @@ QImage GenerateThresh()
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>(Segments[seg]->Colour[0]);
-                                GREEN(data, m) = static_cast<uchar>(Segments[seg]->Colour[1]);
-                                BLUE(data, m) = static_cast<uchar>(Segments[seg]->Colour[2]);
+                                RED(data, m) = static_cast<uchar>(segments[seg]->Colour[0]);
+                                GREEN(data, m) = static_cast<uchar>(segments[seg]->Colour[1]);
+                                BLUE(data, m) = static_cast<uchar>(segments[seg]->Colour[2]);
                             }
                             else     //background - no seg over 128
                             {
@@ -394,9 +396,9 @@ QImage GenerateThresh()
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>((Segments[seg]->Colour[0]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[0] / 2));
-                                GREEN(data, m) = static_cast<uchar>((Segments[seg]->Colour[1]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[1] / 2));
-                                BLUE(data, m) = static_cast<uchar>((Segments[seg]->Colour[2]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[2] / 2));
+                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[0] / 2));
+                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[1] / 2));
+                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[2] / 2));
                             }
                             else     //background - no seg over 128
                             {
@@ -427,9 +429,9 @@ QImage GenerateThresh()
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>((Segments[seg]->Colour[0]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[0] / 2));
-                                GREEN(data, m) = static_cast<uchar>((Segments[seg]->Colour[1]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[1] / 2));
-                                BLUE(data, m) = static_cast<uchar>((Segments[seg]->Colour[2]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[2] / 2));
+                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[0] / 2));
+                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[1] / 2));
+                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]) / 2  + (MasksSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[2] / 2));
                             }
                             else     //background - no seg over 128
                             {
@@ -443,9 +445,9 @@ QImage GenerateThresh()
                             //This one is 'normal'
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>(Segments[seg]->Colour[0]);
-                                GREEN(data, m) = static_cast<uchar>(Segments[seg]->Colour[1]);
-                                BLUE(data, m) = static_cast<uchar>(Segments[seg]->Colour[2]);
+                                RED(data, m) = static_cast<uchar>(segments[seg]->Colour[0]);
+                                GREEN(data, m) = static_cast<uchar>(segments[seg]->Colour[1]);
+                                BLUE(data, m) = static_cast<uchar>(segments[seg]->Colour[2]);
                             }
                             else     //background - no seg over 128
                             {
@@ -917,11 +919,12 @@ QByteArray DoMaskLocking()
 }
 void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     //load data for file - can and should assume existing data is safe
     if (!flag) LoadAllData(fnum);
 
-    if (Segments[seg]->Locked) return;
+    if (segments[seg]->Locked) return;
     uchar *data= GA[seg]->bits(); // get data from GA array
 
     //make a copy of underlying data
@@ -944,11 +947,12 @@ void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
 //Do LCE - based on MakeLinearGreyScale
 void ApplyLCE(int seg, int fnum, bool flag = false)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     //load data for file - can and should assume existing data is safe
     if (!flag) LoadAllData(fnum);
 
-    if (Segments[seg]->Locked) return;
+    if (segments[seg]->Locked) return;
     uchar *data= GA[seg]->bits(); // get data from GA array
 
     //make a copy of underlying data
@@ -975,11 +979,12 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
 //Do LCE - based on MakeLinearGreyScale
 void ApplyGradient(int seg, int fnum)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     //load data for file - can and should assume existing data is safe
     LoadAllData(fnum);
 
-    if (Segments[seg]->Locked) return;
+    if (segments[seg]->Locked) return;
     uchar *data= GA[seg]->bits(); // get data from GA array
 
     //make a copy of underlying data
@@ -1018,22 +1023,23 @@ void ApplyGradient(int seg, int fnum)
 
 void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     //load data for file - can and should assume existing data is safe
     if (!flag) LoadAllData(fnum);
 
-    int r = Segments[seg]->LinPercent[0];
-    int g = Segments[seg]->LinPercent[1];
-    int b = Segments[seg]->LinPercent[2];
-    int glob = Segments[seg]->LinGlobal;
-    if (Segments[seg]->Locked) return;
+    int r = segments[seg]->LinPercent[0];
+    int g = segments[seg]->LinPercent[1];
+    int b = segments[seg]->LinPercent[2];
+    int glob = segments[seg]->LinGlobal;
+    if (segments[seg]->Locked) return;
     uchar *data;
     data = GA[seg]->bits();
 
     QByteArray NewLocks = DoMaskLocking();
 
 
-    if (Segments[seg]->LinInvert)
+    if (segments[seg]->LinInvert)
     {
 
         for (int h = 0; h < geometry.fheight; h++)
@@ -1076,18 +1082,19 @@ void MakeBlankGreyScale(int seg, int fnum, bool flag = false)
 
 void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (!flag) LoadAllData(fnum);
 
 
-    if (Segments[seg]->Locked) return;
+    if (segments[seg]->Locked) return;
     uchar *data;
     data = GA[seg]->bits();
 
     QByteArray NewLocks = DoMaskLocking();
 
-    int b = Segments[seg]->RangeBase;
-    int t = Segments[seg]->RangeTop;
+    int b = segments[seg]->RangeBase;
+    int t = segments[seg]->RangeTop;
 
     //work out centers and gradients
     double c = static_cast<double>(b) + ((static_cast<double>(t) - static_cast<double>(b)) / 2.0);
@@ -1099,7 +1106,7 @@ void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
     for (int h = 0; h < geometry.fheight; h++)
         for (int w = 0; w < geometry.fwidth; w++)
         {
-            if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = RangePixel(w, h, b, t, c, g, seg, geometry);
+            if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = RangePixel(w, h, b, t, c, g, seg, geometry, segments);
         }
     if (!flag) SaveGreyData(fnum, seg);
 
@@ -1157,12 +1164,12 @@ double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg)
     return result;
 }
 
-uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry)
+uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QList<Segment *> &segments)
 {
     w *= geometry.colMonoScale;
     h *= geometry.colMonoScale;
     int rtot = 0, gtot = 0, btot = 0;
-    Segment *seg = Segments[s];
+    Segment *seg = segments[s];
     uchar *data = ColArray.bits();
 
     if (GreyImage)
@@ -1200,7 +1207,7 @@ uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry)
 }
 
 
-uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry)
+uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments)
 {
     Q_UNUSED(bot);
     Q_UNUSED(top);
@@ -1240,7 +1247,7 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
     //have my average RGB value  - work out function!
     if (RangeHardFill)
     {
-        if (r >= Segments[seg]->RangeBase && r <= Segments[seg]->RangeTop)
+        if (r >= segments[seg]->RangeBase && r <= segments[seg]->RangeTop)
             //Fix up any other segs
             return 255;
         else
@@ -1264,27 +1271,28 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
  **/
 void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
-    if (!HasLegacyPolynomial(Segments[seg])) return;
+    if (!HasLegacyPolynomial(segments[seg])) return;
 
-    CurrentPolyContrast = pow(static_cast<double>(2), Segments[seg]->PolyContrast) / Segments[seg]->PolyScale;
+    CurrentPolyContrast = pow(static_cast<double>(2), segments[seg]->PolyContrast) / segments[seg]->PolyScale;
 
     //load data for file - can and should assume existing data is safe
     if (!flag) LoadAllData(fnum);
 
-    if (Segments[seg]->Locked) return;
+    if (segments[seg]->Locked) return;
     uchar *data;
     data = GA[seg]->bits();
 
     QByteArray NewLocks = DoMaskLocking();
 
-    if (Segments[seg]->LinInvert)
+    if (segments[seg]->LinInvert)
     {
 
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - PolyPixel(w, h, seg, geometry);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - PolyPixel(w, h, seg, geometry, segments);
             }
     }
     else
@@ -1292,7 +1300,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = PolyPixel(w, h, seg, geometry);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = PolyPixel(w, h, seg, geometry, segments);
             }
     }
     if (!flag) SaveGreyData(fnum, seg);
@@ -1300,15 +1308,15 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 
 
 
-uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry)
+uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments)
 {
      //generate a pixel using whatever method
     if (tabwidget->currentIndex() == 0)
     {
-        uchar t = GreyScalePixel( x,  y,  Segments[s]->LinPercent[0],
-                                  Segments[s]->LinPercent[1],  Segments[s]->LinPercent[2],  Segments[s]->LinGlobal, geometry);
+        uchar t = GreyScalePixel( x,  y,  segments[s]->LinPercent[0],
+                                  segments[s]->LinPercent[1],  segments[s]->LinPercent[2],  segments[s]->LinGlobal, geometry);
 
-        if (Segments[s]->LinInvert) return 255 - t;
+        if (segments[s]->LinInvert) return 255 - t;
         else return t;
     }
 
@@ -1319,14 +1327,14 @@ uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, c
 
     if (tabwidget->currentIndex() == 2)
     {
-        int b = Segments[s]->RangeBase;
-        int t = Segments[s]->RangeTop;
+        int b = segments[s]->RangeBase;
+        int t = segments[s]->RangeTop;
         //work out centers and gradients
         double c = static_cast<double>(b) + ((static_cast<double>(t) - static_cast<double>(b)) / 2.0);
         double g;
         if (b == t) g = 500;
         else g = (127.0) / ((static_cast<double>(t - b)) / 2.0);
-        uchar t2 = RangePixel(x, y, b, t, c, g, s, geometry);
+        uchar t2 = RangePixel(x, y, b, t, c, g, s, geometry, segments);
         return t2;
     }
 

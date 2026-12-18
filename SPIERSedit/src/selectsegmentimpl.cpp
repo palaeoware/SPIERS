@@ -21,6 +21,7 @@
 SelectSegmentImpl::SelectSegmentImpl( int seg, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     setupUi(this);
     setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
@@ -38,16 +39,16 @@ SelectSegmentImpl::SelectSegmentImpl( int seg, QWidget *parent, Qt::WindowFlags 
         int lowestindex = -1;
         for (int j = 0; j < segmentCount; j++)
         {
-            if (Segments[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (segments[j]->ListOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = Segments[j]->ListOrder;
+                lowestval = segments[j]->ListOrder;
                 lowestindex = j;
             }
         }
         int i = lowestindex;
         usedflags[i] = true;
 
-        comboBox->addItem(Segments[i]->Name, i + 1);
+        comboBox->addItem(segments[i]->Name, i + 1);
     }
 
     comboBox->setCurrentIndex (comboBox->findData(seg));

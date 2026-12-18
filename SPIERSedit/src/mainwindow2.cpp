@@ -188,10 +188,11 @@ void MainWindow::RefreshMasks()
  */
 void MainWindow::RefreshOneSegmentItem(QTreeWidgetItem *item, int i)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     /// Return early if index is out of range
     if (i < 0) return;
     /// Create color swatch for segment color
-    QLabel *test = new ColourSwatchLabel(QColor(Segments[i]->Colour[0], Segments[i]->Colour[1], Segments[i]->Colour[2]));
+    QLabel *test = new ColourSwatchLabel(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2]));
 
     item->setText(0, " ");
     if (CurrentSegment == i && CurrentRSegment != i) item->setText(0, "L");
@@ -200,7 +201,7 @@ void MainWindow::RefreshOneSegmentItem(QTreeWidgetItem *item, int i)
 
     SegmentsTreeWidget->setItemWidget (item, 2, test);
 
-    item->setText(1, Segments[i]->Name);
+    item->setText(1, segments[i]->Name);
 
     //now my write, show, lock widgets
     auto themedPixmap = [](const QString &iconName) -> QPixmap {
@@ -208,14 +209,14 @@ void MainWindow::RefreshOneSegmentItem(QTreeWidgetItem *item, int i)
     };
 
     QLabel *write = new QLabel();
-    if (Segments[i]->Activated)
+    if (segments[i]->Activated)
         write->setPixmap(themedPixmap(QStringLiteral("icon_eye_open.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     else
         write->setPixmap(themedPixmap(QStringLiteral("icon_eye_closed.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     SegmentsTreeWidget->setItemWidget (item, 3, write);
 
     QLabel *lock = new QLabel();
-    if (Segments[i]->Locked)
+    if (segments[i]->Locked)
         lock->setPixmap(themedPixmap(QStringLiteral("icon_padlock_closed.svg")).scaled(14, 14, Qt::KeepAspectRatio));
     else
         lock->setPixmap(themedPixmap(QStringLiteral("icon_padlock_open.svg")).scaled(14, 14, Qt::KeepAspectRatio));
@@ -229,9 +230,10 @@ void MainWindow::RefreshOneSegmentItem(QTreeWidgetItem *item, int i)
  */
 void MainWindow::RefreshSegments()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     /// Guard against calls with no active dataset
-    if (segmentCount <= 0 || Segments.empty())
+    if (segmentCount <= 0 || segments.empty())
         return;
 
     QList <bool> selflags;
@@ -244,11 +246,11 @@ void MainWindow::RefreshSegments()
     {
         bool sf = false;
         /// Skip if this segment entry is not initialized
-        if (!Segments[i])
+        if (!segments[i])
             continue;
-        if (Segments[i]->widgetitem)
+        if (segments[i]->widgetitem)
         {
-            if ((Segments[i]->widgetitem)->isSelected()) sf = true;
+            if ((segments[i]->widgetitem)->isSelected()) sf = true;
         }
         selflags.append(sf);
     }
@@ -268,9 +270,9 @@ void MainWindow::RefreshSegments()
         int lowestindex = -1;
         for (int j = 0; j < segmentCount; j++)
         {
-            if (Segments[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (segments[j]->ListOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = Segments[j]->ListOrder;
+                lowestval = segments[j]->ListOrder;
                 lowestindex = j;
             }
         }
@@ -296,7 +298,7 @@ void MainWindow::RefreshSegments()
 
 
 
-        Segments[i]->widgetitem = item; //store pointer
+        segments[i]->widgetitem = item; //store pointer
         if (selflags[i])
         {
             item->setSelected(true);
@@ -336,6 +338,7 @@ bool MainWindow::AmIMerged(int i)
  */
 void MainWindow::RefreshOneOOItem(QTreeWidgetItem *item, int i)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     /// Return early if index is out of range
     if (i < 0) return;
     QLabel *test = new ColourSwatchLabel(QColor(OutputObjects[i]->Colour[0], OutputObjects[i]->Colour[1], OutputObjects[i]->Colour[2]));
@@ -375,7 +378,7 @@ void MainWindow::RefreshOneOOItem(QTreeWidgetItem *item, int i)
         text += "\nMask: " + MasksSettings[OutputObjects[i]->ComponentMasks[j]]->Name;
     for (int j = 0; j < OutputObjects[i]->ComponentSegments.count(); j++)
     {
-        text += "\nSegment: " + Segments[OutputObjects[i]->ComponentSegments[j]]->Name;
+        text += "\nSegment: " + segments[OutputObjects[i]->ComponentSegments[j]]->Name;
     }
     for (int j = 0; j < OutputObjects[i]->CurveComponents.count(); j++)
         text += "\nCurve: " + Curves[OutputObjects[i]->CurveComponents[j]]->Name;
@@ -558,6 +561,7 @@ void MainWindow::RefreshOO()
  */
 void MainWindow::RefreshOneCurveItem(QTreeWidgetItem *item, int i)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const ProjectSlices slices = requireProject()->slices();
     /// Return early if index is out of range
     if (i < 0) return;
@@ -589,7 +593,7 @@ void MainWindow::RefreshOneCurveItem(QTreeWidgetItem *item, int i)
 
     if (Curves[i]->Segment != 0)
     {
-        item->setText(3, Segments[(Curves[i]->Segment - 1)]->Name);
+        item->setText(3, segments[(Curves[i]->Segment - 1)]->Name);
     }
     else
     {
@@ -733,6 +737,7 @@ void MainWindow::RefreshCurves()
 
 void MainWindow::RefreshSegmentsBoxes()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
 
     clearing = true; //flag to control maskbox change event and stop it triggering
@@ -749,17 +754,17 @@ void MainWindow::RefreshSegmentsBoxes()
         int lowestindex = -1;
         for (int j = 0; j < segmentCount; j++)
         {
-            if (Segments[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (segments[j]->ListOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = Segments[j]->ListOrder;
+                lowestval = segments[j]->ListOrder;
                 lowestindex = j;
             }
         }
         int i = lowestindex;
         usedflags[i] = true;
 
-        SegBoxLeft->addItem(Segments[i]->Name, QVariant(i));
-        SegBoxRight->addItem(Segments[i]->Name, QVariant(i));
+        SegBoxLeft->addItem(segments[i]->Name, QVariant(i));
+        SegBoxRight->addItem(segments[i]->Name, QVariant(i));
     }
 
     int found = SegBoxLeft->findData(CurrentSegment);
@@ -1141,7 +1146,7 @@ void MainWindow::on_SegmentAdd_pressed()
     QString s;
     QTextStream(&s) << "Segment " << requireProject()->segmentCount() + 1;
     Segment *m = new Segment(s);
-    Segments.append(m);
+    requireProject()->addSegment(m);
     QStringList strings;
     strings.append("");
     strings.append("");
@@ -1163,7 +1168,7 @@ void MainWindow::on_SegmentAdd_pressed()
     requireProject()->adjustSegmentCount(1);
     LoadAllData(requireProject()->currentFile());
 
-    Segments[requireProject()->segmentCount() - 1]->widgetitem = item; //store pointer
+    requireProject()->segments()[requireProject()->segmentCount() - 1]->widgetitem = item; //store pointer
     RefreshOneSegmentItem(item, requireProject()->segmentCount() - 1);
     RefreshSegments();
     RefreshSegmentsBoxes();
@@ -1177,14 +1182,15 @@ void MainWindow::on_SegmentAdd_pressed()
 
 void MainWindow::on_SegmentDelete_pressed()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     WriteAllData(requireProject()->currentFile());
     QList <int> list;
     for (int i = 0;  i < segmentCount; i++)
     {
-        if ((Segments[i]->widgetitem) != nullptr)
-            if ((Segments[i]->widgetitem)->isSelected())
+        if ((segments[i]->widgetitem) != nullptr)
+            if ((segments[i]->widgetitem)->isSelected())
             {
                 list.append(i);
             }
@@ -1222,11 +1228,12 @@ void MainWindow::on_SegmentDelete_pressed()
 void MainWindow::SetUpGenerationToolbox(int s)
 //takes segment and puts all values in
 {
-    LinearRedSpinBox->setValue(Segments[s]->LinPercent[0]);
-    LinearGreenSpinBox->setValue(Segments[s]->LinPercent[1]);
-    LinearBlueSpinBox->setValue(Segments[s]->LinPercent[2]);
-    LinearGlobalSpinBox->setValue(Segments[s]->LinGlobal);
-    GenInvert->setChecked(Segments[s]->LinInvert);
+    const QList<Segment *> segments = requireProject()->segments();
+    LinearRedSpinBox->setValue(segments[s]->LinPercent[0]);
+    LinearGreenSpinBox->setValue(segments[s]->LinPercent[1]);
+    LinearBlueSpinBox->setValue(segments[s]->LinPercent[2]);
+    LinearGlobalSpinBox->setValue(segments[s]->LinGlobal);
+    GenInvert->setChecked(segments[s]->LinInvert);
 
     //SpinBoxSparsity->setValue(Segments[s]->PolySparse);
     //SpinBoxOrder->setValue(static_cast<int>(Segments[s]->PolyOrder));
@@ -1237,7 +1244,8 @@ void MainWindow::SetUpGenerationToolbox(int s)
 
 void MainWindow::on_GenInvert_toggled(bool checked)
 {
-    Segments[CurrentSegment]->LinInvert = checked;
+    const QList<Segment *> segments = requireProject()->segments();
+    segments[CurrentSegment]->LinInvert = checked;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
@@ -1269,7 +1277,8 @@ void MainWindow::on_GenerateButton_clicked()
 
 void MainWindow::on_LinearRedSpinBox_valueChanged(int value)
 {
-    Segments[CurrentSegment]->LinPercent[0] = value;
+    const QList<Segment *> segments = requireProject()->segments();
+    segments[CurrentSegment]->LinPercent[0] = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
@@ -1280,7 +1289,8 @@ void MainWindow::GenButton()
 }
 void MainWindow::on_LinearGreenSpinBox_valueChanged(int value)
 {
-    Segments[CurrentSegment]->LinPercent[1] = value;
+    const QList<Segment *> segments = requireProject()->segments();
+    segments[CurrentSegment]->LinPercent[1] = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
@@ -1290,13 +1300,15 @@ void MainWindow::on_LinearGreenSpinBox_editingFinished()
 
 void MainWindow::on_LinearBlueSpinBox_valueChanged(int value)
 {
-    Segments[CurrentSegment]->LinPercent[2] = value;
+    const QList<Segment *> segments = requireProject()->segments();
+    segments[CurrentSegment]->LinPercent[2] = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
 void MainWindow::on_LinearGlobalSpinBox_valueChanged(int value )
 {
-    Segments[CurrentSegment]->LinGlobal = value;
+    const QList<Segment *> segments = requireProject()->segments();
+    segments[CurrentSegment]->LinGlobal = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
@@ -2191,6 +2203,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
 
 void MainWindow::ResetUndo()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     //clear the undo buffer - done something that invalidates it!
 
@@ -2203,7 +2216,7 @@ void MainWindow::ResetUndo()
     MasksUndoDirty = true;
     LocksUndoDirty = true;
     CurvesUndoDirty = true;
-    for (int i = 0; i < segmentCount; i++) Segments[i]->UndoDirty = true;
+    for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
     UndoEvents.prepend(new UndoEvent(-1, -1));
 
     actionRedo->setEnabled(false);
@@ -2303,6 +2316,7 @@ void MainWindow::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
 
 void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
 
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
@@ -2326,11 +2340,11 @@ void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int co
         {
             for (int i = 0;  i < segmentCount; i++)
             {
-                if ((Segments[i]->widgetitem) == item)
+                if ((segments[i]->widgetitem) == item)
                 {
                     int o = CurrentRSegment;
                     CurrentRSegment = i;
-                    if (o >= 0) RefreshOneSegmentItem(Segments[o]->widgetitem, o); //not if delete all!
+                    if (o >= 0) RefreshOneSegmentItem(segments[o]->widgetitem, o); //not if delete all!
                     RefreshOneSegmentItem(item, i);
                     RefreshSegmentsBoxes();
                 }
@@ -2340,12 +2354,12 @@ void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int co
         {
             for (int i = 0;  i < segmentCount; i++)
             {
-                if ((Segments[i]->widgetitem) == item)
+                if ((segments[i]->widgetitem) == item)
                 {
                     int o = CurrentSegment;
                     CurrentSegment = i;
                     RefreshOneSegmentItem(item, i);
-                    RefreshOneSegmentItem(Segments[o]->widgetitem, o);
+                    RefreshOneSegmentItem(segments[o]->widgetitem, o);
                     RefreshSegmentsBoxes();
                     SetUpGenerationToolbox(CurrentSegment);
                     ShowImage(graphicsView);
@@ -2357,16 +2371,17 @@ void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int co
 
 void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
     //invert a yes/no etc - code largely from masks version
     for (int i = 0; i < segmentCount; i++)
-        if (item == Segments[i]->widgetitem)   //found it
+        if (item == segments[i]->widgetitem)   //found it
         {
-            if (column == 4)  Segments[i]->Locked = !(Segments[i]->Locked);
+            if (column == 4)  segments[i]->Locked = !(segments[i]->Locked);
             if (column == 3)
             {
-                Segments[i]->Activated = !(Segments[i]->Activated);
+                segments[i]->Activated = !(segments[i]->Activated);
                 ResetFilesDirty();
                 rangescene->Refresh();
             }
@@ -2374,25 +2389,25 @@ void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, 
             if (column == 1)
             {
                 QString temp =
-                    QInputDialog::getText (this, "", "", QLineEdit::Normal, Segments[i]->Name);
+                    QInputDialog::getText (this, "", "", QLineEdit::Normal, segments[i]->Name);
 
-                if (temp != "") Segments[i]->Name = temp;
+                if (temp != "") segments[i]->Name = temp;
                 RefreshOO();
                 RefreshCurves();
             }
 
             if (column == 2)   //colour
             {
-                QColor newcol = QColorDialog::getColor(QColor(Segments[i]->Colour[0], Segments[i]->Colour[1], Segments[i]->Colour[2]));
+                QColor newcol = QColorDialog::getColor(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2]));
                 if (newcol.isValid())
                 {
-                    Segments[i]->Colour[0] = newcol.red();
-                    Segments[i]->Colour[1] = newcol.green();
-                    Segments[i]->Colour[2] = newcol.blue();
+                    segments[i]->Colour[0] = newcol.red();
+                    segments[i]->Colour[1] = newcol.green();
+                    segments[i]->Colour[2] = newcol.blue();
                 }
             }
 
-            RefreshOneSegmentItem(Segments[i]->widgetitem, i);
+            RefreshOneSegmentItem(segments[i]->widgetitem, i);
             SegmentsTreeWidget->resizeColumnToContents(1);
 
             ShowImage(graphicsView);
@@ -2518,6 +2533,7 @@ void MainWindow::on_OOTreeWidget_expanded(QModelIndex index)
 
 void MainWindow::on_OONew_clicked()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
@@ -2554,11 +2570,11 @@ void MainWindow::on_OONew_clicked()
 
     QString sname = "";
     for (int i = 0; i < segmentCount; i++)
-        if (Segments[i]->widgetitem->isSelected() || (segmentCount == 1 && cflag == false))
+        if (segments[i]->widgetitem->isSelected() || (segmentCount == 1 && cflag == false))
         {
             o->ComponentSegments.append(i);
             count++;
-            if (sname == "") sname = " (" + Segments[i]->Name + ")";
+            if (sname == "") sname = " (" + segments[i]->Name + ")";
             else sname = " (Multiple Segs)";
         }
 
@@ -2625,9 +2641,9 @@ void MainWindow::on_OONew_clicked()
     {
         for (int i = 0; i < o->ComponentSegments.count(); i++)
         {
-            r += Segments[o->ComponentSegments[i]]->Colour[0];
-            g += Segments[o->ComponentSegments[i]]->Colour[1];
-            b += Segments[o->ComponentSegments[i]]->Colour[2];
+            r += segments[o->ComponentSegments[i]]->Colour[0];
+            g += segments[o->ComponentSegments[i]]->Colour[1];
+            b += segments[o->ComponentSegments[i]]->Colour[2];
             countc++;
         }
     }
@@ -2853,6 +2869,7 @@ void MainWindow::on_MasksTreeWidget_itemSelectionChanged()
 
 void MainWindow::on_SegmentsTreeWidget_itemSelectionChanged()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     if (bodgeflag) return; //do the underlining trick
     for (int i = 0; i < SegmentsTreeWidget->topLevelItemCount(); i++)
@@ -2870,12 +2887,12 @@ void MainWindow::on_SegmentsTreeWidget_itemSelectionChanged()
     {
         for (int i = 0;  i < segmentCount; i++)
         {
-            if (Segments[i]->widgetitem->isSelected())
+            if (segments[i]->widgetitem->isSelected())
             {
                 int o = CurrentSegment;
                 CurrentSegment = i;
-                RefreshOneSegmentItem(Segments[i]->widgetitem, i);
-                RefreshOneSegmentItem(Segments[o]->widgetitem, o);
+                RefreshOneSegmentItem(segments[i]->widgetitem, i);
+                RefreshOneSegmentItem(segments[o]->widgetitem, o);
                 RefreshSegmentsBoxes();
                 SetUpGenerationToolbox(CurrentSegment);
                 ShowImage(graphicsView);
@@ -2901,6 +2918,7 @@ void MainWindow::OOunderlineChildren(QTreeWidgetItem *par)
 
 void MainWindow::on_OOTreeWidget_itemSelectionChanged()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
@@ -2967,9 +2985,9 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
                 for (int j = 0; j < OutputObjects[i]->ComponentMasks.count(); j++)
                     MasksSettings[OutputObjects[i]->ComponentMasks[j]]->widgetitem->setSelected(true);
 
-                for (int j = 0; j < segmentCount; j++) if (Segments[j]->widgetitem) Segments[j]->widgetitem->setSelected(false);
+                for (int j = 0; j < segmentCount; j++) if (segments[j]->widgetitem) segments[j]->widgetitem->setSelected(false);
                 for (int j = 0; j < OutputObjects[i]->ComponentSegments.count(); j++)
-                    Segments[OutputObjects[i]->ComponentSegments[j]]->widgetitem->setSelected(true);
+                    segments[OutputObjects[i]->ComponentSegments[j]]->widgetitem->setSelected(true);
 
 
                 for (int j = 0; j < curveCount; j++)
@@ -3273,6 +3291,7 @@ void MainWindow::on_PosSpinBox_valueChanged(int val)
 void MainWindow::Moveimage(int imageno)
 //scroll bar moved - change the current image
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
 
@@ -3297,7 +3316,7 @@ void MainWindow::Moveimage(int imageno)
         MasksUndoDirty = true;
         LocksUndoDirty = true;
         CurvesUndoDirty = true;
-        for (int i = 0; i < segmentCount; i++) Segments[i]->UndoDirty = true;
+        for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
 
         UndoEvents.prepend(new UndoEvent(-1, -1));
         qDeleteAll(RedoEvents.begin(), RedoEvents.end());
@@ -3508,12 +3527,13 @@ void MainWindow::on_actionSet_slice_position_triggered()
 
 void MainWindow::on_SpinBoxRangeBase_valueChanged(int v )
 {
+    const QList<Segment *> segments = requireProject()->segments();
     if (Active)
     {
         //if (v>=Segments[CurrentSegment]->RangeTop) v==Segments[CurrentSegment]->RangeTop-1;
-        Segments[CurrentSegment]->RangeBase = v;
-        if (v >= Segments[CurrentSegment]->RangeTop)
-            SpinBoxRangeBase->setValue(Segments[CurrentSegment]->RangeTop - 1);
+        segments[CurrentSegment]->RangeBase = v;
+        if (v >= segments[CurrentSegment]->RangeTop)
+            SpinBoxRangeBase->setValue(segments[CurrentSegment]->RangeTop - 1);
         else
             rangescene->Refresh();
         if (GenerateAuto->checkState()) GenButton();
@@ -3522,13 +3542,14 @@ void MainWindow::on_SpinBoxRangeBase_valueChanged(int v )
 
 void MainWindow::on_SpinBoxRangeTop_valueChanged(int v)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     if (Active)
     {
-        Segments[CurrentSegment]->RangeTop = v;
+        segments[CurrentSegment]->RangeTop = v;
         //SpinBoxRangeBase->setMaximum(v-1);
         //SpinBoxRangeBase->setMaximum(Segments[CurrentSegment]->RangeTop-1);
-        if (v <= Segments[CurrentSegment]->RangeBase)
-            SpinBoxRangeTop->setValue(Segments[CurrentSegment]->RangeBase + 1);
+        if (v <= segments[CurrentSegment]->RangeBase)
+            SpinBoxRangeTop->setValue(segments[CurrentSegment]->RangeBase + 1);
         else
             rangescene->Refresh();
         if (GenerateAuto->checkState()) GenButton();
@@ -3538,12 +3559,13 @@ void MainWindow::on_SpinBoxRangeTop_valueChanged(int v)
 
 void MainWindow::on_actionDistribute_over_range_triggered()
 {
+    const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     int count = 0;
     for (int i = 0; i < segmentCount; i++)
     {
-        if (Segments[i]->Activated && Segments[i]->widgetitem != nullptr)
-            if (Segments[i]->widgetitem->isSelected()) count++;
+        if (segments[i]->Activated && segments[i]->widgetitem != nullptr)
+            if (segments[i]->widgetitem->isSelected()) count++;
     }
     if (count < 2) Message("Select as least two segments to distribute");
     else

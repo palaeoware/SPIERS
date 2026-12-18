@@ -57,10 +57,10 @@ void TestGeneration::linearGeneration()
 {
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_linear"), &error), qPrintable(error));
-    Segments[0]->LinPercent[0] = 60;
-    Segments[0]->LinPercent[1] = 30;
-    Segments[0]->LinPercent[2] = 10;
-    Segments[0]->LinGlobal = 120;
+    requireProject()->segments()[0]->LinPercent[0] = 60;
+    requireProject()->segments()[0]->LinPercent[1] = 30;
+    requireProject()->segments()[0]->LinPercent[2] = 10;
+    requireProject()->segments()[0]->LinGlobal = 120;
     Harness::pressGenerate(0);
 
     VERIFY_GOLDEN(QStringLiteral("generation_linear_state"), dumpProjectState(Harness::projectRoot()));
@@ -71,8 +71,8 @@ void TestGeneration::rangeGeneration()
 {
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_range"), &error), qPrintable(error));
-    Segments[0]->RangeBase = 60;
-    Segments[0]->RangeTop = 170;
+    requireProject()->segments()[0]->RangeBase = 60;
+    requireProject()->segments()[0]->RangeTop = 170;
     Harness::pressGenerate(2);
 
     VERIFY_GOLDEN(QStringLiteral("generation_range_state"), dumpProjectState(Harness::projectRoot()));
@@ -169,8 +169,8 @@ void TestGeneration::machineLearningTrainAndGenerate()
     Harness::fixRandomColours();
     QCOMPARE(requireProject()->segmentCount(), 2);
     CurrentSegment = 1;
-    Segments[1]->RangeBase = 0;
-    Segments[1]->RangeTop = 90;
+    requireProject()->segments()[1]->RangeBase = 0;
+    requireProject()->segments()[1]->RangeTop = 90;
     Harness::pressGenerate(2);
     CurrentSegment = 0;
 
@@ -220,7 +220,7 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_poly"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    Segment *segment = Segments[0];
+    Segment *segment = requireProject()->segments()[0];
 
     // Current-program segment: no polynomial, nothing changes.
     QVERIFY(!HasLegacyPolynomial(segment));
