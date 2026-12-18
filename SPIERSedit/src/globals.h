@@ -263,7 +263,6 @@ extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 // ============================================================================
 
 
-extern QByteArray GradientArray;            /// Gradient modifier array
 extern QByteArray FeaturesByteArray;        /// ML-extracted features
 
 

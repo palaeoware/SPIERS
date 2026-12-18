@@ -60,7 +60,6 @@ QList<RecentFiles> RecentFileList;
 // ============================================================================
 
 
-QByteArray GradientArray;
 QByteArray FeaturesByteArray;
 
 
