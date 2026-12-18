@@ -110,7 +110,7 @@ void TestConcurrency::cleanup()
 
 /**
  *
- * The preview builder loads every slice into the shared GA / Masks globals
+ * The preview builder loads every slice into the shared GA and mask buffers
  * while it works. Once it has finished, the editor's own slice must be back
  * exactly as it was.
  *

@@ -66,7 +66,6 @@ QList<QImage *> GA;
 QImage ColArray;
 QByteArray GradientArray;
 QByteArray FeaturesByteArray;
-QByteArray Masks;
 QByteArray Locks;
 QByteArray dirty;
 

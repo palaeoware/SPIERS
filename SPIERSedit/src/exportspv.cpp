@@ -712,6 +712,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
@@ -959,7 +960,7 @@ void ExportSPV::Run(int flag)
                             for (int y = geometry.fheight - 1; y >= 0; y--)
                                 for (int x = 0; x < geometry.fwidth; x++)
                                 {
-                                    if ((*uMasks)[static_cast<quint8>(Masks.at(y * geometry.fwidth + x))])
+                                    if ((*uMasks)[static_cast<quint8>(maskBuffer.at(y * geometry.fwidth + x))])
                                     {
                                         int high = 128, seg = -1;
                                         for (int s = 0; s < segmentCount; s++)
@@ -996,7 +997,7 @@ void ExportSPV::Run(int flag)
                             for (int y = geometry.fheight - 1; y >= 0; y--)
                                 for (int x = 0; x < geometry.fwidth; x++)
                                 {
-                                    if ((*uMasks)[static_cast<quint8>(Masks.at(y * geometry.fwidth + x))])
+                                    if ((*uMasks)[static_cast<quint8>(maskBuffer.at(y * geometry.fwidth + x))])
                                     {
                                         int high = 128, seg = -1;
                                         for (int s = 0; s < segmentCount; s++)

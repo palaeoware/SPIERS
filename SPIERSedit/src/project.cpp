@@ -505,19 +505,14 @@ void Project::setContrastMax(int cmax)
     m_cmax = cmax;
 }
 
+// ---- Pixel Buffers (by reference; guarded by the legacy global mutex) ----
+
+QByteArray &Project::masks()
+{
+    return m_masks;
+}
+
 // ---- Binary Data Accessors (pixels group) ----
-
-QByteArray Project::maskBinaryData() const
-{
-    QReadLocker locker(&m_pixelsLock);
-    return m_maskBinaryData;
-}
-
-void Project::setMaskBinaryData(const QByteArray &data)
-{
-    QWriteLocker locker(&m_pixelsLock);
-    m_maskBinaryData = data;
-}
 
 QByteArray Project::lockBinaryData() const
 {
@@ -675,7 +670,7 @@ void Project::clear()
     qDeleteAll(m_gaImages);
     m_gaImages.clear();
     m_geometry = ProjectGeometry();
-    m_maskBinaryData.clear();
+    m_masks.clear();
     m_lockBinaryData.clear();
     m_dirtyBinaryData.clear();
 

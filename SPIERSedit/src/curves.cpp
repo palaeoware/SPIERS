@@ -690,6 +690,7 @@ bool ReleaseAutomatedCurveNode(
 
 void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
@@ -806,7 +807,7 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
                         }
                         else     //mask colours
                         {
-                            Mask *M = maskSettings[static_cast<quint8>(Masks[(geometry.fheight - n - 1) * geometry.fwidth + m])];
+                            Mask *M = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - n - 1) * geometry.fwidth + m])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);
@@ -823,6 +824,7 @@ nextrow:
 
 void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <bool> *UseMasks, uchar setval)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_UNUSED(c);
     //qDebug()<<"In scanline - uchar is "<<setval;
@@ -901,7 +903,7 @@ void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <
                 if (fill)
                 {
                     if (m >= 0) //watch for 'off left' errors
-                        if ((*UseMasks)[static_cast<quint8>(Masks[(geometry.fheight - 1 - n)*geometry.fwidth + m])]) data[n * geometry.fwidth + m] = setval;
+                        if ((*UseMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - n)*geometry.fwidth + m])]) data[n * geometry.fwidth + m] = setval;
                 }
             }
         }
@@ -920,6 +922,7 @@ void setcval(uchar *data, int offset, uchar setval)
 
 void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool remove)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -974,7 +977,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
                         LPointList.Y.append(sy);
                     }
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
-                        if ((*UseMasks)[static_cast<quint8>(Masks[(geometry.fheight - 1 - sy)*geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
+                        if ((*UseMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy)*geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
                 }
             }
         }
@@ -1003,7 +1006,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
                     sy = CatmullRomSpline(sm2, p->Y[sn - 1], p->Y[sn], p->Y[sn + 1], p->Y[sn + 2]);
 
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
-                        if ((*UseMasks)[static_cast<quint8>(Masks[(geometry.fheight - 1 - sy)*geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
+                        if ((*UseMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy)*geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
                 }
             }
         }
@@ -1013,6 +1016,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
 
 void DrawCurve(int c, int mycol, int file, QImage *Thresh)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
@@ -1114,7 +1118,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                             //}
                             //else //background - no seg over 128
                             //{
-                            Mask *M = maskSettings[static_cast<quint8>(Masks[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
+                            Mask *M = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);
@@ -1163,7 +1167,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                         }
                         else     //mask colours
                         {
-                            Mask *M = maskSettings[static_cast<quint8>(Masks[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
+                            Mask *M = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);

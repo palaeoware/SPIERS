@@ -83,6 +83,7 @@ int resampleImpl::ClosestTo(QString NewFileString)
 }
 void resampleImpl::on_buttonBox_accepted()
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     if (requireProject()->slices().zsparsity != SpinBoxZ->value())
     {
         for (const Curve *curve : requireProject()->curves())
@@ -140,7 +141,7 @@ void resampleImpl::on_buttonBox_accepted()
         progressBar->setMaximum(NewFiles.count());
         //Blank masks and locks - this is so generation works properly
         for (int i = 0; i < geometry.fheight * geometry.fwidth; i++)
-            Masks[i] = 0;
+            maskBuffer[i] = 0;
         for (int i = 0; i < geometry.fheight * geometry.fwidth * 2; i++)
             Locks[i] = 0;
 

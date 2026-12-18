@@ -20,6 +20,7 @@
 
 extern void ShowInfo(int x, int y)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -42,15 +43,15 @@ extern void ShowInfo(int x, int y)
     {
         o << "(" << x << "," << y << ") ";
         o << "[" << lx << "," << ly << "]\n";
-        qDebug()<<"Pos"<<(geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len"<<Masks.count();
-        if (Masks.count()==0)
+        qDebug()<<"Pos"<<(geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len"<<maskBuffer.count();
+        if (maskBuffer.count()==0)
         {
             label->setText(QString("Masks empty!"));
             return;
         }
-        qDebug()<<"Mask"<<Masks[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
+        qDebug()<<"Mask"<<maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
         qDebug()<<"MaskSettings len"<<maskSettings.count();
-        QString mn = maskSettings[static_cast<quint8>(Masks[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->Name;
+        QString mn = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->Name;
         if (mn.length() >= 15) mn = mn.left(12) + "...";
         o << mn << " (";
 

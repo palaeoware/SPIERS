@@ -86,6 +86,7 @@ void PreviewBuilderWorker::process()
 
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     // Hold the outer recursive lock for the entire load+build sequence.
     // LoadGreyData() and LoadMasks() also call mutex.lock() internally —
     // that is safe because mutex is a QRecursiveMutex.
@@ -121,10 +122,10 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     }
     else
     {
-        const QByteArray savedMasks = Masks;
+        const QByteArray savedMasks = maskBuffer;
         LoadMasks(z);           // sets global Masks to slice z's cache data
-        sliceMasks = Masks;     // take a local copy
-        Masks = savedMasks;     // restore global immediately (still inside mutex)
+        sliceMasks = maskBuffer;     // take a local copy
+        maskBuffer = savedMasks;     // restore global immediately (still inside mutex)
     }
 
     // -----------------------------------------------------------------
@@ -394,6 +395,7 @@ PreviewWidget::~PreviewWidget()
 
 void PreviewWidget::rebuildAll()
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -454,7 +456,7 @@ void PreviewWidget::rebuildAll()
 
     // Snapshot the current in-memory Masks so the worker can use it for the
     // active slice (cache may be stale — see onDebounceTimeout() comment).
-    m_masksAtRebuild = Masks;
+    m_masksAtRebuild = maskBuffer;
 
     m_worker = new PreviewBuilderWorker(buildId,
                                         slices.fileCount, segmentCount,
@@ -803,6 +805,7 @@ void PreviewWidget::wheelEvent(QWheelEvent *e)
 
 void PreviewWidget::onDebounceTimeout()
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     // Suppress incremental updates during a full async rebuild —
@@ -844,7 +847,7 @@ void PreviewWidget::onDebounceTimeout()
     // GA[] by contrast IS the cache pointer (CacheCompressionLevel==0 path),
     // so LoadGreyData(savedFile,s) is safe and still needed if we loaded
     // other slices during this update.
-    const QByteArray maskSnapshot = Masks;
+    const QByteArray maskSnapshot = maskBuffer;
 
     bool loadedOtherSlice = false;
     for (int z : m_dirtySlices)
@@ -874,7 +877,7 @@ void PreviewWidget::onDebounceTimeout()
     // any unpersisted mask painting on the current slice.
     if (loadedOtherSlice)
         for (int s = 0; s < segmentCount; s++) LoadGreyData(savedFile, s);
-    Masks = maskSnapshot;
+    maskBuffer = maskSnapshot;
 
     m_dirtySlices.clear();
     m_hasData = true;
@@ -1170,6 +1173,7 @@ void PreviewWidget::uploadSlice(int z, const QByteArray &rgba)
 
 QByteArray PreviewWidget::buildSliceRGBA() const
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -1225,7 +1229,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
         {
             for (int x = 0; x < geometry.fwidth; x += m_xyStep)
             {
-                const uchar maskIdx = static_cast<uchar>(Masks[y * geometry.fwidth + x]);
+                const uchar maskIdx = static_cast<uchar>(maskBuffer[y * geometry.fwidth + x]);
                 int  bestVal = VOXEL_THRESHOLD;
                 int  bestR = 0, bestG = 0, bestB = 0;
                 bool hit    = false;

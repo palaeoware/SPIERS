@@ -104,6 +104,13 @@ struct ProjectSlices
  *   after one.
  * - A method that needs more than one group takes them in the order above.
  *
+ * Pixel buffers: the working buffers of the current slice (masks(), ...) are
+ * returned by reference, because the editing code reads and writes them in
+ * place, per pixel. No Project lock guards them: during the migration they keep
+ * the rule the old globals had, the legacy global mutex wherever the code took
+ * it. When that mutex is removed they move under the pixels lock, taken once
+ * per slice.
+ *
  * Ownership: Project owns its GA images and deletes them. It does not own
  * Segment, Mask, Curve or OutputObject objects; whoever creates them deletes
  * them, as the global code does today.
@@ -291,12 +298,10 @@ public:
     /// Set contrast maximum
     void setContrastMax(int cmax);
 
-    // ---- Binary Data Accessors (pixels group) ----
+    // ---- Pixel Buffers (by reference; guarded by the legacy global mutex, see the class notes) ----
 
-    /// Get binary mask data
-    QByteArray maskBinaryData() const;
-    /// Set binary mask data
-    void setMaskBinaryData(const QByteArray &data);
+    /// Mask index of every working-image pixel of the current slice
+    QByteArray &masks();
 
     /// Get binary lock data
     QByteArray lockBinaryData() const;
@@ -411,8 +416,8 @@ private:
     QList<QImage *> m_gaImages;
     /// Image geometry
     ProjectGeometry m_geometry;
-    /// Binary mask data
-    QByteArray m_maskBinaryData;
+    /// Mask index per working-image pixel (current slice)
+    QByteArray m_masks;
     /// Binary lock pixel data
     QByteArray m_lockBinaryData;
     /// Binary dirty pixel tracking

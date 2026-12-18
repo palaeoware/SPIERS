@@ -30,6 +30,7 @@ UndoDataObject::UndoDataObject(
     int curve_index,
     int storedCurveSlice)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     Type = type;
@@ -41,8 +42,8 @@ UndoDataObject::UndoDataObject(
     //todo - get my data from the object in question
     if (type == -3)
     {
-        StoredData = Masks;
-        undosize = Masks.size();
+        StoredData = maskBuffer;
+        undosize = maskBuffer.size();
         TotalUndoSize += undosize;
     }
     if (type == -2)
@@ -169,6 +170,7 @@ UndoEvent::~UndoEvent()
 //Copy undo information back whence it came - assumes currentfile is correct
 void UndoEvent::Undo(MainWindow *m)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int curveCount = requireProject()->curveCount();
@@ -189,7 +191,7 @@ void UndoEvent::Undo(MainWindow *m)
             //according to type restore - and mark as dirty for file io purposes
             if (o->Type == -3)
             {
-                Masks = o->StoredData;
+                maskBuffer = o->StoredData;
                 MasksDirty = true;
                 MasksUndoDirty = false;
             }
@@ -248,6 +250,7 @@ void UndoEvent::Undo(MainWindow *m)
 //Similar to undo - but moves work in opposite direction
 void UndoEvent::Redo(MainWindow *m)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
     const int curveCount = requireProject()->curveCount();
@@ -266,7 +269,7 @@ void UndoEvent::Redo(MainWindow *m)
             //according to type restore - and mark as dirty for file io purposes
             if (o->Type == -3)
             {
-                Masks = o->StoredData;
+                maskBuffer = o->StoredData;
                 MasksDirty = true;
                 MasksUndoDirty = false;
             }

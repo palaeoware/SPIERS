@@ -489,7 +489,7 @@ QString Harness::currentSliceFingerprint()
     {
         parts.append(hashImageRows(GA.at(i), requireProject()->geometry().fwidth, requireProject()->geometry().fheight));
     }
-    parts.append(shortHash(Masks));
+    parts.append(shortHash(requireProject()->masks()));
     parts.append(shortHash(Locks));
     return parts.join(QStringLiteral(" | "));
 }

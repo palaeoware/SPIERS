@@ -61,6 +61,7 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
@@ -154,7 +155,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         for (int x = 0; x < geometry.fwidth; x++)
                         {
                             //work out segment - not in a function for speed
-                            if ((UseMasks[static_cast<quint8>(Masks[y * geometry.fwidth + x])]))
+                            if ((UseMasks[static_cast<quint8>(maskBuffer[y * geometry.fwidth + x])]))
                             {
                                 int high = 128;
                                 seg = -1;
@@ -205,7 +206,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         for (int x = 0; x < geometry.fwidth; x++)
                             //work out segment - not in a function for speed
                         {
-                            if ((UseMasks[static_cast<quint8>(Masks[y * geometry.fwidth + x])]))
+                            if ((UseMasks[static_cast<quint8>(maskBuffer[y * geometry.fwidth + x])]))
                             {
                                 int high = 128;
                                 seg = -1;

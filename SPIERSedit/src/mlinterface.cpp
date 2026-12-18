@@ -1250,6 +1250,7 @@ bool MLInterface::FloodFillMask(
     bool fillHoles,
     QString *errorMessage)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int segmentCount = requireProject()->segmentCount();
@@ -1271,7 +1272,7 @@ bool MLInterface::FloodFillMask(
         }
         return false;
     }
-    if (Masks.size() != geometry.fwidth * geometry.fheight
+    if (maskBuffer.size() != geometry.fwidth * geometry.fheight
         || GA.count() != segmentCount
         || ColArray.isNull())
     {
@@ -1461,7 +1462,7 @@ bool MLInterface::FloodFillMask(
     bool changed = false;
     {
         QMutexLocker<QRecursiveMutex> locker(&mutex);
-        uchar *maskData = reinterpret_cast<uchar *>(Masks.data());
+        uchar *maskData = reinterpret_cast<uchar *>(maskBuffer.data());
         for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
         {
             const uchar *componentRow = selectedComponent.ptr<uchar>(rowIndex);

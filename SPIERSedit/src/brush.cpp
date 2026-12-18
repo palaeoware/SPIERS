@@ -835,6 +835,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
 
 void Brush_class::mask(int x, int y, int mask)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -848,7 +849,7 @@ void Brush_class::mask(int x, int y, int mask)
 
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
-    data = (uchar *) Masks.data();
+    data = (uchar *) maskBuffer.data();
     for (n = 0; n < PixelCount; n++)
     {
         ay = Ypos[n] + yoff;
@@ -907,6 +908,7 @@ void Brush_class::lock(int x, int y, int effect)
 
 void Brush_class::segment(int x, int y, int effect)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -918,7 +920,7 @@ void Brush_class::segment(int x, int y, int effect)
     int xoff, yoff;
     int ax, ay;
     uchar tmp;
-    uchar *mdata = (uchar *) Masks.data(); //for seg applies mask case
+    uchar *mdata = (uchar *) maskBuffer.data(); //for seg applies mask case
     uchar *ldata = (uchar *) Locks.data(); //ditto locks
     int m, s; //will be mask to apply
     QList <uchar *> data;

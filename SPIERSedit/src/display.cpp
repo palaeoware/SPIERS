@@ -206,6 +206,7 @@ QVector<int> GetSegmentMap()
 
 QImage GenerateThresh()
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     //Using current settings generate the threshold file for output
     // GA[] data is shared with the background PreviewBuilderWorker thread.
     // Hold the global recursive mutex for the entire function so that
@@ -338,14 +339,14 @@ QImage GenerateThresh()
             for (x = 0; x < geometry.fwidth; x++)
             {
                 invertedpos = (geometry.fheight - 1 - y) * geometry.fwidth + x;
-                if (!(maskSettings[static_cast<quint8>(Masks[invertedpos])]->Show))
+                if (!(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->Show))
                 {
                     m = n * 4;
                     if (maskmode)
                     {
-                        RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[0]);
-                        GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[1]);
-                        BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[2]);
+                        RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[0]);
+                        GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[1]);
+                        BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[2]);
                     }
                     else
                     {
@@ -398,30 +399,30 @@ QImage GenerateThresh()
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 2  + (maskSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[0] / 2));
-                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 2  + (maskSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[1] / 2));
-                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]) / 2  + (maskSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[2] / 2));
+                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[0] / 2));
+                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[1] / 2));
+                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[2] / 2));
                             }
                             else     //background - no seg over 128
                             {
-                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[0]);
-                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[1]);
-                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[2]);
+                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[0]);
+                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[1]);
+                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[2]);
                             }
                         }
                         else
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[0]);
-                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[1]);
-                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[2]);
+                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[0]);
+                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[1]);
+                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[2]);
                             }
                             else     //background - no seg over 128
                             {
-                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[0]);
-                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[1]);
-                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[2]);
+                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[0]);
+                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[1]);
+                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[2]);
                             }
                         }
                     }
@@ -431,15 +432,15 @@ QImage GenerateThresh()
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 2  + (maskSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[0] / 2));
-                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 2  + (maskSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[1] / 2));
-                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]) / 2  + (maskSettings[static_cast<quint8>(Masks[invertedpos])]->ForeColour[2] / 2));
+                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[0] / 2));
+                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[1] / 2));
+                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[2] / 2));
                             }
                             else     //background - no seg over 128
                             {
-                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[0]);
-                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[1]);
-                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(Masks[invertedpos])]->BackColour[2]);
+                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[0]);
+                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[1]);
+                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[2]);
                             }
                         }
                         else
@@ -860,6 +861,7 @@ void DeleteDisplayObjects()
 
 QByteArray DoMaskLocking()
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const ProjectGeometry geometry = requireProject()->geometry();
     //This needs to look through all masks and segments. Any hidden masks and any locked segments shouldn't be written - write in
@@ -875,10 +877,10 @@ QByteArray DoMaskLocking()
         return newlocks;
     }
 
-    if (HiddenMasksLockedForGeneration && Masks.size() < pixelCount)
+    if (HiddenMasksLockedForGeneration && maskBuffer.size() < pixelCount)
     {
         qWarning() << "Cannot calculate hidden-mask locking: mask data has"
-                   << Masks.size() << "bytes; expected" << pixelCount;
+                   << maskBuffer.size() << "bytes; expected" << pixelCount;
         newlocks.fill(static_cast<char>(255));
         return newlocks;
     }
@@ -895,7 +897,7 @@ QByteArray DoMaskLocking()
 
             if (HiddenMasksLockedForGeneration)
             {
-                const int maskId = static_cast<quint8>(Masks[hpos]);
+                const int maskId = static_cast<quint8>(maskBuffer[hpos]);
                 if (maskId >= maskSettings.size() || maskSettings.at(maskId) == nullptr)
                 {
                     newlocks[outputPosition] = static_cast<char>(255);

@@ -628,6 +628,7 @@ void CopyingImpl::GenerateAllBlank()
  */
 void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const ProjectSlices slices = requireProject()->slices();
@@ -648,8 +649,8 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
         }
         SaveMasks(requireProject()->currentFile());
         LoadMasks(fromfile);
-        QByteArray FromMasks = Masks;
-        int fsize = Masks.size();
+        QByteArray FromMasks = maskBuffer;
+        int fsize = maskBuffer.size();
         for (int k = 0; k < slices.files.count(); k++)
         {
             if (mw->SliceSelectorList->item(k)->isSelected() && k != fromfile)
@@ -669,9 +670,9 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
                         {
                             //OK, copy stored mask data to this mask array
                             for (int n = 0; n < fsize; n++)
-                                if ((int)((quint8)FromMasks[n]) == j && maskSettings[(quint8)Masks[n]]->Lock == false)
+                                if ((int)((quint8)FromMasks[n]) == j && maskSettings[(quint8)maskBuffer[n]]->Lock == false)
                                 {
-                                    Masks[n] = (uchar)j;
+                                    maskBuffer[n] = (uchar)j;
                                     dflag = true;
                                 }
                         }
@@ -696,6 +697,7 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
  */
 void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from selected TO currentfile
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     QList <QTreeWidgetItem *> selitems = mw->MasksTreeWidget->selectedItems();
@@ -703,8 +705,8 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
     else
     {
         SaveMasks(requireProject()->currentFile());
-        QByteArray ToMasks = Masks; //store current masks
-        int fsize = Masks.size();
+        QByteArray ToMasks = maskBuffer; //store current masks
+        int fsize = maskBuffer.size();
 
         LoadMasks(fromfile); //get mask info in
         for (int i = 0; i < selitems.count(); i++)
@@ -714,10 +716,10 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
                 {
                     //OK, copy stored mask data to this mask array
                     for (int n = 0; n < fsize; n++)
-                        if ((int)((quint8)Masks[n]) == j && maskSettings[(quint8)ToMasks[n]]->Lock == false) ToMasks[n] = (uchar)j;
+                        if ((int)((quint8)maskBuffer[n]) == j && maskSettings[(quint8)ToMasks[n]]->Lock == false) ToMasks[n] = (uchar)j;
                 }
             }
-        Masks = ToMasks;
+        maskBuffer = ToMasks;
         SaveMasks(requireProject()->currentFile());
         ShowImage(mw->graphicsView);
     }
@@ -729,6 +731,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
  */
 void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -788,7 +791,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
                 LoadMasks(i);
                 for (int j = 0; j < geometry.fheight; j++)
                     for (int k = 0; k < geometry.fwidth; k++)
-                        if (array[(geometry.fheight - 1 - j)*geometry.fwidth + k]) if (maskSettings[(quint8)Masks[j * geometry.fwidth + k]]->Lock == false) Masks[j * geometry.fwidth + k] = SelectedMask;
+                        if (array[(geometry.fheight - 1 - j)*geometry.fwidth + k]) if (maskSettings[(quint8)maskBuffer[j * geometry.fwidth + k]]->Lock == false) maskBuffer[j * geometry.fwidth + k] = SelectedMask;
                 SaveMasks(i);
             }
         LoadMasks(requireProject()->currentFile());

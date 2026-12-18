@@ -888,6 +888,7 @@ void SaveGreyData(int fnum, int seg)
 void LoadMasks(int fnum)
 //Load the masks as a byte array
 {
+    QByteArray &maskBuffer = requireProject()->masks();
 
     mutex.lock();
     const ProjectSlices slices = requireProject()->slices();
@@ -903,11 +904,11 @@ void LoadMasks(int fnum)
 
             if (CacheCompressionLevel > 0)
             {
-                Masks = qUncompress(*(Caches[i]->Masks));
+                maskBuffer = qUncompress(*(Caches[i]->Masks));
             }
             else
             {
-                Masks = *(Caches[i]->Masks);   //a physical copy
+                maskBuffer = *(Caches[i]->Masks);   //a physical copy
             }
 
 
@@ -946,10 +947,10 @@ past:  //so can get here with a valid cache entry but no grey file
             *m = file.readAll();
         }
         if (m->size() == geometry.fwidth * geometry.fheight) //no compression
-            Masks = *m;
+            maskBuffer = *m;
         else
         {
-            Masks = qUncompress(*m);
+            maskBuffer = qUncompress(*m);
         }
 
         //Store a copy in cache
@@ -962,7 +963,7 @@ past:  //so can get here with a valid cache entry but no grey file
         //Otherwise store the uncompressed version
         if (CacheCompressionLevel == 0)
         {
-            Caches[newcache]->Masks = new QByteArray(Masks);
+            Caches[newcache]->Masks = new QByteArray(maskBuffer);
             delete m;
         }
         else
@@ -988,6 +989,7 @@ past:  //so can get here with a valid cache entry but no grey file
 void SaveMasks(int fnum)
 //Save the masks as a byte array
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     mutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     requireProject()->setFileDirty(fnum, true);
@@ -1010,10 +1012,10 @@ void SaveMasks(int fnum)
     OutData = new QByteArray;
     if (FileCompressionLevel > 0)
     {
-        *OutData = qCompress(Masks, FileCompressionLevel);
+        *OutData = qCompress(maskBuffer, FileCompressionLevel);
         file.write(OutData->data(), static_cast<qint64>(OutData->size()));
     }
-    else file.write(Masks.data(), static_cast<qint64>(Masks.size()));
+    else file.write(maskBuffer.data(), static_cast<qint64>(maskBuffer.size()));
 
     //and insert into cache
     //qDebug()<<"GCI5";
@@ -1023,13 +1025,13 @@ void SaveMasks(int fnum)
     //OK, work out what to do with compression
     if (CacheCompressionLevel == 0)
     {
-        Caches[newcache]->Masks = new QByteArray(Masks);
+        Caches[newcache]->Masks = new QByteArray(maskBuffer);
         delete OutData;
     }
     else if (CacheCompressionLevel > 0 && CacheCompressionLevel != FileCompressionLevel)
     {
         //have to do my own compression
-        Caches[newcache]->Masks = new QByteArray(qCompress(Masks, CacheCompressionLevel));
+        Caches[newcache]->Masks = new QByteArray(qCompress(maskBuffer, CacheCompressionLevel));
         delete OutData;
     }
     else

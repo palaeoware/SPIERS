@@ -78,6 +78,7 @@ private slots:
     void fileListsRoundTrip();
     void filesDirtyFollowsFileList();
     void gaImagesCanBeAdded();
+    void pixelBuffersAreLiveReferences();
     void clearRestoresDefaults();
     void concurrentAddsAreAllKept();
     void concurrentScalarAccessIsConsistent();
@@ -165,7 +166,7 @@ void TestProjectUnit::scalarSettersRoundTrip()
     project.setSampleArraySize(2);
     project.setSettingsFileName(QStringLiteral("name"));
     project.setFullSettingsFileName(QStringLiteral("/path/name.spe"));
-    project.setMaskBinaryData(QByteArray("mask"));
+    project.masks() = QByteArray("mask");
     project.setLockBinaryData(QByteArray("lock"));
     project.setDirtyBinaryData(QByteArray("dirty"));
 
@@ -202,7 +203,7 @@ void TestProjectUnit::scalarSettersRoundTrip()
     QCOMPARE(project.sampleArraySize(), 2);
     QCOMPARE(project.settingsFileName(), QStringLiteral("name"));
     QCOMPARE(project.fullSettingsFileName(), QStringLiteral("/path/name.spe"));
-    QCOMPARE(project.maskBinaryData(), QByteArray("mask"));
+    QCOMPARE(project.masks(), QByteArray("mask"));
     QCOMPARE(project.lockBinaryData(), QByteArray("lock"));
     QCOMPARE(project.dirtyBinaryData(), QByteArray("dirty"));
 }
@@ -349,6 +350,24 @@ void TestProjectUnit::gaImagesCanBeAdded()
     QCOMPARE(project.getGAImage(0)->width(), 2);
     project.setGAImage(-1, nullptr); // ignored
     QCOMPARE(project.gaImages().count(), 3);
+}
+
+/**
+ *
+ * The pixel buffers are edited in place: a reference taken once must see later
+ * writes made through another reference, and clear() must empty them.
+ *
+ **/
+void TestProjectUnit::pixelBuffersAreLiveReferences()
+{
+    Project project;
+    QByteArray &masks = project.masks();
+    masks.fill('\0', 4);
+    project.masks()[2] = 7;
+    QCOMPARE(masks.at(2), char(7));
+    QCOMPARE(&project.masks(), &masks);
+    project.clear();
+    QVERIFY(masks.isEmpty());
 }
 
 void TestProjectUnit::clearRestoresDefaults()
@@ -573,7 +592,7 @@ void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
                 break;
             case 2:
                 project.setGAImage(i % 3, new QImage(2, 2, QImage::Format_Grayscale8));
-                project.setMaskBinaryData(QByteArray(8, 'm'));
+                project.geometry();
                 project.gaImages();
                 break;
             case 3:

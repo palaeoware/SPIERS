@@ -83,6 +83,7 @@ void DeleteMaskDialogImpl::Timer()
 
 void DeleteMaskDialogImpl::on_buttonBox_accepted()
 {
+    QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -119,7 +120,7 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
     for (int i = 0; i < slices.files.count(); i++)
     {
         LoadMasks(i);
-        for (int j = 0; j < Masks.size(); j++) Masks[j] = ToMasks[(quint8)Masks[j]]; // new mask from table
+        for (int j = 0; j < maskBuffer.size(); j++) maskBuffer[j] = ToMasks[(quint8)maskBuffer[j]]; // new mask from table
         SaveMasks(i);
         progressBar->setValue(i + 1);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
