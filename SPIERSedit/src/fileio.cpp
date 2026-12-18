@@ -155,8 +155,10 @@ CacheGreyData::~CacheGreyData()
     if (CompressedData) delete CompressedData;
     if (Data)
     {
+        //InitImage empties the grey arrays before it clears the cache, so the list can be shorter than segmentCount
+        const int inUseCount = qMin(segmentCount, static_cast<int>(greyArrays.count()));
         bool flag = true;
-        for (int i = 0; i < segmentCount; i++)
+        for (int i = 0; i < inUseCount; i++)
             if (greyArrays[i] == Data) flag = false;
         if (flag) delete Data;
     }
