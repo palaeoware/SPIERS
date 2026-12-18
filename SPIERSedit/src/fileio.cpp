@@ -1387,9 +1387,6 @@ void ApplyDefaultSettings()
     bodgeflag = false;
     HorribleBodgeFlagDontStoreUndo = false;
     qDeleteAll(requireProject()->takeSegments());
-    // Existing behaviour: the output objects are dropped here without being deleted,
-    // so the qDeleteAll below finds an empty list (a leak, on the list of bugs to fix later)
-    requireProject()->takeOutputObjects();
     qDeleteAll(requireProject()->takeMaskSettings());
     qDeleteAll(requireProject()->takeCurves());
     qDeleteAll(requireProject()->takeOutputObjects());
