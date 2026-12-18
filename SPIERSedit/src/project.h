@@ -304,11 +304,8 @@ public:
     QByteArray &masks();
     /// Lock flag of every working-image pixel of the current slice
     QByteArray &locks();
-
-    /// Get binary dirty pixel tracking data
-    QByteArray dirtyBinaryData() const;
-    /// Set binary dirty pixel tracking data
-    void setDirtyBinaryData(const QByteArray &data);
+    /// Per-pixel stroke buffer of the brighten/recalc brushes (cleared when a stroke ends)
+    QByteArray &dirtyPixels();
 
     // ---- Calibration Accessors (view group) ----
 
@@ -417,8 +414,8 @@ private:
     QByteArray m_masks;
     /// Lock flag per working-image pixel (current slice)
     QByteArray m_locks;
-    /// Binary dirty pixel tracking
-    QByteArray m_dirtyBinaryData;
+    /// Brush stroke buffer per working-image pixel
+    QByteArray m_dirtyPixels;
 
     // ---- View group ----
 

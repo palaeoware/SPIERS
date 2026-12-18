@@ -322,6 +322,7 @@ void myscene::mousePressEvent(QGraphicsSceneMouseEvent *event )
 void myscene::MouseUp()
 //Handle mouse release - mainly resetting of dirty array
 {
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     if (automaticCurveDrag)
@@ -348,7 +349,7 @@ void myscene::MouseUp()
     mouse_down=false;
     got_LCE_sample=false;
     maskFloodFillStroke = false;
-    for (n = 0; n < geometry.fwidth * geometry.fheight; n++) dirty[n] = 0;
+    for (n = 0; n < geometry.fwidth * geometry.fheight; n++) dirtyBuffer[n] = 0;
     return;
 }
 

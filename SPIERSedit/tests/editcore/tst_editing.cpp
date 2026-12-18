@@ -300,13 +300,13 @@ void TestEditing::newProjectClearsStrokeBuffer()
     CurrentSegment = 0;
     Brush.resize(6, 0, 0);
     Brush.brighten(20, 20, 0, 40); // stroke left open: the buffer now has marks
-    QVERIFY(dirty.count('\0') < dirty.size());
+    QVERIFY(requireProject()->dirtyPixels().count('\0') < requireProject()->dirtyPixels().size());
 
     // A different name: File > New saves the open project first, so reusing its
     // name would recreate its .spe and the new project would be refused.
     QVERIFY2(freshProject(QStringLiteral("editing_stroke_buffer_next"), &error), qPrintable(error));
-    QCOMPARE(dirty.size(), requireProject()->geometry().fwidth * requireProject()->geometry().fheight);
-    QCOMPARE(dirty.count('\0'), dirty.size());
+    QCOMPARE(requireProject()->dirtyPixels().size(), requireProject()->geometry().fwidth * requireProject()->geometry().fheight);
+    QCOMPARE(requireProject()->dirtyPixels().count('\0'), requireProject()->dirtyPixels().size());
 }
 
 void TestEditing::addMaskAndSegment()

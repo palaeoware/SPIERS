@@ -1334,6 +1334,7 @@ void MainWindow::openMore()
 void MainWindow::Start()
 //runs after new dataset loaded
 {
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -1373,7 +1374,7 @@ void MainWindow::Start()
 
     BuildRecentFiles();
     const ProjectGeometry geometry = requireProject()->geometry();
-    dirty.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
+    dirtyBuffer.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
 
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[requireProject()->currentFile()]);
     Active = true; //flag that we are GO

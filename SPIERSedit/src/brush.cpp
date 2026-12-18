@@ -625,6 +625,7 @@ bool Brush_class::draw(int x, int y)
 
 void Brush_class::brighten(int x, int y, int segment, int effect)
 {
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -671,7 +672,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
                                 act_effect = effect;
                         }
 
-                        if (dirty.at(pos) < qAbs(act_effect))
+                        if (dirtyBuffer.at(pos) < qAbs(act_effect))
                         {
                             if (flag)
                             {
@@ -692,35 +693,35 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
                                         }
                                     }
                                 }
-                                if (sflag) dirty[pos] = effect;
+                                if (sflag) dirtyBuffer[pos] = effect;
                                 else
                                 {
                                     val = static_cast<int>(data[pos4]);
                                     if (act_effect < 0)
                                     {
-                                        val += act_effect + dirty.at(pos);
+                                        val += act_effect + dirtyBuffer.at(pos);
                                         if (val < 0) val = 0;
                                     }
                                     else
                                     {
-                                        val += act_effect - dirty.at(pos);
+                                        val += act_effect - dirtyBuffer.at(pos);
                                         if (val > 255) val = 255;
                                     }
                                     data[pos4] = static_cast<uchar>(val);
-                                    dirty[pos] = static_cast<uchar>(qAbs(act_effect));
+                                    dirtyBuffer[pos] = static_cast<uchar>(qAbs(act_effect));
                                 }
                             }
                             else
                             {
                                 val = static_cast<int>(data[pos4]);
                                 if (act_effect < 0)
-                                    val += act_effect + dirty.at(pos);
+                                    val += act_effect + dirtyBuffer.at(pos);
                                 else
-                                    val += act_effect - dirty.at(pos);
+                                    val += act_effect - dirtyBuffer.at(pos);
                                 if (val > 255) val = 255;
                                 else if (val < 0) val = 0;
                                 data[pos4] = (uchar) val;
-                                dirty[pos] = (uchar) qAbs(act_effect);
+                                dirtyBuffer[pos] = (uchar) qAbs(act_effect);
                             }
                         }
                     }
@@ -735,6 +736,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
 
 void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 {
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -776,7 +778,7 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
                                     segments[i]->UndoDirty = true;
                                 }
                             }
-                            dirty[pos] = 1;
+                            dirtyBuffer[pos] = 1;
                         }
                     }
             }
@@ -787,6 +789,7 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 
 void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
 {
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
@@ -822,7 +825,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
                         if (locks->at(pos)==0)
                         {
                             data[pos4] = GenPixel(ax, ay, segment, sample, locks, geometry, segments);
-                            dirty[pos] = 1;
+                            dirtyBuffer[pos] = 1;
                         }
                     }
             }
