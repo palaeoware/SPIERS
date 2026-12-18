@@ -101,6 +101,7 @@ void resampleImpl::on_buttonBox_accepted()
     QMutexLocker locker(&mutex);
     const int segmentCount = requireProject()->segmentCount();
     const int curveCount = requireProject()->curveCount();
+    const int maxUsedMask = requireProject()->maxUsedMask();
     // Local copy: changed part-way through when the binning changes, then
     // stored back in one step; the loops below read only this copy.
     ProjectGeometry geometry = requireProject()->geometry();
@@ -439,7 +440,7 @@ void resampleImpl::on_buttonBox_accepted()
                         for (int x = 0; x < geometry.fwidth; x++)
                             for (int y = 0; y < geometry.fheight; y++)
                             {
-                                for (int j = 0; j <= MaxUsedMask; j++)
+                                for (int j = 0; j <= maxUsedMask; j++)
                                     mcount[j] = 0;
 
                                 for (int a = 0; a < geometry.colMonoScale; a++)
@@ -450,7 +451,7 @@ void resampleImpl::on_buttonBox_accepted()
 
                                 int best = -1;
                                 int max = -1;
-                                for (int j = 0; j <= MaxUsedMask; j++)
+                                for (int j = 0; j <= maxUsedMask; j++)
                                 {
                                     if (mcount[j] > max)
                                     {

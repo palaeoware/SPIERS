@@ -1429,7 +1429,7 @@ void ApplyDefaultSettings()
     MasksFlag = false;
     SegsFlag = false;
     requireProject()->setSampleArraySize(0);
-    MaxUsedMask = 0;
+    requireProject()->setMaxUsedMask(0);
     MasksSettings.append(new Mask("Background"));
     MasksSettings[0]->ForeColour[0] = 255;
     MasksSettings[0]->ForeColour[1] = 255;
@@ -1786,14 +1786,14 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 256; n++)
         MaskLock[n] = GetBool(in);
 
-    MaxUsedMask = GetShort(in);
+    requireProject()->setMaxUsedMask(GetShort(in));
     SelectedMask = GetShort(in);
     SelectedRMask = GetShort(in);
 
     //NOW we can put them into mask settings structure
     qDeleteAll(MasksSettings.begin(), MasksSettings.end());
     MasksSettings.clear();
-    for (n = 0; n <= MaxUsedMask; n++)
+    for (n = 0; n <= requireProject()->maxUsedMask(); n++)
     {
         MasksSettings.append(new Mask(QString::asprintf("Mask %d", n + 1)));
         MasksSettings[n]->Name = MaskNames[n];
@@ -2139,6 +2139,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -2161,7 +2162,7 @@ void DumpSettings()
     qDebug() << CurrentMode << CurrentSegment << CurrentRSegment;
     qDebug() << Brush_Size << BrightUp << BrightDown;
     qDebug() << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
-    qDebug() << SegsFlag << requireProject()->sampleArraySize() << MaxUsedMask << SelectedMask;
+    qDebug() << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
     qDebug() << SelectedRMask << SelectedCurve << curveCount << OutputObjectsCount;
     qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     qDebug() << FirstOutputFile << LastOutputFile << MaxTriangles;
@@ -2223,6 +2224,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -2273,7 +2275,7 @@ void WriteSettings()
     out << CurrentMode << CurrentSegment << CurrentRSegment;
     out << Brush_Size << BrightUp << BrightDown;
     out << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
-    out << SegsFlag << requireProject()->sampleArraySize() << MaxUsedMask << SelectedMask;
+    out << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
     out << SelectedRMask << SelectedCurve << curveCount << OutputObjectsCount;
     out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     out << FirstOutputFile << LastOutputFile << MaxTriangles;
@@ -2527,7 +2529,9 @@ void ReadSettings()
 
     in >> BrightSoft >> LastTrans >> ThreshFlag >> MasksFlag;
     int sampleArraySize = 0;
-    in >> SegsFlag >> sampleArraySize >> MaxUsedMask >> SelectedMask;
+    int maxUsedMaskRead;
+    in >> SegsFlag >> sampleArraySize >> maxUsedMaskRead >> SelectedMask;
+    requireProject()->setMaxUsedMask(maxUsedMaskRead);
     requireProject()->setSampleArraySize(sampleArraySize);
     int curveCountRead;
     in >> SelectedRMask >> SelectedCurve >> curveCountRead >> OutputObjectsCount;
@@ -2604,7 +2608,7 @@ void ReadSettings()
     qDeleteAll(MasksSettings.begin(), MasksSettings.end());
     MasksSettings.clear();
     Mask *m;
-    for (i = 0; i <= MaxUsedMask; i++)
+    for (i = 0; i <= requireProject()->maxUsedMask(); i++)
     {
         m = new Mask("Default");
         MasksSettings.append(m);

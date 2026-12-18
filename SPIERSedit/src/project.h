@@ -237,6 +237,8 @@ public:
     int maxUsedMask() const;
     /// Set highest used mask index
     void setMaxUsedMask(int index);
+    /// Add @p delta (negative to remove masks) to the highest used mask index in one locked step
+    void adjustMaxUsedMask(int delta);
 
     // ---- Rendering/Display Accessors (view group, GUI thread writes only) ----
 

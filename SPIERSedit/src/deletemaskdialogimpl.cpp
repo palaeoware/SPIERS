@@ -22,6 +22,7 @@
 DeleteMaskDialogImpl::DeleteMaskDialogImpl(QList <int> MasksToDelete, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     setupUi(this);
     setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
@@ -34,13 +35,13 @@ DeleteMaskDialogImpl::DeleteMaskDialogImpl(QList <int> MasksToDelete, QWidget *p
     //first find lowest listorder...
     bool flag = false;
     QList <bool> usedflags;
-    for (int i = 0; i <= MaxUsedMask; i++) usedflags.append(false);
-    for (int kloop = 0; kloop <= MaxUsedMask; kloop++)
+    for (int i = 0; i <= maxUsedMask; i++) usedflags.append(false);
+    for (int kloop = 0; kloop <= maxUsedMask; kloop++)
     {
         //find lowest
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j <= MaxUsedMask; j++)
+        for (int j = 0; j <= maxUsedMask; j++)
         {
             if (MasksSettings[j]->ListOrder < lowestval && usedflags[j] == false)
             {
@@ -91,7 +92,7 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
     int ToMaskPos = 0;
 
     //get conversion table for normal masks (not being deleted)
-    for (int i = 0; i <= MaxUsedMask; i++)
+    for (int i = 0; i <= requireProject()->maxUsedMask(); i++)
     {
         if (MasksToDeleteList.indexOf(i) < 0) //this is NOT one of the deleting ones
             ToMasks[i] = ToMaskPos++;
@@ -128,13 +129,13 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
     for (int i = 0; i < MasksToDeleteList.count(); i++) delete MasksSettings[MasksToDeleteList[i]];
 
     ToMaskPos = 0;
-    for (int i = 0; i <= MaxUsedMask; i++)
+    for (int i = 0; i <= requireProject()->maxUsedMask(); i++)
     {
         if (MasksToDeleteList.indexOf(i) < 0) //this is NOT one of the deleting ones
             MasksSettings[ToMaskPos++] = MasksSettings[i];
     }
     //Finally can now remove the last  (n) entries
-    MaxUsedMask -= MasksToDeleteList.count();
+    requireProject()->adjustMaxUsedMask(-MasksToDeleteList.count());
     for (int i = 0; i < MasksToDeleteList.count(); i++) MasksSettings.removeLast();
 
     Cancelled = false;

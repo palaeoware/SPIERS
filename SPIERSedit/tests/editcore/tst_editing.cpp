@@ -410,7 +410,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     invokeSlot("on_SegmentAdd_pressed");
     invokeSlot("on_Curve_Add_pressed");
     invokeSlot("on_Curve_Add_pressed");
-    QCOMPARE(MaxUsedMask, 2);
+    QCOMPARE(requireProject()->maxUsedMask(), 2);
     QCOMPARE(requireProject()->segmentCount(), 3);
     QCOMPARE(requireProject()->curveCount(), 2);
 
@@ -445,7 +445,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     });
     invokeSlot("on_MaskDelete_pressed");
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
-    QCOMPARE(MaxUsedMask, 1);
+    QCOMPARE(requireProject()->maxUsedMask(), 1);
     QCOMPARE(MasksSettings.count(), 2);
 
     selectOnly(Segments, {2});

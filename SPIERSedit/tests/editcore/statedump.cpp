@@ -170,7 +170,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("MasksFlag"), MasksFlag);
     dump.add(QStringLiteral("SegsFlag"), SegsFlag);
     dump.add(QStringLiteral("SampleArraySize"), requireProject()->sampleArraySize());
-    dump.add(QStringLiteral("MaxUsedMask"), MaxUsedMask);
+    dump.add(QStringLiteral("MaxUsedMask"), requireProject()->maxUsedMask());
     dump.add(QStringLiteral("SelectedMask"), SelectedMask);
     dump.add(QStringLiteral("SelectedRMask"), SelectedRMask);
     dump.add(QStringLiteral("SelectedCurve"), SelectedCurve);

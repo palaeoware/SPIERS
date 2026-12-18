@@ -364,6 +364,12 @@ void Project::setMaxUsedMask(int index)
     m_maxUsedMask = index;
 }
 
+void Project::adjustMaxUsedMask(int delta)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_maxUsedMask += delta;
+}
+
 // ---- Rendering/Display Accessors (view group) ----
 
 double Project::currentZoom() const

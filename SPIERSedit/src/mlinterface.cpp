@@ -1238,6 +1238,7 @@ bool MLInterface::FloodFillMask(
     bool fillHoles,
     QString *errorMessage)
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (errorMessage != nullptr)
@@ -1249,7 +1250,7 @@ bool MLInterface::FloodFillMask(
     {
         return false;
     }
-    if (maskId < 0 || maskId > MaxUsedMask || maskId >= MasksSettings.count())
+    if (maskId < 0 || maskId > maxUsedMask || maskId >= MasksSettings.count())
     {
         if (errorMessage != nullptr)
         {
@@ -1461,7 +1462,7 @@ bool MLInterface::FloodFillMask(
 
                 const int maskPosition = maskRow * geometry.fwidth + columnIndex;
                 const int oldMaskId = maskData[maskPosition];
-                if (oldMaskId <= MaxUsedMask
+                if (oldMaskId <= maxUsedMask
                     && !MasksSettings[oldMaskId]->Lock
                     && oldMaskId != maskId)
                 {

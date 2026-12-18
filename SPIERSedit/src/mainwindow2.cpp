@@ -99,8 +99,9 @@ void MainWindow::RefreshOneMaskItem(QTreeWidgetItem *item, int i)
  */
 void MainWindow::RefreshMasks()
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     // Guard against calls with no active dataset
-    if (MaxUsedMask < 0 || MasksSettings.isEmpty())
+    if (maxUsedMask < 0 || MasksSettings.isEmpty())
         return;
 
     bodgeflag = true;
@@ -112,7 +113,7 @@ void MainWindow::RefreshMasks()
     /// Save current selection state before clearing tree
     MasksTreeWidget->setUpdatesEnabled(false);
     /// Record which items are currently selected
-    for (int i = 0; i <= MaxUsedMask; i++)
+    for (int i = 0; i <= maxUsedMask; i++)
     {
         bool sf = false;
         /// Skip if this mask entry is not initialized
@@ -130,13 +131,13 @@ void MainWindow::RefreshMasks()
 
     /// Find lowest listorder...
     QList <bool> usedflags;
-    for (int i = 0; i <= MaxUsedMask; i++) usedflags.append(false);
-    for (int kloop = 0; kloop <= MaxUsedMask; kloop++)
+    for (int i = 0; i <= maxUsedMask; i++) usedflags.append(false);
+    for (int kloop = 0; kloop <= maxUsedMask; kloop++)
     {
         /// Find the mask with the lowest list order that hasn't been processed yet
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j <= MaxUsedMask; j++)
+        for (int j = 0; j <= maxUsedMask; j++)
         {
             /// Skip null entries
             if (!MasksSettings[j])
@@ -774,17 +775,18 @@ void MainWindow::RefreshSegmentsBoxes()
 
 void MainWindow::RefreshMasksBoxes()
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     clearing = true; //flag to control maskbox change event and stop it triggering
     MaskBoxLeft->clear();
     MaskBoxRight->clear();
     QList <bool> usedflags;
-    for (int i = 0; i <= MaxUsedMask; i++) usedflags.append(false);
-    for (int kloop = 0; kloop <= MaxUsedMask; kloop++)
+    for (int i = 0; i <= maxUsedMask; i++) usedflags.append(false);
+    for (int kloop = 0; kloop <= maxUsedMask; kloop++)
     {
         //find lowest
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j <= MaxUsedMask; j++)
+        for (int j = 0; j <= maxUsedMask; j++)
         {
             if (MasksSettings[j]->ListOrder < lowestval && usedflags[j] == false)
             {
@@ -2247,6 +2249,7 @@ void MainWindow::on_CurvesTreeWidget_itemPressed(QTreeWidgetItem *item, int colu
 
 void MainWindow::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
     QTime now = QTime::currentTime();
     if (LastColumnClicked == column && LastItemClicked == item)
@@ -2266,7 +2269,7 @@ void MainWindow::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
     {
         if ((QApplication::mouseButtons().testFlag(Qt::RightButton)))
         {
-            for (int i = 0;  i <= MaxUsedMask; i++)
+            for (int i = 0;  i <= maxUsedMask; i++)
             {
                 if ((MasksSettings[i]->widgetitem) == item)
                 {
@@ -2281,7 +2284,7 @@ void MainWindow::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
         }
         if ((QApplication::mouseButtons().testFlag(Qt::LeftButton)))
         {
-            for (int i = 0;  i <= MaxUsedMask; i++)
+            for (int i = 0;  i <= maxUsedMask; i++)
             {
                 if ((MasksSettings[i]->widgetitem) == item)
                 {
@@ -2512,6 +2515,7 @@ void MainWindow::on_OOTreeWidget_expanded(QModelIndex index)
 
 void MainWindow::on_OONew_clicked()
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     //OK, add based on all the stuff selected
@@ -2564,7 +2568,7 @@ void MainWindow::on_OONew_clicked()
 
 
     count = 0;
-    for (int j = 0; j <= MaxUsedMask; j++)
+    for (int j = 0; j <= maxUsedMask; j++)
     {
         if (MasksSettings[j]->widgetitem->isSelected())
         {
@@ -2810,6 +2814,7 @@ void MainWindow::on_OODown_clicked()
 
 void MainWindow::on_MasksTreeWidget_itemSelectionChanged()
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     if (bodgeflag) return;
 
 
@@ -2825,7 +2830,7 @@ void MainWindow::on_MasksTreeWidget_itemSelectionChanged()
 
     if (MasksTreeWidget->selectedItems().count() == 1 && NoUpdateSelectionFlag == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
     {
-        for (int i = 0;  i <= MaxUsedMask; i++)
+        for (int i = 0;  i <= maxUsedMask; i++)
         {
             if (MasksSettings[i]->widgetitem->isSelected())
             {
@@ -2891,6 +2896,7 @@ void MainWindow::OOunderlineChildren(QTreeWidgetItem *par)
 
 void MainWindow::on_OOTreeWidget_itemSelectionChanged()
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     if (bodgeflag) return;
@@ -2952,7 +2958,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
                 //single selection - alter selections of other stuff
                 NoUpdateSelectionFlag = true; //stops selections changing the working mask
 
-                for (int j = 0; j <= MaxUsedMask; j++) if (MasksSettings[j]->widgetitem) MasksSettings[j]->widgetitem->setSelected(false);
+                for (int j = 0; j <= maxUsedMask; j++) if (MasksSettings[j]->widgetitem) MasksSettings[j]->widgetitem->setSelected(false);
                 for (int j = 0; j < OutputObjects[i]->ComponentMasks.count(); j++)
                     MasksSettings[OutputObjects[i]->ComponentMasks[j]]->widgetitem->setSelected(true);
 

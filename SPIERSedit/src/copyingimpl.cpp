@@ -615,6 +615,7 @@ void CopyingImpl::GenerateAllBlank()
  */
 void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     const ProjectSlices slices = requireProject()->slices();
     bool IsShow = false;
     int count = 0;
@@ -648,7 +649,7 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
                 bool dflag = false;
                 LoadMasks(k); //get mask info in
                 for (int i = 0; i < selitems.count(); i++)
-                    for (int j = 0;  j <= MaxUsedMask; j++)
+                    for (int j = 0;  j <= maxUsedMask; j++)
                     {
                         if ((MasksSettings[j]->widgetitem) == selitems[i]) //found a selected mask
                         {
@@ -681,6 +682,7 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
  */
 void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from selected TO currentfile
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     QList <QTreeWidgetItem *> selitems = mw->MasksTreeWidget->selectedItems();
     if (selitems.count() == 0) Message("No masks selected to copy");
     else
@@ -691,7 +693,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
 
         LoadMasks(fromfile); //get mask info in
         for (int i = 0; i < selitems.count(); i++)
-            for (int j = 0;  j <= MaxUsedMask; j++)
+            for (int j = 0;  j <= maxUsedMask; j++)
             {
                 if ((MasksSettings[j]->widgetitem) == selitems[i]) //found a selected mask
                 {
@@ -712,6 +714,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
  */
 void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -736,7 +739,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
     {
 
         QList <bool> UseMasks;
-        for (int i = 0; i <= MaxUsedMask; i++) UseMasks.append(true); //include all masks
+        for (int i = 0; i <= maxUsedMask; i++) UseMasks.append(true); //include all masks
 
         if (IsShow)
         {
