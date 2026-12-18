@@ -16,6 +16,7 @@
  */
 
 #include "editcoretests.h"
+#include "fileio.h"
 #include "globals.h"
 #include "mainwindow.h"
 #include "resampleimpl.h"
@@ -372,6 +373,55 @@ void TestProjectLifecycle::zSamplingFollowsTheProject()
  * LastOutputFile (see zSamplingFollowsTheProject).
  *
  **/
+/**
+ *
+ * The slice cache is keyed by slice number only. Opening a second project of
+ * the same size after visiting every slice of the first must still show the
+ * second project's own slices: what the editor loads straight after the open
+ * must match a reload with the cache emptied.
+ *
+ **/
+void TestProjectLifecycle::openingAnotherProjectReloadsItsSlices()
+{
+    QString error;
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_cache_first");
+    first.slices = 5;
+    first.seed = 11;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString firstFile = Harness::settingsFile();
+
+    DatasetSpec second = first;
+    second.name = QStringLiteral("lifecycle_cache_second");
+    second.seed = 12;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString secondFile = Harness::settingsFile();
+
+    auto fingerprints = [&first]()
+    {
+        QStringList result;
+        for (int slice = 0; slice < first.slices; slice++)
+        {
+            Harness::gotoSlice(slice);
+            result.append(Harness::currentSliceFingerprint() + QStringLiteral(" | ") + hashImage(requireProject()->colourArray()));
+        }
+        Harness::gotoSlice(0);
+        return result;
+    };
+
+    QVERIFY2(Harness::openProject(firstFile, &error), qPrintable(error));
+    const QStringList firstSlices = fingerprints();
+    QVERIFY2(Harness::openProject(secondFile, &error), qPrintable(error));
+    const QStringList afterOpen = fingerprints();
+    ClearCache();
+    const QStringList reloaded = fingerprints();
+
+    QVERIFY(afterOpen.first() != firstSlices.first());
+    QCOMPARE(afterOpen, reloaded);
+}
+
 void TestProjectLifecycle::sliceSpacingFollowsTheProject()
 {
     QString error;
