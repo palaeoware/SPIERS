@@ -18,6 +18,8 @@
 #ifndef PREVIEWWIDGET_H
 #define PREVIEWWIDGET_H
 
+#include "projectmanager.h"
+
 #include <atomic>
 
 #include <QOpenGLWidget>
@@ -57,7 +59,8 @@ class PreviewBuilderWorker : public QObject
     Q_OBJECT
 
 public:
-    explicit PreviewBuilderWorker(int buildId,
+    explicit PreviewBuilderWorker(ProjectPtr project,
+                                  int buildId,
                                   int fileCount,
                                   int segCount,
                                   int w, int h,
@@ -97,6 +100,7 @@ private:
      */
     QByteArray buildSliceLocal(int z);
 
+    ProjectPtr m_project;           // the project this build reads; kept alive until the worker is deleted
     int        m_buildId;
     int        m_fileCount;
     int        m_segCount;

@@ -31,7 +31,8 @@
 // PreviewBuilderWorker implementation
 // ============================================================================
 
-PreviewBuilderWorker::PreviewBuilderWorker(int buildId,
+PreviewBuilderWorker::PreviewBuilderWorker(ProjectPtr project,
+                                           int buildId,
                                            int fileCount,
                                            int segCount,
                                            int w, int h,
@@ -44,6 +45,7 @@ PreviewBuilderWorker::PreviewBuilderWorker(int buildId,
                                            int zStep,
                                            QObject *parent)
     : QObject(parent)
+    , m_project(std::move(project))
     , m_buildId(buildId)
     , m_fileCount(fileCount)
     , m_segCount(segCount)
@@ -86,15 +88,27 @@ void PreviewBuilderWorker::process()
 
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QByteArray &maskBuffer = requireProject()->masks();
+    QList<QImage *> &greyArrays = m_project->greyArrays();
+    QByteArray &maskBuffer = m_project->masks();
     // Hold the outer recursive lock for the entire load+build sequence.
     // LoadGreyData() and LoadMasks() also call mutex.lock() internally —
     // that is safe because mutex is a QRecursiveMutex.
-    mutex.lock();
-    const ProjectGeometry geometry = requireProject()->geometry();
-    const QList<Segment *> segments = requireProject()->segments();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
+    // Wait for it in short steps so a cancel is seen even while the GUI thread
+    // holds it: File > New and Open hold it while they wait for this build to stop.
+    while (!mutex.tryLock(10))
+    {
+        if (cancelFlag.load(std::memory_order_relaxed)) return QByteArray();
+    }
+    // The project is only replaced under the mutex, so once this build's project is
+    // no longer current, stop: the loaders below read the current project.
+    if (ProjectManager::current() != m_project)
+    {
+        mutex.unlock();
+        return QByteArray();
+    }
+    const ProjectGeometry geometry = m_project->geometry();
+    const QList<Segment *> segments = m_project->segments();
+    const QList<OutputObject *> outputObjects = m_project->outputObjects();
 
     if (cancelFlag.load(std::memory_order_relaxed))
     {
@@ -459,7 +473,8 @@ void PreviewWidget::rebuildAll()
     // active slice (cache may be stale — see onDebounceTimeout() comment).
     m_masksAtRebuild = maskBuffer;
 
-    m_worker = new PreviewBuilderWorker(buildId,
+    m_worker = new PreviewBuilderWorker(requireProject(),
+                                        buildId,
                                         slices.fileCount, segmentCount,
                                         geometry.fwidth, geometry.fheight,
                                         static_cast<int>(m_renderMode),
