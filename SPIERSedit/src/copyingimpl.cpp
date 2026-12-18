@@ -184,6 +184,8 @@ void CopyingImpl::Copy(QDir source, QDir dest)
             //clear all curves
         {
             qDeleteAll(requireProject()->takeCurves());
+            requireProject()->setCurveCount(0);
+            SelectedCurve = -1;
         }
     }
     copying = false;

@@ -1556,6 +1556,7 @@ void MainWindow::SaveAs()
 
     CopyingImpl cop;
     cop.Copy(fromdir, todir);
+    RefreshCurves(); //Copy may have reset the curves
 
     SettingsFileName = file;
     FullSettingsFileName = newfilename;
