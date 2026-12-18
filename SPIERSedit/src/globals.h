@@ -255,7 +255,6 @@ extern QString openfile;                    /// Current working directory for fi
 extern QString currentOpenFileName;         /// Full path to currently open project file
 extern QString SettingsFileName;            /// Settings file name (relative)
 extern QString FullSettingsFileName;        /// Settings file full path
-extern QString DefaultPath;                 /// Default file browser path
 extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 
 // ============================================================================
@@ -364,10 +363,6 @@ extern QGraphicsPixmapItem *MainImage;      /// Main canvas image item
 extern QTreeWidgetItem *LastItemClicked;    /// Last clicked tree widget item
 extern QTime LastTimeClicked;               /// Time of last click
 extern int LastColumnClicked;               /// Last clicked column index
-
-extern double RedConsts[10];                /// Red channel constants (historical)
-extern double GreenConsts[10];              /// Green channel constants (historical)
-extern double BlueConsts[10];               /// Blue channel constants (historical)
 
 // ============================================================================
 // PROGRAM SETTINGS (Persisted via QSettings)

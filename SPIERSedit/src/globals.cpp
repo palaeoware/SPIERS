@@ -53,7 +53,6 @@ QString openfile;
 QString currentOpenFileName;
 QString SettingsFileName;
 QString FullSettingsFileName;
-QString DefaultPath;
 QList<RecentFiles> RecentFileList;
 
 // ============================================================================
@@ -174,10 +173,6 @@ QGraphicsPixmapItem *MainImage = nullptr;
 QTreeWidgetItem *LastItemClicked = nullptr;
 QTime LastTimeClicked;
 int LastColumnClicked = 0;
-
-double RedConsts[10] = {0};
-double GreenConsts[10] = {0};
-double BlueConsts[10] = {0};
 
 // ============================================================================
 // PROGRAM SETTINGS (Persisted via QSettings)
@@ -506,7 +501,6 @@ void WriteSuperGlobals()
     settings.setValue("CacheCompressionLevel", CacheCompressionLevel);
     settings.setValue("FileCompressionLevel", FileCompressionLevel);
     settings.setValue("RenderCache", RenderCache);
-    settings.setValue("DefaultFilePath", DefaultPath);
     settings.setValue("CacheMemML(Gb)", CacheMemMLGb);
 }
 
@@ -535,7 +529,6 @@ void ReadSuperGlobals()
     CacheCompressionLevel = settings.value("CacheCompressionLevel", 0).toInt();
     FileCompressionLevel = settings.value("FileCompressionLevel", 0).toInt();
     RenderCache = settings.value("RenderCache", false).toBool();
-    DefaultPath = settings.value("DefaultFilePath", QDir::homePath()).toString();
     CacheMemMLGb = settings.value("CacheMemML(Gb)", 2).toInt();
 
     qDebug() << "Read CacheMemMLGb" << CacheMemMLGb;
