@@ -257,7 +257,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
     int ToSegPos = 0;
 
     //get conversion table
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < requireProject()->segmentCount(); i++)
     {
         if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
             ToSegs.append(ToSegPos++);
@@ -271,7 +271,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
 
     for (int i = 0; i < slices.fullFiles.count(); i++)
     {
-        for (int seg = 0; seg < SegmentCount; seg++)
+        for (int seg = 0; seg < requireProject()->segmentCount(); seg++)
         {
             //this is inneficient but won't matter
             if (ToSegs[seg] != seg)
@@ -350,13 +350,13 @@ void CopyingImpl::DeleteSegments(QList <int> list)
     for (int i = 0; i < list.count(); i++) delete Segments[list[i]];
 
     //shuffle list back
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < requireProject()->segmentCount(); i++)
     {
         if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
             Segments[ToSegs[i]] = Segments[i];
     }
 
-    SegmentCount -= list.count();
+    requireProject()->adjustSegmentCount(-list.count());
     for (int i = 0; i < list.count(); i++)
     {
         Segments.removeLast();
@@ -404,6 +404,7 @@ void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
 
 void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int curveCount = 0;
     for (int i=0; i<Curves.count(); i++)
@@ -428,7 +429,7 @@ void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
         //for each file
         if ((SliceSelectorList->item(i))->isSelected())
         {
-            for (int j = 0; j < SegmentCount; j++) if (Segments[j]->Activated) ApplyGradient(CurrentSegment, i);
+            for (int j = 0; j < segmentCount; j++) if (Segments[j]->Activated) ApplyGradient(CurrentSegment, i);
             item_count++;
             if (c > 1)
             {
@@ -532,6 +533,7 @@ void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
  */
 void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show();
@@ -544,7 +546,7 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
     {
         if (RangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected()) MakeRangeGreyScale(CurrentSegment, i, false);
         if (!RangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected())
-                for (int j = 0; j < SegmentCount; j++) if (Segments[j]->Activated) MakeRangeGreyScale(j, i, false);
+                for (int j = 0; j < segmentCount; j++) if (Segments[j]->Activated) MakeRangeGreyScale(j, i, false);
 
         if (c > 1) progressBar->setValue(item_count++);
         if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
@@ -782,6 +784,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
  */
 void CopyingImpl::CompressAllWorkingFiles(int level)
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int before = FileCompressionLevel;
 
@@ -796,8 +799,8 @@ void CopyingImpl::CompressAllWorkingFiles(int level)
     for (int i = 0; i < slices.fileCount; i++)
     {
         //qDebug()<<"About to load "<<FullFiles[i];
-        for (int n = 0; n < SegmentCount; n++) LoadGreyData(i, n);
-        for (int n = 0; n < SegmentCount; n++) SaveGreyData(i, n);
+        for (int n = 0; n < segmentCount; n++) LoadGreyData(i, n);
+        for (int n = 0; n < segmentCount; n++) SaveGreyData(i, n);
         LoadMasks(i);
         SaveMasks(i);
         LoadLocks(i);
@@ -928,6 +931,7 @@ void CopyingImpl::CompressAllSourceFiles(int level)
  */
 void CopyingImpl::Apply3DBrush(int button)
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //ML recalc only predicts for the current slice, so would write wrong data to other slices
@@ -1006,7 +1010,7 @@ void CopyingImpl::Apply3DBrush(int button)
                     memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
                 }
                 NewLocks = DoMaskLocking();
-                for (int i = 0; i < SegmentCount; i++) if (Segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &NewLocks);
+                for (int i = 0; i < segmentCount; i++) if (Segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &NewLocks);
             }
             break;
 

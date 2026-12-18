@@ -485,7 +485,7 @@ void Harness::pressGenerate(int tab)
 QString Harness::currentSliceFingerprint()
 {
     QStringList parts;
-    for (int i = 0; i < SegmentCount && i < GA.count(); i++)
+    for (int i = 0; i < requireProject()->segmentCount() && i < GA.count(); i++)
     {
         parts.append(hashImageRows(GA.at(i), requireProject()->geometry().fwidth, requireProject()->geometry().fheight));
     }

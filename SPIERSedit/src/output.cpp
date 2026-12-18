@@ -61,6 +61,7 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     int f, bigpos, n, m, max, temp;
@@ -106,7 +107,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
             UseMasks.append(true);
         else UseMasks.append(false);
 
-    for (i = 0; i < SegmentCount; i++)
+    for (i = 0; i < segmentCount; i++)
         if ((OutputObjects[Object]->ComponentSegments.indexOf(i)) >= 0)
             UseSegs.append(true);
         else UseSegs.append(false);
@@ -135,7 +136,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
             int usefile = f + i;
             if ((usefile) >= slices.fileCount) usefile = slices.fileCount - 1; //off end! - can't go off start I hope. Just repeat last file
             {
-                for (int j = 0; j < SegmentCount; j++) LoadGreyData(usefile, j);
+                for (int j = 0; j < segmentCount; j++) LoadGreyData(usefile, j);
                 LoadMasks(usefile);
 
                 if (XYDownsample * ZDownsample == 1)
@@ -152,7 +153,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                             {
                                 int high = 128;
                                 seg = -1;
-                                for (int s = 0; s < SegmentCount; s++)
+                                for (int s = 0; s < segmentCount; s++)
                                 {
                                     if (Segments[s]->Activated)
                                     {
@@ -203,7 +204,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                             {
                                 int high = 128;
                                 seg = -1;
-                                for (int s = 0; s < SegmentCount; s++)
+                                for (int s = 0; s < segmentCount; s++)
                                 {
                                     if (Segments[s]->Activated)
                                     {
@@ -353,7 +354,7 @@ break2:
     }
 
     //restore settings for current file
-    for (int j = 0; j < SegmentCount; j++) LoadGreyData(requireProject()->currentFile(), j);
+    for (int j = 0; j < segmentCount; j++) LoadGreyData(requireProject()->currentFile(), j);
     LoadMasks(requireProject()->currentFile());
 
     return;

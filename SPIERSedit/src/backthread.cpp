@@ -38,6 +38,7 @@ void MyThread::run()
 
 bool MyThread::TryCaching(int fnumber)
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (CacheIndex(fnumber) == -1)
@@ -56,7 +57,7 @@ bool MyThread::TryCaching(int fnumber)
         }
         QList <QImage *> glist;
         //GREYS
-        for (int seg = 0; seg < SegmentCount; seg++)
+        for (int seg = 0; seg < segmentCount; seg++)
         {
             int lastsep, lastdot;
             QString Fname = slices.files.at(fnumber);
@@ -187,7 +188,7 @@ bool MyThread::TryCaching(int fnumber)
         }
 
         //greys
-        for (int seg = 0; seg < SegmentCount; seg++)
+        for (int seg = 0; seg < segmentCount; seg++)
         {
             if (CacheMode == 0) Caches[Caches.count() - 1]->GreyData[seg]->Data = glist[seg];
             else

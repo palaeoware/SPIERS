@@ -161,6 +161,7 @@ QByteArray* GetGradientArray()
 
 QVector<int> GetSegmentMap()
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     QVector<int> segMap;
 
@@ -169,7 +170,7 @@ QVector<int> GetSegmentMap()
 
     QList <uchar *> GApointers;
     //set up my pointers - an optimisation to point straight to data
-    for (int n = 0; n < SegmentCount; n++)
+    for (int n = 0; n < segmentCount; n++)
         GApointers.append(GA[n]->bits());
 
 
@@ -179,7 +180,7 @@ QVector<int> GetSegmentMap()
             int high = 128;
             int seg = -1;
 
-            for (int i = 0; i < SegmentCount; i++)
+            for (int i = 0; i < segmentCount; i++)
             {
                 if (Segments[i]->Activated)
                 {
@@ -202,6 +203,7 @@ QVector<int> GetSegmentMap()
 
 QImage GenerateThresh()
 {
+    const int segmentCount = requireProject()->segmentCount();
     //Using current settings generate the threshold file for output
     // GA[] data is shared with the background PreviewBuilderWorker thread.
     // Hold the global recursive mutex for the entire function so that
@@ -229,7 +231,7 @@ QImage GenerateThresh()
 
     QList <uchar *> GApointers;
     //set up my pointers - an optimisation to point straight to data
-    for (n = 0; n < SegmentCount; n++)
+    for (n = 0; n < segmentCount; n++)
         GApointers.append(GA[n]->bits());
 
 
@@ -243,7 +245,7 @@ QImage GenerateThresh()
             high = 128;
             seg = -1;
             //n=j*4;
-            for (i = 0; i < SegmentCount; i++)
+            for (i = 0; i < segmentCount; i++)
             {
                 if (Segments[i]->Activated)
                 {
@@ -488,6 +490,7 @@ uint32_t SampleHash(int x, int y, int z)
 //A few other simplfications too
 QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     SaveLocks(requireProject()->currentFile());
@@ -500,7 +503,7 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
         if (mw->SliceSelectorList->item(k)->isSelected())
         {
             MLUpdateBlockingDialog::updateDetailText(QString("Slice %1").arg(k));
-            for (int n = 0; n < SegmentCount; n++)
+            for (int n = 0; n < segmentCount; n++)
             {
                 LoadGreyData(k, n);
             }
@@ -509,7 +512,7 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
 
             QList <uchar *> GApointers;
             //set up my pointers - an optimisation to point straight to data
-            for (int n = 0; n < SegmentCount; n++)
+            for (int n = 0; n < segmentCount; n++)
                 GApointers.append(GA[n]->bits());
 
             uchar *ldata = (uchar *) Locks.data(); //ditto locks
@@ -523,7 +526,7 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
                         int high = 128;
                         int seg = -1;
                         //n=j*4;
-                        for (int i = 0; i < SegmentCount; i++)
+                        for (int i = 0; i < segmentCount; i++)
                         {
                             int temp = (int)  * ((GA[i]->bits()) + jy * geometry.fwidth4 + jx);
                             if (temp>255) temp=255;
@@ -546,7 +549,7 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
     }
 
     //Restore data for normal operation
-    for (int n = 0; n < SegmentCount; n++)
+    for (int n = 0; n < segmentCount; n++)
     {
         LoadGreyData(requireProject()->currentFile(), n);
     }
@@ -564,6 +567,7 @@ void ClearImages()
 
 void InitImage(QGraphicsView *gv)
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     //Set up all display objects after a load
     int i;
@@ -579,7 +583,7 @@ void InitImage(QGraphicsView *gv)
     GA.clear();
 
     if (Active) ClearCache();
-    for (i = 0; i < SegmentCount; i++) GA.append(nullptr); //sets up segment arrays
+    for (i = 0; i < segmentCount; i++) GA.append(nullptr); //sets up segment arrays
 
     // The source image size (MainImage's pixmap) is stored by the caller,
     // MainWindow::Start(), together with the working size in one step.
@@ -841,10 +845,11 @@ void ShowImage(QGraphicsView *gv)
 void DeleteDisplayObjects()
 //call from main window destructor
 {
+    const int segmentCount = requireProject()->segmentCount();
     int i;
     delete scene;
     delete MainImage;
-    for (i = 0; i < SegmentCount; i++) delete (GA.at(i)); //delete segment arrays
+    for (i = 0; i < segmentCount; i++) delete (GA.at(i)); //delete segment arrays
 }
 
 QByteArray DoMaskLocking()

@@ -167,7 +167,7 @@ void TestGeneration::machineLearningTrainAndGenerate()
     Harness::pressGenerate(0);
     QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
-    QCOMPARE(SegmentCount, 2);
+    QCOMPARE(requireProject()->segmentCount(), 2);
     CurrentSegment = 1;
     Segments[1]->RangeBase = 0;
     Segments[1]->RangeTop = 90;

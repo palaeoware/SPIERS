@@ -161,7 +161,7 @@ void TestProjectLifecycle::switchingProjectsResetsState()
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::processEvents();
     Harness::fixRandomColours();
-    QCOMPARE(SegmentCount, 2);
+    QCOMPARE(requireProject()->segmentCount(), 2);
 
     DatasetSpec second;
     second.name = QStringLiteral("lifecycle_switch_second");

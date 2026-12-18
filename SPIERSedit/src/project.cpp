@@ -328,6 +328,12 @@ void Project::setSegmentCount(int count)
     m_segmentCount = count;
 }
 
+void Project::adjustSegmentCount(int delta)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_segmentCount += delta;
+}
+
 int Project::curveCount() const
 {
     QReadLocker locker(&m_objectsLock);

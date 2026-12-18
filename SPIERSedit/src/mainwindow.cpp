@@ -552,6 +552,7 @@ void MainWindow::autosave()
 void MainWindow::MakeUndo(QString type)
 //type is type of curve operation. If its empty, not a curve undo
 {
+    const int segmentCount = requireProject()->segmentCount();
     bool allcurves = false;
     if (type.length() != 0) allcurves = true; //
     bool OK = false;
@@ -560,7 +561,7 @@ void MainWindow::MakeUndo(QString type)
         if (allcurves) CurvesUndoDirty = true;
         //anything dirty?
         if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
-        else for (int i = 0; i < SegmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
+        else for (int i = 0; i < segmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
 
         //if so, add a new undo event, and kill all the redo events
         if (OK)
@@ -597,12 +598,13 @@ void MainWindow::UndoTimer()
 
 void MainWindow::Undo()
 {
+    const int segmentCount = requireProject()->segmentCount();
     bool OK = false;
     if (Active)
     {
         //Back to last or one before? Depends if any changes since last...
         if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
-        else for (int i = 0; i < SegmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
+        else for (int i = 0; i < segmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
 
         if (OK) UndoEvents.prepend(new UndoEvent(-1, -1)); //Store changes as an undo event
 
@@ -1326,6 +1328,7 @@ void MainWindow::openMore()
 void MainWindow::Start()
 //runs after new dataset loaded
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     //Make sure undo and redo are cleared
     qDeleteAll(RedoEvents.begin(), RedoEvents.end());
@@ -1409,7 +1412,7 @@ void MainWindow::Start()
     MasksUndoDirty = true;
     LocksUndoDirty = true;
     CurvesUndoDirty = true;
-    for (int i = 0; i < SegmentCount; i++) Segments[i]->UndoDirty = true;
+    for (int i = 0; i < segmentCount; i++) Segments[i]->UndoDirty = true;
     UndoEvents.prepend(new UndoEvent(-1, -1));
     rangescene->Refresh();
 
@@ -2215,7 +2218,8 @@ void MainWindow::on_SegmentsTreeWidget_doubleClicked(QModelIndex index)
 
 void MainWindow::on_actionLock_selected_segments_triggered()
 {
-    for (int i = 0;  i < SegmentCount; i++)
+    const int segmentCount = requireProject()->segmentCount();
+    for (int i = 0;  i < segmentCount; i++)
     {
         if ((Segments[i]->widgetitem) != nullptr)
             if ((Segments[i]->widgetitem)->isSelected())
@@ -2228,7 +2232,8 @@ void MainWindow::on_actionLock_selected_segments_triggered()
 
 void MainWindow::on_actionUnlock_selected_segments_triggered()
 {
-    for (int i = 0;  i < SegmentCount; i++)
+    const int segmentCount = requireProject()->segmentCount();
+    for (int i = 0;  i < segmentCount; i++)
     {
         if ((Segments[i]->widgetitem) != nullptr) if ((Segments[i]->widgetitem)->isSelected())
             {
@@ -2240,7 +2245,8 @@ void MainWindow::on_actionUnlock_selected_segments_triggered()
 
 void MainWindow::on_actionActivate_selected_segments_triggered()
 {
-    for (int i = 0;  i < SegmentCount; i++)
+    const int segmentCount = requireProject()->segmentCount();
+    for (int i = 0;  i < segmentCount; i++)
     {
         if ((Segments[i]->widgetitem) != nullptr) if ((Segments[i]->widgetitem)->isSelected())
             {
@@ -2255,7 +2261,8 @@ void MainWindow::on_actionActivate_selected_segments_triggered()
 
 void MainWindow::on_actionDeactivate_selected_segments_triggered()
 {
-    for (int i = 0;  i < SegmentCount; i++)
+    const int segmentCount = requireProject()->segmentCount();
+    for (int i = 0;  i < segmentCount; i++)
     {
         if ((Segments[i]->widgetitem) != nullptr) if ((Segments[i]->widgetitem)->isSelected())
             {
@@ -2271,6 +2278,7 @@ void MainWindow::on_actionDeactivate_selected_segments_triggered()
 
 void MainWindow::on_SegmentMoveUp_pressed()
 {
+    const int segmentCount = requireProject()->segmentCount();
     //Move selected segment up list - code from masks equivalent
     SegmentsTreeWidget->setUpdatesEnabled(false);
 
@@ -2278,7 +2286,7 @@ void MainWindow::on_SegmentMoveUp_pressed()
         Message("Select a SINGLE segment");
     else
     {
-        for (int i = 0;  i < SegmentCount; i++)
+        for (int i = 0;  i < segmentCount; i++)
         {
             if ((Segments[i]->widgetitem) != nullptr)
                 if ((Segments[i]->widgetitem)->isSelected())
@@ -2287,7 +2295,7 @@ void MainWindow::on_SegmentMoveUp_pressed()
                     //swap with one above in list
                     QTreeWidgetItem *search = SegmentsTreeWidget->itemAbove(Segments[i]->widgetitem);
                     if (search)
-                        for (int j = 0;  j < SegmentCount; j++)
+                        for (int j = 0;  j < segmentCount; j++)
                             if ((Segments[j]->widgetitem) == search)
                             {
                                 //found it
@@ -2318,6 +2326,7 @@ void MainWindow::on_SegmentMoveUp_pressed()
 
 void MainWindow::on_SegmentMoveDown_pressed()
 {
+    const int segmentCount = requireProject()->segmentCount();
     //Move selected segment down list - code from masks equivalent
     SegmentsTreeWidget->setUpdatesEnabled(false);
 
@@ -2325,7 +2334,7 @@ void MainWindow::on_SegmentMoveDown_pressed()
         Message("Select a SINGLE segment");
     else
     {
-        for (int i = 0;  i < SegmentCount; i++)
+        for (int i = 0;  i < segmentCount; i++)
         {
             if ((Segments[i]->widgetitem) != nullptr)
                 if ((Segments[i]->widgetitem)->isSelected())
@@ -2334,7 +2343,7 @@ void MainWindow::on_SegmentMoveDown_pressed()
                     //swap with one above in list
                     QTreeWidgetItem *search = SegmentsTreeWidget->itemBelow(Segments[i]->widgetitem);
                     if (search)
-                        for (int j = 0;  j < SegmentCount; j++)
+                        for (int j = 0;  j < segmentCount; j++)
                             if ((Segments[j]->widgetitem) == search)
                             {
                                 //found it

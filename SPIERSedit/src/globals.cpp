@@ -97,7 +97,6 @@ double CurrentPolyContrast = 0.0;
 // PROJECT-SPECIFIC: SEGMENT/MASK/CURVE/OUTPUT DATA
 // ============================================================================
 
-int SegmentCount = 0;
 int MaxUsedMask = -1;
 int SelectedMask = 0;
 int SelectedRMask = 0;
@@ -400,6 +399,7 @@ OutputObject::~OutputObject()
 
 void OutputObject::SetUpForRender()
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     temparray.clear();
 
@@ -426,7 +426,7 @@ void OutputObject::SetUpForRender()
     }
 
     UseSegs.clear();
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
         if (ComponentSegments.indexOf(i) >= 0)
         {

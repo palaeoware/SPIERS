@@ -39,10 +39,11 @@ void DistributeDialogImpl::on_SpinBoxTo_valueChanged(int v)
 
 void DistributeDialogImpl::on_buttonBox_accepted()
 {
+    const int segmentCount = requireProject()->segmentCount();
     double range = static_cast<double>(SpinBoxTo->value() - SpinBoxFrom->value());
 
     int count = 0;
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
         if (Segments[i]->Activated && Segments[i]->widgetitem != nullptr)
             if (Segments[i]->widgetitem->isSelected()) count++;
@@ -51,13 +52,13 @@ void DistributeDialogImpl::on_buttonBox_accepted()
     range /= static_cast<double>(count);
     double pos = static_cast<double>(SpinBoxFrom->value());
     QList <bool> usedflags;
-    for (int i = 0; i < SegmentCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < SegmentCount; kloop++)
+    for (int i = 0; i < segmentCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < segmentCount; kloop++)
     {
         //find lowest
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < SegmentCount; j++)
+        for (int j = 0; j < segmentCount; j++)
         {
             if (Segments[j]->ListOrder < lowestval && usedflags[j] == false && Segments[j]->Activated && Segments[j]->widgetitem->isSelected())
             {

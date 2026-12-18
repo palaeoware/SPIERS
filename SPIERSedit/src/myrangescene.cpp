@@ -37,9 +37,10 @@ myrangescene::myrangescene() : QGraphicsScene()
 
 int myrangescene::closesttop(int x, int *dist)
 {
+    const int segmentCount = requireProject()->segmentCount();
     int d = 500;
     int c = -1;
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
         if (Segments[i]->Activated)
         {
             if (qAbs(Segments[i]->RangeTop - x) < d)
@@ -54,9 +55,10 @@ int myrangescene::closesttop(int x, int *dist)
 
 int myrangescene::closestbase(int x, int *dist)
 {
+    const int segmentCount = requireProject()->segmentCount();
     int d = 500;
     int c = -1;
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
         if (Segments[i]->Activated)
         {
             if (qAbs(Segments[i]->RangeBase - x) < d)
@@ -98,6 +100,7 @@ int myrangescene::LimitBase(int x)
 
 void myrangescene::DoMouse(int x, int y, int PressedButton)
 {
+    const int segmentCount = requireProject()->segmentCount();
     int dist, dist2;
     Q_UNUSED(y);
 
@@ -107,7 +110,7 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
         int o = CurrentSegment;
         //can  choose a segment by clicking in it   - may get overridden later
         if (selectedbottom == -1 && selectedtop == -1 && button == 0)
-            for (int i = 0; i < SegmentCount; i++)
+            for (int i = 0; i < segmentCount; i++)
                 if (Segments[i]->Activated)
                 {
                     if (x >= Segments[i]->RangeBase && x <= Segments[i]->RangeTop)
@@ -153,7 +156,7 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
                 //find closest base that's not of this segment and is higher
                 int min = 1000;
                 int t = -1;
-                for (int i = 0; i < SegmentCount; i++)
+                for (int i = 0; i < segmentCount; i++)
                     if (Segments[i]->Activated)
                     {
                         if ((Segments[i]->RangeBase - x) > 0 && ((Segments[i]->RangeBase - x) < min))
@@ -171,7 +174,7 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
                 //find closest base that's not of this segment and is higher
                 int min = 1000;
                 int t = -1;
-                for (int i = 0; i < SegmentCount; i++)
+                for (int i = 0; i < segmentCount; i++)
                     if (Segments[i]->Activated)
                     {
                         if ((x - Segments[i]->RangeTop) > 0 && ((x - Segments[i]->RangeTop) < min))
@@ -270,12 +273,13 @@ void myrangescene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
 
 void myrangescene::Refresh()
 {
+    const int segmentCount = requireProject()->segmentCount();
     //does refresh of the scene
     if (!Active) return;
     QPen mypen(Qt::SolidLine);
     mypen.setCosmetic(true);
 
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
         if (Segments[i]->Activated)
         {
             //draw it

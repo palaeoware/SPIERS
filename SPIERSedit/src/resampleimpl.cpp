@@ -99,6 +99,7 @@ void resampleImpl::on_buttonBox_accepted()
 
     pausetimers = true;
     QMutexLocker locker(&mutex);
+    const int segmentCount = requireProject()->segmentCount();
     // Local copy: changed part-way through when the binning changes, then
     // stored back in one step; the loops below read only this copy.
     ProjectGeometry geometry = requireProject()->geometry();
@@ -236,7 +237,7 @@ void resampleImpl::on_buttonBox_accepted()
                         file3.copy(sfname2);    //copy
                     }
                 }
-                for (int seg = 0; seg < SegmentCount; seg++)
+                for (int seg = 0; seg < segmentCount; seg++)
                 {
 //                  qDebug()<<"Making seg file";
                     int lastsep, lastdot;
@@ -467,7 +468,7 @@ void resampleImpl::on_buttonBox_accepted()
 
                 //Greyscales can be resampled using QImage resize?
                 //Unfortunately they can't - can't handle edge padding properly - so need to do pix-by-pix
-                for (int s = 0; s < SegmentCount; s++)
+                for (int s = 0; s < segmentCount; s++)
                 {
                     QVector <QRgb> clut(256);
                     for (int ic = 0; ic < 256; ic++)

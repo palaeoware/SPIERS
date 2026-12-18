@@ -696,6 +696,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
@@ -912,7 +913,7 @@ void ExportSPV::Run(int flag)
                 if (usefile >= slices.fileCount) usefile = slices.fileCount - 1;
 
                 // Sequential: writes to global GA[] and Masks[]
-                for (int j = 0; j < SegmentCount; j++) LoadGreyData(usefile, j);
+                for (int j = 0; j < segmentCount; j++) LoadGreyData(usefile, j);
                 LoadMasks(usefile);
 
                 // Parallel: GA[] / Masks[] / Segments[] / Curves[] are now
@@ -940,7 +941,7 @@ void ExportSPV::Run(int flag)
                                     if ((*uMasks)[static_cast<quint8>(Masks.at(y * geometry.fwidth + x))])
                                     {
                                         int high = 128, seg = -1;
-                                        for (int s = 0; s < SegmentCount; s++)
+                                        for (int s = 0; s < segmentCount; s++)
                                         {
                                             if (Segments[s]->Activated)
                                             {
@@ -977,7 +978,7 @@ void ExportSPV::Run(int flag)
                                     if ((*uMasks)[static_cast<quint8>(Masks.at(y * geometry.fwidth + x))])
                                     {
                                         int high = 128, seg = -1;
-                                        for (int s = 0; s < SegmentCount; s++)
+                                        for (int s = 0; s < segmentCount; s++)
                                         {
                                             if (Segments[s]->Activated)
                                             {
@@ -1084,7 +1085,7 @@ void ExportSPV::Run(int flag)
     }
 
     // Restore slice data for the currently displayed file
-    for (int j = 0; j < SegmentCount; j++) LoadGreyData(requireProject()->currentFile(), j);
+    for (int j = 0; j < segmentCount; j++) LoadGreyData(requireProject()->currentFile(), j);
     LoadMasks(requireProject()->currentFile());
 
     // Write all compressed data per object

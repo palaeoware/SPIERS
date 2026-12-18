@@ -152,7 +152,7 @@ void TestEditing::segmentBrush()
     QVERIFY2(freshProject(QStringLiteral("editing_segment"), &error), qPrintable(error));
     Harness::pressGenerate(0);
     invokeSlot("on_SegmentAdd_pressed");
-    QCOMPARE(SegmentCount, 2);
+    QCOMPARE(requireProject()->segmentCount(), 2);
 
     CurrentMode = 4;
     CurrentSegment = 1;
@@ -318,7 +318,7 @@ void TestEditing::addMaskAndSegment()
     invokeSlot("on_SegmentAdd_pressed");
     invokeSlot("on_SegmentAdd_pressed");
     QCOMPARE(MasksSettings.count(), 3);
-    QCOMPARE(SegmentCount, 3);
+    QCOMPARE(requireProject()->segmentCount(), 3);
 
     VERIFY_GOLDEN(QStringLiteral("editing_add_state"), dumpProjectState(Harness::projectRoot()));
     VERIFY_GOLDEN(QStringLiteral("editing_add_files"), dumpWorkingFiles(Harness::projectRoot()));
@@ -411,7 +411,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     invokeSlot("on_Curve_Add_pressed");
     invokeSlot("on_Curve_Add_pressed");
     QCOMPARE(MaxUsedMask, 2);
-    QCOMPARE(SegmentCount, 3);
+    QCOMPARE(requireProject()->segmentCount(), 3);
     QCOMPARE(CurveCount, 2);
 
     // Paint masks 1 and 2 so the remapping of mask bytes shows in the files.
@@ -450,7 +450,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
 
     selectOnly(Segments, {2});
     invokeSlot("on_SegmentDelete_pressed");
-    QCOMPARE(SegmentCount, 2);
+    QCOMPARE(requireProject()->segmentCount(), 2);
     QCOMPARE(Segments.count(), 2);
     QCOMPARE(OutputObjectsCount, objectsBefore);
 

@@ -223,6 +223,8 @@ public:
     int segmentCount() const;
     /// Set total segment count
     void setSegmentCount(int count);
+    /// Add @p delta (negative to remove) to the segment count in one locked step
+    void adjustSegmentCount(int delta);
 
     /// Get total curve count
     int curveCount() const;

@@ -300,7 +300,6 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern int SegmentCount;                    /// Total number of segments
 extern int MaxUsedMask;                     /// Highest mask index in use
 extern int SelectedMask;                    /// Currently selected mask index
 extern int SelectedRMask;                   /// Currently selected range mask

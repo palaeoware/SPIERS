@@ -170,6 +170,7 @@ void myscene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 void myscene::DoAction(int x, int y)
 //Brushing action required - work it out, call appropriate brush
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (ThreeDmode && CurrentMode != 2) //curve manipulation not applicable to 3D brush
@@ -285,7 +286,7 @@ void myscene::DoAction(int x, int y)
                 Brush.recalc(LastMouseX, LastMouseY, CurrentSegment, &LCE_sample, &gen_locks);
             else
                 //all segs
-                for (int i = 0; i < SegmentCount; i++) if (Segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &gen_locks);
+                for (int i = 0; i < segmentCount; i++) if (Segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &gen_locks);
             break;
         }
 

@@ -228,8 +228,9 @@ void MainWindow::RefreshOneSegmentItem(QTreeWidgetItem *item, int i)
  */
 void MainWindow::RefreshSegments()
 {
+    const int segmentCount = requireProject()->segmentCount();
     /// Guard against calls with no active dataset
-    if (SegmentCount <= 0 || Segments.empty())
+    if (segmentCount <= 0 || Segments.empty())
         return;
 
     QList <bool> selflags;
@@ -238,7 +239,7 @@ void MainWindow::RefreshSegments()
     /// Disable updates to prevent selection chaining event cascades
     SegmentsTreeWidget->setUpdatesEnabled(false);
     /// Record which items are currently selected
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
         bool sf = false;
         /// Skip if this segment entry is not initialized
@@ -258,13 +259,13 @@ void MainWindow::RefreshSegments()
 
 
     QList <bool> usedflags;
-    for (int i = 0; i < SegmentCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < SegmentCount; kloop++)
+    for (int i = 0; i < segmentCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < segmentCount; kloop++)
     {
         //find lowest
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < SegmentCount; j++)
+        for (int j = 0; j < segmentCount; j++)
         {
             if (Segments[j]->ListOrder < lowestval && usedflags[j] == false)
             {
@@ -729,6 +730,7 @@ void MainWindow::RefreshCurves()
 
 void MainWindow::RefreshSegmentsBoxes()
 {
+    const int segmentCount = requireProject()->segmentCount();
 
     clearing = true; //flag to control maskbox change event and stop it triggering
     SegBoxLeft->clear();
@@ -736,13 +738,13 @@ void MainWindow::RefreshSegmentsBoxes()
     SegBoxRight->addItem("[Delete All]", -2);
 
     QList <bool> usedflags;
-    for (int i = 0; i < SegmentCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < SegmentCount; kloop++)
+    for (int i = 0; i < segmentCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < segmentCount; kloop++)
     {
         //find lowest
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < SegmentCount; j++)
+        for (int j = 0; j < segmentCount; j++)
         {
             if (Segments[j]->ListOrder < lowestval && usedflags[j] == false)
             {
@@ -1133,7 +1135,7 @@ void MainWindow::on_SegmentAdd_pressed()
             != QMessageBox::Ok) return;
 
     QString s;
-    QTextStream(&s) << "Segment " << SegmentCount + 1;
+    QTextStream(&s) << "Segment " << requireProject()->segmentCount() + 1;
     Segment *m = new Segment(s);
     Segments.append(m);
     QStringList strings;
@@ -1148,17 +1150,17 @@ void MainWindow::on_SegmentAdd_pressed()
     SegmentsTreeWidget->addTopLevelItem(item);
 
     CopyingImpl cop;
-    cop.MakeNewSegFiles(SegmentCount);
+    cop.MakeNewSegFiles(requireProject()->segmentCount());
 
     GA.append(nullptr);
 
     mutex.lock();
     ClearCache();
-    SegmentCount++;
+    requireProject()->adjustSegmentCount(1);
     LoadAllData(requireProject()->currentFile());
 
-    Segments[SegmentCount - 1]->widgetitem = item; //store pointer
-    RefreshOneSegmentItem(item, SegmentCount - 1);
+    Segments[requireProject()->segmentCount() - 1]->widgetitem = item; //store pointer
+    RefreshOneSegmentItem(item, requireProject()->segmentCount() - 1);
     RefreshSegments();
     RefreshSegmentsBoxes();
     ShowImage(graphicsView);
@@ -1171,10 +1173,11 @@ void MainWindow::on_SegmentAdd_pressed()
 
 void MainWindow::on_SegmentDelete_pressed()
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     WriteAllData(requireProject()->currentFile());
     QList <int> list;
-    for (int i = 0;  i < SegmentCount; i++)
+    for (int i = 0;  i < segmentCount; i++)
     {
         if ((Segments[i]->widgetitem) != nullptr)
             if ((Segments[i]->widgetitem)->isSelected())
@@ -1182,7 +1185,7 @@ void MainWindow::on_SegmentDelete_pressed()
                 list.append(i);
             }
     }
-    if (list.count() == SegmentCount)
+    if (list.count() == segmentCount)
     {
         Message("Can't delete the last segment");
         return;
@@ -2175,6 +2178,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
 
 void MainWindow::ResetUndo()
 {
+    const int segmentCount = requireProject()->segmentCount();
     //clear the undo buffer - done something that invalidates it!
 
     if (UndoEvents.count()) qDeleteAll(UndoEvents.begin(), UndoEvents.end());
@@ -2186,7 +2190,7 @@ void MainWindow::ResetUndo()
     MasksUndoDirty = true;
     LocksUndoDirty = true;
     CurvesUndoDirty = true;
-    for (int i = 0; i < SegmentCount; i++) Segments[i]->UndoDirty = true;
+    for (int i = 0; i < segmentCount; i++) Segments[i]->UndoDirty = true;
     UndoEvents.prepend(new UndoEvent(-1, -1));
 
     actionRedo->setEnabled(false);
@@ -2285,6 +2289,7 @@ void MainWindow::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
 
 void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
+    const int segmentCount = requireProject()->segmentCount();
 
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
     QTime now = QTime::currentTime();
@@ -2305,7 +2310,7 @@ void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int co
     {
         if ((QApplication::mouseButtons().testFlag(Qt::RightButton)))
         {
-            for (int i = 0;  i < SegmentCount; i++)
+            for (int i = 0;  i < segmentCount; i++)
             {
                 if ((Segments[i]->widgetitem) == item)
                 {
@@ -2319,7 +2324,7 @@ void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int co
         }
         if ((QApplication::mouseButtons().testFlag(Qt::LeftButton)))
         {
-            for (int i = 0;  i < SegmentCount; i++)
+            for (int i = 0;  i < segmentCount; i++)
             {
                 if ((Segments[i]->widgetitem) == item)
                 {
@@ -2338,9 +2343,10 @@ void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int co
 
 void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
+    const int segmentCount = requireProject()->segmentCount();
     if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
     //invert a yes/no etc - code largely from masks version
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
         if (item == Segments[i]->widgetitem)   //found it
         {
             if (column == 4)  Segments[i]->Locked = !(Segments[i]->Locked);
@@ -2497,6 +2503,7 @@ void MainWindow::on_OOTreeWidget_expanded(QModelIndex index)
 
 void MainWindow::on_OONew_clicked()
 {
+    const int segmentCount = requireProject()->segmentCount();
     //OK, add based on all the stuff selected
 
     //first - is this going in a group
@@ -2529,8 +2536,8 @@ void MainWindow::on_OONew_clicked()
     }
 
     QString sname = "";
-    for (int i = 0; i < SegmentCount; i++)
-        if (Segments[i]->widgetitem->isSelected() || (SegmentCount == 1 && cflag == false))
+    for (int i = 0; i < segmentCount; i++)
+        if (Segments[i]->widgetitem->isSelected() || (segmentCount == 1 && cflag == false))
         {
             o->ComponentSegments.append(i);
             count++;
@@ -2553,7 +2560,7 @@ void MainWindow::on_OONew_clicked()
         {
             //this combo is in
             o->ComponentMasks.append(j);
-            if (SegmentCount == 1) name = MasksSettings[j]->Name;
+            if (segmentCount == 1) name = MasksSettings[j]->Name;
             else name = MasksSettings[j]->Name + sname;
             count++;
         }
@@ -2826,6 +2833,7 @@ void MainWindow::on_MasksTreeWidget_itemSelectionChanged()
 
 void MainWindow::on_SegmentsTreeWidget_itemSelectionChanged()
 {
+    const int segmentCount = requireProject()->segmentCount();
     if (bodgeflag) return; //do the underlining trick
     for (int i = 0; i < SegmentsTreeWidget->topLevelItemCount(); i++)
     {
@@ -2840,7 +2848,7 @@ void MainWindow::on_SegmentsTreeWidget_itemSelectionChanged()
 
     if (SegmentsTreeWidget->selectedItems().count() == 1 && NoUpdateSelectionFlag == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
     {
-        for (int i = 0;  i < SegmentCount; i++)
+        for (int i = 0;  i < segmentCount; i++)
         {
             if (Segments[i]->widgetitem->isSelected())
             {
@@ -2873,6 +2881,7 @@ void MainWindow::OOunderlineChildren(QTreeWidgetItem *par)
 
 void MainWindow::on_OOTreeWidget_itemSelectionChanged()
 {
+    const int segmentCount = requireProject()->segmentCount();
     if (bodgeflag) return;
     //are we in the odd select mode?
     if (OutputRegroupMode)
@@ -2936,7 +2945,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
                 for (int j = 0; j < OutputObjects[i]->ComponentMasks.count(); j++)
                     MasksSettings[OutputObjects[i]->ComponentMasks[j]]->widgetitem->setSelected(true);
 
-                for (int j = 0; j < SegmentCount; j++) if (Segments[j]->widgetitem) Segments[j]->widgetitem->setSelected(false);
+                for (int j = 0; j < segmentCount; j++) if (Segments[j]->widgetitem) Segments[j]->widgetitem->setSelected(false);
                 for (int j = 0; j < OutputObjects[i]->ComponentSegments.count(); j++)
                     Segments[OutputObjects[i]->ComponentSegments[j]]->widgetitem->setSelected(true);
 
@@ -3240,6 +3249,7 @@ void MainWindow::on_PosSpinBox_valueChanged(int val)
 void MainWindow::Moveimage(int imageno)
 //scroll bar moved - change the current image
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
 
     if (!Active) return;
@@ -3263,7 +3273,7 @@ void MainWindow::Moveimage(int imageno)
         MasksUndoDirty = true;
         LocksUndoDirty = true;
         CurvesUndoDirty = true;
-        for (int i = 0; i < SegmentCount; i++) Segments[i]->UndoDirty = true;
+        for (int i = 0; i < segmentCount; i++) Segments[i]->UndoDirty = true;
 
         UndoEvents.prepend(new UndoEvent(-1, -1));
         qDeleteAll(RedoEvents.begin(), RedoEvents.end());
@@ -3504,8 +3514,9 @@ void MainWindow::on_SpinBoxRangeTop_valueChanged(int v)
 
 void MainWindow::on_actionDistribute_over_range_triggered()
 {
+    const int segmentCount = requireProject()->segmentCount();
     int count = 0;
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
         if (Segments[i]->Activated && Segments[i]->widgetitem != nullptr)
             if (Segments[i]->widgetitem->isSelected()) count++;

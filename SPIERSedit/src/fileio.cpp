@@ -149,12 +149,13 @@ CacheGreyData::CacheGreyData()
 
 CacheGreyData::~CacheGreyData()
 {
+    const int segmentCount = requireProject()->segmentCount();
     //delete things - but DO check that greyarray isn't in use!
     if (CompressedData) delete CompressedData;
     if (Data)
     {
         bool flag = true;
-        for (int i = 0; i < SegmentCount; i++)
+        for (int i = 0; i < segmentCount; i++)
             if (GA[i] == Data) flag = false;
         if (flag) delete Data;
     }
@@ -168,13 +169,14 @@ Cache::~Cache()
 
 Cache::Cache()
 {
+    const int segmentCount = requireProject()->segmentCount();
     Filenum = -1;
     ColData = nullptr;
     Locks = nullptr;
     Masks = nullptr;
     GreyData.clear();
     ColDataCompressed = nullptr;
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
         GreyData.append (new CacheGreyData); //create all my segment data structures
 }
 
@@ -201,6 +203,7 @@ void Cache::CalcMySize()
 
 void Cache::Blank(int fnum)
 {
+    const int segmentCount = requireProject()->segmentCount();
     if (ColData != nullptr) delete ColData;
     if (ColDataCompressed != nullptr) delete ColDataCompressed;
     if (Locks != nullptr) delete Locks;
@@ -209,7 +212,7 @@ void Cache::Blank(int fnum)
 
     GreyData.clear();
 
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
         GreyData.append (new CacheGreyData); //create all my segment data structures
     //recreate new GDs
     ColData = nullptr;
@@ -322,13 +325,14 @@ int Errors;
 void LoadAllData(int fnum)
 //Load all info for currentfile into arrays
 {
+    const int segmentCount = requireProject()->segmentCount();
     int n;
     if (fnum < 0)
     {
         fnum += 10000;
         LoadColourData(fnum);
 
-        for (n = 0; n < SegmentCount; n++)
+        for (n = 0; n < segmentCount; n++)
             LoadGreyData(fnum, n);
 
         LoadMasks(fnum);
@@ -340,7 +344,7 @@ void LoadAllData(int fnum)
 
     LoadColourData(fnum);
 
-    for (n = 0; n < SegmentCount; n++) LoadGreyData(fnum, n);
+    for (n = 0; n < segmentCount; n++) LoadGreyData(fnum, n);
 
     LoadMasks(fnum);
 
@@ -640,6 +644,7 @@ void LoadGreyData(int fnum, int seg)
 void OldLoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     {
@@ -746,7 +751,7 @@ void OldLoadGreyData(int fnum, int seg)
                 //delete any uncompressed data - unless it's also pointer to by a GA? A sanity check!
                 if ( Caches[newcache]->GreyData[seg]->Data)
                 {
-                    for (int j=0; j<SegmentCount; j++) if (GA[j]==Caches[j]->GreyData[seg]->Data) goto past2;
+                    for (int j=0; j<segmentCount; j++) if (GA[j]==Caches[j]->GreyData[seg]->Data) goto past2;
                     delete Caches[newcache]->GreyData[seg]->Data;
                 }//shouldn't be any uncomp data at all!
 past2:
@@ -768,8 +773,9 @@ past2:
 */
 void WriteAllData(int fnum)
 {
+    const int segmentCount = requireProject()->segmentCount();
     //save all data for this slice
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
         if (Segments[i]->Dirty) SaveGreyData(fnum, i);
         Segments[i]->Dirty = false;
@@ -1399,7 +1405,7 @@ void ApplyDefaultSettings()
     Trans = 0;
     if (QThread::idealThreadCount () > 1) BackgroundCacheFilling = true;
     else BackgroundCacheFilling = false;
-    SegmentCount = 1;
+    requireProject()->setSegmentCount(1);
     Segments.append(new Segment("Default"));
     Segments[0]->Colour[0] = 255;
     Segments[0]->Colour[1] = 255;
@@ -1651,12 +1657,12 @@ void GetSettingsMinus6(QDataStream *in)
     Errors = 0;
     BrightUp = GetShort(in);
     BrightDown = GetShort(in);
-    SegmentCount = GetShort(in);
+    requireProject()->setSegmentCount(GetShort(in));
 
     //set up segment structures - clear any existing
     qDeleteAll(Segments.begin(), Segments.end());
     Segments.clear();
-    for (n = 0; n < SegmentCount; n++)
+    for (n = 0; n < requireProject()->segmentCount(); n++)
     {
         Segments.append(new Segment(QString::asprintf("Segment %d", n + 1)));
     }
@@ -1670,7 +1676,7 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         stemp = GetString(in);
-        if (n < SegmentCount) Segments[n]->Name = stemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->Name = stemp;
     }
 
     //now seg colours - a 2D variant array - yuck! This seems to work...
@@ -1678,21 +1684,21 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in);
-        if (n < SegmentCount) Segments[n]->Colour[0] = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->Colour[0] = itemp;
     }
 
     itemp = GetVariantInt(in); //dummy - should be 0
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in);
-        if (n < SegmentCount) Segments[n]->Colour[1] = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->Colour[1] = itemp;
     }
 
     itemp = GetVariantInt(in); //dummy - should be 0
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in);
-        if (n < SegmentCount) Segments[n]->Colour[2] = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->Colour[2] = itemp;
     }
 
     //now LinPercents
@@ -1700,34 +1706,34 @@ void GetSettingsMinus6(QDataStream *in)
         for (m = 0; m < 3; m++)
         {
             itemp = GetShort(in);
-            if (n < SegmentCount) Segments[n]->LinPercent[m] = itemp;
+            if (n < requireProject()->segmentCount()) Segments[n]->LinPercent[m] = itemp;
         }
 
 
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->LinGlobal = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->LinGlobal = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         temp = GetBool(in);
-        if (n < SegmentCount) Segments[n]->LinInvert = temp;
+        if (n < requireProject()->segmentCount()) Segments[n]->LinInvert = temp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->NeighbourBright = dtemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->NeighbourBright = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetInt(in);
-        if (n < SegmentCount) Segments[n]->NeighbourSparse = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->NeighbourSparse = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         temp = GetBool(in);
-        if (n < SegmentCount) Segments[n]->NeighbourSingle = temp;
+        if (n < requireProject()->segmentCount()) Segments[n]->NeighbourSingle = temp;
     }
 
 
@@ -1804,52 +1810,52 @@ void GetSettingsMinus6(QDataStream *in)
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in);
-            if (n < SegmentCount) Segments[n]->PolyRedConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount()) Segments[n]->PolyRedConsts[m] = dtemp;
         }
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in);
-            if (n < SegmentCount) Segments[n]->PolyGreenConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount()) Segments[n]->PolyGreenConsts[m] = dtemp;
         }
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in);
-            if (n < SegmentCount) Segments[n]->PolyBlueConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount()) Segments[n]->PolyBlueConsts[m] = dtemp;
         }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->PolyKall = dtemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->PolyKall = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->PolyOrder = static_cast<int>(dtemp);
+        if (n < requireProject()->segmentCount()) Segments[n]->PolyOrder = static_cast<int>(dtemp);
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->PolySparse = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->PolySparse = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->PolyRetries = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->PolyRetries = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->PolyConverge = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->PolyConverge = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->PolyScale = dtemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->PolyScale = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->PolyContrast = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->PolyContrast = itemp;
     }
     //all seems to work fine here... as if I care!
     //for (n=0; n<SegmentCount; n++) Segments[n]->ListOrder=n;
@@ -2006,22 +2012,22 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->RangeBase = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->RangeBase = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->RangeTop = itemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->RangeTop = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->RangeCenter = dtemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->RangeCenter = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->RangeGradient = dtemp;
+        if (n < requireProject()->segmentCount()) Segments[n]->RangeGradient = dtemp;
     }
 
     RangeHardFill = GetBool(in);
@@ -2216,6 +2222,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //DumpSettings();
@@ -2270,7 +2277,7 @@ void WriteSettings()
     out << FirstOutputFile << LastOutputFile << MaxTriangles;
     out << RangeHardFill << RangeSelectedOnly << OutputMirroring;
     out << PixSens << XYDownsample << ZDownsample << SquareBrush;
-    out << SegmentCount;
+    out << segmentCount;
 
     const QByteArray sampleArray = requireProject()->sampleArray();
     out.writeRawData(sampleArray.constData(), requireProject()->sampleArraySize() * 4);
@@ -2532,7 +2539,9 @@ void ReadSettings()
     in >> RangeHardFill >> RangeSelectedOnly >> OutputMirroring;
     in >> PixSens >> XYDownsample >> ZDownsample >> SquareBrush;
 
-    in >> SegmentCount;
+    int segmentCountRead;
+    in >> segmentCountRead;
+    requireProject()->setSegmentCount(segmentCountRead);
 
     //return;
     //Read sample array
@@ -2567,7 +2576,7 @@ void ReadSettings()
     Segments.clear();
 
     Segment *seg;
-    for (i = 0; i < SegmentCount; i++)
+    for (i = 0; i < requireProject()->segmentCount(); i++)
     {
         seg = new Segment("Default");
         Segments.append(seg);

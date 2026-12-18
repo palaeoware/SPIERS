@@ -97,6 +97,7 @@ UndoDataObject::UndoDataObject(
 //If we need to stash all curves for all slices, passed -1, -2
 UndoEvent::UndoEvent(int Dfrom, int Dto)
 {
+    const int segmentCount = requireProject()->segmentCount();
     //qDebug()<<"Creating Undo "<<Dfrom<<","<<Dto<<" pointer"<<this;
     bool OK = false;
     FileNumber = Dfrom;
@@ -104,7 +105,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     DataObjects.clear();
     Type = "";
     if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
-    else for (int i = 0; i < SegmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
+    else for (int i = 0; i < segmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
 
     //qDebug()<<"Making an undo"<<Dfrom<<","<<Dto<<" pointer is "<<this;
     //for now - stash all at every point
@@ -137,7 +138,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
                 DataObjects.append(d);
             }
     }
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
         if (OK) DataObjects.append(new UndoDataObject(i));
         Segments[i]->UndoDirty = false;

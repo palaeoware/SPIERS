@@ -189,7 +189,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("PixSens"), PixSens);
     dump.add(QStringLiteral("XYDownsample"), XYDownsample);
     dump.add(QStringLiteral("ZDownsample"), ZDownsample);
-    dump.add(QStringLiteral("SegmentCount"), SegmentCount);
+    dump.add(QStringLiteral("SegmentCount"), requireProject()->segmentCount());
 
     for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
     {
@@ -469,7 +469,7 @@ QStringList dumpWorkingFiles(const QString &projectRoot)
         const QString baseName = QFileInfo(requireProject()->slices().fullFiles.at(slice)).completeBaseName();
         const QString prefix = QStringLiteral("Slice[%1].").arg(slice);
 
-        for (int segment = 0; segment < SegmentCount; segment++)
+        for (int segment = 0; segment < requireProject()->segmentCount(); segment++)
         {
             const QString stem = workingDirectory + QStringLiteral("/s%1_").arg(segment + 1) + baseName;
             QString path = stem + QStringLiteral(".bmp");

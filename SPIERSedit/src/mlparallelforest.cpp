@@ -150,6 +150,7 @@ MLParallelForest::Shard MLParallelForest::TrainOneShard(const cv::Mat &trainData
                                                         int minSampleCount,
                                                         int maxDepth)
 {
+    const int segmentCount = requireProject()->segmentCount();
     Shard shard;
     shard.treeCount = treeCount;
     shard.model = cv::ml::RTrees::create();
@@ -159,7 +160,7 @@ MLParallelForest::Shard MLParallelForest::TrainOneShard(const cv::Mat &trainData
     shard.model->setMinSampleCount(minSampleCount);
     shard.model->setRegressionAccuracy(0.0f);
     shard.model->setUseSurrogates(false);
-    shard.model->setMaxCategories(SegmentCount);
+    shard.model->setMaxCategories(segmentCount);
     shard.model->setTermCriteria(cv::TermCriteria(cv::TermCriteria::MAX_ITER, treeCount, 0));
 
     cv::Ptr<cv::ml::TrainData> td = cv::ml::TrainData::create(

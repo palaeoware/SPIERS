@@ -392,6 +392,7 @@ PreviewWidget::~PreviewWidget()
 
 void PreviewWidget::rebuildAll()
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     if (m_renderMode == RenderMode::NoneMode)
@@ -454,7 +455,7 @@ void PreviewWidget::rebuildAll()
     m_masksAtRebuild = Masks;
 
     m_worker = new PreviewBuilderWorker(buildId,
-                                        slices.fileCount, SegmentCount,
+                                        slices.fileCount, segmentCount,
                                         geometry.fwidth, geometry.fheight,
                                         static_cast<int>(m_renderMode),
                                         requireProject()->currentFile(),
@@ -800,6 +801,7 @@ void PreviewWidget::wheelEvent(QWheelEvent *e)
 
 void PreviewWidget::onDebounceTimeout()
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     // Suppress incremental updates during a full async rebuild —
     // rebuildAll() will cover all slices when it finishes.
@@ -858,7 +860,7 @@ void PreviewWidget::onDebounceTimeout()
         }
         else
         {
-            for (int s = 0; s < SegmentCount; s++) LoadGreyData(z, s);
+            for (int s = 0; s < segmentCount; s++) LoadGreyData(z, s);
             LoadMasks(z);
             uploadSlice(layer, buildSliceRGBA());
             loadedOtherSlice = true;
@@ -869,7 +871,7 @@ void PreviewWidget::onDebounceTimeout()
     // Restore Masks from the snapshot (never from cache) to preserve
     // any unpersisted mask painting on the current slice.
     if (loadedOtherSlice)
-        for (int s = 0; s < SegmentCount; s++) LoadGreyData(savedFile, s);
+        for (int s = 0; s < segmentCount; s++) LoadGreyData(savedFile, s);
     Masks = maskSnapshot;
 
     m_dirtySlices.clear();
@@ -893,6 +895,7 @@ void PreviewWidget::onSliceReady(int buildId, int z, const QByteArray &rgba)
 
 void PreviewWidget::onBuildFinished(int buildId)
 {
+    const int segmentCount = requireProject()->segmentCount();
     if (buildId != m_buildId) return;
 
     // Restore GA[] for the currently-displayed slice (worker left it at the
@@ -906,7 +909,7 @@ void PreviewWidget::onBuildFinished(int buildId)
     // painted since rebuildAll() was triggered.  Leave Masks as-is: it
     // already holds the correct in-memory state.
     if (IsDatasetLoaded())
-        for (int s = 0; s < SegmentCount; s++) LoadGreyData(requireProject()->currentFile(), s);
+        for (int s = 0; s < segmentCount; s++) LoadGreyData(requireProject()->currentFile(), s);
 
     m_loading         = false;
     m_loadingProgress = 100;
@@ -1165,6 +1168,7 @@ void PreviewWidget::uploadSlice(int z, const QByteArray &rgba)
 
 QByteArray PreviewWidget::buildSliceRGBA() const
 {
+    const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     // Ceiling division — must match buildSliceLocal() for identical buffer layout.
     const int outW = qMax(1, (geometry.fwidth  + m_xyStep - 1) / m_xyStep);
@@ -1179,7 +1183,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
             for (int x = 0; x < geometry.fwidth; x += m_xyStep)
             {
                 int bestVal = VOXEL_THRESHOLD, bestSeg = -1;
-                for (int s = 0; s < SegmentCount; s++)
+                for (int s = 0; s < segmentCount; s++)
                 {
                     if (!Segments[s]->Activated) continue;
                     if (!GA[s] || GA[s]->isNull()) continue;
@@ -1231,7 +1235,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                     for (int j = 0; j < obj->ComponentSegments.count(); j++)
                     {
                         const int segIdx = obj->ComponentSegments[j];
-                        if (segIdx < 0 || segIdx >= SegmentCount) continue;
+                        if (segIdx < 0 || segIdx >= segmentCount) continue;
                         if (!GA[segIdx] || GA[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
                             *(GA[segIdx]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
