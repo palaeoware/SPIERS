@@ -1,6 +1,6 @@
 saved SampleArraySize = 3
 saved SampleArray = 2aa36a1111059c0b (12 bytes)
 other-new SampleArraySize = 0
-other-new SampleArray = 2aa36a1111059c0b (12 bytes)
+other-new SampleArray = da39a3ee5e6b4b0d (0 bytes)
 reopened SampleArraySize = 3
 reopened SampleArray = 2aa36a1111059c0b (12 bytes)

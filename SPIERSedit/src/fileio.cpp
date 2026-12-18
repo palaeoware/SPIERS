@@ -2448,6 +2448,63 @@ void WriteSettings()
 /**
  * @brief ReadSettings Read Settings File - QT version (i.e. the spe file)
  */
+/**
+ *
+ * Reads the start of a settings file from @p in and checks it: the identifying
+ * text, then a version this build can read. Shows a warning and returns false if
+ * either is wrong. @p settingsName is the file name without folder or extension,
+ * for the warning; @p version receives the version read.
+ *
+ **/
+static bool ReadSettingsHeader(QDataStream &in, const QString &settingsName, int &version)
+{
+    QString header;
+    in >> header;
+    if (header != "SPIERSedit settings file")
+    {
+        Message("Warning - settings file " + settingsName + ".spe is not a valid SPIERSedit file");
+        return false;
+    }
+
+    in >> version;
+    if (version > SPEFILEVERSION)
+    {
+        Message(
+            "Error - settings file "
+            + settingsName
+            + ".spe was created by a newer SPIERSedit version ("
+            + QString::number(version)
+            + ") than this build supports ("
+            + QString::number(static_cast<int>(SPEFILEVERSION))
+            + "). Refusing to open this file.");
+        return false;
+    }
+    return true;
+}
+
+/**
+ *
+ * Checks, before anything is changed, that @p fullPath is a settings file this
+ * build can open: ReadSettings would refuse it part way through, after the open
+ * project had been replaced. Shows the same warnings as ReadSettings.
+ *
+ **/
+bool CheckSettingsFile(const QString &fullPath)
+{
+    const QString settingsName = QFileInfo(fullPath).completeBaseName();
+    QFile file(fullPath);
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        Message("Warning - can't open settings file " + settingsName + ".spe to read from");
+        return false;
+    }
+    QDataStream in(&file);
+    in.setVersion(QDataStream::Qt_4_3);
+    in.setByteOrder(QDataStream::LittleEndian);
+    int version = 0;
+    return ReadSettingsHeader(in, settingsName, version);
+}
+
 void ReadSettings()
 {
 
@@ -2475,26 +2532,7 @@ void ReadSettings()
     in.setByteOrder(QDataStream::LittleEndian);
 
     //First header - check it has standard text, appropriate v number, then SettingsFileName=myname
-    in >> dummy;
-    if (dummy != "SPIERSedit settings file")
-    {
-        Message("Warning - settings file " + SettingsFileName + ".spe is not a valid SPIERSedit file");
-        return;
-    }
-
-    in >> version;
-    if (version > SPEFILEVERSION)
-    {
-        Message(
-            "Error - settings file "
-            + SettingsFileName
-            + ".spe was created by a newer SPIERSedit version ("
-            + QString::number(version)
-            + ") than this build supports ("
-            + QString::number(static_cast<int>(SPEFILEVERSION))
-            + "). Refusing to open this file.");
-        return;
-    }
+    if (!ReadSettingsHeader(in, SettingsFileName, version)) return;
 
     in >> dummy;
     if (dummy != SettingsFileName) Message("Warning - settings file name has been changed (from " + dummy + ") - it will be reset to " + SettingsFileName + ".spe when next saved");

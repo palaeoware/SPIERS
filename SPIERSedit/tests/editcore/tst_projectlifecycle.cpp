@@ -24,10 +24,12 @@
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QListWidget>
+#include <QPointer>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QTest>
@@ -285,9 +287,9 @@ void TestProjectLifecycle::sampleArrayFollowsTheProject()
     QString error;
     QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
 
-    // File > New resets SampleArraySize but not SampleArray, so the array
-    // would carry into every later test's project. Clear it however this
-    // test ends.
+    // File > New used to reset SampleArraySize but not SampleArray, so the
+    // array carried into the next project ("other-new" in the golden). Each
+    // New now starts a fresh project; clear it anyway however this test ends.
     auto restore = qScopeGuard([]()
     {
         requireProject()->setSampleArraySize(0);
@@ -420,6 +422,87 @@ void TestProjectLifecycle::openingAnotherProjectReloadsItsSlices()
 
     QVERIFY(afterOpen.first() != firstSlices.first());
     QCOMPARE(afterOpen, reloaded);
+}
+
+/**
+ *
+ * File > Open of a file that is not a SPIERSedit settings file must warn and
+ * leave the open project as it was: still active, under its own file name, so
+ * a later save cannot write it over the refused file.
+ *
+ **/
+void TestProjectLifecycle::refusedSettingsFileKeepsTheOpenProject()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_refused_open");
+    spec.slices = 4;
+    spec.seed = 21;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString openFile = FullSettingsFileName;
+    const QStringList stateBefore = dumpProjectState(Harness::projectRoot());
+
+    const QString refusedPath = QDir(Harness::workRoot()).absoluteFilePath(QStringLiteral("not_spiers.spe"));
+    const QByteArray refusedContents("This is not a SPIERSedit settings file");
+    {
+        QFile refused(refusedPath);
+        QVERIFY(refused.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QCOMPARE(refused.write(refusedContents), refusedContents.size());
+    }
+
+    DialogResponder::instance()->reset();
+    QVERIFY(!Harness::openProject(refusedPath, &error));
+    QVERIFY2(DialogResponder::instance()->messages().join(QStringLiteral("\n")).contains(QStringLiteral("is not a valid SPIERSedit file")),
+             qPrintable(DialogResponder::instance()->messages().join(QStringLiteral("\n"))));
+    QVERIFY(Active);
+    QCOMPARE(FullSettingsFileName, openFile);
+    QCOMPARE(dumpProjectState(Harness::projectRoot()), stateBefore);
+
+    Harness::saveProject();
+    QFile refused(refusedPath);
+    QVERIFY(refused.open(QIODevice::ReadOnly));
+    QCOMPARE(refused.readAll(), refusedContents);
+}
+
+/**
+ *
+ * File > New and File > Open each install a new Project, and the previous one
+ * is destroyed once nothing holds it (it is deleted with deleteLater, after the
+ * 3D preview build that may hold it has stopped).
+ *
+ **/
+void TestProjectLifecycle::eachNewAndOpenStartsAFreshProject()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_fresh_first");
+    spec.slices = 3;
+    spec.seed = 31;
+
+    auto settle = []()
+    {
+        QVERIFY(Harness::waitForPreviewIdle(30000));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        Harness::processEvents();
+    };
+
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString firstFile = Harness::settingsFile();
+    QPointer<Project> first = requireProject().data();
+
+    spec.name = QStringLiteral("lifecycle_fresh_second");
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QPointer<Project> second = requireProject().data();
+    QVERIFY(second != first);
+    settle();
+    QVERIFY2(first.isNull(), "File > New left the previous Project alive");
+
+    QVERIFY2(Harness::openProject(firstFile, &error), qPrintable(error));
+    QVERIFY(requireProject().data() != second.data());
+    settle();
+    QVERIFY2(second.isNull(), "File > Open left the previous Project alive");
 }
 
 void TestProjectLifecycle::sliceSpacingFollowsTheProject()

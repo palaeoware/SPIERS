@@ -37,6 +37,7 @@ extern void LoadCurves(int fnum);
 extern void SaveCurves(int fnum);
 extern bool GetSettings(QDir srcdir);
 extern void WriteSettings();
+extern bool CheckSettingsFile(const QString &fullPath);
 extern void ReadSettings();
 extern void DumpSettings();
 extern void ApplyDefaultSettings();

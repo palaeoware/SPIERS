@@ -804,10 +804,17 @@ void MainWindow::ScreenUpdate()
             if (f.exists() == false)
             {
                 Message("File " + openfile + " does not exist");
+                openfile = ""; //once only: this runs on every screen update tick
+                return;
+            }
+            if (!CheckSettingsFile(openfile))
+            {
+                openfile = "";
                 return;
             }
             FullSettingsFileName = openfile.replace("\\", "/");
             //qDebug()<<"Here2"<<FullSettingsFileName;
+            ReplaceWithFreshProject();
             ReadSettings();
 
             SetUpGUIFromSettings();
@@ -1243,9 +1250,11 @@ void MainWindow::FileOpen()
 
     //Now we do a whole load of initialisation!
     if (file.isNull()) return; //if nothing there, cancel
+    if (!CheckSettingsFile(file)) return; //refused: keep the open project as it is
     if (Active) WriteSettings();
     FullSettingsFileName = file;
 
+    ReplaceWithFreshProject();
     ReadSettings();
 
     //Now do set up - same as for
@@ -1268,14 +1277,16 @@ void MainWindow::openRecentFile()
     QMutexLocker locker(&mutex);
     QAction *action = qobject_cast<QAction *>(sender());
 
-    if (Active) WriteSettings();
     QString fname = action->statusTip(); //bit of a bodge to extract name!
-    FullSettingsFileName = fname;
     //Got filename - go as per file open (code copied!)
 
-    QFileInfo fi (FullSettingsFileName);
+    QFileInfo fi (fname);
     if (fi.exists())
     {
+        if (!CheckSettingsFile(fname)) return; //refused: keep the open project as it is
+        if (Active) WriteSettings();
+        FullSettingsFileName = fname;
+        ReplaceWithFreshProject();
         ReadSettings();
 
         if (Active)
@@ -1292,7 +1303,7 @@ void MainWindow::openRecentFile()
     }
     else
     {
-        Message("File " + FullSettingsFileName + " not found");
+        Message("File " + fname + " not found");
         for (int i = 0; i < RecentFileList.count(); i++)
         {
             if (RecentFileList[i].File == fname)
@@ -1313,10 +1324,12 @@ void MainWindow::openMore()
 
     //do some error checking and ways out!
     if (mdialog.Cancelled == true) return;
+    if (!CheckSettingsFile(mdialog.fname)) return; //refused: keep the open project as it is
 
     FullSettingsFileName = mdialog.fname;
     //Got filename - go as per file open (code copied!)
 
+    ReplaceWithFreshProject();
     ReadSettings();
     if (Active)
     {
@@ -1329,6 +1342,32 @@ void MainWindow::openMore()
     RecentFile(mdialog.fname);
 
     Start();
+}
+
+/**
+ *
+ * Replaces the open project with a fresh, empty one for File > New, Open or
+ * Import to fill, so nothing from the previous project carries over. Call it on
+ * the GUI thread with the legacy mutex held (the 3D preview build checks the
+ * current project under it), once every dialog has returned and the previous
+ * project has been saved. Resample keeps its project and does not call this.
+ *
+ * The previous project's segments, masks, curves and output objects are deleted
+ * here (Project does not own them). The slice cache, keyed by slice number
+ * only, is emptied while the previous project is still current; the grey arrays
+ * are dropped first, as InitImage does, so the cache frees every grey image.
+ *
+ **/
+void MainWindow::ReplaceWithFreshProject()
+{
+    ProjectPtr previous = requireProject();
+    previous->greyArrays().clear();
+    ClearCache();
+    qDeleteAll(previous->takeSegments());
+    qDeleteAll(previous->takeMaskSettings());
+    qDeleteAll(previous->takeCurves());
+    qDeleteAll(previous->takeOutputObjects());
+    m_projectManager->newProject(QStringList());
 }
 
 void MainWindow::Start()
@@ -1642,7 +1681,6 @@ void MainWindow::Menu_File_Import()
     settings2.remove(); //delete test version
     FullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
     SettingsFileName = impdialog.fname;
-    requireProject()->setFileNotes(impdialog.notes);
 
     setname = Fname.left(lastsep) + "/imed";
     QDir fromdir(setname);
@@ -1665,6 +1703,8 @@ void MainWindow::Menu_File_Import()
         Brush.Brush_Flag_Restart();
         ClearImages();
     }
+    ReplaceWithFreshProject();
+    requireProject()->setFileNotes(impdialog.notes);
     requireProject()->updateSlices([&files](ProjectSlices &slices)
     {
         slices.files = files; //best make a copy I think
@@ -1765,7 +1805,6 @@ void MainWindow::Menu_File_New()  //create from scratch
 
     FullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
     SettingsFileName = impdialog.fname;
-    requireProject()->setFileNotes(impdialog.notes);
 
     QDir temp(Fname.left(lastsep)); //root directory
     if (temp.mkdir(SettingsFileName) == false)   //make my new subdirectory, check worked OK
@@ -1785,6 +1824,8 @@ void MainWindow::Menu_File_New()  //create from scratch
         Brush.Brush_Flag_Restart();
         ClearImages();
     }
+    ReplaceWithFreshProject();
+    requireProject()->setFileNotes(impdialog.notes);
     requireProject()->updateSlices([&files](ProjectSlices &slices)
     {
         slices.fullFiles = slices.files = files; //best make a copy I think

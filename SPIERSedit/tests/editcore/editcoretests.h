@@ -43,6 +43,8 @@ private slots:
     void zSamplingFollowsTheProject();
     void sliceSpacingFollowsTheProject();
     void openingAnotherProjectReloadsItsSlices();
+    void refusedSettingsFileKeepsTheOpenProject();
+    void eachNewAndOpenStartsAFreshProject();
     void cleanup();
 };
 
