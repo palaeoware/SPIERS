@@ -77,6 +77,7 @@ void CopyingImpl::escape()
  */
 void CopyingImpl::Copy(QDir source, QDir dest)
 {
+    const int curveCount = requireProject()->curveCount();
     //this does file copying
     QStringList FilesToCopy = source.entryList();
     QString n1, n2, s1, s2;
@@ -137,7 +138,7 @@ void CopyingImpl::Copy(QDir source, QDir dest)
 
                 //OK, now we can try filling
 
-                for (int i = 0; i < CurveCount; i++)
+                for (int i = 0; i < curveCount; i++)
                 {
 
 
@@ -156,7 +157,7 @@ void CopyingImpl::Copy(QDir source, QDir dest)
             {
 
                 //Curve files the wrong size - need to just blank all the curves
-                for (int i = 0; i < CurveCount; i++)
+                for (int i = 0; i < curveCount; i++)
                 {
                     if (counter < Curves[i]->SplinePoints.count())
                     {
@@ -243,6 +244,7 @@ void CopyingImpl::MakeNewSegFiles(int snum)
  */
 void CopyingImpl::DeleteSegments(QList <int> list)
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     //1. Assemble a before and after list
     //2. Rename all the files
@@ -332,7 +334,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
     }
 
     //sort out the curve segment selection
-    for (int i = 0; i < CurveCount; i++)
+    for (int i = 0; i < curveCount; i++)
     {
         int oldseg = Curves[i]->Segment;
         if (oldseg > 0)
@@ -710,6 +712,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
  */
 void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     QList <QTreeWidgetItem *> selitems = mw->CurvesTreeWidget->selectedItems();
@@ -756,7 +759,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
                 //draw all the curves
                 QByteArray array(geometry.fwidth * geometry.fheight, 0); //initialise
 
-                for (int sn = 0; sn < CurveCount; sn++)
+                for (int sn = 0; sn < curveCount; sn++)
                 {
                     if (Curves[sn]->widgetitem->isSelected())
                         DrawCurveOutput(sn, i, (uchar *) array.data(), &UseMasks, false);

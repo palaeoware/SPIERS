@@ -100,6 +100,7 @@ void resampleImpl::on_buttonBox_accepted()
     pausetimers = true;
     QMutexLocker locker(&mutex);
     const int segmentCount = requireProject()->segmentCount();
+    const int curveCount = requireProject()->curveCount();
     // Local copy: changed part-way through when the binning changes, then
     // stored back in one step; the loops below read only this copy.
     ProjectGeometry geometry = requireProject()->geometry();
@@ -157,7 +158,7 @@ void resampleImpl::on_buttonBox_accepted()
                 {
 
                     //OK, curves first. ONly task here is interpolation
-                    for (int cu = 0; cu < CurveCount; cu++)
+                    for (int cu = 0; cu < curveCount; cu++)
                     {
                         Curves[cu]->SplinePoints[i]->X = Curves[cu]->SplinePoints[c]->X;
                         Curves[cu]->SplinePoints[i]->Y = Curves[cu]->SplinePoints[c]->Y;
@@ -534,7 +535,7 @@ void resampleImpl::on_buttonBox_accepted()
             //2b. Do I need to redo curves? Yes!
             double factor = static_cast<double>(OldColMonoScale) / static_cast<double>(geometry.colMonoScale);
             for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
-                for (int j = 0; j < CurveCount; j++)
+                for (int j = 0; j < curveCount; j++)
                 {
                     PointList *p = Curves[j]->SplinePoints[i];
 

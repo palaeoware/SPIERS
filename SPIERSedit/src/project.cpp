@@ -346,6 +346,12 @@ void Project::setCurveCount(int count)
     m_curveCount = count;
 }
 
+void Project::adjustCurveCount(int delta)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_curveCount += delta;
+}
+
 int Project::maxUsedMask() const
 {
     QReadLocker locker(&m_objectsLock);

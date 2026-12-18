@@ -101,7 +101,6 @@ int MaxUsedMask = -1;
 int SelectedMask = 0;
 int SelectedRMask = 0;
 int SelectedCurve = 0;
-int CurveCount = 0;
 int OutputObjectsCount = 0;
 
 QList<Segment *> Segments;

@@ -337,7 +337,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     QVERIFY2(freshProject(QStringLiteral("editing_curves"), &error), qPrintable(error));
     invokeSlot("on_MaskAdd_pressed");
     invokeSlot("on_Curve_Add_pressed");
-    QCOMPARE(CurveCount, 1);
+    QCOMPARE(requireProject()->curveCount(), 1);
     SelectedCurve = 0;
     CurrentMode = 2;
 
@@ -412,7 +412,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     invokeSlot("on_Curve_Add_pressed");
     QCOMPARE(MaxUsedMask, 2);
     QCOMPARE(requireProject()->segmentCount(), 3);
-    QCOMPARE(CurveCount, 2);
+    QCOMPARE(requireProject()->curveCount(), 2);
 
     // Paint masks 1 and 2 so the remapping of mask bytes shows in the files.
     CurrentMode = 1;
@@ -456,7 +456,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
 
     selectOnly(Curves, {0});
     invokeSlot("on_CurveDelete_pressed");
-    QCOMPARE(CurveCount, 1);
+    QCOMPARE(requireProject()->curveCount(), 1);
     QCOMPARE(Curves.count(), 1);
 
     VERIFY_GOLDEN(QStringLiteral("editing_delete_state"), dumpProjectState(Harness::projectRoot()));

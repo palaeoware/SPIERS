@@ -61,6 +61,7 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -176,7 +177,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         }
 
                     //Now curves
-                    for (int sn = 0; sn < CurveCount; sn++)
+                    for (int sn = 0; sn < curveCount; sn++)
                     {
                         if (Curves[sn]->Segment != 0) //0 means not in any seg
                         {
@@ -228,7 +229,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         }
 
                     //Now the curves
-                    for (int sn = 0; sn < CurveCount; sn++)
+                    for (int sn = 0; sn < curveCount; sn++)
                     {
                         if (Curves[sn]->Segment != 0) //0 means not in any seg
                         {

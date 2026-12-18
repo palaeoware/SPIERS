@@ -696,6 +696,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -959,7 +960,7 @@ void ExportSPV::Run(int flag)
                                     bp++;
                                 }
 
-                            for (int sn = 0; sn < CurveCount; sn++)
+                            for (int sn = 0; sn < curveCount; sn++)
                             {
                                 if (Curves[sn]->Segment != 0)
                                 {
@@ -996,7 +997,7 @@ void ExportSPV::Run(int flag)
                                     tp++;
                                 }
 
-                            for (int sn = 0; sn < CurveCount; sn++)
+                            for (int sn = 0; sn < curveCount; sn++)
                             {
                                 if (Curves[sn]->Segment != 0)
                                 {

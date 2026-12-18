@@ -174,7 +174,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("SelectedMask"), SelectedMask);
     dump.add(QStringLiteral("SelectedRMask"), SelectedRMask);
     dump.add(QStringLiteral("SelectedCurve"), SelectedCurve);
-    dump.add(QStringLiteral("CurveCount"), CurveCount);
+    dump.add(QStringLiteral("CurveCount"), requireProject()->curveCount());
     dump.add(QStringLiteral("OutputObjectsCount"), OutputObjectsCount);
     dump.add(QStringLiteral("PixPerMM"), requireProject()->pixPerMM());
     dump.add(QStringLiteral("SlicePerMM"), requireProject()->slicePerMM());

@@ -304,7 +304,6 @@ extern int MaxUsedMask;                     /// Highest mask index in use
 extern int SelectedMask;                    /// Currently selected mask index
 extern int SelectedRMask;                   /// Currently selected range mask
 extern int SelectedCurve;                   /// Currently selected curve index
-extern int CurveCount;                      /// Total number of curves
 extern int OutputObjectsCount;              /// Total number of output objects
 
 extern QList<Segment *> Segments;           /// Segment objects with metadata

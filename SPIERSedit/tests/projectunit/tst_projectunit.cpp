@@ -173,6 +173,10 @@ void TestProjectUnit::scalarSettersRoundTrip()
     project.adjustSegmentCount(-4);
     QCOMPARE(project.segmentCount(), 1);
     QCOMPARE(project.curveCount(), 4);
+    project.adjustCurveCount(3);
+    QCOMPARE(project.curveCount(), 7);
+    project.adjustCurveCount(-7);
+    QCOMPARE(project.curveCount(), 0);
     QCOMPARE(project.maxUsedMask(), 5);
     QCOMPARE(project.currentZoom(), 2.5);
     QCOMPARE(project.currentMode(), 4);

@@ -638,9 +638,10 @@ void MainWindow::RefreshOneCurveItem(QTreeWidgetItem *item, int i)
  */
 void MainWindow::RefreshCurves()
 {
+    const int curveCount = requireProject()->curveCount();
     /// An empty curve model must also empty the view.  In particular, this
     /// removes the stale final row after the last curve is deleted.
-    if (CurveCount <= 0 || Curves.empty())
+    if (curveCount <= 0 || Curves.empty())
     {
         bodgeflag = true;
         CurvesTreeWidget->clear();
@@ -657,7 +658,7 @@ void MainWindow::RefreshCurves()
     CurvesTreeWidget->setUpdatesEnabled(false);
 
     /// Record which items are currently selected
-    for (int i = 0; i < CurveCount; i++)
+    for (int i = 0; i < curveCount; i++)
     {
         bool sf = false;
         /// Skip if this curve entry is not initialized
@@ -676,13 +677,13 @@ void MainWindow::RefreshCurves()
 
     /// Find lowest listorder...
     QList <bool> usedflags;
-    for (int i = 0; i < CurveCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < CurveCount; kloop++)
+    for (int i = 0; i < curveCount; i++) usedflags.append(false);
+    for (int kloop = 0; kloop < curveCount; kloop++)
     {
         /// Find the curve with the lowest list order that hasn't been processed yet
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < CurveCount; j++)
+        for (int j = 0; j < curveCount; j++)
         {
             /// Skip null entries
             if (!Curves[j])
@@ -1298,9 +1299,10 @@ void MainWindow::on_LinearGlobalSpinBox_valueChanged(int value )
 
 void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
-    for (int i = 0; i < CurveCount; i++)
+    for (int i = 0; i < curveCount; i++)
         if (item == Curves[i]->widgetitem)   //found it
         {
             if (column == 2)   //widget
@@ -1389,6 +1391,7 @@ void MainWindow::on_SliceSelectorList_itemSelectionChanged()
 
 void MainWindow::on_CurvesTreeWidget_itemSelectionChanged()
 {
+    const int curveCount = requireProject()->curveCount();
     //qDebug()<<"ISC1";
     if (bodgeflag) return;
     //qDebug()<<"ISC2";
@@ -1397,7 +1400,7 @@ void MainWindow::on_CurvesTreeWidget_itemSelectionChanged()
     if (selitems.count() != 1) SelectedCurve = -1;
     else
     {
-        for (int i = 0; i < CurveCount; i++)
+        for (int i = 0; i < curveCount; i++)
             if (selitems[0] == Curves[i]->widgetitem)   //found it
             {
                 SelectedCurve = i;
@@ -1643,7 +1646,7 @@ void MainWindow::on_Curve_Add_pressed()
     //(b) redraw docker
 
     QString s;
-    QTextStream(&s) << "Curve " << CurveCount + 1;
+    QTextStream(&s) << "Curve " << requireProject()->curveCount() + 1;
     Curve *c = new Curve(s);
     //qDebug()<<"H1";
     Curves.append(c);
@@ -1659,11 +1662,11 @@ void MainWindow::on_Curve_Add_pressed()
     CurvesTreeWidget->addTopLevelItem(item);
     //qDebug()<<"H3";
 
-    CurveCount++;
+    requireProject()->adjustCurveCount(1);
 
     //qDebug()<<"H4";
-    Curves[CurveCount - 1]->widgetitem = item; //store pointer
-    RefreshOneCurveItem(item, CurveCount - 1);
+    Curves[requireProject()->curveCount() - 1]->widgetitem = item; //store pointer
+    RefreshOneCurveItem(item, requireProject()->curveCount() - 1);
     //qDebug()<<"H5";
     RefreshCurves();
     //qDebug()<<"H6";
@@ -1674,7 +1677,7 @@ void MainWindow::on_Curve_Add_pressed()
 void MainWindow::on_CurveDelete_pressed()
 {
     QList <int> list;
-    for (int i = 0;  i < CurveCount; i++)
+    for (int i = 0;  i < requireProject()->curveCount(); i++)
     {
         if ((Curves[i]->widgetitem) != nullptr)
             if ((Curves[i]->widgetitem)->isSelected())
@@ -1683,7 +1686,7 @@ void MainWindow::on_CurveDelete_pressed()
             }
     }
 
-    if (list.count() == CurveCount) SelectedCurve = -1;
+    if (list.count() == requireProject()->curveCount()) SelectedCurve = -1;
     if (list.count() > 0)
     {
         QString mstring;
@@ -1699,7 +1702,7 @@ void MainWindow::on_CurveDelete_pressed()
             int ToCurvePos = 0;
 
             //get conversion table
-            for (int i = 0; i < CurveCount; i++)
+            for (int i = 0; i < requireProject()->curveCount(); i++)
             {
                 if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
                     ToCurves.append(ToCurvePos++);
@@ -1718,13 +1721,13 @@ void MainWindow::on_CurveDelete_pressed()
             for (int i = 0; i < list.count(); i++) delete Curves[list[i]];
 
             //shuffle list back
-            for (int i = 0; i < CurveCount; i++)
+            for (int i = 0; i < requireProject()->curveCount(); i++)
             {
                 if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
                     Curves[ToCurves[i]] = Curves[i];
             }
 
-            CurveCount -= list.count();
+            requireProject()->adjustCurveCount(-list.count());
             for (int i = 0; i < list.count(); i++)
             {
                 Curves.removeLast();
@@ -1765,13 +1768,14 @@ void MainWindow::on_CurveDelete_pressed()
 
 void MainWindow::on_CurveMoveUp_pressed()
 {
+    const int curveCount = requireProject()->curveCount();
     //Move selected curve up
     CurvesTreeWidget->setUpdatesEnabled(false);
     if ((CurvesTreeWidget->selectedItems()).count() != 1)
         Message("Select a SINGLE curve");
     else
     {
-        for (int i = 0;  i < CurveCount; i++)
+        for (int i = 0;  i < curveCount; i++)
         {
             if ((Curves[i]->widgetitem) != nullptr)
                 if ((Curves[i]->widgetitem)->isSelected())
@@ -1780,7 +1784,7 @@ void MainWindow::on_CurveMoveUp_pressed()
                     //swap with one above in list
                     QTreeWidgetItem *search = CurvesTreeWidget->itemAbove(Curves[i]->widgetitem);
                     if (search)
-                        for (int j = 0;  j < CurveCount; j++)
+                        for (int j = 0;  j < curveCount; j++)
                             if ((Curves[j]->widgetitem) == search)
                             {
                                 //found it
@@ -1811,13 +1815,14 @@ void MainWindow::on_CurveMoveUp_pressed()
 
 void MainWindow::on_CurveMoveDown_pressed()
 {
+    const int curveCount = requireProject()->curveCount();
     CurvesTreeWidget->setUpdatesEnabled(false);
 
     if ((CurvesTreeWidget->selectedItems()).count() != 1)
         Message("Select a SINGLE curve");
     else
     {
-        for (int i = 0;  i < CurveCount; i++)
+        for (int i = 0;  i < curveCount; i++)
         {
             if ((Curves[i]->widgetitem) != nullptr)
                 if ((Curves[i]->widgetitem)->isSelected())
@@ -1826,7 +1831,7 @@ void MainWindow::on_CurveMoveDown_pressed()
                     //swap with one above in list
                     QTreeWidgetItem *search = CurvesTreeWidget->itemBelow(Curves[i]->widgetitem);
                     if (search)
-                        for (int j = 0;  j < CurveCount; j++)
+                        for (int j = 0;  j < curveCount; j++)
                             if ((Curves[j]->widgetitem) == search)
                             {
                                 //found it
@@ -1857,6 +1862,7 @@ void MainWindow::on_CurveMoveDown_pressed()
 
 void MainWindow::CurveCopy(int fromfile)
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0) Message("No curves selected to copy");
@@ -1904,7 +1910,7 @@ void MainWindow::CurveCopy(int fromfile)
         MakeUndo("copy curves");
         for (int i = 0; i < selitems.count(); i++)
         {
-            for (int j = 0;  j < CurveCount; j++)
+            for (int j = 0;  j < curveCount; j++)
             {
                 if ((Curves[j]->widgetitem) == selitems[i])   //found a selected curve
                 {
@@ -1970,6 +1976,7 @@ void MainWindow::on_actionCopyCurvesFromNext_triggered()
 
 void MainWindow::on_actionCopyCurvesToCurrent_triggered()
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
     QList <QListWidgetItem *> selslices = SliceSelectorList->selectedItems();
@@ -2018,7 +2025,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             MakeUndo("copy curves");
         for (int i = 0; i < selitems.count(); i++)
         {
-            for (int j = 0;  j < CurveCount; j++)
+            for (int j = 0;  j < curveCount; j++)
             {
                 if ((Curves[j]->widgetitem) == selitems[i])   //found a selected curve
                 {
@@ -2074,6 +2081,7 @@ void MainWindow::on_actionCopy_from_current_slice_to_selected_triggered()
 
 void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered()
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
     for (Curve *curve : Curves)
@@ -2091,7 +2099,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
     MakeUndo("delete curves");
     for (int i = 0; i < selitems.count(); i++)
     {
-        for (int j = 0;  j < CurveCount; j++)
+        for (int j = 0;  j < curveCount; j++)
         {
             if ((Curves[j]->widgetitem) == selitems[i])   //found a selected curve
             {
@@ -2115,6 +2123,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
 
 void MainWindow::on_actionResize_keeping_curve_shape_triggered()
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     //this works on all selected slices
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
@@ -2140,7 +2149,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
             MakeUndo("resize curves");
             for (int i = 0; i < selitems.count(); i++)
             {
-                for (int j = 0;  j < CurveCount; j++)
+                for (int j = 0;  j < curveCount; j++)
                 {
                     if ((Curves[j]->widgetitem) == selitems[i])   //found a selected curve
                     {
@@ -2503,6 +2512,7 @@ void MainWindow::on_OOTreeWidget_expanded(QModelIndex index)
 
 void MainWindow::on_OONew_clicked()
 {
+    const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     //OK, add based on all the stuff selected
 
@@ -2523,7 +2533,7 @@ void MainWindow::on_OONew_clicked()
     // do the curves
     if (DirectCurves->isChecked())
     {
-        for (int i = 0; i < CurveCount; i++)
+        for (int i = 0; i < curveCount; i++)
         {
             if (Curves[i]->widgetitem->isSelected())
             {
@@ -2881,6 +2891,7 @@ void MainWindow::OOunderlineChildren(QTreeWidgetItem *par)
 
 void MainWindow::on_OOTreeWidget_itemSelectionChanged()
 {
+    const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     if (bodgeflag) return;
     //are we in the odd select mode?
@@ -2950,7 +2961,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
                     Segments[OutputObjects[i]->ComponentSegments[j]]->widgetitem->setSelected(true);
 
 
-                for (int j = 0; j < CurveCount; j++)
+                for (int j = 0; j < curveCount; j++)
                 {
                     if (Curves[j]->widgetitem) Curves[j]->widgetitem->setSelected(false);
                 }
@@ -3539,6 +3550,7 @@ void MainWindow::on_actionMeasure_Volumes_triggered()
 
 void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
 
     //Interpolate selected curve(s) from first to last selected slice
@@ -3548,7 +3560,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
     else
     {
         int c = -1;
-        for (int i = 0; i < CurveCount; i++)
+        for (int i = 0; i < curveCount; i++)
             if (Curves[i]->widgetitem == selitems[0]) c = i;
 
         qDebug() << "0";

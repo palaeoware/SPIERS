@@ -230,6 +230,8 @@ public:
     int curveCount() const;
     /// Set total curve count
     void setCurveCount(int count);
+    /// Add @p delta (negative to remove) to the curve count in one locked step
+    void adjustCurveCount(int delta);
 
     /// Get highest used mask index
     int maxUsedMask() const;

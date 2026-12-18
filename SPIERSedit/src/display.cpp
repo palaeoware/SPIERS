@@ -203,6 +203,7 @@ QVector<int> GetSegmentMap()
 
 QImage GenerateThresh()
 {
+    const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     //Using current settings generate the threshold file for output
     // GA[] data is shared with the background PreviewBuilderWorker thread.
@@ -459,9 +460,9 @@ QImage GenerateThresh()
 
 
         //Curves now
-        if (CurrentMode == 2)  for (sn = 0; sn < CurveCount; sn++) DrawCurve(sn, 1, requireProject()->currentFile(), &Thresh);
-        else if (CurrentMode == 1 || MergeMasks2)  for (sn = 0; sn < CurveCount; sn++) DrawCurve(sn, 2, requireProject()->currentFile(), &Thresh);
-        else for (sn = 0; sn < CurveCount; sn++) DrawCurve(sn, 0, requireProject()->currentFile(), &Thresh);
+        if (CurrentMode == 2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 1, requireProject()->currentFile(), &Thresh);
+        else if (CurrentMode == 1 || MergeMasks2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 2, requireProject()->currentFile(), &Thresh);
+        else for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 0, requireProject()->currentFile(), &Thresh);
 
         if (previewGradient) delete gradientArray;
         return Thresh;

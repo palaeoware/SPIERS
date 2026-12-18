@@ -1442,7 +1442,7 @@ void ApplyDefaultSettings()
     SelectedMask = 0;
     SelectedRMask = 0;
     SelectedCurve = -1;
-    CurveCount = 0;
+    requireProject()->setCurveCount(0);
 
     requireProject()->setPixPerMM(1);
     requireProject()->setSlicePerMM(1);
@@ -1861,7 +1861,7 @@ void GetSettingsMinus6(QDataStream *in)
     //for (n=0; n<SegmentCount; n++) Segments[n]->ListOrder=n;
 
     //Curves. All easy I hope.
-    CurveCount = GetShort(in);
+    requireProject()->setCurveCount(GetShort(in));
     //qDeleteAll(Curves.begin(), Curves.end());
     //Curves.clear();
 
@@ -1869,7 +1869,7 @@ void GetSettingsMinus6(QDataStream *in)
     {
         slices.fullFiles = slices.files;
     }); //need this for appending a curve.... might do some harm later, so will clear it
-    for (n = 0; n < CurveCount; n++)
+    for (n = 0; n < requireProject()->curveCount(); n++)
     {
         Curves.append(new Curve(QString::asprintf("Curve %d", n + 1)));
     }
@@ -1879,33 +1879,33 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 254; n++) //Does only seem to want 255 - no idea why, but it works
     {
         stemp = GetString(in);
-        if (n < CurveCount) Curves[n]->Name = stemp;
+        if (n < requireProject()->curveCount()) Curves[n]->Name = stemp;
     }
 
 
     for (m = 0; m < 3; m++) for (n = 0; n < 255; n++) //There are 255 not 256 curves
         {
             itemp = GetInt(in);
-            if (n < CurveCount) Curves[n]->Colour[m] = itemp;
+            if (n < requireProject()->curveCount()) Curves[n]->Colour[m] = itemp;
         }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in);
-        if (n < CurveCount) Curves[n]->Closed = temp;
+        if (n < requireProject()->curveCount()) Curves[n]->Closed = temp;
     }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in);
-        if (n < CurveCount) Curves[n]->Filled = temp;
+        if (n < requireProject()->curveCount()) Curves[n]->Filled = temp;
     }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         itemp = GetShort(in);
-        if (n < CurveCount) Curves[n]->Segment = itemp;
+        if (n < requireProject()->curveCount()) Curves[n]->Segment = itemp;
     }
     SelectedCurve = GetShort(in);
 
-    for (n = 0; n < CurveCount; n++) Curves[n]->ListOrder = n;
+    for (n = 0; n < requireProject()->curveCount(); n++) Curves[n]->ListOrder = n;
 
     //Now Output Objects. Again, need to buffer to local arrays.
     //Currently DON'T store any of these - not importing output objects
@@ -2139,6 +2139,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //Message("HERE");
@@ -2161,7 +2162,7 @@ void DumpSettings()
     qDebug() << Brush_Size << BrightUp << BrightDown;
     qDebug() << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
     qDebug() << SegsFlag << requireProject()->sampleArraySize() << MaxUsedMask << SelectedMask;
-    qDebug() << SelectedRMask << SelectedCurve << CurveCount << OutputObjectsCount;
+    qDebug() << SelectedRMask << SelectedCurve << curveCount << OutputObjectsCount;
     qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     qDebug() << FirstOutputFile << LastOutputFile << MaxTriangles;
     qDebug() << RangeHardFill << RangeSelectedOnly << OutputMirroring;
@@ -2222,6 +2223,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -2272,7 +2274,7 @@ void WriteSettings()
     out << Brush_Size << BrightUp << BrightDown;
     out << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
     out << SegsFlag << requireProject()->sampleArraySize() << MaxUsedMask << SelectedMask;
-    out << SelectedRMask << SelectedCurve << CurveCount << OutputObjectsCount;
+    out << SelectedRMask << SelectedCurve << curveCount << OutputObjectsCount;
     out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     out << FirstOutputFile << LastOutputFile << MaxTriangles;
     out << RangeHardFill << RangeSelectedOnly << OutputMirroring;
@@ -2527,7 +2529,9 @@ void ReadSettings()
     int sampleArraySize = 0;
     in >> SegsFlag >> sampleArraySize >> MaxUsedMask >> SelectedMask;
     requireProject()->setSampleArraySize(sampleArraySize);
-    in >> SelectedRMask >> SelectedCurve >> CurveCount >> OutputObjectsCount;
+    int curveCountRead;
+    in >> SelectedRMask >> SelectedCurve >> curveCountRead >> OutputObjectsCount;
+    requireProject()->setCurveCount(curveCountRead);
 
     double pixPerMM = 0.0;
     double slicePerMM = 0.0;
@@ -2619,7 +2623,7 @@ void ReadSettings()
     Curves.clear();
     Curve *c;
 
-    for (i = 0; i < CurveCount; i++)
+    for (i = 0; i < requireProject()->curveCount(); i++)
     {
         c = new Curve("Default");
         Curves.append(c);

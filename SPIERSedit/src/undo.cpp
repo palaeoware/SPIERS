@@ -97,6 +97,7 @@ UndoDataObject::UndoDataObject(
 //If we need to stash all curves for all slices, passed -1, -2
 UndoEvent::UndoEvent(int Dfrom, int Dto)
 {
+    const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     //qDebug()<<"Creating Undo "<<Dfrom<<","<<Dto<<" pointer"<<this;
     bool OK = false;
@@ -115,7 +116,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     {
         if (FileTo == -2) //store all curves
         {
-            for (int i = 0; i < CurveCount; i++)
+            for (int i = 0; i < curveCount; i++)
             {
                 for (int storedSlice = 0;
                      storedSlice
@@ -131,7 +132,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
             }
         }
         else
-            for (int i = 0; i < CurveCount; i++)
+            for (int i = 0; i < curveCount; i++)
             {
                 UndoDataObject *d = new  UndoDataObject(-1, i);
                 d->FileNumber = requireProject()->currentFile();
@@ -165,6 +166,7 @@ UndoEvent::~UndoEvent()
 //Copy undo information back whence it came - assumes currentfile is correct
 void UndoEvent::Undo(MainWindow *m)
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<"Doing an undo pointer is "<<this<<" object count is "<<DataObjects.count()<<" type is "<<Type;
     TotalUndoSize += 100; // guess for overhead on one of these classes - those empty lists/images must take up something though!
@@ -195,7 +197,7 @@ void UndoEvent::Undo(MainWindow *m)
             if (o->Type == -1) //curves
             {
                 //qDebug()<<"Undoing a curve, filenumber "<<o->FileNumber;
-                if (o->CurveNumber >= 0 && o->CurveNumber < CurveCount)
+                if (o->CurveNumber >= 0 && o->CurveNumber < curveCount)
                 {
                     const int storedSlice =
                         o->CurveFileNumberIsStoredIndex
@@ -241,6 +243,7 @@ void UndoEvent::Undo(MainWindow *m)
 //Similar to undo - but moves work in opposite direction
 void UndoEvent::Redo(MainWindow *m)
 {
+    const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     if (FileNumber != -1) //move event
     {
@@ -268,7 +271,7 @@ void UndoEvent::Redo(MainWindow *m)
             }
             if (o->Type == -1)
             {
-                if (o->CurveNumber >= 0 && o->CurveNumber < CurveCount)
+                if (o->CurveNumber >= 0 && o->CurveNumber < curveCount)
                 {
                     const int storedSlice =
                         o->CurveFileNumberIsStoredIndex
