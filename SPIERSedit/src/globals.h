@@ -240,7 +240,6 @@ extern QSurfaceFormat surfaceFormat;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-extern QRecursiveMutex mutex;
 extern bool Active;                         /// Overall program active state
 extern bool clearing;                       /// Currently clearing project data
 extern bool pausetimers;                    /// Pause timer-based operations

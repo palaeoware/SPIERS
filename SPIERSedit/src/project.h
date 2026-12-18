@@ -100,17 +100,17 @@ struct ProjectSlices
  * - The locks are leaf locks: no signal is emitted, and no caller code other
  *   than a with...() function runs, while one is held.
  * - A with...() function must not call back into this Project, emit a signal,
- *   or take the legacy global mutex. The locks are not recursive, so a call
+ *   or take the legacy mutex (ProjectManager::legacyMutex()). The locks are not recursive, so a call
  *   back into Project deadlocks.
- * - The legacy global mutex is always taken before any Project lock, never
+ * - The legacy mutex is always taken before any Project lock, never
  *   after one.
  * - A method that needs more than one group takes them in the order above.
  *
  * Pixel buffers: the working buffers of the current slice (masks(), ...) are
  * returned by reference, because the editing code reads and writes them in
  * place, per pixel. No Project lock guards them: during the migration they keep
- * the rule the old globals had, the legacy global mutex wherever the code took
- * it. When that mutex is removed they move under the pixels lock, taken once
+ * the rule the old globals had, the legacy mutex wherever the code took
+ * it. When that mutex is retired they move under the pixels lock, taken once
  * per slice.
  *
  * Ownership: Project owns none of the Segment, Mask, Curve or OutputObject
@@ -287,7 +287,7 @@ public:
     /// Set contrast maximum
     void setContrastMax(int cmax);
 
-    // ---- Pixel Buffers (by reference; guarded by the legacy global mutex, see the class notes) ----
+    // ---- Pixel Buffers (by reference; guarded by the legacy mutex, see the class notes) ----
 
     /// Mask index of every working-image pixel of the current slice
     QByteArray &masks();

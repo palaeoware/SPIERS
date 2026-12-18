@@ -17,6 +17,7 @@
 
 #include "resampleimpl.h"
 #include "globals.h"
+#include "projectmanager.h"
 #include "fileio.h"
 #include "display.h"
 #include "mainwindow.h"
@@ -101,7 +102,7 @@ void resampleImpl::on_buttonBox_accepted()
     }
 
     pausetimers = true;
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
     const int segmentCount = requireProject()->segmentCount();
     const int curveCount = requireProject()->curveCount();
     const int maxUsedMask = requireProject()->maxUsedMask();

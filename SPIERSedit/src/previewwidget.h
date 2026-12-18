@@ -45,7 +45,7 @@
  * @brief Background worker that builds RGBA slice data for the 3D texture.
  *
  * Moved to a dedicated QThread via moveToThread().  Processes slices
- * serially under the global mutex (LoadGreyData / LoadMasks write shared
+ * serially under the legacy mutex (LoadGreyData / LoadMasks write shared
  * globals GA[] and Masks, so cross-slice parallelism is not safe without
  * separate per-thread buffers).
  *
@@ -88,7 +88,7 @@ signals:
 
 private:
     /**
-     * Loads grey and mask data for slice @p z under the global mutex, builds
+     * Loads grey and mask data for slice @p z under the legacy mutex, builds
      * the RGBA buffer inline (equivalent to PreviewWidget::buildSliceRGBA()),
      * releases the mutex, and returns the buffer.
      * Returns an empty QByteArray if cancelled mid-flight.

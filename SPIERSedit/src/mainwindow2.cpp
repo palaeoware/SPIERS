@@ -1172,7 +1172,7 @@ void MainWindow::on_SegmentAdd_pressed()
 
     greyArrays.append(nullptr);
 
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     ClearCache();
     requireProject()->adjustSegmentCount(1);
     LoadAllData(requireProject()->currentFile());
@@ -1182,7 +1182,7 @@ void MainWindow::on_SegmentAdd_pressed()
     RefreshSegments();
     RefreshSegmentsBoxes();
     ShowImage(graphicsView);
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
     //no need to do a showimage - am creating these files empty
     //DumpSettings();
     ResetFilesDirty();

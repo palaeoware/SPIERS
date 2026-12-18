@@ -38,7 +38,6 @@ QSurfaceFormat surfaceFormat;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-QRecursiveMutex mutex;
 bool Active = false;
 bool clearing = false;
 bool pausetimers = false;

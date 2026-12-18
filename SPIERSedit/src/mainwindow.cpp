@@ -798,7 +798,7 @@ void MainWindow::ScreenUpdate()
         if (openfile.length() >= 2)
         {
             //qDebug()<<"Here"<<openfile;
-            QMutexLocker locker(&mutex);
+            QMutexLocker locker(&ProjectManager::legacyMutex());
 
             QFile f(openfile);
             if (f.exists() == false)
@@ -950,7 +950,7 @@ void MainWindow::Mode_Changed(QAction *temp2)
 MainWindow::~MainWindow()
 {
 //  qDebug()<<"In destructor";
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
 //  qDebug()<<"In destructor1";
     if (Active) WriteSettings();
 //  qDebug()<<"In destructor2";
@@ -1239,7 +1239,7 @@ void MainWindow::SetWindowMenuState(bool enabled)
 void MainWindow::FileOpen()
 {
 
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
 
     QString file = QFileDialog::getOpenFileName(
                        this,
@@ -1274,7 +1274,7 @@ void MainWindow::FileOpen()
 
 void MainWindow::openRecentFile()
 {
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
     QAction *action = qobject_cast<QAction *>(sender());
 
     QString fname = action->statusTip(); //bit of a bodge to extract name!
@@ -1318,7 +1318,7 @@ void MainWindow::openRecentFile()
 
 void MainWindow::openMore()
 {
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
     moreimpl mdialog;
     mdialog.exec();
 
@@ -1534,7 +1534,7 @@ void MainWindow::SaveAs()
 //Makes a copy
 {
 
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
     const ProjectSlices slices = requireProject()->slices();
     bool ok;
     QString file = QInputDialog::getText(this, tr("Save As"),
@@ -1609,7 +1609,7 @@ void MainWindow::SaveAs()
 
 void MainWindow::Menu_File_Import()
 {
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
 
     //Select files
     if (Active)
@@ -1799,7 +1799,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     }
 
     //looks OK
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     settings2.close();
     settings2.remove(); //delete test version
 
@@ -1813,7 +1813,7 @@ void MainWindow::Menu_File_New()  //create from scratch
         outstring.append(Fname.left(lastsep) + "/" + SettingsFileName);
         outstring.append(" - filename probably invalid");
         Message(outstring);
-        mutex.unlock();
+        ProjectManager::legacyMutex().unlock();
         return;
     };
 
@@ -1890,7 +1890,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 
     Start();
 
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 void MainWindow::on_Slices_Per_MM_valueChanged(double value)

@@ -229,23 +229,23 @@ void Cache::Blank(int fnum)
 
 void InvalidateAllGreyCaches() //use after deleting a segment!
 {
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     for (int i = 0; i < Caches.count(); i++)
     {
         qDeleteAll(Caches[i]->GreyData.begin(), Caches[i]->GreyData.end());
         Caches[i]->GreyData.clear();
         Caches[i]->CalcMySize();
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 void ClearCache() //use after deleting a segment and similar circs
 {
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     for (int i = 0; i < Caches.count(); i++) Caches[i]->Blank(-1);
     qDeleteAll(Caches.begin(), Caches.end());
     Caches.clear();
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 int CacheIndex(int fnum)
@@ -382,7 +382,7 @@ void LoadColourData(int fnum)
 //Get info from colour file
 {
     QImage &colourBuffer = requireProject()->colourArray();
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //check cache
@@ -474,7 +474,7 @@ past:  //so can get here with a valid cache entry but no colour file
         geometry.cwidth4 = greyImage ? ProjectGeometry::paddedWidth(geometry.cwidth) : geometry.cwidth;
     });
 
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 bool SimpleLoadGreyData(int fnum, int seg, QImage *greydata)
@@ -518,7 +518,7 @@ void LoadGreyData(int fnum, int seg)
     while (greyArrays.count() <= seg) greyArrays.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
     //qDebug()<<"In LGD, file"<<fnum<<"seg"<<seg<<"GA count"<<GA.count();
     //check cache
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     int i = CacheIndex(fnum);
@@ -535,7 +535,7 @@ void LoadGreyData(int fnum, int seg)
             {
                 if (greyArrays[seg] == nullptr) greyArrays[seg] = new QImage;
                 greyArrays[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
-                mutex.unlock();
+                ProjectManager::legacyMutex().unlock();
                 //qDebug()<<"ret from PNG";
                 return;
             }
@@ -547,7 +547,7 @@ void LoadGreyData(int fnum, int seg)
             {
                 if (greyArrays[seg] == nullptr) greyArrays[seg] = new QImage;
                 greyArrays[seg] = Caches[i]->GreyData[seg]->Data;
-                mutex.unlock();
+                ProjectManager::legacyMutex().unlock();
                 //qDebug()<<"Got cached copy, returning";
                 //qDebug()<<GA[seg];
                 //qDebug()<<GA[seg]->size();
@@ -645,7 +645,7 @@ void LoadGreyData(int fnum, int seg)
         greyArrays[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
     Caches[newcache]->CalcMySize();
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 /*
@@ -777,7 +777,7 @@ past2:
 
         }
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 */
 void WriteAllData(int fnum)
@@ -836,7 +836,7 @@ void SaveGreyData(int fnum, int seg)
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     requireProject()->setFileDirty(fnum, true);
 
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
@@ -892,7 +892,7 @@ void SaveGreyData(int fnum, int seg)
         greyArrays[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
     Caches[newcache]->CalcMySize();
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 void LoadMasks(int fnum)
@@ -900,7 +900,7 @@ void LoadMasks(int fnum)
 {
     QByteArray &maskBuffer = requireProject()->masks();
 
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -993,14 +993,14 @@ past:  //so can get here with a valid cache entry but no grey file
         }
         Caches[newcache]->CalcMySize();
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 void SaveMasks(int fnum)
 //Save the masks as a byte array
 {
     QByteArray &maskBuffer = requireProject()->masks();
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
     requireProject()->setFileDirty(fnum, true);
     int lastsep, lastdot;
@@ -1050,7 +1050,7 @@ void SaveMasks(int fnum)
         Caches[newcache]->Masks = OutData; //move pointer, no need to create new object at all
     }
     Caches[newcache]->CalcMySize();
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 void SimpleSaveLocks(int fnum, QByteArray array)
@@ -1190,7 +1190,7 @@ void LoadLocks(int fnum)
 //Load the locks as a byte array
 {
     QByteArray &lockBuffer = requireProject()->locks();
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<"LL";
@@ -1302,14 +1302,14 @@ past:  //so can get here with a valid cache entry but no grey file
             delete m;
         }
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 
 }
 
 void SaveLocks(int fnum)
 {
     QByteArray &lockBuffer = requireProject()->locks();
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
@@ -1362,7 +1362,7 @@ void SaveLocks(int fnum)
         }
         Caches[newcache]->CalcMySize();
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 

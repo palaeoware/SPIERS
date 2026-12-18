@@ -16,6 +16,7 @@
  */
 
 #include "globals.h"
+#include "projectmanager.h"
 #include "copyingimpl.h"
 #include "fileio.h"
 #include "display.h"
@@ -580,7 +581,7 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
 void CopyingImpl::GenerateAllLinear()
 {
 
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
     const ProjectSlices slices = requireProject()->slices();
     show();
     this->setWindowTitle("Creating initial segment files...");
@@ -605,7 +606,7 @@ void CopyingImpl::GenerateAllLinear()
 void CopyingImpl::GenerateAllBlank()
 {
 
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
     const ProjectSlices slices = requireProject()->slices();
     show();
     this->setWindowTitle("Creating initial segment files...");

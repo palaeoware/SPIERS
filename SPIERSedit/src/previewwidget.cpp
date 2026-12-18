@@ -91,19 +91,19 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     QList<QImage *> &greyArrays = m_project->greyArrays();
     QByteArray &maskBuffer = m_project->masks();
     // Hold the outer recursive lock for the entire load+build sequence.
-    // LoadGreyData() and LoadMasks() also call mutex.lock() internally —
-    // that is safe because mutex is a QRecursiveMutex.
+    // LoadGreyData() and LoadMasks() also call ProjectManager::legacyMutex().lock() internally —
+    // that is safe because the legacy mutex is recursive.
     // Wait for it in short steps so a cancel is seen even while the GUI thread
     // holds it: File > New and Open hold it while they wait for this build to stop.
-    while (!mutex.tryLock(10))
+    while (!ProjectManager::legacyMutex().tryLock(10))
     {
         if (cancelFlag.load(std::memory_order_relaxed)) return QByteArray();
     }
-    // The project is only replaced under the mutex, so once this build's project is
+    // The project is only replaced under the legacy mutex, so once this build's project is
     // no longer current, stop: the loaders below read the current project.
     if (ProjectManager::current() != m_project)
     {
-        mutex.unlock();
+        ProjectManager::legacyMutex().unlock();
         return QByteArray();
     }
     const ProjectGeometry geometry = m_project->geometry();
@@ -112,7 +112,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 
     if (cancelFlag.load(std::memory_order_relaxed))
     {
-        mutex.unlock();
+        ProjectManager::legacyMutex().unlock();
         return QByteArray();
     }
 
@@ -140,7 +140,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         const QByteArray savedMasks = maskBuffer;
         LoadMasks(z);           // sets global Masks to slice z's cache data
         sliceMasks = maskBuffer;     // take a local copy
-        maskBuffer = savedMasks;     // restore global immediately (still inside mutex)
+        maskBuffer = savedMasks;     // restore global immediately (still inside the legacy mutex)
     }
 
     // -----------------------------------------------------------------
@@ -255,7 +255,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         }
     }
 
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
     return out;
 }
 

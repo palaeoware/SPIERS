@@ -17,6 +17,7 @@
 
 #include "backthread.h"
 #include "globals.h"
+#include "projectmanager.h"
 #include "fileio.h"
 #include <QTimer>
 #include <QBuffer>
@@ -277,7 +278,7 @@ bool MyThread::TryCaching(int fnumber)
 void MyThread::TimerFired()
 {
     //qDebug()<<"Back timer in";
-    QMutexLocker locker(&mutex);
+    QMutexLocker locker(&ProjectManager::legacyMutex());
     const ProjectSlices slices = requireProject()->slices();
     if (BackgroundCacheFilling && Active)
     {
