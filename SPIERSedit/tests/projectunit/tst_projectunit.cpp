@@ -271,6 +271,10 @@ void TestProjectUnit::filesDirtyFollowsFileList()
     QCOMPARE(project.filesDirty(), QList<bool>({false, true, false}));
     project.setFileDirty(3, true); // out of range: ignored
     QCOMPARE(project.filesDirty().count(), 3);
+    QVERIFY(project.fileDirty(1));
+    QVERIFY(!project.fileDirty(0));
+    QVERIFY(!project.fileDirty(3)); // out of range: false
+    QVERIFY(!project.fileDirty(-1));
 
     // A new file list resizes the flags.
     setFileList(project, {QStringLiteral("a.png")});

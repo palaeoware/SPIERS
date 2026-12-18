@@ -251,7 +251,7 @@ void myscene::DoAction(int x, int y)
                         automaticCurveDragWholeCurve =
                             CurveShapeLocked;
                     }
-                    FilesDirty[requireProject()->currentFile()] = true;
+                    requireProject()->setFileDirty(requireProject()->currentFile(), true);
                     CurvesDirty = true;
                     CurvesUndoDirty = true;
                     if (CurveShapeLocked)

@@ -888,7 +888,7 @@ void ExportSPV::Run(int flag)
 
         // Check whether any z-sub-slices for this output slice are dirty
         bool dflag = false;
-        for (int i = 0; i < ZDownsample; i++) if (FilesDirty[i + f]) dflag = true;
+        for (int i = 0; i < ZDownsample; i++) if (requireProject()->fileDirty(i + f)) dflag = true;
 
         if (dflag)
         {
@@ -1011,7 +1011,7 @@ void ExportSPV::Run(int flag)
                     }
                 });
 
-                FilesDirty[f + i] = false;
+                requireProject()->setFileDirty(f + i, false);
             }
 
             // -------------------------------------------------------

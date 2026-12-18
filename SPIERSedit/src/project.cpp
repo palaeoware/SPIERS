@@ -276,6 +276,12 @@ QList<bool> Project::filesDirty() const
     return m_filesDirty;
 }
 
+bool Project::fileDirty(int fileIndex) const
+{
+    QReadLocker locker(&m_filesLock);
+    return fileIndex >= 0 && fileIndex < m_filesDirty.size() && m_filesDirty.at(fileIndex);
+}
+
 void Project::setFileDirty(int fileIndex, bool dirty)
 {
     QWriteLocker locker(&m_filesLock);

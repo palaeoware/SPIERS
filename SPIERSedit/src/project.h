@@ -206,6 +206,8 @@ public:
 
     /// Get dirty flags for all files
     QList<bool> filesDirty() const;
+    /// Get the dirty flag of one file (false for an out-of-range index)
+    bool fileDirty(int fileIndex) const;
     /// Set dirty flag for single file (out-of-range indexes are ignored)
     void setFileDirty(int fileIndex, bool dirty);
     /// Mark all files dirty

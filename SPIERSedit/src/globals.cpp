@@ -92,7 +92,6 @@ int CMax = 255;
 int LastTrans = 255;
 double CurrentPolyContrast = 0.0;
 
-QList<bool> FilesDirty;
 
 // ============================================================================
 // PROJECT-SPECIFIC: SEGMENT/MASK/CURVE/OUTPUT DATA
@@ -358,7 +357,7 @@ Curve::~Curve()
         {
             if (SplinePoints[j * slices.zsparsity]->Count > 0)
             {
-                FilesDirty[j] = true;
+                requireProject()->setFileDirty(j, true);
             }
         }
     }
@@ -470,12 +469,7 @@ int randn(int n)
 
 void ResetFilesDirty()
 {
-    const ProjectSlices slices = requireProject()->slices();
-    FilesDirty.clear();
-    for (int i = 0; i < slices.files.count(); i++)
-    {
-        FilesDirty.append(true);
-    }
+    requireProject()->resetFilesDirty();
 }
 
 bool IsDatasetLoaded()

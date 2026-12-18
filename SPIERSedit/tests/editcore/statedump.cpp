@@ -416,7 +416,8 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.addDoubleList(QStringLiteral("Stretches"), requireProject()->slices().stretches);
 
     QStringList dirtyFlags;
-    for (bool flag : std::as_const(FilesDirty))
+    const QList<bool> filesDirty = requireProject()->filesDirty();
+    for (bool flag : filesDirty)
     {
         dirtyFlags.append(flag ? QStringLiteral("1") : QStringLiteral("0"));
     }

@@ -294,7 +294,6 @@ extern int CMin, CMax;                      /// Contrast min/max for display
 extern int LastTrans;                       /// Last transparency value used
 extern double CurrentPolyContrast;          /// Current polynomial contrast rendering param
 
-extern QList<bool> FilesDirty;              /// Per-file dirty flag for re-rendering
 
 // ============================================================================
 // PROJECT-SPECIFIC: SEGMENT/MASK/CURVE/OUTPUT DATA

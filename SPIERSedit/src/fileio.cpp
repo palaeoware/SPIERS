@@ -817,7 +817,7 @@ void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
 
 void SaveGreyData(int fnum, int seg)
 {
-    FilesDirty[fnum] = true;
+    requireProject()->setFileDirty(fnum, true);
 
     mutex.lock();
     const ProjectSlices slices = requireProject()->slices();
@@ -983,7 +983,7 @@ void SaveMasks(int fnum)
 {
     mutex.lock();
     const ProjectSlices slices = requireProject()->slices();
-    FilesDirty[fnum] = true;
+    requireProject()->setFileDirty(fnum, true);
     int lastsep, lastdot;
 
     QString Fname = slices.files.at(fnum);

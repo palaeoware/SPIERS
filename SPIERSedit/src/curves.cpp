@@ -127,7 +127,7 @@ void AddNode()
         return;
     }
 
-    FilesDirty[requireProject()->currentFile()] = true;
+    requireProject()->setFileDirty(requireProject()->currentFile(), true);
     mx = static_cast<double>(LastMouseX) / static_cast<double>(geometry.colMonoScale);
     my = static_cast<double>(LastMouseY) / static_cast<double>(geometry.colMonoScale);
 
@@ -220,7 +220,7 @@ void KillNode(MainWindow *th)
 
     //find node
     int node = FindClosestNode(static_cast<double>(LastMouseX), static_cast<double>(LastMouseY));
-    FilesDirty[requireProject()->currentFile()] = true;
+    requireProject()->setFileDirty(requireProject()->currentFile(), true);
 
     if (node >= 0)   //selected curve must be 0 or more for this to be the case
     {
@@ -296,16 +296,16 @@ void MarkCurveRangeDirty(
 {
     CurvesDirty = true;
     CurvesUndoDirty = true;
-    if (curve->Segment == 0 || FilesDirty.isEmpty())
+    if (curve->Segment == 0 || requireProject()->filesDirty().isEmpty())
         return;
 
     const ProjectSlices slices = requireProject()->slices();
     const int firstFile = qMax(0, firstStoredSlice / slices.zsparsity);
     const int lastFile = qMin(
-        FilesDirty.size() - 1,
+        requireProject()->filesDirty().size() - 1,
         lastStoredSlice / slices.zsparsity);
     for (int file = firstFile; file <= lastFile; file++)
-        FilesDirty[file] = true;
+        requireProject()->setFileDirty(file, true);
 }
 
 bool AutomatedCurveIsConsistent(

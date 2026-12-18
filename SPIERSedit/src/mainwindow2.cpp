@@ -1316,7 +1316,7 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
                     Curves[i]->Closed = false;
                     Curves[i]->Filled = false;
                 }
-                if (Curves[i]->Segment != 0) for (int j = 0; j < slices.files.count(); j++) if (Curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) FilesDirty[j] = true;
+                if (Curves[i]->Segment != 0) for (int j = 0; j < slices.files.count(); j++) if (Curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) requireProject()->setFileDirty(j, true);
             }
 
             if (column == 0)
@@ -1348,7 +1348,7 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
                 if (dialog.Cancelled == false)
                 {
                     Curves[i]->Segment = dialog.RetValue;
-                    for (int j = 0; j < slices.files.count(); j++) if (Curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) FilesDirty[j] = true;
+                    for (int j = 0; j < slices.files.count(); j++) if (Curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) requireProject()->setFileDirty(j, true);
 
                 }
             }
@@ -1935,7 +1935,7 @@ void MainWindow::CurveCopy(int fromfile)
                                     return;
                                 }
                             }
-                            if (Curves[j]->Segment != 0) FilesDirty[k] = true;
+                            if (Curves[j]->Segment != 0) requireProject()->setFileDirty(k, true);
 
                         }
                 }
@@ -2056,7 +2056,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
         ShowImage(graphicsView);
         CurvesDirty = true;
         CurvesUndoDirty = true;
-        FilesDirty[requireProject()->currentFile()] = true;
+        requireProject()->setFileDirty(requireProject()->currentFile(), true);
         RefreshCurves();
     }
 }
@@ -2100,7 +2100,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
                         Curves[j]->SplinePoints[k * slices.zsparsity]->Y.clear();
                         Curves[j]->SplinePoints[k * slices.zsparsity]->Fixed.clear();
                         Curves[j]->SplinePoints[k * slices.zsparsity]->Count = 0;
-                        if (Curves[j]->Segment != 0) FilesDirty[k] = true;
+                        if (Curves[j]->Segment != 0) requireProject()->setFileDirty(k, true);
                     }
             }
         }
@@ -2162,7 +2162,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
                                     Curves[j]->SplinePoints[k * slices.zsparsity]->X[n] = xpos + (Curves[j]->SplinePoints[k * slices.zsparsity]->X[n] - xpos) * percentsize / 100;
                                     Curves[j]->SplinePoints[k * slices.zsparsity]->Y[n] = ypos + (Curves[j]->SplinePoints[k * slices.zsparsity]->Y[n] - ypos) * percentsize / 100;
                                 }
-                                if (Curves[j]->Segment != 0) FilesDirty[k] = true;
+                                if (Curves[j]->Segment != 0) requireProject()->setFileDirty(k, true);
                             }
                     }
                 }
@@ -2452,7 +2452,7 @@ void MainWindow::on_OOTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int co
                 //Complex filedirty issue
                 if (OutputObjects[i]->Show == true)
                     for (int x = 0; x < slices.files.count(); x++)
-                        if (OutputObjects[i]->Outputarray.isEmpty()) FilesDirty[x] = true;
+                        if (OutputObjects[i]->Outputarray.isEmpty()) requireProject()->setFileDirty(x, true);
 
                 RefreshOneOOItem(OutputObjects[i]->widgetitem, i);
 
@@ -3593,7 +3593,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                         Curves[c]->SplinePoints[i]->Y.clear();
                         Curves[c]->SplinePoints[i]->Fixed.clear();
                         //qDebug()<<"Dirtying "<<i<<" Files(i) is "<<Files[i];
-                        if (Curves[c]->Segment != 0) FilesDirty[i / slices.zsparsity] = true;
+                        if (Curves[c]->Segment != 0) requireProject()->setFileDirty(i / slices.zsparsity, true);
                     }
                     for (int j = 0; j < Curves[c]->SplinePoints[FirstFile]->Count; j++)
                     {
