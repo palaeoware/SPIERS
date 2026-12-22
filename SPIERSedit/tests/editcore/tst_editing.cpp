@@ -107,7 +107,7 @@ void TestEditing::maskBrush()
     Brush.resize(3, 0, 0);
     Brush.mask(0, 0, 1);       // corner: brush partly outside the image
     Brush.mask(97, 74, 1);     // opposite corner
-    QVERIFY(MasksDirty);
+    QVERIFY(requireProject()->masksDirty());
 
     VERIFY_GOLDEN(QStringLiteral("editing_mask_state"), dumpProjectState(Harness::projectRoot()));
     WriteAllData(requireProject()->currentFile());
@@ -125,7 +125,7 @@ void TestEditing::lockBrush()
     Brush.lock(48, 40, 255);
     Brush.resize(3, 0, 0);
     Brush.lock(44, 40, 0);     // unlock a hole in the middle
-    QVERIFY(LocksDirty);
+    QVERIFY(requireProject()->locksDirty());
 
     VERIFY_GOLDEN(QStringLiteral("editing_lock_state"), dumpProjectState(Harness::projectRoot()));
     WriteAllData(requireProject()->currentFile());
@@ -313,12 +313,12 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     {
         lines << QStringLiteral("%1: dirty masks %2 locks %3 curves %4; undo dirty masks %5 locks %6 curves %7; undo events %8, redo events %9")
               .arg(step)
-              .arg(MasksDirty)
-              .arg(LocksDirty)
-              .arg(CurvesDirty)
-              .arg(MasksUndoDirty)
-              .arg(LocksUndoDirty)
-              .arg(CurvesUndoDirty)
+              .arg(requireProject()->masksDirty())
+              .arg(requireProject()->locksDirty())
+              .arg(requireProject()->curvesDirty())
+              .arg(requireProject()->masksUndoDirty())
+              .arg(requireProject()->locksUndoDirty())
+              .arg(requireProject()->curvesUndoDirty())
               .arg(UndoEvents.count())
               .arg(RedoEvents.count());
     };
@@ -444,7 +444,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     }
     requireProject()->curves()[0]->Closed = true;
     requireProject()->curves()[0]->Filled = true;
-    CurvesDirty = true;
+    requireProject()->setCurvesDirty(true);
 
     Harness::saveProject();
     const QString speFile = Harness::settingsFile();

@@ -576,9 +576,9 @@ void MainWindow::MakeUndo(QString type)
     bool OK = false;
     if (Active)
     {
-        if (allcurves) CurvesUndoDirty = true;
+        if (allcurves) requireProject()->setCurvesUndoDirty(true);
         //anything dirty?
-        if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
+        if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
         else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
         //if so, add a new undo event, and kill all the redo events
@@ -604,7 +604,7 @@ void MainWindow::MakeUndo(QString type)
     }
     if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
     else actionRedo->setEnabled(false);
-    if (allcurves) CurvesUndoDirty = true;
+    if (allcurves) requireProject()->setCurvesUndoDirty(true);
 }
 
 void MainWindow::UndoTimer()
@@ -622,7 +622,7 @@ void MainWindow::Undo()
     if (Active)
     {
         //Back to last or one before? Depends if any changes since last...
-        if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
+        if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
         else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
         if (OK) UndoEvents.prepend(new UndoEvent(-1, -1)); //Store changes as an undo event
@@ -1555,9 +1555,9 @@ void MainWindow::Start()
     previewWidget3D->resetPreviewBounds();  // sets m_zMin/zMax/xyStep=8, then rebuilds
 
     //set initial undo point
-    MasksUndoDirty = true;
-    LocksUndoDirty = true;
-    CurvesUndoDirty = true;
+    requireProject()->setMasksUndoDirty(true);
+    requireProject()->setLocksUndoDirty(true);
+    requireProject()->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
     UndoEvents.prepend(new UndoEvent(-1, -1));
     rangescene->Refresh();

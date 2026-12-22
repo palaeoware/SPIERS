@@ -896,8 +896,8 @@ void Brush_class::mask(int x, int y, int mask)
                     }
             }
     }
-    MasksDirty = true;
-    MasksUndoDirty = true;
+    requireProject()->setMasksDirty(true);
+    requireProject()->setMasksUndoDirty(true);
     //FilesDirty[CurrentFile]=true;
 }
 
@@ -933,8 +933,8 @@ void Brush_class::lock(int x, int y, int effect)
                     }
             }
     }
-    LocksDirty = true;
-    LocksUndoDirty = true;
+    requireProject()->setLocksDirty(true);
+    requireProject()->setLocksUndoDirty(true);
 }
 
 
@@ -1053,8 +1053,8 @@ void Brush_class::segment(int x, int y, int effect)
         s->Dirty = true;
         s->UndoDirty = true;
     }
-    if (brushSettings.segmentAppliesMasks) MasksDirty = true;
-    if (brushSettings.segmentAppliesLocks) LocksDirty = true;
+    if (brushSettings.segmentAppliesMasks) requireProject()->setMasksDirty(true);
+    if (brushSettings.segmentAppliesLocks) requireProject()->setLocksDirty(true);
     //FilesDirty[CurrentFile]=true;
 }
 

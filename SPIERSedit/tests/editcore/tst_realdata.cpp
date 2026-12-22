@@ -1010,7 +1010,7 @@ void TestRealData::exportEverything()
     requireProject()->curves()[curve]->Closed = true;
     requireProject()->curves()[curve]->Filled = true;
     requireProject()->curves()[curve]->Segment = 1;
-    CurvesDirty = true;
+    requireProject()->setCurvesDirty(true);
     setAction(window->actionBright, true);
     Harness::gotoSlice(0);
 

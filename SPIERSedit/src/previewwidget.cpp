@@ -919,7 +919,7 @@ void PreviewWidget::onDebounceTimeout()
     // Snapshot the current in-memory Masks before touching any other slice.
     //
     // IMPORTANT: Masks is a value-copy QByteArray (not a pointer into the
-    // cache).  Painting a mask sets MasksDirty=true but only flushes to the
+    // cache).  Painting a mask sets masksDirty() but only flushes to the
     // cache when WriteAllData() is called on slice change.  Calling
     // LoadMasks(savedFile) after the loop would read the stale pre-paint
     // cache entry and silently destroy any in-progress mask strokes.

@@ -257,8 +257,8 @@ void myscene::DoAction(int x, int y)
                             requireProject()->editingOptions().curveShapeLocked;
                     }
                     requireProject()->setFileDirty(requireProject()->currentFile(), true);
-                    CurvesDirty = true;
-                    CurvesUndoDirty = true;
+                    requireProject()->setCurvesDirty(true);
+                    requireProject()->setCurvesUndoDirty(true);
                     if (requireProject()->editingOptions().curveShapeLocked)
                     {
                         double offsetx = ((double)x / static_cast<double>(geometry.colMonoScale)) - curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode];

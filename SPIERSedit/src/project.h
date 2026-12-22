@@ -518,6 +518,38 @@ public:
     /// Set the selected curve
     void setSelectedCurve(int index);
 
+    // ---- Change Tracking (GUI thread; one flag at a time, each under the view lock) ----
+
+    /// Masks changed since the slice was last written to disk
+    bool masksDirty() const;
+    /// Set whether masks changed since the slice was last written to disk
+    void setMasksDirty(bool dirty);
+
+    /// Locks changed since the slice was last written to disk
+    bool locksDirty() const;
+    /// Set whether locks changed since the slice was last written to disk
+    void setLocksDirty(bool dirty);
+
+    /// Curves changed since the project was last saved
+    bool curvesDirty() const;
+    /// Set whether curves changed since the project was last saved
+    void setCurvesDirty(bool dirty);
+
+    /// Masks changed since the last undo step was stored
+    bool masksUndoDirty() const;
+    /// Set whether masks changed since the last undo step was stored
+    void setMasksUndoDirty(bool dirty);
+
+    /// Locks changed since the last undo step was stored
+    bool locksUndoDirty() const;
+    /// Set whether locks changed since the last undo step was stored
+    void setLocksUndoDirty(bool dirty);
+
+    /// Curves changed since the last undo step was stored
+    bool curvesUndoDirty() const;
+    /// Set whether curves changed since the last undo step was stored
+    void setCurvesUndoDirty(bool dirty);
+
 
     // ---- Pixel Buffers (by reference; hold pixelBuffersLock(), see the class notes) ----
 
@@ -708,6 +740,18 @@ private:
     int m_selectedRightMask;
     /// Selected curve (SelectedCurve)
     int m_selectedCurve;
+    /// Masks changed since the slice was last written to disk (MasksDirty)
+    bool m_masksDirty;
+    /// Locks changed since the slice was last written to disk (LocksDirty)
+    bool m_locksDirty;
+    /// Curves changed since the project was last saved (CurvesDirty)
+    bool m_curvesDirty;
+    /// Masks changed since the last undo step was stored (MasksUndoDirty)
+    bool m_masksUndoDirty;
+    /// Locks changed since the last undo step was stored (LocksUndoDirty)
+    bool m_locksUndoDirty;
+    /// Curves changed since the last undo step was stored (CurvesUndoDirty)
+    bool m_curvesUndoDirty;
     /// Pixels per millimeter calibration
     double m_pixPerMM;
     /// Slices per millimeter calibration

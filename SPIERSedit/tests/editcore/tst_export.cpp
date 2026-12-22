@@ -144,7 +144,7 @@ void TestExport::spvExportWithSegmentCurve()
     curve->Closed = true;
     curve->Filled = true;
     curve->Segment = 1;
-    CurvesDirty = true;
+    requireProject()->setCurvesDirty(true);
 
     QFile current(exportTo(QStringLiteral("curve_current.spv"), false));
     QVERIFY(current.open(QIODevice::ReadOnly));

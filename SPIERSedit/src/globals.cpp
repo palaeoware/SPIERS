@@ -79,12 +79,6 @@ double CurrentPolyContrast = 0.0;
 // PROJECT-SPECIFIC: DIRTY/UNDO TRACKING
 // ============================================================================
 
-bool MasksDirty = false;
-bool LocksDirty = false;
-bool CurvesDirty = false;
-bool MasksUndoDirty = false;
-bool LocksUndoDirty = false;
-bool CurvesUndoDirty = false;
 bool HorribleBodgeFlagDontStoreUndo = false;
 
 // ============================================================================

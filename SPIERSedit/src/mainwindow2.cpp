@@ -2017,7 +2017,7 @@ void MainWindow::CurveCopy(int fromfile)
         }
         ShowImage(graphicsView);
     }
-    CurvesDirty = true;
+    requireProject()->setCurvesDirty(true);
 
     RefreshCurves();
 }
@@ -2130,8 +2130,8 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             }
         }
         ShowImage(graphicsView);
-        CurvesDirty = true;
-        CurvesUndoDirty = true;
+        requireProject()->setCurvesDirty(true);
+        requireProject()->setCurvesUndoDirty(true);
         requireProject()->setFileDirty(requireProject()->currentFile(), true);
         RefreshCurves();
     }
@@ -2265,9 +2265,9 @@ void MainWindow::ResetUndo()
     RedoEvents.clear();
 
     //make a 'start' event
-    MasksUndoDirty = true;
-    LocksUndoDirty = true;
-    CurvesUndoDirty = true;
+    requireProject()->setMasksUndoDirty(true);
+    requireProject()->setLocksUndoDirty(true);
+    requireProject()->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
     UndoEvents.prepend(new UndoEvent(-1, -1));
 
@@ -3395,9 +3395,9 @@ void MainWindow::Moveimage(int imageno)
     //set my 'blank' starting point for undo
     if (HorribleBodgeFlagDontStoreUndo == false)
     {
-        MasksUndoDirty = true;
-        LocksUndoDirty = true;
-        CurvesUndoDirty = true;
+        requireProject()->setMasksUndoDirty(true);
+        requireProject()->setLocksUndoDirty(true);
+        requireProject()->setCurvesUndoDirty(true);
         for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
 
         UndoEvents.prepend(new UndoEvent(-1, -1));

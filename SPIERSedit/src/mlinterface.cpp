@@ -1495,8 +1495,8 @@ bool MLInterface::FloodFillMask(
 
         if (changed)
         {
-            MasksDirty = true;
-            MasksUndoDirty = true;
+            requireProject()->setMasksDirty(true);
+            requireProject()->setMasksUndoDirty(true);
         }
     }
 

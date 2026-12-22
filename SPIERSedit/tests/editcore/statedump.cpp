@@ -425,9 +425,9 @@ QStringList dumpProjectState(const QString &projectRoot)
         dirtyFlags.append(flag ? QStringLiteral("1") : QStringLiteral("0"));
     }
     dump.add(QStringLiteral("FilesDirty"), dirtyFlags.join(QString()));
-    dump.add(QStringLiteral("MasksDirty"), MasksDirty);
-    dump.add(QStringLiteral("LocksDirty"), LocksDirty);
-    dump.add(QStringLiteral("CurvesDirty"), CurvesDirty);
+    dump.add(QStringLiteral("MasksDirty"), requireProject()->masksDirty());
+    dump.add(QStringLiteral("LocksDirty"), requireProject()->locksDirty());
+    dump.add(QStringLiteral("CurvesDirty"), requireProject()->curvesDirty());
 
     QStringList segmentDirty;
     for (const Segment *segment : requireProject()->segments())

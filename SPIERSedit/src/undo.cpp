@@ -112,7 +112,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     FileTo = Dto;
     DataObjects.clear();
     Type = "";
-    if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
+    if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
     else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
     //qDebug()<<"Making an undo"<<Dfrom<<","<<Dto<<" pointer is "<<this;
@@ -152,9 +152,9 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
         segments[i]->UndoDirty = false;
     }
 
-    MasksUndoDirty = false;
-    LocksUndoDirty = false;
-    CurvesUndoDirty = false;
+    requireProject()->setMasksUndoDirty(false);
+    requireProject()->setLocksUndoDirty(false);
+    requireProject()->setCurvesUndoDirty(false);
 }
 
 UndoEvent::~UndoEvent()
@@ -198,14 +198,14 @@ void UndoEvent::Undo(MainWindow *m)
             if (o->Type == -3)
             {
                 maskBuffer = o->StoredData;
-                MasksDirty = true;
-                MasksUndoDirty = false;
+                requireProject()->setMasksDirty(true);
+                requireProject()->setMasksUndoDirty(false);
             }
             if (o->Type == -2)
             {
                 lockBuffer = o->StoredData;
-                LocksDirty = true;
-                LocksUndoDirty = false;
+                requireProject()->setLocksDirty(true);
+                requireProject()->setLocksUndoDirty(false);
             }
             if (o->Type == -1) //curves
             {
@@ -239,8 +239,8 @@ void UndoEvent::Undo(MainWindow *m)
                     curves[o->CurveNumber]
                         ->AutomaticEndSlice =
                             o->CurveAutomaticEndSlice;
-                    CurvesDirty = true;
-                    CurvesUndoDirty = false;
+                    requireProject()->setCurvesDirty(true);
+                    requireProject()->setCurvesUndoDirty(false);
                 }
             }
             if (o->Type >= 0)
@@ -279,14 +279,14 @@ void UndoEvent::Redo(MainWindow *m)
             if (o->Type == -3)
             {
                 maskBuffer = o->StoredData;
-                MasksDirty = true;
-                MasksUndoDirty = false;
+                requireProject()->setMasksDirty(true);
+                requireProject()->setMasksUndoDirty(false);
             }
             if (o->Type == -2)
             {
                 lockBuffer = o->StoredData;
-                LocksDirty = true;
-                MasksUndoDirty = false;
+                requireProject()->setLocksDirty(true);
+                requireProject()->setMasksUndoDirty(false);
             }
             if (o->Type == -1)
             {
@@ -319,8 +319,8 @@ void UndoEvent::Redo(MainWindow *m)
                     curves[o->CurveNumber]
                         ->AutomaticEndSlice =
                             o->CurveAutomaticEndSlice;
-                    CurvesDirty = true;
-                    CurvesUndoDirty = false;
+                    requireProject()->setCurvesDirty(true);
+                    requireProject()->setCurvesUndoDirty(false);
                 }
             }
             if (o->Type >= 0)

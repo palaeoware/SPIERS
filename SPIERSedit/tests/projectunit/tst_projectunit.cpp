@@ -90,6 +90,7 @@ private slots:
     void panelSettingsAreReadAsOneValue();
     void selectionDefaultsAndReset();
     void mlFeatureListDefaultsAndReset();
+    void dirtyFlagsDefaultsAndReset();
     void brushSettingsAreReadAsOneValue();
     void generationSettingsAreReadAsOneValue();
     void editingOptionsAreReadAsOneValue();
@@ -749,6 +750,34 @@ void TestProjectUnit::mlFeatureListDefaultsAndReset()
     // A cleared project has no feature list
     project.clear();
     QVERIFY(project.mlFeatureList().isEmpty());
+}
+
+void TestProjectUnit::dirtyFlagsDefaultsAndReset()
+{
+    Project project;
+    auto flags = [&project]()
+    {
+        return QList<bool>() << project.masksDirty() << project.locksDirty() << project.curvesDirty()
+               << project.masksUndoDirty() << project.locksUndoDirty() << project.curvesUndoDirty();
+    };
+    QCOMPARE(flags(), QList<bool>({false, false, false, false, false, false}));
+
+    // Each flag is set on its own
+    project.setMasksDirty(true);
+    QCOMPARE(flags(), QList<bool>({true, false, false, false, false, false}));
+    project.setLocksUndoDirty(true);
+    QCOMPARE(flags(), QList<bool>({true, false, false, false, true, false}));
+    project.setLocksDirty(true);
+    project.setCurvesDirty(true);
+    project.setMasksUndoDirty(true);
+    project.setCurvesUndoDirty(true);
+    QCOMPARE(flags(), QList<bool>({true, true, true, true, true, true}));
+    project.setMasksDirty(false);
+    QCOMPARE(flags(), QList<bool>({false, true, true, true, true, true}));
+
+    // A cleared project has nothing to save or store for undo
+    project.clear();
+    QCOMPARE(flags(), QList<bool>({false, false, false, false, false, false}));
 }
 
 void TestProjectUnit::brushSettingsAreReadAsOneValue()

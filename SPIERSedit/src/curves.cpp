@@ -149,8 +149,8 @@ void AddNode()
         curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X.append(limitx(mx + 5));
         curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y.append(limity(my + 5));
 
-        CurvesDirty = true;
-        CurvesUndoDirty = true;
+        requireProject()->setCurvesDirty(true);
+        requireProject()->setCurvesUndoDirty(true);
 
         return;
     }
@@ -202,8 +202,8 @@ void AddNode()
     p->X.insert(mindSegment + 1, mx);
     p->Y.insert(mindSegment + 1, my);
     p->Count++;
-    CurvesDirty = true;
-    CurvesUndoDirty = true;
+    requireProject()->setCurvesDirty(true);
+    requireProject()->setCurvesUndoDirty(true);
 }
 
 void KillNode(MainWindow *th)
@@ -242,8 +242,8 @@ void KillNode(MainWindow *th)
         curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Count--;
         curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X.removeAt(node);
         curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y.removeAt(node);
-        CurvesDirty = true;
-        CurvesUndoDirty = true;
+        requireProject()->setCurvesDirty(true);
+        requireProject()->setCurvesUndoDirty(true);
         return;
     }
 }
@@ -296,8 +296,8 @@ void MarkCurveRangeDirty(
     int firstStoredSlice,
     int lastStoredSlice)
 {
-    CurvesDirty = true;
-    CurvesUndoDirty = true;
+    requireProject()->setCurvesDirty(true);
+    requireProject()->setCurvesUndoDirty(true);
     if (curve->Segment == 0 || requireProject()->filesDirty().isEmpty())
         return;
 
@@ -555,8 +555,8 @@ void DeautomateCurve(int curveIndex)
     curve->AutomaticallyInterpolated = false;
     curve->AutomaticStartSlice = -1;
     curve->AutomaticEndSlice = -1;
-    CurvesDirty = true;
-    CurvesUndoDirty = true;
+    requireProject()->setCurvesDirty(true);
+    requireProject()->setCurvesUndoDirty(true);
 }
 
 bool RecalculateAutomatedCurve(int curveIndex)

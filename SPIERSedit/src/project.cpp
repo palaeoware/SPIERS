@@ -42,6 +42,12 @@ Project::Project(QObject *parent)
       m_selectedMask(0),
       m_selectedRightMask(0),
       m_selectedCurve(0),
+      m_masksDirty(false),
+      m_locksDirty(false),
+      m_curvesDirty(false),
+      m_masksUndoDirty(false),
+      m_locksUndoDirty(false),
+      m_curvesUndoDirty(false),
       m_pixPerMM(1.0),
       m_slicePerMM(1.0),
       m_sampleArraySize(0),
@@ -583,6 +589,78 @@ void Project::setSelectedCurve(int index)
     m_selectedCurve = index;
 }
 
+bool Project::masksDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_masksDirty;
+}
+
+void Project::setMasksDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_masksDirty = dirty;
+}
+
+bool Project::locksDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_locksDirty;
+}
+
+void Project::setLocksDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_locksDirty = dirty;
+}
+
+bool Project::curvesDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_curvesDirty;
+}
+
+void Project::setCurvesDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_curvesDirty = dirty;
+}
+
+bool Project::masksUndoDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_masksUndoDirty;
+}
+
+void Project::setMasksUndoDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_masksUndoDirty = dirty;
+}
+
+bool Project::locksUndoDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_locksUndoDirty;
+}
+
+void Project::setLocksUndoDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_locksUndoDirty = dirty;
+}
+
+bool Project::curvesUndoDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_curvesUndoDirty;
+}
+
+void Project::setCurvesUndoDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_curvesUndoDirty = dirty;
+}
+
 // ---- Pixel Buffers (by reference; hold pixelBuffersLock()) ----
 
 namespace
@@ -868,6 +946,12 @@ void Project::clear()
     m_selectedMask = 0;
     m_selectedRightMask = 0;
     m_selectedCurve = 0;
+    m_masksDirty = false;
+    m_locksDirty = false;
+    m_curvesDirty = false;
+    m_masksUndoDirty = false;
+    m_locksUndoDirty = false;
+    m_curvesUndoDirty = false;
     m_pixPerMM = 1.0;
     m_slicePerMM = 1.0;
     m_notes.clear();

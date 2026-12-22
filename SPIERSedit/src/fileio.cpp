@@ -698,11 +698,11 @@ void WriteAllData(int fnum)
         if (segments[i]->Dirty) SaveGreyData(fnum, i);
         segments[i]->Dirty = false;
     }
-    const bool masksWereDirty = MasksDirty;
+    const bool masksWereDirty = requireProject()->masksDirty();
     if (masksWereDirty) SaveMasks(fnum);
-    if (LocksDirty) SaveLocks(fnum);
-    MasksDirty = false;
-    LocksDirty = false;
+    if (requireProject()->locksDirty()) SaveLocks(fnum);
+    requireProject()->setMasksDirty(false);
+    requireProject()->setLocksDirty(false);
 
 //  for (int i=0; i<Caches.count(); i++)
 //       CacheDebug(i,"");
@@ -1492,12 +1492,12 @@ void ApplyDefaultSettings()
         output.zDownsample = 1;
     });
 
-    MasksDirty = false;
-    LocksDirty = false;
-    CurvesDirty = false;
-    MasksUndoDirty = false;
-    LocksUndoDirty = false;
-    CurvesUndoDirty = false;
+    requireProject()->setMasksDirty(false);
+    requireProject()->setLocksDirty(false);
+    requireProject()->setCurvesDirty(false);
+    requireProject()->setMasksUndoDirty(false);
+    requireProject()->setLocksUndoDirty(false);
+    requireProject()->setCurvesUndoDirty(false);
 
 
     requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)

@@ -285,12 +285,6 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern bool MasksDirty;                     /// Masks changed since last file save
-extern bool LocksDirty;                     /// Locks changed since last file save
-extern bool CurvesDirty;                    /// Curves changed since last file save
-extern bool MasksUndoDirty;                 /// Masks changed since last undo save
-extern bool LocksUndoDirty;                 /// Locks changed since last undo save
-extern bool CurvesUndoDirty;                /// Curves changed since last undo save
 extern bool HorribleBodgeFlagDontStoreUndo; /// Prevent undo save for this operation
 
 // ============================================================================
