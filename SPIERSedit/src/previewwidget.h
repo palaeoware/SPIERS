@@ -67,6 +67,7 @@ public:
                                   int renderMode,
                                   int currentFile,
                                   QByteArray currentFileMasks,
+                                  QList<QImage> currentFileGrey,
                                   int zMin,
                                   int zMax,
                                   int xyStep,
@@ -88,9 +89,9 @@ signals:
 
 private:
     /**
-     * Loads grey and mask data for slice @p z under the legacy mutex, builds
-     * the RGBA buffer inline (equivalent to PreviewWidget::buildSliceRGBA()),
-     * releases the mutex, and returns the buffer.
+     * Reads grey and mask data for slice @p z into local buffers (never the
+     * project's, which the editor displays and paints), builds the RGBA buffer
+     * inline (equivalent to PreviewWidget::buildSliceRGBA()) and returns it.
      * Returns an empty QByteArray if cancelled mid-flight.
      *
      * NOTE: The RGBA-building logic here is intentionally a local copy of
@@ -109,6 +110,7 @@ private:
     int        m_renderMode;        // 0 = SegmentMode, 1 = OutputMode
     int        m_currentFile;       // slice that was active at rebuildAll() time
     QByteArray m_currentFileMasks;  // in-memory Masks snapshot for m_currentFile
+    QList<QImage> m_currentFileGrey; // in-memory grey data snapshot for m_currentFile, one per segment
     int        m_zMin;              // first slice to process (absolute index)
     int        m_zMax;              // last  slice to process (inclusive)
     int        m_xyStep;            // pixel loop stride: 1=full, 2=half, 4=quarter, 8=eighth

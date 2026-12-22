@@ -30,6 +30,10 @@ extern void LoadColourData(int fnum);
 extern void LoadGreyData(int fnum, int seg);
 extern void SaveGreyData(int fnum, int seg);
 extern void LoadMasks(int fnum);
+/// Segment @p seg of slice @p fnum as a separate image, without touching the project's grey arrays
+extern QImage ReadGreyForSlice(int fnum, int seg);
+/// The masks of slice @p fnum as a separate array, without touching the project's mask buffer
+extern QByteArray ReadMasksForSlice(int fnum);
 extern void SaveMasks(int fnum);
 extern void LoadLocks(int fnum);
 extern void SaveLocks(int fnum);

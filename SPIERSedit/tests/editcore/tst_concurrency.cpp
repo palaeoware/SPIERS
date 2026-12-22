@@ -21,9 +21,11 @@
 #include "globals.h"
 #include "mainwindow.h"
 #include "previewwidget.h"
+#include "projectmanager.h"
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QSignalSpy>
 #include <QTest>
 #include <QThread>
 
@@ -80,6 +82,52 @@ void runEditScript(bool withPreviewBuilds)
     }
     Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
     WriteAllData(requireProject()->currentFile());
+}
+
+/**
+ *
+ * Brighten strokes on one slice, without changing slice. With preview builds
+ * running, the strokes land while the builder works through the other slices.
+ *
+ **/
+QStringList runBrightenScript(bool withPreviewBuilds)
+{
+    Harness::gotoSlice(5);
+    Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
+    CurrentMode = 0;
+    CurrentSegment = 0;
+    Brush.resize(6, 0, 0);
+    Harness::endStroke();
+    for (int step = 0; step < 40; step++)
+    {
+        if (withPreviewBuilds && step % 4 == 0)
+        {
+            Harness::window()->previewWidget3D->forceRebuild();
+        }
+        if (withPreviewBuilds)
+        {
+            // Let the builder run without handling its queued signals, as when
+            // the user is mid-stroke: it gets through some or all of the slices first.
+            QThread::msleep(static_cast<unsigned long>((step / 4) % 4) * 10);
+        }
+        Brush.brighten(10 + step * 2, 15 + step, 0, step % 2 == 0 ? 30 : -20);
+        Harness::endStroke();
+        Harness::processEvents(2);
+    }
+    Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
+    Harness::window()->preview3DAutoRenderChk->setChecked(false);
+
+    // Every slice as the editor sees it: a stroke that went to the wrong slice
+    // shows up in that slice's cached grey data even before it is written out.
+    QStringList fingerprints;
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        fingerprints.append(QStringLiteral("slice %1 %2").arg(slice).arg(Harness::currentSliceFingerprint()));
+    }
+    Harness::window()->preview3DAutoRenderChk->setChecked(true);
+    WriteAllData(requireProject()->currentFile());
+    return fingerprints;
 }
 
 }
@@ -274,4 +322,96 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
         QCOMPARE(requireProject()->segments().count(), 2);
         QCOMPARE(requireProject()->greyArrays().count(), 2);
     }
+}
+
+/**
+ *
+ * Painting grey data on the current slice while preview builds run. The
+ * builder must never point the editor's grey arrays at another slice, so the
+ * strokes must land on the current slice only and every working file must
+ * match a run with no builds.
+ *
+ **/
+void TestConcurrency::paintingDuringPreviewBuilds()
+{
+    QString error;
+    QVERIFY2(concurrencyProject(QStringLiteral("concurrency_paint_quiet"), &error), qPrintable(error));
+    Harness::window()->preview3DAutoRenderChk->setChecked(false);
+    QStringList quiet = runBrightenScript(false);
+    quiet += dumpWorkingFiles(Harness::projectRoot());
+    Harness::window()->preview3DAutoRenderChk->setChecked(true);
+
+    QVERIFY2(concurrencyProject(QStringLiteral("concurrency_paint_busy"), &error), qPrintable(error));
+    QStringList busy = runBrightenScript(true);
+    busy += dumpWorkingFiles(Harness::projectRoot());
+
+    QCOMPARE(busy.count(), quiet.count());
+    QStringList mismatches;
+    for (int i = 0; i < busy.count(); i++)
+    {
+        if (busy.at(i) != quiet.at(i))
+        {
+            mismatches.append(busy.at(i).left(40));
+        }
+    }
+    QVERIFY2(mismatches.isEmpty(), qPrintable(QStringLiteral("working files differ: ") + mismatches.join(QStringLiteral(", "))));
+}
+
+/**
+ *
+ * What the preview builder draws for every slice, in both render modes and
+ * at two sampling steps, with masks on some slices and an unsaved stroke on
+ * the current one. Run on the GUI thread so the result is deterministic.
+ *
+ **/
+void TestConcurrency::previewWorkerSlices()
+{
+    QString error;
+    QVERIFY2(concurrencyProject(QStringLiteral("concurrency_worker_slices"), &error), qPrintable(error));
+    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::fixRandomColours();
+    SelectedMask = 1;
+    Brush.resize(8, 0, 0);
+    const int maskedSlices[] = {2, 9};
+    for (int slice : maskedSlices)
+    {
+        Harness::gotoSlice(slice);
+        Brush.mask(30, 30, 1);
+    }
+    Harness::gotoSlice(5);
+    Brush.mask(60, 40, 1); // not in the cache yet: the builder must use the in-memory snapshot
+    QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
+
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const int fileCount = requireProject()->slices().fileCount;
+    const int segmentCount = requireProject()->segmentCount();
+    const PreviewWidget::RenderMode modes[] = {PreviewWidget::RenderMode::SegmentMode, PreviewWidget::RenderMode::OutputMode};
+    const int steps[] = {1, 3};
+    QList<QImage> greySnapshot;
+    for (QImage *grey : requireProject()->greyArrays())
+    {
+        greySnapshot.append(grey != nullptr ? *grey : QImage());
+    }
+    QStringList lines;
+    for (PreviewWidget::RenderMode mode : modes)
+    {
+        for (int step : steps)
+        {
+            PreviewBuilderWorker worker(ProjectManager::current(), 1, fileCount, segmentCount,
+                                        geometry.fwidth, geometry.fheight, static_cast<int>(mode),
+                                        requireProject()->currentFile(), requireProject()->masks(), greySnapshot,
+                                        0, fileCount - 1, step, 1);
+            QSignalSpy spy(&worker, &PreviewBuilderWorker::sliceReady);
+            worker.process();
+            QCOMPARE(spy.count(), fileCount);
+            for (const QList<QVariant> &arguments : spy)
+            {
+                lines.append(QStringLiteral("Preview[mode %1, step %2][%3] = %4")
+                             .arg(static_cast<int>(mode)).arg(step).arg(arguments.at(1).toInt())
+                             .arg(shortHash(arguments.at(2).toByteArray())));
+            }
+        }
+    }
+    VERIFY_GOLDEN(QStringLiteral("concurrency_preview_worker_slices"), lines);
 }

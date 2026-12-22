@@ -39,6 +39,7 @@ PreviewBuilderWorker::PreviewBuilderWorker(ProjectPtr project,
                                            int renderMode,
                                            int currentFile,
                                            QByteArray currentFileMasks,
+                                           QList<QImage> currentFileGrey,
                                            int zMin,
                                            int zMax,
                                            int xyStep,
@@ -54,6 +55,7 @@ PreviewBuilderWorker::PreviewBuilderWorker(ProjectPtr project,
     , m_renderMode(renderMode)
     , m_currentFile(currentFile)
     , m_currentFileMasks(std::move(currentFileMasks))
+    , m_currentFileGrey(std::move(currentFileGrey))
     , m_zMin(zMin)
     , m_zMax(zMax)
     , m_xyStep(xyStep)
@@ -86,21 +88,39 @@ void PreviewBuilderWorker::process()
     emit finished(m_buildId);
 }
 
+namespace
+{
+
+/// What a preview build needs from one segment, copied under the legacy mutex
+struct SegmentSnapshot
+{
+    bool activated = false;
+    int colour[3] = {0, 0, 0};
+};
+
+/// What a preview build needs from one output object, copied under the legacy mutex
+struct OutputObjectSnapshot
+{
+    bool shown = false; /// Shown and not a group
+    QList<int> componentMasks;
+    QList<int> componentSegments;
+    int colour[3] = {0, 0, 0};
+};
+
+}
+
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
-    QList<QImage *> &greyArrays = m_project->greyArrays();
-    QByteArray &maskBuffer = m_project->masks();
-    // Hold the outer recursive lock for the entire load+build sequence.
-    // LoadGreyData() and LoadMasks() also call ProjectManager::legacyMutex().lock() internally —
-    // that is safe because the legacy mutex is recursive.
-    // Wait for it in short steps so a cancel is seen even while the GUI thread
-    // holds it: File > New and Open hold it while they wait for this build to stop.
+    // The slice cache is shared with the GUI thread and guarded by the legacy
+    // mutex. Wait for it in short steps so a cancel is seen even while the GUI
+    // thread holds it: File > New and Open hold it while they wait for this
+    // build to stop.
     while (!ProjectManager::legacyMutex().tryLock(10))
     {
         if (cancelFlag.load(std::memory_order_relaxed)) return QByteArray();
     }
     // The project is only replaced under the legacy mutex, so once this build's project is
-    // no longer current, stop: the loaders below read the current project.
+    // no longer current, stop: the cache readers below read the current project.
     if (ProjectManager::current() != m_project)
     {
         ProjectManager::legacyMutex().unlock();
@@ -111,7 +131,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     const QList<OutputObject *> outputObjects = m_project->outputObjects();
     // Segments may have been deleted since the build started (m_segCount):
     // use only those this slice can see.
-    const int segCount = qMin(m_segCount, qMin(segments.count(), greyArrays.count()));
+    const int segCount = qMin(m_segCount, static_cast<int>(segments.count()));
 
     if (cancelFlag.load(std::memory_order_relaxed))
     {
@@ -119,32 +139,43 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         return QByteArray();
     }
 
-    for (int s = 0; s < segCount; s++)
-        LoadGreyData(z, s);
-
-    // Determine which masks to use for this slice without permanently altering
-    // the global Masks QByteArray visible to the main thread:
+    // Read this slice into local buffers. The project's grey arrays and mask
+    // buffer belong to the editor, which may be painting into them right now.
     //
-    //  • Current file: cache may be stale (painting flushes only on slice
-    //    change).  Use the in-memory snapshot captured at rebuildAll() time.
-    //    Do NOT write to global Masks at all.
-    //
-    //  • All other slices: load from cache into a local copy, then restore
-    //    global Masks to whatever it was before.  This keeps the editor's
-    //    display engine seeing the correct mask between worker iterations.
+    //  - Current file: the cache may be behind the editor (painting reaches the
+    //    cache only on slice change), so use the snapshots taken at
+    //    rebuildAll() time.
+    //  - Any other slice: read it from the cache (or disk).
+    QList<QImage> greyArrays;
     QByteArray sliceMasks;
     if (z == m_currentFile)
     {
+        greyArrays = m_currentFileGrey.mid(0, segCount);
         sliceMasks = m_currentFileMasks;
-        // Leave global Masks untouched.
     }
     else
     {
-        const QByteArray savedMasks = maskBuffer;
-        LoadMasks(z);           // sets global Masks to slice z's cache data
-        sliceMasks = maskBuffer;     // take a local copy
-        maskBuffer = savedMasks;     // restore global immediately (still inside the legacy mutex)
+        for (int s = 0; s < segCount; s++)
+            greyArrays.append(ReadGreyForSlice(z, s));
+        sliceMasks = ReadMasksForSlice(z);
     }
+    // Copy what the build needs from the segments and output objects: once the
+    // mutex is released, a segment delete may free them.
+    QVector<SegmentSnapshot> segmentInfo(segCount);
+    for (int s = 0; s < segCount; s++)
+    {
+        segmentInfo[s].activated = segments[s]->Activated;
+        for (int c = 0; c < 3; c++) segmentInfo[s].colour[c] = segments[s]->Colour[c];
+    }
+    QVector<OutputObjectSnapshot> objects(outputObjects.count());
+    for (int i = 0; i < outputObjects.count(); i++)
+    {
+        objects[i].shown = outputObjects[i]->Show && !outputObjects[i]->IsGroup;
+        objects[i].componentMasks = outputObjects[i]->ComponentMasks;
+        objects[i].componentSegments = outputObjects[i]->ComponentSegments;
+        for (int c = 0; c < 3; c++) objects[i].colour[c] = outputObjects[i]->Colour[c];
+    }
+    ProjectManager::legacyMutex().unlock();
 
     // -----------------------------------------------------------------
     // Inline RGBA build — equivalent to PreviewWidget::buildSliceRGBA().
@@ -174,10 +205,10 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 
                 for (int s = 0; s < segCount; s++)
                 {
-                    if (!segments[s]->Activated) continue;
-                    if (!greyArrays[s] || greyArrays[s]->isNull()) continue;
+                    if (!segmentInfo[s].activated) continue;
+                    if (s >= greyArrays.count() || greyArrays[s].isNull()) continue;
                     const int val = static_cast<int>(
-                                        *(greyArrays[s]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
+                                        *(greyArrays[s].constBits() + (m_height - 1 - y) * geometry.fwidth4 + x));
                     if (val >= bestVal)
                     {
                         bestVal = val;
@@ -187,9 +218,9 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 
                 if (bestSeg >= 0)
                 {
-                    dst[0] = static_cast<uchar>(segments[bestSeg]->Colour[0]);
-                    dst[1] = static_cast<uchar>(segments[bestSeg]->Colour[1]);
-                    dst[2] = static_cast<uchar>(segments[bestSeg]->Colour[2]);
+                    dst[0] = static_cast<uchar>(segmentInfo[bestSeg].colour[0]);
+                    dst[1] = static_cast<uchar>(segmentInfo[bestSeg].colour[1]);
+                    dst[2] = static_cast<uchar>(segmentInfo[bestSeg].colour[2]);
                     dst[3] = 255;
                 }
                 dst += 4;
@@ -198,7 +229,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     }
     else  // OutputMode
     {
-        const int objCount = outputObjects.count();
+        const int objCount = objects.count();
 
         // Build per-object mask lookup: objMasks[i][maskByte] == true iff that
         // mask index is in the object's ComponentMasks list.
@@ -211,9 +242,9 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         for (auto &arr : objMasks) arr.fill(false);
         for (int i = 0; i < objCount; i++)
         {
-            const OutputObject *obj = outputObjects[i];
-            if (!obj->Show || obj->IsGroup) continue;
-            for (int mi : obj->ComponentMasks)
+            const OutputObjectSnapshot &obj = objects[i];
+            if (!obj.shown) continue;
+            for (int mi : obj.componentMasks)
                 if (mi >= 0 && mi < 256) objMasks[i][mi] = true;
         }
 
@@ -228,23 +259,23 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 
                 for (int i = 0; i < objCount; i++)
                 {
-                    const OutputObject *obj = outputObjects[i];
-                    if (!obj->Show || obj->IsGroup) continue;
+                    const OutputObjectSnapshot &obj = objects[i];
+                    if (!obj.shown) continue;
                     if (!objMasks[i][maskIdx]) continue;  // pixel outside this object's masks
 
-                    for (int j = 0; j < obj->ComponentSegments.count(); j++)
+                    for (int j = 0; j < obj.componentSegments.count(); j++)
                     {
-                        const int segIdx = obj->ComponentSegments[j];
-                        if (segIdx < 0 || segIdx >= segCount) continue;
-                        if (!greyArrays[segIdx] || greyArrays[segIdx]->isNull()) continue;
+                        const int segIdx = obj.componentSegments[j];
+                        if (segIdx < 0 || segIdx >= greyArrays.count()) continue;
+                        if (greyArrays[segIdx].isNull()) continue;
                         const int val = static_cast<int>(
-                                            *(greyArrays[segIdx]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
+                                            *(greyArrays[segIdx].constBits() + (m_height - 1 - y) * geometry.fwidth4 + x));
                         if (val >= bestVal)
                         {
                             bestVal = val;
-                            bestR = obj->Colour[0];
-                            bestG = obj->Colour[1];
-                            bestB = obj->Colour[2];
+                            bestR = obj.colour[0];
+                            bestG = obj.colour[1];
+                            bestB = obj.colour[2];
                             hit   = true;
                         }
                     }
@@ -262,7 +293,6 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         }
     }
 
-    ProjectManager::legacyMutex().unlock();
     return out;
 }
 
@@ -476,9 +506,17 @@ void PreviewWidget::rebuildAll()
 
     const int buildId = m_buildId;
 
-    // Snapshot the current in-memory Masks so the worker can use it for the
-    // active slice (cache may be stale — see onDebounceTimeout() comment).
+    // Snapshot the current in-memory Masks and grey data so the worker can use
+    // them for the active slice (cache may be stale — see onDebounceTimeout()
+    // comment) without reading buffers the editor is painting into. The grey
+    // images are shallow copies: the editor's next write detaches its own.
     m_masksAtRebuild = maskBuffer;
+    QList<QImage> greyAtRebuild;
+    {
+        const QList<QImage *> &greyArrays = requireProject()->greyArrays();
+        for (int s = 0; s < segmentCount; s++)
+            greyAtRebuild.append(s < greyArrays.count() && greyArrays[s] != nullptr ? *greyArrays[s] : QImage());
+    }
 
     m_worker = new PreviewBuilderWorker(requireProject(),
                                         buildId,
@@ -487,6 +525,7 @@ void PreviewWidget::rebuildAll()
                                         static_cast<int>(m_renderMode),
                                         requireProject()->currentFile(),
                                         m_masksAtRebuild,
+                                        greyAtRebuild,
                                         m_zMin, m_zMax,
                                         m_xyStep,
                                         m_zStep);
@@ -925,21 +964,10 @@ void PreviewWidget::onSliceReady(int buildId, int z, const QByteArray &rgba)
 
 void PreviewWidget::onBuildFinished(int buildId)
 {
-    const int segmentCount = requireProject()->segmentCount();
     if (buildId != m_buildId) return;
 
-    // Restore GA[] for the currently-displayed slice (worker left it at the
-    // last slice it processed).  GA[] is safe to reload — with no cache
-    // compression it IS the cache pointer, so any in-progress segment
-    // painting is already reflected in the cache.
-    //
-    // Do NOT call LoadMasks(CurrentFile) here.  Masks is a value-copy
-    // QByteArray; the cache is only updated by WriteAllData() on slice
-    // change.  Calling LoadMasks() would silently discard any mask strokes
-    // painted since rebuildAll() was triggered.  Leave Masks as-is: it
-    // already holds the correct in-memory state.
-    if (IsDatasetLoaded())
-        for (int s = 0; s < segmentCount; s++) LoadGreyData(requireProject()->currentFile(), s);
+    // Nothing to restore: the worker reads slices into its own buffers and
+    // never touches the editor's grey arrays or masks.
 
     m_loading         = false;
     m_loadingProgress = 100;
