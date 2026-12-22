@@ -1155,6 +1155,10 @@ void MainWindow::on_SegmentAdd_pressed()
     if (QMessageBox::question(this, "Create Segments", "This will create a new segments and associated files - are you sure?", QMessageBox::Ok | QMessageBox::Cancel)
             != QMessageBox::Ok) return;
 
+    // The cache is emptied and the slice reloaded from disk below: save this
+    // slice's unsaved painting first, as segment delete does.
+    WriteAllData(requireProject()->currentFile());
+
     QString s;
     QTextStream(&s) << "Segment " << requireProject()->segmentCount() + 1;
     Segment *m = new Segment(s);

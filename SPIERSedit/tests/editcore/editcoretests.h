@@ -73,6 +73,7 @@ private slots:
     void curvesRoundTripAndMaskFromCurve();
     void deleteMaskSegmentAndCurve();
     void outputObjectsNewGroupDelete();
+    void unsavedPaintingSurvivesReloads();
     void cleanup();
 
 private:

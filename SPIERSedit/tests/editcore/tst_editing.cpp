@@ -514,3 +514,52 @@ void TestEditing::outputObjectsNewGroupDelete()
     QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
     QCOMPARE(dumpPersistentSettings(Harness::projectRoot()), saved);
 }
+
+/**
+ *
+ * Painting on the current slice that has not been saved yet (no slice change
+ * since) must survive operations that reload the slice from the cache: adding
+ * a segment, and generating another segment over every slice. Checked on the
+ * painted segment's grey data, then again after leaving the slice and coming
+ * back.
+ *
+ **/
+void TestEditing::unsavedPaintingSurvivesReloads()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_unsaved_reload"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    Harness::gotoSlice(4);
+
+    const QString before = hashImageRows(requireProject()->greyArrays().at(0), requireProject()->geometry().fwidth,
+                                         requireProject()->geometry().fheight);
+    CurrentMode = 0;
+    CurrentSegment = 0;
+    Brush.resize(6, 0, 0);
+    Harness::endStroke();
+    Brush.brighten(20, 20, 0, 40);
+    Harness::endStroke();
+    Brush.brighten(40, 30, 0, -30);
+    Harness::endStroke();
+    const QString painted = hashImageRows(requireProject()->greyArrays().at(0), requireProject()->geometry().fwidth,
+                                          requireProject()->geometry().fheight);
+    QVERIFY(painted != before);
+
+    const auto paintedSegment = []()
+    {
+        return hashImageRows(requireProject()->greyArrays().at(0), requireProject()->geometry().fwidth,
+                             requireProject()->geometry().fheight);
+    };
+
+    invokeSlot("on_SegmentAdd_pressed");
+    QCOMPARE(requireProject()->segmentCount(), 2);
+    QCOMPARE(paintedSegment(), painted);
+
+    CurrentSegment = 1;
+    Harness::pressGenerate(0);
+    QCOMPARE(paintedSegment(), painted);
+
+    Harness::gotoSlice(5);
+    Harness::gotoSlice(4);
+    QCOMPARE(paintedSegment(), painted);
+}
