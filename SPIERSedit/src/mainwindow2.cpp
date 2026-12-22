@@ -1219,6 +1219,9 @@ void MainWindow::on_SegmentDelete_pressed()
         if (QMessageBox::question(this, "Delete Segments", "This will remove these segments and delete all their associated files" + mess + " - are you sure?", QMessageBox::Ok | QMessageBox::Cancel)
                 == QMessageBox::Ok)
         {
+            // Hold the legacy lock while the segment lists shrink and their files are
+            // renamed: the 3D preview build reads both under it.
+            QMutexLocker locker(&ProjectManager::legacyMutex());
             ClearCache();
             CopyingImpl dialog;
             dialog.DeleteSegments(list);

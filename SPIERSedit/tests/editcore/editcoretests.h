@@ -144,6 +144,7 @@ private slots:
     void navigationDuringPreviewBuilds();
     void editingDuringPreviewBuilds();
     void projectSwitchDuringPreviewBuild();
+    void segmentDeleteDuringPreviewBuild();
     void cleanup();
 
 private:

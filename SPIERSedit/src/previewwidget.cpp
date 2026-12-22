@@ -109,6 +109,9 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     const ProjectGeometry geometry = m_project->geometry();
     const QList<Segment *> segments = m_project->segments();
     const QList<OutputObject *> outputObjects = m_project->outputObjects();
+    // Segments may have been deleted since the build started (m_segCount):
+    // use only those this slice can see.
+    const int segCount = qMin(m_segCount, qMin(segments.count(), greyArrays.count()));
 
     if (cancelFlag.load(std::memory_order_relaxed))
     {
@@ -116,7 +119,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         return QByteArray();
     }
 
-    for (int s = 0; s < m_segCount; s++)
+    for (int s = 0; s < segCount; s++)
         LoadGreyData(z, s);
 
     // Determine which masks to use for this slice without permanently altering
@@ -169,7 +172,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
                 int bestVal = THRESHOLD;
                 int bestSeg = -1;
 
-                for (int s = 0; s < m_segCount; s++)
+                for (int s = 0; s < segCount; s++)
                 {
                     if (!segments[s]->Activated) continue;
                     if (!greyArrays[s] || greyArrays[s]->isNull()) continue;
@@ -232,7 +235,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
                     for (int j = 0; j < obj->ComponentSegments.count(); j++)
                     {
                         const int segIdx = obj->ComponentSegments[j];
-                        if (segIdx < 0 || segIdx >= m_segCount) continue;
+                        if (segIdx < 0 || segIdx >= segCount) continue;
                         if (!greyArrays[segIdx] || greyArrays[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
                                             *(greyArrays[segIdx]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));

@@ -236,3 +236,42 @@ void TestConcurrency::projectSwitchDuringPreviewBuild()
     }
     VERIFY_GOLDEN(QStringLiteral("concurrency_switch_state"), quietState);
 }
+
+/**
+ *
+ * Deleting a segment while a preview build is running. The build captured the
+ * segment count when it started; deleting shrinks the segment and grey-array
+ * lists, so each slice must use the counts it actually sees, and the deletion
+ * must not run between the build's reads.
+ *
+ **/
+void TestConcurrency::segmentDeleteDuringPreviewBuild()
+{
+    QString error;
+    const int rounds = stressRounds();
+    for (int round = 0; round < rounds; round++)
+    {
+        QVERIFY2(concurrencyProject(QStringLiteral("concurrency_segment_delete_%1").arg(round), &error), qPrintable(error));
+        QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+        QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+        Harness::fixRandomColours();
+        QCOMPARE(requireProject()->segmentCount(), 3);
+        QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
+
+        Harness::window()->previewWidget3D->forceRebuild();
+        QVERIFY2(!Harness::window()->previewWidget3D->findChildren<QThread *>().isEmpty(),
+                 "the 3D preview did not start a build thread, so this test checks nothing");
+
+        // No waiting: delete the last segment while the build is in flight.
+        const QList<Segment *> segments = requireProject()->segments();
+        for (int i = 0; i < segments.count(); i++)
+        {
+            segments.at(i)->widgetitem->setSelected(i == 2);
+        }
+        QMetaObject::invokeMethod(Harness::window(), "on_SegmentDelete_pressed", Qt::DirectConnection);
+        QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
+        QCOMPARE(requireProject()->segmentCount(), 2);
+        QCOMPARE(requireProject()->segments().count(), 2);
+        QCOMPARE(requireProject()->greyArrays().count(), 2);
+    }
+}
