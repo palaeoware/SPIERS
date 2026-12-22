@@ -35,6 +35,8 @@
 #include <QScopeGuard>
 #include <QTest>
 
+extern QImage GenerateThresh();
+
 void TestProjectLifecycle::initTestCase()
 {
     QVERIFY(Harness::window() != nullptr);
@@ -644,4 +646,57 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
     QVERIFY2(Harness::openProject(otherSpeFile, &error), qPrintable(error));
     QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_slicespacing_reopened_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+/**
+ *
+ * The display settings at values other than their defaults, set through the
+ * window as a user would: zoom, transparency (and its toggle), contrast, the
+ * threshold, masks and segments overlays, the slice position, and the skew.
+ * The slice shown on screen uses them, and they are saved to and read back
+ * from the .spe. The 3D angles have no controls, so they are set directly.
+ *
+ **/
+void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_display");
+    spec.slices = 5;
+    spec.seed = 31;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    Harness::gotoSlice(2);
+
+    window->ZoomSpinBox->setValue(250);
+    window->TransSlider->setValue(7);
+    window->actionToggle_Source->trigger();   // remembers 7, shows the source fully
+    window->MinSlider->setValue(20);
+    window->MaxSlider->setValue(200);
+    window->actionThreshold->trigger();
+    window->actionShowMasks->trigger();
+    window->actionShowSegs->trigger();
+    window->actionShow_position_slice_selector->trigger();
+    window->Edge_Down_MM->setValue(1.5);
+    window->Edge_Left_MM->setValue(-2.25);
+    yaw = 12.5;
+    pitch = -3.25;
+    roll = 7.75;
+    Harness::processEvents();
+
+    QStringList shown;
+    shown << QStringLiteral("Composite = ") + hashImage(GenerateThresh());
+    shown << QStringLiteral("Scale = ") + QString::number(window->graphicsView->transform().m11());
+    shown << QStringLiteral("Title = ") + window->windowTitle().section(QLatin1Char('/'), -1);
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_display_shown"), shown);
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_display_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    QCOMPARE(window->ZoomSpinBox->value(), 200);
+    QCOMPARE(window->TransSlider->value(), 15);
+    QCOMPARE(window->MinSlider->value(), 20);
+    QCOMPARE(window->MaxSlider->value(), 200);
+    QCOMPARE(window->Edge_Down_MM->value(), 1.5);
+    QCOMPARE(window->Edge_Left_MM->value(), -2.25);
 }
