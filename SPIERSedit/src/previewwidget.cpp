@@ -61,6 +61,25 @@ PreviewBuilderWorker::PreviewBuilderWorker(ProjectPtr project,
     , m_xyStep(xyStep)
     , m_zStep(qMax(1, zStep))
 {
+    // Runs on the GUI thread, before the worker moves to its own: copy what the
+    // build needs from the segments and output objects, so the worker never
+    // reads Segment or OutputObject objects the GUI thread may delete.
+    const QList<Segment *> segments = m_project->segments();
+    m_segments.resize(segments.count());
+    for (int s = 0; s < segments.count(); s++)
+    {
+        m_segments[s].activated = segments[s]->Activated;
+        for (int c = 0; c < 3; c++) m_segments[s].colour[c] = segments[s]->Colour[c];
+    }
+    const QList<OutputObject *> outputObjects = m_project->outputObjects();
+    m_outputObjects.resize(outputObjects.count());
+    for (int i = 0; i < outputObjects.count(); i++)
+    {
+        m_outputObjects[i].shown = outputObjects[i]->Show && !outputObjects[i]->IsGroup;
+        m_outputObjects[i].componentMasks = outputObjects[i]->ComponentMasks;
+        m_outputObjects[i].componentSegments = outputObjects[i]->ComponentSegments;
+        for (int c = 0; c < 3; c++) m_outputObjects[i].colour[c] = outputObjects[i]->Colour[c];
+    }
 }
 
 void PreviewBuilderWorker::process()
@@ -88,27 +107,6 @@ void PreviewBuilderWorker::process()
     emit finished(m_buildId);
 }
 
-namespace
-{
-
-/// What a preview build needs from one segment, copied under the legacy mutex
-struct SegmentSnapshot
-{
-    bool activated = false;
-    int colour[3] = {0, 0, 0};
-};
-
-/// What a preview build needs from one output object, copied under the legacy mutex
-struct OutputObjectSnapshot
-{
-    bool shown = false; /// Shown and not a group
-    QList<int> componentMasks;
-    QList<int> componentSegments;
-    int colour[3] = {0, 0, 0};
-};
-
-}
-
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
     // The slice cache is shared with the GUI thread and guarded by the legacy
@@ -127,11 +125,12 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         return QByteArray();
     }
     const ProjectGeometry geometry = m_project->geometry();
-    const QList<Segment *> segments = m_project->segments();
-    const QList<OutputObject *> outputObjects = m_project->outputObjects();
-    // Segments may have been deleted since the build started (m_segCount):
-    // use only those this slice can see.
-    const int segCount = qMin(m_segCount, static_cast<int>(segments.count()));
+    // The segment and output object settings were copied when the build
+    // started (see the constructor), so segments deleted since are still
+    // described there; their grey data just reads as blank.
+    const QVector<SegmentSnapshot> &segmentInfo = m_segments;
+    const QVector<OutputObjectSnapshot> &objects = m_outputObjects;
+    const int segCount = qMin(m_segCount, static_cast<int>(segmentInfo.count()));
 
     if (cancelFlag.load(std::memory_order_relaxed))
     {
@@ -158,22 +157,6 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         for (int s = 0; s < segCount; s++)
             greyArrays.append(ReadGreyForSlice(*m_project, z, s));
         sliceMasks = ReadMasksForSlice(*m_project, z);
-    }
-    // Copy what the build needs from the segments and output objects: once the
-    // mutex is released, a segment delete may free them.
-    QVector<SegmentSnapshot> segmentInfo(segCount);
-    for (int s = 0; s < segCount; s++)
-    {
-        segmentInfo[s].activated = segments[s]->Activated;
-        for (int c = 0; c < 3; c++) segmentInfo[s].colour[c] = segments[s]->Colour[c];
-    }
-    QVector<OutputObjectSnapshot> objects(outputObjects.count());
-    for (int i = 0; i < outputObjects.count(); i++)
-    {
-        objects[i].shown = outputObjects[i]->Show && !outputObjects[i]->IsGroup;
-        objects[i].componentMasks = outputObjects[i]->ComponentMasks;
-        objects[i].componentSegments = outputObjects[i]->ComponentSegments;
-        for (int c = 0; c < 3; c++) objects[i].colour[c] = outputObjects[i]->Colour[c];
     }
     ProjectManager::legacyMutex().unlock();
 

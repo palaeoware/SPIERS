@@ -54,6 +54,22 @@
  * A buildId token lets the main thread discard signals from a superseded
  * (cancelled) build.
  */
+/// What a preview build needs from one segment, copied when the build starts
+struct SegmentSnapshot
+{
+    bool activated = false;
+    int colour[3] = {0, 0, 0};
+};
+
+/// What a preview build needs from one output object, copied when the build starts
+struct OutputObjectSnapshot
+{
+    bool shown = false; /// Shown and not a group
+    QList<int> componentMasks;
+    QList<int> componentSegments;
+    int colour[3] = {0, 0, 0};
+};
+
 class PreviewBuilderWorker : public QObject
 {
     Q_OBJECT
@@ -111,6 +127,8 @@ private:
     int        m_currentFile;       // slice that was active at rebuildAll() time
     QByteArray m_currentFileMasks;  // in-memory Masks snapshot for m_currentFile
     QList<QImage> m_currentFileGrey; // in-memory grey data snapshot for m_currentFile, one per segment
+    QVector<SegmentSnapshot> m_segments;           // segment settings when the build started
+    QVector<OutputObjectSnapshot> m_outputObjects; // output object settings when the build started
     int        m_zMin;              // first slice to process (absolute index)
     int        m_zMax;              // last  slice to process (inclusive)
     int        m_xyStep;            // pixel loop stride: 1=full, 2=half, 4=quarter, 8=eighth
