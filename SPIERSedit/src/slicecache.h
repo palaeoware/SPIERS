@@ -22,6 +22,7 @@
 #include <QDateTime>
 #include <QImage>
 #include <QList>
+#include <QRecursiveMutex>
 
 /**
  *
@@ -66,7 +67,12 @@ public:
  * The slice cache of one project: recently used slices kept in memory so
  * moving between slices does not reread the working files. Owned by Project,
  * so a build still reading an old project keeps that project's cache alive.
- * Guarded by the legacy mutex (ProjectManager::legacyMutex()).
+ *
+ * Guarded by mutex(), which the caller holds for a whole load or save (the
+ * loaders keep Cache pointers across calls). It is recursive, as the loaders
+ * nest. Lock order: the legacy mutex (while it remains), then this, then
+ * Project's own locks; never taken inside a Project with...() or update...()
+ * function.
  *
  **/
 class SliceCache
@@ -87,7 +93,13 @@ public:
     /// Drop the grey data of every entry (after a segment is deleted)
     void invalidateGreyData();
 
+    /// The lock for entries and everything they hold
+    QRecursiveMutex &mutex();
+
     QList<Cache *> entries; /// The cached slices
+
+private:
+    QRecursiveMutex m_mutex; /// See the class comment
 };
 
 #endif // SLICECACHE_H

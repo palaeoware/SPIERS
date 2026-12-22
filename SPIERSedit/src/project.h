@@ -101,10 +101,11 @@ struct ProjectSlices
  * - The locks are leaf locks: no signal is emitted, and no caller code other
  *   than a with...() function runs, while one is held.
  * - A with...() function must not call back into this Project, emit a signal,
- *   or take the legacy mutex (ProjectManager::legacyMutex()). The locks are not recursive, so a call
- *   back into Project deadlocks.
- * - The legacy mutex is always taken before any Project lock, never
- *   after one.
+ *   or take the legacy mutex (ProjectManager::legacyMutex()) or the slice
+ *   cache's mutex. The locks are not recursive, so a call back into Project
+ *   deadlocks.
+ * - The legacy mutex, then the slice cache's mutex (SliceCache::mutex()), are
+ *   always taken before any Project lock, never after one.
  * - A method that needs more than one group takes them in the order above.
  *
  * Pixel buffers: the working buffers of the current slice (masks(), ...) are
@@ -113,6 +114,9 @@ struct ProjectSlices
  * the rule the old globals had, the legacy mutex wherever the code took
  * it. When that mutex is retired they move under the pixels lock, taken once
  * per slice.
+ *
+ * The slice cache (sliceCache()) has its own recursive mutex, held for a whole
+ * load or save; the 3D preview worker reads its project's cache under it.
  *
  * Ownership: Project owns the grey array images and the slice cache (which
  * keeps copies of its own, never the grey array images themselves), and
@@ -305,7 +309,7 @@ public:
     /// Grey array image per segment for the current slice. Project owns the images:
     /// code that removes one from the list deletes it
     QList<QImage *> &greyArrays();
-    /// The slice cache (guarded by the legacy mutex, like the pixel buffers)
+    /// The slice cache (guarded by its own mutex, SliceCache::mutex())
     SliceCache &sliceCache();
 
     // ---- Calibration Accessors (view group) ----

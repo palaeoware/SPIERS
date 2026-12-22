@@ -155,6 +155,11 @@ int SliceCache::obtainIndex(int fnum, int segmentCount, qint64 memoryLimitBytes)
     return bestindex;
 }
 
+QRecursiveMutex &SliceCache::mutex()
+{
+    return m_mutex;
+}
+
 void SliceCache::clear()
 {
     qDeleteAll(entries.begin(), entries.end());

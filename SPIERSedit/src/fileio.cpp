@@ -147,13 +147,13 @@ static qint64 cacheMemoryLimit()
 
 void InvalidateAllGreyCaches() //use after deleting a segment!
 {
-    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
+    QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
     requireProject()->sliceCache().invalidateGreyData();
 }
 
 void ClearCache() //use after deleting a segment and similar circs
 {
-    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
+    QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
     requireProject()->sliceCache().clear();
 }
 
@@ -239,7 +239,8 @@ void LoadColourData(int fnum)
 {
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QImage &colourBuffer = requireProject()->colourArray();
-    ProjectManager::legacyMutex().lock();
+    QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
+    cacheMutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //check cache
@@ -331,7 +332,7 @@ past:  //so can get here with a valid cache entry but no colour file
         geometry.cwidth4 = greyImage ? ProjectGeometry::paddedWidth(geometry.cwidth) : geometry.cwidth;
     });
 
-    ProjectManager::legacyMutex().unlock();
+    cacheMutex.unlock();
 }
 
 bool SimpleLoadGreyData(int fnum, int seg, QImage *greydata)
@@ -372,11 +373,13 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
  *
  * Load segment @p seg of slice @p fnum of @p project, from its slice cache or
  * from disk, into the image @p slot points at (made if @p slot is null). The
- * image belongs to the caller; the cache keeps its own copy. Call with the
- * legacy mutex held.
+ * image belongs to the caller; the cache keeps its own copy. @p workingFolder
+ * is the project's working folder name (SettingsFileName). With @p interactive
+ * false (off the GUI thread) a file that will not load gives a blank image
+ * instead of a dialog. Call with the project's slice cache mutex held.
  *
  **/
-static void loadGreyInto(Project &project, int fnum, int seg, QImage *&slot)
+static void loadGreyInto(Project &project, const QString &workingFolder, bool interactive, int fnum, int seg, QImage *&slot)
 {
     QList<Cache *> &Caches = project.sliceCache().entries;
     // Read the setting once: the settings dialog can change it at any time.
@@ -428,7 +431,7 @@ static void loadGreyInto(Project &project, int fnum, int seg, QImage *&slot)
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp = "/" + SettingsFileName + "/" + "s";
+    QString temp = "/" + workingFolder + "/" + "s";
     QString t2 = QString::asprintf("%d_", seg + 1);
 
     temp.append(t2);
@@ -464,6 +467,13 @@ static void loadGreyInto(Project &project, int fnum, int seg, QImage *&slot)
 
         bool r = slot->load(sfname);
 
+        if (!interactive && (r == false || slot->isNull()))
+        {
+            //no dialogs off the GUI thread: give a blank image, and cache nothing
+            *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+            slot->fill(0);
+            return;
+        }
         //qDebug()<<"Loaded "<<sfname<<"- success is "<<r;
         //if it fails - just try again!
         while (r == false || slot->isNull())
@@ -515,18 +525,18 @@ static void loadGreyInto(Project &project, int fnum, int seg, QImage *&slot)
 void LoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
-    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
     Project &project = *requireProject();
+    QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QList<QImage *> &greyArrays = project.greyArrays();
     while (greyArrays.count() <= seg) greyArrays.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
-    loadGreyInto(project, fnum, seg, greyArrays[seg]);
+    loadGreyInto(project, SettingsFileName, true, fnum, seg, greyArrays[seg]);
 }
 
-QImage ReadGreyForSlice(Project &project, int fnum, int seg)
+QImage ReadGreyForSlice(Project &project, const QString &workingFolder, int fnum, int seg)
 {
-    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
+    QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QImage *slot = nullptr;
-    loadGreyInto(project, fnum, seg, slot);
+    loadGreyInto(project, workingFolder, false, fnum, seg, slot);
     const QImage result = *slot;
     delete slot;
     return result;
@@ -721,7 +731,8 @@ void SaveGreyData(int fnum, int seg)
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     requireProject()->setFileDirty(fnum, true);
 
-    ProjectManager::legacyMutex().lock();
+    QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
+    cacheMutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
@@ -776,16 +787,17 @@ void SaveGreyData(int fnum, int seg)
         greyArrays[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
     Caches[newcache]->CalcMySize();
-    ProjectManager::legacyMutex().unlock();
+    cacheMutex.unlock();
 }
 
 /**
  *
  * Load the masks of slice @p fnum of @p project, from its slice cache or from
- * disk, into @p maskBuffer. Call with the legacy mutex held.
+ * disk, into @p maskBuffer. @p workingFolder and @p interactive as for
+ * loadGreyInto(). Call with the project's slice cache mutex held.
  *
  **/
-static void loadMasksInto(Project &project, int fnum, QByteArray &maskBuffer)
+static void loadMasksInto(Project &project, const QString &workingFolder, bool interactive, int fnum, QByteArray &maskBuffer)
 {
     QList<Cache *> &Caches = project.sliceCache().entries;
     const ProjectSlices slices = project.slices();
@@ -824,7 +836,7 @@ past:  //so can get here with a valid cache entry but no grey file
         QString sfname = Fname.left(lastsep);
         QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
         QString temp;
-        temp.append("/" + SettingsFileName + "/m_");
+        temp.append("/" + workingFolder + "/m_");
         temp.append(actfn);
         temp.append(".bmp");
         sfname.append(temp);
@@ -839,7 +851,17 @@ past:  //so can get here with a valid cache entry but no grey file
         }
         else
         {
-            if (!file.open(QIODevice::ReadOnly)) Error("Can't open masks file");
+            if (!file.open(QIODevice::ReadOnly))
+            {
+                if (!interactive)
+                {
+                    //no dialogs off the GUI thread: give empty masks, and cache nothing
+                    delete m;
+                    maskBuffer = QByteArray(geometry.fwidth * geometry.fheight, 0);
+                    return;
+                }
+                Error("Can't open masks file");
+            }
             //Use read to read directly into the byte array
             *m = file.readAll();
         }
@@ -885,16 +907,16 @@ past:  //so can get here with a valid cache entry but no grey file
 void LoadMasks(int fnum)
 //Load the masks as a byte array
 {
-    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
     Project &project = *requireProject();
-    loadMasksInto(project, fnum, project.masks());
+    QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
+    loadMasksInto(project, SettingsFileName, true, fnum, project.masks());
 }
 
-QByteArray ReadMasksForSlice(Project &project, int fnum)
+QByteArray ReadMasksForSlice(Project &project, const QString &workingFolder, int fnum)
 {
-    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
+    QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QByteArray masks;
-    loadMasksInto(project, fnum, masks);
+    loadMasksInto(project, workingFolder, false, fnum, masks);
     return masks;
 }
 
@@ -903,7 +925,8 @@ void SaveMasks(int fnum)
 {
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QByteArray &maskBuffer = requireProject()->masks();
-    ProjectManager::legacyMutex().lock();
+    QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
+    cacheMutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     requireProject()->setFileDirty(fnum, true);
     int lastsep, lastdot;
@@ -953,7 +976,7 @@ void SaveMasks(int fnum)
         Caches[newcache]->Masks = OutData; //move pointer, no need to create new object at all
     }
     Caches[newcache]->CalcMySize();
-    ProjectManager::legacyMutex().unlock();
+    cacheMutex.unlock();
 }
 
 void SimpleSaveLocks(int fnum, QByteArray array)
@@ -1094,7 +1117,8 @@ void LoadLocks(int fnum)
 {
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QByteArray &lockBuffer = requireProject()->locks();
-    ProjectManager::legacyMutex().lock();
+    QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
+    cacheMutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<"LL";
@@ -1206,7 +1230,7 @@ past:  //so can get here with a valid cache entry but no grey file
             delete m;
         }
     }
-    ProjectManager::legacyMutex().unlock();
+    cacheMutex.unlock();
 
 }
 
@@ -1214,7 +1238,8 @@ void SaveLocks(int fnum)
 {
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QByteArray &lockBuffer = requireProject()->locks();
-    ProjectManager::legacyMutex().lock();
+    QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
+    cacheMutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
@@ -1267,7 +1292,7 @@ void SaveLocks(int fnum)
         }
         Caches[newcache]->CalcMySize();
     }
-    ProjectManager::legacyMutex().unlock();
+    cacheMutex.unlock();
 }
 
 

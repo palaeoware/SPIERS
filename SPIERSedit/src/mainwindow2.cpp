@@ -1179,7 +1179,10 @@ void MainWindow::on_SegmentAdd_pressed()
 
     greyArrays.append(nullptr);
 
-    ProjectManager::legacyMutex().lock();
+    // Hold the slice cache's lock while the cache is emptied and the segment
+    // count grows: the 3D preview build reads the cache under it.
+    QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
+    cacheMutex.lock();
     ClearCache();
     requireProject()->adjustSegmentCount(1);
     LoadAllData(requireProject()->currentFile());
@@ -1189,7 +1192,7 @@ void MainWindow::on_SegmentAdd_pressed()
     RefreshSegments();
     RefreshSegmentsBoxes();
     ShowImage(graphicsView);
-    ProjectManager::legacyMutex().unlock();
+    cacheMutex.unlock();
     //no need to do a showimage - am creating these files empty
     //DumpSettings();
     ResetFilesDirty();
@@ -1223,9 +1226,9 @@ void MainWindow::on_SegmentDelete_pressed()
         if (QMessageBox::question(this, "Delete Segments", "This will remove these segments and delete all their associated files" + mess + " - are you sure?", QMessageBox::Ok | QMessageBox::Cancel)
                 == QMessageBox::Ok)
         {
-            // Hold the legacy lock while the segment lists shrink and their files are
-            // renamed: the 3D preview build reads both under it.
-            QMutexLocker locker(&ProjectManager::legacyMutex());
+            // Hold the slice cache's lock while the segment files are deleted and
+            // renamed: the 3D preview build reads the cache, and the files, under it.
+            QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
             ClearCache();
             CopyingImpl dialog;
             dialog.DeleteSegments(list);

@@ -127,6 +127,7 @@ private:
     int        m_currentFile;       // slice that was active at rebuildAll() time
     QByteArray m_currentFileMasks;  // in-memory Masks snapshot for m_currentFile
     QList<QImage> m_currentFileGrey; // in-memory grey data snapshot for m_currentFile, one per segment
+    QString m_workingFolder;                       // the project's SettingsFileName when the build started
     QVector<SegmentSnapshot> m_segments;           // segment settings when the build started
     QVector<OutputObjectSnapshot> m_outputObjects; // output object settings when the build started
     int        m_zMin;              // first slice to process (absolute index)

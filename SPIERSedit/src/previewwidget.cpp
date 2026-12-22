@@ -64,6 +64,7 @@ PreviewBuilderWorker::PreviewBuilderWorker(ProjectPtr project,
     // Runs on the GUI thread, before the worker moves to its own: copy what the
     // build needs from the segments and output objects, so the worker never
     // reads Segment or OutputObject objects the GUI thread may delete.
+    m_workingFolder = SettingsFileName;
     const QList<Segment *> segments = m_project->segments();
     m_segments.resize(segments.count());
     for (int s = 0; s < segments.count(); s++)
@@ -109,20 +110,17 @@ void PreviewBuilderWorker::process()
 
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
-    // The slice cache is shared with the GUI thread and guarded by the legacy
-    // mutex. Wait for it in short steps so a cancel is seen even while the GUI
-    // thread holds it: File > New and Open hold it while they wait for this
-    // build to stop.
-    while (!ProjectManager::legacyMutex().tryLock(10))
+    // This build's project may have been replaced by File > New or Open: its
+    // preview is no longer wanted, so stop.
+    if (ProjectManager::current() != m_project) return QByteArray();
+
+    // The slice cache is shared with the GUI thread and guarded by its own
+    // mutex, which the GUI thread can hold for a long operation. Wait for it
+    // in short steps so a cancel is seen meanwhile.
+    QRecursiveMutex &cacheMutex = m_project->sliceCache().mutex();
+    while (!cacheMutex.tryLock(10))
     {
         if (cancelFlag.load(std::memory_order_relaxed)) return QByteArray();
-    }
-    // The project is only replaced under the legacy mutex, so once this build's project is
-    // no longer current, stop: the cache readers below read the current project.
-    if (ProjectManager::current() != m_project)
-    {
-        ProjectManager::legacyMutex().unlock();
-        return QByteArray();
     }
     const ProjectGeometry geometry = m_project->geometry();
     // The segment and output object settings were copied when the build
@@ -134,7 +132,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 
     if (cancelFlag.load(std::memory_order_relaxed))
     {
-        ProjectManager::legacyMutex().unlock();
+        cacheMutex.unlock();
         return QByteArray();
     }
 
@@ -155,10 +153,10 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     else
     {
         for (int s = 0; s < segCount; s++)
-            greyArrays.append(ReadGreyForSlice(*m_project, z, s));
-        sliceMasks = ReadMasksForSlice(*m_project, z);
+            greyArrays.append(ReadGreyForSlice(*m_project, m_workingFolder, z, s));
+        sliceMasks = ReadMasksForSlice(*m_project, m_workingFolder, z);
     }
-    ProjectManager::legacyMutex().unlock();
+    cacheMutex.unlock();
 
     // -----------------------------------------------------------------
     // Inline RGBA build — equivalent to PreviewWidget::buildSliceRGBA().

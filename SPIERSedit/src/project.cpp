@@ -18,6 +18,7 @@
 #include "project.h"
 #include "slicecache.h"
 
+#include <QMutexLocker>
 #include <QReadLocker>
 #include <QWriteLocker>
 
@@ -606,6 +607,8 @@ void Project::setFullSettingsFileName(const QString &filename)
  **/
 void Project::clear()
 {
+    // The slice cache's lock comes before Project's own (see SliceCache)
+    QMutexLocker<QRecursiveMutex> cacheLocker(&m_sliceCache->mutex());
     QWriteLocker filesLocker(&m_filesLock);
     QWriteLocker objectsLocker(&m_objectsLock);
     QWriteLocker pixelsLocker(&m_pixelsLock);

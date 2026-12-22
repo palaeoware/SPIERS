@@ -34,10 +34,11 @@ extern void LoadColourData(int fnum);
 extern void LoadGreyData(int fnum, int seg);
 extern void SaveGreyData(int fnum, int seg);
 extern void LoadMasks(int fnum);
-/// Segment @p seg of slice @p fnum of @p project as a separate image, without touching its grey arrays
-extern QImage ReadGreyForSlice(Project &project, int fnum, int seg);
-/// The masks of slice @p fnum of @p project as a separate array, without touching its mask buffer
-extern QByteArray ReadMasksForSlice(Project &project, int fnum);
+/// Segment @p seg of slice @p fnum of @p project as a separate image, without touching its grey arrays.
+/// For other threads: @p workingFolder is the project's SettingsFileName, read on the GUI thread; no dialogs
+extern QImage ReadGreyForSlice(Project &project, const QString &workingFolder, int fnum, int seg);
+/// The masks of slice @p fnum of @p project as a separate array, without touching its mask buffer (as ReadGreyForSlice)
+extern QByteArray ReadMasksForSlice(Project &project, const QString &workingFolder, int fnum);
 extern void SaveMasks(int fnum);
 extern void LoadLocks(int fnum);
 extern void SaveLocks(int fnum);
