@@ -517,7 +517,7 @@ void TestProjectLifecycle::olderFileWithoutZSamplingOpensUnsampled()
         QDataStream stream(&marker, QIODevice::WriteOnly);
         stream.setVersion(QDataStream::Qt_4_3);
         stream.setByteOrder(QDataStream::LittleEndian); // as WriteSettings
-        stream << requireProject()->slices().zsparsity << ThreeDmode << BrushY << BrushZ
+        stream << requireProject()->slices().zsparsity << requireProject()->brushSettings().threeD << requireProject()->brushSettings().sizeY << requireProject()->brushSettings().sizeZ
                << requireProject()->displaySettings().yaw << requireProject()->displaySettings().pitch << requireProject()->displaySettings().roll;
     }
 
@@ -932,8 +932,14 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
     window->action3D_Brush->trigger();                    // 3D brush on
     window->actionSegment_brush_applies_masks->trigger();
     window->actionSegment_brush_applies_locks->trigger();
-    BrushY = 7;
-    BrushZ = 3;
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.sizeY = 7;
+    });
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.sizeZ = 3;
+    });
     Harness::processEvents();
 
     auto shown = [window, brushSize]()

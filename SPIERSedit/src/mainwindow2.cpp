@@ -937,11 +937,11 @@ void MainWindow::SetUpGUIFromSettings()
     if (requireProject()->currentMode() == 5) actionRecalc->setChecked(true);
 
 
-    BrushSize->setValue(Brush_Size);
+    BrushSize->setValue(requireProject()->brushSettings().size);
 
-    SpinUp->setValue(BrightUp);
-    SpinDown->setValue(BrightDown);
-    SpinSoft->setValue(BrightSoft);
+    SpinUp->setValue(requireProject()->brushSettings().brightenUp);
+    SpinDown->setValue(requireProject()->brushSettings().brightenDown);
+    SpinSoft->setValue(requireProject()->brushSettings().brightenSoft);
 
     BoostRadiusSpinBox->setValue(LCE_Radius);
     BoostSpinBox->setValue(LCE_Boost);
@@ -951,15 +951,15 @@ void MainWindow::SetUpGUIFromSettings()
     actionThreshold->setChecked(requireProject()->displaySettings().showThreshold);
     actionShowMasks->setChecked(requireProject()->displaySettings().showMasks);
     actionShowSegs->setChecked(requireProject()->displaySettings().showSegments);
-    actionSquare->setChecked(SquareBrush);
+    actionSquare->setChecked(requireProject()->brushSettings().square);
 
     actionHidden_masks_locked_for_generation->setChecked(HiddenMasksLockedForGeneration);
-    actionSegment_brush_applies_masks->setChecked(SegmentBrushAppliesMasks);
+    actionSegment_brush_applies_masks->setChecked(requireProject()->brushSettings().segmentAppliesMasks);
 
-    actionSquare->setChecked(SquareBrush);
+    actionSquare->setChecked(requireProject()->brushSettings().square);
     actionCurve_markers_as_crosses->setChecked(CurveMarkersAsCrosses);
     actionLock_curve_shape->setChecked(CurveShapeLocked);
-    action3D_Brush->setChecked(ThreeDmode);
+    action3D_Brush->setChecked(requireProject()->brushSettings().threeD);
     RefreshMasksBoxes();
     RefreshSegmentsBoxes();
     RefreshMasks();

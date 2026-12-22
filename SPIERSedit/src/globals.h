@@ -308,14 +308,8 @@ extern bool RangeSelectedOnly;              /// Output: only selected range
 // EDITOR TOOL STATE
 // ============================================================================
 
-extern int Brush_Size;                      /// Current brush size
-extern int BrushY, BrushZ;                  /// Brush position
-extern bool SquareBrush;                    /// Brush shape: square vs circular
-extern int BrightUp, BrightDown, BrightSoft; /// Brightness tool parameters
 extern int LCE_Boost, LCE_Radius, LCE_Adjust; /// Local contrast enhancement params
 extern bool HiddenMasksLockedForGeneration; /// Output: hidden masks locked
-extern bool SegmentBrushAppliesMasks;       /// Segment brush affects masks too
-extern bool SegmentBrushAppliesLocks;       /// Segment brush affects locks too
 extern bool SegmentsLocked;                 /// Global segment lock
 extern bool CurveMarkersAsCrosses;          /// Render curve markers as crosses
 extern bool CurveShapeLocked;               /// Prevent curve shape modification
@@ -334,7 +328,6 @@ extern int GradientDensity;                 /// Gradient preview density
 extern int GradientMinDist, GradientMinDistValue; /// Gradient min distance settings
 extern int GradientMaxDist, GradientMaxDistValue; /// Gradient max distance settings
 extern bool OutputRegroupMode;              /// Output object regroup mode
-extern bool ThreeDmode;                     /// 3D preview mode active
 extern double k;                            /// Temporary calculation variable
 extern double LastZoom;                     /// Last recorded zoom level
 

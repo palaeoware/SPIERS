@@ -101,19 +101,10 @@ bool RangeSelectedOnly = false;
 // EDITOR TOOL STATE
 // ============================================================================
 
-int Brush_Size = 0;
-int BrushY = 0;
-int BrushZ = 0;
-bool SquareBrush = false;
-int BrightUp = 0;
-int BrightDown = 0;
-int BrightSoft = 0;
 int LCE_Boost = 0;
 int LCE_Radius = 0;
 int LCE_Adjust = 0;
 bool HiddenMasksLockedForGeneration = false;
-bool SegmentBrushAppliesMasks = false;
-bool SegmentBrushAppliesLocks = false;
 bool SegmentsLocked = false;
 bool CurveMarkersAsCrosses = false;
 bool CurveShapeLocked = false;
@@ -137,7 +128,6 @@ int GradientMinDistValue = 0;
 int GradientMaxDist = 0;
 int GradientMaxDistValue = 0;
 bool OutputRegroupMode = false;
-bool ThreeDmode = false;
 double k = 0.0;
 double LastZoom = 1.0;
 

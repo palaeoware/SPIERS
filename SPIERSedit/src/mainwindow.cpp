@@ -749,7 +749,7 @@ bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
                              x,
                              y,
                              maskId,
-                             Brush_Size,
+                             requireProject()->brushSettings().size,
                              maskFloodFillSegmentationInfluenceSpinBox->value(),
                              maskFloodFillGrabCutIterationsSpinBox->value(),
                              maskFloodFillFillHolesCheckBox->isChecked(),
@@ -910,18 +910,27 @@ void MainWindow::SetSegsFlag()
 void MainWindow::BrightUpChanged(int trans)
 //Transparency setting changed - set global, redraw
 {
-    BrightUp = trans;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.brightenUp = trans;
+    });
 }
 
 void MainWindow::BrightDownChanged(int trans)
 //Transparency setting changed - set global, redraw
 {
-    BrightDown = trans;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.brightenDown = trans;
+    });
 }
 void MainWindow::SoftChanged(int trans)
 //Transparency setting changed - set global, redraw
 {
-    BrightSoft = trans;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.brightenSoft = trans;
+    });
 }
 
 void MainWindow::BoostSpinBoxChanged(int v)
@@ -943,17 +952,21 @@ void MainWindow::BoostAdjustSpinBoxChanged(int v)
 void MainWindow::BrushChanged(int trans)
 //Transparency setting changed - set global, redraw
 {
-    Brush_Size = trans;
-    if (ThreeDmode)
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
-        if (SquareBrush) Brush.resize(Brush_Size, 2, 0);
-        else Brush.resize(Brush_Size, 3, 0);
+        brushSettings.size = trans;
+    });
+    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+    if (brushSettings.threeD)
+    {
+        if (brushSettings.square) Brush.resize(brushSettings.size, 2, 0);
+        else Brush.resize(brushSettings.size, 3, 0);
         if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
     }
     else
     {
-        if (SquareBrush) Brush.resize(Brush_Size, 0, 0);
-        else Brush.resize(Brush_Size, 1, 0);
+        if (brushSettings.square) Brush.resize(brushSettings.size, 0, 0);
+        else Brush.resize(brushSettings.size, 1, 0);
         if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
     }
 }
@@ -1141,21 +1154,23 @@ void MainWindow::InitStates()
 
 void MainWindow::SquareToggled()
 {
-    if (actionSquare->isChecked())
-        SquareBrush = true;
-    else
-        SquareBrush = false;
-
-    if (ThreeDmode)
+    const bool square = actionSquare->isChecked();
+    requireProject()->updateBrushSettings([square](ProjectBrushSettings &brushSettings)
     {
-        if (SquareBrush) Brush.resize(Brush_Size, 2, 0);
-        else Brush.resize(Brush_Size, 3, 0);
+        brushSettings.square = square;
+    });
+
+    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+    if (brushSettings.threeD)
+    {
+        if (brushSettings.square) Brush.resize(brushSettings.size, 2, 0);
+        else Brush.resize(brushSettings.size, 3, 0);
         if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
     }
     else
     {
-        if (SquareBrush) Brush.resize(Brush_Size, 0, 0);
-        else Brush.resize(Brush_Size, 1, 0);
+        if (brushSettings.square) Brush.resize(brushSettings.size, 0, 0);
+        else Brush.resize(brushSettings.size, 1, 0);
         if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
     }
 }
@@ -2661,8 +2676,11 @@ void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
 
 void MainWindow::on_actionSegment_brush_applies_masks_triggered()
 {
-    if (actionSegment_brush_applies_masks->isChecked()) SegmentBrushAppliesMasks = true;
-    else SegmentBrushAppliesMasks = false;
+    const bool applies = actionSegment_brush_applies_masks->isChecked();
+    requireProject()->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.segmentAppliesMasks = applies;
+    });
 }
 
 
@@ -2833,8 +2851,11 @@ void MainWindow::on_trainML_clicked()
 
 void MainWindow::on_actionSegment_brush_applies_locks_triggered()
 {
-    if (actionSegment_brush_applies_locks->isChecked()) SegmentBrushAppliesLocks = true;
-    else SegmentBrushAppliesLocks = false;
+    const bool applies = actionSegment_brush_applies_locks->isChecked();
+    requireProject()->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.segmentAppliesLocks = applies;
+    });
 }
 
 

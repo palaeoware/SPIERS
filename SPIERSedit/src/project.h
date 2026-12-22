@@ -152,6 +152,28 @@ struct ProjectPanelSettings
 
 /**
  *
+ * The brush: its size and shape, the 3D brush, how much brighten mode adds or
+ * removes, and what the segment brush also applies. Saved in the .spe. Read
+ * and written as one value; the defaults are those of the globals it replaced
+ * (ApplyDefaultSettings() sets the defaults of a new project).
+ *
+ **/
+struct ProjectBrushSettings
+{
+    int size = 0;                     /// Brush size (radius in working pixels)
+    int sizeY = 0;                    /// 3D brush extents (kept in the .spe; no control sets them)
+    int sizeZ = 0;
+    bool square = false;              /// Square brush rather than round
+    bool threeD = false;              /// The brush reaches neighbouring slices
+    int brightenUp = 0;               /// Brighten mode: added with the left button
+    int brightenDown = 0;             /// Brighten mode: removed with the right button
+    int brightenSoft = 0;             /// Brighten mode softness
+    bool segmentAppliesMasks = false; /// The segment brush also paints the selected mask
+    bool segmentAppliesLocks = false; /// The segment brush also locks
+};
+
+/**
+ *
  * Project holds the per-project data that is still being moved out of
  * SPIERSedit's global variables.
  *
@@ -206,7 +228,7 @@ struct ProjectPanelSettings
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
  * closed.
  *
- * The view group (output, display and panel settings, mode, current segment) is user
+ * The view group (output, display, panel and brush settings, the selection) is user
  * interface state. It is here for now but must only be written from the GUI
  * thread.
  *
@@ -390,6 +412,15 @@ public:
     void setPanelSettings(const ProjectPanelSettings &settings);
     /// Change some panel settings in one locked step (see the class lock rules for @p function)
     void updatePanelSettings(const std::function<void(ProjectPanelSettings &)> &function);
+
+    // ---- Brush Settings (view group) ----
+
+    /// The brush settings (a copy, consistent across all its fields)
+    ProjectBrushSettings brushSettings() const;
+    /// Replace all the brush settings
+    void setBrushSettings(const ProjectBrushSettings &settings);
+    /// Change some brush settings in one locked step (see the class lock rules for @p function)
+    void updateBrushSettings(const std::function<void(ProjectBrushSettings &)> &function);
 
     // ---- Selection (view group, GUI thread writes only) ----
     //
@@ -596,6 +627,7 @@ private:
     ProjectOutputSettings m_outputSettings;
     ProjectDisplaySettings m_displaySettings;
     ProjectPanelSettings m_panelSettings;
+    ProjectBrushSettings m_brushSettings;
 
     /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
     int m_currentMode;

@@ -1313,7 +1313,10 @@ void SaveLocks(int fnum)
 void ApplyDefaultSettings()
 {
     requireProject()->setNotes(QString());
-    ThreeDmode = false;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.threeD = false;
+    });
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         display.yaw = 0;
@@ -1349,7 +1352,10 @@ void ApplyDefaultSettings()
     TotalUndoSize = 0;
     requireProject()->setOutputObjectsCount(0);
     LastMouseX = -1; //no cursor yet
-    SquareBrush = true;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.square = true;
+    });
     GradientDensity = 3;
     GradientMinDist = 0;
     GradientMinDistValue = 0;
@@ -1378,12 +1384,15 @@ void ApplyDefaultSettings()
     requireProject()->setCurrentMode(0);
     requireProject()->setCurrentSegment(0);
     requireProject()->setCurrentRightSegment(-2);
-    Brush_Size = 5;
-    BrushY = Brush_Size;
-    BrushZ = Brush_Size;
-    BrightUp = 10;
-    BrightDown = 10;
-    BrightSoft = 0;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.size = 5;
+        brushSettings.sizeY = brushSettings.size;
+        brushSettings.sizeZ = brushSettings.size;
+        brushSettings.brightenUp = 10;
+        brushSettings.brightenDown = 10;
+        brushSettings.brightenSoft = 0;
+    });
     LCE_Boost = 10;
     LCE_Adjust = 0;
     LCE_Radius = 5;
@@ -1428,8 +1437,14 @@ void ApplyDefaultSettings()
     RangeHardFill = false;
     RangeSelectedOnly = false;
     HiddenMasksLockedForGeneration = false;
-    SegmentBrushAppliesMasks = false;
-    SegmentBrushAppliesLocks = false;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.segmentAppliesMasks = false;
+    });
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.segmentAppliesLocks = false;
+    });
 
     CurveShapeLocked = false;
     SegmentsLocked = false;
@@ -1634,8 +1649,14 @@ void GetSettingsMinus6(QDataStream *in)
     double dtemp;
 
     Errors = 0;
-    BrightUp = GetShort(in);
-    BrightDown = GetShort(in);
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.brightenUp = GetShort(in);
+    });
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.brightenDown = GetShort(in);
+    });
     requireProject()->setSegmentCount(GetShort(in));
 
     //set up segment structures - clear any existing
@@ -2131,6 +2152,7 @@ void DumpSettings()
 //debugging version of write settings
 {
     const ProjectDisplaySettings display = requireProject()->displaySettings();
+    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -2153,19 +2175,19 @@ void DumpSettings()
     qDebug() << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
     qDebug() << display.contrastMin << display.contrastMax;
     qDebug() << HiddenMasksLockedForGeneration;
-    qDebug() << SegmentBrushAppliesMasks;
+    qDebug() << brushSettings.segmentAppliesMasks;
     qDebug() << SegmentsLocked;
     qDebug() << CurveMarkersAsCrosses << CurveShapeLocked;
     qDebug() << requireProject()->currentMode() << requireProject()->currentSegment() << requireProject()->currentRightSegment();
-    qDebug() << Brush_Size << BrightUp << BrightDown;
-    qDebug() << BrightSoft << display.lastTransparency << display.showThreshold << display.showMasks;
+    qDebug() << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
+    qDebug() << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
     qDebug() << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << requireProject()->selectedMask();
     qDebug() << requireProject()->selectedRightMask() << requireProject()->selectedCurve() << curveCount << outputObjectsCount;
     qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
     const ProjectOutputSettings output = requireProject()->outputSettings();
     qDebug() << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
     qDebug() << RangeHardFill << RangeSelectedOnly << output.mirroring;
-    qDebug() << output.pixelSensitivity << output.xyDownsample << output.zDownsample << SquareBrush;
+    qDebug() << output.pixelSensitivity << output.xyDownsample << output.zDownsample << brushSettings.square;
 
     //qDebug().writeRawData(SampleArray.data(),SampleArraySize*4);
     foreach (QString str, slices.files) qDebug() << str;
@@ -2223,6 +2245,7 @@ void WriteSettings()
 //Write Settings File
 {
     const ProjectDisplaySettings display = requireProject()->displaySettings();
+    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
     const ProjectPanelSettings panels = requireProject()->panelSettings();
     // A saved project has its slices on disk too
     requireProject()->sliceWriter().flush();
@@ -2276,19 +2299,19 @@ void WriteSettings()
     out << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
     out << display.contrastMin << display.contrastMax;
     out << HiddenMasksLockedForGeneration;
-    out << SegmentBrushAppliesMasks;
+    out << brushSettings.segmentAppliesMasks;
     out << SegmentsLocked;
     out << CurveMarkersAsCrosses << CurveShapeLocked;
     out << requireProject()->currentMode() << requireProject()->currentSegment() << requireProject()->currentRightSegment();
-    out << Brush_Size << BrightUp << BrightDown;
-    out << BrightSoft << display.lastTransparency << display.showThreshold << display.showMasks;
+    out << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
+    out << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
     out << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << requireProject()->selectedMask();
     out << requireProject()->selectedRightMask() << requireProject()->selectedCurve() << curveCount << outputObjectsCount;
     out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
     const ProjectOutputSettings output = requireProject()->outputSettings();
     out << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
     out << RangeHardFill << RangeSelectedOnly << output.mirroring;
-    out << output.pixelSensitivity << output.xyDownsample << output.zDownsample << SquareBrush;
+    out << output.pixelSensitivity << output.xyDownsample << output.zDownsample << brushSettings.square;
     out << segmentCount;
 
     const QByteArray sampleArray = requireProject()->sampleArray();
@@ -2383,9 +2406,9 @@ void WriteSettings()
     for (int i = 0; i < (int)slices.fullStretches.count(); i++)
         out << slices.fullStretches[i];
     out << slices.zsparsity;
-    out << ThreeDmode;
-    out <<  BrushY;
-    out <<  BrushZ;
+    out << brushSettings.threeD;
+    out <<  brushSettings.sizeY;
+    out <<  brushSettings.sizeZ;
     out <<  display.yaw;
     out <<  display.pitch;
     out <<  display.roll;
@@ -2407,7 +2430,7 @@ void WriteSettings()
     out << GradientMinDistValue;
 
     //ML stuff
-    out << SegmentBrushAppliesLocks;
+    out << brushSettings.segmentAppliesLocks;
     out << mainwin->actionIncremental_sampling->isChecked();
     out << mainwin->spinBoxMLSampling->value();
     out << mainwin->spinBoxMLDepth->value();
@@ -2572,7 +2595,10 @@ void ReadSettings()
     });
 
     in >> HiddenMasksLockedForGeneration;
-    in >> SegmentBrushAppliesMasks;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        in >> brushSettings.segmentAppliesMasks;
+    });
     in >> SegmentsLocked; //this no longer used
     in >> CurveMarkersAsCrosses >> CurveShapeLocked;
     int currentModeRead = 0;
@@ -2583,11 +2609,19 @@ void ReadSettings()
     requireProject()->setCurrentSegment(currentSegmentRead);
     requireProject()->setCurrentRightSegment(currentRightSegmentRead);
 
-    in >> Brush_Size >> BrightUp >> BrightDown;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        in >> brushSettings.size >> brushSettings.brightenUp >> brushSettings.brightenDown;
+    });
 
+    int brightenSoftRead = 0;
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
-        in >> BrightSoft >> display.lastTransparency >> display.showThreshold >> display.showMasks;
+        in >> brightenSoftRead >> display.lastTransparency >> display.showThreshold >> display.showMasks;
+    });
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.brightenSoft = brightenSoftRead;
     });
     int sampleArraySize = 0;
     int maxUsedMaskRead;
@@ -2621,8 +2655,13 @@ void ReadSettings()
     in >> output.firstOutputFile >> output.lastOutputFile >> output.maxTriangles;
 
     in >> RangeHardFill >> RangeSelectedOnly >> output.mirroring;
-    in >> output.pixelSensitivity >> output.xyDownsample >> output.zDownsample >> SquareBrush;
+    bool squareRead = false;
+    in >> output.pixelSensitivity >> output.xyDownsample >> output.zDownsample >> squareRead;
     requireProject()->setOutputSettings(output);
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.square = squareRead;
+    });
 
     int segmentCountRead;
     in >> segmentCountRead;
@@ -2843,9 +2882,12 @@ void ReadSettings()
     {
         slices.zsparsity = zsparsity;
     });
-    if (!in.atEnd()) in >> ThreeDmode;
-    if (!in.atEnd()) in >> BrushY;
-    if (!in.atEnd()) in >> BrushZ;
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    {
+        if (!in.atEnd()) in >> brushSettings.threeD;
+        if (!in.atEnd()) in >> brushSettings.sizeY;
+        if (!in.atEnd()) in >> brushSettings.sizeZ;
+    });
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         if (!in.atEnd()) in >> display.yaw;
@@ -2925,8 +2967,11 @@ void ReadSettings()
     int tempInt;
     if (!in.atEnd())
     {
-        in >> SegmentBrushAppliesLocks;
-        mainwin->actionSegment_brush_applies_locks->setChecked(SegmentBrushAppliesLocks);
+        requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+        {
+            in >> brushSettings.segmentAppliesLocks;
+        });
+        mainwin->actionSegment_brush_applies_locks->setChecked(requireProject()->brushSettings().segmentAppliesLocks);
     }
     if (!in.atEnd())
     {

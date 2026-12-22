@@ -617,16 +617,25 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
 
     Harness::gotoSlice(5);
     requireProject()->setCurrentMode(1);
-    ThreeDmode = true;
-    Brush_Size = 3;
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.threeD = true;
+    });
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.size = 3;
+    });
     LastMouseX = 40;
     LastMouseY = 30;
     {
         CopyingImpl brush3D;
         brush3D.Apply3DBrush(1);
     }
-    ThreeDmode = false;
-    Brush.resize(Brush_Size, 1, 0);
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.threeD = false;
+    });
+    Brush.resize(requireProject()->brushSettings().size, 1, 0);
 
     for (int slice = 0; slice < count; slice++)
     {
@@ -648,7 +657,10 @@ namespace
 void applyThreeDStroke(int mode, int x, int y, int button = 1)
 {
     requireProject()->setCurrentMode(mode);
-    ThreeDmode = true;
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.threeD = true;
+    });
     LastMouseX = x;
     LastMouseY = y;
     {
@@ -656,7 +668,10 @@ void applyThreeDStroke(int mode, int x, int y, int button = 1)
         brush3D.Apply3DBrush(button);
     }
     Harness::endStroke();
-    ThreeDmode = false;
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.threeD = false;
+    });
 }
 
 }
@@ -684,7 +699,10 @@ void TestEditing::threeDBrushEveryModeMatchesGolden()
     Harness::window()->tabWidget->setCurrentIndex(0);
     requireProject()->setCurrentSegment(0);
     requireProject()->setSelectedMask(1);
-    Brush_Size = 4;
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.size = 4;
+    });
     Harness::endStroke();
 
     const int modes[] = {0, 1, 3, 4, 5};
@@ -727,7 +745,7 @@ void TestEditing::threeDBrushEveryModeMatchesGolden()
     applyThreeDStroke(4, 66, 56);                        // segment 0, except where segment 1 wins
     requireProject()->segments()[1]->Locked = false;
     requireProject()->maskSettings()[1]->Lock = false;
-    Brush.resize(Brush_Size, 1, 0);
+    Brush.resize(requireProject()->brushSettings().size, 1, 0);
     Harness::saveProject();
 
     VERIFY_GOLDEN(QStringLiteral("editing_3d_brush_modes_files"), dumpWorkingFiles(Harness::projectRoot()));
@@ -747,7 +765,10 @@ void TestEditing::undoTimerDuringThreeDBrush()
     QVERIFY2(freshProject(QStringLiteral("editing_3d_brush_undo"), &error), qPrintable(error));
     invokeSlot("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(1);
-    Brush_Size = 4;
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.size = 4;
+    });
     Harness::gotoSlice(5);
     invokeSlot("UndoTimer");
     const QString before = Harness::currentSliceFingerprint();
@@ -764,7 +785,7 @@ void TestEditing::undoTimerDuringThreeDBrush()
     applyThreeDStroke(1, 40, 30);
     undoTimer.stop();
     QVERIFY2(fired > 0, "the undo timer never fired during the stroke");
-    Brush.resize(Brush_Size, 1, 0);
+    Brush.resize(requireProject()->brushSettings().size, 1, 0);
     QVERIFY(Harness::currentSliceFingerprint() != before);
 
     invokeSlot("UndoTimer");

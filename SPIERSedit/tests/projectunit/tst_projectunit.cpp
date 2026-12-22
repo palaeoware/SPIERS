@@ -89,6 +89,7 @@ private slots:
     void displaySettingsAreReadAsOneValue();
     void panelSettingsAreReadAsOneValue();
     void selectionDefaultsAndReset();
+    void brushSettingsAreReadAsOneValue();
     void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
@@ -731,6 +732,49 @@ void TestProjectUnit::selectionDefaultsAndReset()
     QCOMPARE(project.selectedMask(), 0);
     QCOMPARE(project.selectedRightMask(), 0);
     QCOMPARE(project.selectedCurve(), 0);
+}
+
+void TestProjectUnit::brushSettingsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectBrushSettings defaults = project.brushSettings();
+    QCOMPARE(defaults.size, 0);
+    QCOMPARE(defaults.square, false);
+    QCOMPARE(defaults.threeD, false);
+    QCOMPARE(defaults.segmentAppliesLocks, false);
+
+    ProjectBrushSettings settings;
+    settings.size = 9;
+    settings.sizeY = 7;
+    settings.sizeZ = 3;
+    settings.square = true;
+    settings.threeD = true;
+    settings.brightenUp = 23;
+    settings.brightenDown = 17;
+    settings.brightenSoft = 4;
+    settings.segmentAppliesMasks = true;
+    settings.segmentAppliesLocks = true;
+    project.setBrushSettings(settings);
+    project.updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.size = 11;
+    });
+    const ProjectBrushSettings read = project.brushSettings();
+    QCOMPARE(read.size, 11);
+    QCOMPARE(read.sizeY, 7);
+    QCOMPARE(read.sizeZ, 3);
+    QCOMPARE(read.square, true);
+    QCOMPARE(read.threeD, true);
+    QCOMPARE(read.brightenUp, 23);
+    QCOMPARE(read.brightenDown, 17);
+    QCOMPARE(read.brightenSoft, 4);
+    QCOMPARE(read.segmentAppliesMasks, true);
+    QCOMPARE(read.segmentAppliesLocks, true);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.brushSettings().size, 0);
+    QCOMPARE(project.brushSettings().threeD, false);
 }
 
 void TestProjectUnit::geometryIsReadAsOneValue()

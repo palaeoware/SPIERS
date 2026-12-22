@@ -1055,14 +1055,14 @@ void CopyingImpl::Apply3DBrush(int button)
     {
         //FilesDirty[wfile]=true;
 
-        Brush.resize(Brush_Size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
+        Brush.resize(requireProject()->brushSettings().size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
 
         //do the brushing
         switch (requireProject()->currentMode())
         {
         case 0: //brighten
-            if (button == 1) Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), BrightUp);
-            else Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), 0 - BrightDown);
+            if (button == 1) Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
+            else Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
             break;
         case 1: //masks
             if (button == 1) Brush.mask(LastMouseX, LastMouseY, requireProject()->selectedMask());
@@ -1155,6 +1155,6 @@ past:
 
     copying = false;
     LoadAllData(requireProject()->currentFile());
-    Brush.resize(Brush_Size, 2, 0);
+    Brush.resize(requireProject()->brushSettings().size, 2, 0);
     pausetimers = timersWerePaused;
 }

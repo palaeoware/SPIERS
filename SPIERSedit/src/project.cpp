@@ -449,6 +449,26 @@ void Project::updatePanelSettings(const std::function<void(ProjectPanelSettings 
     function(m_panelSettings);
 }
 
+// ---- Brush Settings (view group) ----
+
+ProjectBrushSettings Project::brushSettings() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_brushSettings;
+}
+
+void Project::setBrushSettings(const ProjectBrushSettings &settings)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_brushSettings = settings;
+}
+
+void Project::updateBrushSettings(const std::function<void(ProjectBrushSettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_brushSettings);
+}
+
 // ---- Selection (view group) ----
 
 int Project::currentMode() const
@@ -781,6 +801,7 @@ void Project::clear()
     m_outputSettings = ProjectOutputSettings();
     m_displaySettings = ProjectDisplaySettings();
     m_panelSettings = ProjectPanelSettings();
+    m_brushSettings = ProjectBrushSettings();
     m_masks.clear();
     m_locks.clear();
     m_dirtyPixels.clear();

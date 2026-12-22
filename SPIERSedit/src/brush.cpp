@@ -342,7 +342,8 @@ void Brush_class::resize(int size, int shape, double o)
         //3d shapes
         ThreeDBrushPixels(&Xpos, &Ypos, &PixelCount, o, shape);
 
-        int max = qMax(qMax(Brush_Size, BrushY), BrushZ);
+        const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+        int max = qMax(qMax(brushSettings.size, brushSettings.sizeY), brushSettings.sizeZ);
 
         //do vertical sweeps first
         for (int x = 0 - max; x < max; x++)
@@ -447,7 +448,7 @@ double Brush_class::threeDBrushSectionRadius(double offset) const
     const double pixelsPerMM = requireProject()->pixPerMM() > 0.0 ? requireProject()->pixPerMM() : 1.0;
     const double slicesPerMM = requireProject()->slicePerMM() > 0.0 ? requireProject()->slicePerMM() : 1.0;
     const double mmPerWorkingPixel = static_cast<double>(geometry.colMonoScale) / pixelsPerMM;
-    const double radius = static_cast<double>(Brush_Size) * mmPerWorkingPixel;   // mm
+    const double radius = static_cast<double>(requireProject()->brushSettings().size) * mmPerWorkingPixel;   // mm
     const double distance = offset / slicesPerMM;                                  // mm
     if (distance >= radius)
     {
@@ -939,6 +940,7 @@ void Brush_class::lock(int x, int y, int effect)
 void Brush_class::segment(int x, int y, int effect)
 {
     PixelBuffersLocker pixelsLocker;
+    const ProjectBrushSettings brushSettings = requireProject()->brushSettings(); // read once, not per pixel
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
@@ -980,7 +982,7 @@ void Brush_class::segment(int x, int y, int effect)
                     {
 
 
-                        if (SegmentBrushAppliesMasks)
+                        if (brushSettings.segmentAppliesMasks)
                         {
                             pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                             tmp = mdata[pos];
@@ -1030,7 +1032,7 @@ void Brush_class::segment(int x, int y, int effect)
                                         (data[s])[pos] = static_cast<uchar>(255);
                                     }
 
-                                    if (SegmentBrushAppliesLocks)
+                                    if (brushSettings.segmentAppliesLocks)
                                     {
 
                                         pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax) * 2;
@@ -1050,8 +1052,8 @@ void Brush_class::segment(int x, int y, int effect)
         s->Dirty = true;
         s->UndoDirty = true;
     }
-    if (SegmentBrushAppliesMasks) MasksDirty = true;
-    if (SegmentBrushAppliesLocks) LocksDirty = true;
+    if (brushSettings.segmentAppliesMasks) MasksDirty = true;
+    if (brushSettings.segmentAppliesLocks) LocksDirty = true;
     //FilesDirty[CurrentFile]=true;
 }
 

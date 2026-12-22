@@ -177,7 +177,7 @@ void myscene::DoAction(int x, int y)
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
-    if (ThreeDmode && requireProject()->currentMode() != 2) //curve manipulation not applicable to 3D brush
+    if (requireProject()->brushSettings().threeD && requireProject()->currentMode() != 2) //curve manipulation not applicable to 3D brush
     {
         CopyingImpl cop;
         cop.Apply3DBrush(button);
@@ -203,8 +203,8 @@ void myscene::DoAction(int x, int y)
         switch (requireProject()->currentMode())
         {
         case 0: //brighten
-            if (button == 1) Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), BrightUp);
-            else Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), 0 - BrightDown);
+            if (button == 1) Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
+            else Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
             break;
         case 1: //masks
             if (maskFloodFillStroke)

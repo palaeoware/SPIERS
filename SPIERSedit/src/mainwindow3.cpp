@@ -174,18 +174,22 @@ void MainWindow::on_actionRefresh_triggered()
  */
 void MainWindow::on_action3D_Brush_toggled(bool mode)
 {
-    ThreeDmode = mode;
-    SetUpBrushEnabling();
-    if (ThreeDmode)
+    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
-        if (SquareBrush) Brush.resize(Brush_Size, 2, 0);
-        else Brush.resize(Brush_Size, 3, 0);
+        brushSettings.threeD = mode;
+    });
+    SetUpBrushEnabling();
+    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+    if (brushSettings.threeD)
+    {
+        if (brushSettings.square) Brush.resize(brushSettings.size, 2, 0);
+        else Brush.resize(brushSettings.size, 3, 0);
         if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
     }
     else
     {
-        if (SquareBrush) Brush.resize(Brush_Size, 0, 0);
-        else Brush.resize(Brush_Size, 1, 0);
+        if (brushSettings.square) Brush.resize(brushSettings.size, 0, 0);
+        else Brush.resize(brushSettings.size, 1, 0);
         if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
     }
 }
@@ -197,7 +201,7 @@ void MainWindow::on_action3D_Brush_toggled(bool mode)
  */
 void MainWindow::SetUpBrushEnabling()
 {
-    if (ThreeDmode)
+    if (requireProject()->brushSettings().threeD)
     {
         //BrushSizeY->setEnabled(true);
         //BrushSizeZ->setEnabled(true);
