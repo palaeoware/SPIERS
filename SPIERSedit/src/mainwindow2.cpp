@@ -1037,27 +1037,27 @@ void MainWindow::SetUpGUIFromSettings()
     menuML->setEnabled(true);
 
     //qDebug()<<"MG3";
-    SliceSelector->setVisible(MenuSliceSelectorChecked);
-    actionSlice_Selector->setChecked(MenuSliceSelectorChecked);
-    DockMasksSettings->setVisible(MenuMasksChecked);
-    actionMasks->setChecked(MenuMasksChecked);
-    DockCurvesSettings->setVisible(MenuCurvesChecked);
-    actionCurves->setChecked(MenuCurvesChecked);
-    DockSegmentsSettings->setVisible(MenuSegsChecked);
-    actionSegments->setChecked(MenuSegsChecked);
-    dockWidget_Generate->setVisible(MenuGenChecked);
-    actionGeneration->setChecked(MenuGenChecked);
-    DockOutputSettings->setVisible(MenuOutputChecked);
-    actionOutput->setChecked(MenuOutputChecked);
-    dockWidget_Main->setVisible(MenuToolboxChecked);
-    actionMain_Toolbox->setChecked(MenuToolboxChecked);
-    DockHist->setVisible(MenuHistChecked);
-    actionHistorgram->setChecked(MenuHistChecked);
-    DockInfo->setVisible(MenuInfoChecked);
-    actionInfo->setChecked(MenuInfoChecked);
-    DockPreview3D->setVisible(Menu3DPreviewChecked);
-    action3DPreview->setChecked(Menu3DPreviewChecked);
-    actionHistogram_shows_selected->setChecked(MenuHistSelectedOnly);
+    SliceSelector->setVisible(requireProject()->panelSettings().showSliceSelector);
+    actionSlice_Selector->setChecked(requireProject()->panelSettings().showSliceSelector);
+    DockMasksSettings->setVisible(requireProject()->panelSettings().showMasks);
+    actionMasks->setChecked(requireProject()->panelSettings().showMasks);
+    DockCurvesSettings->setVisible(requireProject()->panelSettings().showCurves);
+    actionCurves->setChecked(requireProject()->panelSettings().showCurves);
+    DockSegmentsSettings->setVisible(requireProject()->panelSettings().showSegments);
+    actionSegments->setChecked(requireProject()->panelSettings().showSegments);
+    dockWidget_Generate->setVisible(requireProject()->panelSettings().showGeneration);
+    actionGeneration->setChecked(requireProject()->panelSettings().showGeneration);
+    DockOutputSettings->setVisible(requireProject()->panelSettings().showOutput);
+    actionOutput->setChecked(requireProject()->panelSettings().showOutput);
+    dockWidget_Main->setVisible(requireProject()->panelSettings().showToolbox);
+    actionMain_Toolbox->setChecked(requireProject()->panelSettings().showToolbox);
+    DockHist->setVisible(requireProject()->panelSettings().showHistogram);
+    actionHistorgram->setChecked(requireProject()->panelSettings().showHistogram);
+    DockInfo->setVisible(requireProject()->panelSettings().showInfo);
+    actionInfo->setChecked(requireProject()->panelSettings().showInfo);
+    DockPreview3D->setVisible(requireProject()->panelSettings().show3DPreview);
+    action3DPreview->setChecked(requireProject()->panelSettings().show3DPreview);
+    actionHistogram_shows_selected->setChecked(requireProject()->panelSettings().histogramSelectedOnly);
 
     //Do the generation stuff
     SetUpGenerationToolbox(CurrentSegment);

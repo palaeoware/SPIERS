@@ -295,17 +295,17 @@ void addPersistent(Dump &dump)
     }
 
     dump.add(QStringLiteral("SampleArray"), shortHash(requireProject()->sampleArray()));
-    dump.add(QStringLiteral("MenuGenChecked"), MenuGenChecked);
-    dump.add(QStringLiteral("MenuMasksChecked"), MenuMasksChecked);
-    dump.add(QStringLiteral("MenuSegsChecked"), MenuSegsChecked);
-    dump.add(QStringLiteral("MenuCurvesChecked"), MenuCurvesChecked);
-    dump.add(QStringLiteral("MenuOutputChecked"), MenuOutputChecked);
-    dump.add(QStringLiteral("MenuToolboxChecked"), MenuToolboxChecked);
-    dump.add(QStringLiteral("MenuSliceSelectorChecked"), MenuSliceSelectorChecked);
-    dump.add(QStringLiteral("MenuHistChecked"), MenuHistChecked);
-    dump.add(QStringLiteral("MenuHistSelectedOnly"), MenuHistSelectedOnly);
-    dump.add(QStringLiteral("MenuInfoChecked"), MenuInfoChecked);
-    dump.add(QStringLiteral("Menu3DPreviewChecked"), Menu3DPreviewChecked);
+    dump.add(QStringLiteral("MenuGenChecked"), requireProject()->panelSettings().showGeneration);
+    dump.add(QStringLiteral("MenuMasksChecked"), requireProject()->panelSettings().showMasks);
+    dump.add(QStringLiteral("MenuSegsChecked"), requireProject()->panelSettings().showSegments);
+    dump.add(QStringLiteral("MenuCurvesChecked"), requireProject()->panelSettings().showCurves);
+    dump.add(QStringLiteral("MenuOutputChecked"), requireProject()->panelSettings().showOutput);
+    dump.add(QStringLiteral("MenuToolboxChecked"), requireProject()->panelSettings().showToolbox);
+    dump.add(QStringLiteral("MenuSliceSelectorChecked"), requireProject()->panelSettings().showSliceSelector);
+    dump.add(QStringLiteral("MenuHistChecked"), requireProject()->panelSettings().showHistogram);
+    dump.add(QStringLiteral("MenuHistSelectedOnly"), requireProject()->panelSettings().histogramSelectedOnly);
+    dump.add(QStringLiteral("MenuInfoChecked"), requireProject()->panelSettings().showInfo);
+    dump.add(QStringLiteral("Menu3DPreviewChecked"), requireProject()->panelSettings().show3DPreview);
     dump.add(QStringLiteral("MasksMoveBack"), MasksMoveBack);
     dump.add(QStringLiteral("MasksMoveForward"), MasksMoveForward);
     dump.add(QStringLiteral("ShowSlicePosition"), requireProject()->displaySettings().showSlicePosition);

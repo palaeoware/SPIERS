@@ -87,6 +87,7 @@ private slots:
     void geometryIsReadAsOneValue();
     void outputSettingsAreReadAsOneValue();
     void displaySettingsAreReadAsOneValue();
+    void panelSettingsAreReadAsOneValue();
     void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
@@ -652,6 +653,50 @@ void TestProjectUnit::displaySettingsAreReadAsOneValue()
     QCOMPARE(project.displaySettings().zoom, 1.0);
     QCOMPARE(project.displaySettings().showMasks, false);
     QCOMPARE(project.displaySettings().yaw, 0.0);
+}
+
+void TestProjectUnit::panelSettingsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectPanelSettings defaults = project.panelSettings();
+    QCOMPARE(defaults.showToolbox, false);
+    QCOMPARE(defaults.show3DPreview, false);
+    QCOMPARE(defaults.histogramSelectedOnly, false);
+
+    ProjectPanelSettings settings;
+    settings.showToolbox = true;
+    settings.showSliceSelector = true;
+    settings.showGeneration = true;
+    settings.showMasks = true;
+    settings.showSegments = true;
+    settings.showCurves = true;
+    settings.showOutput = true;
+    settings.showHistogram = true;
+    settings.histogramSelectedOnly = true;
+    settings.showInfo = true;
+    settings.show3DPreview = true;
+    project.setPanelSettings(settings);
+    project.updatePanelSettings([](ProjectPanelSettings &panels)
+    {
+        panels.showCurves = false;
+    });
+    const ProjectPanelSettings read = project.panelSettings();
+    QCOMPARE(read.showToolbox, true);
+    QCOMPARE(read.showSliceSelector, true);
+    QCOMPARE(read.showGeneration, true);
+    QCOMPARE(read.showMasks, true);
+    QCOMPARE(read.showSegments, true);
+    QCOMPARE(read.showCurves, false);
+    QCOMPARE(read.showOutput, true);
+    QCOMPARE(read.showHistogram, true);
+    QCOMPARE(read.histogramSelectedOnly, true);
+    QCOMPARE(read.showInfo, true);
+    QCOMPARE(read.show3DPreview, true);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.panelSettings().showToolbox, false);
+    QCOMPARE(project.panelSettings().show3DPreview, false);
 }
 
 void TestProjectUnit::geometryIsReadAsOneValue()

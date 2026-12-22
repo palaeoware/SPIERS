@@ -129,6 +129,29 @@ struct ProjectDisplaySettings
 
 /**
  *
+ * Which panels (docks) the Window menu shows, and whether the histogram counts
+ * only the selected masks. Saved in the .spe. Read and written as one value;
+ * the defaults are those of the globals it replaced (ApplyDefaultSettings()
+ * sets the defaults of a new project).
+ *
+ **/
+struct ProjectPanelSettings
+{
+    bool showToolbox = false;           /// Main toolbox
+    bool showSliceSelector = false;     /// Slice list
+    bool showGeneration = false;        /// Generation dock
+    bool showMasks = false;             /// Masks dock
+    bool showSegments = false;          /// Segments dock
+    bool showCurves = false;            /// Curves dock
+    bool showOutput = false;            /// Output objects dock
+    bool showHistogram = false;         /// Histogram dock
+    bool histogramSelectedOnly = false; /// Histogram counts only the selected masks
+    bool showInfo = false;              /// Info dock
+    bool show3DPreview = false;         /// 3D preview dock
+};
+
+/**
+ *
  * Project holds the per-project data that is still being moved out of
  * SPIERSedit's global variables.
  *
@@ -183,7 +206,7 @@ struct ProjectDisplaySettings
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
  * closed.
  *
- * The view group (output and display settings, mode, current segment) is user
+ * The view group (output, display and panel settings, mode, current segment) is user
  * interface state. It is here for now but must only be written from the GUI
  * thread.
  *
@@ -358,6 +381,15 @@ public:
     void setDisplaySettings(const ProjectDisplaySettings &settings);
     /// Change some display settings in one locked step (see the class lock rules for @p function)
     void updateDisplaySettings(const std::function<void(ProjectDisplaySettings &)> &function);
+
+    // ---- Panel Settings (view group) ----
+
+    /// The panel settings (a copy, consistent across all its fields)
+    ProjectPanelSettings panelSettings() const;
+    /// Replace all the panel settings
+    void setPanelSettings(const ProjectPanelSettings &settings);
+    /// Change some panel settings in one locked step (see the class lock rules for @p function)
+    void updatePanelSettings(const std::function<void(ProjectPanelSettings &)> &function);
 
     // ---- Rendering/Display Accessors (view group, GUI thread writes only) ----
 
@@ -539,6 +571,7 @@ private:
 
     ProjectOutputSettings m_outputSettings;
     ProjectDisplaySettings m_displaySettings;
+    ProjectPanelSettings m_panelSettings;
 
     /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
     int m_currentMode;

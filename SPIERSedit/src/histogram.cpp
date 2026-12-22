@@ -80,7 +80,7 @@ void histgv::Refresh()
     data = greyArrays[CurrentSegment]->bits();
     int max = geometry.fwidth * geometry.fheight;
 
-    if (MenuHistSelectedOnly)
+    if (requireProject()->panelSettings().histogramSelectedOnly)
         for (int i = 0; i < max; i++)
         {
             if (lockBuffer[i * 2]) bins[data[i]]++;

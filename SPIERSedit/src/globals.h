@@ -368,17 +368,6 @@ extern bool RenderCache;                    /// Enable render caching
 // UI MENU STATE (Persisted via QSettings)
 // ============================================================================
 
-extern bool MenuHistSelectedOnly;
-extern bool MenuHistChecked;
-extern bool MenuInfoChecked;
-extern bool MenuGenChecked;
-extern bool MenuMasksChecked;
-extern bool MenuSegsChecked;
-extern bool MenuCurvesChecked;
-extern bool MenuOutputChecked;
-extern bool MenuToolboxChecked;
-extern bool MenuSliceSelectorChecked;
-extern bool Menu3DPreviewChecked;
 
 // ============================================================================
 // UTILITY FUNCTIONS

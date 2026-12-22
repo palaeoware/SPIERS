@@ -162,7 +162,7 @@ void myscene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
     DoMouse(x, y, button); //pass existing button value
 
     //do info stuff
-    if (MenuInfoChecked)
+    if (requireProject()->panelSettings().showInfo)
     {
         ShowInfo(x, y);
     }

@@ -307,14 +307,20 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
             previewWidget3D, &PreviewWidget::setShowPositionIndicator);
 
     // Window menu toggle — show/hide dock and persist flag.
-    // Follow the same pattern as other docks (MenuHistChecked, MenuInfoChecked, etc.):
-    // update Menu3DPreviewChecked ONLY when the user explicitly toggles the action,
+    // Follow the same pattern as other docks (showHistogram, showInfo, etc.):
+    // update the project's show3DPreview ONLY when the user explicitly toggles the action,
     // never from visibilityChanged (which fires during restoreState() and would
     // corrupt the flag before SetUpGUIFromSettings() can apply the saved value).
     connect(action3DPreview, &QAction::toggled, DockPreview3D, &QDockWidget::setVisible);
     connect(action3DPreview, &QAction::toggled, [](bool checked)
     {
-        Menu3DPreviewChecked = checked;
+        if (ProjectPtr project = currentProject())
+        {
+            project->updatePanelSettings([checked](ProjectPanelSettings &panels)
+            {
+                panels.show3DPreview = checked;
+            });
+        }
     });
 
 
@@ -1187,7 +1193,11 @@ void MainWindow::Menu_Window_MainToolbox()
     else                                // hide it
         dockWidget_Main->setVisible(false);
 
-    MenuToolboxChecked = actionMain_Toolbox->isChecked();
+    const bool show = actionMain_Toolbox->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showToolbox = show;
+    });
 }
 
 void MainWindow::Menu_Window_Masks()
@@ -1197,7 +1207,11 @@ void MainWindow::Menu_Window_Masks()
     else                                // hide it
         DockMasksSettings->setVisible(false);
 
-    MenuMasksChecked = actionMasks->isChecked();
+    const bool show = actionMasks->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showMasks = show;
+    });
 
 }
 
@@ -1208,7 +1222,11 @@ void MainWindow::Menu_Window_SliceSelector()
     else                                // hide it
         SliceSelector->setVisible(false);
 
-    MenuSliceSelectorChecked = actionSlice_Selector->isChecked();
+    const bool show = actionSlice_Selector->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showSliceSelector = show;
+    });
 }
 
 void MainWindow::Menu_Window_Segments()
@@ -1218,7 +1236,11 @@ void MainWindow::Menu_Window_Segments()
     else                                // hide it
         DockSegmentsSettings->setVisible(false);
 
-    MenuSegsChecked = actionSegments->isChecked();
+    const bool show = actionSegments->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showSegments = show;
+    });
 }
 
 void MainWindow::Menu_Window_Output()
@@ -1227,7 +1249,11 @@ void MainWindow::Menu_Window_Output()
         DockOutputSettings->setVisible(true);
     else                                // hide it
         DockOutputSettings->setVisible(false);
-    MenuOutputChecked = actionOutput->isChecked();
+    const bool show = actionOutput->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showOutput = show;
+    });
 }
 
 void MainWindow::Menu_Window_Curves()
@@ -1237,7 +1263,11 @@ void MainWindow::Menu_Window_Curves()
     else                                // hide it
         DockCurvesSettings->setVisible(false);
 
-    MenuCurvesChecked = actionCurves->isChecked();
+    const bool show = actionCurves->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showCurves = show;
+    });
 }
 
 
@@ -1247,7 +1277,11 @@ void MainWindow::Menu_Window_Generate()
         dockWidget_Generate->setVisible(true);
     else                                // hide it
         dockWidget_Generate->setVisible(false);
-    MenuGenChecked = actionGeneration->isChecked();
+    const bool show = actionGeneration->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showGeneration = show;
+    });
 }
 
 void MainWindow::Menu_Window_GenerateTestData()
@@ -2552,12 +2586,20 @@ void MainWindow::on_actionHistorgram_triggered(bool checked)
     else                                // hide it
         DockHist->setVisible(false);
 
-    MenuHistChecked = checked;
+    const bool show = checked;
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showHistogram = show;
+    });
 }
 
 void MainWindow::on_actionHistogram_shows_selected_triggered(bool checked)
 {
-    MenuHistSelectedOnly = checked;
+    const bool show = checked;
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.histogramSelectedOnly = show;
+    });
     ShowImage(graphicsView);
 }
 
@@ -2602,7 +2644,11 @@ void MainWindow::on_actionInfo_triggered(bool checked)
     else                                // hide it
         DockInfo->setVisible(false);
 
-    MenuInfoChecked = checked;
+    const bool show = checked;
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showInfo = show;
+    });
 }
 
 

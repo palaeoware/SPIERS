@@ -425,6 +425,26 @@ void Project::updateDisplaySettings(const std::function<void(ProjectDisplaySetti
     function(m_displaySettings);
 }
 
+// ---- Panel Settings (view group) ----
+
+ProjectPanelSettings Project::panelSettings() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_panelSettings;
+}
+
+void Project::setPanelSettings(const ProjectPanelSettings &settings)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_panelSettings = settings;
+}
+
+void Project::updatePanelSettings(const std::function<void(ProjectPanelSettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_panelSettings);
+}
+
 // ---- Rendering/Display Accessors (view group) ----
 
 int Project::currentMode() const
@@ -708,6 +728,7 @@ void Project::clear()
     m_geometry = ProjectGeometry();
     m_outputSettings = ProjectOutputSettings();
     m_displaySettings = ProjectDisplaySettings();
+    m_panelSettings = ProjectPanelSettings();
     m_masks.clear();
     m_locks.clear();
     m_dirtyPixels.clear();

@@ -171,17 +171,6 @@ bool RenderCache = false;
 // UI MENU STATE (Persisted via QSettings)
 // ============================================================================
 
-bool MenuHistSelectedOnly = false;
-bool MenuHistChecked = false;
-bool MenuInfoChecked = false;
-bool MenuGenChecked = false;
-bool MenuMasksChecked = false;
-bool MenuSegsChecked = false;
-bool MenuCurvesChecked = false;
-bool MenuOutputChecked = false;
-bool MenuToolboxChecked = false;
-bool MenuSliceSelectorChecked = false;
-bool Menu3DPreviewChecked = false;
 
 // ============================================================================
 // CLASS CONSTRUCTORS & DESTRUCTORS

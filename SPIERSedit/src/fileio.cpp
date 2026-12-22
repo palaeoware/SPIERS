@@ -1450,16 +1450,19 @@ void ApplyDefaultSettings()
     CurvesUndoDirty = false;
 
 
-    MenuGenChecked = true;
-    MenuMasksChecked = true;
-    MenuSegsChecked = false;
-    MenuCurvesChecked = false;
-    MenuOutputChecked = true;
-    MenuToolboxChecked = true;
-    MenuSliceSelectorChecked = true;
-    MenuHistSelectedOnly = false;
-    MenuHistChecked = false;
-    Menu3DPreviewChecked = true;
+    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
+    {
+        panels.showGeneration = true;
+        panels.showMasks = true;
+        panels.showSegments = false;
+        panels.showCurves = false;
+        panels.showOutput = true;
+        panels.showToolbox = true;
+        panels.showSliceSelector = true;
+        panels.histogramSelectedOnly = false;
+        panels.showHistogram = false;
+        panels.show3DPreview = true;
+    });
 
     FeaturesByteArray.clear();
 }
@@ -2220,6 +2223,7 @@ void WriteSettings()
 //Write Settings File
 {
     const ProjectDisplaySettings display = requireProject()->displaySettings();
+    const ProjectPanelSettings panels = requireProject()->panelSettings();
     // A saved project has its slices on disk too
     requireProject()->sliceWriter().flush();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
@@ -2358,21 +2362,21 @@ void WriteSettings()
     QByteArray b =  AppMainWindow->saveState(SPEFILEVERSION);
     out << b;
 
-    out << MenuGenChecked;
-    out << MenuMasksChecked;
-    out << MenuSegsChecked;
-    out << MenuCurvesChecked;
-    out << MenuOutputChecked;
-    out << MenuToolboxChecked;
-    out << MenuSliceSelectorChecked;
+    out << panels.showGeneration;
+    out << panels.showMasks;
+    out << panels.showSegments;
+    out << panels.showCurves;
+    out << panels.showOutput;
+    out << panels.showToolbox;
+    out << panels.showSliceSelector;
 
     //new - check available on reload
-    out << MenuHistChecked;
-    out << MenuHistSelectedOnly;
+    out << panels.showHistogram;
+    out << panels.histogramSelectedOnly;
     out << CurveShapeLocked;
     out << MasksMoveBack;
     out << MasksMoveForward;
-    out << MenuInfoChecked;
+    out << panels.showInfo;
     out << display.zoom;
 
     out << display.showSlicePosition;
@@ -2412,7 +2416,7 @@ void WriteSettings()
 
     out << mlInterface->DumpFeaturesToByteArray();
 
-    out << Menu3DPreviewChecked;
+    out << panels.show3DPreview;
 
     // Appended in SPE version 4 so older readers can still consume all
     // traditional curve geometry before ignoring this extension.
@@ -2757,21 +2761,30 @@ void ReadSettings()
     in >> b;
     AppMainWindow->restoreState(b, SPEFILEVERSION);
 
-    in >> MenuGenChecked;
-    in >> MenuMasksChecked;
-    in >> MenuSegsChecked;
-    in >> MenuCurvesChecked;
-    in >> MenuOutputChecked;
-    in >> MenuToolboxChecked;
-    in >> MenuSliceSelectorChecked;
+    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
+    {
+        in >> panels.showGeneration;
+        in >> panels.showMasks;
+        in >> panels.showSegments;
+        in >> panels.showCurves;
+        in >> panels.showOutput;
+        in >> panels.showToolbox;
+        in >> panels.showSliceSelector;
+    });
 
     //new - check available on reload
-    if (!in.atEnd()) in >> MenuHistChecked;
-    if (!in.atEnd()) in >> MenuHistSelectedOnly;
+    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
+    {
+        if (!in.atEnd()) in >> panels.showHistogram;
+        if (!in.atEnd()) in >> panels.histogramSelectedOnly;
+    });
     if (!in.atEnd()) in >> CurveShapeLocked;
     if (!in.atEnd()) in >> MasksMoveBack;
     if (!in.atEnd()) in >> MasksMoveForward;
-    if (!in.atEnd()) in >> MenuInfoChecked;
+    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
+    {
+        if (!in.atEnd()) in >> panels.showInfo;
+    });
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         if (!in.atEnd()) in >> display.zoom;
@@ -2939,8 +2952,11 @@ void ReadSettings()
     }
 
     // Added after FeaturesByteArray so old .spe files default to visible
-    if (!in.atEnd()) in >> Menu3DPreviewChecked;
-    else Menu3DPreviewChecked = true;
+    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
+    {
+        if (!in.atEnd()) in >> panels.show3DPreview;
+        else panels.show3DPreview = true;
+    });
 
     if (version >= 4 && !in.atEnd())
     {
