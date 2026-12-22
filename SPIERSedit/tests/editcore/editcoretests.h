@@ -110,6 +110,7 @@ private slots:
     void resampleChangesBinning();
     void gradientSkipsSlicesWithoutTheCurve();
     void greyscaleSourceGeneration();
+    void generationSettingsReachGenerationAndFile();
     void cleanup();
 
 private:

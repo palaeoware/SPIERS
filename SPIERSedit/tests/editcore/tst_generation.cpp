@@ -389,3 +389,93 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
         }
     }
 }
+
+/**
+ *
+ * The generation settings at values other than their defaults, set through the
+ * window as a user would: local contrast (radius, boost, adjust), range (hard
+ * fill, selected slices only), hidden masks locked for generation, and the
+ * gradient distances, values and point density. LCE, range and gradient
+ * generation use them; the .spe saves them and reopening restores the values
+ * and the controls.
+ *
+ **/
+void TestGeneration::generationSettingsReachGenerationAndFile()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_settings"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    window->BoostRadiusSpinBox->setValue(3);
+    window->BoostSpinBox->setValue(14);
+    window->BoostAdjustSpinBox->setValue(2);
+    window->CheckBoxRangeHardFill->setChecked(true);
+    window->CheckBoxRangeSelectedOnly->setChecked(true);
+    window->actionHidden_masks_locked_for_generation->trigger();
+    window->spinGradientsDistMinEffect->setValue(3);
+    window->spinGradientsDistMaxEffect->setValue(20);
+    window->spinGradientsDistMin->setValue(5);
+    window->spinGradientsDistMax->setValue(40);
+    window->spinGradientsPointDensity->setValue(2);
+    Harness::processEvents();
+
+    // Local contrast over the linear result
+    Harness::pressGenerate(0);
+    Harness::pressGenerate(3);
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_lce_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    // Range with hard fill, on the selected slices only
+    requireProject()->segments()[0]->RangeBase = 60;
+    requireProject()->segments()[0]->RangeTop = 170;
+    Harness::gotoSlice(2);
+    Harness::pressGenerate(2);
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_range_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    // Gradient from a closed curve on two slices
+    QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
+    Harness::fixRandomColours();
+    requireProject()->setSelectedCurve(0);
+    requireProject()->setCurrentMode(2);
+    const int drawn[] = {4, 5};
+    for (int slice : drawn)
+    {
+        Harness::gotoSlice(slice);
+        const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
+        for (const auto &point : points)
+        {
+            LastMouseX = point[0];
+            LastMouseY = point[1];
+            AddNode();
+        }
+    }
+    requireProject()->curves()[0]->Closed = true;
+    requireProject()->curves()[0]->Filled = true;
+    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentSegment(0);
+    Harness::gotoSlice(0);
+    Harness::pressGenerate(5);
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_gradient_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    Harness::fixRandomColours();
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    QCOMPARE(window->BoostRadiusSpinBox->value(), 3);
+    QCOMPARE(window->BoostSpinBox->value(), 14);
+    QCOMPARE(window->BoostAdjustSpinBox->value(), 2);
+    QVERIFY(window->CheckBoxRangeHardFill->isChecked());
+    QVERIFY(window->CheckBoxRangeSelectedOnly->isChecked());
+    QVERIFY(window->actionHidden_masks_locked_for_generation->isChecked());
+    QStringList gradientBoxes;
+    gradientBoxes << QStringLiteral("Gradient boxes = %1 %2 %3 %4 %5")
+                  .arg(window->spinGradientsDistMinEffect->value()).arg(window->spinGradientsDistMaxEffect->value())
+                  .arg(window->spinGradientsDistMin->value()).arg(window->spinGradientsDistMax->value())
+                  .arg(window->spinGradientsPointDensity->value());
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_reopened_boxes"), gradientBoxes);
+
+    // Back to the defaults for the tests that follow
+    window->CheckBoxRangeHardFill->setChecked(false);
+    window->CheckBoxRangeSelectedOnly->setChecked(false);
+    window->actionHidden_masks_locked_for_generation->trigger();
+}
