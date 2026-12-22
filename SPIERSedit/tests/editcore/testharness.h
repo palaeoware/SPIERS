@@ -32,6 +32,8 @@
 
 /// Slice cache compression level for the run (SPIERS_CACHE_COMPRESSION, default 0)
 int cacheCompressionLevel();
+/// Slice cache limit in Mb for the run (SPIERS_TEST_CACHE_MB, default 512; 0 keeps one slice, so reads go to disk)
+int cacheMemoryMB();
 
 class MainWindow;
 class QWidget;

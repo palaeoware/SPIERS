@@ -157,6 +157,8 @@ private slots:
     void previewRebuildWaitsWhileEditing();
     void previewPriorityHighKeepsBuilding();
     void previewPrioritySetting();
+    void sliceSavesDoNotWaitForTheDisk();
+    void readsSeeQueuedSliceWrites();
     void cleanup();
 
 private:

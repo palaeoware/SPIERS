@@ -188,6 +188,13 @@ void SettingsGuard::restoreFrom(const QString &path)
     live.sync();
 }
 
+int cacheMemoryMB()
+{
+    bool set = false;
+    const int value = qEnvironmentVariableIntValue("SPIERS_TEST_CACHE_MB", &set);
+    return set ? qMax(0, value) : 512;
+}
+
 /**
  *
  * The slice cache compression level for the run: 0 (none) unless
@@ -224,7 +231,7 @@ SettingsGuard::SettingsGuard()
     // Fixed values, read by ReadSuperGlobals() when the MainWindow is built.
     QSettings live(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
     live.clear();
-    live.setValue(QStringLiteral("Cache Memory (Mb)"), 512);
+    live.setValue(QStringLiteral("Cache Memory (Mb)"), cacheMemoryMB());
     live.setValue(QStringLiteral("Undo Memory (Mb)"), 512);
     live.setValue(QStringLiteral("Undo Timer (Secs)"), 4);
     live.setValue(QStringLiteral("Background Cacheing"), false);
@@ -282,7 +289,7 @@ void Harness::cleanup()
 
 void Harness::applyDeterministicPreferences()
 {
-    CacheMem = 512;
+    CacheMem = cacheMemoryMB();
     UndoMem = 512;
     CacheCompressionLevel = cacheCompressionLevel();
     FileCompressionLevel = 0;

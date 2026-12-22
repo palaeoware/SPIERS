@@ -17,6 +17,7 @@
 
 #include "project.h"
 #include "slicecache.h"
+#include "slicewriter.h"
 
 #include <QMutexLocker>
 #include <QReadLocker>
@@ -44,7 +45,8 @@ Project::Project(QObject *parent)
       m_pixPerMM(1.0),
       m_slicePerMM(1.0),
       m_sampleArraySize(0),
-      m_sliceCache(new SliceCache)
+      m_sliceCache(new SliceCache),
+      m_sliceWriter(new SliceWriter)
 {
 }
 
@@ -57,6 +59,7 @@ Project::Project(QObject *parent)
 Project::~Project()
 {
     clear();
+    delete m_sliceWriter; // writes whatever is still queued
     delete m_sliceCache;
 }
 
@@ -572,6 +575,11 @@ SliceCache &Project::sliceCache()
     return *m_sliceCache;
 }
 
+SliceWriter &Project::sliceWriter()
+{
+    return *m_sliceWriter;
+}
+
 // ---- Calibration Accessors (view group) ----
 
 double Project::pixPerMM() const
@@ -683,6 +691,8 @@ void Project::setFullSettingsFileName(const QString &filename)
  **/
 void Project::clear()
 {
+    // Queued slice writes belong to the files being let go of: finish them first
+    m_sliceWriter->flush();
     // In the documented order: pixel buffers, slice cache, then Project's own
     QMutexLocker<PixelBuffersLock> pixelBuffersLocker(&m_pixelBuffersLock);
     QMutexLocker<QRecursiveMutex> cacheLocker(&m_sliceCache->mutex());

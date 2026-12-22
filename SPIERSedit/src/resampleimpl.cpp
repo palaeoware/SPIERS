@@ -18,6 +18,7 @@
 #include "resampleimpl.h"
 #include "globals.h"
 #include "projectmanager.h"
+#include "slicewriter.h"
 #include "fileio.h"
 #include "display.h"
 #include "mainwindow.h"
@@ -84,6 +85,8 @@ int resampleImpl::ClosestTo(QString NewFileString)
 }
 void resampleImpl::on_buttonBox_accepted()
 {
+    // Reads, renames and rewrites working files directly: queued writes first
+    requireProject()->sliceWriter().flush();
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();

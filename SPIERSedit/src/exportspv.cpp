@@ -21,6 +21,7 @@
 #include "display.h"
 #include "output.h"
 #include "projectmanager.h"
+#include "slicewriter.h"
 #include "curves.h"
 #include "brush.h"
 
@@ -435,6 +436,8 @@ void ExportSPV::GetOutputList(QList<OutputObject *> *outlist, QList<int> *transl
 
 void ExportSPV::MeasureVols()
 {
+    // Reads the whole stack: queued writes first
+    requireProject()->sliceWriter().flush();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
@@ -493,6 +496,8 @@ void ExportSPV::MeasureVols()
 
 void ExportSPV::RunLegacy(int flag)
 {
+    // Reads the whole stack: queued writes first
+    requireProject()->sliceWriter().flush();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -712,6 +717,8 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    // Reads the whole stack: queued writes first
+    requireProject()->sliceWriter().flush();
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &maskBuffer = requireProject()->masks();

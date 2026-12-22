@@ -19,6 +19,7 @@
 #include "globals.h"
 #include "mlinterface.h"
 #include "projectmanager.h"
+#include "slicewriter.h"
 #include "sourceimagenormalizer.h"
 #include <QDateTime>
 #include <QDir>
@@ -440,63 +441,73 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
     temp.append(actfn);
     sfname.append(temp);
 
-    char tbuff[5];
-    Q_UNUSED(tbuff);
-    if (QFile(sfname + ".bmp").exists())
-    {
-        sfname += ".bmp";
-        tbuff[0] = 'B';
-        tbuff[1] = 'M';
-        tbuff[2] = 'P';
-        tbuff[3] = 0;
-    }
-    else if (QFile(sfname + ".png").exists())
-    {
-        sfname += ".png";
-        tbuff[0] = 'B';
-        tbuff[1] = 'M';
-        tbuff[2] = 'P';
-        tbuff[3] = 0;
-    }
-    //Load it from disk
-
-    //qDebug()<<"Loading a file - "<<sfname;
-    QFile f(sfname);
-    //qDebug()<<"sfname"<<f.exists();
-    if ((f.exists()))
+    // Saved to the cache, but its file may still be queued: then the queue has the latest
+    QImage pendingImage;
+    if (project.sliceWriter().pendingImage(sfname, &pendingImage))
     {
         if (slot == nullptr) slot = new QImage;
-
-        bool r = slot->load(sfname);
-
-        if (!interactive && (r == false || slot->isNull()))
-        {
-            //no dialogs off the GUI thread: give a blank image, and cache nothing
-            *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
-            slot->fill(0);
-            return;
-        }
-        //qDebug()<<"Loaded "<<sfname<<"- success is "<<r;
-        //if it fails - just try again!
-        while (r == false || slot->isNull())
-        {
-            //qDebug()<<"In warning";
-            QMessageBox::warning(mainwin, "Problem opening file", "Couldn't load segment image, oh dear!  " + sfname + "\nWill try again - perhaps you can fix the file?");
-            r = slot->load(sfname);
-            //qDebug()<<"Tried again, now OK. tbuff is "<<tbuff;
-        }
+        *slot = pendingImage;
     }
     else
     {
-        //qDebug()<<"It didn't exist - creating";
-        if (slot == nullptr) slot = new QImage;
-        *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
-        //set up the CLUT
-        QVector <QRgb> clut(256);
+        char tbuff[5];
+        Q_UNUSED(tbuff);
+        if (QFile(sfname + ".bmp").exists())
+        {
+            sfname += ".bmp";
+            tbuff[0] = 'B';
+            tbuff[1] = 'M';
+            tbuff[2] = 'P';
+            tbuff[3] = 0;
+        }
+        else if (QFile(sfname + ".png").exists())
+        {
+            sfname += ".png";
+            tbuff[0] = 'B';
+            tbuff[1] = 'M';
+            tbuff[2] = 'P';
+            tbuff[3] = 0;
+        }
+        //Load it from disk
 
-        for (int i = 0; i < 256; i++)
-            clut[i] = qRgb(i, i, i);
-        slot->setColorTable(clut);
+        //qDebug()<<"Loading a file - "<<sfname;
+        QFile f(sfname);
+        //qDebug()<<"sfname"<<f.exists();
+        if ((f.exists()))
+        {
+            if (slot == nullptr) slot = new QImage;
+
+            bool r = slot->load(sfname);
+
+            if (!interactive && (r == false || slot->isNull()))
+            {
+                //no dialogs off the GUI thread: give a blank image, and cache nothing
+                *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+                slot->fill(0);
+                return;
+            }
+            //qDebug()<<"Loaded "<<sfname<<"- success is "<<r;
+            //if it fails - just try again!
+            while (r == false || slot->isNull())
+            {
+                //qDebug()<<"In warning";
+                QMessageBox::warning(mainwin, "Problem opening file", "Couldn't load segment image, oh dear!  " + sfname + "\nWill try again - perhaps you can fix the file?");
+                r = slot->load(sfname);
+                //qDebug()<<"Tried again, now OK. tbuff is "<<tbuff;
+            }
+        }
+        else
+        {
+            //qDebug()<<"It didn't exist - creating";
+            if (slot == nullptr) slot = new QImage;
+            *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+            //set up the CLUT
+            QVector <QRgb> clut(256);
+
+            for (int i = 0; i < 256; i++)
+                clut[i] = qRgb(i, i, i);
+            slot->setColorTable(clut);
+        }
     }
 
     //qDebug()<<"GCI2";
@@ -751,20 +762,8 @@ void SaveGreyData(int fnum, int seg)
     temp.append(actfn);
     sfname.append(temp);
 
-    QString sfnamebmp = sfname + ".bmp";
-    QString sfnamepng = sfname + ".png";
-
-    //now write the data - autoguesses format, so this should do it!
-    if (FileCompressionLevel == 0)
-    {
-        greyArrays[seg]->save(sfnamebmp);
-        QFile(sfnamepng).remove();
-    }
-    else
-    {
-        greyArrays[seg]->save(sfnamepng);
-        QFile(sfnamebmp).remove();
-    }
+    //the file is written in the background (.bmp uncompressed, .png compressed)
+    requireProject()->sliceWriter().writeImage(sfname, *greyArrays[seg], FileCompressionLevel);
 
     //and insert into cache
     //qDebug()<<"GCI3";
@@ -848,7 +847,12 @@ past:  //so can get here with a valid cache entry but no grey file
         QFile file(sfname);
         QByteArray *m;
         m = new QByteArray;
-        if (!(file.exists()) || file.size() == 0)
+        QByteArray pendingContents;
+        if (project.sliceWriter().pendingBytes(sfname, &pendingContents))
+        {
+            *m = pendingContents; // its file is still queued: the queue has the latest
+        }
+        else if (!(file.exists()) || file.size() == 0)
         {
             m->resize(geometry.fwidth * geometry.fheight);
             for (int i = 0; i < geometry.fwidth * geometry.fheight; i++) (*m)[i] = 0;
@@ -948,16 +952,15 @@ void SaveMasks(int fnum)
     temp.append(".bmp");
     sfname.append(temp);
 
-    QFile file(sfname);
-    if (!file.open(QIODevice::WriteOnly)) Error("Can't open masks file to write");
+    //the file is written in the background
     QByteArray *OutData;
     OutData = new QByteArray;
     if (FileCompressionLevel > 0)
     {
         *OutData = qCompress(maskBuffer, FileCompressionLevel);
-        file.write(OutData->data(), static_cast<qint64>(OutData->size()));
+        requireProject()->sliceWriter().writeBytes(sfname, *OutData);
     }
-    else file.write(maskBuffer.data(), static_cast<qint64>(maskBuffer.size()));
+    else requireProject()->sliceWriter().writeBytes(sfname, maskBuffer);
 
     //and insert into cache
     //qDebug()<<"GCI5";
@@ -1170,7 +1173,12 @@ past:  //so can get here with a valid cache entry but no grey file
         QFile file(sfname);
         QByteArray *m;
         m = new QByteArray;
-        if (!(file.exists()) || file.size() == 0)
+        QByteArray pendingContents;
+        if (requireProject()->sliceWriter().pendingBytes(sfname, &pendingContents))
+        {
+            *m = pendingContents; // its file is still queued: the queue has the latest
+        }
+        else if (!(file.exists()) || file.size() == 0)
         {
             m->resize(geometry.fwidth * geometry.fheight * 2);
             for (int i = 0; i < (geometry.fwidth * geometry.fheight * 2); i++) (*m)[i] = 0;
@@ -1262,18 +1270,16 @@ void SaveLocks(int fnum)
     temp.append(".bmp");
     sfname.append(temp);
 
-    QFile file(sfname);
-    if (!file.open(QIODevice::WriteOnly)) Error("Can't open locks file for writing");
-
+    //the file is written in the background
     QByteArray *OutData;
     OutData = new QByteArray;
     if (FileCompressionLevel > 0)
     {
         *OutData = qCompress(lockBuffer, FileCompressionLevel);
-        file.write(OutData->data(), static_cast<qint64>(OutData->size()));
+        requireProject()->sliceWriter().writeBytes(sfname, *OutData);
     }
     else
-        file.write(lockBuffer.data(), static_cast<qint64>(lockBuffer.size()));
+        requireProject()->sliceWriter().writeBytes(sfname, lockBuffer);
 
     if (!RenderCache)
     {
@@ -2174,6 +2180,8 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    // A saved project has its slices on disk too
+    requireProject()->sliceWriter().flush();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();

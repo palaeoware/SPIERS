@@ -17,6 +17,8 @@
 
 #include "mainwindow.h"
 #include "globals.h"
+#include "projectmanager.h"
+#include "slicewriter.h"
 #include "display.h"
 #include "brush.h"
 #include "histogram.h"
@@ -330,6 +332,8 @@ void MainWindow::on_actionImport_Curves_as_CSV_triggered()
 
 void MainWindow::on_actionOutput_visible_image_set_triggered()
 {
+    // Reads the whole stack: queued writes first
+    requireProject()->sliceWriter().flush();
     const ProjectSlices slices = requireProject()->slices();
     requireProject()->setCurrentFile(SliderPos->value());
     int SaveCurrentFile = requireProject()->currentFile();

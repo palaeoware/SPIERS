@@ -35,6 +35,7 @@
 #include "contrastimpl.h"
 #include "deletemaskdialogimpl.h"
 #include "settingsimpl.h"
+#include "slicewriter.h"
 #include "../../SPIERScommon/src/netmodule.h"
 #include "../../SPIERScommon/src/crashdetector.h"
 #include "mlinterface.h"
@@ -74,6 +75,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // on File > New / Open comes once every field has moved.
     m_projectManager->newProject(QStringList());
     ReadSuperGlobals();
+    // A working file the background writer could not write is reported like other file errors
+    SliceWriter::setFailureHandler([](const QString &message)
+    {
+        Error(message);
+    });
     setupUi(this);
     setStatusBar(nullptr);
     currentOpenFileName = "";
@@ -1363,6 +1369,8 @@ void MainWindow::openMore()
  **/
 void MainWindow::ReplaceWithFreshProject()
 {
+    // The old project's queued writes go to its own files: finish them first
+    requireProject()->sliceWriter().flush();
     ProjectPtr previous = requireProject();
     qDeleteAll(previous->takeSegments());
     qDeleteAll(previous->takeMaskSettings());
@@ -1535,6 +1543,8 @@ void MainWindow::BuildRecentFiles()
 void MainWindow::SaveAs()
 //Makes a copy
 {
+    // Copies the working folder: queued writes first
+    requireProject()->sliceWriter().flush();
 
     const ProjectSlices slices = requireProject()->slices();
     bool ok;

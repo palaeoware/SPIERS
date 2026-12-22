@@ -21,6 +21,8 @@
 #include "globals.h"
 #include "mainwindow.h"
 #include "mlinterface.h"
+#include "projectmanager.h"
+#include "slicewriter.h"
 #include "undo.h"
 
 #include <QCoreApplication>
@@ -460,6 +462,8 @@ QStringList dumpProjectState(const QString &projectRoot)
 
 QStringList dumpWorkingFiles(const QString &projectRoot)
 {
+    // The files on disk, so every queued write first
+    requireProject()->sliceWriter().flush();
     Dump dump(projectRoot);
     const QString workingDirectory = QDir::fromNativeSeparators(projectRoot) + QLatin1Char('/') + SettingsFileName;
     const int maskBytes = requireProject()->geometry().fwidth * requireProject()->geometry().fheight;

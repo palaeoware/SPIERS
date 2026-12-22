@@ -109,6 +109,8 @@ Always run qmake (not just make) after changing `.pro`, `.pri`, or `.qrc` files.
 - `tst_editcore`: drives a real `MainWindow` through File > New/Open/Save, brushes, generation, undo, SPV export and the 3D preview thread, and compares state dumps with `tests/editcore/golden/*.txt`.
   - Options: `--suite Name`, `--benchmarks`, and the usual Qt Test options (`-o` is split per suite).
   - Environment: `SPIERS_UPDATE_GOLDEN=1` (rewrite the golden files; only on known-good code), `SPIERS_STRESS_ROUNDS=N`, `SPIERS_TEST_KEEP_FILES=1`.
+  - Slice files are written in the background (`SliceWriter`). Also run the suite with `SPIERS_TEST_WRITE_DELAY_MS=20 SPIERS_TEST_CACHE_MB=0`
+    (every write slowed, a one-slice cache): a missing flush or queue read-through then shows as a golden mismatch.
   - It swaps the developer's `QSettings("Palaeoware", "SPIERSedit")` for fixed values during the run and restores them afterwards.
   - `--suite RealData` (never run by default) runs the manual checklist below on real datasets: set `SPIERS_REALDATA_DIR`
     to a folder of dataset folders. It mirrors them into `<dir>/_work` with robocopy first, so the originals are never written.

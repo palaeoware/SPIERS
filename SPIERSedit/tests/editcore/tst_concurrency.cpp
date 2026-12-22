@@ -23,6 +23,7 @@
 #include "previewwidget.h"
 #include "projectmanager.h"
 #include "settingsimpl.h"
+#include "slicewriter.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -558,4 +559,97 @@ void TestConcurrency::previewWorkerSlices()
         }
     }
     VERIFY_GOLDEN(QStringLiteral("concurrency_preview_worker_slices"), lines);
+}
+
+/**
+ *
+ * Changing slice saves the slice left behind, but the files are written in
+ * the background: with every write slowed down to 200 ms, five slice changes
+ * that each save a slice take far less than the 1 s the writes need.
+ *
+ **/
+void TestConcurrency::sliceSavesDoNotWaitForTheDisk()
+{
+    SliceWriter &writer = requireProject()->sliceWriter();
+    writer.flush();
+    writer.setWriteDelay(200);
+    Brush.resize(4, 1, 0);
+
+    QElapsedTimer timer;
+    timer.start();
+    for (int slice = 2; slice <= 6; slice++)
+    {
+        Harness::gotoSlice(slice);
+        Brush.lock(30, 30, 255);
+        Harness::endStroke();
+    }
+    Harness::gotoSlice(7);
+    const qint64 elapsed = timer.elapsed();
+    const int pending = writer.pendingCount();
+
+    writer.setWriteDelay(0);
+    writer.flush();
+    for (int slice = 2; slice <= 6; slice++)
+    {
+        Harness::gotoSlice(slice);
+        Brush.lock(30, 30, 0);
+        Harness::endStroke();
+    }
+    Harness::gotoSlice(0);
+    writer.flush();
+    QCOMPARE(writer.failedWrites(), 0);
+
+    QVERIFY2(pending > 0, "no slice write was still queued, so nothing ran in the background");
+    QVERIFY2(elapsed < 600, qPrintable(QStringLiteral("five slice changes took %1 ms: they waited for the disk").arg(elapsed)));
+}
+
+/**
+ *
+ * A slice whose files are still queued, and which is no longer in the slice
+ * cache (a one-slice cache, and with "Tune cache for rendering" the locks are
+ * never cached), is read back from the queue, not from the stale files.
+ *
+ **/
+void TestConcurrency::readsSeeQueuedSliceWrites()
+{
+    SliceWriter &writer = requireProject()->sliceWriter();
+    writer.flush();
+    const int savedCacheMemory = CacheMem;
+    const bool savedRenderCache = RenderCache;
+    CacheMem = 0;
+    RenderCache = true;
+    ClearCache();
+    writer.setWriteDelay(300);
+
+    Harness::gotoSlice(3);
+    CurrentSegment = 0;
+    Brush.resize(5, 1, 0);
+    Brush.lock(40, 30, 255);
+    Brush.mask(40, 30, requireProject()->maxUsedMask());
+    Brush.brighten(40, 30, 0, 60);
+    Harness::endStroke();
+    const QString painted = Harness::currentSliceFingerprint();
+
+    Harness::gotoSlice(4);          // queues slice 3's files; the cache now holds slice 4 only
+    const int pendingAtRead = writer.pendingCount();
+    Harness::gotoSlice(3);
+    const QString readBack = Harness::currentSliceFingerprint();
+
+    writer.setWriteDelay(0);
+    writer.flush();
+    Harness::gotoSlice(0);
+    const QString onDisk = [&]
+    {
+        ClearCache();
+        Harness::gotoSlice(3);
+        return Harness::currentSliceFingerprint();
+    }();
+    CacheMem = savedCacheMemory;
+    RenderCache = savedRenderCache;
+    ClearCache();
+    Harness::gotoSlice(0);
+
+    QVERIFY2(pendingAtRead > 0, "slice 3's files were already written, so this test checks nothing");
+    QCOMPARE(readBack, painted);
+    QCOMPARE(onDisk, painted);
 }

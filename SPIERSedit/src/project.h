@@ -36,6 +36,7 @@ class Mask;
 class OutputObject;
 class Segment;
 class SliceCache;
+class SliceWriter;
 
 /**
  *
@@ -364,6 +365,8 @@ public:
     QList<QImage *> &greyArrays();
     /// The slice cache (guarded by its own mutex, SliceCache::mutex())
     SliceCache &sliceCache();
+    /// Writes the working slice files in the background (see SliceWriter for the rules)
+    SliceWriter &sliceWriter();
 
     // ---- Calibration Accessors (view group) ----
 
@@ -478,6 +481,7 @@ private:
     QList<QImage *> m_greyArrays;
     /// Recently used slices kept in memory (owned)
     SliceCache *m_sliceCache;
+    SliceWriter *m_sliceWriter;                   /// Owned; flushed by clear() and the destructor
     /// Guards the pixel buffers (see the class notes)
     PixelBuffersLock m_pixelBuffersLock;
     std::atomic<bool> m_mouseStroke {false};      /// See setMouseStrokeActive()

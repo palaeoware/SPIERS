@@ -26,6 +26,8 @@
 #include "exportspv.h"
 #include "selectsegmentimpl.h"
 #include "globals.h"
+#include "projectmanager.h"
+#include "slicewriter.h"
 #include "display.h"
 #include "fileio.h"
 #include "slicespacingdialogimpl.h"
@@ -3327,6 +3329,8 @@ void MainWindow::on_actionCreate_mask_from_curve_triggered()
 
 void MainWindow::on_actionExport_DXF_triggered()
 {
+    // Reads the whole stack: queued writes first
+    requireProject()->sliceWriter().flush();
     ExportDXF dialog(this);
     dialog.exec();
 }

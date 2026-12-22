@@ -17,6 +17,7 @@
 
 #include "globals.h"
 #include "projectmanager.h"
+#include "slicewriter.h"
 #include "copyingimpl.h"
 #include "fileio.h"
 #include "display.h"
@@ -201,6 +202,8 @@ void CopyingImpl::Copy(QDir source, QDir dest)
  */
 void CopyingImpl::MakeNewSegFiles(int snum)
 {
+    // Writes working files directly: queued writes first
+    requireProject()->sliceWriter().flush();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     show();
@@ -247,6 +250,8 @@ void CopyingImpl::MakeNewSegFiles(int snum)
  */
 void CopyingImpl::DeleteSegments(QList <int> list)
 {
+    // Renames and removes working files: queued writes first
+    requireProject()->sliceWriter().flush();
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
@@ -817,6 +822,8 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
  */
 void CopyingImpl::CompressAllWorkingFiles(int level)
 {
+    // Rewrites every working file: queued writes first
+    requireProject()->sliceWriter().flush();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int before = FileCompressionLevel;
