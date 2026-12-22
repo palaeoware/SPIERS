@@ -21,12 +21,14 @@
 #include "fileio.h"
 #include "globals.h"
 #include "mainwindow.h"
+#include "newprojectdialog.h"
 #include "resampleimpl.h"
 #include "slicespacingdialogimpl.h"
 #include "statedump.h"
 #include "testharness.h"
 
 #include <QDataStream>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -1040,4 +1042,61 @@ void TestProjectLifecycle::editingOptionsSurviveSaveAndReopen()
         options.segmentsLocked = false;
     });
     Harness::processEvents();
+}
+
+/**
+ *
+ * File > New refused after its first checks: the new project's folder cannot
+ * be created (a folder of that name already exists, without a .spe). The open
+ * project must keep its file names, so a later save writes its own .spe and
+ * nothing is written under the refused name.
+ *
+ **/
+void TestProjectLifecycle::refusedNewKeepsTheOpenProjectName()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_refused_new");
+    spec.slices = 3;
+    spec.seed = 59;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const QString openSettings = Harness::settingsFile();
+    const QString datasetFolder = QFileInfo(openSettings).absolutePath();
+
+    // A folder named like the new project, with no .spe beside it
+    const QString refusedName = QStringLiteral("lifecycle_refused_new_taken");
+    QVERIFY(QDir(datasetFolder).mkpath(refusedName));
+    const QString refusedSettings = datasetFolder + QLatin1Char('/') + refusedName + QStringLiteral(".spe");
+    QVERIFY(!QFile::exists(refusedSettings));
+
+    QStringList images;
+    const QStringList names = QDir(datasetFolder).entryList({QStringLiteral("*.png")}, QDir::Files, QDir::Name);
+    for (const QString &name : names)
+    {
+        images << datasetFolder + QLatin1Char('/') + name;
+    }
+    QVERIFY(!images.isEmpty());
+    DialogResponder::instance()->pushHandler([images, refusedName](QWidget *widget) -> bool
+    {
+        NewProjectDialogImpl *dialog = qobject_cast<NewProjectDialogImpl *>(widget);
+        if (dialog == nullptr)
+        {
+            return false;
+        }
+        dialog->listFiles->addItems(images);
+        dialog->lineEdit->setText(refusedName);
+        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+        return true;
+    });
+    const int messagesBefore = DialogResponder::instance()->messages().count();
+    QMetaObject::invokeMethod(Harness::window(), "Menu_File_New", Qt::DirectConnection);
+    Harness::processEvents();
+    const QStringList messages = DialogResponder::instance()->messages().mid(messagesBefore);
+    QVERIFY2(messages.join(QLatin1Char(' ')).contains(QStringLiteral("ERROR")), qPrintable(messages.join(QStringLiteral(" | "))));
+
+    QCOMPARE(Harness::settingsFile(), openSettings);
+    Harness::saveProject();
+    QVERIFY2(!QFile::exists(refusedSettings), "the open project was saved under the refused name");
+    QVERIFY(QFile::exists(openSettings));
+    DialogResponder::instance()->reset();
 }

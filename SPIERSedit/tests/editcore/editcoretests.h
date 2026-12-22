@@ -52,6 +52,7 @@ private slots:
     void selectionSurvivesSaveAndReopen();
     void brushSettingsSurviveSaveAndReopen();
     void editingOptionsSurviveSaveAndReopen();
+    void refusedNewKeepsTheOpenProjectName();
     void cleanup();
 };
 

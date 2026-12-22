@@ -1780,8 +1780,9 @@ void MainWindow::Menu_File_Import()
     //looks OK
     settings2.close();
     settings2.remove(); //delete test version
-    FullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
-    SettingsFileName = impdialog.fname;
+    // The names are the open project's until the new project's folder exists
+    const QString newFullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
+    const QString newSettingsFileName = impdialog.fname;
 
     setname = Fname.left(lastsep) + "/imed";
     QDir fromdir(setname);
@@ -1796,6 +1797,8 @@ void MainWindow::Menu_File_Import()
         Message(outstring);
         return;
     }
+    FullSettingsFileName = newFullSettingsFileName;
+    SettingsFileName = newSettingsFileName;
 
     //Now do set up
     if (Active)
@@ -1903,18 +1906,21 @@ void MainWindow::Menu_File_New()  //create from scratch
     settings2.close();
     settings2.remove(); //delete test version
 
-    FullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
-    SettingsFileName = impdialog.fname;
+    // The names are the open project's until the new project's folder exists
+    const QString newFullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
+    const QString newSettingsFileName = impdialog.fname;
 
     QDir temp(Fname.left(lastsep)); //root directory
-    if (temp.mkdir(SettingsFileName) == false)   //make my new subdirectory, check worked OK
+    if (temp.mkdir(newSettingsFileName) == false)   //make my new subdirectory, check worked OK
     {
         QString outstring = "ERROR - can't create SPIERS edit data subdirectory ";
-        outstring.append(Fname.left(lastsep) + "/" + SettingsFileName);
+        outstring.append(Fname.left(lastsep) + "/" + newSettingsFileName);
         outstring.append(" - filename probably invalid");
         Message(outstring);
         return;
     };
+    FullSettingsFileName = newFullSettingsFileName;
+    SettingsFileName = newSettingsFileName;
 
     //Now do set up
     if (Active)
