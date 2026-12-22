@@ -78,6 +78,7 @@ private slots:
     void undoWithoutHistoryDoesNothing();
     void dirtyFlagsFollowEditsSavesAndUndo();
     void undoHistoryIsTrimmedToTheMemoryLimit();
+    void curveCommandUndoAsksAndClearsRedo();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();
     void curvesRoundTripAndMaskFromCurve();

@@ -28,6 +28,8 @@
 #include "undo.h"
 
 #include <QDialogButtonBox>
+#include <QListWidget>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QTest>
@@ -445,6 +447,75 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
     record(QStringLiteral("after the last undo"));
 
     VERIFY_GOLDEN(QStringLiteral("editing_undo_limit"), lines);
+}
+
+/**
+ *
+ * Undo of a curve command (here removing a curve from a slice) asks first,
+ * because it cannot be redone. Answered No, nothing changes. Answered Yes,
+ * the curve comes back and the redo list is emptied.
+ *
+ **/
+void TestEditing::curveCommandUndoAsksAndClearsRedo()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_curve_undo"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    invokeSlot("on_Curve_Add_pressed");
+    requireProject()->setSelectedCurve(0);
+    requireProject()->setCurrentMode(2);
+    const int points[][2] = {{20, 20}, {70, 22}, {72, 60}, {18, 55}};
+    for (const auto &point : points)
+    {
+        LastMouseX = point[0];
+        LastMouseY = point[1];
+        AddNode();
+    }
+    invokeSlot("UndoTimer");
+    auto pointCount = []()
+    {
+        return requireProject()->curves()[0]->SplinePoints[0]->Count;
+    };
+    const int drawnPoints = pointCount();
+    QVERIFY(drawnPoints >= 4);
+
+    auto removeFromSlice = [window]()
+    {
+        selectOnly(requireProject()->curves(), {0});
+        window->SliceSelectorList->clearSelection();
+        window->SliceSelectorList->item(0)->setSelected(true);
+        invokeSlot("on_actionRemove_selected_curves_from_selected_slices_triggered");
+    };
+    auto answerNext = [](QMessageBox::StandardButton answer)
+    {
+        DialogResponder::instance()->pushHandler([answer](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr || !box->text().startsWith(QStringLiteral("Undo curve command operation (delete curves)")))
+            {
+                return false;
+            }
+            box->button(answer)->click();
+            return true;
+        });
+    };
+
+    removeFromSlice();
+    QCOMPARE(pointCount(), 0);
+    const int undoSteps = requireProject()->undoHistory().undoSteps().count();
+
+    answerNext(QMessageBox::No);
+    invokeSlot("Undo");
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(pointCount(), 0);
+
+    answerNext(QMessageBox::Yes);
+    invokeSlot("Undo");
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(pointCount(), drawnPoints);
+    QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
+    QVERIFY(!window->actionRedo->isEnabled());
+    QVERIFY(requireProject()->undoHistory().undoSteps().count() < undoSteps + 1);
 }
 
 /**
