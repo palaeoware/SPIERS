@@ -21,6 +21,8 @@
 #include "fileio.h"
 #include "globals.h"
 #include "mainwindow.h"
+#include "mlfeaturepresets.h"
+#include "mlinterface.h"
 #include "newprojectdialog.h"
 #include "resampleimpl.h"
 #include "slicespacingdialogimpl.h"
@@ -1099,4 +1101,53 @@ void TestProjectLifecycle::refusedNewKeepsTheOpenProjectName()
     QVERIFY2(!QFile::exists(refusedSettings), "the open project was saved under the refused name");
     QVERIFY(QFile::exists(openSettings));
     DialogResponder::instance()->reset();
+}
+
+/**
+ *
+ * The machine learning feature list is saved in the .spe and handed to the ML
+ * code after a reopen. Apply a preset, save, reopen: the same features come
+ * back. A fresh project afterwards starts with no features.
+ *
+ **/
+void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
+{
+    if (mlInterface == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_ml_features");
+    spec.slices = 3;
+    spec.seed = 59;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    const QByteArray noFeatures = mlInterface->DumpFeaturesToByteArray();
+    mlInterface->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::processEvents(200);
+    const QByteArray applied = mlInterface->DumpFeaturesToByteArray();
+    QVERIFY(applied != noFeatures);
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    const QByteArray reopened = mlInterface->DumpFeaturesToByteArray();
+    QCOMPARE(reopened, applied);
+
+    QStringList lines;
+    lines << QStringLiteral("Before preset = %1").arg(shortHash(noFeatures));
+    lines << QStringLiteral("Applied = %1").arg(shortHash(applied));
+    lines << QStringLiteral("Reopened = %1").arg(shortHash(reopened));
+    lines << dumpProjectState(Harness::projectRoot()).filter(QStringLiteral("FeaturesByteArray"));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_ml_features_reopened"), lines);
+
+    // A new project does not inherit the features
+    DatasetSpec fresh;
+    fresh.name = QStringLiteral("lifecycle_ml_features_fresh");
+    fresh.slices = 3;
+    fresh.seed = 61;
+    QVERIFY2(Harness::createProject(fresh, 1, &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_ml_features_fresh"),
+                  QStringList() << QStringLiteral("Features = %1").arg(shortHash(mlInterface->DumpFeaturesToByteArray())));
 }

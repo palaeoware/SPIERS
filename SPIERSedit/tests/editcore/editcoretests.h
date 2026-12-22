@@ -53,6 +53,7 @@ private slots:
     void brushSettingsSurviveSaveAndReopen();
     void editingOptionsSurviveSaveAndReopen();
     void refusedNewKeepsTheOpenProjectName();
+    void mlFeaturesSurviveSaveAndReopen();
     void cleanup();
 };
 
