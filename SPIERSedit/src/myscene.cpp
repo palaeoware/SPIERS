@@ -50,6 +50,7 @@ myscene::myscene() : QGraphicsScene()
 
 void myscene::DoMouse(int x, int y, int PressedButton)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -323,6 +324,7 @@ void myscene::mousePressEvent(QGraphicsSceneMouseEvent *event )
 void myscene::MouseUp()
 //Handle mouse release - mainly resetting of dirty array
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;

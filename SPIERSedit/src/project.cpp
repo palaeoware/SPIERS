@@ -20,6 +20,7 @@
 
 #include <QMutexLocker>
 #include <QReadLocker>
+#include <QThread>
 #include <QWriteLocker>
 
 /**
@@ -459,35 +460,90 @@ void Project::setContrastMax(int cmax)
     m_cmax = cmax;
 }
 
-// ---- Pixel Buffers (by reference; GUI thread only) ----
+// ---- Pixel Buffers (by reference; hold pixelBuffersLock()) ----
+
+namespace
+{
+
+std::atomic<int> unguardedAccesses {0}; /// See Project::unguardedPixelAccesses()
+
+}
+
+void PixelBuffersLock::lock()
+{
+    m_mutex.lock();
+    if (m_depth++ == 0) m_owner.store(QThread::currentThreadId());
+}
+
+void PixelBuffersLock::unlock()
+{
+    if (--m_depth == 0) m_owner.store(nullptr);
+    m_mutex.unlock();
+}
+
+bool PixelBuffersLock::isHeldByCurrentThread() const
+{
+    return m_owner.load() == QThread::currentThreadId();
+}
+
+PixelBuffersLock &Project::pixelBuffersLock()
+{
+    return m_pixelBuffersLock;
+}
+
+int Project::unguardedPixelAccesses()
+{
+    return unguardedAccesses.load();
+}
+
+void Project::resetUnguardedPixelAccesses()
+{
+    unguardedAccesses.store(0);
+}
+
+/**
+ *
+ * Count an accessor call made without the pixel buffers lock held.
+ *
+ **/
+void Project::notePixelAccess() const
+{
+    if (!m_pixelBuffersLock.isHeldByCurrentThread()) unguardedAccesses++;
+}
 
 QByteArray &Project::masks()
 {
+    notePixelAccess();
     return m_masks;
 }
 
 QByteArray &Project::locks()
 {
+    notePixelAccess();
     return m_locks;
 }
 
 QByteArray &Project::dirtyPixels()
 {
+    notePixelAccess();
     return m_dirtyPixels;
 }
 
 QImage &Project::colourArray()
 {
+    notePixelAccess();
     return m_colourArray;
 }
 
 QVector<int> &Project::segmentMap()
 {
+    notePixelAccess();
     return m_segmentMap;
 }
 
 QList<QImage *> &Project::greyArrays()
 {
+    notePixelAccess();
     return m_greyArrays;
 }
 
@@ -607,7 +663,8 @@ void Project::setFullSettingsFileName(const QString &filename)
  **/
 void Project::clear()
 {
-    // The slice cache's lock comes before Project's own (see SliceCache)
+    // In the documented order: pixel buffers, slice cache, then Project's own
+    QMutexLocker<PixelBuffersLock> pixelBuffersLocker(&m_pixelBuffersLock);
     QMutexLocker<QRecursiveMutex> cacheLocker(&m_sliceCache->mutex());
     QWriteLocker filesLocker(&m_filesLock);
     QWriteLocker objectsLocker(&m_objectsLock);

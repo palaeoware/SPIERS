@@ -1146,6 +1146,7 @@ void MainWindow::SetUpGUIFromSettings()
 
 void MainWindow::on_SegmentAdd_pressed()
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     //New Segment
     //Creates a new segment and adds it to the list
@@ -3730,6 +3731,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
 
 void MainWindow::on_SetCentre_clicked()
 {
+    PixelBuffersLocker pixelsLocker;
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectSlices slices = requireProject()->slices();
     if (slices.fileCount == 0) return;

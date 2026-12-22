@@ -428,6 +428,7 @@ PreviewWidget::~PreviewWidget()
 
 void PreviewWidget::rebuildAll()
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -850,6 +851,7 @@ void PreviewWidget::wheelEvent(QWheelEvent *e)
 
 void PreviewWidget::onDebounceTimeout()
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -1241,6 +1243,7 @@ void PreviewWidget::uploadSlice(int z, const QByteArray &rgba)
 
 QByteArray PreviewWidget::buildSliceRGBA() const
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();

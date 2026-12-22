@@ -42,6 +42,10 @@ void TestProjectLifecycle::initTestCase()
 
 void TestProjectLifecycle::cleanup()
 {
+    // Every pixel buffer access, in the program and the test, held the lock
+    const int unguarded = Project::unguardedPixelAccesses();
+    Project::resetUnguardedPixelAccesses();
+    QCOMPARE(unguarded, 0);
     QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
     DialogResponder::instance()->reset();
 }
@@ -411,6 +415,7 @@ void TestProjectLifecycle::openingAnotherProjectReloadsItsSlices()
         for (int slice = 0; slice < first.slices; slice++)
         {
             Harness::gotoSlice(slice);
+            PixelBuffersLocker pixelsLocker;
             result.append(Harness::currentSliceFingerprint() + QStringLiteral(" | ") + hashImage(requireProject()->colourArray()));
         }
         Harness::gotoSlice(0);

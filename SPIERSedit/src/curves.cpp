@@ -689,6 +689,7 @@ bool ReleaseAutomatedCurveNode(
 
 void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
 {
+    PixelBuffersLocker pixelsLocker;
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
@@ -824,6 +825,7 @@ nextrow:
 
 void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <bool> *UseMasks, uchar setval)
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_UNUSED(c);
@@ -922,6 +924,7 @@ void setcval(uchar *data, int offset, uchar setval)
 
 void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool remove)
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
@@ -1016,6 +1019,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
 
 void DrawCurve(int c, int mycol, int file, QImage *Thresh)
 {
+    PixelBuffersLocker pixelsLocker;
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();

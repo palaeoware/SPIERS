@@ -497,6 +497,7 @@ void Harness::pressGenerate(int tab)
 
 QString Harness::currentSliceFingerprint()
 {
+    PixelBuffersLocker pixelsLocker;
     QStringList parts;
     for (int i = 0; i < requireProject()->segmentCount() && i < requireProject()->greyArrays().count(); i++)
     {

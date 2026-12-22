@@ -49,6 +49,10 @@ void TestGeneration::initTestCase()
 
 void TestGeneration::cleanup()
 {
+    // Every pixel buffer access, in the program and the test, held the lock
+    const int unguarded = Project::unguardedPixelAccesses();
+    Project::resetUnguardedPixelAccesses();
+    QCOMPARE(unguarded, 0);
     QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
     DialogResponder::instance()->reset();
 }
@@ -263,6 +267,7 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
     Harness::pressGenerate(0);
     Segment *segment = requireProject()->segments()[0];
 
+    PixelBuffersLocker pixelsLocker;
     // Current-program segment: no polynomial, nothing changes.
     QVERIFY(!HasLegacyPolynomial(segment));
     const QString linear = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);

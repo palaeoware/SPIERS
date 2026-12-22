@@ -79,6 +79,7 @@ private slots:
     void filesDirtyFollowsFileList();
     void greyArraysAreOwned();
     void pixelBuffersAreLiveReferences();
+    void pixelBufferAccessWithoutTheLockIsCounted();
     void clearRestoresDefaults();
     void concurrentAddsAreAllKept();
     void concurrentScalarAccessIsConsistent();
@@ -374,6 +375,46 @@ void TestProjectUnit::greyArraysAreOwned()
  * writes made through another reference, and clear() must empty them.
  *
  **/
+void TestProjectUnit::pixelBufferAccessWithoutTheLockIsCounted()
+{
+    Project project;
+    Project::resetUnguardedPixelAccesses();
+
+    project.masks();
+    project.greyArrays();
+    QCOMPARE(Project::unguardedPixelAccesses(), 2);
+
+    {
+        QMutexLocker<PixelBuffersLock> locker(&project.pixelBuffersLock());
+        QVERIFY(project.pixelBuffersLock().isHeldByCurrentThread());
+        {
+            // Recursive: a nested holder on the same thread, then released
+            QMutexLocker<PixelBuffersLock> nested(&project.pixelBuffersLock());
+            project.locks();
+        }
+        QVERIFY(project.pixelBuffersLock().isHeldByCurrentThread());
+        project.dirtyPixels();
+        project.colourArray();
+        project.segmentMap();
+        QCOMPARE(Project::unguardedPixelAccesses(), 2);
+
+        // Another thread does not hold it just because this one does
+        bool heldThere = true;
+        QThread *other = QThread::create([&project, &heldThere]()
+        {
+            heldThere = project.pixelBuffersLock().isHeldByCurrentThread();
+            project.masks();
+        });
+        other->start();
+        QVERIFY(other->wait(5000));
+        delete other;
+        QVERIFY(!heldThere);
+        QCOMPARE(Project::unguardedPixelAccesses(), 3);
+    }
+    QVERIFY(!project.pixelBuffersLock().isHeldByCurrentThread());
+    Project::resetUnguardedPixelAccesses();
+}
+
 void TestProjectUnit::pixelBuffersAreLiveReferences()
 {
     Project project;

@@ -30,6 +30,7 @@ UndoDataObject::UndoDataObject(
     int curve_index,
     int storedCurveSlice)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
@@ -172,6 +173,7 @@ UndoEvent::~UndoEvent()
 //Copy undo information back whence it came - assumes currentfile is correct
 void UndoEvent::Undo(MainWindow *m)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
@@ -254,6 +256,7 @@ void UndoEvent::Undo(MainWindow *m)
 //Similar to undo - but moves work in opposite direction
 void UndoEvent::Redo(MainWindow *m)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();

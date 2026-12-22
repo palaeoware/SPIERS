@@ -625,6 +625,7 @@ bool Brush_class::draw(int x, int y)
 
 void Brush_class::brighten(int x, int y, int segment, int effect)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
@@ -737,6 +738,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
 
 void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
@@ -791,6 +793,7 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 
 void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
@@ -842,6 +845,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
 
 void Brush_class::mask(int x, int y, int mask)
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -881,6 +885,7 @@ void Brush_class::mask(int x, int y, int mask)
 
 void Brush_class::lock(int x, int y, int effect)
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &lockBuffer = requireProject()->locks();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
@@ -916,6 +921,7 @@ void Brush_class::lock(int x, int y, int effect)
 
 void Brush_class::segment(int x, int y, int effect)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();

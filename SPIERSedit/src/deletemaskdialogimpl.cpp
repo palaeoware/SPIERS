@@ -83,6 +83,7 @@ void DeleteMaskDialogImpl::Timer()
 
 void DeleteMaskDialogImpl::on_buttonBox_accepted()
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const int outputObjectsCount = requireProject()->outputObjectsCount();

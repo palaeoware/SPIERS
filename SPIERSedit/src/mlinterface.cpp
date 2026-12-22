@@ -427,6 +427,7 @@ int MLInterface::GetTreeDepth()
 
 void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -556,6 +557,7 @@ void MLInterface::UpdateStatusLabel()
 
 void MLInterface::CreateSingletonsIfNeeded()
 {
+    PixelBuffersLocker pixelsLocker;
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -1253,6 +1255,7 @@ bool MLInterface::FloodFillMask(
     bool fillHoles,
     QString *errorMessage)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QImage &colourBuffer = requireProject()->colourArray();
     QByteArray &maskBuffer = requireProject()->masks();

@@ -1374,6 +1374,7 @@ void MainWindow::ReplaceWithFreshProject()
 void MainWindow::Start()
 //runs after new dataset loaded
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();

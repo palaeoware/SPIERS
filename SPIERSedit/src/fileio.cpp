@@ -214,6 +214,7 @@ void LoadAllData(int fnum)
 
 bool SimpleLoadColourData(QString fname)
 {
+    PixelBuffersLocker pixelsLocker;
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -237,6 +238,7 @@ bool SimpleLoadColourData(QString fname)
 void LoadColourData(int fnum)
 //Get info from colour file
 {
+    PixelBuffersLocker pixelsLocker;
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QImage &colourBuffer = requireProject()->colourArray();
     QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
@@ -525,6 +527,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
 void LoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
+    PixelBuffersLocker pixelsLocker;
     Project &project = *requireProject();
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QList<QImage *> &greyArrays = project.greyArrays();
@@ -727,6 +730,7 @@ void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
 
 void SaveGreyData(int fnum, int seg)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     requireProject()->setFileDirty(fnum, true);
@@ -907,6 +911,7 @@ past:  //so can get here with a valid cache entry but no grey file
 void LoadMasks(int fnum)
 //Load the masks as a byte array
 {
+    PixelBuffersLocker pixelsLocker;
     Project &project = *requireProject();
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     loadMasksInto(project, SettingsFileName, true, fnum, project.masks());
@@ -923,6 +928,7 @@ QByteArray ReadMasksForSlice(Project &project, const QString &workingFolder, int
 void SaveMasks(int fnum)
 //Save the masks as a byte array
 {
+    PixelBuffersLocker pixelsLocker;
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QByteArray &maskBuffer = requireProject()->masks();
     QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
@@ -1115,6 +1121,7 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
 void LoadLocks(int fnum)
 //Load the locks as a byte array
 {
+    PixelBuffersLocker pixelsLocker;
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QByteArray &lockBuffer = requireProject()->locks();
     QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
@@ -1236,6 +1243,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
 void SaveLocks(int fnum)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QByteArray &lockBuffer = requireProject()->locks();
     QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();

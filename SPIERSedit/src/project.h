@@ -23,10 +23,12 @@
 #include <QList>
 #include <QObject>
 #include <QReadWriteLock>
+#include <QRecursiveMutex>
 #include <QSharedPointer>
 #include <QString>
 #include <QStringList>
 
+#include <atomic>
 #include <functional>
 
 class Curve;
@@ -109,8 +111,18 @@ struct ProjectSlices
  *
  * Pixel buffers: the working buffers of the current slice (masks(), ...) are
  * returned by reference, because the editing code reads and writes them in
- * place, per pixel. Only the GUI thread uses them (the 3D preview reads its own
- * copies through the slice cache), and no lock guards them yet.
+ * place, per pixel. They are guarded by pixelBuffersLock(): a function that uses
+ * them holds it for the whole operation (one slice), usually through a
+ * PixelBuffersLocker as its first statement, and only then takes the
+ * references. An accessor called without it counts in
+ * unguardedPixelAccesses(), which the tests require to stay at zero. Today
+ * only the GUI thread uses the buffers (the 3D preview reads its own copies
+ * through the slice cache); the lock is there for work moved off it later.
+ *
+ * Lock order: the pixel buffers lock, then the slice cache's mutex, then the
+ * locks above. The pixel buffers lock is not a leaf lock (it is held across
+ * processEvents() and dialogs) and is never taken inside a with...() or
+ * update...() function.
  *
  * The slice cache (sliceCache()) has its own recursive mutex, held for a whole
  * load or save; the 3D preview worker reads its project's cache under it.
@@ -130,6 +142,30 @@ struct ProjectSlices
  * thread.
  *
  **/
+/**
+ *
+ * The lock of a project's pixel buffers (masks(), locks(), dirtyPixels(),
+ * colourArray(), segmentMap(), greyArrays()). A recursive mutex that knows
+ * which thread holds it, so the accessors can check their caller holds it.
+ * Recursive because editing operations nest and call processEvents() while
+ * they hold it: a click handled meanwhile runs on the same thread and takes
+ * it again rather than freezing.
+ *
+ **/
+class PixelBuffersLock
+{
+public:
+    void lock();
+    void unlock();
+    /// True if the calling thread holds the lock
+    bool isHeldByCurrentThread() const;
+
+private:
+    QRecursiveMutex m_mutex;                       /// The lock itself
+    std::atomic<Qt::HANDLE> m_owner {nullptr};     /// Thread holding it, or null
+    int m_depth = 0;                               /// Nesting depth (written by the holder only)
+};
+
 class Project : public QObject
 {
     Q_OBJECT
@@ -291,7 +327,14 @@ public:
     /// Set contrast maximum
     void setContrastMax(int cmax);
 
-    // ---- Pixel Buffers (by reference; GUI thread only, see the class notes) ----
+    // ---- Pixel Buffers (by reference; hold pixelBuffersLock(), see the class notes) ----
+
+    /// The lock of the pixel buffers below
+    PixelBuffersLock &pixelBuffersLock();
+    /// Pixel buffer accessor calls, in any project, made without the lock held
+    static int unguardedPixelAccesses();
+    /// Set unguardedPixelAccesses() back to zero
+    static void resetUnguardedPixelAccesses();
 
     /// Mask index of every working-image pixel of the current slice
     QByteArray &masks();
@@ -422,6 +465,10 @@ private:
     QList<QImage *> m_greyArrays;
     /// Recently used slices kept in memory (owned)
     SliceCache *m_sliceCache;
+    /// Guards the pixel buffers (see the class notes)
+    PixelBuffersLock m_pixelBuffersLock;
+    /// Count a pixel buffer accessor call made without the lock held
+    void notePixelAccess() const;
     /// Segment per working-image pixel from the last threshold image
     QVector<int> m_segmentMap;
 

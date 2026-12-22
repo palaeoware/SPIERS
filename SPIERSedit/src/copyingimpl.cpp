@@ -246,6 +246,7 @@ void CopyingImpl::MakeNewSegFiles(int snum)
  */
 void CopyingImpl::DeleteSegments(QList <int> list)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
@@ -630,6 +631,7 @@ void CopyingImpl::GenerateAllBlank()
  */
 void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -699,6 +701,7 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
  */
 void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from selected TO currentfile
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -733,6 +736,7 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
  */
 void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 {
+    PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -965,6 +969,7 @@ void CopyingImpl::CompressAllSourceFiles(int level)
  */
 void CopyingImpl::Apply3DBrush(int button)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();

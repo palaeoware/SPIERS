@@ -59,6 +59,7 @@ void histgv::resizeEvent ( QResizeEvent *event )
  */
 void histgv::Refresh()
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
 

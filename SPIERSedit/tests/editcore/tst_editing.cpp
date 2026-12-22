@@ -81,6 +81,10 @@ void TestEditing::initTestCase()
 
 void TestEditing::cleanup()
 {
+    // Every pixel buffer access, in the program and the test, held the lock
+    const int unguarded = Project::unguardedPixelAccesses();
+    Project::resetUnguardedPixelAccesses();
+    QCOMPARE(unguarded, 0);
     QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
     DialogResponder::instance()->reset();
 }
@@ -300,11 +304,15 @@ void TestEditing::newProjectClearsStrokeBuffer()
     CurrentSegment = 0;
     Brush.resize(6, 0, 0);
     Brush.brighten(20, 20, 0, 40); // stroke left open: the buffer now has marks
-    QVERIFY(requireProject()->dirtyPixels().count('\0') < requireProject()->dirtyPixels().size());
+    {
+        PixelBuffersLocker pixelsLocker;
+        QVERIFY(requireProject()->dirtyPixels().count('\0') < requireProject()->dirtyPixels().size());
+    }
 
     // A different name: File > New saves the open project first, so reusing its
     // name would recreate its .spe and the new project would be refused.
     QVERIFY2(freshProject(QStringLiteral("editing_stroke_buffer_next"), &error), qPrintable(error));
+    PixelBuffersLocker pixelsLocker;
     QCOMPARE(requireProject()->dirtyPixels().size(), requireProject()->geometry().fwidth * requireProject()->geometry().fheight);
     QCOMPARE(requireProject()->dirtyPixels().count('\0'), requireProject()->dirtyPixels().size());
 }
@@ -531,6 +539,7 @@ void TestEditing::unsavedPaintingSurvivesReloads()
     Harness::pressGenerate(0);
     Harness::gotoSlice(4);
 
+    PixelBuffersLocker pixelsLocker;
     const QString before = hashImageRows(requireProject()->greyArrays().at(0), requireProject()->geometry().fwidth,
                                          requireProject()->geometry().fheight);
     CurrentMode = 0;

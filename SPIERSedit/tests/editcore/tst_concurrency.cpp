@@ -152,6 +152,10 @@ void TestConcurrency::initTestCase()
 
 void TestConcurrency::cleanup()
 {
+    // Every pixel buffer access, in the program and the test, held the lock
+    const int unguarded = Project::unguardedPixelAccesses();
+    Project::resetUnguardedPixelAccesses();
+    QCOMPARE(unguarded, 0);
     QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
     DialogResponder::instance()->reset();
 }
@@ -320,6 +324,7 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
         QCOMPARE(requireProject()->segmentCount(), 2);
         QCOMPARE(requireProject()->segments().count(), 2);
+        PixelBuffersLocker pixelsLocker;
         QCOMPARE(requireProject()->greyArrays().count(), 2);
     }
 }
@@ -388,6 +393,7 @@ void TestConcurrency::previewWorkerSlices()
     const int segmentCount = requireProject()->segmentCount();
     const PreviewWidget::RenderMode modes[] = {PreviewWidget::RenderMode::SegmentMode, PreviewWidget::RenderMode::OutputMode};
     const int steps[] = {1, 3};
+    PixelBuffersLocker pixelsLocker;
     QList<QImage> greySnapshot;
     for (QImage *grey : requireProject()->greyArrays())
     {
