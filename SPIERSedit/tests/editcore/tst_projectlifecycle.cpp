@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "brush.h"
 #include "curves.h"
 #include "editcoretests.h"
 #include "fileio.h"
@@ -34,6 +35,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QSpinBox>
 #include <QTest>
 
 #include <cmath>
@@ -891,4 +893,84 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
     VERIFY_GOLDEN(QStringLiteral("lifecycle_selection_reopened_state"), dumpProjectState(Harness::projectRoot()));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_selection_reopened_shown"), marks());
     window->actionBright->trigger();
+}
+
+/**
+ *
+ * The brush settings at values other than their defaults, set through the
+ * window as a user would: size, brighten up, down and soft, the round brush,
+ * the 3D brush, and what the segment brush applies. BrushY and BrushZ have no
+ * controls, so they are set directly. The .spe saves them; reopening restores
+ * the values, the controls and the brush shape.
+ *
+ **/
+void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_brush");
+    spec.slices = 3;
+    spec.seed = 47;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    // The toolbar's brush size box (a private member without an object name)
+    QSpinBox *brushSize = nullptr;
+    for (QSpinBox *box : window->toolBar->findChildren<QSpinBox *>())
+    {
+        if (box->maximum() == 2000)
+        {
+            brushSize = box;
+        }
+    }
+    QVERIFY(brushSize != nullptr);
+
+    brushSize->setValue(9);
+    window->SpinUp->setValue(23);
+    window->SpinDown->setValue(17);
+    window->SpinSoft->setValue(4);
+    window->actionSquare->trigger();                      // round brush
+    window->action3D_Brush->trigger();                    // 3D brush on
+    window->actionSegment_brush_applies_masks->trigger();
+    window->actionSegment_brush_applies_locks->trigger();
+    BrushY = 7;
+    BrushZ = 3;
+    Harness::processEvents();
+
+    auto shown = [window, brushSize]()
+    {
+        QStringList lines;
+        lines << QStringLiteral("Size box = %1").arg(brushSize->value());
+        lines << QStringLiteral("Bright boxes = %1 %2 %3").arg(window->SpinUp->value()).arg(window->SpinDown->value()).arg(window->SpinSoft->value());
+        lines << QStringLiteral("Square ticked = %1").arg(window->actionSquare->isChecked());
+        lines << QStringLiteral("3D brush ticked = %1").arg(window->action3D_Brush->isChecked());
+        lines << QStringLiteral("Applies masks ticked = %1").arg(window->actionSegment_brush_applies_masks->isChecked());
+        lines << QStringLiteral("Applies locks ticked = %1").arg(window->actionSegment_brush_applies_locks->isChecked());
+        lines << QStringLiteral("Brush pixels = %1").arg(Brush.PixelCount);
+        return lines;
+    };
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_brush_shown"), shown());
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_brush_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_brush_reopened_shown"), shown());
+
+    // Back to the harness's brush (2D square, size 5), and the menu ticks off
+    if (window->action3D_Brush->isChecked())
+    {
+        window->action3D_Brush->trigger();
+    }
+    if (!window->actionSquare->isChecked())
+    {
+        window->actionSquare->trigger();
+    }
+    if (window->actionSegment_brush_applies_masks->isChecked())
+    {
+        window->actionSegment_brush_applies_masks->trigger();
+    }
+    if (window->actionSegment_brush_applies_locks->isChecked())
+    {
+        window->actionSegment_brush_applies_locks->trigger();
+    }
+    brushSize->setValue(5);
 }

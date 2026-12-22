@@ -50,6 +50,7 @@ private slots:
     void zoomBoxAcceptsAnyPercentage();
     void panelVisibilitySurvivesSaveAndReopen();
     void selectionSurvivesSaveAndReopen();
+    void brushSettingsSurviveSaveAndReopen();
     void cleanup();
 };
 
