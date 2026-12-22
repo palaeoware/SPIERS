@@ -513,13 +513,16 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
 /**
  *
  * Load segment @p seg of slice @p fnum, from the slice cache or from disk, into
- * @p slot. With no cache compression @p slot ends up pointing at the cache's own
- * image; with compression it is an image the caller owns. Call with the legacy
- * mutex held.
+ * @p slot. Returns true if @p slot is now an image the caller owns (cache
+ * compression on), false if it points at the cache's own image. Call with the
+ * legacy mutex held.
  *
  **/
-static void loadGreyInto(int fnum, int seg, QImage *&slot)
+static bool loadGreyInto(int fnum, int seg, QImage *&slot)
 {
+    // Read the setting once: it decides who owns the image, and the settings
+    // dialog can change it at any time.
+    const int compression = CacheCompressionLevel;
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     int i = CacheIndex(fnum);
@@ -531,7 +534,7 @@ static void loadGreyInto(int fnum, int seg, QImage *&slot)
     {
         //qDebug()<<"Trying cache copy";
         //Use cache copy
-        if (CacheCompressionLevel > 0)
+        if (compression > 0)
         {
             //use PNG version
             //qDebug()<<"PNG";
@@ -540,7 +543,7 @@ static void loadGreyInto(int fnum, int seg, QImage *&slot)
                 if (slot == nullptr) slot = new QImage;
                 slot->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
                 //qDebug()<<"ret from PNG";
-                return;
+                return true;
             }
         }
         else //uncompressed
@@ -550,10 +553,7 @@ static void loadGreyInto(int fnum, int seg, QImage *&slot)
             {
                 slot = Caches[i]->GreyData[seg]->Data;
                 //qDebug()<<"Got cached copy, returning";
-                //qDebug()<<GA[seg];
-                //qDebug()<<GA[seg]->size();
-
-                return;
+                return false;
             }
 
         }
@@ -631,7 +631,7 @@ static void loadGreyInto(int fnum, int seg, QImage *&slot)
     //add new entries for segments
     while (Caches[newcache]->GreyData.count() <= seg) Caches[newcache]->GreyData.append(new CacheGreyData);
 
-    if (CacheCompressionLevel == 0)
+    if (compression == 0)
     {
 //                qDebug()<<"Putting into cache... item "<<newcache;
         Caches[newcache]->GreyData[seg]->Data = slot;
@@ -647,6 +647,7 @@ static void loadGreyInto(int fnum, int seg, QImage *&slot)
         slot->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
     Caches[newcache]->CalcMySize();
+    return compression > 0;
 }
 
 void LoadGreyData(int fnum, int seg)
@@ -662,9 +663,9 @@ QImage ReadGreyForSlice(int fnum, int seg)
 {
     QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
     QImage *slot = nullptr;
-    loadGreyInto(fnum, seg, slot);
+    const bool callerOwns = loadGreyInto(fnum, seg, slot);
     const QImage result = slot != nullptr ? *slot : QImage();
-    if (CacheCompressionLevel > 0) delete slot; //compressed: the image is ours, the cache keeps PNG bytes
+    if (callerOwns) delete slot; //compressed: the image is ours, the cache keeps PNG bytes
     return result;
 }
 

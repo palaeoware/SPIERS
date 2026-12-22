@@ -188,6 +188,19 @@ void SettingsGuard::restoreFrom(const QString &path)
     live.sync();
 }
 
+/**
+ *
+ * The slice cache compression level for the run: 0 (none) unless
+ * SPIERS_CACHE_COMPRESSION asks for another. Levels 0 and 1 are lossless (PNG
+ * and qCompress), so the golden files must match at both. Above 1 the cache
+ * keeps the colour images as JPEG, so goldens that depend on colour differ.
+ *
+ **/
+int cacheCompressionLevel()
+{
+    return qBound(0, qEnvironmentVariableIntValue("SPIERS_CACHE_COMPRESSION"), 9);
+}
+
 SettingsGuard::SettingsGuard()
 {
     // A backup left behind means an earlier run died before restoring.
@@ -216,7 +229,7 @@ SettingsGuard::SettingsGuard()
     live.setValue(QStringLiteral("Undo Timer (Secs)"), 4);
     live.setValue(QStringLiteral("Background Cacheing"), false);
     live.setValue(QStringLiteral("AutoSaveFrequency"), 5);
-    live.setValue(QStringLiteral("CacheCompressionLevel"), 0);
+    live.setValue(QStringLiteral("CacheCompressionLevel"), cacheCompressionLevel());
     live.setValue(QStringLiteral("FileCompressionLevel"), 0);
     live.setValue(QStringLiteral("RenderCache"), false);
     live.setValue(QStringLiteral("CacheMemML(Gb)"), 2);
@@ -270,7 +283,7 @@ void Harness::applyDeterministicPreferences()
 {
     CacheMem = 512;
     UndoMem = 512;
-    CacheCompressionLevel = 0;
+    CacheCompressionLevel = cacheCompressionLevel();
     FileCompressionLevel = 0;
     RenderCache = false;
     CacheMemMLGb = 2;

@@ -30,6 +30,9 @@
 
 #include <functional>
 
+/// Slice cache compression level for the run (SPIERS_CACHE_COMPRESSION, default 0)
+int cacheCompressionLevel();
+
 class MainWindow;
 class QWidget;
 
