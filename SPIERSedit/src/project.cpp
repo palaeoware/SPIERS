@@ -776,6 +776,18 @@ void Project::setSampleArraySize(int size)
     m_sampleArraySize = size;
 }
 
+QByteArray Project::mlFeatureList() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_mlFeatureList;
+}
+
+void Project::setMlFeatureList(const QByteArray &features)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_mlFeatureList = features;
+}
+
 QString Project::settingsFileName() const
 {
     QReadLocker locker(&m_viewLock);
@@ -862,6 +874,7 @@ void Project::clear()
     m_fileNotes.clear();
     m_sampleArray.clear();
     m_sampleArraySize = 0;
+    m_mlFeatureList.clear();
     m_settingsFileName.clear();
     m_fullSettingsFileName.clear();
 }

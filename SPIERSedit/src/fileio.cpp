@@ -1514,7 +1514,7 @@ void ApplyDefaultSettings()
         panels.show3DPreview = true;
     });
 
-    FeaturesByteArray.clear();
+    requireProject()->setMlFeatureList(QByteArray());
 }
 
 
@@ -3073,10 +3073,12 @@ void ReadSettings()
 
     if (!in.atEnd())
     {
-        in >> FeaturesByteArray;
+        QByteArray features;
+        in >> features;
+        requireProject()->setMlFeatureList(features);
     }
 
-    // Added after FeaturesByteArray so old .spe files default to visible
+    // Added after the ML feature list so old .spe files default to visible
     requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
     {
         if (!in.atEnd()) in >> panels.show3DPreview;

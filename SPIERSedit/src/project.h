@@ -592,6 +592,11 @@ public:
     /// Set the number of 4-byte sample array entries
     void setSampleArraySize(int size);
 
+    /// Get the machine learning feature list, as stored in the .spe file
+    QByteArray mlFeatureList() const;
+    /// Set the machine learning feature list read from the .spe file
+    void setMlFeatureList(const QByteArray &features);
+
     /// Get settings file name (relative)
     QString settingsFileName() const;
     /// Set settings file name
@@ -715,6 +720,8 @@ private:
     QByteArray m_sampleArray;
     /// Number of 4-byte sample array entries written to the .spe file
     int m_sampleArraySize;
+    /// Machine learning feature list read from the .spe file, handed to the ML code after loading
+    QByteArray m_mlFeatureList;
     /// Current project settings file name (relative)
     QString m_settingsFileName;
     /// Full path to current project settings file

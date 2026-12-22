@@ -89,6 +89,7 @@ private slots:
     void displaySettingsAreReadAsOneValue();
     void panelSettingsAreReadAsOneValue();
     void selectionDefaultsAndReset();
+    void mlFeatureListDefaultsAndReset();
     void brushSettingsAreReadAsOneValue();
     void generationSettingsAreReadAsOneValue();
     void editingOptionsAreReadAsOneValue();
@@ -734,6 +735,20 @@ void TestProjectUnit::selectionDefaultsAndReset()
     QCOMPARE(project.selectedMask(), 0);
     QCOMPARE(project.selectedRightMask(), 0);
     QCOMPARE(project.selectedCurve(), 0);
+}
+
+void TestProjectUnit::mlFeatureListDefaultsAndReset()
+{
+    Project project;
+    QVERIFY(project.mlFeatureList().isEmpty());
+
+    const QByteArray features("two features");
+    project.setMlFeatureList(features);
+    QCOMPARE(project.mlFeatureList(), features);
+
+    // A cleared project has no feature list
+    project.clear();
+    QVERIFY(project.mlFeatureList().isEmpty());
 }
 
 void TestProjectUnit::brushSettingsAreReadAsOneValue()

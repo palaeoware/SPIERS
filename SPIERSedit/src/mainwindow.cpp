@@ -1572,7 +1572,8 @@ void MainWindow::Start()
         mlInterface->SetSamplePercent(spinBoxMLSampling->value());
         mlInterface->SetTreeCount(spinBoxMLTrees->value());
         mlInterface->SetTreeDepth(spinBoxMLDepth->value());
-        mlInterface->RetrieveFeaturesFromByteArray(FeaturesByteArray);
+        QByteArray features = requireProject()->mlFeatureList();
+        mlInterface->RetrieveFeaturesFromByteArray(features);
     }
 
     dockWidget_Generate->setEnabled(true);

@@ -450,7 +450,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.add(QStringLiteral("Locks"), shortHash(requireProject()->locks()));
     dump.add(QStringLiteral("dirty.size"), static_cast<int>(requireProject()->dirtyPixels().size()));
     dump.add(QStringLiteral("ColArray"), hashImage(requireProject()->colourArray()));
-    dump.add(QStringLiteral("FeaturesByteArray"), shortHash(FeaturesByteArray));
+    dump.add(QStringLiteral("FeaturesByteArray"), shortHash(requireProject()->mlFeatureList()));
 
     QStringList segmentMap;
     for (int value : std::as_const(requireProject()->segmentMap()))
