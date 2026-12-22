@@ -152,7 +152,7 @@ void MainWindow::SetUpDocks()
     BrushSize->setMinimum(1);
     BrushSize->setMaximum(2000);
     BrushSize->setValue(1);
-    toolBar->addWidget(BrushSize);   
+    toolBar->addWidget(BrushSize);
 }
 
 /**
@@ -237,6 +237,7 @@ void MainWindow::wheelEvent(QWheelEvent *event)
 
 void MainWindow::on_actionExport_Curves_as_CSV_triggered()
 {
+    const QList<Curve *> curves = requireProject()->curves();
     QString filen = QFileDialog::getSaveFileName(
                         this,
                         "CSV file for curves output",
@@ -256,15 +257,15 @@ void MainWindow::on_actionExport_Curves_as_CSV_triggered()
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
     //do export of curves
 
-    for (int i = 0; i < Curves.count(); i++)
+    for (int i = 0; i < curves.count(); i++)
     {
-        for (int j = 0; j < Curves[i]->SplinePoints.count(); j++)
+        for (int j = 0; j < curves[i]->SplinePoints.count(); j++)
         {
-            out << Curves[i]->SplinePoints[j]->Count;
-            for (int k = 0; k < Curves[i]->SplinePoints[j]->X.count(); k++)
+            out << curves[i]->SplinePoints[j]->Count;
+            for (int k = 0; k < curves[i]->SplinePoints[j]->X.count(); k++)
             {
-                out << "," << Curves[i]->SplinePoints[j]->X[k];
-                out << "," << Curves[i]->SplinePoints[j]->Y[k];
+                out << "," << curves[i]->SplinePoints[j]->X[k];
+                out << "," << curves[i]->SplinePoints[j]->Y[k];
             }
             out << Qt::endl;
         }
@@ -274,7 +275,8 @@ void MainWindow::on_actionExport_Curves_as_CSV_triggered()
 
 void MainWindow::on_actionImport_Curves_as_CSV_triggered()
 {
-    for (Curve *curve : Curves)
+    const QList<Curve *> curves = requireProject()->curves();
+    for (Curve *curve : curves)
     {
         if (curve->AutomaticallyInterpolated)
         {
@@ -303,23 +305,23 @@ void MainWindow::on_actionImport_Curves_as_CSV_triggered()
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
     //do export of curves
 
-    for (int i = 0; i < Curves.count(); i++)
+    for (int i = 0; i < curves.count(); i++)
     {
-        for (int j = 0; j < Curves[i]->SplinePoints.count(); j++)
+        for (int j = 0; j < curves[i]->SplinePoints.count(); j++)
         {
             QString temp;
             temp = file.readLine();
             QStringList items = temp.split(",");
-            Curves[i]->SplinePoints[j]->Count = items[0].toInt();
-            Curves[i]->SplinePoints[j]->X.clear();
-            Curves[i]->SplinePoints[j]->Y.clear();
-            Curves[i]->SplinePoints[j]->Fixed.clear();
+            curves[i]->SplinePoints[j]->Count = items[0].toInt();
+            curves[i]->SplinePoints[j]->X.clear();
+            curves[i]->SplinePoints[j]->Y.clear();
+            curves[i]->SplinePoints[j]->Fixed.clear();
             int pos = 1;
 
-            for (int k = 0; k < Curves[i]->SplinePoints[j]->Count; k++)
+            for (int k = 0; k < curves[i]->SplinePoints[j]->Count; k++)
             {
-                Curves[i]->SplinePoints[j]->X.append((items[pos++]).toDouble());
-                Curves[i]->SplinePoints[j]->Y.append((items[pos++]).toDouble());
+                curves[i]->SplinePoints[j]->X.append((items[pos++]).toDouble());
+                curves[i]->SplinePoints[j]->Y.append((items[pos++]).toDouble());
             }
         }
     }
@@ -328,27 +330,29 @@ void MainWindow::on_actionImport_Curves_as_CSV_triggered()
 
 void MainWindow::on_actionOutput_visible_image_set_triggered()
 {
-    int SaveCurrentFile = CurrentFile = SliderPos->value();
+    const ProjectSlices slices = requireProject()->slices();
+    requireProject()->setCurrentFile(SliderPos->value());
+    int SaveCurrentFile = requireProject()->currentFile();
     if (ExportingImages == true)
     {
         ExportingImages = false;
         return;
     }
 
-    if (FullFiles.length() == 0) return;
+    if (slices.fullFiles.length() == 0) return;
     //Get current dir
-    int lastsep = qMax(FullFiles.at(0).lastIndexOf("\\"), FullFiles.at(0).lastIndexOf("/")); //this is last separator in path
-    QString workingdir = FullFiles.at(0).left(lastsep);
+    int lastsep = qMax(slices.fullFiles.at(0).lastIndexOf("\\"), slices.fullFiles.at(0).lastIndexOf("/")); //this is last separator in path
+    QString workingdir = slices.fullFiles.at(0).left(lastsep);
 
     QString targetdir = QFileDialog::getExistingDirectory(nullptr, "Select output directory", workingdir);
 
     //loop through all files
 
     ExportingImages = true;
-    for (int i = 0; i < FileCount; i++)
+    for (int i = 0; i < slices.fileCount; i++)
     {
         Moveimage(i + 1);
-        int percentcomplete = (i * 100) / FileCount;
+        int percentcomplete = (i * 100) / slices.fileCount;
 
         statusBar()->showMessage(QString("Exporting images... %1%. Select menu item again to abort.").arg(percentcomplete));
         qApp->processEvents();

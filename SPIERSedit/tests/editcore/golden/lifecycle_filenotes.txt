@@ -1,0 +1,8 @@
+new FileNotes = CT scan of specimen B\nvoxel 12 um
+new recent[0] = lifecycle_filenotes_first.spe : CT scan of specimen B\nvoxel 12 um
+saved FileNotes = CT scan of specimen B\nvoxel 12 um
+saved recent[0] = lifecycle_filenotes_first.spe : CT scan of specimen B\nvoxel 12 um
+other-new FileNotes = 
+other-new recent[0] = lifecycle_filenotes_second.spe : 
+reopened FileNotes = CT scan of specimen B\nvoxel 12 um
+reopened recent[0] = lifecycle_filenotes_first.spe : CT scan of specimen B\nvoxel 12 um

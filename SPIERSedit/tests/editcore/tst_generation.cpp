@@ -1,0 +1,325 @@
+/**
+ * @file
+ * Source: Segment generation and display composite characterisation tests
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "brush.h"
+#include "display.h"
+#include "editcoretests.h"
+#include "globals.h"
+#include "mlfeaturepresets.h"
+#include "mlinterface.h"
+#include "resampleimpl.h"
+#include "statedump.h"
+#include "testharness.h"
+
+#include <QTest>
+
+extern QImage GenerateThresh();
+
+namespace {
+
+bool generationProject(const QString &name, QString *error)
+{
+    DatasetSpec spec;
+    spec.name = name;
+    spec.slices = 12;
+    spec.seed = 202;
+    return Harness::createProject(spec, 1, error);
+}
+
+}
+
+void TestGeneration::initTestCase()
+{
+    QVERIFY(Harness::window() != nullptr);
+}
+
+void TestGeneration::cleanup()
+{
+    QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
+    DialogResponder::instance()->reset();
+}
+
+void TestGeneration::linearGeneration()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_linear"), &error), qPrintable(error));
+    requireProject()->segments()[0]->LinPercent[0] = 60;
+    requireProject()->segments()[0]->LinPercent[1] = 30;
+    requireProject()->segments()[0]->LinPercent[2] = 10;
+    requireProject()->segments()[0]->LinGlobal = 120;
+    Harness::pressGenerate(0);
+
+    VERIFY_GOLDEN(QStringLiteral("generation_linear_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_linear_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * A greyscale source stack: the source rows are padded to a multiple of 4
+ * bytes (98 pixels wide, so cwidth4 is 100), and the grey branches of the
+ * linear and range generators and of the display read through that stride.
+ * Saving and reopening must recompute the same format.
+ *
+ **/
+void TestGeneration::greyscaleSourceGeneration()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("generation_grey");
+    spec.slices = 6;
+    spec.seed = 303;
+    spec.greyscale = true;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    requireProject()->segments()[0]->LinPercent[0] = 50;
+    requireProject()->segments()[0]->LinPercent[1] = 30;
+    requireProject()->segments()[0]->LinPercent[2] = 20;
+    requireProject()->segments()[0]->LinGlobal = 110;
+    Harness::pressGenerate(0);
+    VERIFY_GOLDEN(QStringLiteral("generation_grey_linear_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_grey_linear_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    requireProject()->segments()[0]->RangeBase = 70;
+    requireProject()->segments()[0]->RangeTop = 160;
+    Harness::pressGenerate(2);
+    VERIFY_GOLDEN(QStringLiteral("generation_grey_range_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    DatasetSpec other;
+    other.name = QStringLiteral("generation_grey_other");
+    other.slices = 3;
+    other.seed = 7;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("generation_grey_reopened_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+void TestGeneration::rangeGeneration()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_range"), &error), qPrintable(error));
+    requireProject()->segments()[0]->RangeBase = 60;
+    requireProject()->segments()[0]->RangeTop = 170;
+    Harness::pressGenerate(2);
+
+    VERIFY_GOLDEN(QStringLiteral("generation_range_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_range_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+void TestGeneration::localContrastGeneration()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_lce"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    Harness::pressGenerate(3);
+
+    VERIFY_GOLDEN(QStringLiteral("generation_lce_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_lce_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * The image the editor paints (GenerateThresh) under each combination of the
+ * threshold / masks / segments display flags, with a mask and a lock painted.
+ *
+ **/
+void TestGeneration::displayComposite()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_display"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::fixRandomColours();
+    SelectedMask = 1;
+    Brush.resize(8, 0, 0);
+    Brush.mask(40, 30, 1);
+    Brush.lock(20, 50, 255);
+
+    QStringList lines;
+    const bool savedThresh = ThreshFlag;
+    const bool savedMasks = MasksFlag;
+    const bool savedSegs = SegsFlag;
+    for (int combination = 0; combination < 8; combination++)
+    {
+        ThreshFlag = (combination & 1) != 0;
+        MasksFlag = (combination & 2) != 0;
+        SegsFlag = (combination & 4) != 0;
+        const QImage composite = GenerateThresh();
+        lines.append(QStringLiteral("thresh=%1 masks=%2 segs=%3 -> %4")
+                     .arg(ThreshFlag).arg(MasksFlag).arg(SegsFlag)
+                     .arg(hashImage(composite)));
+
+        // Format_RGB32 requires every pixel's fourth byte to be 0xFF.
+        QCOMPARE(composite.format(), QImage::Format_RGB32);
+        int badAlpha = 0;
+        for (int y = 0; y < composite.height(); y++)
+        {
+            const QRgb *row = reinterpret_cast<const QRgb *>(composite.constScanLine(y));
+            for (int x = 0; x < composite.width(); x++)
+            {
+                if (qAlpha(row[x]) != 255)
+                {
+                    badAlpha++;
+                }
+            }
+        }
+        QVERIFY2(badAlpha == 0, qPrintable(QStringLiteral("combination %1: %2 pixels without alpha 0xFF").arg(combination).arg(badAlpha)));
+    }
+    ThreshFlag = savedThresh;
+    MasksFlag = savedMasks;
+    SegsFlag = savedSegs;
+
+    VERIFY_GOLDEN(QStringLiteral("generation_display_composite"), lines);
+}
+
+/**
+ *
+ * Machine learning segmentation end to end: two segments, locked training
+ * pixels on three slices, Train, then Generate with the ML tab. Training uses
+ * OpenCV random forests across QtConcurrent workers, so this is also the
+ * coverage for that thread pool.
+ *
+ **/
+void TestGeneration::machineLearningTrainAndGenerate()
+{
+    if (mlInterface == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_ml"), &error), qPrintable(error));
+
+    // Segment 0: bright material (linear); segment 1: everything darker (range).
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+    Harness::fixRandomColours();
+    QCOMPARE(requireProject()->segmentCount(), 2);
+    CurrentSegment = 1;
+    requireProject()->segments()[1]->RangeBase = 0;
+    requireProject()->segments()[1]->RangeTop = 90;
+    Harness::pressGenerate(2);
+    CurrentSegment = 0;
+
+    // Locked pixels are the training labels.
+    CurrentMode = 3;
+    Brush.resize(6, 0, 0);
+    const int slices[] = {2, 6, 9};
+    for (int slice : slices)
+    {
+        Harness::gotoSlice(slice);
+        Brush.lock(40, 40, 255);    // inside the sphere
+        Brush.lock(8, 8, 255);      // background corner
+        Brush.lock(90, 68, 255);    // other background corner
+    }
+    Harness::gotoSlice(0);
+
+    // A new project has no ML features; use the Colour (simple) preset from the ML menu.
+    mlInterface->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::processEvents(200);
+
+    DialogResponder::instance()->reset();
+    Harness::selectAllSlices();
+    QMetaObject::invokeMethod(Harness::window(), "on_trainML_clicked", Qt::DirectConnection);
+    Harness::processEvents(200);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
+             qPrintable(QStringLiteral("training reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+
+    Harness::pressGenerate(1);
+    Harness::processEvents(200);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
+             qPrintable(QStringLiteral("generation reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+
+    VERIFY_GOLDEN(QStringLiteral("generation_ml_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Legacy polynomial generation runs only for a segment carrying a fitted
+ * polynomial from an older project. A segment made by the current program
+ * must be left untouched. For a legacy segment the output is pinned to the
+ * golden file, including the known slip that uses the red constants for all
+ * three channels (changing the green or blue constants has no effect).
+ *
+ **/
+void TestGeneration::legacyPolynomialOnlyForOlderProjects()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_poly"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    Segment *segment = requireProject()->segments()[0];
+
+    // Current-program segment: no polynomial, nothing changes.
+    QVERIFY(!HasLegacyPolynomial(segment));
+    const QString linear = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
+    MakePolyGreyScale(0, requireProject()->currentFile(), true);
+    QCOMPARE(hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), linear);
+    segment->PolyScale = 0.0;
+    QVERIFY(!HasLegacyPolynomial(segment));
+
+    // As loaded from an older project with a fitted polynomial.
+    segment->PolyScale = 4.0;
+    segment->PolyOrder = 2;
+    segment->PolyKall = -40.0;
+    segment->PolyRedConsts[0] = 0.2;
+    segment->PolyRedConsts[1] = -0.0004;
+    QVERIFY(HasLegacyPolynomial(segment));
+    MakePolyGreyScale(0, requireProject()->currentFile(), true);
+    const QString legacy = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
+    QVERIFY(legacy != linear);
+
+    segment->PolyGreenConsts[0] = 5.0;
+    segment->PolyBlueConsts[0] = -5.0;
+    MakePolyGreyScale(0, requireProject()->currentFile(), true);
+    QCOMPARE(hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), legacy);
+
+    VERIFY_GOLDEN(QStringLiteral("generation_legacy_polynomial"), QStringList({QStringLiteral("GA[0] = ") + legacy}));
+}
+
+/**
+ *
+ * Settings > Change downsampling with a new XY binning (1 to 2) on a project
+ * with generated grey data, a painted mask and a painted lock. Resample
+ * rebuilds the working image size, then resamples every slice's locks, masks
+ * and grey data to it. The default 98 x 75 dataset gives a 49 x 37 working
+ * image, whose row stride (52) is padded.
+ *
+ **/
+void TestGeneration::resampleChangesBinning()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_resample"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::fixRandomColours();
+    SelectedMask = 1;
+    Brush.resize(8, 0, 0);
+    Brush.mask(40, 30, 1);
+    Brush.lock(20, 50, 255);
+    Harness::endStroke();
+    Harness::saveProject();
+
+    {
+        resampleImpl dialog;
+        dialog.spinBox->setValue(2);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    Harness::processEvents();
+
+    VERIFY_GOLDEN(QStringLiteral("generation_resample_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("generation_resample_files"), dumpWorkingFiles(Harness::projectRoot()));
+}

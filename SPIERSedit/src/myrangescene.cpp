@@ -37,15 +37,17 @@ myrangescene::myrangescene() : QGraphicsScene()
 
 int myrangescene::closesttop(int x, int *dist)
 {
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
     int d = 500;
     int c = -1;
-    for (int i = 0; i < SegmentCount; i++)
-        if (Segments[i]->Activated)
+    for (int i = 0; i < segmentCount; i++)
+        if (segments[i]->Activated)
         {
-            if (qAbs(Segments[i]->RangeTop - x) < d)
+            if (qAbs(segments[i]->RangeTop - x) < d)
             {
                 c = i;
-                d =    qAbs(Segments[i]->RangeTop - x);
+                d =    qAbs(segments[i]->RangeTop - x);
             }
         }
     *dist = d;
@@ -54,15 +56,17 @@ int myrangescene::closesttop(int x, int *dist)
 
 int myrangescene::closestbase(int x, int *dist)
 {
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
     int d = 500;
     int c = -1;
-    for (int i = 0; i < SegmentCount; i++)
-        if (Segments[i]->Activated)
+    for (int i = 0; i < segmentCount; i++)
+        if (segments[i]->Activated)
         {
-            if (qAbs(Segments[i]->RangeBase - x) < d)
+            if (qAbs(segments[i]->RangeBase - x) < d)
             {
                 c = i;
-                d =   qAbs(Segments[i]->RangeBase - x);
+                d =   qAbs(segments[i]->RangeBase - x);
             }
         }
     *dist = d;
@@ -72,12 +76,13 @@ int myrangescene::closestbase(int x, int *dist)
 
 int myrangescene::LimitTop(int x)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     //returns x if in limits - is a top
     if (x > 255) x = 255;
     if (x < 0) x = 0;
 
     //stop it going below it's base
-    if (x <= Segments[selectedtop]->RangeBase) x = Segments[selectedtop]->RangeBase + 1;
+    if (x <= segments[selectedtop]->RangeBase) x = segments[selectedtop]->RangeBase + 1;
 
     //all else is allowed
     return x;
@@ -85,12 +90,13 @@ int myrangescene::LimitTop(int x)
 
 int myrangescene::LimitBase(int x)
 {
+    const QList<Segment *> segments = requireProject()->segments();
     //returns x if in limits - is a top
     if (x > 255) x = 255;
     if (x < 0) x = 0;
 
     //stop it going below it's base
-    if (x >= Segments[selectedbottom]->RangeTop) x = Segments[selectedbottom]->RangeTop - 1;
+    if (x >= segments[selectedbottom]->RangeTop) x = segments[selectedbottom]->RangeTop - 1;
 
     //all else is allowed
     return x;
@@ -98,6 +104,8 @@ int myrangescene::LimitBase(int x)
 
 void myrangescene::DoMouse(int x, int y, int PressedButton)
 {
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
     int dist, dist2;
     Q_UNUSED(y);
 
@@ -107,10 +115,10 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
         int o = CurrentSegment;
         //can  choose a segment by clicking in it   - may get overridden later
         if (selectedbottom == -1 && selectedtop == -1 && button == 0)
-            for (int i = 0; i < SegmentCount; i++)
-                if (Segments[i]->Activated)
+            for (int i = 0; i < segmentCount; i++)
+                if (segments[i]->Activated)
                 {
-                    if (x >= Segments[i]->RangeBase && x <= Segments[i]->RangeTop)
+                    if (x >= segments[i]->RangeBase && x <= segments[i]->RangeTop)
                         CurrentSegment = i;
                 }
 
@@ -121,7 +129,7 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
             if (i != -1 && dist < 10) //pick up top line
             {
                 selectedtop = i;
-                int j = closestbase(Segments[i]->RangeTop, &dist2);
+                int j = closestbase(segments[i]->RangeTop, &dist2);
                 if (dist2 == 0 && button == 1) //found a base at same position
                     selectedbottom = j; //only do this for left mouse button
                 else  //is base closer?, but not on same - drop top
@@ -153,17 +161,17 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
                 //find closest base that's not of this segment and is higher
                 int min = 1000;
                 int t = -1;
-                for (int i = 0; i < SegmentCount; i++)
-                    if (Segments[i]->Activated)
+                for (int i = 0; i < segmentCount; i++)
+                    if (segments[i]->Activated)
                     {
-                        if ((Segments[i]->RangeBase - x) > 0 && ((Segments[i]->RangeBase - x) < min))
+                        if ((segments[i]->RangeBase - x) > 0 && ((segments[i]->RangeBase - x) < min))
                         {
                             t = i;
-                            min = Segments[i]->RangeBase - x;
+                            min = segments[i]->RangeBase - x;
                         }
                     }
                 //min is now distance up to closest
-                if (min < 5 && min > 0 && t != -1) x = Segments[t]->RangeBase;
+                if (min < 5 && min > 0 && t != -1) x = segments[t]->RangeBase;
             }
 
             if (selectedbottom >= 0 && selectedtop == -1) //can snap to a topline
@@ -171,17 +179,17 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
                 //find closest base that's not of this segment and is higher
                 int min = 1000;
                 int t = -1;
-                for (int i = 0; i < SegmentCount; i++)
-                    if (Segments[i]->Activated)
+                for (int i = 0; i < segmentCount; i++)
+                    if (segments[i]->Activated)
                     {
-                        if ((x - Segments[i]->RangeTop) > 0 && ((x - Segments[i]->RangeTop) < min))
+                        if ((x - segments[i]->RangeTop) > 0 && ((x - segments[i]->RangeTop) < min))
                         {
-                            min = x - Segments[i]->RangeTop;
+                            min = x - segments[i]->RangeTop;
                             t = i;
                         }
                     }
                 //min is now distance up to closest
-                if (min < 5 && min > 0 && t != -1) x = Segments[t]->RangeTop;
+                if (min < 5 && min > 0 && t != -1) x = segments[t]->RangeTop;
             }
         }
 
@@ -189,13 +197,13 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
         {
             x = LimitTop(x);
             if (selectedbottom >= 0) x = LimitBase(x);
-            Segments[selectedtop]->RangeTop = x;
+            segments[selectedtop]->RangeTop = x;
             flag = true;
         }
         if (selectedbottom >= 0)
         {
             x = LimitBase(x);
-            Segments[selectedbottom]->RangeBase = x;
+            segments[selectedbottom]->RangeBase = x;
             flag = true;
         }
 
@@ -206,8 +214,8 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
 
         if (o != CurrentSegment) //changed segment
         {
-            mainwin->RefreshOneSegmentItem(Segments[CurrentSegment]->widgetitem, CurrentSegment);
-            mainwin->RefreshOneSegmentItem(Segments[o]->widgetitem, o);
+            mainwin->RefreshOneSegmentItem(segments[CurrentSegment]->widgetitem, CurrentSegment);
+            mainwin->RefreshOneSegmentItem(segments[o]->widgetitem, o);
             mainwin->RefreshSegmentsBoxes();
             mainwin->SetUpGenerationToolbox(CurrentSegment);
             ShowImage(mainwin->graphicsView);
@@ -270,44 +278,46 @@ void myrangescene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
 
 void myrangescene::Refresh()
 {
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
     //does refresh of the scene
     if (!Active) return;
     QPen mypen(Qt::SolidLine);
     mypen.setCosmetic(true);
 
-    for (int i = 0; i < SegmentCount; i++)
-        if (Segments[i]->Activated)
+    for (int i = 0; i < segmentCount; i++)
+        if (segments[i]->Activated)
         {
             //draw it
-            Segments[i]->rectitem->setRect(Segments[i]->RangeBase, 32, Segments[i]->RangeTop - Segments[i]->RangeBase, 192);
-            mypen.setColor(QColor(255 - Segments[i]->Colour[0], 255, 0));
-            Segments[i]->rectitem->setPen(QPen(Qt::NoPen));
+            segments[i]->rectitem->setRect(segments[i]->RangeBase, 32, segments[i]->RangeTop - segments[i]->RangeBase, 192);
+            mypen.setColor(QColor(255 - segments[i]->Colour[0], 255, 0));
+            segments[i]->rectitem->setPen(QPen(Qt::NoPen));
             if (i == CurrentSegment)
             {
-                Segments[i]->rectitem->setBrush(QBrush(QColor(Segments[i]->Colour[0], Segments[i]->Colour[1], Segments[i]->Colour[2], 170)));
-                Segments[i]->rectitem->setZValue(2);
-                Segments[i]->rectitem->setPen(mypen);
+                segments[i]->rectitem->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 170)));
+                segments[i]->rectitem->setZValue(2);
+                segments[i]->rectitem->setPen(mypen);
             }
             else
-                Segments[i]->rectitem->setBrush(QBrush(QColor(Segments[i]->Colour[0], Segments[i]->Colour[1], Segments[i]->Colour[2], 70)));
-            Segments[i]->rectitem->setZValue(1);
-            Segments[i]->rectitem->setVisible(true);
+                segments[i]->rectitem->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 70)));
+            segments[i]->rectitem->setZValue(1);
+            segments[i]->rectitem->setVisible(true);
             /*
-                    Segments[i]->textitem->setPlainText(Segments[i]->Name.left(15));
-                    Segments[i]->textitem->setFont(QFont("Arial",12));
-                    Segments[i]->textitem->setDefaultTextColor(QColor(Segments[i]->Colour[0], Segments[i]->Colour[1], Segments[i]->Colour[2]));
-                    Segments[i]->textitem->setPos(Segments[i]->RangeBase,20);
-                    Segments[i]->textitem->setTextWidth(Segments[i]->RangeTop-Segments[i]->RangeBase);
-                    Segments[i]->textitem->setZValue(1);
-                    Segments[i]->textitem->setVisible(true);
+                    segments[i]->textitem->setPlainText(segments[i]->Name.left(15));
+                    segments[i]->textitem->setFont(QFont("Arial",12));
+                    segments[i]->textitem->setDefaultTextColor(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2]));
+                    segments[i]->textitem->setPos(segments[i]->RangeBase,20);
+                    segments[i]->textitem->setTextWidth(segments[i]->RangeTop-segments[i]->RangeBase);
+                    segments[i]->textitem->setZValue(1);
+                    segments[i]->textitem->setVisible(true);
             */
         }
-        else Segments[i]->rectitem->setVisible(false);
+        else segments[i]->rectitem->setVisible(false);
 
     if (CurrentSegment >= 0)
     {
-        mainwin->SpinBoxRangeBase->setValue(Segments[CurrentSegment]->RangeBase);
-        mainwin->SpinBoxRangeTop->setValue(Segments[CurrentSegment]->RangeTop);
+        mainwin->SpinBoxRangeBase->setValue(segments[CurrentSegment]->RangeBase);
+        mainwin->SpinBoxRangeTop->setValue(segments[CurrentSegment]->RangeTop);
         mainwin->SpinBoxRangeTop->setVisible(true);
         mainwin->SpinBoxRangeBase->setVisible(true);
     }

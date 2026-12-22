@@ -55,7 +55,7 @@ private:
     void refreshAndProcessEvents();
     void applyCurrentTexts();
     void centerOverParent();
-    
+
     static QString animatedText(const QString &baseText);
 
 private slots:

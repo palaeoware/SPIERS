@@ -147,9 +147,9 @@ GenerateTestData::~GenerateTestData()
 void GenerateTestData::on_GenerateButton_clicked()
 {
     QString outputPath = QFileDialog::getExistingDirectory(
-        this,
-        QStringLiteral("Select folder for test dataset"),
-        QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
+                             this,
+                             QStringLiteral("Select folder for test dataset"),
+                             QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
 
     if (outputPath.isEmpty())
         return;
@@ -160,9 +160,9 @@ void GenerateTestData::on_GenerateButton_clicked()
 void GenerateTestData::on_BgColorButton_clicked()
 {
     QColor newColor = QColorDialog::getColor(
-        backgroundColor,
-        this,
-        QStringLiteral("Select Background Color"));
+                          backgroundColor,
+                          this,
+                          QStringLiteral("Select Background Color"));
 
     if (newColor.isValid())
     {
@@ -226,9 +226,9 @@ void GenerateTestData::generateDataset(const QString &outputPath)
 
         // Save image
         QString filename = QStringLiteral("%1/test_%2.%3")
-                               .arg(outputPath)
-                               .arg(z, 4, 10, QLatin1Char('0'))
-                               .arg(extension);
+                           .arg(outputPath)
+                           .arg(z, 4, 10, QLatin1Char('0'))
+                           .arg(extension);
 
         if (!image.save(filename))
         {
@@ -439,9 +439,9 @@ uchar GenerateTestData::selectDistinctGrayValue(const QList<uchar> &usedValues)
 }
 
 void GenerateTestData::selectDistinctRGBValue(const QList<uchar> &usedRed,
-                                                        const QList<uchar> &usedGreen,
-                                                        const QList<uchar> &usedBlue,
-                                                        uchar &r, uchar &g, uchar &b)
+                                              const QList<uchar> &usedGreen,
+                                              const QList<uchar> &usedBlue,
+                                              uchar &r, uchar &g, uchar &b)
 {
     // Try to find RGB value with good contrast
     const int minDistance = 40; // Minimum Euclidean distance from other colors
@@ -516,7 +516,7 @@ void GenerateTestData::selectDistinctRGBValue(const QList<uchar> &usedRed,
 }
 
 void GenerateTestData::applyRotation(double &x, double &y, double &z,
-                                              double angleX, double angleY, double angleZ)
+                                     double angleX, double angleY, double angleZ)
 {
     // Rotation around X axis
     double cosX = qCos(angleX), sinX = qSin(angleX);

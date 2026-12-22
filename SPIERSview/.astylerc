@@ -5,6 +5,6 @@
 --convert-tabs
 --attach-namespaces
 --max-code-length=200
---max-instatement-indent=120
+--max-continuation-indent=120
 --pad-header
 --pad-oper

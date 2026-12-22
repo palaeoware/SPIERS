@@ -20,7 +20,7 @@
 #include "curves.h"
 #include "fileio.h"
 
-uchar ResampleForLoRes(int X, int Y, QByteArray *a)
+uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry)
 {
     int n, m, o, c = 0, max;
 
@@ -28,12 +28,12 @@ uchar ResampleForLoRes(int X, int Y, QByteArray *a)
     int lry = Y + XYDownsample;
     int zr = ZDownsample;
 
-    max = fheight * fwidth;
+    max = geometry.fheight * geometry.fwidth;
 
     for (n = X; n < lrx; n++)
         for (m = Y; m < lry; m++)
             for (o = 0; o < zr; o++)
-                if (a->at(o * max + m * fwidth + n))
+                if (a->at(o * max + m * geometry.fwidth + n))
                     if (++c >= PixSens) return static_cast<uchar>(255);
 
     return static_cast<uchar>(0);
@@ -61,6 +61,16 @@ bool freached(int f, int to, int from)
 
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &maskBuffer = requireProject()->masks();
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
+    const QList<Curve *> curves = requireProject()->curves();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int maxUsedMask = requireProject()->maxUsedMask();
+    const int curveCount = requireProject()->curveCount();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     int f, bigpos, n, m, max, temp;
     Q_UNUSED(max);
     int seg, i, bigposfirst;
@@ -71,7 +81,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
     OutputArray.resize(awidth * aheight);
     max = (awidth * aheight) - 1; //downsampled
 
-    fmax = fwidth * fheight - 1;   //not downsampled
+    fmax = geometry.fwidth * geometry.fheight - 1;   //not downsampled
 
 
     //   qDebug()<<"Doing resample";
@@ -99,13 +109,13 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
     QList <bool> UseMasks;
     QList <bool> UseSegs;
 
-    for (i = 0; i <= MaxUsedMask; i++)
-        if ((OutputObjects[Object]->ComponentMasks.indexOf(i)) >= 0)
+    for (i = 0; i <= maxUsedMask; i++)
+        if ((outputObjects[Object]->ComponentMasks.indexOf(i)) >= 0)
             UseMasks.append(true);
         else UseMasks.append(false);
 
-    for (i = 0; i < SegmentCount; i++)
-        if ((OutputObjects[Object]->ComponentSegments.indexOf(i)) >= 0)
+    for (i = 0; i < segmentCount; i++)
+        if ((outputObjects[Object]->ComponentSegments.indexOf(i)) >= 0)
             UseSegs.append(true);
         else UseSegs.append(false);
 
@@ -131,9 +141,9 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
         for (i = 0; i < ZDownsample; i++)
         {
             int usefile = f + i;
-            if ((usefile) >= FileCount) usefile = FileCount - 1; //off end! - can't go off start I hope. Just repeat last file
+            if ((usefile) >= slices.fileCount) usefile = slices.fileCount - 1; //off end! - can't go off start I hope. Just repeat last file
             {
-                for (int j = 0; j < SegmentCount; j++) LoadGreyData(usefile, j);
+                for (int j = 0; j < segmentCount; j++) LoadGreyData(usefile, j);
                 LoadMasks(usefile);
 
                 if (XYDownsample * ZDownsample == 1)
@@ -142,19 +152,19 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
 
 
                     bigposfirst = bigpos;
-                    for (int y = fheight - 1; y >= 0; y--)
-                        for (int x = 0; x < fwidth; x++)
+                    for (int y = geometry.fheight - 1; y >= 0; y--)
+                        for (int x = 0; x < geometry.fwidth; x++)
                         {
                             //work out segment - not in a function for speed
-                            if ((UseMasks[static_cast<quint8>(Masks[y * fwidth + x])]))
+                            if ((UseMasks[static_cast<quint8>(maskBuffer[y * geometry.fwidth + x])]))
                             {
                                 int high = 128;
                                 seg = -1;
-                                for (int s = 0; s < SegmentCount; s++)
+                                for (int s = 0; s < segmentCount; s++)
                                 {
-                                    if (Segments[s]->Activated)
+                                    if (segments[s]->Activated)
                                     {
-                                        temp = (int)  * ((GA[s]->bits()) + (fheight - 1 - y) * fwidth4 + x);
+                                        temp = (int)  * ((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
                                         if (temp >= high)
                                         {
                                             high = temp;
@@ -173,13 +183,13 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         }
 
                     //Now curves
-                    for (int sn = 0; sn < CurveCount; sn++)
+                    for (int sn = 0; sn < curveCount; sn++)
                     {
-                        if (Curves[sn]->Segment != 0) //0 means not in any seg
+                        if (curves[sn]->Segment != 0) //0 means not in any seg
                         {
-                            int segcv = Curves[sn]->Segment - 1;
+                            int segcv = curves[sn]->Segment - 1;
                             //qDebug()<<usefile<<segcv<< UseSegs[segcv];
-                            if (Segments[segcv]->Activated && UseSegs[segcv])
+                            if (segments[segcv]->Activated && UseSegs[segcv])
                                 DrawCurveOutput(sn, usefile, (uchar *) OutputArray.data(), &UseMasks, false);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
@@ -193,20 +203,20 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
 
                     mi = i * (fmax + 1);
 
-                    for (int y = fheight - 1; y >= 0; y--)
-                        for (int x = 0; x < fwidth; x++)
+                    for (int y = geometry.fheight - 1; y >= 0; y--)
+                        for (int x = 0; x < geometry.fwidth; x++)
                             //work out segment - not in a function for speed
                         {
-                            if ((UseMasks[static_cast<quint8>(Masks[y * fwidth + x])]))
+                            if ((UseMasks[static_cast<quint8>(maskBuffer[y * geometry.fwidth + x])]))
                             {
                                 int high = 128;
                                 seg = -1;
-                                for (int s = 0; s < SegmentCount; s++)
+                                for (int s = 0; s < segmentCount; s++)
                                 {
-                                    if (Segments[s]->Activated)
+                                    if (segments[s]->Activated)
                                     {
                                         //RJG - have left a few of these old style cast due to the fact that these are pointers and don't necessarily need a static cast
-                                        temp = (int)  * ((GA[s]->bits()) + (fheight - 1 - y) * fwidth4 + x);
+                                        temp = (int)  * ((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
                                         if (temp >= high)
                                         {
                                             high = temp;
@@ -225,12 +235,12 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         }
 
                     //Now the curves
-                    for (int sn = 0; sn < CurveCount; sn++)
+                    for (int sn = 0; sn < curveCount; sn++)
                     {
-                        if (Curves[sn]->Segment != 0) //0 means not in any seg
+                        if (curves[sn]->Segment != 0) //0 means not in any seg
                         {
-                            int segcv = Curves[sn]->Segment - 1;
-                            if (Segments[segcv]->Activated && UseSegs[segcv])
+                            int segcv = curves[sn]->Segment - 1;
+                            if (segments[segcv]->Activated && UseSegs[segcv])
                                 DrawCurveOutput(sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, false);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
@@ -246,7 +256,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
         if (XYDownsample * ZDownsample > 1)
         {
             for (n = 0; n < awidth; n++) for (m = 0; m < aheight; m++)
-                    if (ResampleForLoRes(n * XYDownsample, m * XYDownsample, &temparray)) OutputArray[m * awidth + n] = static_cast<char>(255);
+                    if (ResampleForLoRes(n * XYDownsample, m * XYDownsample, &temparray, geometry)) OutputArray[m * awidth + n] = static_cast<char>(255);
         }
 
         if (*Count == -1)
@@ -351,8 +361,8 @@ break2:
     }
 
     //restore settings for current file
-    for (int j = 0; j < SegmentCount; j++) LoadGreyData(CurrentFile, j);
-    LoadMasks(CurrentFile);
+    for (int j = 0; j < segmentCount; j++) LoadGreyData(requireProject()->currentFile(), j);
+    LoadMasks(requireProject()->currentFile());
 
     return;
 

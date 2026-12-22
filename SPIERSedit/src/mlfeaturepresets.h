@@ -31,13 +31,13 @@ public:
         Colour_Complex
     };
 
-    static QList<MLFeature*> GetPresetFeatureList(Preset preset);
+    static QList<MLFeature *> GetPresetFeatureList(Preset preset);
 
 private:
-    static QList<MLFeature*> CT_Simple();
-    static QList<MLFeature*> CT_Complex();
-    static QList<MLFeature*> Colour_Simple();
-    static QList<MLFeature*> Colour_Complex();
+    static QList<MLFeature *> CT_Simple();
+    static QList<MLFeature *> CT_Complex();
+    static QList<MLFeature *> Colour_Simple();
+    static QList<MLFeature *> Colour_Complex();
 };
 
 #endif

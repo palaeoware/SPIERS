@@ -19,22 +19,39 @@
 #include "project.h"
 
 #include <QMutexLocker>
+#include <QtDebug>
 
-// Static instance initialization
-ProjectManager *ProjectManager::s_instance = nullptr;
+QAtomicPointer<ProjectManager> ProjectManager::s_instance(nullptr);
 
 /**
  *
- * Get singleton instance (creates on first call).
+ * Get the singleton instance: the first ProjectManager constructed (MainWindow
+ * creates and owns it). Returns nullptr when none exists. It never creates one
+ * itself, so there is only ever one way to make the manager and no race
+ * between two threads creating it.
  *
  **/
 ProjectManager *ProjectManager::instance()
 {
-    if (s_instance == nullptr)
-    {
-        s_instance = new ProjectManager();
-    }
-    return s_instance;
+    return s_instance.loadAcquire();
+}
+
+/**
+ *
+ * The recursive lock the legacy editing code takes around slice loads, saves,
+ * generation and the 3D preview build (it was the global "mutex").
+ *
+ * It belongs to the session, not to a Project: New, Open and Import replace the
+ * project while holding it, so a per-project lock would change identity in the
+ * middle of the critical section, and it also guards process-wide state such as
+ * the slice cache. The preview worker locks it, then checks that its project is
+ * still current. Take it before any Project lock, never after one.
+ *
+ **/
+QRecursiveMutex &ProjectManager::legacyMutex()
+{
+    static QRecursiveMutex mutex;
+    return mutex;
 }
 
 /**
@@ -42,187 +59,84 @@ ProjectManager *ProjectManager::instance()
  * Convenience static accessor for current project.
  *
  **/
-Project *ProjectManager::current()
+ProjectPtr ProjectManager::current()
 {
-    ProjectManager *pm = instance();
-    return pm ? pm->currentProject() : nullptr;
+    ProjectManager *manager = instance();
+    return manager != nullptr ? manager->currentProject() : ProjectPtr();
 }
 
 /**
  *
- * Constructor: Initialize manager with no project open.
+ * Constructor: Initialize manager with no project open. The first manager
+ * constructed becomes the singleton; later ones work but are not registered.
  *
  **/
 ProjectManager::ProjectManager(QObject *parent)
-    : QObject(parent), m_currentProject(nullptr)
+    : QObject(parent)
 {
-    // Ensure this is the singleton instance
-    if (s_instance == nullptr)
+    if (!s_instance.testAndSetOrdered(nullptr, this))
     {
-        s_instance = this;
+        qWarning() << "ProjectManager: an instance already exists; this one is not the singleton";
     }
 }
 
 /**
  *
- * Destructor: Clean up current project if open.
+ * Destructor: Drop any open project without emitting signals. Receivers such
+ * as MainWindow may already be part way through their own destruction.
  *
  **/
 ProjectManager::~ProjectManager()
 {
-    if (m_currentProject != nullptr)
+    ProjectPtr project;
     {
-        closeProject();
+        QMutexLocker locker(&m_projectMutex);
+        project.swap(m_currentProject);
     }
-    if (s_instance == this)
+    if (!project.isNull())
     {
-        s_instance = nullptr;
+        disconnect(project.data(), nullptr, this, nullptr);
     }
+    // Dropping our reference deletes the project later, unless a worker still holds one.
+    s_instance.testAndSetOrdered(this, nullptr);
 }
 
 // ---- Project Lifecycle ----
 
 /**
  *
- * Create a new empty project from a list of image file paths.
- * Closes any existing project first.
+ * Create a new empty project from a list of image file paths. MainWindow
+ * passes an empty list and fileio fills the project (see
+ * MainWindow::ReplaceWithFreshProject()). Replaces any
+ * open project: projectClosed is emitted for the old one (with no project
+ * current), then projectOpened once for the new one.
  *
  **/
 bool ProjectManager::newProject(const QStringList &imagePaths)
 {
-    // Close existing project if open
-    if (m_currentProject != nullptr)
+    ProjectPtr project = createProject();
+
+    project->updateSlices([&imagePaths](ProjectSlices &slices)
     {
-        closeProject();
-    }
+        slices.files = imagePaths;
+        slices.fullFiles = imagePaths;
+        slices.fileCount = imagePaths.count();
+    });
+    project->resetFilesDirty();
 
-    // Create new project
-    Project *newProject = new Project(this);
-
-    // Set up file lists
-    newProject->setFiles(imagePaths);
-    QStringList fullFiles;
-    for (const QString &file : imagePaths)
-    {
-        fullFiles.append(file);  // TODO: Convert to full path if needed
-    }
-    newProject->setFullFiles(fullFiles);
-
-    // Initialize file dirty flags (one per file)
-    QList<bool> dirtyFlags;
-    for (int i = 0; i < imagePaths.count(); ++i)
-    {
-        dirtyFlags.append(false);
-    }
-    // TODO: Set dirty flags in project (need accessor for list)
-
-    // Set as current project
-    setCurrentProject(newProject);
-
-    emit projectOpened(newProject);
+    replaceCurrentProject(project);
     return true;
 }
 
 /**
  *
- * Open an existing project from disk.
- * Closes any existing project first.
- *
- **/
-bool ProjectManager::openProject(const QString &settingsPath)
-{
-    // Close existing project if open
-    if (m_currentProject != nullptr)
-    {
-        closeProject();
-    }
-
-    // Create new project
-    Project *newProject = new Project(this);
-
-    // TODO: Load project data from disk using FileIO module
-    // For now, just validate path exists
-    if (settingsPath.isEmpty())
-    {
-        delete newProject;
-        return false;
-    }
-
-    newProject->setSettingsFileName(settingsPath);
-    newProject->setFullSettingsFileName(settingsPath);
-
-    // Set as current project
-    setCurrentProject(newProject);
-
-    emit projectOpened(newProject);
-    return true;
-}
-
-/**
- *
- * Save current project to disk (uses existing file path).
- *
- **/
-bool ProjectManager::saveProject()
-{
-    QMutexLocker locker(&m_projectMutex);
-
-    if (m_currentProject == nullptr)
-    {
-        return false;
-    }
-
-    // TODO: Save project data to disk using FileIO module
-    // For now, just return success
-    return true;
-}
-
-/**
- *
- * Save project to new file path.
- *
- **/
-bool ProjectManager::saveProjectAs(const QString &settingsPath)
-{
-    QMutexLocker locker(&m_projectMutex);
-
-    if (m_currentProject == nullptr)
-    {
-        return false;
-    }
-
-    if (settingsPath.isEmpty())
-    {
-        return false;
-    }
-
-    m_currentProject->setSettingsFileName(settingsPath);
-    m_currentProject->setFullSettingsFileName(settingsPath);
-
-    // TODO: Save project data to disk using FileIO module
-    return true;
-}
-
-/**
- *
- * Close current project and clean up resources.
+ * Close current project and clean up resources. projectClosed is emitted
+ * after the lock is released, so its receivers may call back into the manager.
  *
  **/
 bool ProjectManager::closeProject()
 {
-    QMutexLocker locker(&m_projectMutex);
-
-    if (m_currentProject == nullptr)
-    {
-        return false;
-    }
-
-    // TODO: Save current state before closing (if auto-save enabled)
-
-    destroyCurrentProject();
-
-    emit projectClosed();
-    return true;
+    return replaceCurrentProject(ProjectPtr());
 }
 
 // ---- State Queries ----
@@ -235,15 +149,15 @@ bool ProjectManager::closeProject()
 bool ProjectManager::hasOpenProject() const
 {
     QMutexLocker locker(&m_projectMutex);
-    return m_currentProject != nullptr;
+    return !m_currentProject.isNull();
 }
 
 /**
  *
- * Get pointer to current project (may be nullptr if no project open).
+ * Get the current project (null if no project is open).
  *
  **/
-Project *ProjectManager::currentProject() const
+ProjectPtr ProjectManager::currentProject() const
 {
     QMutexLocker locker(&m_projectMutex);
     return m_currentProject;
@@ -253,14 +167,15 @@ Project *ProjectManager::currentProject() const
 
 /**
  *
- * Get current file index (delegates to project).
+ * Get current file index (delegates to project). Lock order: manager lock,
+ * then the project's own lock.
  *
  **/
 int ProjectManager::currentFile() const
 {
     QMutexLocker locker(&m_projectMutex);
 
-    if (m_currentProject == nullptr)
+    if (m_currentProject.isNull())
     {
         return -1;
     }
@@ -277,7 +192,7 @@ void ProjectManager::setCurrentFile(int index)
 {
     QMutexLocker locker(&m_projectMutex);
 
-    if (m_currentProject != nullptr)
+    if (!m_currentProject.isNull())
     {
         m_currentProject->setCurrentFile(index);
     }
@@ -292,7 +207,7 @@ int ProjectManager::segmentCount() const
 {
     QMutexLocker locker(&m_projectMutex);
 
-    if (m_currentProject == nullptr)
+    if (m_currentProject.isNull())
     {
         return 0;
     }
@@ -304,44 +219,58 @@ int ProjectManager::segmentCount() const
 
 /**
  *
- * Set current project and emit connected signals.
- * Release lock before emitting to prevent deadlocks.
+ * Create a project owned by a shared pointer whose deleter is deleteLater(),
+ * so whichever thread drops the last reference, the project is deleted on the
+ * thread it lives on (the GUI thread). It has no QObject parent: the shared
+ * pointer alone owns it.
  *
  **/
-void ProjectManager::setCurrentProject(Project *project)
+ProjectPtr ProjectManager::createProject()
 {
-    {
-        QMutexLocker locker(&m_projectMutex);
-        m_currentProject = project;
-
-        // Connect project's signals to our signals
-        if (m_currentProject != nullptr)
-        {
-            connect(m_currentProject, &Project::projectChanged,
-                    this, &ProjectManager::onProjectChanged);
-        }
-    }
-
-    // Signals emitted without lock held
-    if (project != nullptr)
-    {
-        emit projectOpened(project);
-    }
+    return ProjectPtr(new Project(), &QObject::deleteLater);
 }
 
 /**
  *
- * Delete and clear current project.
+ * Make @p project the current project (null just closes). Callers build and
+ * validate the new project first, so a failure never disturbs the open one.
+ *
+ * Order: the old project is taken out and projectClosed is emitted while no
+ * project is current; then the new project is installed and projectOpened is
+ * emitted. Receivers of projectClosed therefore see no project, and receivers
+ * of projectOpened see only the new one. Between the two steps another thread
+ * may briefly see no project, which every caller must handle anyway. No signal
+ * is emitted while the lock is held. Returns true if anything changed.
+ *
+ * The old project is deleted once the last ProjectPtr to it is released, so a
+ * worker still using it is safe.
  *
  **/
-void ProjectManager::destroyCurrentProject()
+bool ProjectManager::replaceCurrentProject(const ProjectPtr &project)
 {
-    if (m_currentProject != nullptr)
+    ProjectPtr previous;
     {
-        disconnect(m_currentProject, nullptr, this, nullptr);
-        m_currentProject->deleteLater();  // Safe async delete
-        m_currentProject = nullptr;
+        QMutexLocker locker(&m_projectMutex);
+        previous.swap(m_currentProject);
     }
+    const bool closed = !previous.isNull();
+    if (closed)
+    {
+        disconnect(previous.data(), nullptr, this, nullptr);
+        previous.reset();
+        emit projectClosed();
+    }
+
+    if (!project.isNull())
+    {
+        connect(project.data(), &Project::projectChanged, this, &ProjectManager::onProjectChanged);
+        {
+            QMutexLocker locker(&m_projectMutex);
+            m_currentProject = project;
+        }
+        emit projectOpened(project);
+    }
+    return closed || !project.isNull();
 }
 
 /**

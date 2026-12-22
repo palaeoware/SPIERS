@@ -27,7 +27,7 @@ MLFeatureIntensity::MLFeatureIntensity(Channel channel)
 
 void MLFeatureIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    if (_channel==MLFeature::Channel::Intensity)
+    if (_channel == MLFeature::Channel::Intensity)
         CalcFeatureIntensity(mat, sliceID, data);
     else
         CalcFeatureColor(mat, sliceID, data);
@@ -48,7 +48,7 @@ bool MLFeatureIntensity::CalculateFeatureROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -102,16 +102,16 @@ void MLFeatureIntensity::CalcFeatureIntensity(cv::Mat &mat, int sliceID, MLCache
     int xSize = data->GetXSize();
     int ySize = data->GetYSize();
 
-    for (int y=0; y<ySize; y++)
+    for (int y = 0; y < ySize; y++)
     {
-        if (y%250==0)
+        if (y % 250 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating intensity feature for slice %1: %2%").arg(sliceID)
-                    .arg((y*100)/ySize)
-                );
-        for (int x=0; x<xSize; x++)
+                .arg((y * 100) / ySize)
+            );
+        for (int x = 0; x < xSize; x++)
         {
-            mat.at<float>(y,x) = data->GetIntensityAsFloat(x,y,sliceID);
+            mat.at<float>(y, x) = data->GetIntensityAsFloat(x, y, sliceID);
         }
     }
 }
@@ -121,86 +121,86 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
     int xSize = data->GetXSize();
     int ySize = data->GetYSize();
 
-    switch(_channel)
+    switch (_channel)
     {
 
     case MLFeature::Channel::Intensity:
-        qDebug()<<"ERROR";
+        qDebug() << "ERROR";
         break;
     case MLFeature::Channel::Red:
-        for (int y=0; y<ySize; y++)
+        for (int y = 0; y < ySize; y++)
         {
-            if (y%250==0)
+            if (y % 250 == 0)
                 MLUpdateBlockingDialog::updateDetailText(
                     QString("Calculating red intensity feature for slice %1: %2%")
-                        .arg(sliceID)
-                        .arg((y*100)/ySize)
-                    );
-            for (int x=0; x<xSize; x++)
+                    .arg(sliceID)
+                    .arg((y * 100) / ySize)
+                );
+            for (int x = 0; x < xSize; x++)
             {
-                mat.at<float>(y,x) = data->GetRGBFloat(x,y,sliceID).redF();
+                mat.at<float>(y, x) = data->GetRGBFloat(x, y, sliceID).redF();
             }
         }
         break;
     case MLFeature::Channel::Green:
-        for (int y=0; y<ySize; y++)
+        for (int y = 0; y < ySize; y++)
         {
-            if (y%250==0)
+            if (y % 250 == 0)
                 MLUpdateBlockingDialog::updateDetailText(
                     QString("Calculating green intensity feature for slice %1: %2%")
-                        .arg(sliceID)
-                        .arg((y*100)/ySize)
-                    );
-            for (int x=0; x<xSize; x++)
+                    .arg(sliceID)
+                    .arg((y * 100) / ySize)
+                );
+            for (int x = 0; x < xSize; x++)
             {
-                mat.at<float>(y,x) = data->GetRGBFloat(x,y,sliceID).greenF();
+                mat.at<float>(y, x) = data->GetRGBFloat(x, y, sliceID).greenF();
             }
         }
         break;
     case MLFeature::Channel::Blue:
-        for (int y=0; y<ySize; y++)
+        for (int y = 0; y < ySize; y++)
         {
-            if (y%250==0)
+            if (y % 250 == 0)
                 MLUpdateBlockingDialog::updateDetailText(
                     QString("Calculating blue intensity feature for slice %1: %2%")
-                        .arg(sliceID)
-                        .arg((y*100)/ySize)
-                    );
-            for (int x=0; x<xSize; x++)
+                    .arg(sliceID)
+                    .arg((y * 100) / ySize)
+                );
+            for (int x = 0; x < xSize; x++)
             {
-                mat.at<float>(y,x) = data->GetRGBFloat(x,y,sliceID).blueF();
+                mat.at<float>(y, x) = data->GetRGBFloat(x, y, sliceID).blueF();
             }
         }
         break;
     case MLFeature::Channel::R_G:
-        for (int y=0; y<ySize; y++)
+        for (int y = 0; y < ySize; y++)
         {
-            if (y%250==0)
+            if (y % 250 == 0)
                 MLUpdateBlockingDialog::updateDetailText(
                     QString("Calculating red-green for slice %1: %2%")
-                        .arg(sliceID)
-                        .arg((y*100)/ySize)
-                    );
-            for (int x=0; x<xSize; x++)
+                    .arg(sliceID)
+                    .arg((y * 100) / ySize)
+                );
+            for (int x = 0; x < xSize; x++)
             {
-                QColor c = data->GetRGBFloat(x,y,sliceID);
-                mat.at<float>(y,x) = c.redF() - c.greenF();
+                QColor c = data->GetRGBFloat(x, y, sliceID);
+                mat.at<float>(y, x) = c.redF() - c.greenF();
             }
         }
         break;
     case MLFeature::Channel::G_B:
-        for (int y=0; y<ySize; y++)
+        for (int y = 0; y < ySize; y++)
         {
-            if (y%250==0)
+            if (y % 250 == 0)
                 MLUpdateBlockingDialog::updateDetailText(
                     QString("Calculating green-blue for slice %1: %2%")
-                        .arg(sliceID)
-                        .arg((y*100)/ySize)
-                    );
-            for (int x=0; x<xSize; x++)
+                    .arg(sliceID)
+                    .arg((y * 100) / ySize)
+                );
+            for (int x = 0; x < xSize; x++)
             {
-                QColor c = data->GetRGBFloat(x,y,sliceID);
-                mat.at<float>(y,x) = c.greenF() - c.blueF();
+                QColor c = data->GetRGBFloat(x, y, sliceID);
+                mat.at<float>(y, x) = c.greenF() - c.blueF();
             }
         }
         break;

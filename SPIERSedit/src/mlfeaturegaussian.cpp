@@ -64,7 +64,7 @@ QString MLFeatureGaussian::GetPrettyName()
 
 QString MLFeatureGaussian::GetPrettyArgs()
 {
-    return QString("Sigma=%1").arg(pow(2.0f,_arg1));
+    return QString("Sigma=%1").arg(pow(2.0f, _arg1));
 }
 
 QString MLFeatureGaussian::GetPretty3D()
@@ -95,13 +95,15 @@ QString MLFeatureGaussian::Get3DForFile()
 
 void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
-    float sigma = std::pow(2.0f,_arg1);
+    float sigma = std::pow(2.0f, _arg1);
 
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
+    Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     int idx = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, _channel, false, 0, 0);
     cv::Mat slice = data->GetWholeSliceFeature(sliceID, idx);
@@ -114,7 +116,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
     double sum = 0.0;
     for (int k = -r; k <= r; ++k)
     {
-        double v = exp(-(k*k) / (2.0 * sigma * sigma));
+        double v = exp(-(k * k) / (2.0 * sigma * sigma));
         kernel[k + r] = static_cast<float>(v);
         sum += v;
     }
@@ -122,29 +124,29 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
     for (float &v : kernel)
         v /= sum;
 
-    cv::Mat temp(fheight, fwidth, CV_32F);
+    cv::Mat temp(geometry.fheight, geometry.fwidth, CV_32F);
 
     // --- horizontal pass ---
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
         float *inRow = slice.ptr<float>(y);
         float *outRow = temp.ptr<float>(y);
 
-        if (y%150==0)
+        if (y % 150 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y*50)/fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 50) / geometry.fheight)
+            );
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double acc = 0.0;
 
             for (int k = -r; k <= r; ++k)
             {
-                int xx = std::max(0, std::min(fwidth - 1, x + k));
+                int xx = std::max(0, std::min(geometry.fwidth - 1, x + k));
                 acc += kernel[k + r] * inRow[xx];
             }
 
@@ -154,25 +156,25 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
 
     // --- vertical pass ---
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
 
-        if (y%150==0)
+        if (y % 150 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y*50)/fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 50) / geometry.fheight)
+            );
 
-        float* outRow = mat.ptr<float>(y);
+        float *outRow = mat.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double acc = 0.0;
 
             for (int k = -r; k <= r; ++k)
             {
-                int yy = std::max(0, std::min(fheight - 1, y + k));
+                int yy = std::max(0, std::min(geometry.fheight - 1, y + k));
                 float *row = temp.ptr<float>(yy);
 
                 acc += kernel[k + r] * row[x];
@@ -186,13 +188,15 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
 
 void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices sliceList = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
-    float sigma = std::pow(2.0f,_arg1);
+    float sigma = std::pow(2.0f, _arg1);
 
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
+    Q_ASSERT(sliceID >= 0 && sliceID < sliceList.fileCount);
 
     int gau2index = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, _arg2);
 
@@ -213,7 +217,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
         v /= sum;
 
     int z0 = std::max(0, sliceID - r);
-    int z1 = std::min(FileCount - 1, sliceID + r);
+    int z1 = std::min(sliceList.fileCount - 1, sliceID + r);
 
     QVector<cv::Mat> slices;
     QVector<float> zweights;
@@ -230,18 +234,18 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
     for (float w : zweights)
         wsum += w;
 
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
-        if (y%150==0)
+        if (y % 150 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y*100)/fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 100) / geometry.fheight)
+            );
 
-        float* outRow = mat.ptr<float>(y);
+        float *outRow = mat.ptr<float>(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
             double acc = 0.0;
 
@@ -280,24 +284,24 @@ void MLFeatureGaussian::CalcFeatureGaussian2DROI(
 
     const MLROISlice sourceROI = roi.expandedByPixels(radius);
     const int intensityIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Intensity,
-        _channel,
-        false,
-        0,
-        0);
+                                   MLFeature::FeatureType::Intensity,
+                                   _channel,
+                                   false,
+                                   0,
+                                   0);
     const cv::Mat source =
         data->GetROISliceFeature(sliceID, intensityIndex, sourceROI);
     cv::Mat horizontal = cv::Mat::zeros(
-        data->GetYSize(),
-        data->GetXSize(),
-        CV_32F);
+                             data->GetYSize(),
+                             data->GetXSize(),
+                             CV_32F);
 
     for (int tileY = 0; tileY < sourceROI.tileRows(); tileY++)
     {
         for (int tileX = 0; tileX < sourceROI.tileColumns(); tileX++)
         {
             if (sourceROI.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -328,7 +332,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2DROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -360,6 +364,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
+    const ProjectSlices sliceList = requireProject()->slices();
     const float sigma = std::pow(2.0f, _arg1);
     const int radius = static_cast<int>(std::ceil(3.0 * sigma));
     const int kernelSize = 2 * radius + 1;
@@ -377,20 +382,20 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
         value /= kernelSum;
 
     const int gaussian2DIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Gaussian,
-        _channel,
-        false,
-        _arg1,
-        0);
+                                    MLFeature::FeatureType::Gaussian,
+                                    _channel,
+                                    false,
+                                    _arg1,
+                                    0);
     const int firstSlice = qMax(0, sliceID - radius);
-    const int lastSlice = qMin(FileCount - 1, sliceID + radius);
+    const int lastSlice = qMin(sliceList.fileCount - 1, sliceID + radius);
 
     QVector<cv::Mat> slices;
     QVector<float> weights;
     double weightSum = 0.0;
     for (int sourceSlice = firstSlice;
-         sourceSlice <= lastSlice;
-         sourceSlice++)
+            sourceSlice <= lastSlice;
+            sourceSlice++)
     {
         slices.append(
             data->GetROISliceFeature(
@@ -408,7 +413,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -427,8 +432,8 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
                     }
                     outputRow[x] =
                         weightSum > 0.0
-                            ? static_cast<float>(value / weightSum)
-                            : 0.0f;
+                        ? static_cast<float>(value / weightSum)
+                        : 0.0f;
                 }
             }
         }
@@ -447,7 +452,7 @@ int MLFeatureGaussian::GetDependencyDepth()
 QString MLFeatureGaussian::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(pow(2.0f,v));
+           .arg(pow(2.0f, v));
 }
 
 QString MLFeatureGaussian::GetArg2SetupString(int)

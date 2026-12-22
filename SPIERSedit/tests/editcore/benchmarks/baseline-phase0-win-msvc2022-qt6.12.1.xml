@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCase name="TestBenchmarks">
+  <Environment>
+    <QtVersion>6.12.1</QtVersion>
+    <QtBuild>Qt 6.12.1 (x86_64&#x002D;little_endian&#x002D;llp64 shared (dynamic) release build; by MSVC 2022)</QtBuild>
+    <QTestVersion>6.12.1</QTestVersion>
+  </Environment>
+  <TestFunction name="initTestCase">
+  <Message type="qdebug" file="" line="0">
+    <Description><![CDATA[Read CacheMemMLGb 2]]></Description>
+  </Message>
+  <Message type="qdebug" file="" line="0">
+    <Description><![CDATA[PreviewWidget: available VRAM ~ 10651 MB (detected)]]></Description>
+  </Message>
+  <Message type="qdebug" file="" line="0">
+    <Description><![CDATA[feature size is  262144]]></Description>
+  </Message>
+  <Message type="qdebug" file="" line="0">
+    <Description><![CDATA[Resizing cache to  40 slices from  0  slices]]></Description>
+  </Message>
+  <Message type="qdebug" file="" line="0">
+    <Description><![CDATA[Done Set Features  0]]></Description>
+  </Message>
+    <Incident type="pass" file="" line="0" />
+    <Duration msecs="1668.27"/>
+  </TestFunction>
+  <TestFunction name="sliceNavigation">
+    <Incident type="pass" file="" line="0" />
+  <BenchmarkResult metric="WalltimeMilliseconds" tag="" value="7.28146" variance="6.14927" iterations="10" />
+    <Duration msecs="90.0882"/>
+  </TestFunction>
+  <TestFunction name="linearGenerationAllSlices">
+    <Incident type="pass" file="" line="0" />
+  <BenchmarkResult metric="WalltimeMilliseconds" tag="" value="122.586" variance="20.3943" iterations="10" />
+    <Duration msecs="1332.41"/>
+  </TestFunction>
+  <TestFunction name="displayComposite">
+    <Incident type="pass" file="" line="0" />
+  <BenchmarkResult metric="WalltimeMilliseconds" tag="" value="0.56425" variance="4.73183e-05" iterations="10" />
+    <Duration msecs="6.3566"/>
+  </TestFunction>
+  <TestFunction name="spvExport">
+    <Incident type="pass" file="" line="0" />
+  <BenchmarkResult metric="WalltimeMilliseconds" tag="" value="123.218" variance="8.75021" iterations="10" />
+    <Duration msecs="2121.04"/>
+  </TestFunction>
+  <TestFunction name="cleanupTestCase">
+    <Incident type="pass" file="" line="0" />
+    <Duration msecs="0.0095"/>
+  </TestFunction>
+  <Duration msecs="5220.07"/>
+</TestCase>

@@ -1,0 +1,639 @@
+/**
+ * @file
+ * Source: Project creation, save and reopen characterisation tests
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "editcoretests.h"
+#include "fileio.h"
+#include "globals.h"
+#include "mainwindow.h"
+#include "resampleimpl.h"
+#include "slicespacingdialogimpl.h"
+#include "statedump.h"
+#include "testharness.h"
+
+#include <QDataStream>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QInputDialog>
+#include <QListWidget>
+#include <QPointer>
+#include <QPushButton>
+#include <QScopeGuard>
+#include <QTest>
+
+void TestProjectLifecycle::initTestCase()
+{
+    QVERIFY(Harness::window() != nullptr);
+}
+
+void TestProjectLifecycle::cleanup()
+{
+    QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
+    DialogResponder::instance()->reset();
+}
+
+/**
+ *
+ * File > New on a full resolution stack: every global it sets, and the blank
+ * working files it writes for every slice.
+ *
+ **/
+void TestProjectLifecycle::newProjectFullResolution()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_full");
+    spec.width = 98;
+    spec.height = 75;
+    spec.slices = 12;
+    spec.seed = 11;
+
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().fileCount, spec.slices);
+    QCOMPARE(requireProject()->geometry().fwidth, spec.width);
+    QCOMPARE(requireProject()->geometry().fheight, spec.height);
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_new_full_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_new_full_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * File > New with 2x downsampling and an odd output width, which exercises the
+ * fwidth4 row padding used throughout the code.
+ *
+ **/
+void TestProjectLifecycle::newProjectDownsampled()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_downsampled");
+    spec.width = 122;
+    spec.height = 96;
+    spec.slices = 9;
+    spec.seed = 23;
+
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 2, &error), qPrintable(error));
+    QCOMPARE(requireProject()->geometry().colMonoScale, 2);
+    QCOMPARE(requireProject()->geometry().fwidth, 61);
+    QCOMPARE(requireProject()->geometry().fheight, 48);
+    QCOMPARE(requireProject()->geometry().fwidth4, 64);
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_new_downsampled_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_new_downsampled_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Save, open something else, reopen: everything the .spe stores must come back
+ * unchanged, and the reopened state must match its golden file.
+ *
+ **/
+void TestProjectLifecycle::saveAndReopenRoundTrip()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_roundtrip");
+    spec.slices = 8;
+    spec.seed = 37;
+
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    // Change a spread of stored settings so the round trip covers more than defaults.
+    requireProject()->segments()[0]->LinPercent[0] = 70;
+    requireProject()->segments()[0]->LinPercent[1] = 20;
+    requireProject()->segments()[0]->LinPercent[2] = 10;
+    requireProject()->segments()[0]->RangeBase = 40;
+    requireProject()->segments()[0]->RangeTop = 180;
+    requireProject()->setPixPerMM(12.5);
+    requireProject()->setSlicePerMM(4.25);
+    MaxTriangles = 2500;
+    Harness::gotoSlice(5);
+    Harness::gotoSlice(2);
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    QVERIFY(QFile::exists(speFile));
+    const QStringList saved = dumpPersistentSettings(Harness::projectRoot());
+
+    DatasetSpec other;
+    other.name = QStringLiteral("lifecycle_roundtrip_other");
+    other.slices = 4;
+    other.seed = 41;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    const QStringList reopened = dumpPersistentSettings(Harness::projectRoot());
+    for (int i = 0; i < qMin(saved.count(), reopened.count()); i++)
+    {
+        QCOMPARE(reopened.at(i), saved.at(i));
+    }
+    QCOMPARE(reopened.count(), saved.count());
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_reopened_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Opening a project after another one must not carry over segments, masks,
+ * curves, output objects or buffers from the first.
+ *
+ **/
+void TestProjectLifecycle::switchingProjectsResetsState()
+{
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_switch_first");
+    first.slices = 6;
+    first.seed = 53;
+    QString error;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::processEvents();
+    Harness::fixRandomColours();
+    QCOMPARE(requireProject()->segmentCount(), 2);
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_switch_second");
+    second.width = 64;
+    second.height = 48;
+    second.slices = 5;
+    second.seed = 59;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_switched_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Project notes: typed into the notes box, saved with the project, and shown
+ * again on reopen. Records what File > New does to the notes of the previous
+ * project, whatever that is, so migrating Notes cannot change it unnoticed.
+ *
+ **/
+void TestProjectLifecycle::notesFollowTheProject()
+{
+    auto notesState = [](const QString &when) -> QStringList
+    {
+        QString box = Harness::window()->plainTextEdit->toPlainText();
+        QString stored = requireProject()->notes();
+        return {
+            when + QStringLiteral(" Notes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
+            when + QStringLiteral(" box = ") + box.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
+    };
+
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_notes_first");
+    first.slices = 4;
+    first.seed = 31;
+    QString error;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    QStringList lines = notesState(QStringLiteral("new"));
+
+    Harness::window()->plainTextEdit->setPlainText(QStringLiteral("Specimen A\nsecond line"));
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    lines += notesState(QStringLiteral("saved"));
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_notes_second");
+    second.slices = 3;
+    second.seed = 32;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    lines += notesState(QStringLiteral("other-new"));
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    lines += notesState(QStringLiteral("reopened"));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_notes"), lines);
+}
+
+/**
+ *
+ * File notes: typed into the File > New dialog, saved with the project,
+ * restored on reopen and shown in the recent files list. Records what each
+ * step does today, so migrating FileNotes cannot change it unnoticed.
+ *
+ **/
+void TestProjectLifecycle::fileNotesFollowTheProject()
+{
+    auto fileNotesState = [](const QString &when) -> QStringList
+    {
+        QString stored = requireProject()->fileNotes();
+        QString recent = RecentFileList.isEmpty() ? QStringLiteral("<none>") : RecentFileList.first().Notes;
+        QString recentFile = RecentFileList.isEmpty() ? QString() : QFileInfo(RecentFileList.first().File).fileName();
+        return {
+            when + QStringLiteral(" FileNotes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
+            when + QStringLiteral(" recent[0] = ") + recentFile + QStringLiteral(" : ") + recent.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
+    };
+
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_filenotes_first");
+    first.slices = 4;
+    first.seed = 41;
+    first.notes = QStringLiteral("CT scan of specimen B\nvoxel 12 um");
+    QString error;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    QStringList lines = fileNotesState(QStringLiteral("new"));
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    lines += fileNotesState(QStringLiteral("saved"));
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_filenotes_second");
+    second.slices = 3;
+    second.seed = 42;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    lines += fileNotesState(QStringLiteral("other-new"));
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    lines += fileNotesState(QStringLiteral("reopened"));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_filenotes"), lines);
+}
+
+/**
+ *
+ * The legacy sample array (SampleArraySize entries of 4 bytes, carried
+ * through from older project files): saved, and restored on reopen. Records
+ * what File > New does to it today, so migrating it cannot change that
+ * unnoticed.
+ *
+ **/
+void TestProjectLifecycle::sampleArrayFollowsTheProject()
+{
+    auto sampleState = [](const QString &when) -> QStringList
+    {
+        return {
+            when + QStringLiteral(" SampleArraySize = ") + QString::number(requireProject()->sampleArraySize()),
+            when + QStringLiteral(" SampleArray = ") + shortHash(requireProject()->sampleArray())};
+    };
+
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_samples_first");
+    first.slices = 4;
+    first.seed = 51;
+    QString error;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+
+    // File > New used to reset SampleArraySize but not SampleArray, so the
+    // array carried into the next project ("other-new" in the golden). Each
+    // New now starts a fresh project; clear it anyway however this test ends.
+    auto restore = qScopeGuard([]()
+    {
+        requireProject()->setSampleArraySize(0);
+        requireProject()->setSampleArray(QByteArray());
+    });
+
+    requireProject()->setSampleArraySize(3);
+    requireProject()->setSampleArray(QByteArray("ABCDEFGHIJKL"));
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    QStringList lines = sampleState(QStringLiteral("saved"));
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_samples_second");
+    second.slices = 3;
+    second.seed = 52;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    lines += sampleState(QStringLiteral("other-new"));
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    lines += sampleState(QStringLiteral("reopened"));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_samplearray"), lines);
+}
+
+/**
+ *
+ * Z sampling (zsparsity) above 1: File > New with every third slice of 12,
+ * then save and reopen (the sampled file list is rebuilt from the full list on
+ * load), then Change downsampling to every second slice. The working file list,
+ * its count and the sampling must follow each step.
+ *
+ * A 4-slice project is created first so the state carried over from earlier
+ * tests is always the same: File > New sets LastOutputFile from the full slice
+ * count, and the output range spin box only clamps it when its value changes,
+ * so the previous project's spin box value shows up in LastOutputFile.
+ *
+ **/
+void TestProjectLifecycle::zSamplingFollowsTheProject()
+{
+    QString error;
+    DatasetSpec other;
+    other.name = QStringLiteral("lifecycle_zsampling_other");
+    other.slices = 4;
+    other.seed = 59;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+    const QString otherSpeFile = Harness::settingsFile();
+
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_zsampling");
+    spec.slices = 12;
+    spec.seed = 53;
+    spec.zSparsity = 3;
+
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::gotoSlice(2);
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_new_state"), dumpProjectState(Harness::projectRoot()));
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+
+    QVERIFY2(Harness::openProject(otherSpeFile, &error), qPrintable(error));
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_reopened_state"), dumpProjectState(Harness::projectRoot()));
+
+    {
+        resampleImpl dialog;
+        dialog.SpinBoxZ->setValue(2);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    Harness::processEvents();
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_resampled_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_resampled_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Slice spacing on a z-sampled project (12 slices, every second one used):
+ * Change slice spacing on two working slices, then Set slice position on a
+ * third, through the real dialogs. FullStretches holds a position for every
+ * source slice and Stretches the sampled ones; both must survive save and
+ * reopen. A 4-slice project is created first to fix the carried-over
+ * LastOutputFile (see zSamplingFollowsTheProject).
+ *
+ **/
+/**
+ *
+ * The slice cache is keyed by slice number only. Opening a second project of
+ * the same size after visiting every slice of the first must still show the
+ * second project's own slices: what the editor loads straight after the open
+ * must match a reload with the cache emptied.
+ *
+ **/
+void TestProjectLifecycle::openingAnotherProjectReloadsItsSlices()
+{
+    QString error;
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_cache_first");
+    first.slices = 5;
+    first.seed = 11;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString firstFile = Harness::settingsFile();
+
+    DatasetSpec second = first;
+    second.name = QStringLiteral("lifecycle_cache_second");
+    second.seed = 12;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString secondFile = Harness::settingsFile();
+
+    auto fingerprints = [&first]()
+    {
+        QStringList result;
+        for (int slice = 0; slice < first.slices; slice++)
+        {
+            Harness::gotoSlice(slice);
+            result.append(Harness::currentSliceFingerprint() + QStringLiteral(" | ") + hashImage(requireProject()->colourArray()));
+        }
+        Harness::gotoSlice(0);
+        return result;
+    };
+
+    QVERIFY2(Harness::openProject(firstFile, &error), qPrintable(error));
+    const QStringList firstSlices = fingerprints();
+    QVERIFY2(Harness::openProject(secondFile, &error), qPrintable(error));
+    const QStringList afterOpen = fingerprints();
+    ClearCache();
+    const QStringList reloaded = fingerprints();
+
+    QVERIFY(afterOpen.first() != firstSlices.first());
+    QCOMPARE(afterOpen, reloaded);
+}
+
+/**
+ *
+ * File > Open of a file that is not a SPIERSedit settings file must warn and
+ * leave the open project as it was: still active, under its own file name, so
+ * a later save cannot write it over the refused file.
+ *
+ **/
+void TestProjectLifecycle::refusedSettingsFileKeepsTheOpenProject()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_refused_open");
+    spec.slices = 4;
+    spec.seed = 21;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString openFile = FullSettingsFileName;
+    const QStringList stateBefore = dumpProjectState(Harness::projectRoot());
+
+    const QString refusedPath = QDir(Harness::workRoot()).absoluteFilePath(QStringLiteral("not_spiers.spe"));
+    const QByteArray refusedContents("This is not a SPIERSedit settings file");
+    {
+        QFile refused(refusedPath);
+        QVERIFY(refused.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QCOMPARE(refused.write(refusedContents), refusedContents.size());
+    }
+
+    DialogResponder::instance()->reset();
+    QVERIFY(!Harness::openProject(refusedPath, &error));
+    QVERIFY2(DialogResponder::instance()->messages().join(QStringLiteral("\n")).contains(QStringLiteral("is not a valid SPIERSedit file")),
+             qPrintable(DialogResponder::instance()->messages().join(QStringLiteral("\n"))));
+    QVERIFY(Active);
+    QCOMPARE(FullSettingsFileName, openFile);
+    QCOMPARE(dumpProjectState(Harness::projectRoot()), stateBefore);
+
+    Harness::saveProject();
+    QFile refused(refusedPath);
+    QVERIFY(refused.open(QIODevice::ReadOnly));
+    QCOMPARE(refused.readAll(), refusedContents);
+}
+
+/**
+ *
+ * A .spe written before z sampling was added ends before the zsparsity field.
+ * Opening one must give zsparsity 1 (every slice), not the 0 of a fresh
+ * project: 0 maps every slice's curve to slice 0 and makes Resample think the
+ * z sampling changed.
+ *
+ **/
+void TestProjectLifecycle::olderFileWithoutZSamplingOpensUnsampled()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_old_no_zsparsity");
+    spec.slices = 4;
+    spec.seed = 23;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().zsparsity, 1);
+
+    // Distinctive values, so the fields written after zsparsity can be found in the file.
+    yaw = 12.5;
+    pitch = -3.25;
+    roll = 7.75;
+    Harness::saveProject();
+    const QString speFile = FullSettingsFileName;
+
+    QByteArray marker;
+    {
+        QDataStream stream(&marker, QIODevice::WriteOnly);
+        stream.setVersion(QDataStream::Qt_4_3);
+        stream.setByteOrder(QDataStream::LittleEndian); // as WriteSettings
+        stream << requireProject()->slices().zsparsity << ThreeDmode << BrushY << BrushZ << yaw << pitch << roll;
+    }
+
+    // New and Open save the open project first, so switch to another project
+    // before cutting the file.
+    DatasetSpec otherSpec;
+    otherSpec.name = QStringLiteral("lifecycle_old_no_zsparsity_other");
+    otherSpec.slices = 3;
+    otherSpec.seed = 24;
+    QVERIFY2(Harness::createProject(otherSpec, 1, &error), qPrintable(error));
+
+    QFile file(speFile);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray contents = file.readAll();
+    file.close();
+    const qsizetype markerAt = contents.indexOf(marker);
+    QVERIFY(markerAt > 0);
+    QCOMPARE(contents.lastIndexOf(marker), markerAt);
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QCOMPARE(file.write(contents.left(markerAt)), markerAt);
+    file.close();
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().zsparsity, 1);
+    QCOMPARE(requireProject()->slices().fileCount, spec.slices);
+}
+
+/**
+ *
+ * File > New and File > Open each install a new Project, and the previous one
+ * is destroyed once nothing holds it (it is deleted with deleteLater, after the
+ * 3D preview build that may hold it has stopped).
+ *
+ **/
+void TestProjectLifecycle::eachNewAndOpenStartsAFreshProject()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_fresh_first");
+    spec.slices = 3;
+    spec.seed = 31;
+
+    auto settle = []()
+    {
+        QVERIFY(Harness::waitForPreviewIdle(30000));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        Harness::processEvents();
+    };
+
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString firstFile = Harness::settingsFile();
+    QPointer<Project> first = requireProject().data();
+
+    spec.name = QStringLiteral("lifecycle_fresh_second");
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QPointer<Project> second = requireProject().data();
+    QVERIFY(second != first);
+    settle();
+    QVERIFY2(first.isNull(), "File > New left the previous Project alive");
+
+    QVERIFY2(Harness::openProject(firstFile, &error), qPrintable(error));
+    QVERIFY(requireProject().data() != second.data());
+    settle();
+    QVERIFY2(second.isNull(), "File > Open left the previous Project alive");
+}
+
+void TestProjectLifecycle::sliceSpacingFollowsTheProject()
+{
+    QString error;
+    DatasetSpec other;
+    other.name = QStringLiteral("lifecycle_slicespacing_other");
+    other.slices = 4;
+    other.seed = 67;
+    QVERIFY2(Harness::createProject(other, 1, &error), qPrintable(error));
+    const QString otherSpeFile = Harness::settingsFile();
+
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_slicespacing");
+    spec.slices = 12;
+    spec.seed = 61;
+    spec.zSparsity = 2;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    QListWidget *sliceList = Harness::window()->SliceSelectorList;
+    const auto selectOnly = [sliceList](const QList<int> &rows)
+    {
+        sliceList->clearSelection();
+        for (const int row : rows)
+        {
+            sliceList->item(row)->setSelected(true);
+        }
+        Harness::processEvents();
+    };
+
+    // Change slice spacing: slices 2 and 3 sit 2.5 slice units after the slice before them.
+    selectOnly({2, 3});
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        slicespacingdialogImpl *dialog = qobject_cast<slicespacingdialogImpl *>(widget);
+        if (dialog == nullptr)
+        {
+            return false;
+        }
+        dialog->Relative->setValue(250.0);
+        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+        return true;
+    });
+    QMetaObject::invokeMethod(Harness::window(), "on_actionChange_slice_spacing_triggered", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+
+    // Set slice position: move slice 4 (and with it nothing else) to 14.5.
+    selectOnly({4});
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        QInputDialog *dialog = qobject_cast<QInputDialog *>(widget);
+        if (dialog == nullptr)
+        {
+            return false;
+        }
+        dialog->setDoubleValue(14.5);
+        dialog->accept();
+        return true;
+    });
+    QMetaObject::invokeMethod(Harness::window(), "on_actionSet_slice_position_triggered", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    sliceList->clearSelection();
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_slicespacing_state"), dumpProjectState(Harness::projectRoot()));
+
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+    QVERIFY2(Harness::openProject(otherSpeFile, &error), qPrintable(error));
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_slicespacing_reopened_state"), dumpProjectState(Harness::projectRoot()));
+}

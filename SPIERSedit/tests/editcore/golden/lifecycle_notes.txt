@@ -1,0 +1,8 @@
+new Notes = 
+new box = 
+saved Notes = Specimen A\nsecond line
+saved box = Specimen A\nsecond line
+other-new Notes = 
+other-new box = 
+reopened Notes = Specimen A\nsecond line
+reopened box = Specimen A\nsecond line

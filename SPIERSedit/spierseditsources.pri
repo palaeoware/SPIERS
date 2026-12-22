@@ -1,0 +1,278 @@
+#------------------------------------------------------------------------------------------------
+# SPIERSedit shared sources
+#
+# Every source file, form, resource and third-party dependency of SPIERSedit except main.cpp.
+# Included by SPIERSedit.pro (the application) and by tests/editcore/editcore.pro (the Qt Test
+# harness), so both build exactly the same code. Add new SPIERSedit files here, not to the .pro.
+#------------------------------------------------------------------------------------------------
+
+QT += core \
+    gui \
+    network \
+    widgets \
+    opengl \
+    openglwidgets \
+    concurrent
+
+RESOURCES += $$PWD/SPIERSedit.qrc \
+    $$PWD/../SPIERScommon/commonresources.qrc
+
+INCLUDEPATH += $$PWD \
+    $$PWD/src
+
+# Load the SPIERS version number
+include($$PWD/../version.pri)
+
+FORMS += \
+    $$PWD/ui/newprojectdialog.ui \
+    $$PWD/ui/mainwindow.ui \
+    $$PWD/ui/copying.ui \
+    $$PWD/ui/mladdfeature.ui \
+    $$PWD/ui/more.ui \
+    $$PWD/ui/outputsettings.ui \
+    $$PWD/ui/contrast.ui \
+    $$PWD/ui/deletemask.ui \
+    $$PWD/ui/settings.ui \
+    $$PWD/ui/selectsegment.ui \
+    $$PWD/ui/curveresize.ui \
+    $$PWD/ui/slicespacing.ui \
+    $$PWD/ui/distribute.ui \
+    $$PWD/ui/resample.ui \
+    $$PWD/ui/about.ui
+
+HEADERS += \
+    $$PWD/src/display.h \
+    $$PWD/src/beamhardening.h \
+    $$PWD/src/beamhardeningcentericon.h \
+    $$PWD/src/brush.h \
+    $$PWD/src/bytearray2d.h \
+    $$PWD/src/curves.h \
+    $$PWD/src/fileio.h \
+    $$PWD/src/sourceimagenormalizer.h \
+    $$PWD/src/generatetestdata.h \
+    $$PWD/src/globals.h \
+    $$PWD/src/newprojectdialog.h \
+    $$PWD/src/labelledpoint.h \
+    $$PWD/src/mainwindow.h \
+    $$PWD/src/mlcachedaccess.h \
+    $$PWD/src/mlcachedslice.h \
+    $$PWD/src/mlfeature.h \
+    $$PWD/src/mlfeaturecontrast.h \
+    $$PWD/src/mlfeaturedifferenceofgaussians.h \
+    $$PWD/src/mlfeaturegaussian.h \
+    $$PWD/src/mlfeaturegradient.h \
+    $$PWD/src/mlfeaturegradientcomponent.h \
+    $$PWD/src/mlfeaturehessian.h \
+    $$PWD/src/mlfeatureintensity.h \
+    $$PWD/src/mlfeaturelog.h \
+    $$PWD/src/mlfeaturepresets.h \
+    $$PWD/src/mlfeaturesquareintensity.h \
+    $$PWD/src/mlfeaturetensorcoherencelocal.h \
+    $$PWD/src/mlfeaturetensorcoherencewide.h \
+    $$PWD/src/mlfeaturetensorcomponentlocal.h \
+    $$PWD/src/mlfeaturetensorcomponentwide.h \
+    $$PWD/src/mlfeaturetensordeterminantlocal.h \
+    $$PWD/src/mlfeaturetensordeterminantwide.h \
+    $$PWD/src/mlfeaturetensortracelocal.h \
+    $$PWD/src/mlfeaturetensortracewide.h \
+    $$PWD/src/mlfeatureuimanager.h \
+    $$PWD/src/mlfeaturevariance.h \
+    $$PWD/src/mlfileio.h \
+    $$PWD/src/mlinterface.h \
+    $$PWD/src/mlparallelforest.h \
+    $$PWD/src/mlroislice.h \
+    $$PWD/src/mlsegmentvalues.h \
+    $$PWD/src/mlupdateblockingdialog.h \
+    $$PWD/src/myscene.h \
+    $$PWD/src/copyingimpl.h \
+    $$PWD/src/exportspv.h \
+    $$PWD/src/moreimpl.h \
+    $$PWD/src/undo.h \
+    $$PWD/src/contrastimpl.h \
+    $$PWD/src/deletemaskdialogimpl.h \
+    $$PWD/src/settingsimpl.h \
+    $$PWD/src/histogram.h \
+    $$PWD/src/selectsegmentimpl.h \
+    $$PWD/src/resizedialogimpl.h \
+    $$PWD/src/output.h \
+    $$PWD/src/exportdxf.h \
+    $$PWD/src/info.h \
+    $$PWD/src/slicespacingdialogimpl.h \
+    $$PWD/src/myrangescene.h \
+    $$PWD/src/mygraphicsview.h \
+    $$PWD/src/distributedialogimpl.h \
+    $$PWD/src/resampleimpl.h \
+    $$PWD/src/dialogaboutimpl.h \
+    $$PWD/src/keysafespinbox.h \
+    $$PWD/src/mainview.h \
+    $$PWD/src/previewwidget.h \
+    $$PWD/src/project.h \
+    $$PWD/src/projectmanager.h \
+    $$PWD/../SPIERScommon/src/customstyletheme.h \
+    $$PWD/../SPIERScommon/src/advancedpreferencesdialog.h \
+    $$PWD/../SPIERScommon/src/colourswatchlabel.h \
+    $$PWD/../SPIERScommon/src/themeselectorwidget.h \
+    $$PWD/../SPIERScommon/src/netmodule.h \
+    $$PWD/../SPIERScommon/src/updatedialog.h \
+    $$PWD/../SPIERScommon/src/semanticversion.h \
+    $$PWD/../SPIERScommon/src/prereleasecomponent.h \
+    $$PWD/../SPIERScommon/src/crashdetector.h \
+    $$PWD/src/mladdfeature.h
+
+SOURCES += \
+    $$PWD/src/display.cpp \
+    $$PWD/src/beamhardening.cpp \
+    $$PWD/src/beamhardeningcentericon.cpp \
+    $$PWD/src/brush.cpp \
+    $$PWD/src/bytearray2d.cpp \
+    $$PWD/src/curves.cpp \
+    $$PWD/src/fileio.cpp \
+    $$PWD/src/generatetestdata.cpp \
+    $$PWD/src/globals.cpp \
+    $$PWD/src/newprojectdialog.cpp \
+    $$PWD/src/labelledpoint.cpp \
+    $$PWD/src/mainwindow.cpp \
+    $$PWD/src/mlcachedaccess.cpp \
+    $$PWD/src/mlcachedslice.cpp \
+    $$PWD/src/mlfeature.cpp \
+    $$PWD/src/mlfeaturecontrast.cpp \
+    $$PWD/src/mlfeaturedifferenceofgaussians.cpp \
+    $$PWD/src/mlfeaturegaussian.cpp \
+    $$PWD/src/mlfeaturegradient.cpp \
+    $$PWD/src/mlfeaturegradientcomponent.cpp \
+    $$PWD/src/mlfeaturehessian.cpp \
+    $$PWD/src/mlfeatureintensity.cpp \
+    $$PWD/src/mlfeaturelog.cpp \
+    $$PWD/src/mlfeaturepresets.cpp \
+    $$PWD/src/mlfeaturesquareintensity.cpp \
+    $$PWD/src/mlfeaturetensorcoherencelocal.cpp \
+    $$PWD/src/mlfeaturetensorcoherencewide.cpp \
+    $$PWD/src/mlfeaturetensorcomponentlocal.cpp \
+    $$PWD/src/mlfeaturetensorcomponentwide.cpp \
+    $$PWD/src/mlfeaturetensordeterminantlocal.cpp \
+    $$PWD/src/mlfeaturetensordeterminantwide.cpp \
+    $$PWD/src/mlfeaturetensortracelocal.cpp \
+    $$PWD/src/mlfeaturetensortracewide.cpp \
+    $$PWD/src/mlfeatureuimanager.cpp \
+    $$PWD/src/mlfeaturevariance.cpp \
+    $$PWD/src/mlfileio.cpp \
+    $$PWD/src/mlinterface.cpp \
+    $$PWD/src/mlparallelforest.cpp \
+    $$PWD/src/mlroislice.cpp \
+    $$PWD/src/mlsegmentvalues.cpp \
+    $$PWD/src/mlupdateblockingdialog.cpp \
+    $$PWD/src/myscene.cpp \
+    $$PWD/src/copyingimpl.cpp \
+    $$PWD/src/exportspv.cpp \
+    $$PWD/src/moreimpl.cpp \
+    $$PWD/src/undo.cpp \
+    $$PWD/src/contrastimpl.cpp \
+    $$PWD/src/mainwindow2.cpp \
+    $$PWD/src/deletemaskdialogimpl.cpp \
+    $$PWD/src/settingsimpl.cpp \
+    $$PWD/src/histogram.cpp \
+    $$PWD/src/selectsegmentimpl.cpp \
+    $$PWD/src/resizedialogimpl.cpp \
+    $$PWD/src/output.cpp \
+    $$PWD/src/exportdxf.cpp \
+    $$PWD/src/info.cpp \
+    $$PWD/src/slicespacingdialogimpl.cpp \
+    $$PWD/src/myrangescene.cpp \
+    $$PWD/src/mygraphicsvew.cpp \
+    $$PWD/src/distributedialogimpl.cpp \
+    $$PWD/src/resampleimpl.cpp \
+    $$PWD/src/dialogaboutimpl.cpp \
+    $$PWD/src/mainwindow3.cpp \
+    $$PWD/src/keysafespinbox.cpp \
+    $$PWD/src/mainview.cpp \
+    $$PWD/src/previewwidget.cpp \
+    $$PWD/src/project.cpp \
+    $$PWD/src/projectmanager.cpp \
+    $$PWD/../SPIERScommon/src/customstyletheme.cpp \
+    $$PWD/../SPIERScommon/src/advancedpreferencesdialog.cpp \
+    $$PWD/../SPIERScommon/src/colourswatchlabel.cpp \
+    $$PWD/../SPIERScommon/src/themeselectorwidget.cpp \
+    $$PWD/../SPIERScommon/src/netmodule.cpp \
+    $$PWD/../SPIERScommon/src/updatedialog.cpp \
+    $$PWD/../SPIERScommon/src/semanticversion.cpp \
+    $$PWD/../SPIERScommon/src/prereleasecomponent.cpp \
+    $$PWD/../SPIERScommon/src/crashdetector.cpp \
+    $$PWD/src/mladdfeature.cpp
+
+win32 {
+    # Auto-detect OpenCV installation directory if not already set externally
+    isEmpty(OPENCV_DIR) {
+        USER_PROFILE = $$(USERPROFILE)
+        OPENCV_CANDIDATE_DIRS = \
+            C:/opencv/opencv \
+            C:/opencv \
+            C:/tools/opencv \
+            C:/local/opencv \
+            $$USER_PROFILE/Downloads/opencv/opencv \
+            $$USER_PROFILE/Downloads/opencv \
+            $$USER_PROFILE/Documents/opencv/opencv \
+            $$USER_PROFILE/Documents/opencv
+        for(dir, OPENCV_CANDIDATE_DIRS) {
+            exists($$dir/build/include) {
+                isEmpty(OPENCV_DIR): OPENCV_DIR = $$dir
+            }
+        }
+    }
+    isEmpty(OPENCV_DIR): error("OpenCV not found. Install it or set OPENCV_DIR (e.g. qmake OPENCV_DIR=C:/my/opencv).")
+
+    INCLUDEPATH += $$OPENCV_DIR/build/include
+    LIBS += -L$$OPENCV_DIR/build/x64/vc16/lib
+
+    # Auto-detect OpenCV version by globbing for the release lib (4-digit version, no trailing 'd')
+    OPENCV_RELEASE_LIBS = $$files($$OPENCV_DIR/build/x64/vc16/lib/opencv_world????.lib)
+    isEmpty(OPENCV_RELEASE_LIBS): error("No opencv_world lib found in $$OPENCV_DIR/build/x64/vc16/lib/")
+    OPENCV_LIB_FILE = $$first(OPENCV_RELEASE_LIBS)
+    OPENCV_LIB_NAME = $$basename(OPENCV_LIB_FILE)
+    OPENCV_LIB_NAME = $$replace(OPENCV_LIB_NAME, \.lib, )
+
+    CONFIG(debug, debug|release) {
+        LIBS += -l$${OPENCV_LIB_NAME}d
+        OPENCV_DLL_NAME = $${OPENCV_LIB_NAME}d.dll
+    } else {
+        LIBS += -l$$OPENCV_LIB_NAME
+        OPENCV_DLL_NAME = $${OPENCV_LIB_NAME}.dll
+    }
+
+    # Copy OpenCV DLL to the build output directory so the app runs from Qt Creator
+    OPENCV_DLL_SRC = $$shell_quote($$shell_path($$OPENCV_DIR/build/x64/vc16/bin/$$OPENCV_DLL_NAME))
+    OPENCV_DLL_DST = $$shell_quote($$shell_path($$OUT_PWD/bin/))
+    QMAKE_POST_LINK += xcopy /y /i /q $$OPENCV_DLL_SRC $$OPENCV_DLL_DST
+}
+
+# MacOS common build here
+macx {
+    QMAKE_MACOSX_DEPLOYMENT_TARGET = 13.0
+    QMAKE_APPLE_DEVICE_ARCHS = arm64 x86_64
+
+    OPENCV_DIR = /Users/alanspencer/Documents/Programing/OpenCV
+
+    INCLUDEPATH += $$OPENCV_DIR/include/opencv4
+    LIBS += -L$$OPENCV_DIR/lib \
+            -lopencv_world
+    QMAKE_RPATHDIR += $$OPENCV_DIR/lib
+
+}
+
+# Unix/Linux common build here
+unix:!macx {
+    #Needed to make binaries launchable from file in Ubuntu - GCC default link flag -pie on newer Ubuntu versions this so otherwise recognised as shared library
+    QMAKE_LFLAGS += -no-pie
+
+    # Open CV installed using: sudo apt install libopencv-dev
+    # Location shown by:  dpkg -L libopencv-dev
+    OPENCV_DIR = /usr/lib/x86_64-linux-gnu/
+    INCLUDEPATH += /usr/include/opencv4/
+
+    LIBS += -L$$OPENCV_DIR/lib \
+    -lopencv_core \
+    -lopencv_imgproc \
+    -lopencv_imgcodecs \
+    -lopencv_highgui \
+    -lopencv_ml
+}
+

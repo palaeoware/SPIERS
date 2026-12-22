@@ -37,7 +37,8 @@ public:
     static bool enabled;
     void SampleAndTrain(bool autoGen = false);
     void CalculateFeatureData();
-    bool GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer);
+    bool GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer, const ProjectGeometry &geometry,
+                                     const QList<Segment *> &segments, int segmentCount);
     void Generate(QListWidget *SliceSelectorList);
     void UIActivateSelectedFeatures(bool activate);
     void UIDeleteSelectedFeatures();
@@ -51,7 +52,7 @@ public:
     int GetTreeCount();
     int GetTreeDepth();
 
-    void Initialise(MainWindow *mw,QLabel *statusLabel);
+    void Initialise(MainWindow *mw, QLabel *statusLabel);
     void RemoveAllCacheFiles(bool override);
     QByteArray DumpFeaturesToByteArray();
     void RetrieveFeaturesFromByteArray(QByteArray &byteArray);
@@ -89,6 +90,7 @@ private:
     QVector<bool> activeSegments() const;
     QVector<bool> writableSegments() const;
     bool visibilityMatchesTrainedSegments() const;
+    bool visibilityMatchesTrainedSegments(const QList<Segment *> &segments, int segmentCount) const;
 
     QLabel *lblStatus;
     MainWindow *mainWin;

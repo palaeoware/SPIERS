@@ -240,7 +240,6 @@ extern QSurfaceFormat surfaceFormat;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-extern QRecursiveMutex mutex;
 extern bool Active;                         /// Overall program active state
 extern bool clearing;                       /// Currently clearing project data
 extern bool pausetimers;                    /// Pause timer-based operations
@@ -256,7 +255,6 @@ extern QString openfile;                    /// Current working directory for fi
 extern QString currentOpenFileName;         /// Full path to currently open project file
 extern QString SettingsFileName;            /// Settings file name (relative)
 extern QString FullSettingsFileName;        /// Settings file full path
-extern QString DefaultPath;                 /// Default file browser path
 extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 
 // ============================================================================
@@ -264,37 +262,12 @@ extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern QStringList Files;                   /// Slice file paths (relative)
-extern QStringList FullFiles;               /// Slice file full paths
-extern int FileCount;                       /// Total number of slice files
-extern int CurrentFile;                     /// Currently loaded slice index
 
-extern QList<QImage *> GA;                  /// Grey array images (one per slice)
-extern QImage ColArray;                     /// Current color source image
-extern QByteArray GradientArray;            /// Gradient modifier array
 extern QByteArray FeaturesByteArray;        /// ML-extracted features
-extern QByteArray Masks;                    /// Binary mask data
-extern QByteArray Locks;                    /// Binary lock pixel data
-extern QByteArray dirty;                    /// Binary dirty pixel tracking
-extern QByteArray SampleArray;              /// Per-project sample data buffer
-extern int SampleArraySize;                 /// Size of sample array
 
-extern int cwidth, cheight;                 /// Color source image dimensions
-extern int fwidth, fheight;                 /// Mono output image dimensions
-extern int cwidth4, fwidth4;                /// Width×4 (for pixel arithmetic)
-extern int ColMonoScale;                    /// Resample/binning factor (source→output)
 
-extern QList<double> Stretches;             /// Per-slice pixel stretch mapping
-extern QList<double> FullStretches;         /// Full resolution stretch mapping
-extern int zsparsity;                       /// Slice sampling sparsity factor
 extern double SkewDown, SkewLeft;           /// Image alignment skew parameters
-extern double PixPerMM;                     /// Pixels per millimeter calibration
-extern double SlicePerMM;                   /// Slices per millimeter calibration
 
-extern bool GreyImage;                      /// Flag: project is greyscale (not RGB)
-extern QString Notes;                       /// Project notes/description
-extern QString FileNotes;                   /// File-level notes
-extern QVector<int> SegmentMap;             /// Per-project segment mapping table
 
 // ============================================================================
 // PROJECT-SPECIFIC: DISPLAY & RENDERING STATE
@@ -310,25 +283,16 @@ extern int CMin, CMax;                      /// Contrast min/max for display
 extern int LastTrans;                       /// Last transparency value used
 extern double CurrentPolyContrast;          /// Current polynomial contrast rendering param
 
-extern QList<bool> FilesDirty;              /// Per-file dirty flag for re-rendering
 
 // ============================================================================
 // PROJECT-SPECIFIC: SEGMENT/MASK/CURVE/OUTPUT DATA
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern int SegmentCount;                    /// Total number of segments
-extern int MaxUsedMask;                     /// Highest mask index in use
 extern int SelectedMask;                    /// Currently selected mask index
 extern int SelectedRMask;                   /// Currently selected range mask
 extern int SelectedCurve;                   /// Currently selected curve index
-extern int CurveCount;                      /// Total number of curves
-extern int OutputObjectsCount;              /// Total number of output objects
 
-extern QList<Segment *> Segments;           /// Segment objects with metadata
-extern QList<Mask *> MasksSettings;         /// Mask settings objects
-extern QList<Curve *> Curves;               /// Curve annotation objects
-extern QList<OutputObject *> OutputObjects; /// 3D output objects for export
 
 // ============================================================================
 // PROJECT-SPECIFIC: DIRTY/UNDO TRACKING
@@ -398,10 +362,6 @@ extern QGraphicsPixmapItem *MainImage;      /// Main canvas image item
 extern QTreeWidgetItem *LastItemClicked;    /// Last clicked tree widget item
 extern QTime LastTimeClicked;               /// Time of last click
 extern int LastColumnClicked;               /// Last clicked column index
-
-extern double RedConsts[10];                /// Red channel constants (historical)
-extern double GreenConsts[10];              /// Green channel constants (historical)
-extern double BlueConsts[10];               /// Blue channel constants (historical)
 
 // ============================================================================
 // PROGRAM SETTINGS (Persisted via QSettings)

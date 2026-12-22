@@ -50,7 +50,7 @@ void MLFeatureUIManager::OnTableItemChanged(QTableWidgetItem *item)
 
     bool checked = (item->checkState() == Qt::Checked);
     int featureID = item->data(Qt::UserRole).toInt();
-    qDebug()<<"fid"<<featureID;
+    qDebug() << "fid" << featureID;
     _data->SetFeatureInUse(featureID, checked);
 }
 
@@ -61,22 +61,22 @@ void MLFeatureUIManager::Rebuild()
     _tableWidget->setSortingEnabled(false);
     _tableWidget->setRowCount(_data->GetFeatureCount());
 
-    for (int i=0; i<_data->GetFeatureCount(); i++)
+    for (int i = 0; i < _data->GetFeatureCount(); i++)
     {
         MLFeature *feature = _data->GetFeature(i);
 
-        _tableWidget->setItem(i,1,new QTableWidgetItem(feature->GetPrettyName()));
-        _tableWidget->setItem(i,2,new QTableWidgetItem(feature->GetPrettyChannel()));
-        _tableWidget->setItem(i,3,new QTableWidgetItem(feature->GetPretty3D()));
-        _tableWidget->setItem(i,4,new QTableWidgetItem(feature->GetPrettyArgs()));
+        _tableWidget->setItem(i, 1, new QTableWidgetItem(feature->GetPrettyName()));
+        _tableWidget->setItem(i, 2, new QTableWidgetItem(feature->GetPrettyChannel()));
+        _tableWidget->setItem(i, 3, new QTableWidgetItem(feature->GetPretty3D()));
+        _tableWidget->setItem(i, 4, new QTableWidgetItem(feature->GetPrettyArgs()));
 
         auto newItem = new QTableWidgetItem;
-        if (feature->GetImportance()<0)
+        if (feature->GetImportance() < 0)
             newItem->setText("-");
         else
             newItem->setData(Qt::DisplayRole, feature->GetImportance());
 
-        _tableWidget->setItem(i,5,newItem);
+        _tableWidget->setItem(i, 5, newItem);
 
         QTableWidgetItem *item = new QTableWidgetItem;
         item->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled);
@@ -86,7 +86,7 @@ void MLFeatureUIManager::Rebuild()
             item->setCheckState(Qt::Unchecked);
 
         item->setData(Qt::UserRole, i);
-        _tableWidget->setItem(i,0,item);
+        _tableWidget->setItem(i, 0, item);
 
 
     }
@@ -108,19 +108,19 @@ void MLFeatureUIManager::Rebuild()
 
 void MLFeatureUIManager::RefreshImportance()
 {
-    for (int i=0; i<_data->GetFeatureCount(); i++)
+    for (int i = 0; i < _data->GetFeatureCount(); i++)
     {
-        auto item = _tableWidget->item(i,0);
+        auto item = _tableWidget->item(i, 0);
         int featureID = item->data(Qt::UserRole).toInt();
         auto feature = _data->GetFeature(featureID);
 
         auto newItem = new QTableWidgetItem;
-        if (feature->GetImportance()<0)
+        if (feature->GetImportance() < 0)
             newItem->setText("-");
         else
             newItem->setData(Qt::DisplayRole, feature->GetImportance());
 
-        _tableWidget->setItem(i,5,newItem);
+        _tableWidget->setItem(i, 5, newItem);
 
     }
 }
@@ -129,25 +129,25 @@ int MLFeatureUIManager::DeleteSelectedFeatures()
 {
     int maxDependencyDepth = -1;
     QList<MLFeature *> toDelete;
-    for (int i=0; i<_tableWidget->rowCount(); i++)
+    for (int i = 0; i < _tableWidget->rowCount(); i++)
     {
         if (_tableWidget->selectionModel()->isRowSelected(i, QModelIndex()))
         {
-            MLFeature *feature = _data->GetFeature(_tableWidget->item(i,0)->data(Qt::UserRole).toInt());
+            MLFeature *feature = _data->GetFeature(_tableWidget->item(i, 0)->data(Qt::UserRole).toInt());
 
             toDelete.append(feature);
             int depDepth = feature->GetDependencyDepth();
-            if (depDepth>maxDependencyDepth)
+            if (depDepth > maxDependencyDepth)
                 maxDependencyDepth = depDepth;
         }
     }
 
     //now make lists in dependency depth order. We have to delete highs first
     QList<QList<MLFeature *>> deleteByDepth;
-    for (int i=0; i<=maxDependencyDepth; i++)
-        deleteByDepth.append(QList<MLFeature*>());
+    for (int i = 0; i <= maxDependencyDepth; i++)
+        deleteByDepth.append(QList<MLFeature * >());
 
-    for (int i=0; i<toDelete.count(); i++)
+    for (int i = 0; i < toDelete.count(); i++)
     {
         MLFeature *feature = toDelete[i];
         deleteByDepth[feature->GetDependencyDepth()].append(feature);
@@ -155,9 +155,9 @@ int MLFeatureUIManager::DeleteSelectedFeatures()
 
     int deleteSelCount = 0;
     QList<MLFeature *> failedList;
-    for (int j=maxDependencyDepth; j>=0; j--)
+    for (int j = maxDependencyDepth; j >= 0; j--)
     {
-        for (int i=0; i<deleteByDepth[j].count(); i++)
+        for (int i = 0; i < deleteByDepth[j].count(); i++)
         {
             MLFeature *feature = deleteByDepth[j][i];
             bool sel = false;
@@ -165,19 +165,18 @@ int MLFeatureUIManager::DeleteSelectedFeatures()
                 sel = true;
             if (!_data->RemoveFeature(_data->GetIndexForFeature(feature)))
                 failedList.append(feature);
-            else
-                if (sel)
-                    deleteSelCount++;
+            else if (sel)
+                deleteSelCount++;
 
         }
     }
 
     Rebuild();
-    if (failedList.count()==1)
+    if (failedList.count() == 1)
     {
         Message(QString("Could not remove feature %1 as another feature depends on it").arg(failedList[0]->GetPrettyFullName()));
     }
-    if (failedList.count()>1)
+    if (failedList.count() > 1)
     {
         Message(QString("Could not remove %1 features as other features depend on them").arg(failedList.count()));
     }
@@ -188,21 +187,21 @@ int MLFeatureUIManager::DeleteSelectedFeatures()
 void MLFeatureUIManager::ActivateSelectedFeatures(bool activate)
 {
     _tableWidget->setUpdatesEnabled(false);
-    for (int i=0; i<_tableWidget->rowCount(); i++)
+    for (int i = 0; i < _tableWidget->rowCount(); i++)
     {
         if (_tableWidget->selectionModel()->isRowSelected(i, QModelIndex()))
         {
             if (activate)
-                _tableWidget->item(i,0)->setCheckState(Qt::Checked);
+                _tableWidget->item(i, 0)->setCheckState(Qt::Checked);
             else
-                _tableWidget->item(i,0)->setCheckState(Qt::Unchecked);
+                _tableWidget->item(i, 0)->setCheckState(Qt::Unchecked);
 
-            int featureID = _tableWidget->item(i,0)->data(Qt::UserRole).toInt();
-            _data->SetFeatureInUse(featureID,activate);
+            int featureID = _tableWidget->item(i, 0)->data(Qt::UserRole).toInt();
+            _data->SetFeatureInUse(featureID, activate);
         }
 
     }
-     _tableWidget->setUpdatesEnabled(true);
+    _tableWidget->setUpdatesEnabled(true);
 }
 
 void MLFeatureUIManager::SetUpTableWidget()
@@ -213,7 +212,8 @@ void MLFeatureUIManager::SetUpTableWidget()
 
     _tableWidget->horizontalHeader()->setStyleSheet("QHeaderView::section { padding-left: 2px; padding-right: 2px; }");
     _tableWidget->setColumnCount(6);
-    _tableWidget->setHorizontalHeaderLabels({
+    _tableWidget->setHorizontalHeaderLabels(
+    {
         " ",
         "Feature",
         "Col",

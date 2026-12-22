@@ -18,6 +18,7 @@
 #include "fileio.h"
 #include "globals.h"
 #include "mlinterface.h"
+#include "projectmanager.h"
 #include "sourceimagenormalizer.h"
 #include <QDateTime>
 #include <QDir>
@@ -34,8 +35,7 @@
 
 QList <Cache *> Caches;
 
-namespace
-{
+namespace {
 QString speBackupDirectoryFor(const QString &fullSettingsFileName, const QString &settingsFileName)
 {
     const QFileInfo fileInfo(fullSettingsFileName);
@@ -97,9 +97,9 @@ void createTieredSpeBackup(const QString &fullSettingsFileName, const QString &s
 
     QList<QFileInfo> backups;
     const QFileInfoList entries = backupDir.entryInfoList(
-        QStringList() << "*.spe",
-        QDir::Files,
-        QDir::Time);
+                                      QStringList() << "*.spe",
+                                      QDir::Files,
+                                      QDir::Time);
     for (const QFileInfo &fi : entries)
     {
         if (fi.fileName().startsWith(settingsFileName + "_"))
@@ -148,13 +148,17 @@ CacheGreyData::CacheGreyData()
 
 CacheGreyData::~CacheGreyData()
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    const int segmentCount = requireProject()->segmentCount();
     //delete things - but DO check that greyarray isn't in use!
     if (CompressedData) delete CompressedData;
     if (Data)
     {
+        //InitImage empties the grey arrays before it clears the cache, so the list can be shorter than segmentCount
+        const int inUseCount = qMin(segmentCount, static_cast<int>(greyArrays.count()));
         bool flag = true;
-        for (int i = 0; i < SegmentCount; i++)
-            if (GA[i] == Data) flag = false;
+        for (int i = 0; i < inUseCount; i++)
+            if (greyArrays[i] == Data) flag = false;
         if (flag) delete Data;
     }
 }
@@ -167,13 +171,14 @@ Cache::~Cache()
 
 Cache::Cache()
 {
+    const int segmentCount = requireProject()->segmentCount();
     Filenum = -1;
     ColData = nullptr;
     Locks = nullptr;
     Masks = nullptr;
     GreyData.clear();
     ColDataCompressed = nullptr;
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
         GreyData.append (new CacheGreyData); //create all my segment data structures
 }
 
@@ -200,6 +205,7 @@ void Cache::CalcMySize()
 
 void Cache::Blank(int fnum)
 {
+    const int segmentCount = requireProject()->segmentCount();
     if (ColData != nullptr) delete ColData;
     if (ColDataCompressed != nullptr) delete ColDataCompressed;
     if (Locks != nullptr) delete Locks;
@@ -208,7 +214,7 @@ void Cache::Blank(int fnum)
 
     GreyData.clear();
 
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
         GreyData.append (new CacheGreyData); //create all my segment data structures
     //recreate new GDs
     ColData = nullptr;
@@ -222,23 +228,23 @@ void Cache::Blank(int fnum)
 
 void InvalidateAllGreyCaches() //use after deleting a segment!
 {
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     for (int i = 0; i < Caches.count(); i++)
     {
         qDeleteAll(Caches[i]->GreyData.begin(), Caches[i]->GreyData.end());
         Caches[i]->GreyData.clear();
         Caches[i]->CalcMySize();
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 void ClearCache() //use after deleting a segment and similar circs
 {
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
     for (int i = 0; i < Caches.count(); i++) Caches[i]->Blank(-1);
     qDeleteAll(Caches.begin(), Caches.end());
     Caches.clear();
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 int CacheIndex(int fnum)
@@ -259,7 +265,8 @@ int CacheIndex(int fnum)
 
 void CacheDebug(int i, QString message)
 {
-    qDebug() << message << " cache#" << i << " fnum" << Caches[i]->Filenum << "=" << Files[Caches[i]->Filenum] << "Size" << Caches[i]->Size;
+    const ProjectSlices slices = requireProject()->slices();
+    qDebug() << message << " cache#" << i << " fnum" << Caches[i]->Filenum << "=" << slices.files[Caches[i]->Filenum] << "Size" << Caches[i]->Size;
     qDebug() << "  ColCompressed " << Caches[i]->ColDataCompressed << " ColData" << Caches[i]->ColData;
     qDebug() << "  Locks" << Caches[i]->Locks << "  Masks" << Caches[i]->Masks;
     qDebug() << "  ColData" << Caches[i]->ColDataCompressed;
@@ -320,13 +327,14 @@ int Errors;
 void LoadAllData(int fnum)
 //Load all info for currentfile into arrays
 {
+    const int segmentCount = requireProject()->segmentCount();
     int n;
     if (fnum < 0)
     {
         fnum += 10000;
         LoadColourData(fnum);
 
-        for (n = 0; n < SegmentCount; n++)
+        for (n = 0; n < segmentCount; n++)
             LoadGreyData(fnum, n);
 
         LoadMasks(fnum);
@@ -338,7 +346,7 @@ void LoadAllData(int fnum)
 
     LoadColourData(fnum);
 
-    for (n = 0; n < SegmentCount; n++) LoadGreyData(fnum, n);
+    for (n = 0; n < segmentCount; n++) LoadGreyData(fnum, n);
 
     LoadMasks(fnum);
 
@@ -349,10 +357,12 @@ void LoadAllData(int fnum)
 
 bool SimpleLoadColourData(QString fname)
 {
+    QImage &colourBuffer = requireProject()->colourArray();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     QImage Data(fname); //load
     if (Data.isNull()) Error("Couldn't load source data file in SimpleLoadColourData " + fname);
-    if (Data.width() != cwidth || Data.height() != cheight)
+    if (Data.width() != geometry.cwidth || Data.height() != geometry.cheight)
     {
         Error ("Source file has wrong dimensions - all source images dimensions need to be the same ");
     }
@@ -363,14 +373,17 @@ bool SimpleLoadColourData(QString fname)
     else
     {
         normalizeIndexedSourceImage(Data);
-        ColArray = Data;
+        colourBuffer = Data;
     }
     return true;
 }
 void LoadColourData(int fnum)
 //Get info from colour file
 {
-    mutex.lock();
+    QImage &colourBuffer = requireProject()->colourArray();
+    ProjectManager::legacyMutex().lock();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     //check cache
     int i;
     if (RenderCache) goto past;
@@ -383,7 +396,7 @@ void LoadColourData(int fnum)
         {
             if (Caches[i]->ColDataCompressed != nullptr)
             {
-                ColArray.loadFromData(*(Caches[i]->ColDataCompressed));
+                colourBuffer.loadFromData(*(Caches[i]->ColDataCompressed));
             }
             else goto past;
         }
@@ -391,7 +404,7 @@ void LoadColourData(int fnum)
         {
             if (Caches[i]->ColData != nullptr)
             {
-                ColArray = *(Caches[i]->ColData);
+                colourBuffer = *(Caches[i]->ColData);
             }
             else goto past;
         }
@@ -401,10 +414,10 @@ void LoadColourData(int fnum)
 past:  //so can get here with a valid cache entry but no colour file
 //      qDebug()<<"Didn't find cache entry, loading from disk";
 
-        QImage Data(Files.at(fnum)); //load
+        QImage Data(slices.files.at(fnum)); //load
         if (Data.isNull())
-            Error("Couldn't load source data file in LoadColourData: " + Files.at(fnum));
-        if (Data.width() != cwidth || Data.height() != cheight)
+            Error("Couldn't load source data file in LoadColourData: " + slices.files.at(fnum));
+        if (Data.width() != geometry.cwidth || Data.height() != geometry.cheight)
         {
             Error ("Source file has wrong dimensions - all source images dimensions need to be the same ");
         }
@@ -419,7 +432,7 @@ past:  //so can get here with a valid cache entry but no colour file
         else
         {
             normalizeIndexedSourceImage(Data);
-            ColArray = Data;
+            colourBuffer = Data;
         }
 
         if (!RenderCache)
@@ -442,9 +455,9 @@ past:  //so can get here with a valid cache entry but no colour file
                     QBuffer buffer(Caches[newcache]->ColDataCompressed);
                     buffer.open(QIODevice::WriteOnly);
                     if (CacheCompressionLevel == 1)
-                        ColArray.save(&buffer, "PNG", 99); // writes image into ba in PNG format
+                        colourBuffer.save(&buffer, "PNG", 99); // writes image into ba in PNG format
                     else
-                        ColArray.save(&buffer, "JPG", 100); //store as jpeg if on high compression!
+                        colourBuffer.save(&buffer, "JPG", 100); //store as jpeg if on high compression!
                 }
             }
             Caches[newcache]->CalcMySize();
@@ -452,18 +465,21 @@ past:  //so can get here with a valid cache entry but no colour file
     }
 
     // Cached data created by older code may still contain palette indices.
-    normalizeIndexedSourceImage(ColArray);
-    if (ColArray.format() == QImage::Format_Indexed8 || ColArray.format() == QImage::Format_Grayscale8) GreyImage = true;
-    else GreyImage = false;
-    cwidth4 = cwidth;
-    if (GreyImage) if ((cwidth % 4) != 0) cwidth4 = (cwidth / 4) * 4 + 4;
+    normalizeIndexedSourceImage(colourBuffer);
+    const bool greyImage = colourBuffer.format() == QImage::Format_Indexed8 || colourBuffer.format() == QImage::Format_Grayscale8;
+    requireProject()->updateGeometry([greyImage](ProjectGeometry &geometry)
+    {
+        geometry.greyImage = greyImage;
+        geometry.cwidth4 = greyImage ? ProjectGeometry::paddedWidth(geometry.cwidth) : geometry.cwidth;
+    });
 
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 bool SimpleLoadGreyData(int fnum, int seg, QImage *greydata)
 {
-    return SimpleLoadGreyDataForFile(FullFiles.at(fnum), seg, greydata);
+    const ProjectSlices slices = requireProject()->slices();
+    return SimpleLoadGreyDataForFile(slices.fullFiles.at(fnum), seg, greydata);
 }
 
 bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydata)
@@ -475,7 +491,7 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp = "/" + SettingsFileName + "/" + "s";
-    QString t2= QString::asprintf("%d_", seg + 1);
+    QString t2 = QString::asprintf("%d_", seg + 1);
     temp.append(t2);
     temp.append(actfn);
     sfname.append(temp);
@@ -497,10 +513,13 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
 void LoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
-    while (GA.count() <= seg) GA.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    while (greyArrays.count() <= seg) greyArrays.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
     //qDebug()<<"In LGD, file"<<fnum<<"seg"<<seg<<"GA count"<<GA.count();
     //check cache
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     int i = CacheIndex(fnum);
 
     if (i >= 0)
@@ -513,9 +532,9 @@ void LoadGreyData(int fnum, int seg)
             //qDebug()<<"PNG";
             if (Caches[i]->GreyData[seg]->CompressedData)
             {
-                if (GA[seg] == nullptr) GA[seg] = new QImage;
-                GA[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
-                mutex.unlock();
+                if (greyArrays[seg] == nullptr) greyArrays[seg] = new QImage;
+                greyArrays[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
+                ProjectManager::legacyMutex().unlock();
                 //qDebug()<<"ret from PNG";
                 return;
             }
@@ -525,9 +544,9 @@ void LoadGreyData(int fnum, int seg)
             //qDebug()<<"uncom";
             if (Caches[i]->GreyData[seg]->Data) //there IS data
             {
-                if (GA[seg] == nullptr) GA[seg] = new QImage;
-                GA[seg] = Caches[i]->GreyData[seg]->Data;
-                mutex.unlock();
+                if (greyArrays[seg] == nullptr) greyArrays[seg] = new QImage;
+                greyArrays[seg] = Caches[i]->GreyData[seg]->Data;
+                ProjectManager::legacyMutex().unlock();
                 //qDebug()<<"Got cached copy, returning";
                 //qDebug()<<GA[seg];
                 //qDebug()<<GA[seg]->size();
@@ -542,7 +561,7 @@ void LoadGreyData(int fnum, int seg)
 
     //qDebug()<<"Past cache";
     int lastsep, lastdot;
-    QString Fname = Files.at(fnum);
+    QString Fname = slices.files.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -579,30 +598,30 @@ void LoadGreyData(int fnum, int seg)
     //qDebug()<<"sfname"<<f.exists();
     if ((f.exists()))
     {
-        GA[seg] = new QImage;
+        greyArrays[seg] = new QImage;
 
-        bool r = GA[seg]->load(sfname);
+        bool r = greyArrays[seg]->load(sfname);
 
         //qDebug()<<"Loaded "<<sfname<<"- success is "<<r;
         //if it fails - just try again!
-        while (r == false || GA[seg]->isNull())
+        while (r == false || greyArrays[seg]->isNull())
         {
             //qDebug()<<"In warning";
             QMessageBox::warning(mainwin, "Problem opening file", "Couldn't load segment image, oh dear!  " + sfname + "\nWill try again - perhaps you can fix the file?");
-            r = GA[seg]->load(sfname);
+            r = greyArrays[seg]->load(sfname);
             //qDebug()<<"Tried again, now OK. tbuff is "<<tbuff;
         }
     }
     else
     {
         //qDebug()<<"It didn't exist - creating";
-        GA[seg] = new QImage(fwidth, fheight, QImage::Format_Indexed8);
+        greyArrays[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
         //set up the CLUT
         QVector <QRgb> clut(256);
 
         for (int i = 0; i < 256; i++)
             clut[i] = qRgb(i, i, i);
-        GA[seg]->setColorTable(clut);
+        greyArrays[seg]->setColorTable(clut);
     }
 
     //qDebug()<<"GCI2";
@@ -612,7 +631,7 @@ void LoadGreyData(int fnum, int seg)
     if (CacheCompressionLevel == 0)
     {
 //                qDebug()<<"Putting into cache... item "<<newcache;
-        Caches[newcache]->GreyData[seg]->Data = GA[seg];
+        Caches[newcache]->GreyData[seg]->Data = greyArrays[seg];
 //                qDebug()<<"Stashed OK";
 //                qDebug()<<"Stashed OK"<<GA[seg]->size();
     }
@@ -622,16 +641,20 @@ void LoadGreyData(int fnum, int seg)
         Caches[newcache]->GreyData[seg]->CompressedData = new QByteArray;
         QBuffer buffer(Caches[newcache]->GreyData[seg]->CompressedData);
         buffer.open(QIODevice::WriteOnly);
-        GA[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
+        greyArrays[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
     Caches[newcache]->CalcMySize();
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 /*
 void OldLoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     {
         //check cache
         int i=CacheIndex(fnum);
@@ -647,10 +670,10 @@ void OldLoadGreyData(int fnum, int seg)
                         bool found=false;
                         if (Caches[i]->GreyData[seg]->Compressed==false && Caches[i]->GreyData[seg]->Data)  //not compressed, data exists
                         {
-                            qDebug()<<"Loading a cached copy"<<GAdelete[seg]<<GA[seg];
-                            if (GAdelete[seg]) if (GA[seg]) delete GA[seg];
-                            GA[seg]->load(Files[fnum]);
-                            GA[seg] = Caches[i]->GreyData[seg]->Data;
+                            qDebug()<<"Loading a cached copy"<<GAdelete[seg]<<greyArrays[seg];
+                            if (GAdelete[seg]) if (greyArrays[seg]) delete greyArrays[seg];
+                            greyArrays[seg]->load(slices.files[fnum]);
+                            greyArrays[seg] = Caches[i]->GreyData[seg]->Data;
                             Caches[i]->GreyData[seg]->Compressed=false;
                             GAdelete[i]=false;
                             found=true;
@@ -659,10 +682,10 @@ void OldLoadGreyData(int fnum, int seg)
                         else
                         if (Caches[i]->GreyData[seg]->Compressed==true && Caches[i]->GreyData[seg]->CompressedData)//compressed data
                         {
-                            if (GAdelete[seg])  if (GA[seg]) delete GA[seg];
+                            if (GAdelete[seg])  if (greyArrays[seg]) delete greyArrays[seg];
                             if (Caches[i]->GreyData[seg]->Data) delete Caches[i]->GreyData[seg]->Data;  //delete any uncomp data
-                            GA[seg]=new QImage;
-                            GA[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
+                            greyArrays[seg]=new QImage;
+                            greyArrays[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
                             Caches[i]->GreyData[seg]->Compressed=true;
                             GAdelete[i]=true;
                             found=true;
@@ -679,7 +702,7 @@ void OldLoadGreyData(int fnum, int seg)
             qDebug()<<"Didn't find cache entry, loading from disk";
 
             int lastsep, lastdot;
-            QString Fname = Files.at(fnum);
+            QString Fname = slices.files.at(fnum);
             lastsep=Fname.lastIndexOf("\\");  //this is last separator in path
             lastdot=Fname.lastIndexOf(".");
             QString sfname=Fname.left(lastsep);
@@ -701,7 +724,7 @@ void OldLoadGreyData(int fnum, int seg)
             }
             else
             {
-                Data = new QImage(fwidth, fheight, QImage::Format_Indexed8);
+                Data = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
                 //set up the CLUT
                 QVector <QRgb> clut(256);
 
@@ -714,7 +737,7 @@ void OldLoadGreyData(int fnum, int seg)
             //if (GAdelete[seg]) delete GA[seg];
             //temp code
             //if (GA[seg]) delete GA[seg];
-            GA[seg] = Data; //assign to seg array
+            greyArrays[seg] = Data; //assign to seg array
 
             //Store in cache
             int newcache=GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
@@ -736,7 +759,7 @@ void OldLoadGreyData(int fnum, int seg)
                 //delete any uncompressed data - unless it's also pointer to by a GA? A sanity check!
                 if ( Caches[newcache]->GreyData[seg]->Data)
                 {
-                    for (int j=0; j<SegmentCount; j++) if (GA[j]==Caches[j]->GreyData[seg]->Data) goto past2;
+                    for (int j=0; j<segmentCount; j++) if (greyArrays[j]==Caches[j]->GreyData[seg]->Data) goto past2;
                     delete Caches[newcache]->GreyData[seg]->Data;
                 }//shouldn't be any uncomp data at all!
 past2:
@@ -753,16 +776,18 @@ past2:
 
         }
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 */
 void WriteAllData(int fnum)
 {
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
     //save all data for this slice
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
-        if (Segments[i]->Dirty) SaveGreyData(fnum, i);
-        Segments[i]->Dirty = false;
+        if (segments[i]->Dirty) SaveGreyData(fnum, i);
+        segments[i]->Dirty = false;
     }
     const bool masksWereDirty = MasksDirty;
     if (masksWereDirty) SaveMasks(fnum);
@@ -776,14 +801,15 @@ void WriteAllData(int fnum)
 
 void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
-    QString Fname = FullFiles.at(fnum);
+    QString Fname = slices.fullFiles.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp = "/" + SettingsFileName + "/" + "s";
-    QString t2= QString::asprintf("%d_", seg + 1);
+    QString t2 = QString::asprintf("%d_", seg + 1);
     temp.append(t2);
     temp.append(actfn);
     sfname.append(temp);
@@ -806,18 +832,20 @@ void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
 
 void SaveGreyData(int fnum, int seg)
 {
-    FilesDirty[fnum] = true;
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    requireProject()->setFileDirty(fnum, true);
 
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
+    const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
-    QString Fname = Files.at(fnum);
+    QString Fname = slices.files.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp = "/" + SettingsFileName + "/" + "s";
-    QString t2= QString::asprintf("%d_", seg + 1);
+    QString t2 = QString::asprintf("%d_", seg + 1);
     temp.append(t2);
     temp.append(actfn);
     sfname.append(temp);
@@ -828,17 +856,17 @@ void SaveGreyData(int fnum, int seg)
     //now write the data - autoguesses format, so this should do it!
     if (FileCompressionLevel == 0)
     {
-        GA[seg]->save(sfnamebmp);
+        greyArrays[seg]->save(sfnamebmp);
         QFile(sfnamepng).remove();
     }
     else
     {
-        GA[seg]->save(sfnamepng);
+        greyArrays[seg]->save(sfnamepng);
         QFile(sfnamebmp).remove();
     }
 
     //and insert into cache
-                //qDebug()<<"GCI3";
+    //qDebug()<<"GCI3";
     int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
 
     //Caching
@@ -847,9 +875,9 @@ void SaveGreyData(int fnum, int seg)
         //if nothing stored, set to the GA array (if changed setting maybe)
         if (Caches[newcache]->GreyData[seg]->Data == nullptr)
         {
-            Caches[newcache]->GreyData[seg]->Data = GA[seg];
+            Caches[newcache]->GreyData[seg]->Data = greyArrays[seg];
         }
-        else if (Caches[newcache]->GreyData[seg]->Data != GA[seg])    Error("Oh dear, cache screw up");
+        else if (Caches[newcache]->GreyData[seg]->Data != greyArrays[seg])    Error("Oh dear, cache screw up");
     }
     else
     {
@@ -860,17 +888,20 @@ void SaveGreyData(int fnum, int seg)
         Caches[newcache]->GreyData[seg]->CompressedData = new QByteArray;
         QBuffer buffer(Caches[newcache]->GreyData[seg]->CompressedData);
         buffer.open(QIODevice::WriteOnly);
-        GA[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
+        greyArrays[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
     Caches[newcache]->CalcMySize();
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 void LoadMasks(int fnum)
 //Load the masks as a byte array
 {
+    QByteArray &maskBuffer = requireProject()->masks();
 
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     //check cache
     int i = CacheIndex(fnum);
@@ -882,11 +913,11 @@ void LoadMasks(int fnum)
 
             if (CacheCompressionLevel > 0)
             {
-                Masks = qUncompress(*(Caches[i]->Masks));
+                maskBuffer = qUncompress(*(Caches[i]->Masks));
             }
             else
             {
-                Masks = *(Caches[i]->Masks);   //a physical copy
+                maskBuffer = *(Caches[i]->Masks);   //a physical copy
             }
 
 
@@ -899,7 +930,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
         int lastsep, lastdot;
 
-        QString Fname = Files.at(fnum);
+        QString Fname = slices.files.at(fnum);
         lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
@@ -915,8 +946,8 @@ past:  //so can get here with a valid cache entry but no grey file
         m = new QByteArray;
         if (!(file.exists()) || file.size() == 0)
         {
-            m->resize(fwidth * fheight);
-            for (int i = 0; i < fwidth * fheight; i++) (*m)[i] = 0;
+            m->resize(geometry.fwidth * geometry.fheight);
+            for (int i = 0; i < geometry.fwidth * geometry.fheight; i++) (*m)[i] = 0;
         }
         else
         {
@@ -924,15 +955,15 @@ past:  //so can get here with a valid cache entry but no grey file
             //Use read to read directly into the byte array
             *m = file.readAll();
         }
-        if (m->size() == fwidth * fheight) //no compression
-            Masks = *m;
+        if (m->size() == geometry.fwidth * geometry.fheight) //no compression
+            maskBuffer = *m;
         else
         {
-            Masks = qUncompress(*m);
+            maskBuffer = qUncompress(*m);
         }
 
         //Store a copy in cache
-                    //qDebug()<<"GCI4";
+        //qDebug()<<"GCI4";
         int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
         if (newcache != -1) if (Caches[newcache]->Masks != nullptr) delete  Caches[newcache]->Masks; //delete any old one
 
@@ -941,12 +972,12 @@ past:  //so can get here with a valid cache entry but no grey file
         //Otherwise store the uncompressed version
         if (CacheCompressionLevel == 0)
         {
-            Caches[newcache]->Masks = new QByteArray(Masks);
+            Caches[newcache]->Masks = new QByteArray(maskBuffer);
             delete m;
         }
         else
         {
-            if (m->size() != fwidth * fheight) //compressed file - stash it
+            if (m->size() != geometry.fwidth * geometry.fheight) //compressed file - stash it
             {
                 Caches[newcache]->Masks = m;
             }
@@ -961,17 +992,19 @@ past:  //so can get here with a valid cache entry but no grey file
         }
         Caches[newcache]->CalcMySize();
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 void SaveMasks(int fnum)
 //Save the masks as a byte array
 {
-    mutex.lock();
-    FilesDirty[fnum] = true;
+    QByteArray &maskBuffer = requireProject()->masks();
+    ProjectManager::legacyMutex().lock();
+    const ProjectSlices slices = requireProject()->slices();
+    requireProject()->setFileDirty(fnum, true);
     int lastsep, lastdot;
 
-    QString Fname = Files.at(fnum);
+    QString Fname = slices.files.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -988,10 +1021,10 @@ void SaveMasks(int fnum)
     OutData = new QByteArray;
     if (FileCompressionLevel > 0)
     {
-        *OutData = qCompress(Masks, FileCompressionLevel);
+        *OutData = qCompress(maskBuffer, FileCompressionLevel);
         file.write(OutData->data(), static_cast<qint64>(OutData->size()));
     }
-    else file.write(Masks.data(), static_cast<qint64>(Masks.size()));
+    else file.write(maskBuffer.data(), static_cast<qint64>(maskBuffer.size()));
 
     //and insert into cache
     //qDebug()<<"GCI5";
@@ -1001,13 +1034,13 @@ void SaveMasks(int fnum)
     //OK, work out what to do with compression
     if (CacheCompressionLevel == 0)
     {
-        Caches[newcache]->Masks = new QByteArray(Masks);
+        Caches[newcache]->Masks = new QByteArray(maskBuffer);
         delete OutData;
     }
     else if (CacheCompressionLevel > 0 && CacheCompressionLevel != FileCompressionLevel)
     {
         //have to do my own compression
-        Caches[newcache]->Masks = new QByteArray(qCompress(Masks, CacheCompressionLevel));
+        Caches[newcache]->Masks = new QByteArray(qCompress(maskBuffer, CacheCompressionLevel));
         delete OutData;
     }
     else
@@ -1016,12 +1049,13 @@ void SaveMasks(int fnum)
         Caches[newcache]->Masks = OutData; //move pointer, no need to create new object at all
     }
     Caches[newcache]->CalcMySize();
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 void SimpleSaveLocks(int fnum, QByteArray array)
 {
-    QString Fname = FullFiles.at(fnum);
+    const ProjectSlices slices = requireProject()->slices();
+    QString Fname = slices.fullFiles.at(fnum);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     int lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -1048,7 +1082,8 @@ void SimpleSaveLocks(int fnum, QByteArray array)
 
 void SimpleSaveMasks(int fnum, QByteArray array)
 {
-    QString Fname = FullFiles.at(fnum);
+    const ProjectSlices slices = requireProject()->slices();
+    QString Fname = slices.fullFiles.at(fnum);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     int lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -1081,9 +1116,10 @@ void SimpleSaveMasks(int fnum, QByteArray array)
 
 bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
 {
+    const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
-    QString Fname = FullFiles.at(fnum);
+    QString Fname = slices.fullFiles.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -1113,7 +1149,8 @@ bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
 
 bool SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array)
 {
-    return SimpleLoadMasksForFile(FullFiles.at(fnum), expectedsize, array);
+    const ProjectSlices slices = requireProject()->slices();
+    return SimpleLoadMasksForFile(slices.fullFiles.at(fnum), expectedsize, array);
 }
 
 bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArray *array)
@@ -1151,7 +1188,10 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
 void LoadLocks(int fnum)
 //Load the locks as a byte array
 {
-    mutex.lock();
+    QByteArray &lockBuffer = requireProject()->locks();
+    ProjectManager::legacyMutex().lock();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<"LL";
     //check cache
     int i;
@@ -1164,11 +1204,11 @@ void LoadLocks(int fnum)
         {
             if (CacheCompressionLevel > 0)
             {
-                Locks = qUncompress(*(Caches[i]->Locks));
+                lockBuffer = qUncompress(*(Caches[i]->Locks));
             }
             else
             {
-                Locks = *(Caches[i]->Locks);   //a physical copy
+                lockBuffer = *(Caches[i]->Locks);   //a physical copy
             }
         } //isn't an entry after all
         else goto past;
@@ -1180,7 +1220,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
         int lastsep, lastdot;
 
-        QString Fname = Files.at(fnum);
+        QString Fname = slices.files.at(fnum);
         lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
@@ -1196,8 +1236,8 @@ past:  //so can get here with a valid cache entry but no grey file
         m = new QByteArray;
         if (!(file.exists()) || file.size() == 0)
         {
-            m->resize(fwidth * fheight * 2);
-            for (int i = 0; i < (fwidth * fheight * 2); i++) (*m)[i] = 0;
+            m->resize(geometry.fwidth * geometry.fheight * 2);
+            for (int i = 0; i < (geometry.fwidth * geometry.fheight * 2); i++) (*m)[i] = 0;
             //qDebug()<<"H1";
         }
         else
@@ -1210,11 +1250,11 @@ past:  //so can get here with a valid cache entry but no grey file
         }
 
         //m is now locks data
-        if (m->size() == fwidth * fheight * 2) //no compression
-            Locks = (*m);
+        if (m->size() == geometry.fwidth * geometry.fheight * 2) //no compression
+            lockBuffer = (*m);
         else
         {
-            Locks = qUncompress(*m);
+            lockBuffer = qUncompress(*m);
         }
 
         if (!RenderCache)
@@ -1230,13 +1270,13 @@ past:  //so can get here with a valid cache entry but no grey file
             if (CacheCompressionLevel == 0)
             {
                 //qDebug()<<"H4";
-                Caches[newcache]->Locks = new QByteArray(Locks);
+                Caches[newcache]->Locks = new QByteArray(lockBuffer);
                 delete m;
             }
             else
             {
                 //qDebug()<<"H5";
-                if (m->size() != fwidth * fheight * 2) //compressed file - stash it
+                if (m->size() != geometry.fwidth * geometry.fheight * 2) //compressed file - stash it
                 {
                     Caches[newcache]->Locks = m;
                     //qDebug()<<"H6";
@@ -1261,16 +1301,18 @@ past:  //so can get here with a valid cache entry but no grey file
             delete m;
         }
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 
 }
 
 void SaveLocks(int fnum)
 {
-    mutex.lock();
+    QByteArray &lockBuffer = requireProject()->locks();
+    ProjectManager::legacyMutex().lock();
+    const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
 
-    QString Fname = Files.at(fnum);
+    QString Fname = slices.files.at(fnum);
     lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
@@ -1288,11 +1330,11 @@ void SaveLocks(int fnum)
     OutData = new QByteArray;
     if (FileCompressionLevel > 0)
     {
-        *OutData = qCompress(Locks, FileCompressionLevel);
+        *OutData = qCompress(lockBuffer, FileCompressionLevel);
         file.write(OutData->data(), static_cast<qint64>(OutData->size()));
     }
     else
-        file.write(Locks.data(), static_cast<qint64>(Locks.size()));
+        file.write(lockBuffer.data(), static_cast<qint64>(lockBuffer.size()));
 
     if (!RenderCache)
     {
@@ -1303,13 +1345,13 @@ void SaveLocks(int fnum)
         //OK, work out what to do with compression
         if (CacheCompressionLevel == 0)
         {
-            Caches[newcache]->Locks = new QByteArray(Locks);
+            Caches[newcache]->Locks = new QByteArray(lockBuffer);
             delete OutData;
         }
         else if (CacheCompressionLevel > 0 && CacheCompressionLevel != FileCompressionLevel)
         {
             //have to do my own compression
-            Caches[newcache]->Locks = new QByteArray(qCompress(Locks, CacheCompressionLevel));
+            Caches[newcache]->Locks = new QByteArray(qCompress(lockBuffer, CacheCompressionLevel));
             delete OutData;
         }
         else
@@ -1319,51 +1361,52 @@ void SaveLocks(int fnum)
         }
         Caches[newcache]->CalcMySize();
     }
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 }
 
 
 void ApplyDefaultSettings()
 {
-    Notes = "";
+    requireProject()->setNotes(QString());
     ThreeDmode = false;
     yaw = 0;
     pitch = 0;
     roll = 0;
-    zsparsity = 1;
-    GreyImage = false;
-    Stretches.clear();
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        slices.zsparsity = 1;
+    });
+    requireProject()->updateGeometry([](ProjectGeometry &geometry)
+    {
+        geometry.greyImage = false;
+    });
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        slices.stretches.clear();
+    });
     ShowSlicePosition = false;
     bodgeflag = false;
     HorribleBodgeFlagDontStoreUndo = false;
-    qDeleteAll(Segments.begin(), Segments.end());
-    OutputObjects.clear();
-    qDeleteAll(MasksSettings.begin(), MasksSettings.end());
-    MasksSettings.clear();
-    qDeleteAll(Curves.begin(), Curves.end());
-    Curves.clear();
-    qDeleteAll(OutputObjects.begin(), OutputObjects.end());
-    OutputObjects.clear();
+    qDeleteAll(requireProject()->takeSegments());
+    qDeleteAll(requireProject()->takeMaskSettings());
+    qDeleteAll(requireProject()->takeCurves());
+    qDeleteAll(requireProject()->takeOutputObjects());
     qDeleteAll(UndoEvents.begin(), UndoEvents.end());
     UndoEvents.clear();
     qDeleteAll(RedoEvents.begin(), RedoEvents.end());
     RedoEvents.clear();
     TotalUndoSize = 0;
-    Segments.clear();
-    MasksSettings.clear();
-    Curves.clear();
-    OutputObjects.clear();
-    OutputObjectsCount = 0;
+    requireProject()->setOutputObjectsCount(0);
     LastMouseX = -1; //no cursor yet
     SquareBrush = true;
     GradientDensity = 3;
-    GradientMinDist=0;
-    GradientMinDistValue=0;
-    GradientMaxDist=100;
-    GradientMaxDistValue=10;
+    GradientMinDist = 0;
+    GradientMinDistValue = 0;
+    GradientMaxDist = 100;
+    GradientMaxDistValue = 10;
     //qDebug()<<"Done defaults";
     previewGradient = false;
-    CurrentFile = 0;
+    requireProject()->setCurrentFile(0);
     CurrentZoom = 1;
     //ColMonoScale=2;
     CMax = 255;
@@ -1371,11 +1414,11 @@ void ApplyDefaultSettings()
     Trans = 0;
     if (QThread::idealThreadCount () > 1) BackgroundCacheFilling = true;
     else BackgroundCacheFilling = false;
-    SegmentCount = 1;
-    Segments.append(new Segment("Default"));
-    Segments[0]->Colour[0] = 255;
-    Segments[0]->Colour[1] = 255;
-    Segments[0]->Colour[2] = 255;
+    requireProject()->setSegmentCount(1);
+    requireProject()->addSegment(new Segment("Default"));
+    requireProject()->segments()[0]->Colour[0] = 255;
+    requireProject()->segments()[0]->Colour[1] = 255;
+    requireProject()->segments()[0]->Colour[2] = 255;
 
 
     CurrentMode = 0;
@@ -1394,28 +1437,28 @@ void ApplyDefaultSettings()
     ThreshFlag = true;
     MasksFlag = false;
     SegsFlag = false;
-    SampleArraySize = 0;
-    MaxUsedMask = 0;
-    MasksSettings.append(new Mask("Background"));
-    MasksSettings[0]->ForeColour[0] = 255;
-    MasksSettings[0]->ForeColour[1] = 255;
-    MasksSettings[0]->ForeColour[2] = 255;
-    MasksSettings[0]->BackColour[0] = 0;
-    MasksSettings[0]->BackColour[1] = 0;
-    MasksSettings[0]->BackColour[2] = 0;
-    MasksSettings[0]->Contrast = 4;
+    requireProject()->setSampleArraySize(0);
+    requireProject()->setMaxUsedMask(0);
+    requireProject()->addMaskSetting(new Mask("Background"));
+    requireProject()->maskSettings()[0]->ForeColour[0] = 255;
+    requireProject()->maskSettings()[0]->ForeColour[1] = 255;
+    requireProject()->maskSettings()[0]->ForeColour[2] = 255;
+    requireProject()->maskSettings()[0]->BackColour[0] = 0;
+    requireProject()->maskSettings()[0]->BackColour[1] = 0;
+    requireProject()->maskSettings()[0]->BackColour[2] = 0;
+    requireProject()->maskSettings()[0]->Contrast = 4;
 
     SelectedMask = 0;
     SelectedRMask = 0;
     SelectedCurve = -1;
-    CurveCount = 0;
+    requireProject()->setCurveCount(0);
 
-    PixPerMM = 1;
-    SlicePerMM = 1;
+    requireProject()->setPixPerMM(1);
+    requireProject()->setSlicePerMM(1);
     SkewDown = 0;
     SkewLeft = 0;
     FirstOutputFile = 0;
-    LastOutputFile = FileCount - 1;
+    LastOutputFile = requireProject()->slices().fileCount - 1;
     MaxTriangles = 4000;
     RangeHardFill = false;
     RangeSelectedOnly = false;
@@ -1623,14 +1666,13 @@ void GetSettingsMinus6(QDataStream *in)
     Errors = 0;
     BrightUp = GetShort(in);
     BrightDown = GetShort(in);
-    SegmentCount = GetShort(in);
+    requireProject()->setSegmentCount(GetShort(in));
 
     //set up segment structures - clear any existing
-    qDeleteAll(Segments.begin(), Segments.end());
-    Segments.clear();
-    for (n = 0; n < SegmentCount; n++)
+    qDeleteAll(requireProject()->takeSegments());
+    for (n = 0; n < requireProject()->segmentCount(); n++)
     {
-        Segments.append(new Segment(QString::asprintf("Segment %d", n + 1)));
+        requireProject()->addSegment(new Segment(QString::asprintf("Segment %d", n + 1)));
     }
 
 
@@ -1642,7 +1684,7 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         stemp = GetString(in);
-        if (n < SegmentCount) Segments[n]->Name = stemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Name = stemp;
     }
 
     //now seg colours - a 2D variant array - yuck! This seems to work...
@@ -1650,21 +1692,21 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in);
-        if (n < SegmentCount) Segments[n]->Colour[0] = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Colour[0] = itemp;
     }
 
     itemp = GetVariantInt(in); //dummy - should be 0
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in);
-        if (n < SegmentCount) Segments[n]->Colour[1] = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Colour[1] = itemp;
     }
 
     itemp = GetVariantInt(in); //dummy - should be 0
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in);
-        if (n < SegmentCount) Segments[n]->Colour[2] = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Colour[2] = itemp;
     }
 
     //now LinPercents
@@ -1672,40 +1714,43 @@ void GetSettingsMinus6(QDataStream *in)
         for (m = 0; m < 3; m++)
         {
             itemp = GetShort(in);
-            if (n < SegmentCount) Segments[n]->LinPercent[m] = itemp;
+            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->LinPercent[m] = itemp;
         }
 
 
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->LinGlobal = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->LinGlobal = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         temp = GetBool(in);
-        if (n < SegmentCount) Segments[n]->LinInvert = temp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->LinInvert = temp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->NeighbourBright = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->NeighbourBright = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetInt(in);
-        if (n < SegmentCount) Segments[n]->NeighbourSparse = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->NeighbourSparse = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         temp = GetBool(in);
-        if (n < SegmentCount) Segments[n]->NeighbourSingle = temp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->NeighbourSingle = temp;
     }
 
 
-    SampleArraySize = GetInt(in);
-    SampleArray.resize(SampleArraySize * 4);
-    GetBytes(in, SampleArray.data(), SampleArraySize * 4);
+    const int sampleArraySize = GetInt(in);
+    QByteArray sampleArray = requireProject()->sampleArray();
+    sampleArray.resize(sampleArraySize * 4);
+    GetBytes(in, sampleArray.data(), sampleArraySize * 4);
+    requireProject()->setSampleArraySize(sampleArraySize);
+    requireProject()->setSampleArray(sampleArray);
 
     //a dummy
     stemp = GetString(in);
@@ -1749,23 +1794,22 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 256; n++)
         MaskLock[n] = GetBool(in);
 
-    MaxUsedMask = GetShort(in);
+    requireProject()->setMaxUsedMask(GetShort(in));
     SelectedMask = GetShort(in);
     SelectedRMask = GetShort(in);
 
     //NOW we can put them into mask settings structure
-    qDeleteAll(MasksSettings.begin(), MasksSettings.end());
-    MasksSettings.clear();
-    for (n = 0; n <= MaxUsedMask; n++)
+    qDeleteAll(requireProject()->takeMaskSettings());
+    for (n = 0; n <= requireProject()->maxUsedMask(); n++)
     {
-        MasksSettings.append(new Mask(QString::asprintf("Mask %d", n + 1)));
-        MasksSettings[n]->Name = MaskNames[n];
-        for (m = 0; m < 3; m++) MasksSettings[n]->ForeColour[m] = MaskForeColours[n][m]; //r,g,b
-        for (m = 0; m < 3; m++) MasksSettings[n]->BackColour[m] = MaskBackColours[n][m]; //r,g,b
-        MasksSettings[n]->Show = MaskShow[n];
-        MasksSettings[n]->Write = MaskWrite[n];
-        MasksSettings[n]->Contrast = MaskContrasts[n];
-        MasksSettings[n]->Lock = MaskLock[n];
+        requireProject()->addMaskSetting(new Mask(QString::asprintf("Mask %d", n + 1)));
+        requireProject()->maskSettings()[n]->Name = MaskNames[n];
+        for (m = 0; m < 3; m++) requireProject()->maskSettings()[n]->ForeColour[m] = MaskForeColours[n][m]; //r,g,b
+        for (m = 0; m < 3; m++) requireProject()->maskSettings()[n]->BackColour[m] = MaskBackColours[n][m]; //r,g,b
+        requireProject()->maskSettings()[n]->Show = MaskShow[n];
+        requireProject()->maskSettings()[n]->Write = MaskWrite[n];
+        requireProject()->maskSettings()[n]->Contrast = MaskContrasts[n];
+        requireProject()->maskSettings()[n]->Lock = MaskLock[n];
         //MasksSettings[n]->ListOrder=n;
     }
 
@@ -1773,65 +1817,68 @@ void GetSettingsMinus6(QDataStream *in)
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in);
-            if (n < SegmentCount) Segments[n]->PolyRedConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyRedConsts[m] = dtemp;
         }
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in);
-            if (n < SegmentCount) Segments[n]->PolyGreenConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyGreenConsts[m] = dtemp;
         }
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in);
-            if (n < SegmentCount) Segments[n]->PolyBlueConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyBlueConsts[m] = dtemp;
         }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->PolyKall = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyKall = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->PolyOrder = static_cast<int>(dtemp);
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyOrder = static_cast<int>(dtemp);
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->PolySparse = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolySparse = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->PolyRetries = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyRetries = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->PolyConverge = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyConverge = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->PolyScale = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyScale = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->PolyContrast = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyContrast = itemp;
     }
     //all seems to work fine here... as if I care!
     //for (n=0; n<SegmentCount; n++) Segments[n]->ListOrder=n;
 
     //Curves. All easy I hope.
-    CurveCount = GetShort(in);
+    requireProject()->setCurveCount(GetShort(in));
     //qDeleteAll(Curves.begin(), Curves.end());
     //Curves.clear();
 
-    FullFiles = Files; //need this for appending a curve.... might do some harm later, so will clear it
-    for (n = 0; n < CurveCount; n++)
+    requireProject()->updateSlices([](ProjectSlices &slices)
     {
-        Curves.append(new Curve(QString::asprintf("Curve %d", n + 1)));
+        slices.fullFiles = slices.files;
+    }); //need this for appending a curve.... might do some harm later, so will clear it
+    for (n = 0; n < requireProject()->curveCount(); n++)
+    {
+        requireProject()->addCurve(new Curve(QString::asprintf("Curve %d", n + 1)));
     }
 
     //a dummy - don't ask why
@@ -1839,33 +1886,33 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 254; n++) //Does only seem to want 255 - no idea why, but it works
     {
         stemp = GetString(in);
-        if (n < CurveCount) Curves[n]->Name = stemp;
+        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Name = stemp;
     }
 
 
     for (m = 0; m < 3; m++) for (n = 0; n < 255; n++) //There are 255 not 256 curves
         {
             itemp = GetInt(in);
-            if (n < CurveCount) Curves[n]->Colour[m] = itemp;
+            if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Colour[m] = itemp;
         }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in);
-        if (n < CurveCount) Curves[n]->Closed = temp;
+        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Closed = temp;
     }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in);
-        if (n < CurveCount) Curves[n]->Filled = temp;
+        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Filled = temp;
     }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         itemp = GetShort(in);
-        if (n < CurveCount) Curves[n]->Segment = itemp;
+        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Segment = itemp;
     }
     SelectedCurve = GetShort(in);
 
-    for (n = 0; n < CurveCount; n++) Curves[n]->ListOrder = n;
+    for (n = 0; n < requireProject()->curveCount(); n++) requireProject()->curves()[n]->ListOrder = n;
 
     //Now Output Objects. Again, need to buffer to local arrays.
     //Currently DON'T store any of these - not importing output objects
@@ -1883,30 +1930,29 @@ void GetSettingsMinus6(QDataStream *in)
 
     itemp = GetShort(in);
 
-    qDeleteAll(OutputObjects.begin(), OutputObjects.end());
-    OutputObjects.clear();
-    OutputObjectsCount = 0;
+    qDeleteAll(requireProject()->takeOutputObjects());
+    requireProject()->setOutputObjectsCount(0);
 
     //  for (n=0; n<OutputObjectsCount; n++)
 //      {sstring.sprintf("Output Object %d",n+1); OutputObjects.append(new OutputObject(sstring));}
 
     //stash keys and resamples
-    /*  for (n=0; n<OutputObjectsCount; n++)
+    /*  for (n=0; n<requireProject()->outputObjectsCount(); n++)
         {
-            OutputObjects[n]->Key=(uchar) OutKeys[n];
-            OutputObjects[n]->Resample=(int) OutResamples[n];
+            requireProject()->outputObjects()[n]->Key=(uchar) OutKeys[n];
+            requireProject()->outputObjects()[n]->Resample=(int) OutResamples[n];
         }
     */
     for (o = 0; o < 256; o++) for (m = 0; m < 8; m++) for (n = 0; n < 201; n++)
             {
                 temp = GetBool(in);
-                /*      if (n<OutputObjectsCount)
+                /*      if (n<requireProject()->outputObjectsCount())
                         {
                             if (temp) //mask o and seg m are a pair for object n
                             {
-                                OutputObjects[n]->ComponentMasks.append(o);
-                                OutputObjects[n]->ComponentSegments.append(m);
-                                OutputObjects[n]->ComponentCount++;
+                                requireProject()->outputObjects()[n]->ComponentMasks.append(o);
+                                requireProject()->outputObjects()[n]->ComponentSegments.append(m);
+                                requireProject()->outputObjects()[n]->ComponentCount++;
                             }
                             //OutputObjects[n]->ListOrder=n;
 
@@ -1914,8 +1960,8 @@ void GetSettingsMinus6(QDataStream *in)
                 */
             }
 
-    PixPerMM = GetDouble(in);
-    SlicePerMM = GetDouble(in);
+    requireProject()->setPixPerMM(GetDouble(in));
+    requireProject()->setSlicePerMM(GetDouble(in));
     SkewDown = GetDouble(in);
     SkewLeft = GetDouble(in);
 
@@ -1925,7 +1971,7 @@ void GetSettingsMinus6(QDataStream *in)
     for (m = 0; m < 3; m++) for (n = 0; n < 201; n++)
         {
             itemp = GetShort(in);
-            if (n < OutputObjectsCount) OutputObjects[n]->Colour[m] = itemp;
+            if (n < requireProject()->outputObjectsCount()) requireProject()->outputObjects()[n]->Colour[m] = itemp;
         }
 
     temp = GetBool(in); // show toolbox setting - don't keep
@@ -1962,28 +2008,32 @@ void GetSettingsMinus6(QDataStream *in)
     itemp = GetShort(in);
 
     //v4 now
-    ColMonoScale = GetShort(in);
+    const int colMonoScale = GetShort(in);
+    requireProject()->updateGeometry([colMonoScale](ProjectGeometry &geometry)
+    {
+        geometry.colMonoScale = colMonoScale;
+    });
 
     itemp = GetShort(in); //allows for 0 base of RangeBases array - which appears to be an error
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->RangeBase = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeBase = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in);
-        if (n < SegmentCount) Segments[n]->RangeTop = itemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeTop = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->RangeCenter = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeCenter = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in);
-        if (n < SegmentCount) Segments[n]->RangeGradient = dtemp;
+        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeGradient = dtemp;
     }
 
     RangeHardFill = GetBool(in);
@@ -2005,17 +2055,20 @@ void GetSettingsMinus6(QDataStream *in)
             temp = GetBool(in);
             /*      if (temp) //curve m is in object n
                     {
-                        OutputObjects[n]->CurveComponents.append(m);
-                        OutputObjects[n]->CurveComponentCount++;
+                        requireProject()->outputObjects()[n]->CurveComponents.append(m);
+                        requireProject()->outputObjects()[n]->CurveComponentCount++;
                     }
             */
         }
 
 //      FullFiles=Files; //back it up
-    Stretches.clear();
-    for (int i = 0; i <= Files.count(); i++) Stretches.append(i);
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        slices.stretches.clear();
+        for (int i = 0; i <= slices.files.count(); i++) slices.stretches.append(i);
 
-    FullStretches = Stretches;
+        slices.fullStretches = slices.stretches;
+    });
 
     if (Errors > 0)
     {
@@ -2092,6 +2145,15 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
+    const QList<Curve *> curves = requireProject()->curves();
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const int maxUsedMask = requireProject()->maxUsedMask();
+    const int curveCount = requireProject()->curveCount();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     //Message("HERE");
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
     qDebug() << QString("SPIERSedit settings file");
@@ -2099,10 +2161,10 @@ void DumpSettings()
     qDebug() << SettingsFileName;
 
     //Do all the simple stuff first
-    qDebug() << FileNotes;
-    qDebug() << FileCount << CurrentFile << cwidth << cheight;
-    qDebug() << fwidth << fheight;
-    qDebug() << static_cast<int>(CurrentZoom) << ColMonoScale << Trans;
+    qDebug() << requireProject()->fileNotes();
+    qDebug() << slices.fileCount << requireProject()->currentFile() << geometry.cwidth << geometry.cheight;
+    qDebug() << geometry.fwidth << geometry.fheight;
+    qDebug() << static_cast<int>(CurrentZoom) << geometry.colMonoScale << Trans;
     qDebug() << CMin << CMax;
     qDebug() << HiddenMasksLockedForGeneration;
     qDebug() << SegmentBrushAppliesMasks;
@@ -2111,18 +2173,18 @@ void DumpSettings()
     qDebug() << CurrentMode << CurrentSegment << CurrentRSegment;
     qDebug() << Brush_Size << BrightUp << BrightDown;
     qDebug() << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
-    qDebug() << SegsFlag << SampleArraySize << MaxUsedMask << SelectedMask;
-    qDebug() << SelectedRMask << SelectedCurve << CurveCount << OutputObjectsCount;
-    qDebug() << PixPerMM << SlicePerMM << SkewDown << SkewLeft;
+    qDebug() << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
+    qDebug() << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
+    qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     qDebug() << FirstOutputFile << LastOutputFile << MaxTriangles;
     qDebug() << RangeHardFill << RangeSelectedOnly << OutputMirroring;
     qDebug() << PixSens << XYDownsample << ZDownsample << SquareBrush;
 
     //qDebug().writeRawData(SampleArray.data(),SampleArraySize*4);
-    foreach (QString str, Files) qDebug() << str;
+    foreach (QString str, slices.files) qDebug() << str;
 
     //It seems there ARE no segments - just reading masks -
-    foreach (class Segment *seg, Segments)
+    foreach (class Segment *seg, segments)
     {
         qDebug() << seg->Name;
         //qDebug()<<"HERE";
@@ -2140,7 +2202,7 @@ void DumpSettings()
         //for(n=0; n<10; n++) qDebug()<<seg->PolyBlueConsts[n];
     }
 
-    foreach (class Mask *m, MasksSettings)
+    foreach (class Mask *m, maskSettings)
     {
         qDebug() << m->Name;
         qDebug() << m->ForeColour[0] << m->ForeColour[1] << m->ForeColour[2]; //r,g,b
@@ -2148,7 +2210,7 @@ void DumpSettings()
         qDebug() << m->Show << m->Write << m->Contrast << m->Lock;
     }
 
-    foreach (class Curve *c, Curves)
+    foreach (class Curve *c, curves)
     {
         qDebug() << c->Name;
         qDebug() << c->Colour[0] << c->Colour[1] << c->Colour[2]; //r,g,b
@@ -2157,7 +2219,7 @@ void DumpSettings()
         //for (n=0; n<c->SplineCount; n++) qDebug()<<c->SplineY[n];
     }
 
-    foreach (class OutputObject *o, OutputObjects)
+    foreach (class OutputObject *o, outputObjects)
     {
         qDebug() << o->Name;
         qDebug() << o->Resample;
@@ -2173,11 +2235,21 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
+    const QList<Curve *> curves = requireProject()->curves();
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const int maxUsedMask = requireProject()->maxUsedMask();
+    const int curveCount = requireProject()->curveCount();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     //DumpSettings();
 
-    Notes = mainwin->plainTextEdit->toPlainText();
+    requireProject()->setNotes(mainwin->plainTextEdit->toPlainText());
     int n;
-    QString Fname = Files.at(0);
+    QString Fname = slices.files.at(0);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     QString sfname = Fname.left(lastsep);
     sfname.append("/" + SettingsFileName + ".spe");
@@ -2204,13 +2276,13 @@ void WriteSettings()
     out << SettingsFileName;
 
     //Do all the simple stuff first
-    out << FileNotes;
+    out << requireProject()->fileNotes();
 
-    out << (int)FullFiles.count();
+    out << (int)slices.fullFiles.count();
 
-    out << CurrentFile << cwidth << cheight;
-    out << fwidth << fheight;
-    out << static_cast<int>(CurrentZoom) << ColMonoScale << Trans;
+    out << requireProject()->currentFile() << geometry.cwidth << geometry.cheight;
+    out << geometry.fwidth << geometry.fheight;
+    out << static_cast<int>(CurrentZoom) << geometry.colMonoScale << Trans;
     out << CMin << CMax;
     out << HiddenMasksLockedForGeneration;
     out << SegmentBrushAppliesMasks;
@@ -2219,19 +2291,20 @@ void WriteSettings()
     out << CurrentMode << CurrentSegment << CurrentRSegment;
     out << Brush_Size << BrightUp << BrightDown;
     out << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
-    out << SegsFlag << SampleArraySize << MaxUsedMask << SelectedMask;
-    out << SelectedRMask << SelectedCurve << CurveCount << OutputObjectsCount;
-    out << PixPerMM << SlicePerMM << SkewDown << SkewLeft;
+    out << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
+    out << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
+    out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
     out << FirstOutputFile << LastOutputFile << MaxTriangles;
     out << RangeHardFill << RangeSelectedOnly << OutputMirroring;
     out << PixSens << XYDownsample << ZDownsample << SquareBrush;
-    out << SegmentCount;
+    out << segmentCount;
 
-    out.writeRawData(SampleArray.data(), SampleArraySize * 4);
+    const QByteArray sampleArray = requireProject()->sampleArray();
+    out.writeRawData(sampleArray.constData(), requireProject()->sampleArraySize() * 4);
 
-    foreach (QString str, FullFiles) out << str;
+    foreach (QString str, slices.fullFiles) out << str;
 
-    foreach (class Segment *seg, Segments)
+    foreach (class Segment *seg, segments)
     {
         out << seg->Name;
         out << seg->Colour[0] << seg->Colour[1] << seg->Colour[2]; //r,g,b
@@ -2248,7 +2321,7 @@ void WriteSettings()
         out << seg->Activated;
     }
 
-    foreach (class Mask *m, MasksSettings)
+    foreach (class Mask *m, maskSettings)
     {
         out << m->Name;
         out << m->ForeColour[0] << m->ForeColour[1] << m->ForeColour[2]; //r,g,b
@@ -2257,14 +2330,14 @@ void WriteSettings()
         out << m->ListOrder;
     }
 
-    foreach (class Curve *c, Curves)
+    foreach (class Curve *c, curves)
     {
         out << c->Name;
         out << c->Colour[0] << c->Colour[1] << c->Colour[2]; //r,g,b
         out << c->Closed << c->Filled << c->Segment;
         out << c->ListOrder;
         //now the hard stuff
-        for (int i = 0; i < (int)FullFiles.count(); i++)
+        for (int i = 0; i < (int)slices.fullFiles.count(); i++)
         {
             out << c->SplinePoints[i]->Count;
             for (int k = 0; k < (c->SplinePoints[i]->Count); k++)
@@ -2275,13 +2348,13 @@ void WriteSettings()
         }
     }
 
-    foreach (class OutputObject *o, OutputObjects)
+    foreach (class OutputObject *o, outputObjects)
     {
         out << o->Name;
         out << o->Resample;
         out << o->Colour[0] << o->Colour[1] << o->Colour[2]; //r,g,b
         out << (int)o->ComponentMasks.count();
-        out <<(int) o->ComponentSegments.count();
+        out << (int) o->ComponentSegments.count();
         out << (int)o->CurveComponents.count();
         for (n = 0; n < (int)o->ComponentMasks.count(); n++) out << o->ComponentMasks[n];
         for (n = 0; n < (int)o->ComponentSegments.count(); n++) out << o->ComponentSegments[n];
@@ -2315,16 +2388,16 @@ void WriteSettings()
     out << CurrentZoom;
 
     out << ShowSlicePosition;
-    for (int i = 0; i < (int)FullStretches.count(); i++)
-        out << FullStretches[i];
-    out << zsparsity;
+    for (int i = 0; i < (int)slices.fullStretches.count(); i++)
+        out << slices.fullStretches[i];
+    out << slices.zsparsity;
     out << ThreeDmode;
     out <<  BrushY;
     out <<  BrushZ;
     out <<  yaw;
     out <<  pitch;
     out <<  roll;
-    out << Notes;
+    out << requireProject()->notes();
 
     out << LCE_Boost;
     out << LCE_Radius;
@@ -2348,7 +2421,7 @@ void WriteSettings()
     out << mainwin->spinBoxMLDepth->value();
     out << mainwin->spinBoxMLTrees->value();
     out << mainwin->spinBoxMinSampleCount->value();
-    
+
     out << mlInterface->DumpFeaturesToByteArray();
 
     out << Menu3DPreviewChecked;
@@ -2356,14 +2429,14 @@ void WriteSettings()
     // Appended in SPE version 4 so older readers can still consume all
     // traditional curve geometry before ignoring this extension.
     out << kCurveAutomationMagic;
-    out << static_cast<quint32>(Curves.size());
-    for (const Curve *curve : Curves)
+    out << static_cast<quint32>(curves.size());
+    for (const Curve *curve : curves)
     {
         out << curve->AutomaticallyInterpolated;
         out << curve->AutomaticStartSlice;
         out << curve->AutomaticEndSlice;
         out << static_cast<quint32>(
-            curve->SplinePoints.size());
+                curve->SplinePoints.size());
         for (const PointList *points : curve->SplinePoints)
             out << points->Fixed;
     }
@@ -2374,6 +2447,63 @@ void WriteSettings()
 /**
  * @brief ReadSettings Read Settings File - QT version (i.e. the spe file)
  */
+/**
+ *
+ * Reads the start of a settings file from @p in and checks it: the identifying
+ * text, then a version this build can read. Shows a warning and returns false if
+ * either is wrong. @p settingsName is the file name without folder or extension,
+ * for the warning; @p version receives the version read.
+ *
+ **/
+static bool ReadSettingsHeader(QDataStream &in, const QString &settingsName, int &version)
+{
+    QString header;
+    in >> header;
+    if (header != "SPIERSedit settings file")
+    {
+        Message("Warning - settings file " + settingsName + ".spe is not a valid SPIERSedit file");
+        return false;
+    }
+
+    in >> version;
+    if (version > SPEFILEVERSION)
+    {
+        Message(
+            "Error - settings file "
+            + settingsName
+            + ".spe was created by a newer SPIERSedit version ("
+            + QString::number(version)
+            + ") than this build supports ("
+            + QString::number(static_cast<int>(SPEFILEVERSION))
+            + "). Refusing to open this file.");
+        return false;
+    }
+    return true;
+}
+
+/**
+ *
+ * Checks, before anything is changed, that @p fullPath is a settings file this
+ * build can open: ReadSettings would refuse it part way through, after the open
+ * project had been replaced. Shows the same warnings as ReadSettings.
+ *
+ **/
+bool CheckSettingsFile(const QString &fullPath)
+{
+    const QString settingsName = QFileInfo(fullPath).completeBaseName();
+    QFile file(fullPath);
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        Message("Warning - can't open settings file " + settingsName + ".spe to read from");
+        return false;
+    }
+    QDataStream in(&file);
+    in.setVersion(QDataStream::Qt_4_3);
+    in.setByteOrder(QDataStream::LittleEndian);
+    int version = 0;
+    return ReadSettingsHeader(in, settingsName, version);
+}
+
 void ReadSettings()
 {
 
@@ -2401,26 +2531,7 @@ void ReadSettings()
     in.setByteOrder(QDataStream::LittleEndian);
 
     //First header - check it has standard text, appropriate v number, then SettingsFileName=myname
-    in >> dummy;
-    if (dummy != "SPIERSedit settings file")
-    {
-        Message("Warning - settings file " + SettingsFileName + ".spe is not a valid SPIERSedit file");
-        return;
-    }
-
-    in >> version;
-    if (version > SPEFILEVERSION)
-    {
-        Message(
-            "Error - settings file "
-            + SettingsFileName
-            + ".spe was created by a newer SPIERSedit version ("
-            + QString::number(version)
-            + ") than this build supports ("
-            + QString::number(static_cast<int>(SPEFILEVERSION))
-            + "). Refusing to open this file.");
-        return;
-    }
+    if (!ReadSettingsHeader(in, SettingsFileName, version)) return;
 
     in >> dummy;
     if (dummy != SettingsFileName) Message("Warning - settings file name has been changed (from " + dummy + ") - it will be reset to " + SettingsFileName + ".spe when next saved");
@@ -2430,10 +2541,36 @@ void ReadSettings()
     createTieredSpeBackup(FullSettingsFileName, SettingsFileName);
 
     //Do all the simple stuff first
-    in >> FileNotes;
-    in >> FileCount >> CurrentFile >> cwidth >> cheight;
-    in >> fwidth >> fheight;
-    in >> dummy_int >> ColMonoScale >> Trans;
+    QString fileNotes;
+    in >> fileNotes;
+    requireProject()->setFileNotes(fileNotes);
+    int sourceWidth = 0;
+    int sourceHeight = 0;
+    int fileCount = 0;
+    int currentFile = 0;
+    in >> fileCount >> currentFile >> sourceWidth >> sourceHeight;
+    requireProject()->setCurrentFile(currentFile);
+    requireProject()->updateSlices([fileCount](ProjectSlices &slices)
+    {
+        slices.fileCount = fileCount;
+    });
+    int fileWidth = 0;
+    int fileHeight = 0;
+    in >> fileWidth >> fileHeight;
+    int colMonoScale = 0;
+    in >> dummy_int >> colMonoScale >> Trans;
+    requireProject()->updateGeometry([sourceWidth, sourceHeight, fileWidth, fileHeight, colMonoScale](ProjectGeometry &geometry)
+    {
+        geometry.cwidth = sourceWidth;
+        geometry.cheight = sourceHeight;
+        geometry.colMonoScale = colMonoScale;
+        geometry.fwidth = fileWidth;
+        // Kept in step with fwidth here so no reader sees a new width with the
+        // previous project's row stride (the old code left fwidth4 until
+        // SetUpGUIFromSettings recalculated it).
+        geometry.fwidth4 = ProjectGeometry::paddedWidth(fileWidth);
+        geometry.fheight = fileHeight;
+    });
     in >> CMin >> CMax;
 
     in >> HiddenMasksLockedForGeneration;
@@ -2445,27 +2582,42 @@ void ReadSettings()
     in >> Brush_Size >> BrightUp >> BrightDown;
 
     in >> BrightSoft >> LastTrans >> ThreshFlag >> MasksFlag;
-    in >> SegsFlag >> SampleArraySize >> MaxUsedMask >> SelectedMask;
-    in >> SelectedRMask >> SelectedCurve >> CurveCount >> OutputObjectsCount;
+    int sampleArraySize = 0;
+    int maxUsedMaskRead;
+    in >> SegsFlag >> sampleArraySize >> maxUsedMaskRead >> SelectedMask;
+    requireProject()->setMaxUsedMask(maxUsedMaskRead);
+    requireProject()->setSampleArraySize(sampleArraySize);
+    int curveCountRead;
+    int outputObjectsCountRead;
+    in >> SelectedRMask >> SelectedCurve >> curveCountRead >> outputObjectsCountRead;
+    requireProject()->setCurveCount(curveCountRead);
+    requireProject()->setOutputObjectsCount(outputObjectsCountRead);
 
-    in >> PixPerMM >> SlicePerMM >> SkewDown >> SkewLeft;
+    double pixPerMM = 0.0;
+    double slicePerMM = 0.0;
+    in >> pixPerMM >> slicePerMM >> SkewDown >> SkewLeft;
+    requireProject()->setPixPerMM(pixPerMM);
+    requireProject()->setSlicePerMM(slicePerMM);
     in >> FirstOutputFile >> LastOutputFile >> MaxTriangles;
 
     in >> RangeHardFill >> RangeSelectedOnly >> OutputMirroring;
     in >> PixSens >> XYDownsample >> ZDownsample >> SquareBrush;
 
-    in >> SegmentCount;
+    int segmentCountRead;
+    in >> segmentCountRead;
+    requireProject()->setSegmentCount(segmentCountRead);
 
     //return;
     //Read sample array
-    SampleArray.resize(SampleArraySize * 4);
-
-    in.readRawData(SampleArray.data(), SampleArraySize * 4);
+    QByteArray sampleArray = requireProject()->sampleArray();
+    sampleArray.resize(requireProject()->sampleArraySize() * 4);
+    in.readRawData(sampleArray.data(), requireProject()->sampleArraySize() * 4);
+    requireProject()->setSampleArray(sampleArray);
 
     //Read Filenames
-    Files.clear();
+    QStringList readFiles;
 
-    for (n = 0; n < FileCount; n++)
+    for (n = 0; n < requireProject()->slices().fileCount; n++)
     {
         in >> dummy;
 
@@ -2473,21 +2625,24 @@ void ReadSettings()
         //RJG - Linux doesn't like backslashes - leads to accoasional, odd errors with cache when moving windows -->linux
         dummy.replace("\\", "/");
 
-        Files.append(dummy);
+        readFiles.append(dummy);
     }
 
     //fix path if necessary
-    FullFiles = Files; //back it up - needed for curve import
+    requireProject()->updateSlices([&readFiles](ProjectSlices &slices)
+    {
+        slices.files = readFiles;
+        slices.fullFiles = readFiles; //back it up - needed for curve import
+    });
 
     //Segments
-    qDeleteAll(Segments.begin(), Segments.end());
-    Segments.clear();
+    qDeleteAll(requireProject()->takeSegments());
 
     Segment *seg;
-    for (i = 0; i < SegmentCount; i++)
+    for (i = 0; i < requireProject()->segmentCount(); i++)
     {
         seg = new Segment("Default");
-        Segments.append(seg);
+        requireProject()->addSegment(seg);
         in >> seg->Name;
         in >> seg->Colour[0] >> seg->Colour[1] >> seg->Colour[2]; //r,g,b
         in >> seg->LinPercent[0] >> seg->LinPercent[1] >> seg->LinPercent[2]; //r,g,b
@@ -2505,13 +2660,12 @@ void ReadSettings()
     }
 
     //Masks
-    qDeleteAll(MasksSettings.begin(), MasksSettings.end());
-    MasksSettings.clear();
+    qDeleteAll(requireProject()->takeMaskSettings());
     Mask *m;
-    for (i = 0; i <= MaxUsedMask; i++)
+    for (i = 0; i <= requireProject()->maxUsedMask(); i++)
     {
         m = new Mask("Default");
-        MasksSettings.append(m);
+        requireProject()->addMaskSetting(m);
         in >> m->Name;
         in >> m->ForeColour[0] >> m->ForeColour[1] >> m->ForeColour[2]; //r,g,b
         in >> m->BackColour[0] >> m->BackColour[1] >> m->BackColour[2]; //r,g,b
@@ -2523,14 +2677,13 @@ void ReadSettings()
         in >> m->ListOrder;
     }
 
-    qDeleteAll(Curves);
-    Curves.clear();
+    qDeleteAll(requireProject()->takeCurves());
     Curve *c;
 
-    for (i = 0; i < CurveCount; i++)
+    for (i = 0; i < requireProject()->curveCount(); i++)
     {
         c = new Curve("Default");
-        Curves.append(c);
+        requireProject()->addCurve(c);
         in >> c->Name;
         in >> c->Colour[0] >> c->Colour[1] >> c->Colour[2]; //r,g,b
         //deal with bug in early versions that wrote out very large values for 3rd colour
@@ -2539,7 +2692,7 @@ void ReadSettings()
         in >> c->ListOrder;
 
         //now the hard stuff
-        for (int j = 0; j < Files.count(); j++)
+        for (int j = 0; j < requireProject()->slices().files.count(); j++)
         {
             in >> c->SplinePoints[j]->Count;
             for (int k = 0; k < (c->SplinePoints[j]->Count); k++)
@@ -2554,13 +2707,12 @@ void ReadSettings()
     }
 
     //OutputObjects
-    qDeleteAll(OutputObjects.begin(), OutputObjects.end());
-    OutputObjects.clear();
+    qDeleteAll(requireProject()->takeOutputObjects());
     OutputObject *o;
-    for (i = 0; i < OutputObjectsCount; i++)
+    for (i = 0; i < requireProject()->outputObjectsCount(); i++)
     {
         o = new OutputObject("Default");
-        OutputObjects.append(o);
+        requireProject()->addOutputObject(o);
         in >> o->Name;
         in >> o->Resample;
         in >> o->Colour[0] >> o->Colour[1] >> o->Colour[2]; //r,g,b
@@ -2617,13 +2769,17 @@ void ReadSettings()
     if (!in.atEnd()) in >> MenuInfoChecked;
     if (!in.atEnd()) in >> CurrentZoom;
     if (!in.atEnd()) in >> ShowSlicePosition;
-    FullStretches.clear();
+    QList<double> readStretches;
     if (!in.atEnd())
-        for (int i = 0; i < FileCount; i++)
+        for (int i = 0; i < requireProject()->slices().fileCount; i++)
         {
             in >> dummy_double;
-            FullStretches.append(dummy_double);
+            readStretches.append(dummy_double);
         }
+    requireProject()->updateSlices([&readStretches](ProjectSlices &slices)
+    {
+        slices.fullStretches = readStretches;
+    });
 
     // Fix for zoom factors that are wrongly saved as 0.1
     if (CurrentZoom == 0.1 && version <= 2)
@@ -2634,11 +2790,23 @@ void ReadSettings()
     //To fix and retain back-compatibility, code belows fixes path of files
     //to path of SPE
     QString PathOfSPE = FullSettingsFileName.left(qMax(FullSettingsFileName.lastIndexOf("\\"), FullSettingsFileName.lastIndexOf("/")));
-    for (int i = 0; i < FileCount; i++)
-        Files[i] = PathOfSPE + Files[i].mid
-                   (qMax(Files[i].lastIndexOf("\\"), Files[i].lastIndexOf("/")));
+    requireProject()->updateSlices([&PathOfSPE](ProjectSlices &slices)
+    {
+        for (int i = 0; i < slices.fileCount; i++)
+            slices.files[i] = PathOfSPE + slices.files[i].mid
+                              (qMax(slices.files[i].lastIndexOf("\\"), slices.files[i].lastIndexOf("/")));
+    });
 
+    // Files from before z sampling end here: they use every slice. A stored 0
+    // (never a valid sampling) is read as 1 too; 0 would map every slice's
+    // curve to slice 0.
+    int zsparsity = 1;
     if (!in.atEnd()) in >> zsparsity;
+    zsparsity = qMax(1, zsparsity);
+    requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
+    {
+        slices.zsparsity = zsparsity;
+    });
     if (!in.atEnd()) in >> ThreeDmode;
     if (!in.atEnd()) in >> BrushY;
     if (!in.atEnd()) in >> BrushZ;
@@ -2646,19 +2814,25 @@ void ReadSettings()
     if (!in.atEnd()) in >> pitch;
     if (!in.atEnd()) in >> roll;
 
-    if (!in.atEnd()) in >> Notes;
+    if (!in.atEnd())
+    {
+        // Older files may end before the notes; then the notes are left as they were.
+        QString notes;
+        in >> notes;
+        requireProject()->setNotes(notes);
+    }
 
     if (!in.atEnd()) in >> LCE_Boost;
     if (!in.atEnd()) in >> LCE_Radius;
     if (!in.atEnd()) in >> LCE_Adjust;
 
-    int tempX=-1, tempY, tempRad, tempAdjust;
+    int tempX = -1, tempY, tempRad, tempAdjust;
     if (!in.atEnd()) in >> tempX;
     if (!in.atEnd()) in >> tempY;
     if (!in.atEnd()) in >> tempRad;
     if (!in.atEnd()) in >> tempAdjust;
 
-    if (tempX!=-1)
+    if (tempX != -1)
     {
         mainwin->SetRadialCentreX(tempX);
         mainwin->SetRadialCentreY(tempY);
@@ -2679,25 +2853,31 @@ void ReadSettings()
     mainwin->SetGradientMinDistValue(GradientMinDistValue);
 
     //now doctor Files array using zsparsity, if necessary
-    if (zsparsity > 1)
+    requireProject()->updateSlices([](ProjectSlices &slices)
     {
-        Files.clear();
-        for (int i = 0; i < FullFiles.count(); i += zsparsity)
+        if (slices.zsparsity > 1)
         {
-            Files.append(FullFiles[i]);
+            slices.files.clear();
+            for (int i = 0; i < slices.fullFiles.count(); i += slices.zsparsity)
+            {
+                slices.files.append(slices.fullFiles[i]);
+            }
+            slices.fileCount = slices.files.count();
         }
-        FileCount = Files.count();
-    }
+    });
     //do similar for stretches
-    if (zsparsity > 1)
+    requireProject()->updateSlices([](ProjectSlices &slices)
     {
-        Stretches.clear();
-        for (int i = 0; i < FullStretches.count(); i += zsparsity)
+        if (slices.zsparsity > 1)
         {
-            Stretches.append(FullStretches[i]);
+            slices.stretches.clear();
+            for (int i = 0; i < slices.fullStretches.count(); i += slices.zsparsity)
+            {
+                slices.stretches.append(slices.fullStretches[i]);
+            }
         }
-    }
-    else Stretches = FullStretches;
+        else slices.stretches = slices.fullStretches;
+    });
 
 
     //ML stuff
@@ -2717,22 +2897,26 @@ void ReadSettings()
 
     if (!in.atEnd())
     {
-        in >> tempInt; mainwin->spinBoxMLSampling->setValue(tempInt);
+        in >> tempInt;
+        mainwin->spinBoxMLSampling->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
-        in >> tempInt; mainwin->spinBoxMLDepth->setValue(tempInt);
+        in >> tempInt;
+        mainwin->spinBoxMLDepth->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
-        in >> tempInt; mainwin->spinBoxMLTrees->setValue(tempInt);
+        in >> tempInt;
+        mainwin->spinBoxMLTrees->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
-        in >> tempInt; mainwin->spinBoxMinSampleCount->setValue(tempInt);
+        in >> tempInt;
+        mainwin->spinBoxMinSampleCount->setValue(tempInt);
     }
 
     if (!in.atEnd())
@@ -2741,7 +2925,8 @@ void ReadSettings()
     }
 
     // Added after FeaturesByteArray so old .spe files default to visible
-    if (!in.atEnd()) in >> Menu3DPreviewChecked; else Menu3DPreviewChecked = true;
+    if (!in.atEnd()) in >> Menu3DPreviewChecked;
+    else Menu3DPreviewChecked = true;
 
     if (version >= 4 && !in.atEnd())
     {
@@ -2750,11 +2935,11 @@ void ReadSettings()
         in >> magic;
         in >> storedCurveCount;
         if (magic == kCurveAutomationMagic
-            && storedCurveCount
-                   == static_cast<quint32>(Curves.size()))
+                && storedCurveCount
+                == static_cast<quint32>(requireProject()->curves().size()))
         {
             bool metadataValid = true;
-            for (Curve *curve : Curves)
+            for (Curve *curve : requireProject()->curves())
             {
                 quint32 storedSliceCount = 0;
                 in >> curve->AutomaticallyInterpolated;
@@ -2763,17 +2948,17 @@ void ReadSettings()
                 in >> storedSliceCount;
 
                 if (in.status() != QDataStream::Ok
-                    || storedSliceCount
-                           != static_cast<quint32>(
-                               curve->SplinePoints.size()))
+                        || storedSliceCount
+                        != static_cast<quint32>(
+                            curve->SplinePoints.size()))
                 {
                     metadataValid = false;
                     break;
                 }
 
                 for (quint32 slice = 0;
-                     slice < storedSliceCount;
-                     slice++)
+                        slice < storedSliceCount;
+                        slice++)
                 {
                     QByteArray fixed;
                     in >> fixed;
@@ -2788,44 +2973,44 @@ void ReadSettings()
                     valid = valid
                             && curve->AutomaticStartSlice >= 0
                             && curve->AutomaticStartSlice
-                                   < curve->AutomaticEndSlice
+                            < curve->AutomaticEndSlice
                             && curve->AutomaticEndSlice
-                                   < curve->SplinePoints.size();
+                            < curve->SplinePoints.size();
                     if (valid)
                     {
                         const int nodeCount =
                             curve->SplinePoints[
                                 curve->AutomaticStartSlice]
-                                ->Count;
+                            ->Count;
                         valid = nodeCount > 0;
                         for (int slice =
-                                 curve->AutomaticStartSlice;
-                             valid
-                             && slice
-                                    <= curve
-                                           ->AutomaticEndSlice;
-                             slice++)
+                                    curve->AutomaticStartSlice;
+                                valid
+                                && slice
+                                <= curve
+                                ->AutomaticEndSlice;
+                                slice++)
                         {
                             const PointList *points =
                                 curve->SplinePoints[slice];
                             valid =
                                 points->Count == nodeCount
                                 && points->Fixed.size()
-                                       == nodeCount;
+                                == nodeCount;
                         }
                         if (valid)
                         {
                             valid =
                                 !curve
-                                     ->SplinePoints[
-                                         curve
-                                             ->AutomaticStartSlice]
-                                     ->Fixed.contains(char(0))
+                                ->SplinePoints[
+                                    curve
+                                    ->AutomaticStartSlice]
+                                ->Fixed.contains(char(0))
                                 && !curve
-                                     ->SplinePoints[
-                                         curve
-                                             ->AutomaticEndSlice]
-                                     ->Fixed.contains(char(0));
+                                ->SplinePoints[
+                                    curve
+                                    ->AutomaticEndSlice]
+                                ->Fixed.contains(char(0));
                         }
                     }
                 }
@@ -2833,14 +3018,14 @@ void ReadSettings()
                 if (!valid)
                 {
                     qWarning()
-                        << "Ignoring invalid automatic curve "
-                           "metadata for"
-                        << curve->Name;
+                            << "Ignoring invalid automatic curve "
+                               "metadata for"
+                            << curve->Name;
                     curve->AutomaticallyInterpolated = false;
                     curve->AutomaticStartSlice = -1;
                     curve->AutomaticEndSlice = -1;
                     for (PointList *points :
-                         curve->SplinePoints)
+                            curve->SplinePoints)
                     {
                         points->Fixed.clear();
                     }
@@ -2850,9 +3035,9 @@ void ReadSettings()
             if (!metadataValid)
             {
                 qWarning()
-                    << "Ignoring truncated or incompatible automatic "
-                       "curve metadata";
-                for (Curve *curve : Curves)
+                        << "Ignoring truncated or incompatible automatic "
+                           "curve metadata";
+                for (Curve *curve : requireProject()->curves())
                 {
                     curve->AutomaticallyInterpolated = false;
                     curve->AutomaticStartSlice = -1;
@@ -2865,7 +3050,7 @@ void ReadSettings()
         else
         {
             qWarning()
-                << "Ignoring incompatible automatic curve metadata";
+                    << "Ignoring incompatible automatic curve metadata";
         }
     }
 

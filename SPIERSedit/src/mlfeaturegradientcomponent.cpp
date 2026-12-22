@@ -55,18 +55,20 @@ QString MLFeatureGradientComponent::GetDirectionString() const
 
 void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
+    const ProjectSlices sliceList = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     float sigma = std::pow(2.0f, static_cast<float>(_arg1));
     float scaleFactor = sigma;
 
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == fwidth);
-    Q_ASSERT(mat.rows == fheight);
-    Q_ASSERT(sliceID >= 0 && sliceID < FileCount);
+    Q_ASSERT(mat.cols == geometry.fwidth);
+    Q_ASSERT(mat.rows == geometry.fheight);
+    Q_ASSERT(sliceID >= 0 && sliceID < sliceList.fileCount);
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")
-            .arg(GetPrettyFullName())
-        );
+        .arg(GetPrettyFullName())
+    );
 
     switch (GetDirection())
     {
@@ -91,7 +93,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
         int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, true, _arg1, 0);
 
         int prevSlice = std::max(0, sliceID - 1);
-        int nextSlice = std::min(FileCount - 1, sliceID + 1);
+        int nextSlice = std::min(sliceList.fileCount - 1, sliceID + 1);
 
         QVector<cv::Mat> slices;
         slices.append(data->GetWholeSliceFeature(prevSlice, gauIndex));
@@ -114,6 +116,8 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     const float scaleFactor =
         std::pow(2.0f, static_cast<float>(_arg1));
     const GradientDirection direction = GetDirection();
@@ -121,11 +125,11 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
     const MLROISlice sourceROI =
         zDirection ? roi : roi.expandedByPixels(1);
     const int gaussianIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Gaussian,
-        _channel,
-        zDirection,
-        _arg1,
-        0);
+                                  MLFeature::FeatureType::Gaussian,
+                                  _channel,
+                                  zDirection,
+                                  _arg1,
+                                  0);
 
     cv::Mat current;
     cv::Mat previous;
@@ -133,22 +137,22 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
     if (zDirection)
     {
         const int previousSlice = qMax(0, sliceID - 1);
-        const int nextSlice = qMin(FileCount - 1, sliceID + 1);
+        const int nextSlice = qMin(slices.fileCount - 1, sliceID + 1);
         previous = data->GetROISliceFeature(
-            previousSlice,
-            gaussianIndex,
-            sourceROI);
+                       previousSlice,
+                       gaussianIndex,
+                       sourceROI);
         next = data->GetROISliceFeature(
-            nextSlice,
-            gaussianIndex,
-            sourceROI);
+                   nextSlice,
+                   gaussianIndex,
+                   sourceROI);
     }
     else
     {
         current = data->GetROISliceFeature(
-            sliceID,
-            gaussianIndex,
-            sourceROI);
+                      sliceID,
+                      gaussianIndex,
+                      sourceROI);
     }
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
@@ -156,7 +160,7 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -165,17 +169,17 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
             for (int y = tile.top(); y <= tile.bottom(); y++)
             {
                 const int previousY = qMax(0, y - 1);
-                const int nextY = qMin(fheight - 1, y + 1);
+                const int nextY = qMin(geometry.fheight - 1, y + 1);
                 const float *currentRow =
                     zDirection ? nullptr : current.ptr<float>(y);
                 const float *previousYRow =
                     direction == GradientDirection::Y
-                        ? current.ptr<float>(previousY)
-                        : nullptr;
+                    ? current.ptr<float>(previousY)
+                    : nullptr;
                 const float *nextYRow =
                     direction == GradientDirection::Y
-                        ? current.ptr<float>(nextY)
-                        : nullptr;
+                    ? current.ptr<float>(nextY)
+                    : nullptr;
                 const float *previousZRow =
                     zDirection ? previous.ptr<float>(y) : nullptr;
                 const float *nextZRow =
@@ -189,7 +193,7 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
                     case GradientDirection::X:
                     {
                         const int previousX = qMax(0, x - 1);
-                        const int nextX = qMin(fwidth - 1, x + 1);
+                        const int nextX = qMin(geometry.fwidth - 1, x + 1);
                         outputRow[x] =
                             scaleFactor * 0.5f
                             * (currentRow[nextX]
@@ -246,8 +250,8 @@ QString MLFeatureGradientComponent::GetPrettyName()
 QString MLFeatureGradientComponent::GetPrettyArgs()
 {
     return QString("sigma=%1, %2")
-        .arg(std::pow(2.0f, static_cast<float>(_arg1)))
-        .arg(GetDirectionString());
+           .arg(std::pow(2.0f, static_cast<float>(_arg1)))
+           .arg(GetDirectionString());
 }
 
 QString MLFeatureGradientComponent::GetPretty3D()
@@ -288,7 +292,7 @@ int MLFeatureGradientComponent::GetDependencyDepth()
 QString MLFeatureGradientComponent::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(std::pow(2.0f, static_cast<float>(v)));
+           .arg(std::pow(2.0f, static_cast<float>(v)));
 }
 
 QString MLFeatureGradientComponent::GetArg2SetupString(int v)
@@ -311,9 +315,9 @@ QString MLFeatureGradientComponent::GetArg2SetupString(int v)
 
 int MLFeatureGradientComponent::GetMinMaxForArgs(int arg, bool max)
 {
-    if (arg==1 && !max) return 0;
-    if (arg==1 && max) return 6;
-    if (arg==2 && !max) return 0;
-    if (arg==2 && max) return 2;
+    if (arg == 1 && !max) return 0;
+    if (arg == 1 && max) return 6;
+    if (arg == 2 && !max) return 0;
+    if (arg == 2 && max) return 2;
     return 0;
 }

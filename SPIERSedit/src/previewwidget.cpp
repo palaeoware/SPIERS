@@ -31,7 +31,8 @@
 // PreviewBuilderWorker implementation
 // ============================================================================
 
-PreviewBuilderWorker::PreviewBuilderWorker(int buildId,
+PreviewBuilderWorker::PreviewBuilderWorker(ProjectPtr project,
+                                           int buildId,
                                            int fileCount,
                                            int segCount,
                                            int w, int h,
@@ -44,6 +45,7 @@ PreviewBuilderWorker::PreviewBuilderWorker(int buildId,
                                            int zStep,
                                            QObject *parent)
     : QObject(parent)
+    , m_project(std::move(project))
     , m_buildId(buildId)
     , m_fileCount(fileCount)
     , m_segCount(segCount)
@@ -86,18 +88,38 @@ void PreviewBuilderWorker::process()
 
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
+    QList<QImage *> &greyArrays = m_project->greyArrays();
+    QByteArray &maskBuffer = m_project->masks();
     // Hold the outer recursive lock for the entire load+build sequence.
-    // LoadGreyData() and LoadMasks() also call mutex.lock() internally —
-    // that is safe because mutex is a QRecursiveMutex.
-    mutex.lock();
+    // LoadGreyData() and LoadMasks() also call ProjectManager::legacyMutex().lock() internally —
+    // that is safe because the legacy mutex is recursive.
+    // Wait for it in short steps so a cancel is seen even while the GUI thread
+    // holds it: File > New and Open hold it while they wait for this build to stop.
+    while (!ProjectManager::legacyMutex().tryLock(10))
+    {
+        if (cancelFlag.load(std::memory_order_relaxed)) return QByteArray();
+    }
+    // The project is only replaced under the legacy mutex, so once this build's project is
+    // no longer current, stop: the loaders below read the current project.
+    if (ProjectManager::current() != m_project)
+    {
+        ProjectManager::legacyMutex().unlock();
+        return QByteArray();
+    }
+    const ProjectGeometry geometry = m_project->geometry();
+    const QList<Segment *> segments = m_project->segments();
+    const QList<OutputObject *> outputObjects = m_project->outputObjects();
+    // Segments may have been deleted since the build started (m_segCount):
+    // use only those this slice can see.
+    const int segCount = qMin(m_segCount, qMin(segments.count(), greyArrays.count()));
 
     if (cancelFlag.load(std::memory_order_relaxed))
     {
-        mutex.unlock();
+        ProjectManager::legacyMutex().unlock();
         return QByteArray();
     }
 
-    for (int s = 0; s < m_segCount; s++)
+    for (int s = 0; s < segCount; s++)
         LoadGreyData(z, s);
 
     // Determine which masks to use for this slice without permanently altering
@@ -118,10 +140,10 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     }
     else
     {
-        const QByteArray savedMasks = Masks;
+        const QByteArray savedMasks = maskBuffer;
         LoadMasks(z);           // sets global Masks to slice z's cache data
-        sliceMasks = Masks;     // take a local copy
-        Masks = savedMasks;     // restore global immediately (still inside mutex)
+        sliceMasks = maskBuffer;     // take a local copy
+        maskBuffer = savedMasks;     // restore global immediately (still inside the legacy mutex)
     }
 
     // -----------------------------------------------------------------
@@ -150,20 +172,24 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
                 int bestVal = THRESHOLD;
                 int bestSeg = -1;
 
-                for (int s = 0; s < m_segCount; s++)
+                for (int s = 0; s < segCount; s++)
                 {
-                    if (!Segments[s]->Activated) continue;
-                    if (!GA[s] || GA[s]->isNull()) continue;
+                    if (!segments[s]->Activated) continue;
+                    if (!greyArrays[s] || greyArrays[s]->isNull()) continue;
                     const int val = static_cast<int>(
-                        *(GA[s]->bits() + (m_height - 1 - y) * fwidth4 + x));
-                    if (val >= bestVal) { bestVal = val; bestSeg = s; }
+                                        *(greyArrays[s]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
+                    if (val >= bestVal)
+                    {
+                        bestVal = val;
+                        bestSeg = s;
+                    }
                 }
 
                 if (bestSeg >= 0)
                 {
-                    dst[0] = static_cast<uchar>(Segments[bestSeg]->Colour[0]);
-                    dst[1] = static_cast<uchar>(Segments[bestSeg]->Colour[1]);
-                    dst[2] = static_cast<uchar>(Segments[bestSeg]->Colour[2]);
+                    dst[0] = static_cast<uchar>(segments[bestSeg]->Colour[0]);
+                    dst[1] = static_cast<uchar>(segments[bestSeg]->Colour[1]);
+                    dst[2] = static_cast<uchar>(segments[bestSeg]->Colour[2]);
                     dst[3] = 255;
                 }
                 dst += 4;
@@ -172,7 +198,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     }
     else  // OutputMode
     {
-        const int objCount = OutputObjects.count();
+        const int objCount = outputObjects.count();
 
         // Build per-object mask lookup: objMasks[i][maskByte] == true iff that
         // mask index is in the object's ComponentMasks list.
@@ -185,7 +211,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         for (auto &arr : objMasks) arr.fill(false);
         for (int i = 0; i < objCount; i++)
         {
-            const OutputObject *obj = OutputObjects[i];
+            const OutputObject *obj = outputObjects[i];
             if (!obj->Show || obj->IsGroup) continue;
             for (int mi : obj->ComponentMasks)
                 if (mi >= 0 && mi < 256) objMasks[i][mi] = true;
@@ -202,17 +228,17 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 
                 for (int i = 0; i < objCount; i++)
                 {
-                    const OutputObject *obj = OutputObjects[i];
+                    const OutputObject *obj = outputObjects[i];
                     if (!obj->Show || obj->IsGroup) continue;
                     if (!objMasks[i][maskIdx]) continue;  // pixel outside this object's masks
 
                     for (int j = 0; j < obj->ComponentSegments.count(); j++)
                     {
                         const int segIdx = obj->ComponentSegments[j];
-                        if (segIdx < 0 || segIdx >= m_segCount) continue;
-                        if (!GA[segIdx] || GA[segIdx]->isNull()) continue;
+                        if (segIdx < 0 || segIdx >= segCount) continue;
+                        if (!greyArrays[segIdx] || greyArrays[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
-                            *(GA[segIdx]->bits() + (m_height - 1 - y) * fwidth4 + x));
+                                            *(greyArrays[segIdx]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
                         if (val >= bestVal)
                         {
                             bestVal = val;
@@ -236,7 +262,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         }
     }
 
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
     return out;
 }
 
@@ -248,12 +274,12 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 static const float s_cubeVerts[24] =
 {
     -0.5f, -0.5f, -0.5f,   // 0
-     0.5f, -0.5f, -0.5f,   // 1
-     0.5f,  0.5f, -0.5f,   // 2
+    0.5f, -0.5f, -0.5f,   // 1
+    0.5f,  0.5f, -0.5f,   // 2
     -0.5f,  0.5f, -0.5f,   // 3
     -0.5f, -0.5f,  0.5f,   // 4
-     0.5f, -0.5f,  0.5f,   // 5
-     0.5f,  0.5f,  0.5f,   // 6
+    0.5f, -0.5f,  0.5f,   // 5
+    0.5f,  0.5f,  0.5f,   // 6
     -0.5f,  0.5f,  0.5f,   // 7
 };
 
@@ -391,6 +417,10 @@ PreviewWidget::~PreviewWidget()
 
 void PreviewWidget::rebuildAll()
 {
+    QByteArray &maskBuffer = requireProject()->masks();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (m_renderMode == RenderMode::NoneMode)
     {
         cancelWorker();
@@ -419,7 +449,7 @@ void PreviewWidget::rebuildAll()
     // Clamp Z-range to the actual dataset extent.
     // m_zMax == 0 on first open (before resetPreviewBounds() sets it) — treat
     // that as "full range" so the very first build always shows everything.
-    if (m_zMax <= 0 || m_zMax >= FileCount)  m_zMax = FileCount - 1;
+    if (m_zMax <= 0 || m_zMax >= slices.fileCount)  m_zMax = slices.fileCount - 1;
     if (m_zMin < 0)                          m_zMin = 0;
     if (m_zMin > m_zMax)                     m_zMin = m_zMax;
 
@@ -428,8 +458,8 @@ void PreviewWidget::rebuildAll()
     m_physicalDepth = m_zMax - m_zMin + 1;
 
     // Ceiling division — matches the loop iteration counts in buildSliceLocal().
-    const int texW = qMax(1, (fwidth  + m_xyStep - 1) / m_xyStep);
-    const int texH = qMax(1, (fheight + m_xyStep - 1) / m_xyStep);
+    const int texW = qMax(1, (geometry.fwidth  + m_xyStep - 1) / m_xyStep);
+    const int texH = qMax(1, (geometry.fheight + m_xyStep - 1) / m_xyStep);
     const int texD = qMax(1, (m_physicalDepth + m_zStep - 1) / m_zStep);
 
     makeCurrent();
@@ -448,13 +478,14 @@ void PreviewWidget::rebuildAll()
 
     // Snapshot the current in-memory Masks so the worker can use it for the
     // active slice (cache may be stale — see onDebounceTimeout() comment).
-    m_masksAtRebuild = Masks;
+    m_masksAtRebuild = maskBuffer;
 
-    m_worker = new PreviewBuilderWorker(buildId,
-                                        FileCount, SegmentCount,
-                                        fwidth, fheight,
+    m_worker = new PreviewBuilderWorker(requireProject(),
+                                        buildId,
+                                        slices.fileCount, segmentCount,
+                                        geometry.fwidth, geometry.fheight,
                                         static_cast<int>(m_renderMode),
-                                        CurrentFile,
+                                        requireProject()->currentFile(),
                                         m_masksAtRebuild,
                                         m_zMin, m_zMax,
                                         m_xyStep,
@@ -485,7 +516,8 @@ void PreviewWidget::rebuildAll()
 
 void PreviewWidget::markSliceDirty(int z)
 {
-    if (z < 0 || z >= FileCount) return;
+    const ProjectSlices slices = requireProject()->slices();
+    if (z < 0 || z >= slices.fileCount) return;
     if (z < m_zMin || z > m_zMax) return;  // outside current Z-range ROI — skip
     m_dirtySlices.insert(z);
     m_debounceTimer.start();
@@ -548,8 +580,9 @@ void PreviewWidget::forceRebuild()
 
 void PreviewWidget::setZRange(int zMin, int zMax)
 {
+    const ProjectSlices slices = requireProject()->slices();
     zMin = qMax(0, zMin);
-    zMax = qMin(zMax, FileCount - 1);
+    zMax = qMin(zMax, slices.fileCount - 1);
     if (zMin > zMax) return;       // invalid range — ignore
     if (zMin == m_zMin && zMax == m_zMax) return;
     m_zMin = zMin;
@@ -568,8 +601,9 @@ void PreviewWidget::setXYStep(int step)
 
 void PreviewWidget::resetPreviewBounds()
 {
+    const ProjectSlices slices = requireProject()->slices();
     m_zMin   = 0;
-    m_zMax   = qMax(0, FileCount - 1);
+    m_zMax   = qMax(0, slices.fileCount - 1);
     m_xyStep = 8;   // ⅛ default — fast initial load; user raises quality as needed
     m_zStep  = 8;   // ⅛ default — matches XY default
     rebuildAll();
@@ -577,11 +611,12 @@ void PreviewWidget::resetPreviewBounds()
 
 qint64 PreviewWidget::estimatedVRAMBytes(int xyStep, int physicalDepth, int zStep) const
 {
-    if (!IsDatasetLoaded() || fwidth <= 0 || fheight <= 0
+    const ProjectGeometry geometry = requireProject()->geometry();
+    if (!IsDatasetLoaded() || geometry.fwidth <= 0 || geometry.fheight <= 0
             || physicalDepth <= 0 || xyStep <= 0 || zStep <= 0)
         return 0;
-    const qint64 tw = (static_cast<qint64>(fwidth)        + xyStep - 1) / xyStep;
-    const qint64 th = (static_cast<qint64>(fheight)       + xyStep - 1) / xyStep;
+    const qint64 tw = (static_cast<qint64>(geometry.fwidth)        + xyStep - 1) / xyStep;
+    const qint64 th = (static_cast<qint64>(geometry.fheight)       + xyStep - 1) / xyStep;
     const qint64 td = (static_cast<qint64>(physicalDepth) + zStep  - 1) / zStep;
     return tw * th * td * 4;  // RGBA = 4 bytes/texel
 }
@@ -634,12 +669,14 @@ void PreviewWidget::initializeGL()
     {
         qint64 detectedBytes = 0;
         const QList<QByteArray> exts = context()->extensions().values();
-        if (exts.contains("GL_NVX_gpu_memory_info")) {
+        if (exts.contains("GL_NVX_gpu_memory_info"))
+        {
             GLint kb = 0;
             glGetIntegerv(0x9049, &kb);
             if (kb > 0) detectedBytes = static_cast<qint64>(kb) * 1024;
         }
-        if (detectedBytes == 0 && exts.contains("GL_ATI_meminfo")) {
+        if (detectedBytes == 0 && exts.contains("GL_ATI_meminfo"))
+        {
             GLint info[4] = {};
             glGetIntegerv(0x87FC, info);
             if (info[0] > 0) detectedBytes = static_cast<qint64>(info[0]) * 1024;
@@ -647,8 +684,8 @@ void PreviewWidget::initializeGL()
         // 2 GB conservative fallback (covers typical mid-range discrete GPUs
         // and Apple Silicon integrated GPUs with modest VRAM budgets).
         m_availableVRAMBytes = (detectedBytes > 0)
-            ? detectedBytes
-            : 2LL * 1024 * 1024 * 1024;
+                               ? detectedBytes
+                               : 2LL * 1024 * 1024 * 1024;
 
         qDebug() << "PreviewWidget: available VRAM ~"
                  << m_availableVRAMBytes / (1024 * 1024) << "MB"
@@ -723,8 +760,8 @@ void PreviewWidget::paintGL()
         painter.setRenderHint(QPainter::Antialiasing);
 
         const QString text = (m_loadingProgress > 0)
-            ? QStringLiteral("Loading... %1%").arg(m_loadingProgress)
-            : QStringLiteral("Loading...");
+                             ? QStringLiteral("Loading... %1%").arg(m_loadingProgress)
+                             : QStringLiteral("Loading...");
 
         const QFontMetrics fm(painter.font());
         const QRect tr   = fm.boundingRect(text);
@@ -761,8 +798,8 @@ void PreviewWidget::mouseMoveEvent(QMouseEvent *e)
     {
         // Right drag → rotate
         m_rotation = (QQuaternion::fromAxisAndAngle(0, 1, 0, delta.x() * 0.5f)
-                    * QQuaternion::fromAxisAndAngle(1, 0, 0, delta.y() * 0.5f)
-                    * m_rotation).normalized();
+                      * QQuaternion::fromAxisAndAngle(1, 0, 0, delta.y() * 0.5f)
+                      * m_rotation).normalized();
         update();
     }
     else if (e->buttons() & Qt::LeftButton)
@@ -793,6 +830,9 @@ void PreviewWidget::wheelEvent(QWheelEvent *e)
 
 void PreviewWidget::onDebounceTimeout()
 {
+    QByteArray &maskBuffer = requireProject()->masks();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectGeometry geometry = requireProject()->geometry();
     // Suppress incremental updates during a full async rebuild —
     // rebuildAll() will cover all slices when it finishes.
     if (m_loading) return;
@@ -807,8 +847,8 @@ void PreviewWidget::onDebounceTimeout()
     makeCurrent();
 
     const int physD = m_zMax - m_zMin + 1;
-    const int expW = qMax(1, (fwidth  + m_xyStep - 1) / m_xyStep);  // ceiling
-    const int expH = qMax(1, (fheight + m_xyStep - 1) / m_xyStep);  // ceiling
+    const int expW = qMax(1, (geometry.fwidth  + m_xyStep - 1) / m_xyStep);  // ceiling
+    const int expH = qMax(1, (geometry.fheight + m_xyStep - 1) / m_xyStep);  // ceiling
     const int expD = qMax(1, (physD   + m_zStep  - 1) / m_zStep);
 
     if (m_texW != expW || m_texH != expH || m_texD != expD)
@@ -819,7 +859,7 @@ void PreviewWidget::onDebounceTimeout()
         return;
     }
 
-    const int savedFile = CurrentFile;
+    const int savedFile = requireProject()->currentFile();
 
     // Snapshot the current in-memory Masks before touching any other slice.
     //
@@ -832,7 +872,7 @@ void PreviewWidget::onDebounceTimeout()
     // GA[] by contrast IS the cache pointer (CacheCompressionLevel==0 path),
     // so LoadGreyData(savedFile,s) is safe and still needed if we loaded
     // other slices during this update.
-    const QByteArray maskSnapshot = Masks;
+    const QByteArray maskSnapshot = maskBuffer;
 
     bool loadedOtherSlice = false;
     for (int z : m_dirtySlices)
@@ -850,7 +890,7 @@ void PreviewWidget::onDebounceTimeout()
         }
         else
         {
-            for (int s = 0; s < SegmentCount; s++) LoadGreyData(z, s);
+            for (int s = 0; s < segmentCount; s++) LoadGreyData(z, s);
             LoadMasks(z);
             uploadSlice(layer, buildSliceRGBA());
             loadedOtherSlice = true;
@@ -861,8 +901,8 @@ void PreviewWidget::onDebounceTimeout()
     // Restore Masks from the snapshot (never from cache) to preserve
     // any unpersisted mask painting on the current slice.
     if (loadedOtherSlice)
-        for (int s = 0; s < SegmentCount; s++) LoadGreyData(savedFile, s);
-    Masks = maskSnapshot;
+        for (int s = 0; s < segmentCount; s++) LoadGreyData(savedFile, s);
+    maskBuffer = maskSnapshot;
 
     m_dirtySlices.clear();
     m_hasData = true;
@@ -885,6 +925,7 @@ void PreviewWidget::onSliceReady(int buildId, int z, const QByteArray &rgba)
 
 void PreviewWidget::onBuildFinished(int buildId)
 {
+    const int segmentCount = requireProject()->segmentCount();
     if (buildId != m_buildId) return;
 
     // Restore GA[] for the currently-displayed slice (worker left it at the
@@ -898,7 +939,7 @@ void PreviewWidget::onBuildFinished(int buildId)
     // painted since rebuildAll() was triggered.  Leave Masks as-is: it
     // already holds the correct in-memory state.
     if (IsDatasetLoaded())
-        for (int s = 0; s < SegmentCount; s++) LoadGreyData(CurrentFile, s);
+        for (int s = 0; s < segmentCount; s++) LoadGreyData(requireProject()->currentFile(), s);
 
     m_loading         = false;
     m_loadingProgress = 100;
@@ -949,21 +990,22 @@ void PreviewWidget::setShowPositionIndicator(bool show)
 
 void PreviewWidget::drawPositionIndicator()
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     // ---- Compute Z position of the current slice in object space [-0.5, 0.5] ----
     // Use physical depth so the indicator tracks correctly at all z-step values.
     float zObj = 0.0f;
     const int physD = (m_physicalDepth > 0) ? m_physicalDepth : m_texD;
     if (physD > 1)
         zObj = qBound(-0.5f,
-                      float(CurrentFile - m_zMin) / float(physD - 1) - 0.5f,
+                      float(requireProject()->currentFile() - m_zMin) / float(physD - 1) - 0.5f,
                       0.5f);
 
     // ---- Compute XY hover position (LastMouseX/Y are image-pixel coords) ----
-    const bool hasHover = (fwidth > 0 && fheight > 0 &&
-                           LastMouseX >= 0 && LastMouseX < fwidth &&
-                           LastMouseY >= 0 && LastMouseY < fheight);
-    const float xObj = hasHover ? float(LastMouseX) / float(fwidth)  - 0.5f : 0.0f;
-    const float yObj = hasHover ? 0.5f - float(LastMouseY) / float(fheight) : 0.0f;
+    const bool hasHover = (geometry.fwidth > 0 && geometry.fheight > 0 &&
+                           LastMouseX >= 0 && LastMouseX < geometry.fwidth &&
+                           LastMouseY >= 0 && LastMouseY < geometry.fheight);
+    const float xObj = hasHover ? float(LastMouseX) / float(geometry.fwidth)  - 0.5f : 0.0f;
+    const float yObj = hasHover ? 0.5f - float(LastMouseY) / float(geometry.fheight) : 0.0f;
 
     // ---- Build vertex data ----
     // Rectangle: 4 edges × 2 endpoints = 8 vertices (verts 0–7)
@@ -972,26 +1014,50 @@ void PreviewWidget::drawPositionIndicator()
     const float z = zObj;
 
     // Bottom edge
-    verts[ 0]=-0.5f; verts[ 1]=-0.5f; verts[ 2]=z;
-    verts[ 3]= 0.5f; verts[ 4]=-0.5f; verts[ 5]=z;
+    verts[ 0] = -0.5f;
+    verts[ 1] = -0.5f;
+    verts[ 2] = z;
+    verts[ 3] = 0.5f;
+    verts[ 4] = -0.5f;
+    verts[ 5] = z;
     // Right edge
-    verts[ 6]= 0.5f; verts[ 7]=-0.5f; verts[ 8]=z;
-    verts[ 9]= 0.5f; verts[10]= 0.5f; verts[11]=z;
+    verts[ 6] = 0.5f;
+    verts[ 7] = -0.5f;
+    verts[ 8] = z;
+    verts[ 9] = 0.5f;
+    verts[10] = 0.5f;
+    verts[11] = z;
     // Top edge
-    verts[12]= 0.5f; verts[13]= 0.5f; verts[14]=z;
-    verts[15]=-0.5f; verts[16]= 0.5f; verts[17]=z;
+    verts[12] = 0.5f;
+    verts[13] = 0.5f;
+    verts[14] = z;
+    verts[15] = -0.5f;
+    verts[16] = 0.5f;
+    verts[17] = z;
     // Left edge
-    verts[18]=-0.5f; verts[19]= 0.5f; verts[20]=z;
-    verts[21]=-0.5f; verts[22]=-0.5f; verts[23]=z;
+    verts[18] = -0.5f;
+    verts[19] = 0.5f;
+    verts[20] = z;
+    verts[21] = -0.5f;
+    verts[22] = -0.5f;
+    verts[23] = z;
 
     if (hasHover)
     {
         // Vertical crosshair line
-        verts[24]=xObj; verts[25]=-0.5f; verts[26]=z;
-        verts[27]=xObj; verts[28]= 0.5f; verts[29]=z;
+        verts[24] = xObj;
+        verts[25] = -0.5f;
+        verts[26] = z;
+        verts[27] = xObj;
+        verts[28] = 0.5f;
+        verts[29] = z;
         // Horizontal crosshair line
-        verts[30]=-0.5f; verts[31]=yObj; verts[32]=z;
-        verts[33]= 0.5f; verts[34]=yObj; verts[35]=z;
+        verts[30] = -0.5f;
+        verts[31] = yObj;
+        verts[32] = z;
+        verts[33] = 0.5f;
+        verts[34] = yObj;
+        verts[35] = z;
     }
 
     // ---- Upload vertices ----
@@ -1113,7 +1179,9 @@ void PreviewWidget::initTexture(int w, int h, int d)
                        GL_RGBA, GL_UNSIGNED_BYTE, empty.constData());
     glBindTexture(GL_TEXTURE_3D, 0);
 
-    m_texW = w; m_texH = h; m_texD = d;
+    m_texW = w;
+    m_texH = h;
+    m_texD = d;
 }
 
 void PreviewWidget::releaseTexture()
@@ -1156,32 +1224,42 @@ void PreviewWidget::uploadSlice(int z, const QByteArray &rgba)
 
 QByteArray PreviewWidget::buildSliceRGBA() const
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &maskBuffer = requireProject()->masks();
+    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectGeometry geometry = requireProject()->geometry();
     // Ceiling division — must match buildSliceLocal() for identical buffer layout.
-    const int outW = qMax(1, (fwidth  + m_xyStep - 1) / m_xyStep);
-    const int outH = qMax(1, (fheight + m_xyStep - 1) / m_xyStep);
+    const int outW = qMax(1, (geometry.fwidth  + m_xyStep - 1) / m_xyStep);
+    const int outH = qMax(1, (geometry.fheight + m_xyStep - 1) / m_xyStep);
     QByteArray out(outW * outH * 4, static_cast<char>(0));
     uchar *dst = reinterpret_cast<uchar *>(out.data());
 
     if (m_renderMode == RenderMode::SegmentMode)
     {
-        for (int y = 0; y < fheight; y += m_xyStep)
+        for (int y = 0; y < geometry.fheight; y += m_xyStep)
         {
-            for (int x = 0; x < fwidth; x += m_xyStep)
+            for (int x = 0; x < geometry.fwidth; x += m_xyStep)
             {
                 int bestVal = VOXEL_THRESHOLD, bestSeg = -1;
-                for (int s = 0; s < SegmentCount; s++)
+                for (int s = 0; s < segmentCount; s++)
                 {
-                    if (!Segments[s]->Activated) continue;
-                    if (!GA[s] || GA[s]->isNull()) continue;
+                    if (!segments[s]->Activated) continue;
+                    if (!greyArrays[s] || greyArrays[s]->isNull()) continue;
                     const int val = static_cast<int>(
-                        *(GA[s]->bits() + (fheight - 1 - y) * fwidth4 + x));
-                    if (val >= bestVal) { bestVal = val; bestSeg = s; }
+                                        *(greyArrays[s]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
+                    if (val >= bestVal)
+                    {
+                        bestVal = val;
+                        bestSeg = s;
+                    }
                 }
                 if (bestSeg >= 0)
                 {
-                    dst[0] = static_cast<uchar>(Segments[bestSeg]->Colour[0]);
-                    dst[1] = static_cast<uchar>(Segments[bestSeg]->Colour[1]);
-                    dst[2] = static_cast<uchar>(Segments[bestSeg]->Colour[2]);
+                    dst[0] = static_cast<uchar>(segments[bestSeg]->Colour[0]);
+                    dst[1] = static_cast<uchar>(segments[bestSeg]->Colour[1]);
+                    dst[2] = static_cast<uchar>(segments[bestSeg]->Colour[2]);
                     dst[3] = 255;
                 }
                 dst += 4;
@@ -1190,41 +1268,41 @@ QByteArray PreviewWidget::buildSliceRGBA() const
     }
     else  // OutputMode
     {
-        const int objCount = OutputObjects.count();
+        const int objCount = outputObjects.count();
 
         // Build per-object mask lookup — see buildSliceLocal() for full comment.
         QVector<std::array<bool, 256>> objMasks(objCount);
         for (auto &arr : objMasks) arr.fill(false);
         for (int i = 0; i < objCount; i++)
         {
-            const OutputObject *obj = OutputObjects[i];
+            const OutputObject *obj = outputObjects[i];
             if (!obj->Show || obj->IsGroup) continue;
             for (int mi : obj->ComponentMasks)
                 if (mi >= 0 && mi < 256) objMasks[i][mi] = true;
         }
 
-        for (int y = 0; y < fheight; y += m_xyStep)
+        for (int y = 0; y < geometry.fheight; y += m_xyStep)
         {
-            for (int x = 0; x < fwidth; x += m_xyStep)
+            for (int x = 0; x < geometry.fwidth; x += m_xyStep)
             {
-                const uchar maskIdx = static_cast<uchar>(Masks[y * fwidth + x]);
+                const uchar maskIdx = static_cast<uchar>(maskBuffer[y * geometry.fwidth + x]);
                 int  bestVal = VOXEL_THRESHOLD;
                 int  bestR = 0, bestG = 0, bestB = 0;
                 bool hit    = false;
 
                 for (int i = 0; i < objCount; i++)
                 {
-                    const OutputObject *obj = OutputObjects[i];
+                    const OutputObject *obj = outputObjects[i];
                     if (!obj->Show || obj->IsGroup) continue;
                     if (!objMasks[i][maskIdx]) continue;  // pixel outside this object's masks
 
                     for (int j = 0; j < obj->ComponentSegments.count(); j++)
                     {
                         const int segIdx = obj->ComponentSegments[j];
-                        if (segIdx < 0 || segIdx >= SegmentCount) continue;
-                        if (!GA[segIdx] || GA[segIdx]->isNull()) continue;
+                        if (segIdx < 0 || segIdx >= segmentCount) continue;
+                        if (!greyArrays[segIdx] || greyArrays[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
-                            *(GA[segIdx]->bits() + (fheight - 1 - y) * fwidth4 + x));
+                                            *(greyArrays[segIdx]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                         if (val >= bestVal)
                         {
                             bestVal = val;
@@ -1258,7 +1336,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
 QQuaternion PreviewWidget::defaultRotation()
 {
     return (QQuaternion::fromAxisAndAngle(0, 1, 0, 45.0f)
-          * QQuaternion::fromAxisAndAngle(1, 0, 0, 30.0f)).normalized();
+            * QQuaternion::fromAxisAndAngle(1, 0, 0, 30.0f)).normalized();
 }
 
 // ---------------------------------------------------------------------------
@@ -1286,16 +1364,17 @@ static QVector3D dataScale(bool hasData, int fw, int fh, int texD)
 
 QMatrix4x4 PreviewWidget::mvpMatrix() const
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     const float aspect = width() > 0
-        ? static_cast<float>(width()) / static_cast<float>(height() > 0 ? height() : 1)
-        : 1.0f;
+                         ? static_cast<float>(width()) / static_cast<float>(height() > 0 ? height() : 1)
+                         : 1.0f;
 
     // Physical data proportions: scale cube axes so XY pixels and Z slices
     // are rendered at their true relative extents (independent of m_xyStep and
     // m_zStep).  Always use m_physicalDepth (actual slice count in range), not
     // m_texD (texel count), so z-step downsampling does not squash the volume.
     const int scaleD = (m_physicalDepth > 0) ? m_physicalDepth : m_texD;
-    const QVector3D ds = dataScale(m_hasData, fwidth, fheight, scaleD);
+    const QVector3D ds = dataScale(m_hasData, geometry.fwidth, geometry.fheight, scaleD);
 
     QMatrix4x4 proj, view, model;
     proj.perspective(45.0f, aspect, 0.01f, 100.0f);
@@ -1313,11 +1392,12 @@ QMatrix4x4 PreviewWidget::mvpMatrix() const
 
 QVector3D PreviewWidget::cameraPosObj() const
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     // Camera sits at (tx, ty, 2/zoom) in world space after pan (view.lookAt above).
     // To get texture-space position we must undo the full model transform
     // M = R * S:  c_tex = S^-1 * R^-1 * c_world + (0.5, 0.5, 0.5).
     const int scaleD2 = (m_physicalDepth > 0) ? m_physicalDepth : m_texD;
-    const QVector3D ds = dataScale(m_hasData, fwidth, fheight, scaleD2);
+    const QVector3D ds = dataScale(m_hasData, geometry.fwidth, geometry.fheight, scaleD2);
 
     QMatrix4x4 invR;
     invR.rotate(m_rotation.inverted());

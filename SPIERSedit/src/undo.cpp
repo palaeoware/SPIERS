@@ -30,8 +30,13 @@ UndoDataObject::UndoDataObject(
     int curve_index,
     int storedCurveSlice)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &lockBuffer = requireProject()->locks();
+    QByteArray &maskBuffer = requireProject()->masks();
+    const QList<Curve *> curves = requireProject()->curves();
+    const ProjectSlices slices = requireProject()->slices();
     Type = type;
-    FileNumber = CurrentFile;
+    FileNumber = requireProject()->currentFile();
     CurveFileNumberIsStoredIndex = false;
     CurveAutomaticallyInterpolated = false;
     CurveAutomaticStartSlice = -1;
@@ -39,54 +44,54 @@ UndoDataObject::UndoDataObject(
     //todo - get my data from the object in question
     if (type == -3)
     {
-        StoredData = Masks;
-        undosize = Masks.size();
+        StoredData = maskBuffer;
+        undosize = maskBuffer.size();
         TotalUndoSize += undosize;
     }
     if (type == -2)
     {
-        StoredData = Locks;
-        undosize = Locks.size();
+        StoredData = lockBuffer;
+        undosize = lockBuffer.size();
         TotalUndoSize += undosize;
     }
     if (type == -1)
     {
         const int sourceSlice =
             storedCurveSlice >= 0
-                ? storedCurveSlice
-                : CurrentFile * zsparsity;
+            ? storedCurveSlice
+            : requireProject()->currentFile() * slices.zsparsity;
         CurvePoints.X =
-            Curves[curve_index]->SplinePoints[sourceSlice]->X;
+            curves[curve_index]->SplinePoints[sourceSlice]->X;
         CurvePoints.Y =
-            Curves[curve_index]->SplinePoints[sourceSlice]->Y;
+            curves[curve_index]->SplinePoints[sourceSlice]->Y;
         CurvePoints.Fixed =
-            Curves[curve_index]->SplinePoints[sourceSlice]
-                ->Fixed;
+            curves[curve_index]->SplinePoints[sourceSlice]
+            ->Fixed;
         CurvePoints.Count =
-            Curves[curve_index]->SplinePoints[sourceSlice]
-                ->Count;
+            curves[curve_index]->SplinePoints[sourceSlice]
+            ->Count;
         CurveNumber = curve_index;
         FileNumber =
             storedCurveSlice >= 0
-                ? storedCurveSlice
-                : CurrentFile;
+            ? storedCurveSlice
+            : requireProject()->currentFile();
         CurveFileNumberIsStoredIndex =
             storedCurveSlice >= 0;
         CurveAutomaticallyInterpolated =
-            Curves[curve_index]->AutomaticallyInterpolated;
+            curves[curve_index]->AutomaticallyInterpolated;
         CurveAutomaticStartSlice =
-            Curves[curve_index]->AutomaticStartSlice;
+            curves[curve_index]->AutomaticStartSlice;
         CurveAutomaticEndSlice =
-            Curves[curve_index]->AutomaticEndSlice;
+            curves[curve_index]->AutomaticEndSlice;
         undosize = static_cast<int>(
-            CurvePoints.Count * sizeof(double) * 2
-            + CurvePoints.Fixed.size());
+                       CurvePoints.Count * sizeof(double) * 2
+                       + CurvePoints.Fixed.size());
         TotalUndoSize += undosize;
     }
     if (type >= 0)
     {
-        StoredImage = *GA[type];
-        undosize = (int) (GA[type]->sizeInBytes());
+        StoredImage = *greyArrays[type];
+        undosize = (int) (greyArrays[type]->sizeInBytes());
         TotalUndoSize += undosize;
     }
 }
@@ -96,6 +101,10 @@ UndoDataObject::UndoDataObject(
 //If we need to stash all curves for all slices, passed -1, -2
 UndoEvent::UndoEvent(int Dfrom, int Dto)
 {
+    const QList<Curve *> curves = requireProject()->curves();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int curveCount = requireProject()->curveCount();
+    const int segmentCount = requireProject()->segmentCount();
     //qDebug()<<"Creating Undo "<<Dfrom<<","<<Dto<<" pointer"<<this;
     bool OK = false;
     FileNumber = Dfrom;
@@ -103,7 +112,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     DataObjects.clear();
     Type = "";
     if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
-    else for (int i = 0; i < SegmentCount; i++) if (Segments[i]->UndoDirty) OK = true;
+    else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
     //qDebug()<<"Making an undo"<<Dfrom<<","<<Dto<<" pointer is "<<this;
     //for now - stash all at every point
@@ -113,12 +122,12 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     {
         if (FileTo == -2) //store all curves
         {
-            for (int i = 0; i < CurveCount; i++)
+            for (int i = 0; i < curveCount; i++)
             {
                 for (int storedSlice = 0;
-                     storedSlice
-                     < Curves[i]->SplinePoints.size();
-                     storedSlice++)
+                        storedSlice
+                        < curves[i]->SplinePoints.size();
+                        storedSlice++)
                 {
                     DataObjects.append(
                         new UndoDataObject(
@@ -129,17 +138,17 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
             }
         }
         else
-            for (int i = 0; i < CurveCount; i++)
+            for (int i = 0; i < curveCount; i++)
             {
                 UndoDataObject *d = new  UndoDataObject(-1, i);
-                d->FileNumber = CurrentFile;
+                d->FileNumber = requireProject()->currentFile();
                 DataObjects.append(d);
             }
     }
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
         if (OK) DataObjects.append(new UndoDataObject(i));
-        Segments[i]->UndoDirty = false;
+        segments[i]->UndoDirty = false;
     }
 
     MasksUndoDirty = false;
@@ -163,6 +172,13 @@ UndoEvent::~UndoEvent()
 //Copy undo information back whence it came - assumes currentfile is correct
 void UndoEvent::Undo(MainWindow *m)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &lockBuffer = requireProject()->locks();
+    QByteArray &maskBuffer = requireProject()->masks();
+    const QList<Curve *> curves = requireProject()->curves();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int curveCount = requireProject()->curveCount();
+    const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<"Doing an undo pointer is "<<this<<" object count is "<<DataObjects.count()<<" type is "<<Type;
     TotalUndoSize += 100; // guess for overhead on one of these classes - those empty lists/images must take up something though!
     if (FileNumber != -1) //move event
@@ -179,57 +195,57 @@ void UndoEvent::Undo(MainWindow *m)
             //according to type restore - and mark as dirty for file io purposes
             if (o->Type == -3)
             {
-                Masks = o->StoredData;
+                maskBuffer = o->StoredData;
                 MasksDirty = true;
                 MasksUndoDirty = false;
             }
             if (o->Type == -2)
             {
-                Locks = o->StoredData;
+                lockBuffer = o->StoredData;
                 LocksDirty = true;
                 LocksUndoDirty = false;
             }
             if (o->Type == -1) //curves
             {
                 //qDebug()<<"Undoing a curve, filenumber "<<o->FileNumber;
-                if (o->CurveNumber >= 0 && o->CurveNumber < CurveCount)
+                if (o->CurveNumber >= 0 && o->CurveNumber < curveCount)
                 {
                     const int storedSlice =
                         o->CurveFileNumberIsStoredIndex
-                            ? o->FileNumber
-                            : o->FileNumber * zsparsity;
+                        ? o->FileNumber
+                        : o->FileNumber * slices.zsparsity;
                     if (storedSlice < 0
-                        || storedSlice
-                               >= Curves[o->CurveNumber]
-                                      ->SplinePoints.size())
+                            || storedSlice
+                            >= curves[o->CurveNumber]
+                            ->SplinePoints.size())
                     {
                         continue;
                     }
                     PointList *points =
-                        Curves[o->CurveNumber]
-                            ->SplinePoints[storedSlice];
+                        curves[o->CurveNumber]
+                        ->SplinePoints[storedSlice];
                     points->X = o->CurvePoints.X;
                     points->Y = o->CurvePoints.Y;
                     points->Fixed = o->CurvePoints.Fixed;
                     points->Count = o->CurvePoints.Count;
-                    Curves[o->CurveNumber]
+                    curves[o->CurveNumber]
                         ->AutomaticallyInterpolated =
-                        o->CurveAutomaticallyInterpolated;
-                    Curves[o->CurveNumber]
+                            o->CurveAutomaticallyInterpolated;
+                    curves[o->CurveNumber]
                         ->AutomaticStartSlice =
-                        o->CurveAutomaticStartSlice;
-                    Curves[o->CurveNumber]
+                            o->CurveAutomaticStartSlice;
+                    curves[o->CurveNumber]
                         ->AutomaticEndSlice =
-                        o->CurveAutomaticEndSlice;
+                            o->CurveAutomaticEndSlice;
                     CurvesDirty = true;
                     CurvesUndoDirty = false;
                 }
             }
             if (o->Type >= 0)
             {
-                *GA[o->Type] = o->StoredImage;
-                Segments[o->Type]->Dirty = true;
-                Segments[o->Type]->UndoDirty = false;
+                *greyArrays[o->Type] = o->StoredImage;
+                segments[o->Type]->Dirty = true;
+                segments[o->Type]->UndoDirty = false;
             }
         }
     }
@@ -238,6 +254,13 @@ void UndoEvent::Undo(MainWindow *m)
 //Similar to undo - but moves work in opposite direction
 void UndoEvent::Redo(MainWindow *m)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &lockBuffer = requireProject()->locks();
+    QByteArray &maskBuffer = requireProject()->masks();
+    const QList<Curve *> curves = requireProject()->curves();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int curveCount = requireProject()->curveCount();
+    const ProjectSlices slices = requireProject()->slices();
     if (FileNumber != -1) //move event
     {
         HorribleBodgeFlagDontStoreUndo = true; //Global to flag move system not to store a new undo event. Shudder.
@@ -252,56 +275,56 @@ void UndoEvent::Redo(MainWindow *m)
             //according to type restore - and mark as dirty for file io purposes
             if (o->Type == -3)
             {
-                Masks = o->StoredData;
+                maskBuffer = o->StoredData;
                 MasksDirty = true;
                 MasksUndoDirty = false;
             }
             if (o->Type == -2)
             {
-                Locks = o->StoredData;
+                lockBuffer = o->StoredData;
                 LocksDirty = true;
                 MasksUndoDirty = false;
             }
             if (o->Type == -1)
             {
-                if (o->CurveNumber >= 0 && o->CurveNumber < CurveCount)
+                if (o->CurveNumber >= 0 && o->CurveNumber < curveCount)
                 {
                     const int storedSlice =
                         o->CurveFileNumberIsStoredIndex
-                            ? o->FileNumber
-                            : o->FileNumber * zsparsity;
+                        ? o->FileNumber
+                        : o->FileNumber * slices.zsparsity;
                     if (storedSlice < 0
-                        || storedSlice
-                               >= Curves[o->CurveNumber]
-                                      ->SplinePoints.size())
+                            || storedSlice
+                            >= curves[o->CurveNumber]
+                            ->SplinePoints.size())
                     {
                         continue;
                     }
                     PointList *points =
-                        Curves[o->CurveNumber]
-                            ->SplinePoints[storedSlice];
+                        curves[o->CurveNumber]
+                        ->SplinePoints[storedSlice];
                     points->X = o->CurvePoints.X;
                     points->Y = o->CurvePoints.Y;
                     points->Fixed = o->CurvePoints.Fixed;
                     points->Count = o->CurvePoints.Count;
-                    Curves[o->CurveNumber]
+                    curves[o->CurveNumber]
                         ->AutomaticallyInterpolated =
-                        o->CurveAutomaticallyInterpolated;
-                    Curves[o->CurveNumber]
+                            o->CurveAutomaticallyInterpolated;
+                    curves[o->CurveNumber]
                         ->AutomaticStartSlice =
-                        o->CurveAutomaticStartSlice;
-                    Curves[o->CurveNumber]
+                            o->CurveAutomaticStartSlice;
+                    curves[o->CurveNumber]
                         ->AutomaticEndSlice =
-                        o->CurveAutomaticEndSlice;
+                            o->CurveAutomaticEndSlice;
                     CurvesDirty = true;
                     CurvesUndoDirty = false;
                 }
             }
             if (o->Type >= 0)
             {
-                *GA[o->Type] = o->StoredImage;
-                Segments[o->Type]->Dirty = true;
-                Segments[o->Type]->UndoDirty = false;
+                *greyArrays[o->Type] = o->StoredImage;
+                segments[o->Type]->Dirty = true;
+                segments[o->Type]->UndoDirty = false;
             }
         }
     }

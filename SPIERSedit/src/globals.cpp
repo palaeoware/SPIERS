@@ -16,7 +16,9 @@
  */
 
 #include "globals.h"
+#include "projectmanager.h"
 
+#include <cstdlib>
 #include <math.h>
 #include <QRandomGenerator>
 #include <QSettings>
@@ -36,7 +38,6 @@ QSurfaceFormat surfaceFormat;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-QRecursiveMutex mutex;
 bool Active = false;
 bool clearing = false;
 bool pausetimers = false;
@@ -52,48 +53,19 @@ QString openfile;
 QString currentOpenFileName;
 QString SettingsFileName;
 QString FullSettingsFileName;
-QString DefaultPath;
 QList<RecentFiles> RecentFileList;
 
 // ============================================================================
 // PROJECT-SPECIFIC: FILE & IMAGE DATA
 // ============================================================================
 
-QStringList Files;
-QStringList FullFiles;
-int FileCount = 0;
-int CurrentFile = 0;
 
-QList<QImage *> GA;
-QImage ColArray;
-QByteArray GradientArray;
 QByteArray FeaturesByteArray;
-QByteArray Masks;
-QByteArray Locks;
-QByteArray dirty;
-QByteArray SampleArray;
-int SampleArraySize = 0;
 
-int cwidth = 0;
-int cheight = 0;
-int fwidth = 0;
-int fheight = 0;
-int cwidth4 = 0;
-int fwidth4 = 0;
-int ColMonoScale = 0;
 
-QList<double> Stretches;
-QList<double> FullStretches;
-int zsparsity = 0;
 double SkewDown = 0.0;
 double SkewLeft = 0.0;
-double PixPerMM = 1.0;
-double SlicePerMM = 1.0;
 
-bool GreyImage = false;
-QString Notes;
-QString FileNotes;
-QVector<int> SegmentMap;
 
 // ============================================================================
 // PROJECT-SPECIFIC: DISPLAY & RENDERING STATE
@@ -109,24 +81,15 @@ int CMax = 255;
 int LastTrans = 255;
 double CurrentPolyContrast = 0.0;
 
-QList<bool> FilesDirty;
 
 // ============================================================================
 // PROJECT-SPECIFIC: SEGMENT/MASK/CURVE/OUTPUT DATA
 // ============================================================================
 
-int SegmentCount = 0;
-int MaxUsedMask = -1;
 int SelectedMask = 0;
 int SelectedRMask = 0;
 int SelectedCurve = 0;
-int CurveCount = 0;
-int OutputObjectsCount = 0;
 
-QList<Segment *> Segments;
-QList<Mask *> MasksSettings;
-QList<Curve *> Curves;
-QList<OutputObject *> OutputObjects;
 
 // ============================================================================
 // PROJECT-SPECIFIC: DIRTY/UNDO TRACKING
@@ -210,10 +173,6 @@ QTreeWidgetItem *LastItemClicked = nullptr;
 QTime LastTimeClicked;
 int LastColumnClicked = 0;
 
-double RedConsts[10] = {0};
-double GreenConsts[10] = {0};
-double BlueConsts[10] = {0};
-
 // ============================================================================
 // PROGRAM SETTINGS (Persisted via QSettings)
 // ============================================================================
@@ -269,7 +228,7 @@ Mask::Mask(QString name)
     Write = true;
     Lock = false;
     widgetitem = nullptr;
-    ListOrder = MasksSettings.count();
+    ListOrder = requireProject()->maskSettings().count();
 }
 
 Segment::Segment(QString name)
@@ -286,6 +245,15 @@ Segment::Segment(QString name)
     LinGlobal = 100;
     LinInvert = false;
 
+    // No polynomial has been fitted yet: zero the constants so they are not
+    // left uninitialised and then written to the .spe file.
+    PolyKall = 0.0;
+    for (int i = 0; i < 10; i++)
+    {
+        PolyRedConsts[i] = 0.0;
+        PolyGreenConsts[i] = 0.0;
+        PolyBlueConsts[i] = 0.0;
+    }
     PolyOrder = 4;
     PolySparse = 1;
     PolyRetries = 10;
@@ -305,7 +273,7 @@ Segment::Segment(QString name)
 
     Dirty = false;
     UndoDirty = false;
-    ListOrder = Segments.count();
+    ListOrder = requireProject()->segments().count();
     Locked = false;
     widgetitem = nullptr;
     Activated = true;
@@ -335,6 +303,7 @@ Segment::~Segment()
 
 Curve::Curve(QString name)
 {
+    const ProjectSlices slices = requireProject()->slices();
     Name = name;
     quint64 n = static_cast<quint64>(50.0 * static_cast<double>(QRandomGenerator::global()->generate()));
     Colour[0] = 128 + int(static_cast<double>(126) * sin(static_cast<double>(n)));
@@ -348,23 +317,24 @@ Curve::Curve(QString name)
     AutomaticStartSlice = -1;
     AutomaticEndSlice = -1;
 
-    for (int i = 0; i < FullFiles.count(); i++)
+    for (int i = 0; i < slices.fullFiles.count(); i++)
     {
         SplinePoints.append(new PointList());
     }
-    ListOrder = Curves.count();
+    ListOrder = requireProject()->curves().count();
     widgetitem = nullptr;
 }
 
 Curve::~Curve()
 {
+    const ProjectSlices slices = requireProject()->slices();
     if (Segment != 0)
     {
-        for (int j = 0; j < Files.count(); j++)
+        for (int j = 0; j < slices.files.count(); j++)
         {
-            if (SplinePoints[j * zsparsity]->Count > 0)
+            if (SplinePoints[j * slices.zsparsity]->Count > 0)
             {
-                FilesDirty[j] = true;
+                requireProject()->setFileDirty(j, true);
             }
         }
     }
@@ -386,7 +356,7 @@ OutputObject::OutputObject(QString name)
     Colour[0] = 255;
     Colour[1] = 255;
     Colour[2] = 255;
-    ListOrder = OutputObjects.count();
+    ListOrder = requireProject()->outputObjects().count();
     IsGroup = false;
     Parent = -1;
     Show = true;
@@ -407,11 +377,14 @@ OutputObject::~OutputObject()
 
 void OutputObject::SetUpForRender()
 {
+    const int maxUsedMask = requireProject()->maxUsedMask();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
     temparray.clear();
 
     if (CompressedSPVarrays.isEmpty())
     {
-        for (int i = 0; i < Files.count(); i++)
+        for (int i = 0; i < slices.files.count(); i++)
         {
             CompressedSPVarrays.append(new QByteArray);
             GridArrays.append(new QByteArray);
@@ -419,7 +392,7 @@ void OutputObject::SetUpForRender()
     }
 
     UseMasks.clear();
-    for (int i = 0; i <= MaxUsedMask; i++)
+    for (int i = 0; i <= maxUsedMask; i++)
     {
         if (ComponentMasks.indexOf(i) >= 0)
         {
@@ -432,7 +405,7 @@ void OutputObject::SetUpForRender()
     }
 
     UseSegs.clear();
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
         if (ComponentSegments.indexOf(i) >= 0)
         {
@@ -463,7 +436,7 @@ void Message1(char *message, int x)
 void Error(QString message)
 {
     QMessageBox::critical(nullptr, "ERROR", message, QMessageBox::Ok);
-    exit(0);
+    exit(EXIT_FAILURE); // a fatal error must not report success to the caller
 }
 
 int randn(int n)
@@ -475,16 +448,13 @@ int randn(int n)
 
 void ResetFilesDirty()
 {
-    FilesDirty.clear();
-    for (int i = 0; i < Files.count(); i++)
-    {
-        FilesDirty.append(true);
-    }
+    requireProject()->resetFilesDirty();
 }
 
 bool IsDatasetLoaded()
 {
-    return Files.count() > 0;
+    const ProjectSlices slices = requireProject()->slices();
+    return slices.files.count() > 0;
 }
 
 void RecentFile(QString fname)
@@ -501,7 +471,7 @@ void RecentFile(QString fname)
 
     RecentFiles rf;
     rf.File = fname;
-    rf.Notes = FileNotes;
+    rf.Notes = requireProject()->fileNotes();
     RecentFileList.prepend(rf);
 }
 
@@ -530,7 +500,6 @@ void WriteSuperGlobals()
     settings.setValue("CacheCompressionLevel", CacheCompressionLevel);
     settings.setValue("FileCompressionLevel", FileCompressionLevel);
     settings.setValue("RenderCache", RenderCache);
-    settings.setValue("DefaultFilePath", DefaultPath);
     settings.setValue("CacheMemML(Gb)", CacheMemMLGb);
 }
 
@@ -559,7 +528,6 @@ void ReadSuperGlobals()
     CacheCompressionLevel = settings.value("CacheCompressionLevel", 0).toInt();
     FileCompressionLevel = settings.value("FileCompressionLevel", 0).toInt();
     RenderCache = settings.value("RenderCache", false).toBool();
-    DefaultPath = settings.value("DefaultFilePath", QDir::homePath()).toString();
     CacheMemMLGb = settings.value("CacheMemML(Gb)", 2).toInt();
 
     qDebug() << "Read CacheMemMLGb" << CacheMemMLGb;

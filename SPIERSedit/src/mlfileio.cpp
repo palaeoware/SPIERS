@@ -71,8 +71,7 @@ struct MatTileDirectoryEntry
     quint64 dataSize = 0;
 };
 
-namespace
-{
+namespace {
 
 void ConfigureDataStream(QDataStream &stream)
 {
@@ -92,10 +91,10 @@ QRect TileRect(
     const int left = tileX * tileSize;
     const int top = tileY * tileSize;
     return QRect(
-        left,
-        top,
-        qMin(tileSize, width - left),
-        qMin(tileSize, height - top));
+               left,
+               top,
+               qMin(tileSize, width - left),
+               qMin(tileSize, height - top));
 }
 
 quint64 TileDataSize(const QRect &rect, int type)
@@ -134,13 +133,13 @@ bool TileHeaderMatches(
     int tileSize)
 {
     if (header.magic != kTileMagic
-        || header.version != kTileVersion
-        || header.rows != height
-        || header.cols != width
-        || header.type != type
-        || header.tileSize != tileSize
-        || header.tileColumns <= 0
-        || header.tileRows <= 0)
+            || header.version != kTileVersion
+            || header.rows != height
+            || header.cols != width
+            || header.type != type
+            || header.tileSize != tileSize
+            || header.tileColumns <= 0
+            || header.tileRows <= 0)
     {
         return false;
     }
@@ -152,7 +151,7 @@ bool TileHeaderMatches(
     return header.tileColumns == expectedColumns
            && header.tileRows == expectedRows
            && header.tileCount
-                  == expectedColumns * expectedRows;
+           == expectedColumns * expectedRows;
 }
 
 QVector<MatTileDirectoryEntry> ReadTileDirectory(
@@ -177,7 +176,7 @@ QVector<MatTileDirectoryEntry> ReadTileDirectory(
     const quint64 directoryEnd =
         static_cast<quint64>(kTileHeaderSize)
         + static_cast<quint64>(header.tileCount)
-              * kTileDirectoryEntrySize;
+        * kTileDirectoryEntrySize;
     const quint64 fileSize =
         static_cast<quint64>(file.size());
     for (int tile = 0; tile < entries.size(); tile++)
@@ -190,17 +189,17 @@ QVector<MatTileDirectoryEntry> ReadTileDirectory(
         }
 
         const QRect rect = TileRect(
-            tile,
-            header.tileColumns,
-            header.tileSize,
-            header.cols,
-            header.rows);
+                               tile,
+                               header.tileColumns,
+                               header.tileSize,
+                               header.cols,
+                               header.rows);
         const quint64 expectedSize =
             TileDataSize(rect, header.type);
         if (entry.dataOffset < directoryEnd
-            || entry.dataSize != expectedSize
-            || entry.dataOffset > fileSize
-            || entry.dataSize > fileSize - entry.dataOffset)
+                || entry.dataSize != expectedSize
+                || entry.dataOffset > fileSize
+                || entry.dataSize > fileSize - entry.dataOffset)
         {
             entry = {};
         }
@@ -214,8 +213,8 @@ bool CreateTileFile(
 {
     file.close();
     if (!file.open(
-            QIODevice::ReadWrite
-            | QIODevice::Truncate))
+                QIODevice::ReadWrite
+                | QIODevice::Truncate))
     {
         return false;
     }
@@ -244,12 +243,13 @@ void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int
 {
     MLUpdateBlockingDialog::updateDetailText(
         QString("Writing cache file for feature %1 for slice %2").arg(featurename)
-            .arg(fileIndex));
+        .arg(fileIndex));
 
     QString filename = GetFileName(featurename, fileIndex);
 
     QFile file(filename);
-    if (!file.open(QIODevice::WriteOnly)) {
+    if (!file.open(QIODevice::WriteOnly))
+    {
         throw std::runtime_error(
             QString("Failed to open file for writing: %1").arg(filename).toStdString());
     }
@@ -276,31 +276,38 @@ void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int
         Error("Failed to write header: " + filename);
     }
 
-    if (mat.empty()) {
+    if (mat.empty())
+    {
         return;
     }
 
-    if (mat.isContinuous()) {
+    if (mat.isContinuous())
+    {
         const qint64 written = file.write(
-            reinterpret_cast<const char*>(mat.data),
-            static_cast<qint64>(header.dataSize));
+                                   reinterpret_cast<const char *>(mat.data),
+                                   static_cast<qint64>(header.dataSize));
 
-        if (written != static_cast<qint64>(header.dataSize)) {
+        if (written != static_cast<qint64>(header.dataSize))
+        {
             Error("Failed to write matrix data: " + filename);
         }
-    } else {
+    }
+    else
+    {
         const qint64 rowSize = static_cast<qint64>(mat.cols) * mat.elemSize();
-        for (int r = 0; r < mat.rows; ++r) {
+        for (int r = 0; r < mat.rows; ++r)
+        {
             const qint64 written = file.write(
-                reinterpret_cast<const char*>(mat.ptr(r)),
-                rowSize);
+                                       reinterpret_cast<const char *>(mat.ptr(r)),
+                                       rowSize);
 
-            if (written != rowSize) {
+            if (written != rowSize)
+            {
                 Error(
                     QString("Failed to write matrix row %1: %2")
-                        .arg(r)
-                        .arg(filename)
-                    );
+                    .arg(r)
+                    .arg(filename)
+                );
             }
         }
     }
@@ -330,12 +337,12 @@ bool MLFileIO::LoadMatTiles(
 
     MatTileFileHeader header;
     if (!ReadTileHeader(file, header)
-        || !TileHeaderMatches(
-            header,
-            x,
-            y,
-            CV_32F,
-            tileSize))
+            || !TileHeaderMatches(
+                header,
+                x,
+                y,
+                CV_32F,
+                tileSize))
     {
         qWarning() << "Ignoring incompatible tiled feature cache:"
                    << filename;
@@ -361,13 +368,13 @@ bool MLFileIO::LoadMatTiles(
             continue;
 
         const QRect rect = TileRect(
-            tile,
-            header.tileColumns,
-            header.tileSize,
-            header.cols,
-            header.rows);
+                               tile,
+                               header.tileColumns,
+                               header.tileSize,
+                               header.cols,
+                               header.rows);
         if (!file.seek(
-                static_cast<qint64>(entry.dataOffset)))
+                    static_cast<qint64>(entry.dataOffset)))
         {
             continue;
         }
@@ -377,13 +384,13 @@ bool MLFileIO::LoadMatTiles(
             * mat.elemSize();
         bool tileLoaded = true;
         for (int row = rect.top();
-             row <= rect.bottom();
-             row++)
+                row <= rect.bottom();
+                row++)
         {
             char *destination =
                 reinterpret_cast<char *>(mat.ptr(row))
                 + static_cast<qint64>(rect.left())
-                      * mat.elemSize();
+                * mat.elemSize();
             if (file.read(destination, rowSize) != rowSize)
             {
                 tileLoaded = false;
@@ -430,7 +437,7 @@ void MLFileIO::SaveMatTiles(
 
     bool recreateFile = !file.exists();
     if (!recreateFile
-        && file.open(QIODevice::ReadWrite))
+            && file.open(QIODevice::ReadWrite))
     {
         MatTileFileHeader existingHeader;
         recreateFile =
@@ -447,8 +454,8 @@ void MLFileIO::SaveMatTiles(
         throw std::runtime_error(
             QString(
                 "Failed to open tiled feature cache: %1")
-                .arg(filename)
-                .toStdString());
+            .arg(filename)
+            .toStdString());
     }
 
     if (recreateFile)
@@ -458,8 +465,8 @@ void MLFileIO::SaveMatTiles(
             throw std::runtime_error(
                 QString(
                     "Failed to create tiled feature cache: %1")
-                    .arg(filename)
-                    .toStdString());
+                .arg(filename)
+                .toStdString());
         }
     }
 
@@ -472,8 +479,8 @@ void MLFileIO::SaveMatTiles(
             throw std::runtime_error(
                 QString(
                     "Failed to recreate tiled feature cache: %1")
-                    .arg(filename)
-                    .toStdString());
+                .arg(filename)
+                .toStdString());
         }
         entries = ReadTileDirectory(file, header);
     }
@@ -486,15 +493,15 @@ void MLFileIO::SaveMatTiles(
     QVector<PendingTileEntry> pendingEntries;
 
     for (int tileY = 0;
-         tileY < roi.tileRows();
-         tileY++)
+            tileY < roi.tileRows();
+            tileY++)
     {
         for (int tileX = 0;
-             tileX < roi.tileColumns();
-             tileX++)
+                tileX < roi.tileColumns();
+                tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -511,8 +518,8 @@ void MLFileIO::SaveMatTiles(
                 throw std::runtime_error(
                     QString(
                         "Failed to seek tiled feature cache: %1")
-                        .arg(filename)
-                        .toStdString());
+                    .arg(filename)
+                    .toStdString());
             }
 
             PendingTileEntry pending;
@@ -526,22 +533,22 @@ void MLFileIO::SaveMatTiles(
                 static_cast<qint64>(rect.width())
                 * mat.elemSize();
             for (int row = rect.top();
-                 row <= rect.bottom();
-                 row++)
+                    row <= rect.bottom();
+                    row++)
             {
                 const char *source =
                     reinterpret_cast<const char *>(
                         mat.ptr(row))
                     + static_cast<qint64>(rect.left())
-                          * mat.elemSize();
+                    * mat.elemSize();
                 if (file.write(source, rowSize) != rowSize)
                 {
                     throw std::runtime_error(
                         QString(
                             "Failed to write tiled feature "
                             "data: %1")
-                            .arg(filename)
-                            .toStdString());
+                        .arg(filename)
+                        .toStdString());
                 }
             }
             pendingEntries.append(pending);
@@ -553,25 +560,25 @@ void MLFileIO::SaveMatTiles(
         throw std::runtime_error(
             QString(
                 "Failed to flush tiled feature data: %1")
-                .arg(filename)
-                .toStdString());
+            .arg(filename)
+            .toStdString());
     }
 
     for (const PendingTileEntry &pending :
-         pendingEntries)
+            pendingEntries)
     {
         const qint64 directoryPosition =
             kTileHeaderSize
             + static_cast<qint64>(pending.tile)
-                  * kTileDirectoryEntrySize;
+            * kTileDirectoryEntrySize;
         if (!file.seek(directoryPosition))
         {
             throw std::runtime_error(
                 QString(
                     "Failed to seek tiled feature directory: "
                     "%1")
-                    .arg(filename)
-                    .toStdString());
+                .arg(filename)
+                .toStdString());
         }
 
         QDataStream output(&file);
@@ -584,8 +591,8 @@ void MLFileIO::SaveMatTiles(
                 QString(
                     "Failed to update tiled feature "
                     "directory: %1")
-                    .arg(filename)
-                    .toStdString());
+                .arg(filename)
+                .toStdString());
         }
     }
 
@@ -594,8 +601,8 @@ void MLFileIO::SaveMatTiles(
         throw std::runtime_error(
             QString(
                 "Failed to flush tiled feature directory: %1")
-                .arg(filename)
-                .toStdString());
+            .arg(filename)
+            .toStdString());
     }
 }
 
@@ -628,19 +635,20 @@ void MLFileIO::SaveSignedVisualisation(
     {
         throw std::runtime_error(
             QStringLiteral("Failed to write feature visualisation: %1")
-                .arg(filename)
-                .toStdString());
+            .arg(filename)
+            .toStdString());
     }
 }
 
 QString MLFileIO::GetFileName(const QString &fname, int index)
 {
-    QString Fname = Files.at(index);
+    const ProjectSlices slices = requireProject()->slices();
+    QString Fname = slices.files.at(index);
     int lastsep = lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     QString sfname = Fname.left(lastsep);
-    QString temp = "/" + SettingsFileName + "/" + QString("ml_%1").arg(index,6,10,QChar('0')) + QString("_")
-                   + fname+".bin";
-    return sfname +temp;
+    QString temp = "/" + SettingsFileName + "/" + QString("ml_%1").arg(index, 6, 10, QChar('0')) + QString("_")
+                   + fname + ".bin";
+    return sfname + temp;
 
 }
 
@@ -657,7 +665,8 @@ QString MLFileIO::GetTiledFileName(
 
 QString MLFileIO::GetWorkingPath()
 {
-    QFileInfo fi(Files.at(0));
+    const ProjectSlices slices = requireProject()->slices();
+    QFileInfo fi(slices.files.at(0));
     return fi.path() + "/" + SettingsFileName;
 }
 
@@ -666,7 +675,7 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
 {
     MLUpdateBlockingDialog::updateDetailText(
         QString("Loading cache file for feature %1 for slice %2").arg(featureName)
-            .arg(fileIndex));
+        .arg(fileIndex));
 
     QString filename = GetFileName(featureName, fileIndex);
 
@@ -675,7 +684,7 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
 
     if (!file.exists())
     {
-        return cv::Mat(0,0,0);
+        return cv::Mat(0, 0, 0);
     }
     if (!file.open(QIODevice::ReadOnly))
     {
@@ -688,60 +697,67 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
 
     MatFileHeader header;
     in >> header.magic
-        >> header.version
-        >> header.rows
-        >> header.cols
-        >> header.type
-        >> header.dataSize;
+       >> header.version
+       >> header.rows
+       >> header.cols
+       >> header.type
+       >> header.dataSize;
 
-    if (in.status() != QDataStream::Ok) {
+    if (in.status() != QDataStream::Ok)
+    {
         Error(
             QString("Failed to read header: %1").arg(filename));
     }
 
-    if (header.magic != kMagic) {
+    if (header.magic != kMagic)
+    {
         Error(
             QString("Invalid matrix file magic: %1").arg(filename));
     }
 
-    if (header.version != kVersion) {
+    if (header.version != kVersion)
+    {
         Error(
             QString("Unsupported matrix file version %1: %2")
-                .arg(header.version)
-                .arg(filename)
-                );
+            .arg(header.version)
+            .arg(filename)
+        );
     }
 
-    if (header.rows < 0 || header.cols < 0) {
+    if (header.rows < 0 || header.cols < 0)
+    {
         Error(
             QString("Invalid matrix dimensions in file: %1").arg(filename));
     }
 
-    if (header.rows!= y || header.cols!=x)
+    if (header.rows != y || header.cols != x)
     {
-        qDebug()<<"Wrong file size - ignoring";
-        return cv::Mat(0,0,0);
+        qDebug() << "Wrong file size - ignoring";
+        return cv::Mat(0, 0, 0);
     }
 
     cv::Mat mat(header.rows, header.cols, header.type);
 
-    if (mat.empty()) {
+    if (mat.empty())
+    {
         return mat;
     }
 
     const quint64 expectedSize =
         static_cast<quint64>(mat.total() * mat.elemSize());
 
-    if (header.dataSize != expectedSize) {
+    if (header.dataSize != expectedSize)
+    {
         throw std::runtime_error(
             QString("Matrix data size mismatch in file: %1").arg(filename).toStdString());
     }
 
     const qint64 bytesRead = file.read(
-        reinterpret_cast<char*>(mat.data),
-        static_cast<qint64>(header.dataSize));
+                                 reinterpret_cast<char *>(mat.data),
+                                 static_cast<qint64>(header.dataSize));
 
-    if (bytesRead != static_cast<qint64>(header.dataSize)) {
+    if (bytesRead != static_cast<qint64>(header.dataSize))
+    {
         throw std::runtime_error(
             QString("Failed to read matrix data: %1").arg(filename).toStdString());
     }
@@ -752,10 +768,11 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
 
 cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
 {
+    const ProjectSlices slices = requireProject()->slices();
     MLUpdateBlockingDialog::updateDetailText(
         QString("Converting source file for slice %1").arg(sliceIndex)
-            );
-    QString filename = Files[sliceIndex];
+    );
+    QString filename = slices.files[sliceIndex];
     cv::Mat img = cv::imread(filename.toStdString(), cv::IMREAD_UNCHANGED);
 
     if (img.type() == CV_8UC1 && !expectColour)

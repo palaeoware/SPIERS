@@ -18,6 +18,7 @@
 
 #include "display.h"
 #include "globals.h"
+#include "projectmanager.h"
 #include "labelledpoint.h"
 #include "mainwindow.h"
 #include "mladdfeature.h"
@@ -279,8 +280,11 @@ bool MLInterface::TestML()
 
 void MLInterface::Generate(QListWidget *SliceSelectorList)
 {
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
     CreateSingletonsIfNeeded();
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 
     if (!rf->IsValid())
     {
@@ -297,10 +301,10 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
     //Hidden segments are absent from the model - warn that generation will zero them
     const QVector<bool> writable = writableSegments();
     QStringList zeroedNames;
-    for (int s = 0; s < SegmentCount; s++)
+    for (int s = 0; s < segmentCount; s++)
     {
         if (!m_trainedSegments.at(s) && writable.at(s))
-            zeroedNames.append(Segments[s]->Name);
+            zeroedNames.append(segments[s]->Name);
     }
 
     if (!zeroedNames.isEmpty())
@@ -317,7 +321,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
 
     MLUpdateBlockingDialog::showDialog(mainwin, "", "", "Creating segments using ML data");
 
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
 
         if ((SliceSelectorList->item(i))->isSelected())
@@ -326,7 +330,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
             MLUpdateBlockingDialog::updateDetailText(QString("Fetching slice data"));
             LoadLocks(i);
             LoadMasks(i);
-            for (int s = 0; s < SegmentCount; s++)
+            for (int s = 0; s < segmentCount; s++)
             {
                 LoadGreyData(i, s);
             }
@@ -334,7 +338,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
             ComputeSliceProbabilitiesFromVotes(i);
 
             MLUpdateBlockingDialog::updateDetailText(QString("Storing slice data"));
-            for (int s = 0; s < SegmentCount; s++)
+            for (int s = 0; s < segmentCount; s++)
             {
                 if (writable.at(s))
                     SaveGreyData(i, s);
@@ -346,7 +350,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
 
     }
 
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
     MLUpdateBlockingDialog::hideDialog();
 }
 
@@ -423,12 +427,15 @@ int MLInterface::GetTreeDepth()
 
 void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (!rf || !rf->IsValid())
         return;
 
     MLUpdateBlockingDialog::updateDetailText(QString("Running ML model"));
 
-    MLROISlice roi(fwidth, fheight, DoMaskLocking());
+    MLROISlice roi(geometry.fwidth, geometry.fheight, DoMaskLocking());
     if (!roi.isValid())
     {
         qWarning() << "Could not create ML ROI for slice" << sliceID;
@@ -443,29 +450,29 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 
     //Segments absent from the model get 0; locked segments are never written
     const QVector<bool> writable = writableSegments();
-    QVector<int> segmentValues(SegmentCount);
+    QVector<int> segmentValues(segmentCount);
 
     int sampleRow = 0;
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
-        QVector<uchar *> outRows(SegmentCount);
-        for (int c = 0; c < SegmentCount; ++c)
-            outRows[c] = GA[c]->scanLine(y);
+        QVector<uchar *> outRows(segmentCount);
+        for (int c = 0; c < segmentCount; ++c)
+            outRows[c] = greyArrays[c]->scanLine(y);
 
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
-            if (!newLocks[fwidth * y + x])
+            if (!newLocks[geometry.fwidth * y + x])
             {
                 const float *probRow = cachedSliceProbabilities.ptr<float>(sampleRow);
 
                 MLSegmentValues::probabilitiesToSegmentValues(
                     probRow,
-                    SegmentCount,
+                    segmentCount,
                     m_trainedSegments,
                     writable,
                     segmentValues.data());
 
-                for (int c = 0; c < SegmentCount; ++c)
+                for (int c = 0; c < segmentCount; ++c)
                 {
                     if (writable.at(c))
                         outRows[c][x] = static_cast<uchar>(segmentValues.at(c));
@@ -480,6 +487,8 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 //Describes the labels actually used to train the model; absent (hidden) segments shown as '-'
 QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels, const QVector<bool> &trained) const
 {
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
     if (trainingLabels.count() == 0)
     {
         return "[Not Defined]";
@@ -488,7 +497,7 @@ QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels
     {
         int minSlice = 9999999;
         int maxSlice = -1;
-        QVector<int> counts(SegmentCount, 0);
+        QVector<int> counts(segmentCount, 0);
 
         for (int i = 0; i < trainingLabels.count(); i++)
         {
@@ -501,7 +510,7 @@ QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels
 
         QStringList parts;
         QStringList absentNames;
-        for (int s = 0; s < SegmentCount; s++)
+        for (int s = 0; s < segmentCount; s++)
         {
             if (trained.at(s))
             {
@@ -510,7 +519,7 @@ QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels
             else
             {
                 parts << QStringLiteral("-");
-                absentNames << Segments[s]->Name;
+                absentNames << segments[s]->Name;
             }
         }
 
@@ -547,20 +556,23 @@ void MLInterface::UpdateStatusLabel()
 
 void MLInterface::CreateSingletonsIfNeeded()
 {
+    QImage &colourBuffer = requireProject()->colourArray();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (data == nullptr)
     {
         bool isGrey = false;
-        auto format = ColArray.format();
-        if (ColArray.format() == QImage::Format_Indexed8)
+        auto format = colourBuffer.format();
+        if (colourBuffer.format() == QImage::Format_Indexed8)
         {
-            if (ColArray.allGray()) isGrey = true;
+            if (colourBuffer.allGray()) isGrey = true;
         }
         else
         {
-            if (ColArray.isGrayscale()) isGrey = true;
+            if (colourBuffer.isGrayscale()) isGrey = true;
         }
 
-        data = new MLCachedAccess(FileCount, !isGrey, fwidth, fheight, ColMonoScale, ZDownsample);
+        data = new MLCachedAccess(slices.fileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, ZDownsample);
 
         if (uiManager != nullptr)
         {
@@ -579,12 +591,13 @@ void MLInterface::CreateSingletonsIfNeeded()
 
 void MLInterface::CalculateFeatureData()
 {
+    const ProjectSlices slices = requireProject()->slices();
     CreateSingletonsIfNeeded();
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 
     MLUpdateBlockingDialog::showDialog(mainWin, "Initialising", "", "Calculating Feature Data");
     int featureCount = data->GetFeatureCount();
-    for (int k = 0; k < Files.count(); k++)
+    for (int k = 0; k < slices.files.count(); k++)
     {
         if (mainWin->SliceSelectorList->item(k)->isSelected())
         {
@@ -604,10 +617,12 @@ void MLInterface::CalculateFeatureData()
 
 void MLInterface::AutoSampleTrainAndGenerate()
 {
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
     if (mainWin->SliceSelectorList->selectedItems().count() != 1)
         return;
 
-    if (!mainWin->SliceSelectorList->item(CurrentFile)->isSelected())
+    if (!mainWin->SliceSelectorList->item(requireProject()->currentFile())->isSelected())
         return;
 
 
@@ -617,12 +632,12 @@ void MLInterface::AutoSampleTrainAndGenerate()
     if (!Train(false))
         return;
 
-    ComputeSliceProbabilitiesFromVotes(CurrentFile);
+    ComputeSliceProbabilitiesFromVotes(requireProject()->currentFile());
 
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
     {
-        if (!Segments[i]->Locked)
-            SaveGreyData(CurrentFile, i);
+        if (!segments[i]->Locked)
+            SaveGreyData(requireProject()->currentFile(), i);
     }
 
     ShowImage(mainWin->graphicsView);
@@ -640,7 +655,9 @@ void MLInterface::ResizeCache()
 
 bool MLInterface::Sample(bool incremental, bool noMessages)
 {
-    if (SegmentCount < 2)
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
+    if (segmentCount < 2)
     {
         if (!noMessages) Message(QString("You need at least two segments to perform training"));
         return false;
@@ -658,7 +675,7 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
     if (incremental)
     {
         //remove any labels in selected files
-        for (int k = 0; k < Files.count(); k++)
+        for (int k = 0; k < slices.files.count(); k++)
         {
             if (mainWin->SliceSelectorList->item(k)->isSelected())
             {
@@ -684,6 +701,10 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
 
 bool MLInterface::Train(bool noMessages)
 {
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     //Hidden segments are absent from ML work - only labels for visible segments are used
     const QVector<bool> active = activeSegments();
     if (active.count(true) < 2)
@@ -709,7 +730,7 @@ bool MLInterface::Train(bool noMessages)
         {
             QStringList names;
             for (int s : shortSegments)
-                names.append(Segments[s]->Name);
+                names.append(segments[s]->Name);
 
             MLUpdateBlockingDialog::hideDialog();
             if (!noMessages)
@@ -730,13 +751,13 @@ bool MLInterface::Train(bool noMessages)
     cv::Mat trainingDataMat(trainingLabels.count(), featureCount, CV_32F);
     cv::Mat labelsMat(trainingLabels.count(), 1, CV_32S);
 
-    QVector<QVector<int>> sampleRowsBySlice(FileCount);
+    QVector<QVector<int>> sampleRowsBySlice(slices.fileCount);
     for (int i = 0; i < trainingLabels.count(); i++)
     {
         const LabelledPoint &point = trainingLabels.at(i);
-        Q_ASSERT(point.x >= 0 && point.x < fwidth);
-        Q_ASSERT(point.y >= 0 && point.y < fheight);
-        Q_ASSERT(point.z >= 0 && point.z < FileCount);
+        Q_ASSERT(point.x >= 0 && point.x < geometry.fwidth);
+        Q_ASSERT(point.y >= 0 && point.y < geometry.fheight);
+        Q_ASSERT(point.z >= 0 && point.z < slices.fileCount);
         labelsMat.at<int>(i, 0) = point.segment;
         sampleRowsBySlice[point.z].append(i);
     }
@@ -753,15 +774,15 @@ bool MLInterface::Train(bool noMessages)
             data->IsPartialFeatureTileLoggingEnabled();
         data->SetPartialFeatureTileLoggingEnabled(false);
         const auto restorePartialTileLogging = qScopeGuard(
-            [&]()
-            {
-                data->SetPartialFeatureTileLoggingEnabled(
-                    oldPartialTileLogging);
-            });
+                                                   [&]()
+        {
+            data->SetPartialFeatureTileLoggingEnabled(
+                oldPartialTileLogging);
+        });
 
         for (int sliceID = 0;
-             sliceID < sampleRowsBySlice.size();
-             sliceID++)
+                sliceID < sampleRowsBySlice.size();
+                sliceID++)
         {
             const QVector<int> &sampleRows =
                 sampleRowsBySlice.at(sliceID);
@@ -769,20 +790,20 @@ bool MLInterface::Train(bool noMessages)
                 continue;
 
             QByteArray excludedPixels(
-                static_cast<qsizetype>(fwidth) * fheight,
+                static_cast<qsizetype>(geometry.fwidth) * geometry.fheight,
                 static_cast<char>(1));
             for (int sampleRow : sampleRows)
             {
                 const LabelledPoint &point =
                     trainingLabels.at(sampleRow);
                 excludedPixels[
-                    static_cast<qsizetype>(point.y) * fwidth
+                    static_cast<qsizetype>(point.y) * geometry.fwidth
                     + point.x] = 0;
             }
 
             const MLROISlice roi(
-                fwidth,
-                fheight,
+                geometry.fwidth,
+                geometry.fheight,
                 excludedPixels);
             if (!roi.isValid())
             {
@@ -793,7 +814,7 @@ bool MLInterface::Train(bool noMessages)
                         QString(
                             "Could not create training ROI for "
                             "slice %1")
-                            .arg(sliceID + 1));
+                        .arg(sliceID + 1));
                 }
                 return false;
             }
@@ -806,15 +827,15 @@ bool MLInterface::Train(bool noMessages)
 
             MLUpdateBlockingDialog::updateHighLevelText(
                 QString("Fetching features for training %1%")
-                    .arg(
-                        (processedSampleCount * 100)
-                        / trainingLabels.count()));
+                .arg(
+                    (processedSampleCount * 100)
+                    / trainingLabels.count()));
             MLUpdateBlockingDialog::updateDetailText(
                 QString(
                     "Slice %1: %2 samples in %3 feature tiles")
-                    .arg(sliceID + 1)
-                    .arg(sampleRows.count())
-                    .arg(roi.targetTileCount()));
+                .arg(sliceID + 1)
+                .arg(sampleRows.count())
+                .arg(roi.targetTileCount()));
 
             QVector<cv::Mat> featureSlices;
             featureSlices.reserve(featureCount);
@@ -832,13 +853,13 @@ bool MLInterface::Train(bool noMessages)
                 const LabelledPoint &point =
                     trainingLabels.at(sampleRow);
                 for (int feature = 0;
-                     feature < featureCount;
-                     feature++)
+                        feature < featureCount;
+                        feature++)
                 {
                     trainingDataMat.at<float>(
                         sampleRow,
                         feature) =
-                        featureSlices.at(feature)
+                            featureSlices.at(feature)
                             .at<float>(point.y, point.x);
                 }
             }
@@ -866,7 +887,7 @@ bool MLInterface::Train(bool noMessages)
     rf->SetMinSampleCount(minSampleCount);
     rf->SetMaxDepth(treeDepth);
 
-    if (!rf->Train(trainingDataMat, labelsMat, SegmentCount))
+    if (!rf->Train(trainingDataMat, labelsMat, segmentCount))
     {
         m_trainedSegments.clear();
         m_trainedDescription.clear();
@@ -922,7 +943,7 @@ void MLInterface::DoImportances()
 void MLInterface::SampleAndTrain(bool autoGen)
 {
     CreateSingletonsIfNeeded();
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 
     if (autoGen)
     {
@@ -1000,20 +1021,21 @@ bool MLInterface::BuildSliceSampleMatrix(
     cv::Mat &samples,
     const MLROISlice *roi)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (data == nullptr)
         return false;
 
     QList<int> featureIndices = data->GetFeaturesInUse();
     const int numFeatures = featureIndices.count();
-    const int numPixels = fwidth * fheight;
+    const int numPixels = geometry.fwidth * geometry.fheight;
 
     if (numFeatures < 1 || numPixels < 1)
         return false;
 
     if (roi != nullptr
-        && (!roi->isValid()
-            || roi->width() != fwidth
-            || roi->height() != fheight))
+            && (!roi->isValid()
+                || roi->width() != geometry.fwidth
+                || roi->height() != geometry.fheight))
     {
         return false;
     }
@@ -1046,11 +1068,11 @@ bool MLInterface::BuildSliceSampleMatrix(
     samples.create(numSamples, numFeatures, CV_32F);
 
     int sampleRow = 0;
-    for (int y = 0; y < fheight; ++y)
+    for (int y = 0; y < geometry.fheight; ++y)
     {
-        for (int x = 0; x < fwidth; ++x)
+        for (int x = 0; x < geometry.fwidth; ++x)
         {
-            const int pixel = y * fwidth + x;
+            const int pixel = y * geometry.fwidth + x;
             if (excludedPixels != nullptr && excludedPixels->at(pixel) != 0)
                 continue;
 
@@ -1081,15 +1103,19 @@ bool MLInterface::EnsureSliceProbabilityCache(
 
     const bool restricted = roi != nullptr;
     if (cachedProbabilitySliceValid
-        && cachedProbabilitySliceID == sliceID
-        && cachedProbabilityRestricted == restricted)
+            && cachedProbabilitySliceID == sliceID
+            && cachedProbabilityRestricted == restricted)
     {
         if (!restricted
-            || cachedProbabilityExcludedPixels == roi->excludedPixels())
+                || cachedProbabilityExcludedPixels == roi->excludedPixels())
         {
             return true;
         }
     }
+
+    //Read only on a cache miss: the brush calls this once per pixel
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     cv::Mat samples;
     if (!BuildSliceSampleMatrix(sliceID, samples, roi))
@@ -1109,7 +1135,7 @@ bool MLInterface::EnsureSliceProbabilityCache(
                  << "- feature halo:" << featureROI.haloTileCount()
                  << "tiles for"
                  << (xyHalo < 0 ? QStringLiteral("global support")
-                               : QStringLiteral("%1 px").arg(xyHalo));
+                     : QStringLiteral("%1 px").arg(xyHalo));
     }
 
     cv::Mat probabilities;
@@ -1117,15 +1143,15 @@ bool MLInterface::EnsureSliceProbabilityCache(
     {
         MLUpdateBlockingDialog::updateDetailText(
             QStringLiteral("Running ML model on %1 of %2 pixels")
-                .arg(samples.rows)
-                .arg(fwidth * fheight));
+            .arg(samples.rows)
+            .arg(geometry.fwidth * geometry.fheight));
 
         if (!rf->PredictProbabilities(samples, probabilities))
             return false;
     }
     else
     {
-        probabilities.create(0, SegmentCount, CV_32F);
+        probabilities.create(0, segmentCount, CV_32F);
     }
 
     cachedSliceProbabilities = probabilities;
@@ -1139,38 +1165,40 @@ bool MLInterface::EnsureSliceProbabilityCache(
 }
 
 //Returns false if no values could be computed - the caller must then write nothing
-bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer)
+//Called per pixel: the caller passes its own copies of the project values
+bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer, const ProjectGeometry &geometry,
+                                              const QList<Segment *> &segments, int segmentCount)
 {
     if (segBuffer == nullptr)
         return false;
 
-    for (int i = 0; i < SegmentCount; i++)
+    for (int i = 0; i < segmentCount; i++)
         segBuffer[i] = 0;
 
     if (data == nullptr || !rf || !rf->IsValid())
         return false;
 
-    if (x < 0 || x >= fwidth || y < 0 || y >= fheight)
+    if (x < 0 || x >= geometry.fwidth || y < 0 || y >= geometry.fheight)
         return false;
 
-    if (!visibilityMatchesTrainedSegments())
+    if (!visibilityMatchesTrainedSegments(segments, segmentCount))
         return false;
 
     if (!EnsureSliceProbabilityCache(z))
         return false;
 
-    const int row = y * fwidth + x;
+    const int row = y * geometry.fwidth + x;
     const float *probRow = cachedSliceProbabilities.ptr<float>(row);
 
     //Called per pixel, so refill a reused buffer rather than allocating
-    m_writableScratch.resize(SegmentCount);
-    for (int s = 0; s < SegmentCount; s++)
-        m_writableScratch[s] = !Segments[s]->Locked;
+    m_writableScratch.resize(segmentCount);
+    for (int s = 0; s < segmentCount; s++)
+        m_writableScratch[s] = !segments[s]->Locked;
 
     //Caller (recalc brush) writes only unlocked segments
     MLSegmentValues::probabilitiesToSegmentValues(
         probRow,
-        SegmentCount,
+        segmentCount,
         m_trainedSegments,
         m_writableScratch,
         segBuffer);
@@ -1179,12 +1207,17 @@ bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffe
 
 bool MLInterface::visibilityMatchesTrainedSegments() const
 {
-    if (m_trainedSegments.size() != SegmentCount)
+    return visibilityMatchesTrainedSegments(requireProject()->segments(), requireProject()->segmentCount());
+}
+
+bool MLInterface::visibilityMatchesTrainedSegments(const QList<Segment *> &segments, int segmentCount) const
+{
+    if (m_trainedSegments.size() != segmentCount)
         return false;
 
-    for (int s = 0; s < SegmentCount; s++)
+    for (int s = 0; s < segmentCount; s++)
     {
-        if (m_trainedSegments.at(s) != Segments[s]->Activated)
+        if (m_trainedSegments.at(s) != segments[s]->Activated)
             return false;
     }
     return true;
@@ -1192,17 +1225,21 @@ bool MLInterface::visibilityMatchesTrainedSegments() const
 
 QVector<bool> MLInterface::activeSegments() const
 {
-    QVector<bool> active(SegmentCount, false);
-    for (int s = 0; s < SegmentCount; s++)
-        active[s] = Segments[s]->Activated;
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
+    QVector<bool> active(segmentCount, false);
+    for (int s = 0; s < segmentCount; s++)
+        active[s] = segments[s]->Activated;
     return active;
 }
 
 QVector<bool> MLInterface::writableSegments() const
 {
-    QVector<bool> writable(SegmentCount, false);
-    for (int s = 0; s < SegmentCount; s++)
-        writable[s] = !Segments[s]->Locked;
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
+    QVector<bool> writable(segmentCount, false);
+    for (int s = 0; s < segmentCount; s++)
+        writable[s] = !segments[s]->Locked;
     return writable;
 }
 
@@ -1216,16 +1253,23 @@ bool MLInterface::FloodFillMask(
     bool fillHoles,
     QString *errorMessage)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QImage &colourBuffer = requireProject()->colourArray();
+    QByteArray &maskBuffer = requireProject()->masks();
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const int maxUsedMask = requireProject()->maxUsedMask();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (errorMessage != nullptr)
     {
         errorMessage->clear();
     }
 
-    if (x < 0 || x >= fwidth || y < 0 || y >= fheight)
+    if (x < 0 || x >= geometry.fwidth || y < 0 || y >= geometry.fheight)
     {
         return false;
     }
-    if (maskId < 0 || maskId > MaxUsedMask || maskId >= MasksSettings.count())
+    if (maskId < 0 || maskId > maxUsedMask || maskId >= maskSettings.count())
     {
         if (errorMessage != nullptr)
         {
@@ -1233,9 +1277,9 @@ bool MLInterface::FloodFillMask(
         }
         return false;
     }
-    if (Masks.size() != fwidth * fheight
-        || GA.count() != SegmentCount
-        || ColArray.isNull())
+    if (maskBuffer.size() != geometry.fwidth * geometry.fheight
+            || greyArrays.count() != segmentCount
+            || colourBuffer.isNull())
     {
         if (errorMessage != nullptr)
         {
@@ -1244,14 +1288,14 @@ bool MLInterface::FloodFillMask(
         return false;
     }
 
-    cv::Mat sourceProbability = cv::Mat::zeros(fheight, fwidth, CV_8UC1);
+    cv::Mat sourceProbability = cv::Mat::zeros(geometry.fheight, geometry.fwidth, CV_8UC1);
     QImage ctImage;
     int sourceSegment = -1;
     {
-        QMutexLocker<QRecursiveMutex> locker(&mutex);
+        QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
         const QVector<int> segmentAssignments = GetSegmentMap();
-        sourceSegment = segmentAssignments.at(y * fwidth + x);
-        if (sourceSegment < 0 || sourceSegment >= SegmentCount)
+        sourceSegment = segmentAssignments.at(y * geometry.fwidth + x);
+        if (sourceSegment < 0 || sourceSegment >= segmentCount)
         {
             if (errorMessage != nullptr)
             {
@@ -1260,20 +1304,20 @@ bool MLInterface::FloodFillMask(
             return false;
         }
 
-        for (int rowIndex = 0; rowIndex < fheight; rowIndex++)
+        for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
         {
-            const uchar *sourceRow = GA[sourceSegment]->constScanLine(rowIndex);
+            const uchar *sourceRow = greyArrays[sourceSegment]->constScanLine(rowIndex);
             memcpy(
                 sourceProbability.ptr<uchar>(rowIndex),
                 sourceRow,
-                static_cast<size_t>(fwidth));
+                static_cast<size_t>(geometry.fwidth));
         }
 
-        ctImage = ColArray.convertToFormat(QImage::Format_Grayscale8).scaled(
-            fwidth,
-            fheight,
-            Qt::IgnoreAspectRatio,
-            Qt::SmoothTransformation);
+        ctImage = colourBuffer.convertToFormat(QImage::Format_Grayscale8).scaled(
+                      geometry.fwidth,
+                      geometry.fheight,
+                      Qt::IgnoreAspectRatio,
+                      Qt::SmoothTransformation);
     }
 
     if (ctImage.isNull())
@@ -1285,26 +1329,26 @@ bool MLInterface::FloodFillMask(
         return false;
     }
 
-    cv::Mat ctIntensity = cv::Mat::zeros(fheight, fwidth, CV_8UC1);
-    for (int rowIndex = 0; rowIndex < fheight; rowIndex++)
+    cv::Mat ctIntensity = cv::Mat::zeros(geometry.fheight, geometry.fwidth, CV_8UC1);
+    for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
     {
         memcpy(
             ctIntensity.ptr<uchar>(rowIndex),
             ctImage.constScanLine(rowIndex),
-            static_cast<size_t>(fwidth));
+            static_cast<size_t>(geometry.fwidth));
     }
 
     const int influence = qBound(0, segmentationInfluencePercent, 100);
-    cv::Mat weightedProbability = cv::Mat::zeros(fheight, fwidth, CV_8UC1);
-    for (int rowIndex = 0; rowIndex < fheight; rowIndex++)
+    cv::Mat weightedProbability = cv::Mat::zeros(geometry.fheight, geometry.fwidth, CV_8UC1);
+    for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
     {
         const uchar *sourceRow = sourceProbability.ptr<uchar>(rowIndex);
         uchar *weightedRow = weightedProbability.ptr<uchar>(rowIndex);
-        for (int columnIndex = 0; columnIndex < fwidth; columnIndex++)
+        for (int columnIndex = 0; columnIndex < geometry.fwidth; columnIndex++)
         {
             const int centredValue = static_cast<int>(sourceRow[columnIndex]) - 128;
             weightedRow[columnIndex] = static_cast<uchar>(
-                qBound(0, 128 + qRound(centredValue * influence / 100.0), 255));
+                                           qBound(0, 128 + qRound(centredValue * influence / 100.0), 255));
         }
     }
 
@@ -1317,7 +1361,8 @@ bool MLInterface::FloodFillMask(
         1.2,
         cv::BORDER_REPLICATE);
 
-    std::vector<cv::Mat> grabCutChannels {
+    std::vector<cv::Mat> grabCutChannels
+    {
         ctIntensity,
         weightedProbability,
         smoothedProbability
@@ -1326,8 +1371,8 @@ bool MLInterface::FloodFillMask(
     cv::merge(grabCutChannels, grabCutImage);
 
     cv::Mat grabCutMask(
-        fheight,
-        fwidth,
+        geometry.fheight,
+        geometry.fwidth,
         CV_8UC1,
         cv::Scalar(cv::GC_PR_BGD));
     cv::circle(
@@ -1336,11 +1381,11 @@ bool MLInterface::FloodFillMask(
         qMax(2, seedRadius * 3),
         cv::Scalar(cv::GC_PR_FGD),
         cv::FILLED);
-    for (int rowIndex = 0; rowIndex < fheight; rowIndex++)
+    for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
     {
         const uchar *sourceRow = sourceProbability.ptr<uchar>(rowIndex);
         uchar *maskRow = grabCutMask.ptr<uchar>(rowIndex);
-        for (int columnIndex = 0; columnIndex < fwidth; columnIndex++)
+        for (int columnIndex = 0; columnIndex < geometry.fwidth; columnIndex++)
         {
             if (sourceRow[columnIndex] <= 25)
             {
@@ -1350,9 +1395,9 @@ bool MLInterface::FloodFillMask(
     }
 
     grabCutMask.row(0).setTo(cv::GC_BGD);
-    grabCutMask.row(fheight - 1).setTo(cv::GC_BGD);
+    grabCutMask.row(geometry.fheight - 1).setTo(cv::GC_BGD);
     grabCutMask.col(0).setTo(cv::GC_BGD);
-    grabCutMask.col(fwidth - 1).setTo(cv::GC_BGD);
+    grabCutMask.col(geometry.fwidth - 1).setTo(cv::GC_BGD);
     cv::circle(
         grabCutMask,
         cv::Point(x, y),
@@ -1378,7 +1423,7 @@ bool MLInterface::FloodFillMask(
         if (errorMessage != nullptr)
         {
             *errorMessage = QStringLiteral("The flood fill failed: %1")
-                                .arg(QString::fromUtf8(exception.what()));
+                            .arg(QString::fromUtf8(exception.what()));
         }
         return false;
     }
@@ -1422,24 +1467,24 @@ bool MLInterface::FloodFillMask(
 
     bool changed = false;
     {
-        QMutexLocker<QRecursiveMutex> locker(&mutex);
-        uchar *maskData = reinterpret_cast<uchar *>(Masks.data());
-        for (int rowIndex = 0; rowIndex < fheight; rowIndex++)
+        QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
+        uchar *maskData = reinterpret_cast<uchar *>(maskBuffer.data());
+        for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
         {
             const uchar *componentRow = selectedComponent.ptr<uchar>(rowIndex);
-            const int maskRow = fheight - rowIndex - 1;
-            for (int columnIndex = 0; columnIndex < fwidth; columnIndex++)
+            const int maskRow = geometry.fheight - rowIndex - 1;
+            for (int columnIndex = 0; columnIndex < geometry.fwidth; columnIndex++)
             {
                 if (componentRow[columnIndex] == 0)
                 {
                     continue;
                 }
 
-                const int maskPosition = maskRow * fwidth + columnIndex;
+                const int maskPosition = maskRow * geometry.fwidth + columnIndex;
                 const int oldMaskId = maskData[maskPosition];
-                if (oldMaskId <= MaxUsedMask
-                    && !MasksSettings[oldMaskId]->Lock
-                    && oldMaskId != maskId)
+                if (oldMaskId <= maxUsedMask
+                        && !maskSettings[oldMaskId]->Lock
+                        && oldMaskId != maskId)
                 {
                     maskData[maskPosition] = static_cast<uchar>(maskId);
                     changed = true;

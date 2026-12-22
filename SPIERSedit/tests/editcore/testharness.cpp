@@ -1,0 +1,541 @@
+/**
+ * @file
+ * Source: Shared harness for the SPIERSedit characterisation tests
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "testharness.h"
+
+#include "../../SPIERScommon/src/customstyletheme.h"
+#include "curves.h"
+#include "globals.h"
+#include "mainwindow.h"
+#include "mlinterface.h"
+#include "myscene.h"
+#include "newprojectdialog.h"
+#include "previewwidget.h"
+#include "statedump.h"
+
+#include <QAbstractButton>
+#include <QApplication>
+#include <QCoreApplication>
+#include <QDeadlineTimer>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QGraphicsSceneMouseEvent>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSettings>
+#include <QSpinBox>
+#include <QThread>
+
+static MainWindow *s_window = nullptr;
+static QString s_workRoot;
+
+// ---------------------------------------------------------------------------
+// DialogResponder
+// ---------------------------------------------------------------------------
+
+DialogResponder *DialogResponder::instance()
+{
+    static DialogResponder *responder = new DialogResponder(qApp);
+    return responder;
+}
+
+DialogResponder::DialogResponder(QObject *parent) : QObject(parent)
+{
+    m_timer.setInterval(10);
+    connect(&m_timer, &QTimer::timeout, this, &DialogResponder::poll);
+    m_timer.start();
+}
+
+void DialogResponder::pushHandler(const Handler &handler)
+{
+    m_handlers.append(handler);
+}
+
+void DialogResponder::answerNextFileDialog(const QString &path)
+{
+    pushHandler([path](QWidget *widget) -> bool
+    {
+        QFileDialog *fileDialog = qobject_cast<QFileDialog *>(widget);
+        if (fileDialog == nullptr)
+        {
+            return false;
+        }
+        fileDialog->selectFile(path);
+        static_cast<QDialog *>(fileDialog)->accept(); // QFileDialog::accept() is protected; the virtual call still runs it
+        return true;
+    });
+}
+
+void DialogResponder::reset()
+{
+    m_handlers.clear();
+    m_messages.clear();
+    m_unexpected.clear();
+}
+
+QStringList DialogResponder::messages() const
+{
+    return m_messages;
+}
+
+QStringList DialogResponder::unexpectedDialogs() const
+{
+    return m_unexpected;
+}
+
+int DialogResponder::pendingHandlers() const
+{
+    return m_handlers.count();
+}
+
+void DialogResponder::poll()
+{
+    QWidget *modal = QApplication::activeModalWidget();
+    if (modal == nullptr || modal == m_lastHandled.data() || !modal->isVisible())
+    {
+        return;
+    }
+
+    // SPIERSedit's progress windows (copying.ui) are window-modal while they
+    // work; closing one would cancel the operation under test.
+    if (modal->inherits("CopyingImpl") || modal->inherits("ExportSPV") || modal->inherits("QProgressDialog")
+            || modal->inherits("MLUpdateBlockingDialog"))
+    {
+        return;
+    }
+
+    if (!m_handlers.isEmpty() && m_handlers.first()(modal))
+    {
+        m_handlers.removeFirst();
+        m_lastHandled = modal;
+        return;
+    }
+
+    QMessageBox *messageBox = qobject_cast<QMessageBox *>(modal);
+    if (messageBox != nullptr)
+    {
+        m_messages.append(messageBox->windowTitle() + QStringLiteral(": ") + messageBox->text());
+        QAbstractButton *button = messageBox->defaultButton();
+        if (button == nullptr)
+        {
+            button = messageBox->button(QMessageBox::Ok);
+        }
+        if (button == nullptr)
+        {
+            button = messageBox->button(QMessageBox::Yes);
+        }
+        m_lastHandled = modal;
+        if (button != nullptr)
+        {
+            button->click();
+        }
+        else
+        {
+            messageBox->accept();
+        }
+        return;
+    }
+
+    m_unexpected.append(QString::fromLatin1(modal->metaObject()->className()) + QStringLiteral(": ") + modal->windowTitle());
+    m_lastHandled = modal;
+    QDialog *dialog = qobject_cast<QDialog *>(modal);
+    if (dialog != nullptr)
+    {
+        dialog->reject();
+    }
+    else
+    {
+        modal->close();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// SettingsGuard
+// ---------------------------------------------------------------------------
+
+QString SettingsGuard::backupPath()
+{
+    return QDir::tempPath() + QStringLiteral("/spiersedit-tests-settings-backup.ini");
+}
+
+void SettingsGuard::restoreFrom(const QString &path)
+{
+    QSettings backup(path, QSettings::IniFormat);
+    QSettings live(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
+    live.clear();
+    const QStringList keys = backup.allKeys();
+    for (const QString &key : keys)
+    {
+        live.setValue(key, backup.value(key));
+    }
+    live.sync();
+}
+
+SettingsGuard::SettingsGuard()
+{
+    // A backup left behind means an earlier run died before restoring.
+    if (QFile::exists(backupPath()))
+    {
+        restoreFrom(backupPath());
+    }
+
+    {
+        QSettings live(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
+        QSettings backup(backupPath(), QSettings::IniFormat);
+        backup.clear();
+        const QStringList keys = live.allKeys();
+        for (const QString &key : keys)
+        {
+            backup.setValue(key, live.value(key));
+        }
+        backup.sync();
+    }
+
+    // Fixed values, read by ReadSuperGlobals() when the MainWindow is built.
+    QSettings live(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
+    live.clear();
+    live.setValue(QStringLiteral("Cache Memory (Mb)"), 512);
+    live.setValue(QStringLiteral("Undo Memory (Mb)"), 512);
+    live.setValue(QStringLiteral("Undo Timer (Secs)"), 4);
+    live.setValue(QStringLiteral("Background Cacheing"), false);
+    live.setValue(QStringLiteral("AutoSaveFrequency"), 5);
+    live.setValue(QStringLiteral("CacheCompressionLevel"), 0);
+    live.setValue(QStringLiteral("FileCompressionLevel"), 0);
+    live.setValue(QStringLiteral("RenderCache"), false);
+    live.setValue(QStringLiteral("CacheMemML(Gb)"), 2);
+    live.sync();
+}
+
+SettingsGuard::~SettingsGuard()
+{
+    restoreOriginal();
+}
+
+void SettingsGuard::restoreOriginal()
+{
+    if (QFile::exists(backupPath()))
+    {
+        restoreFrom(backupPath());
+        QFile::remove(backupPath());
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Harness
+// ---------------------------------------------------------------------------
+
+bool &Harness::finishedNormally()
+{
+    static bool finished = false;
+    return finished;
+}
+
+QString Harness::workRoot()
+{
+    if (s_workRoot.isEmpty())
+    {
+        s_workRoot = QDir::tempPath() + QStringLiteral("/spiersedit-tests-%1").arg(QCoreApplication::applicationPid());
+        QDir(s_workRoot).removeRecursively();
+        QDir().mkpath(s_workRoot);
+    }
+    return s_workRoot;
+}
+
+void Harness::cleanup()
+{
+    if (!s_workRoot.isEmpty() && qEnvironmentVariableIsEmpty("SPIERS_TEST_KEEP_FILES"))
+    {
+        QDir(s_workRoot).removeRecursively();
+    }
+}
+
+void Harness::applyDeterministicPreferences()
+{
+    CacheMem = 512;
+    UndoMem = 512;
+    CacheCompressionLevel = 0;
+    FileCompressionLevel = 0;
+    RenderCache = false;
+    CacheMemMLGb = 2;
+    srand(1);
+}
+
+MainWindow *Harness::window()
+{
+    if (s_window != nullptr)
+    {
+        return s_window;
+    }
+
+    DialogResponder::instance();
+
+    // Mirrors main(): theme, ML start-up, then the window itself.
+    QApplication::setStyle(new CustomStyleTheme(CustomStyleTheme::readThemeSetting()));
+    MLInterface::TestML();
+    if (MLInterface::enabled)
+    {
+        mlInterface = new MLInterface();
+    }
+    openfile = QString();
+
+    // Deliberately never deleted: ~MainWindow() writes the settings file and
+    // the global preferences, which the tests must not do behind their back.
+    s_window = new MainWindow();
+    applyDeterministicPreferences();
+    stopBackgroundTimers();
+    processEvents(50);
+    return s_window;
+}
+
+void Harness::stopBackgroundTimers()
+{
+    if (s_window == nullptr)
+    {
+        return;
+    }
+    const QList<QTimer *> timers = s_window->findChildren<QTimer *>();
+    for (QTimer *timer : timers)
+    {
+        // The 50 ms screen update timer only repaints; the undo (seconds) and
+        // autosave (minutes) timers change project state and are stopped.
+        if (timer->interval() >= 1000)
+        {
+            timer->stop();
+        }
+    }
+}
+
+void Harness::processEvents(int milliseconds)
+{
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents(QEventLoop::AllEvents);
+    if (milliseconds > 0)
+    {
+        QDeadlineTimer deadline(milliseconds);
+        while (!deadline.hasExpired())
+        {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+            QThread::msleep(1);
+        }
+    }
+}
+
+bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *errorMessage)
+{
+    MainWindow *mainWindow = window();
+
+    const QString root = workRoot() + QLatin1Char('/') + spec.name;
+    QDir(root).removeRecursively();
+    const QStringList files = writeSyntheticDataset(root, spec);
+    if (files.isEmpty())
+    {
+        if (errorMessage != nullptr)
+        {
+            *errorMessage = QStringLiteral("could not write synthetic dataset to ") + root;
+        }
+        return false;
+    }
+
+    DialogResponder::instance()->pushHandler([files, spec, colMonoScale](QWidget *widget) -> bool
+    {
+        NewProjectDialogImpl *dialog = qobject_cast<NewProjectDialogImpl *>(widget);
+        if (dialog == nullptr)
+        {
+            return false;
+        }
+        dialog->listFiles->addItems(files);
+        dialog->lineEdit->setText(spec.name);
+        if (!spec.notes.isEmpty())
+        {
+            dialog->textEdit->setPlainText(spec.notes);
+        }
+        dialog->spinBox->setValue(colMonoScale);
+        dialog->spinBoxZ->setValue(spec.zSparsity);
+        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+        return true;
+    });
+
+    const int messagesBefore = DialogResponder::instance()->messages().count();
+    QMetaObject::invokeMethod(mainWindow, "Menu_File_New", Qt::DirectConnection);
+    stopBackgroundTimers();
+    processEvents();
+
+    // Active alone is not enough: if File > New is refused, the previous
+    // project is still open and active.
+    bool refused = false;
+    const QStringList messages = DialogResponder::instance()->messages();
+    for (int i = messagesBefore; i < messages.count(); i++)
+    {
+        if (messages.at(i).contains(QStringLiteral("ERROR")))
+        {
+            refused = true;
+        }
+    }
+    if (refused || !Active || FullSettingsFileName.isEmpty() || SettingsFileName != spec.name)
+    {
+        if (errorMessage != nullptr)
+        {
+            *errorMessage = QStringLiteral("File > New did not produce an active project; dialogs: ")
+                            + DialogResponder::instance()->messages().join(QStringLiteral(" | "))
+                            + DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "));
+        }
+        return false;
+    }
+    return true;
+}
+
+bool Harness::openProject(const QString &speFile, QString *errorMessage)
+{
+    MainWindow *mainWindow = window();
+    DialogResponder::instance()->answerNextFileDialog(speFile);
+    QMetaObject::invokeMethod(mainWindow, "FileOpen", Qt::DirectConnection);
+    stopBackgroundTimers();
+    processEvents();
+
+    if (!Active || QDir::fromNativeSeparators(FullSettingsFileName) != QDir::fromNativeSeparators(speFile))
+    {
+        if (errorMessage != nullptr)
+        {
+            *errorMessage = QStringLiteral("File > Open did not load ") + speFile;
+        }
+        return false;
+    }
+    return true;
+}
+
+void Harness::saveProject()
+{
+    QMetaObject::invokeMethod(window(), "SaveSettings", Qt::DirectConnection);
+    processEvents();
+}
+
+void Harness::gotoSlice(int slice)
+{
+    window()->PosSpinBox->setValue(slice + 1);
+    processEvents();
+}
+
+void Harness::endStroke()
+{
+    // The stroke buffer (global "dirty") is only zeroed in myscene::MouseUp(); after
+    // Start() it holds whatever memory resize() left, so a test must end a stroke
+    // before brightening, exactly as a user's earlier click would have.
+    QGraphicsSceneMouseEvent release(QEvent::GraphicsSceneMouseRelease);
+    QCoreApplication::sendEvent(scene, &release);
+}
+
+void Harness::fixRandomColours()
+{
+    for (int i = 0; i < requireProject()->curves().count(); i++)
+    {
+        requireProject()->curves()[i]->Colour[0] = 40 + i * 50;
+        requireProject()->curves()[i]->Colour[1] = 220;
+        requireProject()->curves()[i]->Colour[2] = (i * 90) % 256;
+    }
+    for (int i = 1; i < requireProject()->segments().count(); i++)
+    {
+        requireProject()->segments()[i]->Colour[0] = (i * 70) % 256;
+        requireProject()->segments()[i]->Colour[1] = (i * 130) % 256;
+        requireProject()->segments()[i]->Colour[2] = 200;
+    }
+    for (int i = 1; i < requireProject()->maskSettings().count(); i++)
+    {
+        requireProject()->maskSettings()[i]->ForeColour[0] = 255;
+        requireProject()->maskSettings()[i]->ForeColour[1] = (i * 60) % 256;
+        requireProject()->maskSettings()[i]->ForeColour[2] = (i * 110) % 256;
+        requireProject()->maskSettings()[i]->BackColour[0] = 90;
+        requireProject()->maskSettings()[i]->BackColour[1] = (i * 20) % 256;
+        requireProject()->maskSettings()[i]->BackColour[2] = (i * 35) % 256;
+    }
+}
+
+void Harness::selectAllSlices()
+{
+    window()->SliceSelectorList->selectAll();
+    processEvents();
+}
+
+void Harness::pressGenerate(int tab)
+{
+    MainWindow *mainWindow = window();
+    mainWindow->tabWidget->setCurrentIndex(tab);
+    processEvents();
+    selectAllSlices();
+    QMetaObject::invokeMethod(mainWindow, "on_GenerateButton_clicked", Qt::DirectConnection);
+    processEvents();
+}
+
+QString Harness::currentSliceFingerprint()
+{
+    QStringList parts;
+    for (int i = 0; i < requireProject()->segmentCount() && i < requireProject()->greyArrays().count(); i++)
+    {
+        parts.append(hashImageRows(requireProject()->greyArrays().at(i), requireProject()->geometry().fwidth, requireProject()->geometry().fheight));
+    }
+    parts.append(shortHash(requireProject()->masks()));
+    parts.append(shortHash(requireProject()->locks()));
+    return parts.join(QStringLiteral(" | "));
+}
+
+bool Harness::waitForPreviewIdle(int timeoutMilliseconds)
+{
+    QDeadlineTimer deadline(timeoutMilliseconds);
+    while (!deadline.hasExpired())
+    {
+        bool running = false;
+        const QList<QThread *> threads = window()->previewWidget3D->findChildren<QThread *>();
+        for (QThread *thread : threads)
+        {
+            if (thread->isRunning())
+            {
+                running = true;
+            }
+        }
+        if (!running)
+        {
+            processEvents();
+            return true;
+        }
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+        QThread::msleep(2);
+    }
+    return false;
+}
+
+QString Harness::unexpectedDialogReport()
+{
+    const QStringList unexpected = DialogResponder::instance()->unexpectedDialogs();
+    if (unexpected.isEmpty())
+    {
+        return QString();
+    }
+    return QStringLiteral("unexpected dialogs: ") + unexpected.join(QStringLiteral(" | "));
+}
+
+QString Harness::settingsFile()
+{
+    return QDir::fromNativeSeparators(FullSettingsFileName);
+}
+
+QString Harness::projectRoot()
+{
+    const QString settings = settingsFile();
+    return settings.left(settings.lastIndexOf(QLatin1Char('/')));
+}

@@ -25,7 +25,7 @@ class ByteArray2D
 public:
     ByteArray2D(int width, int height);
 
-    uint8_t& at(int x, int y);
+    uint8_t &at(int x, int y);
     uint8_t at(int x, int y) const;
 
     int getWidth() const;

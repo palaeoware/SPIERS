@@ -1,0 +1,41 @@
+#------------------------------------------------------------------------------------------------
+# Unit tests for SPIERSedit's Project and ProjectManager classes
+#------------------------------------------------------------------------------------------------
+
+TARGET = tst_projectunit
+
+TEMPLATE = app
+
+QT += core \
+    concurrent \
+    gui \
+    testlib
+
+
+
+CONFIG += qt \
+    console \
+    testcase \
+    no_testcase_installs \
+    warn_on \
+    thread \
+    sdk_no_version_check
+
+CONFIG -= app_bundle
+
+DESTDIR += bin
+
+MOC_DIR += build
+
+OBJECTS_DIR += build
+
+INCLUDEPATH += $$PWD/../../src
+
+HEADERS += \
+    ../../src/project.h \
+    ../../src/projectmanager.h
+
+SOURCES += \
+    ../../src/project.cpp \
+    ../../src/projectmanager.cpp \
+    tst_projectunit.cpp

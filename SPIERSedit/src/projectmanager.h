@@ -18,20 +18,34 @@
 #ifndef PROJECTMANAGER_H
 #define PROJECTMANAGER_H
 
+#include "project.h"
+
+#include <QAtomicPointer>
+#include <QMutex>
 #include <QObject>
 #include <QString>
 #include <QStringList>
-#include <QMutex>
-
-class Project;
 
 /**
  *
  * ProjectManager is a singleton responsible for managing the lifecycle of the
- * current Project. It creates, loads, saves, and closes projects. It provides
- * the primary access point for code to get the current project instance.
+ * current Project. It creates and closes projects; loading and saving are done
+ * by MainWindow and fileio, which fill a fresh project from
+ * MainWindow::ReplaceWithFreshProject(). It provides the primary access point
+ * for code to get the current project instance.
  *
- * Thread-safe: Uses QMutex to protect project pointer transitions.
+ * Thread-safe: a QMutex protects the current-project pointer. Signals are
+ * never emitted while it is held. Lock order: this manager's lock before the
+ * project's own lock, never the other way round.
+ *
+ * MainWindow constructs and owns the single instance; instance() returns it,
+ * or nullptr before it exists or after it is destroyed.
+ *
+ * Replacing a project closes the old one (projectClosed, with no project
+ * current) before installing the new one (projectOpened), so other threads
+ * can briefly see no project and must handle a null ProjectPtr. Call newProject()
+ * and closeProject() only from the GUI thread; other threads
+ * only read the current project.
  *
  **/
 class ProjectManager : public QObject
@@ -39,11 +53,14 @@ class ProjectManager : public QObject
     Q_OBJECT
 
 public:
-    /// Get singleton instance
+    /// Get the singleton instance (the first manager constructed), or nullptr if none exists
     static ProjectManager *instance();
 
-    /// Convenience static accessor for current project (may be nullptr)
-    static Project *current();
+    /// Convenience static accessor for the current project (null if none, or no manager)
+    static ProjectPtr current();
+
+    /// The session-wide recursive lock of the legacy editing code (see legacyMutex() in projectmanager.cpp)
+    static QRecursiveMutex &legacyMutex();
 
     /// Explicitly set this as parent during construction
     explicit ProjectManager(QObject *parent = nullptr);
@@ -58,15 +75,6 @@ public:
     /// Create a new empty project
     bool newProject(const QStringList &imagePaths);
 
-    /// Open an existing project from disk
-    bool openProject(const QString &settingsPath);
-
-    /// Save current project (uses existing file path)
-    bool saveProject();
-
-    /// Save project to new file path
-    bool saveProjectAs(const QString &settingsPath);
-
     /// Close current project
     bool closeProject();
 
@@ -75,8 +83,8 @@ public:
     /// Check if a project is currently open
     bool hasOpenProject() const;
 
-    /// Get pointer to current project (may be nullptr)
-    Project *currentProject() const;
+    /// Get the current project (null if none). Holding the returned pointer keeps the project alive after it is closed.
+    ProjectPtr currentProject() const;
 
     // ---- Convenience Methods ----
 
@@ -91,7 +99,7 @@ public:
 
 signals:
     /// Emitted when a project is successfully opened
-    void projectOpened(Project *project);
+    void projectOpened(ProjectPtr project);
 
     /// Emitted when the current project is closed
     void projectClosed();
@@ -104,20 +112,20 @@ private slots:
     void onProjectChanged();
 
 private:
-    /// Singular static instance
-    static ProjectManager *s_instance;
+    /// The registered singleton (first manager constructed), or nullptr
+    static QAtomicPointer<ProjectManager> s_instance;
 
     /// Protect m_currentProject from concurrent access
     mutable QMutex m_projectMutex;
 
-    /// The single open project (nullptr if no project open)
-    Project *m_currentProject;
+    /// The open project (null if none). Created with a deleteLater() deleter, so it is deleted on its own thread.
+    ProjectPtr m_currentProject;
 
-    /// Helper: Set current project and emit signals
-    void setCurrentProject(Project *project);
+    /// Helper: create a project owned by a ProjectPtr with a deleteLater() deleter
+    static ProjectPtr createProject();
 
-    /// Helper: Delete and clear current project
-    void destroyCurrentProject();
+    /// Helper: close the current project (emit projectClosed), then install @p project if not nullptr (emit projectOpened)
+    bool replaceCurrentProject(const ProjectPtr &project);
 };
 
 /// Global convenience function (Qt-style accessor)
@@ -126,11 +134,24 @@ inline ProjectManager *projectManager()
     return ProjectManager::instance();
 }
 
-/// Global convenience function for getting current project
-inline Project *currentProject()
+/// Global convenience function for getting current project (null if none)
+inline ProjectPtr currentProject()
 {
-    auto pm = ProjectManager::instance();
-    return pm ? pm->currentProject() : nullptr;
+    return ProjectManager::current();
+}
+
+/**
+ *
+ * The current project, for code that runs once MainWindow exists: MainWindow
+ * opens a project at startup and keeps one open, so this is never null there.
+ * Asserts in debug builds if called with no project.
+ *
+ **/
+inline ProjectPtr requireProject()
+{
+    ProjectPtr project = ProjectManager::current();
+    Q_ASSERT_X(!project.isNull(), "requireProject", "no project is open (is MainWindow constructed?)");
+    return project;
 }
 
 #endif // PROJECTMANAGER_H

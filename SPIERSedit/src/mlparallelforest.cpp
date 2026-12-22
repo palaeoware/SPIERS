@@ -55,7 +55,7 @@ void MLParallelForest::SetShardCount(int shardCount)
 
     _shardCount = shardCount;
 
-    qDebug()<<"Shard count now "<<shardCount;
+    qDebug() << "Shard count now " << shardCount;
 }
 
 int MLParallelForest::GetShardCount() const
@@ -150,6 +150,7 @@ MLParallelForest::Shard MLParallelForest::TrainOneShard(const cv::Mat &trainData
                                                         int minSampleCount,
                                                         int maxDepth)
 {
+    const int segmentCount = requireProject()->segmentCount();
     Shard shard;
     shard.treeCount = treeCount;
     shard.model = cv::ml::RTrees::create();
@@ -159,14 +160,14 @@ MLParallelForest::Shard MLParallelForest::TrainOneShard(const cv::Mat &trainData
     shard.model->setMinSampleCount(minSampleCount);
     shard.model->setRegressionAccuracy(0.0f);
     shard.model->setUseSurrogates(false);
-    shard.model->setMaxCategories(SegmentCount);
+    shard.model->setMaxCategories(segmentCount);
     shard.model->setTermCriteria(cv::TermCriteria(cv::TermCriteria::MAX_ITER, treeCount, 0));
 
     cv::Ptr<cv::ml::TrainData> td = cv::ml::TrainData::create(
-        trainData,
-        cv::ml::ROW_SAMPLE,
-        labels
-        );
+                                        trainData,
+                                        cv::ml::ROW_SAMPLE,
+                                        labels
+                                    );
 
     shard.model->train(td);
 
@@ -200,16 +201,16 @@ bool MLParallelForest::Train(const cv::Mat &trainData,
         const int shardTreeCount = treeCounts[i];
 
         futures.append(QtConcurrent::run(
-            [trainData, labels, shardTreeCount, this]() -> Shard
-            {
-                return TrainOneShard(
-                    trainData,
-                    labels,
-                    shardTreeCount,
-                    _minSampleCount,
-                    _maxDepth
-                    );
-            }));
+                           [trainData, labels, shardTreeCount, this]() -> Shard
+        {
+            return TrainOneShard(
+                       trainData,
+                       labels,
+                       shardTreeCount,
+                       _minSampleCount,
+                       _maxDepth
+                   );
+        }));
     }
 
     _shards.reserve(treeCounts.count());
@@ -289,12 +290,12 @@ bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
         const Shard shard = _shards[i];
 
         futures.append(QtConcurrent::run(
-            [shard, samples]() -> cv::Mat
-            {
-                cv::Mat rawVotes;
-                shard.model->getVotes(samples, rawVotes, 0);
-                return rawVotes;
-            }));
+                           [shard, samples]() -> cv::Mat
+        {
+            cv::Mat rawVotes;
+            shard.model->getVotes(samples, rawVotes, 0);
+            return rawVotes;
+        }));
     }
 
     cv::Mat totalVotes = cv::Mat::zeros(samples.rows, _classCount, CV_32S);

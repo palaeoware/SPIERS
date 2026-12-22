@@ -20,17 +20,23 @@
 
 extern void ShowInfo(int x, int y)
 {
+    QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
+    QByteArray &lockBuffer = requireProject()->locks();
+    QByteArray &maskBuffer = requireProject()->masks();
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Segment *> segments = requireProject()->segments();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
     //x and y are in HiRes
     int lx, ly;
-    lx = x / ColMonoScale;
-    ly = y / ColMonoScale;
+    lx = x / geometry.colMonoScale;
+    ly = y / geometry.colMonoScale;
     //first find pointer to the text label!
     QLabel *label = mainwin->InfoLabel;
     QString out;
     QTextStream o(&out);
 
-    if (lx < 0 || lx >= fwidth || ly < 0 || ly >= fheight)
+    if (lx < 0 || lx >= geometry.fwidth || ly < 0 || ly >= geometry.fheight)
     {
         o << "(--,--) [--,--]\n------ (------)\n";
 
@@ -39,38 +45,38 @@ extern void ShowInfo(int x, int y)
     {
         o << "(" << x << "," << y << ") ";
         o << "[" << lx << "," << ly << "]\n";
-        qDebug()<<"Pos"<<(fheight - ly - 1) * fwidth + lx << "Mask len"<<Masks.count();
-        if (Masks.count()==0)
+        qDebug() << "Pos" << (geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len" << maskBuffer.count();
+        if (maskBuffer.count() == 0)
         {
             label->setText(QString("Masks empty!"));
             return;
         }
-        qDebug()<<"Mask"<<Masks[(fheight - ly - 1) * fwidth + lx];
-        qDebug()<<"MaskSettings len"<<MasksSettings.count();
-        QString mn = MasksSettings[static_cast<quint8>(Masks[(fheight - ly - 1) * fwidth + lx])]->Name;
+        qDebug() << "Mask" << maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
+        qDebug() << "MaskSettings len" << maskSettings.count();
+        QString mn = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->Name;
         if (mn.length() >= 15) mn = mn.left(12) + "...";
         o << mn << " (";
 
-        int seg = SegmentMap[ly * fwidth + lx];
+        int seg = segmentMapBuffer[ly * geometry.fwidth + lx];
 
 
         if (seg == -1) o << "None";
         else
         {
-            QString nm = Segments[seg]->Name;
+            QString nm = segments[seg]->Name;
             if (nm.length() >= 15) nm = nm.left(12) + "...";
             o << nm;
         }
         o << ")";
-        if (Locks[((fheight - ly - 1)*fwidth + lx) * 2]) o << " [Yes]\n";
+        if (lockBuffer[((geometry.fheight - ly - 1) * geometry.fwidth + lx) * 2]) o << " [Yes]\n";
         else o << "\n";
     }
     //now do general image details
     //Source - size, format
-    if (GreyImage) o << "Greyscale, ";
+    if (geometry.greyImage) o << "Greyscale, ";
     else o << "RGB Colour, ";
-    o << cwidth << "x" << cheight << "\n";
-    o << "1:" << ColMonoScale << ", " << fwidth << "x" << fheight;
+    o << geometry.cwidth << "x" << geometry.cheight << "\n";
+    o << "1:" << geometry.colMonoScale << ", " << geometry.fwidth << "x" << geometry.fheight;
     label->setText(out);
 
 }

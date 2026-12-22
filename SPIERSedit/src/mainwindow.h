@@ -121,6 +121,7 @@ public:
      *
      **/
     void Start();
+    void ReplaceWithFreshProject();
 
     /**
      *

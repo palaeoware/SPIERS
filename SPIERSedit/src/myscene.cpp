@@ -36,7 +36,7 @@ QPointF mouseDownViewCenter;
 myscene::myscene() : QGraphicsScene()
 {
     button = 0;
-    mouse_down=false;
+    mouse_down = false;
     got_LCE_sample = false;
     mousetimer.start();
     setBackgroundBrush(QColor(35, 35, 35));
@@ -50,26 +50,28 @@ myscene::myscene() : QGraphicsScene()
 
 void myscene::DoMouse(int x, int y, int PressedButton)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
-    if (PressedButton!=0) mouse_down=true;
+    if (PressedButton != 0) mouse_down = true;
 
     //if I'm in LCE mode and don't have a sample - grab one
     //MIGHT have swapped into this mode mid mouse-action - so not always on mousedown
-    if (!got_LCE_sample && tabwidget->currentIndex()==3 && CurrentMode==5 && mouse_down)
+    if (!got_LCE_sample && tabwidget->currentIndex() == 3 && CurrentMode == 5 && mouse_down)
     {
         //ensure correct size
-        if (LCE_sample.size()!=fwidth4*fheight) LCE_sample.resize(fwidth4 * fheight);
+        if (LCE_sample.size() != geometry.fwidth4 * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
 
         // get data from GA array
-        memcpy(LCE_sample.data(),GA[CurrentSegment]->bits(),fwidth4*fheight);
+        memcpy(LCE_sample.data(), greyArrays[CurrentSegment]->bits(), geometry.fwidth4 * geometry.fheight);
         //get the per pixel locks - need to load current masks and locks file first
-        LoadMasks(CurrentFile);
-        LoadLocks(CurrentFile);
+        LoadMasks(requireProject()->currentFile());
+        LoadLocks(requireProject()->currentFile());
 
-        got_LCE_sample=true;
+        got_LCE_sample = true;
     }
 
-    if (CurrentMode==5 && Active) //recalc
+    if (CurrentMode == 5 && Active) //recalc
         gen_locks = DoMaskLocking();
 
     if (x != LastMouseX || y != LastMouseY) // an actual move
@@ -169,6 +171,11 @@ void myscene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 void myscene::DoAction(int x, int y)
 //Brushing action required - work it out, call appropriate brush
 {
+    const QList<Curve *> curves = requireProject()->curves();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
     if (ThreeDmode && CurrentMode != 2) //curve manipulation not applicable to 3D brush
     {
         CopyingImpl cop;
@@ -180,14 +187,14 @@ void myscene::DoAction(int x, int y)
     else if (button == 3)
     {
 
-        int newX = mainwin->graphicsView->horizontalScrollBar()->value()-(x-dx);
+        int newX = mainwin->graphicsView->horizontalScrollBar()->value() - (x - dx);
         mainwin->graphicsView->horizontalScrollBar()->setValue(newX);
 
-        int newY =  mainwin->graphicsView->verticalScrollBar()->value()-(y-dy);
+        int newY =  mainwin->graphicsView->verticalScrollBar()->value() - (y - dy);
         mainwin->graphicsView->verticalScrollBar()->setValue(newY);
 
-        dx=x;
-        dy=y;
+        dx = x;
+        dy = y;
     }
     else
     {
@@ -225,16 +232,16 @@ void myscene::DoAction(int x, int y)
                 if (CurrentClosestNode >= 0) //selected curve must be 0 or more for this
                 {
                     if (!automaticCurveDrag
-                        && Curves[SelectedCurve]
-                               ->AutomaticallyInterpolated)
+                            && curves[SelectedCurve]
+                            ->AutomaticallyInterpolated)
                     {
                         const int storedSlice =
-                            CurrentFile * zsparsity;
-                        Curve *curve = Curves[SelectedCurve];
+                            requireProject()->currentFile() * slices.zsparsity;
+                        Curve *curve = curves[SelectedCurve];
                         if (storedSlice
                                 < curve->AutomaticStartSlice
-                            || storedSlice
-                                   > curve->AutomaticEndSlice)
+                                || storedSlice
+                                > curve->AutomaticEndSlice)
                         {
                             break;
                         }
@@ -248,23 +255,23 @@ void myscene::DoAction(int x, int y)
                         automaticCurveDragWholeCurve =
                             CurveShapeLocked;
                     }
-                    FilesDirty[CurrentFile] = true;
+                    requireProject()->setFileDirty(requireProject()->currentFile(), true);
                     CurvesDirty = true;
                     CurvesUndoDirty = true;
                     if (CurveShapeLocked)
                     {
-                        double offsetx = ((double)x / static_cast<double>(ColMonoScale)) - Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X[CurrentClosestNode];
-                        double offsety = ((double)y / static_cast<double>(ColMonoScale)) - Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y[CurrentClosestNode];
-                        for (int n = 0; n < Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Count; n++)
+                        double offsetx = ((double)x / static_cast<double>(geometry.colMonoScale)) - curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
+                        double offsety = ((double)y / static_cast<double>(geometry.colMonoScale)) - curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];
+                        for (int n = 0; n < curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Count; n++)
                         {
-                            Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X[n] += offsetx;
-                            Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y[n] += offsety;
+                            curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[n] += offsetx;
+                            curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[n] += offsety;
                         }
                     }
                     else
                     {
-                        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->X[CurrentClosestNode] = ((double)x / static_cast<double>(ColMonoScale));
-                        Curves[SelectedCurve]->SplinePoints[CurrentFile * zsparsity]->Y[CurrentClosestNode] = ((double)y / static_cast<double>(ColMonoScale));
+                        curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode] = ((double)x / static_cast<double>(geometry.colMonoScale));
+                        curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[CurrentClosestNode] = ((double)y / static_cast<double>(geometry.colMonoScale));
                     }
                 }
             }
@@ -278,11 +285,11 @@ void myscene::DoAction(int x, int y)
             else Brush.segment(LastMouseX, LastMouseY,  0);
             break;
         case 5:
-            if (tabwidget->currentIndex() !=3 || RangeSelectedOnly)
+            if (tabwidget->currentIndex() != 3 || RangeSelectedOnly)
                 Brush.recalc(LastMouseX, LastMouseY, CurrentSegment, &LCE_sample, &gen_locks);
             else
                 //all segs
-                for (int i = 0; i < SegmentCount; i++) if (Segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &gen_locks);
+                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &gen_locks);
             break;
         }
 
@@ -316,14 +323,16 @@ void myscene::mousePressEvent(QGraphicsSceneMouseEvent *event )
 void myscene::MouseUp()
 //Handle mouse release - mainly resetting of dirty array
 {
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     if (automaticCurveDrag)
     {
         if (!FixAndInterpolateCurveNode(
-                automaticCurveDragCurve,
-                CurrentFile,
-                automaticCurveDragNode,
-                automaticCurveDragWholeCurve))
+                    automaticCurveDragCurve,
+                    requireProject()->currentFile(),
+                    automaticCurveDragNode,
+                    automaticCurveDragWholeCurve))
         {
             Message(
                 "Automatic curve interpolation failed because "
@@ -338,10 +347,10 @@ void myscene::MouseUp()
     automaticCurveDragWholeCurve = false;
     CurrentClosestNode = -1;
     button = 0;
-    mouse_down=false;
-    got_LCE_sample=false;
+    mouse_down = false;
+    got_LCE_sample = false;
     maskFloodFillStroke = false;
-    for (n = 0; n < fwidth * fheight; n++) dirty[n] = 0;
+    for (n = 0; n < geometry.fwidth * geometry.fheight; n++) dirtyBuffer[n] = 0;
     return;
 }
 

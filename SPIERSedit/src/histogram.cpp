@@ -17,6 +17,7 @@
 
 #include "histogram.h"
 #include "globals.h"
+#include "projectmanager.h"
 
 #include <QDebug>
 histgv *GVHist;
@@ -58,6 +59,8 @@ void histgv::resizeEvent ( QResizeEvent *event )
  */
 void histgv::Refresh()
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &lockBuffer = requireProject()->locks();
 
     if (!Active) return;
     int bins[256];
@@ -67,33 +70,34 @@ void histgv::Refresh()
 
     // GA[CurrentSegment] is shared with the PreviewBuilderWorker thread, which
     // calls LoadGreyData() (replacing the pointer or rewriting the image data)
-    // under the global mutex.  Hold the mutex here for the entire read so we
+    // under the legacy mutex.  Hold the mutex here for the entire read so we
     // never touch a pointer that the worker is in the process of replacing.
-    mutex.lock();
+    ProjectManager::legacyMutex().lock();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
-    if (CurrentSegment >= GA.count() || !GA[CurrentSegment] || GA[CurrentSegment]->isNull())
+    if (CurrentSegment >= greyArrays.count() || !greyArrays[CurrentSegment] || greyArrays[CurrentSegment]->isNull())
     {
-        mutex.unlock();
+        ProjectManager::legacyMutex().unlock();
         return;
     }
 
     uchar *data;
-    data = GA[CurrentSegment]->bits();
-    int max = fwidth * fheight;
+    data = greyArrays[CurrentSegment]->bits();
+    int max = geometry.fwidth * geometry.fheight;
 
     if (MenuHistSelectedOnly)
         for (int i = 0; i < max; i++)
         {
-            if (Locks[i * 2]) bins[data[i]]++;
+            if (lockBuffer[i * 2]) bins[data[i]]++;
         }
     else
-        for (int ix = 0; ix < fwidth; ix++)
-            for (int iy = 0; iy < fheight; iy++)
+        for (int ix = 0; ix < geometry.fwidth; ix++)
+            for (int iy = 0; iy < geometry.fheight; iy++)
             {
-                bins[data[fwidth4 * iy + ix]]++;
+                bins[data[geometry.fwidth4 * iy + ix]]++;
             }
 
-    mutex.unlock();
+    ProjectManager::legacyMutex().unlock();
 
 
     int bmax = 0;

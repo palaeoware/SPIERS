@@ -17,6 +17,8 @@
 #ifndef BEAMHARDENING_H
 #define BEAMHARDENING_H
 
+#include "project.h"
+
 #include <QImage>
 #include <QList>
 #include <QListWidget>
@@ -27,14 +29,14 @@ class BeamHardening
 public:
     BeamHardening();
     void Measure(QListWidget *SliceSelectorList, int cX, int cY, QLabel *label, int radius);
-    int GetCorrectionAtWorkingImageCoordinates(int x, int y);
+    int GetCorrectionAtWorkingImageCoordinates(int x, int y, const ProjectGeometry &geometry);
     bool HasSample();
     void SetParams(int x, int y, int radius, int adjust);
 private:
     int *sampleBuffer, *sampleCountBuffer;
     int sampleBufferSize;
     long Sample(int file, int centerX, int centerY);
-    bool IsLocked(int x, int y);
+    bool IsLocked(int x, int y, const ProjectGeometry &geometry, const QByteArray &lockBuffer);
     int cx, cy, rad, adj;
 };
 

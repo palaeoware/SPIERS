@@ -18,6 +18,8 @@
 #ifndef PREVIEWWIDGET_H
 #define PREVIEWWIDGET_H
 
+#include "projectmanager.h"
+
 #include <atomic>
 
 #include <QOpenGLWidget>
@@ -43,7 +45,7 @@
  * @brief Background worker that builds RGBA slice data for the 3D texture.
  *
  * Moved to a dedicated QThread via moveToThread().  Processes slices
- * serially under the global mutex (LoadGreyData / LoadMasks write shared
+ * serially under the legacy mutex (LoadGreyData / LoadMasks write shared
  * globals GA[] and Masks, so cross-slice parallelism is not safe without
  * separate per-thread buffers).
  *
@@ -57,7 +59,8 @@ class PreviewBuilderWorker : public QObject
     Q_OBJECT
 
 public:
-    explicit PreviewBuilderWorker(int buildId,
+    explicit PreviewBuilderWorker(ProjectPtr project,
+                                  int buildId,
                                   int fileCount,
                                   int segCount,
                                   int w, int h,
@@ -85,7 +88,7 @@ signals:
 
 private:
     /**
-     * Loads grey and mask data for slice @p z under the global mutex, builds
+     * Loads grey and mask data for slice @p z under the legacy mutex, builds
      * the RGBA buffer inline (equivalent to PreviewWidget::buildSliceRGBA()),
      * releases the mutex, and returns the buffer.
      * Returns an empty QByteArray if cancelled mid-flight.
@@ -97,6 +100,7 @@ private:
      */
     QByteArray buildSliceLocal(int z);
 
+    ProjectPtr m_project;           // the project this build reads; kept alive until the worker is deleted
     int        m_buildId;
     int        m_fileCount;
     int        m_segCount;
@@ -154,7 +158,10 @@ public:
      * Available GPU memory in bytes, queried once in initializeGL().
      * Uses vendor extensions where possible; falls back to 2 GB.
      */
-    qint64 availableVRAMBytes() const { return m_availableVRAMBytes; }
+    qint64 availableVRAMBytes() const
+    {
+        return m_availableVRAMBytes;
+    }
 
     /** Mark slice @p z as dirty; schedules a debounced incremental upload. */
     void markSliceDirty(int z);
@@ -168,8 +175,14 @@ public:
     /** Switch between segment and output render modes. */
     void setRenderMode(RenderMode mode);
 
-    RenderMode renderMode() const { return m_renderMode; }
-    bool isShowingPositionIndicator() const { return m_showPositionIndicator; }
+    RenderMode renderMode() const
+    {
+        return m_renderMode;
+    }
+    bool isShowingPositionIndicator() const
+    {
+        return m_showPositionIndicator;
+    }
 
 public slots:
     /** Reset camera to default orientation and zoom. */

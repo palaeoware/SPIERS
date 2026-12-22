@@ -36,18 +36,20 @@ void BeamHardening::SetParams(int x, int y, int radius, int adjust)
 //Get the sample, and compute the correction buffer
 void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLabel *label, int radius)
 {
+    const ProjectSlices slices = requireProject()->slices();
+    const ProjectGeometry geometry = requireProject()->geometry();
 
-    WriteAllData(CurrentFile);
+    WriteAllData(requireProject()->currentFile());
 
     long pixelCount = 0;
     int fileCount = 0;
 
 
-    for (int i = 0; i < Files.count(); i++)
+    for (int i = 0; i < slices.files.count(); i++)
     {
         if ((SliceSelectorList->item(i))->isSelected()) fileCount++;
     }
-    if (sampleBufferSize!=-1)
+    if (sampleBufferSize != -1)
     {
         free(sampleBuffer); //kill old ones - unless first time
         free(sampleCountBuffer);
@@ -59,18 +61,18 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
         return;
     }
 
-    sampleBufferSize = qMax(cwidth, cheight); //really only needs root2 x max, but this will be safer
-    sampleBuffer = (int *)malloc(sampleBufferSize*sizeof(int));
-    sampleCountBuffer = (int *)malloc(sampleBufferSize*sizeof(int));
+    sampleBufferSize = qMax(geometry.cwidth, geometry.cheight); //really only needs root2 x max, but this will be safer
+    sampleBuffer = (int *)malloc(sampleBufferSize * sizeof(int));
+    sampleCountBuffer = (int *)malloc(sampleBufferSize * sizeof(int));
 
-    for (int i=0; i<sampleBufferSize; i++)
+    for (int i = 0; i < sampleBufferSize; i++)
     {
-        sampleBuffer[i]=0;
-        sampleCountBuffer[i]=0;
+        sampleBuffer[i] = 0;
+        sampleCountBuffer[i] = 0;
     }
 
-    int thisFcount=0;
-    for (int i = 0; i < Files.count(); i++)
+    int thisFcount = 0;
+    for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
         if ((SliceSelectorList->item(i))->isSelected())
@@ -86,16 +88,16 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
         label->setText("No files with locked (selected) pixels are selected. No measurements made.");
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
-        sampleBufferSize=-1; //and reset to 'no data'
+        sampleBufferSize = -1; //and reset to 'no data'
         return;
     }
 
     //divide totals by counts
-    for (int i=0; i<sampleBufferSize; i++)
+    for (int i = 0; i < sampleBufferSize; i++)
     {
-        if (sampleCountBuffer[i]!=0)
+        if (sampleCountBuffer[i] != 0)
         {
-            sampleBuffer[i]/=sampleCountBuffer[i];
+            sampleBuffer[i] /= sampleCountBuffer[i];
         }
     }
 
@@ -104,7 +106,7 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
     //work out mean value in middle region
     long total = 0;
     long totalDivisor = 0;
-    for (int i=1; i<=radius; i++) //ignore 1
+    for (int i = 1; i <= radius; i++) //ignore 1
     {
         total += sampleBuffer[i] * sampleCountBuffer[i]; //for better mean
         totalDivisor += sampleCountBuffer[i];
@@ -114,16 +116,16 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
         label->setText("No data selected. No measurements made.");
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
-        sampleBufferSize=-1; //and reset to 'no data'
+        sampleBufferSize = -1; //and reset to 'no data'
         return;
     }
 
-    int targetLevel = (int)(total/totalDivisor);    //no, this can't be a divide by zero
+    int targetLevel = (int)(total / totalDivisor);  //no, this can't be a divide by zero
 
     //and adjust the values throughout - yes, even inside radius in case radius is changed after sampling
-    for (int i=0; i<sampleBufferSize; i++)
+    for (int i = 0; i < sampleBufferSize; i++)
     {
-        if (sampleCountBuffer[i]>0)
+        if (sampleCountBuffer[i] > 0)
             sampleBuffer[i] = targetLevel - sampleBuffer[i];  //compute correction
         else
             sampleBuffer[i] = 0;
@@ -132,31 +134,31 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
     //Done - sample buffer is now how much we should increase by at that distance
 
     //restore setup
-    LoadAllData(CurrentFile);
+    LoadAllData(requireProject()->currentFile());
 
 }
 
 bool BeamHardening::HasSample()
 {
-    if (sampleBufferSize==-1)
+    if (sampleBufferSize == -1)
         return false;
     else
         return true;
 }
 
-int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y)
+int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y, const ProjectGeometry &geometry)
 {
-    x *= ColMonoScale;
-    y *= ColMonoScale;
+    x *= geometry.colMonoScale;
+    y *= geometry.colMonoScale;
 
     int dx = cx - x;
     int dy = cy - y;
-    int dist = (int)qSqrt(dx*dx + dy*dy);
+    int dist = (int)qSqrt(dx * dx + dy * dy);
 
-    if (dist<rad)   //inside
+    if (dist < rad) //inside
         return adj;
 
-    if (sampleCountBuffer[dist]==0) //no data
+    if (sampleCountBuffer[dist] == 0) //no data
         return adj;
 
     return sampleBuffer[dist] + adj;
@@ -165,24 +167,27 @@ int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y)
 
 long BeamHardening::Sample(int slice, int centerX, int centerY)
 {
-    long count=0;
+    QImage &colourBuffer = requireProject()->colourArray();
+    long count = 0;
     LoadColourData(slice);
     LoadLocks(slice);
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const QByteArray &lockBuffer = requireProject()->locks();
 
-    for (int x=0; x<cwidth; x++)
-        for (int y=0; y<cheight; y++)
+    for (int x = 0; x < geometry.cwidth; x++)
+        for (int y = 0; y < geometry.cheight; y++)
         {
-            if (IsLocked(x,y))
+            if (IsLocked(x, y, geometry, lockBuffer))
             {
                 //work out distance
-                int dx = x-centerX;
+                int dx = x - centerX;
                 int dx2 = dx * dx;
-                int dy = y-centerY;
+                int dy = y - centerY;
                 int dy2 = dy * dy;
                 qreal dist = qSqrt(dx2 + dy2);
                 int iDist = (int)dist;
 
-                sampleBuffer[iDist] += ColArray.pixelColor(x,y).red(); //use red value as proxy for greyscale value
+                sampleBuffer[iDist] += colourBuffer.pixelColor(x, y).red(); //use red value as proxy for greyscale value
                 sampleCountBuffer[iDist]++;
 
                 count++;
@@ -192,13 +197,14 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
 }
 
 //check for pixel lock
-bool BeamHardening::IsLocked(int x, int y)
+//Called per pixel: the caller passes its geometry copy and the lock buffer
+bool BeamHardening::IsLocked(int x, int y, const ProjectGeometry &geometry, const QByteArray &lockBuffer)
 {
-    int xWk = x / ColMonoScale;
-    int yWk = y / ColMonoScale;
-    uchar *data = (uchar *) Locks.data();
+    int xWk = x / geometry.colMonoScale;
+    int yWk = y / geometry.colMonoScale;
+    const uchar *data = reinterpret_cast<const uchar *>(lockBuffer.constData());
 
-    int pos = ((fheight - yWk - 1) * fwidth + xWk) * 2; //magic formula copied from elsewhere. Why *2? Who knows!
+    int pos = ((geometry.fheight - yWk - 1) * geometry.fwidth + xWk) * 2; //magic formula copied from elsewhere. Why *2? Who knows!
     return (data[pos] == 255);
 }
 

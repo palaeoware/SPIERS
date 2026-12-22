@@ -30,7 +30,7 @@ MLCachedSlice::MLCachedSlice(int featureCount, int zIndex, MLCachedAccess *paren
     featuresValid.clear();
     featureValidTiles.clear();
     featureTileCacheLoaded.clear();
-    for (int i=0;i< featureCount; i++)
+    for (int i = 0; i < featureCount; i++)
     {
         featureData.append(cv::Mat()); //an empty Mat
         featuresValid.append(false);
@@ -48,7 +48,7 @@ MLCachedSlice::MLCachedSlice(int featureCount, int zIndex, MLCachedAccess *paren
 MLCachedSlice::~MLCachedSlice()
 {
     sourceImage.release();
-    for (int i=0; i<featureData.count(); i++)
+    for (int i = 0; i < featureData.count(); i++)
         featureData[i].release();
 }
 
@@ -75,9 +75,9 @@ void MLCachedSlice::Clear()
 {
     sourceImage.release();
 
-    sourceValid=false;
+    sourceValid = false;
 
-    for (int i=0;i< featuresValid.count(); i++)
+    for (int i = 0; i < featuresValid.count(); i++)
     {
         featureData[i].release(); //probably done automatically, but just in case!
         featuresValid[i] = false;
@@ -88,7 +88,7 @@ void MLCachedSlice::Clear()
 
 void MLCachedSlice::RemoveAllFeatures()
 {
-    for (int i=0;i< featuresValid.count(); i++)
+    for (int i = 0; i < featuresValid.count(); i++)
     {
         featureData[i].release(); //probably done automatically, but just in case!
     }
@@ -101,7 +101,7 @@ void MLCachedSlice::RemoveAllFeatures()
 float MLCachedSlice::GetFeatureData(int x, int y, int feature)
 {
     FetchFeatureIfNeeded(feature);
-    return featureData[feature].at<float>(y,x);
+    return featureData[feature].at<float>(y, x);
 }
 
 void MLCachedSlice::FetchSourceDataIfNeeded()
@@ -138,9 +138,9 @@ bool MLCachedSlice::FeatureTilesAreValid(
         return true;
 
     if (!roi.isValid()
-        || roi.width() != cache->GetXSize()
-        || roi.height() != cache->GetYSize()
-        || roi.totalTileCount() != featureValidTiles.at(feature).size())
+            || roi.width() != cache->GetXSize()
+            || roi.height() != cache->GetYSize()
+            || roi.totalTileCount() != featureValidTiles.at(feature).size())
     {
         return false;
     }
@@ -151,7 +151,7 @@ bool MLCachedSlice::FeatureTilesAreValid(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -175,9 +175,9 @@ void MLCachedSlice::SetFeatureTilesValid(
     const MLROISlice &roi)
 {
     if (!roi.isValid()
-        || roi.width() != cache->GetXSize()
-        || roi.height() != cache->GetYSize()
-        || roi.totalTileCount() != featureValidTiles.at(feature).size())
+            || roi.width() != cache->GetXSize()
+            || roi.height() != cache->GetYSize()
+            || roi.totalTileCount() != featureValidTiles.at(feature).size())
     {
         return;
     }
@@ -188,7 +188,7 @@ void MLCachedSlice::SetFeatureTilesValid(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                != MLROISlice::TileState::Inactive)
+                    != MLROISlice::TileState::Inactive)
             {
                 validTiles[tileY * roi.tileColumns() + tileX] = 1;
             }
@@ -220,17 +220,17 @@ void MLCachedSlice::FetchFeatureData(
         lastUsed = cache->timeStamp;
         const QString featureName =
             cache->GetFeature(feature)
-                ->GetEncodedNameForFile();
+            ->GetEncodedNameForFile();
 
         if (!featureTileCacheLoaded.at(feature))
         {
             bool wholeCacheLoaded = false;
             cv::Mat loadedMat = MLFileIO::LoadMatBinary(
-                featureName,
-                cache->GetXSize(),
-                cache->GetYSize(),
-                sliceIndex,
-                wholeCacheLoaded);
+                                    featureName,
+                                    cache->GetXSize(),
+                                    cache->GetYSize(),
+                                    sliceIndex,
+                                    wholeCacheLoaded);
             featureTileCacheLoaded[feature] = true;
 
             if (wholeCacheLoaded)
@@ -244,10 +244,10 @@ void MLCachedSlice::FetchFeatureData(
                     QString(
                         "Loaded feature %1 for slice %2 "
                         "from file cache")
-                        .arg(
-                            cache->GetFeature(feature)
-                                ->GetPrettyFullName())
-                        .arg(sliceIndex));
+                    .arg(
+                        cache->GetFeature(feature)
+                        ->GetPrettyFullName())
+                    .arg(sliceIndex));
             }
             else
             {
@@ -256,16 +256,16 @@ void MLCachedSlice::FetchFeatureData(
                     cache->GetFeatureTileCount(),
                     0);
                 if (MLFileIO::LoadMatTiles(
-                        featureName,
-                        cache->GetXSize(),
-                        cache->GetYSize(),
-                        sliceIndex,
-                        MLROISlice::adaptiveTileSize(
+                            featureName,
                             cache->GetXSize(),
                             cache->GetYSize(),
-                            MLROISlice::TARGET_TILE_COUNT),
-                        tiledMat,
-                        tiledValidTiles))
+                            sliceIndex,
+                            MLROISlice::adaptiveTileSize(
+                                cache->GetXSize(),
+                                cache->GetYSize(),
+                                MLROISlice::TARGET_TILE_COUNT),
+                            tiledMat,
+                            tiledValidTiles))
                 {
                     featureData[feature] = tiledMat;
                     featureValidTiles[feature] =
@@ -281,17 +281,17 @@ void MLCachedSlice::FetchFeatureData(
                             loadedTileCount++;
                     }
                     if (loadedTileCount > 0
-                        && cache
-                               ->IsPartialFeatureTileLoggingEnabled())
+                            && cache
+                            ->IsPartialFeatureTileLoggingEnabled())
                     {
                         qDebug()
-                            << "ML loaded feature tiles:"
-                            << cache->GetFeature(feature)
-                                   ->GetPrettyFullName()
-                            << "- slice" << sliceIndex
-                            << "-" << loadedTileCount
-                            << "of"
-                            << tiledValidTiles.size();
+                                << "ML loaded feature tiles:"
+                                << cache->GetFeature(feature)
+                                ->GetPrettyFullName()
+                                << "- slice" << sliceIndex
+                                << "-" << loadedTileCount
+                                << "of"
+                                << tiledValidTiles.size();
                     }
 
                     if (featuresValid.at(feature))
@@ -319,9 +319,9 @@ void MLCachedSlice::FetchFeatureData(
         if (roi != nullptr)
         {
             missingROI = roi->requiringInvalidTiles(
-                featureValidTiles.at(feature));
+                             featureValidTiles.at(feature));
             if (missingROI.isValid()
-                && missingROI.requiredTileCount() > 0)
+                    && missingROI.requiredTileCount() > 0)
             {
                 calculationROI = &missingROI;
             }
@@ -336,16 +336,16 @@ void MLCachedSlice::FetchFeatureData(
         if (mat.empty())
         {
             mat = cv::Mat::zeros(
-                cache->GetYSize(),
-                cache->GetXSize(),
-                CV_32F);
+                      cache->GetYSize(),
+                      cache->GetXSize(),
+                      CV_32F);
         }
         MLUpdateBlockingDialog::updateDetailText(
             QString("Calculating feature %1 for slice %2")
-                .arg(
-                    cache->GetFeature(feature)
-                        ->GetPrettyFullName())
-                .arg(sliceIndex));
+            .arg(
+                cache->GetFeature(feature)
+                ->GetPrettyFullName())
+            .arg(sliceIndex));
 
         bool calculatedWholeSlice = true;
         if (calculationROI == nullptr)
@@ -366,11 +366,11 @@ void MLCachedSlice::FetchFeatureData(
         }
 
         if (!featureData[feature].empty()
-            && calculatedWholeSlice)
+                && calculatedWholeSlice)
         {
             qDebug() << "Replacing a feature matrix of size"
                      << featureData[feature].total()
-                            * featureData[feature].elemSize();
+                     * featureData[feature].elemSize();
         }
         featureData[feature] = mat;
 
@@ -399,15 +399,15 @@ void MLCachedSlice::FetchFeatureData(
                     ->IsPartialFeatureTileLoggingEnabled())
             {
                 qDebug()
-                    << "ML partial feature tiles:"
-                    << cache->GetFeature(feature)
-                           ->GetPrettyFullName()
-                    << "- slice" << sliceIndex
-                    << "-"
-                    << calculationROI
-                           ->requiredTileCount()
-                    << "of"
-                    << calculationROI->totalTileCount();
+                        << "ML partial feature tiles:"
+                        << cache->GetFeature(feature)
+                        ->GetPrettyFullName()
+                        << "- slice" << sliceIndex
+                        << "-"
+                        << calculationROI
+                        ->requiredTileCount()
+                        << "of"
+                        << calculationROI->totalTileCount();
             }
             if (featuresValid.at(feature))
             {
@@ -432,12 +432,13 @@ void MLCachedSlice::FetchFeatureData(
 
 void MLCachedSlice::FetchSourceData()
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     cache->IncrementTimestamp();
     lastUsed = cache->timeStamp;
     bool ok;
     cv::Mat loadedMat = MLFileIO::LoadMatBinary(cache->GetSourceImageFeatureName(),
-                                                    cache->GetXSize(), cache->GetYSize(),
-                                                    sliceIndex, ok);
+                                                cache->GetXSize(), cache->GetYSize(),
+                                                sliceIndex, ok);
 
     if (ok)
     {
@@ -449,13 +450,13 @@ void MLCachedSlice::FetchSourceData()
         //Load image from source file
         MLUpdateBlockingDialog::updateDetailText(
             QString("Fetching raw data slice %1 from source image")
-                .arg(sliceIndex));
+            .arg(sliceIndex));
         sourceImage = MLFileIO::LoadMatFromImageFile(sliceIndex, cache->GetSourceColour());
 
-        if (ColMonoScale==1)
+        if (geometry.colMonoScale == 1)
         {
             MLFileIO::SaveMatBinary(cache->GetSourceImageFeatureName(),
-                                        sourceImage, sliceIndex);
+                                    sourceImage, sliceIndex);
         }
         else
         {
@@ -465,7 +466,7 @@ void MLCachedSlice::FetchSourceData()
             cv::Mat binned;
 
             cv::resize(sourceImage, binned,
-                       cv::Size(sourceImage.cols/ColMonoScale, sourceImage.rows/ColMonoScale),
+                       cv::Size(sourceImage.cols / geometry.colMonoScale, sourceImage.rows / geometry.colMonoScale),
                        0, 0,
                        cv::INTER_AREA);
             sourceImage.release();
@@ -485,10 +486,10 @@ float MLCachedSlice::GetIntensityGrey(int x, int y)
         float b = p[0];
         float g = p[1];
         float r = p[2];
-        return (r+g+b)/3.0f;
+        return (r + g + b) / 3.0f;
     }
     else
-        return sourceImage.at<float>(y,x);
+        return sourceImage.at<float>(y, x);
 }
 
 QColor MLCachedSlice::GetColor(int x, int y)
@@ -506,7 +507,7 @@ QColor MLCachedSlice::GetColor(int x, int y)
     }
     else
     {
-        float intensity  = sourceImage.at<float>(y,x);
+        float intensity  = sourceImage.at<float>(y, x);
         return QColor::fromRgbF(intensity, intensity, intensity);
     }
 

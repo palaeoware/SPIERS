@@ -16,6 +16,7 @@
  */
 
 #include "brush.h"
+#include "projectmanager.h"
 #include "globals.h"
 #include "display.h"
 #include "stdlib.h"
@@ -430,6 +431,9 @@ void Brush_class::resize(int size, int shape, double o)
 
 void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const double pixPerMM = requireProject()->pixPerMM();
+    const double slicePerMM = requireProject()->slicePerMM();
 
     Q_UNUSED(mode);
     //returns pixel list of 3D slice, offset is slice offset - in slices (i.e. multiply by 1/slicepermm to get dist)
@@ -440,13 +444,13 @@ void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCo
 //                                        "Slices:", 0, -10000, 10000, 2, &ok);
     //for now assume it's a circle
     //qDebug()<<"offset is "<<offset;
-    double R = static_cast<double>(Brush_Size) * PixPerMM * static_cast<double>(ColMonoScale);
-    double O = offset * (1.0 / (SlicePerMM));
+    double R = static_cast<double>(Brush_Size) * pixPerMM * static_cast<double>(geometry.colMonoScale);
+    double O = offset * (1.0 / (slicePerMM));
     //O and R are in mm.
     if (O < R)
     {
         double LR = sqrt(R * R - O * O);
-        LR /= (PixPerMM * static_cast<double>(ColMonoScale));
+        LR /= (pixPerMM * static_cast<double>(geometry.colMonoScale));
         int s = static_cast<int>(LR);
         double LR2 = LR * LR;
         //now fill circle with LR
@@ -480,10 +484,11 @@ bool Brush_class::draw(int x, int y)
 //Draw the lines onto the graphicsscene
 //returns true if anything drawn, otherwise false (allows cursor to change)
 {
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     bool NoRecreateFlag = false;
     QPen MyPen;
-    qreal rcms = static_cast<qreal>(ColMonoScale);
+    qreal rcms = static_cast<qreal>(geometry.colMonoScale);
     qreal rx1, rx2, ry1, ry2;
     int lx, ly;
 
@@ -516,10 +521,10 @@ bool Brush_class::draw(int x, int y)
     int counter = 0;
     for (n = 0; n < LeftLinesCount; n++)
     {
-        lx = LeftLinesX[n] + (x / ColMonoScale);
-        ly = LeftLinesY[n] + (y / ColMonoScale);
+        lx = LeftLinesX[n] + (x / geometry.colMonoScale);
+        ly = LeftLinesY[n] + (y / geometry.colMonoScale);
 
-        if (lx >= 0 && lx < (fwidth) && ly >= 0 && ly < (fheight))   //pixel is in range
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
             rx1 = static_cast<qreal>(lx) * rcms;
             rx2 = rx1;
@@ -541,10 +546,10 @@ bool Brush_class::draw(int x, int y)
 
     for (n = 0; n < RightLinesCount; n++)
     {
-        lx = RightLinesX[n] + (x / ColMonoScale);
-        ly = RightLinesY[n] + (y / ColMonoScale);
+        lx = RightLinesX[n] + (x / geometry.colMonoScale);
+        ly = RightLinesY[n] + (y / geometry.colMonoScale);
 
-        if (lx >= 0 && lx < (fwidth) && ly >= 0 && ly < (fheight))   //pixel is in range
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
             rx1 = (static_cast<qreal>(lx) + 1) * rcms;
             rx2 = rx1;
@@ -566,10 +571,10 @@ bool Brush_class::draw(int x, int y)
 
     for (n = 0; n < BottomLinesCount; n++)
     {
-        lx = BottomLinesX[n] + (x / ColMonoScale);
-        ly = BottomLinesY[n] + (y / ColMonoScale);
+        lx = BottomLinesX[n] + (x / geometry.colMonoScale);
+        ly = BottomLinesY[n] + (y / geometry.colMonoScale);
 
-        if (lx >= 0 && lx < (fwidth) && ly >= 0 && ly < (fheight))   //pixel is in range
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
             rx1 = static_cast<qreal>(lx) * rcms;
             rx2 = (static_cast<qreal>(lx) + 1) * rcms;
@@ -591,10 +596,10 @@ bool Brush_class::draw(int x, int y)
 
     for (n = 0; n < TopLinesCount; n++)
     {
-        lx = TopLinesX[n] + (x / ColMonoScale);
-        ly = TopLinesY[n] + (y / ColMonoScale);
+        lx = TopLinesX[n] + (x / geometry.colMonoScale);
+        ly = TopLinesY[n] + (y / geometry.colMonoScale);
 
-        if (lx >= 0 && lx < (fwidth) && ly >= 0 && ly < (fheight))   //pixel is in range
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
             rx1 = static_cast<qreal>(lx) * rcms;
             rx2 = (static_cast<qreal>(lx) + 1) * rcms;
@@ -620,6 +625,11 @@ bool Brush_class::draw(int x, int y)
 
 void Brush_class::brighten(int x, int y, int segment, int effect)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<x<<y<<segment<<effect;
     int n;
     int soft_effect = 10 - mainwin->SpinSoft->value();
@@ -635,24 +645,24 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
     double divisor = static_cast<double>(Radius) - static_cast<double>(soft_start);
     int act_effect = effect; // won't get changed if no soft-brushing
 
-    if (Segments[segment]->Locked) return;
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
-    data = GA[segment]->bits();
+    if (segments[segment]->Locked) return;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+    data = greyArrays[segment]->bits();
     bool flag = false;
-    for (n = 0; n < SegmentCount; n++) if (Segments[n]->Locked)flag = true;
+    for (n = 0; n < segmentCount; n++) if (segments[n]->Locked)flag = true;
     for (n = 0; n < PixelCount; n++)
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ay * fwidth + ax;
-                        int pos4 = ay * fwidth4 + ax;
+                        pos = ay * geometry.fwidth + ax;
+                        int pos4 = ay * geometry.fwidth4 + ax;
                         //work out distance
 
                         if (soft_effect != 10)
@@ -663,7 +673,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
                                 act_effect = effect;
                         }
 
-                        if (dirty.at(pos) < qAbs(act_effect))
+                        if (dirtyBuffer.at(pos) < qAbs(act_effect))
                         {
                             if (flag)
                             {
@@ -671,55 +681,55 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
                                 high = 128;
                                 seg = -1;
                                 bool sflag = false;
-                                for (int i = 0; i < SegmentCount; i++)
+                                for (int i = 0; i < segmentCount; i++)
                                 {
-                                    if (Segments[i]->Activated)
+                                    if (segments[i]->Activated)
                                     {
-                                        temp = (int)  * ((GA[i]->bits()) + pos4);
+                                        temp = (int)  * ((greyArrays[i]->bits()) + pos4);
                                         if (temp >= high)
                                         {
                                             high = temp;
                                             seg = i;
-                                            sflag = Segments[seg]->Locked;
+                                            sflag = segments[seg]->Locked;
                                         }
                                     }
                                 }
-                                if (sflag) dirty[pos] = effect;
+                                if (sflag) dirtyBuffer[pos] = effect;
                                 else
                                 {
                                     val = static_cast<int>(data[pos4]);
                                     if (act_effect < 0)
                                     {
-                                        val += act_effect + dirty.at(pos);
+                                        val += act_effect + dirtyBuffer.at(pos);
                                         if (val < 0) val = 0;
                                     }
                                     else
                                     {
-                                        val += act_effect - dirty.at(pos);
+                                        val += act_effect - dirtyBuffer.at(pos);
                                         if (val > 255) val = 255;
                                     }
                                     data[pos4] = static_cast<uchar>(val);
-                                    dirty[pos] = static_cast<uchar>(qAbs(act_effect));
+                                    dirtyBuffer[pos] = static_cast<uchar>(qAbs(act_effect));
                                 }
                             }
                             else
                             {
                                 val = static_cast<int>(data[pos4]);
                                 if (act_effect < 0)
-                                    val += act_effect + dirty.at(pos);
+                                    val += act_effect + dirtyBuffer.at(pos);
                                 else
-                                    val += act_effect - dirty.at(pos);
+                                    val += act_effect - dirtyBuffer.at(pos);
                                 if (val > 255) val = 255;
                                 else if (val < 0) val = 0;
                                 data[pos4] = (uchar) val;
-                                dirty[pos] = (uchar) qAbs(act_effect);
+                                dirtyBuffer[pos] = (uchar) qAbs(act_effect);
                             }
                         }
                     }
             }
     }
-    Segments[CurrentSegment]->Dirty = true;
-    Segments[CurrentSegment]->UndoDirty = true;
+    segments[CurrentSegment]->Dirty = true;
+    segments[CurrentSegment]->UndoDirty = true;
 
     //qDebug()<<"Dirtied file"<<CurrentFile;
     //FilesDirty[CurrentFile]=true;
@@ -727,44 +737,50 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
 
 void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const int currentFile = requireProject()->currentFile();
     int n;
     int pos;
     int xoff, yoff;
     int ax, ay;
 
     //segBuffer is a fixed-size array
-    if (SegmentCount > static_cast<int>(std::size(segBuffer))) return;
+    if (segmentCount > static_cast<int>(std::size(segBuffer))) return;
 
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
 
     for (n = 0; n < PixelCount; n++)
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ay * fwidth + ax;
-                        int pos4 = ay * fwidth4 + ax;
-                        if (locks->at(pos)==0)
+                        pos = ay * geometry.fwidth + ax;
+                        int pos4 = ay * geometry.fwidth4 + ax;
+                        if (locks->at(pos) == 0)
                         {
                             //no model, failed prediction or visibility changed since training - leave pixel alone
-                            if (!mlInterface->GetProbabilitiesAllSegments(ax,ay,CurrentFile,segBuffer))
+                            if (!mlInterface->GetProbabilitiesAllSegments(ax, ay, currentFile, segBuffer, geometry, segments, segmentCount))
                                 continue;
-                            for (int i=0; i<SegmentCount; i++)
+                            for (int i = 0; i < segmentCount; i++)
                             {
-                                if (!Segments[i]->Locked)
+                                if (!segments[i]->Locked)
                                 {
-                                    GA[i]->bits()[pos4] = (uchar) segBuffer[i];
-                                    Segments[i]->Dirty = true;
-                                    Segments[i]->UndoDirty = true;
+                                    greyArrays[i]->bits()[pos4] = (uchar) segBuffer[i];
+                                    segments[i]->Dirty = true;
+                                    segments[i]->UndoDirty = true;
                                 }
                             }
-                            dirty[pos] = 1;
+                            dirtyBuffer[pos] = 1;
                         }
                     }
             }
@@ -775,6 +791,11 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 
 void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
+    const QList<Segment *> segments = requireProject()->segments();
+    const ProjectGeometry geometry = requireProject()->geometry();
+    QImage &colourImage = requireProject()->colourArray();
     int n;
     uchar *data;
     int pos;
@@ -783,44 +804,48 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
 
     if (tabwidget->currentIndex() == 1) //Special case - recalc for ML - affects all segments
     {
-        recalcForML(x,y,locks);
+        recalcForML(x, y, locks);
         return;
     }
 
-    if (Segments[segment]->Locked) return;
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
-    data = GA[segment]->bits();
+    if (segments[segment]->Locked) return;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+    data = greyArrays[segment]->bits();
     //bool flag=false; - don't do this exception for recalc
     //for (n=0; n<SegmentCount; n++) if (Segments[n]->Locked) flag=true;
     for (n = 0; n < PixelCount; n++)
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ay * fwidth + ax;
-                        int pos4 = ay * fwidth4 + ax;
-                        if (locks->at(pos)==0)
+                        pos = ay * geometry.fwidth + ax;
+                        int pos4 = ay * geometry.fwidth4 + ax;
+                        if (locks->at(pos) == 0)
                         {
-                            data[pos4] = GenPixel(ax, ay, segment, sample, locks);
-                            dirty[pos] = 1;
+                            data[pos4] = GenPixel(ax, ay, segment, sample, locks, geometry, segments, colourImage);
+                            dirtyBuffer[pos] = 1;
                         }
                     }
             }
     }
-    Segments[segment]->Dirty = true;
-    Segments[segment]->UndoDirty = true;
+    segments[segment]->Dirty = true;
+    segments[segment]->UndoDirty = true;
     //FilesDirty[CurrentFile]=true;
 }
 
 
 void Brush_class::mask(int x, int y, int mask)
 {
+    QByteArray &maskBuffer = requireProject()->masks();
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const int maxUsedMask = requireProject()->maxUsedMask();
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     uchar *data;
     int pos;
@@ -829,22 +854,22 @@ void Brush_class::mask(int x, int y, int mask)
     uchar m = static_cast<uchar>(mask);
     uchar tmp;
 
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
-    data = (uchar *) Masks.data();
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+    data = (uchar *) maskBuffer.data();
     for (n = 0; n < PixelCount; n++)
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ((fheight - ay - 1) * fwidth + ax);
+                        pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                         tmp = data[pos];
-                        if (tmp <= MaxUsedMask) if ((MasksSettings[(int)tmp]->Lock) == false) data[pos] = m;
+                        if (tmp <= maxUsedMask) if ((maskSettings[(int)tmp]->Lock) == false) data[pos] = m;
                     }
             }
     }
@@ -856,27 +881,29 @@ void Brush_class::mask(int x, int y, int mask)
 
 void Brush_class::lock(int x, int y, int effect)
 {
+    QByteArray &lockBuffer = requireProject()->locks();
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n;
     uchar *data;
     int pos;
     int xoff, yoff;
     int ax, ay;
 
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
-    data = (uchar *) Locks.data();
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+    data = (uchar *) lockBuffer.data();
 
     for (n = 0; n < PixelCount; n++)
     {
         ay = Ypos[n] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[n] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
-                        pos = ((fheight - ay - 1) * fwidth + ax) * 2;
+                        pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax) * 2;
                         if (effect) data[pos] = 255;
                         else data[pos] = 0;
                     }
@@ -889,23 +916,31 @@ void Brush_class::lock(int x, int y, int effect)
 
 void Brush_class::segment(int x, int y, int effect)
 {
+    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &lockBuffer = requireProject()->locks();
+    QByteArray &maskBuffer = requireProject()->masks();
+    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int maxUsedMask = requireProject()->maxUsedMask();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectGeometry geometry = requireProject()->geometry();
     int n, i, smax;
     uchar max;
     int pos;
     int xoff, yoff;
     int ax, ay;
     uchar tmp;
-    uchar *mdata = (uchar *) Masks.data(); //for seg applies mask case
-    uchar *ldata = (uchar *) Locks.data(); //ditto locks
+    uchar *mdata = (uchar *) maskBuffer.data(); //for seg applies mask case
+    uchar *ldata = (uchar *) lockBuffer.data(); //ditto locks
     int m, s; //will be mask to apply
     QList <uchar *> data;
 
-    for (n = 0; n < SegmentCount; n++) data.append(GA[n]->bits()); //get pointers to grey arrays
+    for (n = 0; n < segmentCount; n++) data.append(greyArrays[n]->bits()); //get pointers to grey arrays
 
     if (effect) m = SelectedMask;
     else m = SelectedRMask;
-    xoff = x / ColMonoScale;
-    yoff = y / ColMonoScale;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
 
     if (effect) s = CurrentSegment;
     else s = CurrentRSegment;
@@ -914,49 +949,49 @@ void Brush_class::segment(int x, int y, int effect)
     {
         ay = Ypos[i] + yoff;
         if (ay >= 0)
-            if (ay < fheight)
+            if (ay < geometry.fheight)
             {
                 ax = Xpos[i] + xoff;
                 if (ax >= 0)
-                    if (ax < fwidth)
+                    if (ax < geometry.fwidth)
                     {
 
 
                         if (SegmentBrushAppliesMasks)
                         {
-                            pos = ((fheight - ay - 1) * fwidth + ax);
+                            pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                             tmp = mdata[pos];
-                            if (tmp <= MaxUsedMask)
-                                if ((MasksSettings[static_cast<int>(tmp)]->Lock) == false)
+                            if (tmp <= maxUsedMask)
+                                if ((maskSettings[static_cast<int>(tmp)]->Lock) == false)
                                     mdata[pos] = static_cast<uchar>(m);
                         }
                         //now do actual segmentation effect
 
                         if (s == -2)   //delete mode
                         {
-                            pos = (ay * fwidth4 + ax);
-                            for (n = 0; n < SegmentCount; n++) if (!(Segments[n]->Locked))(data[n])[pos] = 0; // all segments blank
+                            pos = (ay * geometry.fwidth4 + ax);
+                            for (n = 0; n < segmentCount; n++) if (!(segments[n]->Locked))(data[n])[pos] = 0; // all segments blank
                         }
                         else     //not delete - normal segment mode
                         {
-                            pos = (ay * fwidth4 + ax);
+                            pos = (ay * geometry.fwidth4 + ax);
                             max = 128;
                             smax = 0;
                             bool flag = false;
-                            for (n = 0; n < SegmentCount; n++)
-                                if (Segments[n]->Activated)
+                            for (n = 0; n < segmentCount; n++)
+                                if (segments[n]->Activated)
                                 {
                                     if ((data[n])[pos] >= max)
                                     {
                                         smax = n + 1;
                                         max = (data[n])[pos];
-                                        flag = Segments[n]->Locked;
+                                        flag = segments[n]->Locked;
                                     }
                                 }
                             //max now has maximum, smax the segment (+1 - 0 means none), flag is true if our max seg is locked
                             if (!flag)
                             {
-                                if (!(Segments[s]->Locked))
+                                if (!(segments[s]->Locked))
                                 {
                                     if (smax == 0)
                                     {
@@ -965,9 +1000,9 @@ void Brush_class::segment(int x, int y, int effect)
                                     }
                                     else
                                     {
-                                        for (n = 0; n < SegmentCount; n++)
+                                        for (n = 0; n < segmentCount; n++)
                                             if ((data[n])[pos] == 255)
-                                                if (!(Segments[n]->Locked))
+                                                if (!(segments[n]->Locked))
                                                     (data[n])[pos] = static_cast<uchar>(254); // all segments capped at 254
                                         (data[s])[pos] = static_cast<uchar>(255);
                                     }
@@ -975,8 +1010,8 @@ void Brush_class::segment(int x, int y, int effect)
                                     if (SegmentBrushAppliesLocks)
                                     {
 
-                                        pos = ((fheight - ay - 1) * fwidth + ax) * 2;
-                                        if (s==-2)
+                                        pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax) * 2;
+                                        if (s == -2)
                                             ldata[pos] = 0;
                                         else
                                             ldata[pos] = 255;
@@ -987,7 +1022,7 @@ void Brush_class::segment(int x, int y, int effect)
                     }
             }
     }
-    foreach (Segment *s, Segments)
+    foreach (Segment *s, segments)
     {
         s->Dirty = true;
         s->UndoDirty = true;

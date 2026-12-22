@@ -26,7 +26,7 @@ MLFeatureContrast::MLFeatureContrast(Channel channel, bool is3D, int arg1)
 void MLFeatureContrast::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     int intensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity,
-                                            _channel, false, 0, 0);
+                                             _channel, false, 0, 0);
     int gaussian = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian,
                                             _channel, _is3D, _arg1, 0);
     CalcFeatureDifferenceOfFeatures(mat, sliceID, data, intensity, gaussian);
@@ -39,17 +39,17 @@ bool MLFeatureContrast::CalculateFeatureROI(
     const MLROISlice &roi)
 {
     const int intensity = data->GetIndexForFeature(
-        MLFeature::FeatureType::Intensity,
-        _channel,
-        false,
-        0,
-        0);
+                              MLFeature::FeatureType::Intensity,
+                              _channel,
+                              false,
+                              0,
+                              0);
     const int gaussian = data->GetIndexForFeature(
-        MLFeature::FeatureType::Gaussian,
-        _channel,
-        _is3D,
-        _arg1,
-        0);
+                             MLFeature::FeatureType::Gaussian,
+                             _channel,
+                             _is3D,
+                             _arg1,
+                             0);
     CalcFeatureDifferenceOfFeaturesROI(
         mat,
         sliceID,
@@ -76,7 +76,7 @@ QString MLFeatureContrast::GetPrettyName()
 
 QString MLFeatureContrast::GetPrettyArgs()
 {
-    return QString("sigma=%1").arg(pow(2.0f,_arg1));
+    return QString("sigma=%1").arg(pow(2.0f, _arg1));
 }
 
 QString MLFeatureContrast::GetPretty3D()
@@ -118,7 +118,7 @@ int MLFeatureContrast::GetDependencyDepth()
 QString MLFeatureContrast::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(pow(2.0f,v));
+           .arg(pow(2.0f, v));
 }
 
 QString MLFeatureContrast::GetArg2SetupString(int)

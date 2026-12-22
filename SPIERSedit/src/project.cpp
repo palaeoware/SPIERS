@@ -17,11 +17,12 @@
 
 #include "project.h"
 
-#include <QMutexLocker>
+#include <QReadLocker>
+#include <QWriteLocker>
 
 /**
  *
- * Constructor: Initialize all data members to null/empty state.
+ * Constructor: defaults match the initial values of the matching globals.
  *
  **/
 Project::Project(QObject *parent)
@@ -30,6 +31,7 @@ Project::Project(QObject *parent)
       m_segmentCount(0),
       m_curveCount(0),
       m_maxUsedMask(-1),
+      m_outputObjectsCount(0),
       m_currentZoom(1.0),
       m_currentMode(0),
       m_currentSegment(-1),
@@ -37,13 +39,15 @@ Project::Project(QObject *parent)
       m_cmin(0),
       m_cmax(255),
       m_pixPerMM(1.0),
-      m_slicePerMM(1.0)
+      m_slicePerMM(1.0),
+      m_sampleArraySize(0)
 {
 }
 
 /**
  *
- * Destructor: Clean up all owned resources.
+ * Destructor: owns none of the segments, masks, curves, output objects or
+ * grey array images, so it deletes none of them.
  *
  **/
 Project::~Project()
@@ -51,253 +55,229 @@ Project::~Project()
     clear();
 }
 
-// ---- Image Data Accessors ----
+// ---- Image Geometry (pixels group) ----
 
-QList<QImage *> Project::gaImages() const
+ProjectGeometry Project::geometry() const
 {
-    QMutexLocker locker(&m_dataMutex);
-    return m_gaImages;  // Return by-value for thread safety
+    QReadLocker locker(&m_pixelsLock);
+    return m_geometry;
 }
 
-void Project::setGAImage(int index, QImage *image)
+void Project::setGeometry(const ProjectGeometry &geometry)
 {
-    QMutexLocker locker(&m_dataMutex);
-    if (index >= 0 && index < m_gaImages.size())
-    {
-        if (m_gaImages[index] != nullptr)
-        {
-            delete m_gaImages[index];
-        }
-        m_gaImages[index] = image;
-    }
+    QWriteLocker locker(&m_pixelsLock);
+    m_geometry = geometry;
 }
 
-QImage *Project::getGAImage(int index) const
+void Project::updateGeometry(const std::function<void(ProjectGeometry &)> &function)
 {
-    QMutexLocker locker(&m_dataMutex);
-    if (index >= 0 && index < m_gaImages.size())
-    {
-        return m_gaImages[index];
-    }
-    return nullptr;
+    QWriteLocker locker(&m_pixelsLock);
+    function(m_geometry);
 }
 
-void Project::clearGAImages()
-{
-    QMutexLocker locker(&m_dataMutex);
-    // Delete all QImage pointers before clearing
-    for (QImage *img : m_gaImages)
-    {
-        if (img != nullptr)
-        {
-            delete img;
-        }
-    }
-    m_gaImages.clear();
-}
+// ---- Segment/Mask/Curve/Output Object Accessors (objects group) ----
 
-// ---- Segment Accessors ----
-
-QList<Segment *> Project::segments() const
+const QList<Segment *> Project::segments() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_objectsLock);
     return m_segments;
 }
 
-QList<Segment *> &Project::segmentsRef()
+QList<Segment *> Project::takeSegments()
 {
-    // Return mutable reference - caller must hold lock or ensure single-threaded access
-    return m_segments;
+    QWriteLocker locker(&m_objectsLock);
+    QList<Segment *> taken;
+    taken.swap(m_segments);
+    return taken;
 }
 
 void Project::addSegment(Segment *segment)
 {
-    QMutexLocker locker(&m_dataMutex);
-    if (segment != nullptr)
+    if (segment == nullptr)
     {
-        m_segments.append(segment);
+        return;
     }
+    QWriteLocker locker(&m_objectsLock);
+    m_segments.append(segment);
 }
 
 void Project::removeSegment(Segment *segment)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_objectsLock);
     m_segments.removeAll(segment);
 }
 
-// ---- Mask Settings Accessors ----
-
-QList<Mask *> Project::maskSettings() const
+void Project::withSegments(const std::function<void(QList<Segment *> &)> &function)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_objectsLock);
+    function(m_segments);
+}
+
+const QList<Mask *> Project::maskSettings() const
+{
+    QReadLocker locker(&m_objectsLock);
     return m_maskSettings;
 }
 
-QList<Mask *> &Project::maskSettingsRef()
+QList<Mask *> Project::takeMaskSettings()
 {
-    return m_maskSettings;
+    QWriteLocker locker(&m_objectsLock);
+    QList<Mask *> taken;
+    taken.swap(m_maskSettings);
+    return taken;
 }
 
 void Project::addMaskSetting(Mask *mask)
 {
-    QMutexLocker locker(&m_dataMutex);
-    if (mask != nullptr)
+    if (mask == nullptr)
     {
-        m_maskSettings.append(mask);
+        return;
     }
+    QWriteLocker locker(&m_objectsLock);
+    m_maskSettings.append(mask);
 }
 
 void Project::removeMaskSetting(Mask *mask)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_objectsLock);
     m_maskSettings.removeAll(mask);
 }
 
-// ---- Curve Accessors ----
-
-QList<Curve *> Project::curves() const
+void Project::withMaskSettings(const std::function<void(QList<Mask *> &)> &function)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_objectsLock);
+    function(m_maskSettings);
+}
+
+const QList<Curve *> Project::curves() const
+{
+    QReadLocker locker(&m_objectsLock);
     return m_curves;
 }
 
-QList<Curve *> &Project::curvesRef()
+QList<Curve *> Project::takeCurves()
 {
-    return m_curves;
+    QWriteLocker locker(&m_objectsLock);
+    QList<Curve *> taken;
+    taken.swap(m_curves);
+    return taken;
 }
 
 void Project::addCurve(Curve *curve)
 {
-    QMutexLocker locker(&m_dataMutex);
-    if (curve != nullptr)
+    if (curve == nullptr)
     {
-        m_curves.append(curve);
+        return;
     }
+    QWriteLocker locker(&m_objectsLock);
+    m_curves.append(curve);
 }
 
 void Project::removeCurve(Curve *curve)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_objectsLock);
     m_curves.removeAll(curve);
 }
 
-// ---- Output Object Accessors ----
-
-QList<OutputObject *> Project::outputObjects() const
+void Project::withCurves(const std::function<void(QList<Curve *> &)> &function)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_objectsLock);
+    function(m_curves);
+}
+
+const QList<OutputObject *> Project::outputObjects() const
+{
+    QReadLocker locker(&m_objectsLock);
     return m_outputObjects;
 }
 
-QList<OutputObject *> &Project::outputObjectsRef()
+QList<OutputObject *> Project::takeOutputObjects()
 {
-    return m_outputObjects;
+    QWriteLocker locker(&m_objectsLock);
+    QList<OutputObject *> taken;
+    taken.swap(m_outputObjects);
+    return taken;
+}
+
+OutputObject *Project::takeOutputObjectAt(int index)
+{
+    QWriteLocker locker(&m_objectsLock);
+    if (index < 0 || index >= m_outputObjects.count())
+    {
+        return nullptr;
+    }
+    return m_outputObjects.takeAt(index);
 }
 
 void Project::addOutputObject(OutputObject *obj)
 {
-    QMutexLocker locker(&m_dataMutex);
-    if (obj != nullptr)
+    if (obj == nullptr)
     {
-        m_outputObjects.append(obj);
+        return;
     }
+    QWriteLocker locker(&m_objectsLock);
+    m_outputObjects.append(obj);
 }
 
 void Project::removeOutputObject(OutputObject *obj)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_objectsLock);
     m_outputObjects.removeAll(obj);
 }
 
-// ---- File List Accessors ----
-
-QStringList Project::files() const
+void Project::withOutputObjects(const std::function<void(QList<OutputObject *> &)> &function)
 {
-    QMutexLocker locker(&m_dataMutex);
-    return m_files;
+    QWriteLocker locker(&m_objectsLock);
+    function(m_outputObjects);
 }
 
-void Project::setFiles(const QStringList &files)
+// ---- File List Accessors (files group) ----
+
+const ProjectSlices Project::slices() const
 {
-    QMutexLocker locker(&m_dataMutex);
-    m_files = files;
+    QReadLocker locker(&m_filesLock);
+    return m_slices;
 }
 
-QStringList Project::fullFiles() const
+void Project::setSlices(const ProjectSlices &slices)
 {
-    QMutexLocker locker(&m_dataMutex);
-    return m_fullFiles;
+    QWriteLocker locker(&m_filesLock);
+    m_slices = slices;
 }
 
-void Project::setFullFiles(const QStringList &fullFiles)
+void Project::updateSlices(const std::function<void(ProjectSlices &)> &function)
 {
-    QMutexLocker locker(&m_dataMutex);
-    m_fullFiles = fullFiles;
+    QWriteLocker locker(&m_filesLock);
+    function(m_slices);
 }
-
-// ---- Current File Accessors ----
 
 int Project::currentFile() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_filesLock);
     return m_currentFile;
 }
 
 void Project::setCurrentFile(int index)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_filesLock);
     m_currentFile = index;
 }
 
-// ---- Count Accessors ----
-
-int Project::segmentCount() const
-{
-    QMutexLocker locker(&m_dataMutex);
-    return m_segmentCount;
-}
-
-void Project::setSegmentCount(int count)
-{
-    QMutexLocker locker(&m_dataMutex);
-    m_segmentCount = count;
-}
-
-int Project::curveCount() const
-{
-    QMutexLocker locker(&m_dataMutex);
-    return m_curveCount;
-}
-
-void Project::setCurveCount(int count)
-{
-    QMutexLocker locker(&m_dataMutex);
-    m_curveCount = count;
-}
-
-int Project::maxUsedMask() const
-{
-    QMutexLocker locker(&m_dataMutex);
-    return m_maxUsedMask;
-}
-
-void Project::setMaxUsedMask(int index)
-{
-    QMutexLocker locker(&m_dataMutex);
-    m_maxUsedMask = index;
-}
-
-// ---- Dirty/State Flags ----
-
 QList<bool> Project::filesDirty() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_filesLock);
     return m_filesDirty;
+}
+
+bool Project::fileDirty(int fileIndex) const
+{
+    QReadLocker locker(&m_filesLock);
+    return fileIndex >= 0 && fileIndex < m_filesDirty.size() && m_filesDirty.at(fileIndex);
 }
 
 void Project::setFileDirty(int fileIndex, bool dirty)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_filesLock);
     if (fileIndex >= 0 && fileIndex < m_filesDirty.size())
     {
         m_filesDirty[fileIndex] = dirty;
@@ -306,259 +286,370 @@ void Project::setFileDirty(int fileIndex, bool dirty)
 
 void Project::markAllFilesDirty()
 {
-    QMutexLocker locker(&m_dataMutex);
-    for (int i = 0; i < m_filesDirty.size(); ++i)
-    {
-        m_filesDirty[i] = true;
-    }
+    QWriteLocker locker(&m_filesLock);
+    m_filesDirty.fill(true);
 }
 
 void Project::clearAllDirtyFlags()
 {
-    QMutexLocker locker(&m_dataMutex);
-    for (int i = 0; i < m_filesDirty.size(); ++i)
+    QWriteLocker locker(&m_filesLock);
+    m_filesDirty.fill(false);
+}
+
+void Project::resetFilesDirty()
+{
+    QWriteLocker locker(&m_filesLock);
+    m_filesDirty.clear();
+    m_filesDirty.reserve(m_slices.files.count());
+    for (int i = 0; i < m_slices.files.count(); ++i)
     {
-        m_filesDirty[i] = false;
+        m_filesDirty.append(true);
     }
 }
 
-// ---- Rendering/Display Accessors ----
+// ---- Count Accessors (objects group) ----
+
+int Project::segmentCount() const
+{
+    QReadLocker locker(&m_objectsLock);
+    return m_segmentCount;
+}
+
+void Project::setSegmentCount(int count)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_segmentCount = count;
+}
+
+void Project::adjustSegmentCount(int delta)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_segmentCount += delta;
+}
+
+int Project::curveCount() const
+{
+    QReadLocker locker(&m_objectsLock);
+    return m_curveCount;
+}
+
+void Project::setCurveCount(int count)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_curveCount = count;
+}
+
+void Project::adjustCurveCount(int delta)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_curveCount += delta;
+}
+
+int Project::maxUsedMask() const
+{
+    QReadLocker locker(&m_objectsLock);
+    return m_maxUsedMask;
+}
+
+void Project::setMaxUsedMask(int index)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_maxUsedMask = index;
+}
+
+void Project::adjustMaxUsedMask(int delta)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_maxUsedMask += delta;
+}
+
+int Project::outputObjectsCount() const
+{
+    QReadLocker locker(&m_objectsLock);
+    return m_outputObjectsCount;
+}
+
+void Project::setOutputObjectsCount(int count)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_outputObjectsCount = count;
+}
+
+void Project::adjustOutputObjectsCount(int delta)
+{
+    QWriteLocker locker(&m_objectsLock);
+    m_outputObjectsCount += delta;
+}
+
+// ---- Rendering/Display Accessors (view group) ----
 
 double Project::currentZoom() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_currentZoom;
 }
 
 void Project::setCurrentZoom(double zoom)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_currentZoom = zoom;
 }
 
 int Project::currentMode() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_currentMode;
 }
 
 void Project::setCurrentMode(int mode)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_currentMode = mode;
 }
 
 int Project::currentSegment() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_currentSegment;
 }
 
 void Project::setCurrentSegment(int index)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_currentSegment = index;
 }
 
 int Project::transparency() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_trans;
 }
 
 void Project::setTransparency(int trans)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_trans = trans;
 }
 
 int Project::contrastMin() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_cmin;
 }
 
 void Project::setContrastMin(int cmin)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_cmin = cmin;
 }
 
 int Project::contrastMax() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_cmax;
 }
 
 void Project::setContrastMax(int cmax)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_cmax = cmax;
 }
 
-// ---- Binary Data Accessors ----
+// ---- Pixel Buffers (by reference; guarded by the legacy mutex) ----
 
-QByteArray Project::maskBinaryData() const
+QByteArray &Project::masks()
 {
-    QMutexLocker locker(&m_dataMutex);
-    return m_maskBinaryData;
+    return m_masks;
 }
 
-void Project::setMaskBinaryData(const QByteArray &data)
+QByteArray &Project::locks()
 {
-    QMutexLocker locker(&m_dataMutex);
-    m_maskBinaryData = data;
+    return m_locks;
 }
 
-QByteArray Project::lockBinaryData() const
+QByteArray &Project::dirtyPixels()
 {
-    QMutexLocker locker(&m_dataMutex);
-    return m_lockBinaryData;
+    return m_dirtyPixels;
 }
 
-void Project::setLockBinaryData(const QByteArray &data)
+QImage &Project::colourArray()
 {
-    QMutexLocker locker(&m_dataMutex);
-    m_lockBinaryData = data;
+    return m_colourArray;
 }
 
-QByteArray Project::dirtyBinaryData() const
+QVector<int> &Project::segmentMap()
 {
-    QMutexLocker locker(&m_dataMutex);
-    return m_dirtyBinaryData;
+    return m_segmentMap;
 }
 
-void Project::setDirtyBinaryData(const QByteArray &data)
+QList<QImage *> &Project::greyArrays()
 {
-    QMutexLocker locker(&m_dataMutex);
-    m_dirtyBinaryData = data;
+    return m_greyArrays;
 }
 
-// ---- Calibration Accessors ----
+// ---- Calibration Accessors (view group) ----
 
 double Project::pixPerMM() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_pixPerMM;
 }
 
 void Project::setPixPerMM(double pix)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_pixPerMM = pix;
 }
 
 double Project::slicePerMM() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_slicePerMM;
 }
 
 void Project::setSlicePerMM(double slice)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_slicePerMM = slice;
 }
 
-// ---- Metadata Accessors ----
+// ---- Metadata Accessors (view group) ----
 
 QString Project::notes() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_notes;
 }
 
 void Project::setNotes(const QString &notes)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_notes = notes;
+}
+
+QString Project::fileNotes() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_fileNotes;
+}
+
+void Project::setFileNotes(const QString &notes)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_fileNotes = notes;
+}
+
+QByteArray Project::sampleArray() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_sampleArray;
+}
+
+void Project::setSampleArray(const QByteArray &data)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_sampleArray = data;
+}
+
+int Project::sampleArraySize() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_sampleArraySize;
+}
+
+void Project::setSampleArraySize(int size)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_sampleArraySize = size;
 }
 
 QString Project::settingsFileName() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_settingsFileName;
 }
 
 void Project::setSettingsFileName(const QString &filename)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_settingsFileName = filename;
 }
 
 QString Project::fullSettingsFileName() const
 {
-    QMutexLocker locker(&m_dataMutex);
+    QReadLocker locker(&m_viewLock);
     return m_fullSettingsFileName;
 }
 
 void Project::setFullSettingsFileName(const QString &filename)
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker locker(&m_viewLock);
     m_fullSettingsFileName = filename;
 }
 
 // ---- Project Lifecycle ----
 
+/**
+ *
+ * Reset everything to the constructor defaults. Takes all four locks in the
+ * documented order. Deletes the GA images; segments, masks, curves and output
+ * objects are only removed from the lists, since Project does not own them.
+ *
+ **/
 void Project::clear()
 {
-    QMutexLocker locker(&m_dataMutex);
+    QWriteLocker filesLocker(&m_filesLock);
+    QWriteLocker objectsLocker(&m_objectsLock);
+    QWriteLocker pixelsLocker(&m_pixelsLock);
+    QWriteLocker viewLocker(&m_viewLock);
 
-    // Delete all dynamically-allocated objects
-    // (lists own the memory; loop and delete before clearing)
-    for (QImage *img : m_gaImages)
-    {
-        if (img != nullptr)
-        {
-            delete img;
-        }
-    }
-    m_gaImages.clear();
+    m_slices = ProjectSlices();
+    m_filesDirty.clear();
+    m_currentFile = 0;
 
-    // Do NOT delete Segment/Mask/Curve/OutputObject pointers here
-    // The lists are cleared, but caller is responsible for deletion
-    // (This matches current behavior where qDeleteAll is called elsewhere)
     m_segments.clear();
     m_maskSettings.clear();
     m_curves.clear();
     m_outputObjects.clear();
-
-    // Clear file lists
-    m_files.clear();
-    m_fullFiles.clear();
-
-    // Reset state to defaults
-    m_currentFile = 0;
     m_segmentCount = 0;
     m_curveCount = 0;
     m_maxUsedMask = -1;
-    m_filesDirty.clear();
+    m_outputObjectsCount = 0;
+
+    m_greyArrays.clear();
+    m_geometry = ProjectGeometry();
+    m_masks.clear();
+    m_locks.clear();
+    m_dirtyPixels.clear();
+    m_colourArray = QImage();
+    m_segmentMap.clear();
 
     m_currentZoom = 1.0;
     m_currentMode = 0;
     m_currentSegment = -1;
-
     m_trans = 255;
     m_cmin = 0;
     m_cmax = 255;
-
-    // Clear binary data
-    m_maskBinaryData.clear();
-    m_lockBinaryData.clear();
-    m_dirtyBinaryData.clear();
-
-    // Reset calibration
     m_pixPerMM = 1.0;
     m_slicePerMM = 1.0;
-
-    // Clear metadata
     m_notes.clear();
+    m_fileNotes.clear();
+    m_sampleArray.clear();
+    m_sampleArraySize = 0;
     m_settingsFileName.clear();
     m_fullSettingsFileName.clear();
 }
 
+/**
+ *
+ * True when there are no files, segments or GA images. Takes the read locks
+ * in the documented order.
+ *
+ **/
 bool Project::isEmpty() const
 {
-    QMutexLocker locker(&m_dataMutex);
-    return m_gaImages.isEmpty() && m_segments.isEmpty() && m_files.isEmpty();
+    QReadLocker filesLocker(&m_filesLock);
+    QReadLocker objectsLocker(&m_objectsLock);
+    QReadLocker pixelsLocker(&m_pixelsLock);
+    return m_slices.files.isEmpty() && m_segments.isEmpty() && m_greyArrays.isEmpty();
 }
