@@ -739,3 +739,81 @@ void TestProjectLifecycle::zoomBoxAcceptsAnyPercentage()
         QVERIFY2(window->ZoomSlider->value() == slider, qPrintable(row + QStringLiteral("slider at %1, not %2").arg(window->ZoomSlider->value()).arg(slider)));
     }
 }
+
+/**
+ *
+ * Every panel in the Window menu switched from its default through the menu,
+ * as a user would, and the histogram set to the selected masks only. The .spe
+ * saves which panels are shown; reopening shows and ticks the same panels.
+ *
+ **/
+void TestProjectLifecycle::panelVisibilitySurvivesSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_panels");
+    spec.slices = 3;
+    spec.seed = 41;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    struct Panel
+    {
+        QAction *action;
+        QWidget *widget;
+    };
+    const QList<Panel> panels = {
+        {window->actionMain_Toolbox, window->dockWidget_Main},
+        {window->actionSlice_Selector, window->SliceSelector},
+        {window->actionGeneration, window->dockWidget_Generate},
+        {window->actionMasks, window->DockMasksSettings},
+        {window->actionSegments, window->DockSegmentsSettings},
+        {window->actionCurves, window->DockCurvesSettings},
+        {window->actionOutput, window->DockOutputSettings},
+        {window->actionHistorgram, window->DockHist},
+        {window->actionInfo, window->DockInfo},
+        {window->action3DPreview, window->DockPreview3D},
+    };
+    QList<bool> before;
+    for (const Panel &panel : panels)
+    {
+        before.append(panel.action->isChecked());
+    }
+    auto restore = qScopeGuard([&]()
+    {
+        for (int i = 0; i < panels.size(); i++)
+        {
+            if (panels[i].action->isChecked() != before[i])
+            {
+                panels[i].action->trigger();
+            }
+        }
+        if (window->actionHistogram_shows_selected->isChecked())
+        {
+            window->actionHistogram_shows_selected->trigger();
+        }
+        Harness::processEvents();
+    });
+
+    for (const Panel &panel : panels)
+    {
+        panel.action->trigger();
+    }
+    window->actionHistogram_shows_selected->trigger();
+    Harness::processEvents();
+    for (int i = 0; i < panels.size(); i++)
+    {
+        QVERIFY2(panels[i].action->isChecked() != before[i], qPrintable(panels[i].action->objectName()));
+        QVERIFY2(panels[i].widget->isHidden() == before[i], qPrintable(panels[i].widget->objectName()));
+    }
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_panels_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    for (int i = 0; i < panels.size(); i++)
+    {
+        QVERIFY2(panels[i].action->isChecked() != before[i], qPrintable(QStringLiteral("reopened ") + panels[i].action->objectName()));
+        QVERIFY2(panels[i].widget->isHidden() == before[i], qPrintable(QStringLiteral("reopened ") + panels[i].widget->objectName()));
+    }
+    QVERIFY(window->actionHistogram_shows_selected->isChecked());
+}

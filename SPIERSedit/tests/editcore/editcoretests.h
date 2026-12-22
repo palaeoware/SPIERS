@@ -48,6 +48,7 @@ private slots:
     void olderFileWithoutZSamplingOpensUnsampled();
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
+    void panelVisibilitySurvivesSaveAndReopen();
     void cleanup();
 };
 
