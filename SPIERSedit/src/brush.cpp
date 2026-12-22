@@ -429,28 +429,46 @@ void Brush_class::resize(int size, int shape, double o)
 
 }
 
-void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode)
+/**
+ *
+ * The 3D brush is a ball whose radius is the brush size in working pixels.
+ * Its section on a slice offset slices away (in stretch units) has this
+ * radius, in working pixels; 0 or less when the slice is outside the ball.
+ * Distances are compared in mm: pixPerMM is source pixels per mm (a working
+ * pixel is colMonoScale source pixels) and slicePerMM is slices per mm. This
+ * used to multiply by pixPerMM where it divides, which made the ball pixPerMM
+ * squared times too deep: on a calibrated project it reached the whole stack.
+ *
+ **/
+double Brush_class::threeDBrushSectionRadius(double offset) const
 {
     const ProjectGeometry geometry = requireProject()->geometry();
-    const double pixPerMM = requireProject()->pixPerMM();
-    const double slicePerMM = requireProject()->slicePerMM();
-
-    Q_UNUSED(mode);
-    //returns pixel list of 3D slice, offset is slice offset - in slices (i.e. multiply by 1/slicepermm to get dist)
-    //mode - 2 is cuboid, 3 is ellipsoid
-
-//  bool ok;
-//  offset=QInputDialog::getDouble(mainwin, "Test - offset in slices",
-//                                        "Slices:", 0, -10000, 10000, 2, &ok);
-    //for now assume it's a circle
-    //qDebug()<<"offset is "<<offset;
-    double R = static_cast<double>(Brush_Size) * pixPerMM * static_cast<double>(geometry.colMonoScale);
-    double O = offset * (1.0 / (slicePerMM));
-    //O and R are in mm.
-    if (O < R)
+    // An uncalibrated value (0 or less) counts as 1 per mm
+    const double pixelsPerMM = requireProject()->pixPerMM() > 0.0 ? requireProject()->pixPerMM() : 1.0;
+    const double slicesPerMM = requireProject()->slicePerMM() > 0.0 ? requireProject()->slicePerMM() : 1.0;
+    const double mmPerWorkingPixel = static_cast<double>(geometry.colMonoScale) / pixelsPerMM;
+    const double radius = static_cast<double>(Brush_Size) * mmPerWorkingPixel;   // mm
+    const double distance = offset / slicesPerMM;                                  // mm
+    if (distance >= radius)
     {
-        double LR = sqrt(R * R - O * O);
-        LR /= (pixPerMM * static_cast<double>(geometry.colMonoScale));
+        return 0.0;
+    }
+    return sqrt(radius * radius - distance * distance) / mmPerWorkingPixel;
+}
+
+bool Brush_class::threeDBrushReaches(double offset) const
+{
+    return static_cast<int>(threeDBrushSectionRadius(offset)) > 0;
+}
+
+void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode)
+{
+    Q_UNUSED(mode);
+    //returns pixel list of 3D slice, offset is slice offset - in slices
+    //mode - 2 is cuboid, 3 is ellipsoid (both are drawn as a ball for now)
+    const double LR = threeDBrushSectionRadius(offset);
+    if (LR > 0.0)
+    {
         int s = static_cast<int>(LR);
         double LR2 = LR * LR;
         //now fill circle with LR
@@ -470,7 +488,6 @@ void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCo
     }
 
     *PointCount = X->count();
-    return;
 }
 
 

@@ -986,10 +986,23 @@ void CopyingImpl::Apply3DBrush(int button)
     this->setWindowTitle("Applying 3D brush...");
     copying = true;
     int count = 0;
-    //work out first and last files.
-    //bodge for now - assume count is radius * 2
-    progressBar->setMaximum(Brush_Size * 2);
     double BaseOffset = slices.stretches[requireProject()->currentFile()];
+    //the slices the loop below visits: forwards, then backwards, each up to and
+    //including the first slice the brush no longer reaches
+    int sliceTotal = 0;
+    for (int direction : {1, -1})
+    {
+        for (int file = direction == 1 ? requireProject()->currentFile() : requireProject()->currentFile() - 1;
+                file >= 0 && file < slices.files.count(); file += direction)
+        {
+            sliceTotal++;
+            if (!Brush.threeDBrushReaches(qAbs(slices.stretches[file] - BaseOffset)))
+            {
+                break;
+            }
+        }
+    }
+    progressBar->setMaximum(qMax(1, sliceTotal));
     int wfile = requireProject()->currentFile();
 
     bool forwards = true;

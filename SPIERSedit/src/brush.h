@@ -37,6 +37,8 @@ public:
     void Brush_Flag_Restart();
     void segment(int x, int y, int effect);
     void recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks);
+    /// True if the 3D brush, centred offset slices away (in stretch units), still covers a pixel of that slice
+    bool threeDBrushReaches(double offset) const;
     //more to follow!
     int PixelCount; //applies to all three lists above
 
@@ -58,6 +60,8 @@ private:
     bool RestartFlag;
     QList <QGraphicsLineItem *> LineList;
     void ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode);
+    /// Radius in working pixels of the 3D brush's section offset slices away; 0 or less outside it
+    double threeDBrushSectionRadius(double offset) const;
     int segBuffer[256];
 
     void recalcForML(int x, int y, QByteArray *locks);

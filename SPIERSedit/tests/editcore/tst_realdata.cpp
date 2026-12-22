@@ -822,6 +822,58 @@ void TestRealData::machineLearning()
 
 /**
  *
+ * A 3D stroke on a calibrated dataset (the one with the most pixels per mm)
+ * reaches only the slices within the brush radius. It used to run through the
+ * whole stack (minutes on a large dataset, with the progress bar at 100%).
+ *
+ **/
+void TestRealData::threeDBrushOnCalibratedData()
+{
+    QString calibrated;
+    double mostPixelsPerMM = 0.0;
+    for (const QString &project : std::as_const(m_projects))
+    {
+        QString error;
+        QVERIFY2(Harness::openProject(project, &error), qPrintable(error));
+        if (requireProject()->pixPerMM() > mostPixelsPerMM)
+        {
+            mostPixelsPerMM = requireProject()->pixPerMM();
+            calibrated = project;
+        }
+    }
+    QString error;
+    QVERIFY2(Harness::openProject(calibrated, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    const int count = requireProject()->slices().fileCount;
+    invoke("on_MaskAdd_pressed");
+    SelectedMask = requireProject()->maxUsedMask();
+    setAction(window->actionMask, true);
+    setAction(window->action3D_Brush, true);
+    QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 11));
+
+    // Reach in slices: the brush radius (working pixels) converted to mm, then to slices
+    const double reach = 11.0 * requireProject()->geometry().colMonoScale / requireProject()->pixPerMM() * requireProject()->slicePerMM();
+    const int centre = count / 2;
+    const int inside = qMax(0, static_cast<int>(reach) - 2);
+    const int outside = static_cast<int>(reach) + 3;
+    const QString insideBefore = fingerprintOf(centre + inside);
+    const QString outsideBefore = fingerprintOf(centre + outside);
+
+    Harness::gotoSlice(centre);
+    QElapsedTimer timer;
+    timer.start();
+    stroke(strokeAt(0.5, 0.5));
+    qInfo().noquote() << QStringLiteral("%1 (%2 pixels/mm, %3 slices/mm): 3D stroke reaching %4 slices each way took %5")
+                      .arg(QFileInfo(calibrated).fileName()).arg(requireProject()->pixPerMM()).arg(requireProject()->slicePerMM())
+                      .arg(reach, 0, 'f', 1).arg(seconds(timer));
+    setAction(window->action3D_Brush, false);
+
+    QVERIFY2(fingerprintOf(centre + inside) != insideBefore, "the 3D stroke did not reach a slice inside its radius");
+    QVERIFY2(fingerprintOf(centre + outside) == outsideBefore, "the 3D stroke reached a slice outside its radius");
+}
+
+/**
+ *
  * Checklist 7: each 3D preview render mode, zoom, Z range and step changes,
  * and painting on several slices while the preview rebuilds. Every stroke
  * must stay on the slice it was painted on, and the slices in between must

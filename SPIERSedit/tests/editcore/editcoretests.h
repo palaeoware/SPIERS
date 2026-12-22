@@ -74,6 +74,8 @@ private slots:
     void deleteMaskSegmentAndCurve();
     void outputObjectsNewGroupDelete();
     void unsavedPaintingSurvivesReloads();
+    void threeDBrushDepthFollowsCalibration_data();
+    void threeDBrushDepthFollowsCalibration();
     void cleanup();
 
 private:
@@ -176,6 +178,7 @@ private slots:
     void objectsAndCurves();
     void generationEveryTab();
     void machineLearning();
+    void threeDBrushOnCalibratedData();
     void previewWhilePainting();
     void exportEverything();
     void saveCloseReopen();

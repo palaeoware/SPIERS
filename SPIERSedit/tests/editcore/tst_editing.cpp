@@ -16,6 +16,7 @@
  */
 
 #include "brush.h"
+#include "copyingimpl.h"
 #include "curves.h"
 #include "deletemaskdialogimpl.h"
 #include "editcoretests.h"
@@ -571,4 +572,73 @@ void TestEditing::unsavedPaintingSurvivesReloads()
     Harness::gotoSlice(5);
     Harness::gotoSlice(4);
     QCOMPARE(paintedSegment(), painted);
+}
+
+void TestEditing::threeDBrushDepthFollowsCalibration_data()
+{
+    QTest::addColumn<double>("pixelsPerMM");
+    QTest::addColumn<double>("slicesPerMM");
+    QTest::addColumn<int>("firstPainted");
+    QTest::addColumn<int>("lastPainted");
+
+    // A size 3 brush on slice 5 is a ball of radius 3 pixels. It reaches the
+    // slices less than that distance away: 3 pixels at 1/mm or 10/mm is 3
+    // slices at the same density (offsets 0-2), 1.5 slices at half the density.
+    QTest::newRow("uncalibrated") << 1.0 << 1.0 << 3 << 7;
+    QTest::newRow("cubic voxels, 10/mm") << 10.0 << 10.0 << 3 << 7;
+    QTest::newRow("slices twice as far apart") << 10.0 << 5.0 << 4 << 6;
+}
+
+/**
+ *
+ * The 3D brush is a ball whose radius is the brush size in pixels, converted
+ * to slices through the calibration. It used to multiply by pixels per mm
+ * where it should divide, so on a calibrated project it reached through the
+ * whole stack (pixPerMM squared times too deep).
+ *
+ **/
+void TestEditing::threeDBrushDepthFollowsCalibration()
+{
+    QFETCH(double, pixelsPerMM);
+    QFETCH(double, slicesPerMM);
+    QFETCH(int, firstPainted);
+    QFETCH(int, lastPainted);
+
+    QString error;
+    // One project per row: File > New refuses the name of the project it is replacing
+    const QString name = QStringLiteral("editing_3d_brush_depth_%1").arg(QString::fromLatin1(QTest::currentDataTag()).section(QLatin1Char(','), 0, 0).replace(QLatin1Char(' '), QLatin1Char('_')));
+    QVERIFY2(freshProject(name, &error), qPrintable(error));
+    requireProject()->setPixPerMM(pixelsPerMM);
+    requireProject()->setSlicePerMM(slicesPerMM);
+    invokeSlot("on_MaskAdd_pressed");
+    SelectedMask = 1;
+    const int count = requireProject()->slices().fileCount;
+
+    QStringList before;
+    for (int slice = 0; slice < count; slice++)
+    {
+        Harness::gotoSlice(slice);
+        before.append(Harness::currentSliceFingerprint());
+    }
+
+    Harness::gotoSlice(5);
+    CurrentMode = 1;
+    ThreeDmode = true;
+    Brush_Size = 3;
+    LastMouseX = 40;
+    LastMouseY = 30;
+    {
+        CopyingImpl brush3D;
+        brush3D.Apply3DBrush(1);
+    }
+    ThreeDmode = false;
+    Brush.resize(Brush_Size, 1, 0);
+
+    for (int slice = 0; slice < count; slice++)
+    {
+        Harness::gotoSlice(slice);
+        const bool painted = Harness::currentSliceFingerprint() != before.at(slice);
+        const bool expected = slice >= firstPainted && slice <= lastPainted;
+        QVERIFY2(painted == expected, qPrintable(QStringLiteral("slice %1 %2").arg(slice).arg(painted ? QStringLiteral("was painted") : QStringLiteral("was not painted"))));
+    }
 }
