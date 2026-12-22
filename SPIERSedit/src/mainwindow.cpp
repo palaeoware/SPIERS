@@ -1360,16 +1360,14 @@ void MainWindow::openMore()
  * project has been saved. Resample keeps its project and does not call this.
  *
  * The previous project's segments, masks, curves and output objects are deleted
- * here (Project does not own them). The slice cache, keyed by slice number
- * only, is emptied while the previous project is still current; the grey arrays
- * are dropped first, as InitImage does, so the cache frees every grey image.
+ * here (Project does not own them). Its grey arrays and slice cache go with it:
+ * Project owns them, and a preview build still holding the old project keeps
+ * them alive until it lets go.
  *
  **/
 void MainWindow::ReplaceWithFreshProject()
 {
     ProjectPtr previous = requireProject();
-    previous->greyArrays().clear();
-    ClearCache();
     qDeleteAll(previous->takeSegments());
     qDeleteAll(previous->takeMaskSettings());
     qDeleteAll(previous->takeCurves());

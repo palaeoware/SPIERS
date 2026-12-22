@@ -33,6 +33,7 @@ class Curve;
 class Mask;
 class OutputObject;
 class Segment;
+class SliceCache;
 
 /**
  *
@@ -113,9 +114,11 @@ struct ProjectSlices
  * it. When that mutex is retired they move under the pixels lock, taken once
  * per slice.
  *
- * Ownership: Project owns none of the Segment, Mask, Curve or OutputObject
- * objects, nor the grey array images; whoever creates them deletes them, as
- * the global code does today (the grey arrays are shared with the slice cache).
+ * Ownership: Project owns the grey array images and the slice cache (which
+ * keeps copies of its own, never the grey array images themselves), and
+ * deletes them in clear() and the destructor. It owns none of the Segment,
+ * Mask, Curve or OutputObject objects; whoever creates them deletes them, as
+ * the global code does today.
  *
  * ProjectManager holds the open project in a QSharedPointer (see ProjectPtr),
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
@@ -299,9 +302,11 @@ public:
     QImage &colourArray();
     /// Segment shown at each working-image pixel by the last threshold image (-1 for none)
     QVector<int> &segmentMap();
-    /// Grey array image per segment for the current slice. Project does not own the
-    /// images: the loaders share them with the slice cache and decide what to delete
+    /// Grey array image per segment for the current slice. Project owns the images:
+    /// code that removes one from the list deletes it
     QList<QImage *> &greyArrays();
+    /// The slice cache (guarded by the legacy mutex, like the pixel buffers)
+    SliceCache &sliceCache();
 
     // ---- Calibration Accessors (view group) ----
 
@@ -412,8 +417,10 @@ private:
     QByteArray m_dirtyPixels;
     /// Source image of the current slice
     QImage m_colourArray;
-    /// Grey array image per segment for the current slice (not owned)
+    /// Grey array image per segment for the current slice (owned)
     QList<QImage *> m_greyArrays;
+    /// Recently used slices kept in memory (owned)
+    SliceCache *m_sliceCache;
     /// Segment per working-image pixel from the last threshold image
     QVector<int> m_segmentMap;
 

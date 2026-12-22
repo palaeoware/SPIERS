@@ -156,8 +156,8 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     else
     {
         for (int s = 0; s < segCount; s++)
-            greyArrays.append(ReadGreyForSlice(z, s));
-        sliceMasks = ReadMasksForSlice(z);
+            greyArrays.append(ReadGreyForSlice(*m_project, z, s));
+        sliceMasks = ReadMasksForSlice(*m_project, z);
     }
     // Copy what the build needs from the segments and output objects: once the
     // mutex is released, a segment delete may free them.
@@ -908,10 +908,15 @@ void PreviewWidget::onDebounceTimeout()
     // LoadMasks(savedFile) after the loop would read the stale pre-paint
     // cache entry and silently destroy any in-progress mask strokes.
     //
-    // GA[] by contrast IS the cache pointer (CacheCompressionLevel==0 path),
-    // so LoadGreyData(savedFile,s) is safe and still needed if we loaded
-    // other slices during this update.
+    // The same holds for GA[]: the project owns the images and the cache has
+    // only the last saved copy, so restore them from a snapshot too.
     const QByteArray maskSnapshot = maskBuffer;
+    QList<QImage> greySnapshot;
+    {
+        const QList<QImage *> &greyArrays = requireProject()->greyArrays();
+        for (int s = 0; s < segmentCount && s < greyArrays.count(); s++)
+            greySnapshot.append(greyArrays[s] != nullptr ? *greyArrays[s] : QImage());
+    }
 
     bool loadedOtherSlice = false;
     for (int z : m_dirtySlices)
@@ -936,11 +941,14 @@ void PreviewWidget::onDebounceTimeout()
         }
     }
 
-    // Restore GA[] to the current file if we loaded any other slice.
-    // Restore Masks from the snapshot (never from cache) to preserve
-    // any unpersisted mask painting on the current slice.
+    // Restore GA[] and Masks from the snapshots (never from cache) to
+    // preserve any unpersisted painting on the current slice.
     if (loadedOtherSlice)
-        for (int s = 0; s < segmentCount; s++) LoadGreyData(savedFile, s);
+    {
+        QList<QImage *> &greyArrays = requireProject()->greyArrays();
+        for (int s = 0; s < greySnapshot.count() && s < greyArrays.count(); s++)
+            if (greyArrays[s] != nullptr) *greyArrays[s] = greySnapshot[s];
+    }
     maskBuffer = maskSnapshot;
 
     m_dirtySlices.clear();

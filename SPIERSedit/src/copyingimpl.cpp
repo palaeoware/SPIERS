@@ -376,7 +376,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
     requireProject()->adjustSegmentCount(-list.count());
     for (int i = 0; i < list.count(); i++)
     {
-        greyArrays.removeLast();
+        delete greyArrays.takeLast();
     }
 
     //sort out output objects

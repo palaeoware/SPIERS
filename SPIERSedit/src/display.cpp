@@ -508,6 +508,9 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     SaveLocks(requireProject()->currentFile());
+    // The loop below reads every selected slice, the current one included,
+    // through the cache: put this slice's unsaved painting there first.
+    WriteAllData(requireProject()->currentFile());
 
     //First - work out segments at each point
     QList<LabelledPoint> labels;
@@ -592,9 +595,8 @@ void InitImage(QGraphicsView *gv)
     MainImage = new QGraphicsPixmapItem(slices.files.at(0));
     scene = new myscene;
 
-    //if (Active) qDeleteAll(GA.begin(), GA.end());
-    //check for 0 as I do add blanks in loadgreyimage now
-    //for (int i=0; i<GA.count(); i++) if (GA[i]!=(QImage *)0) delete GA[i];
+    //the project owns its grey array images (the cache keeps copies of its own)
+    qDeleteAll(greyArrays);
     greyArrays.clear();
 
     if (Active) ClearCache();
@@ -862,11 +864,10 @@ void DeleteDisplayObjects()
 //call from main window destructor
 {
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    const int segmentCount = requireProject()->segmentCount();
-    int i;
     delete scene;
     delete MainImage;
-    for (i = 0; i < segmentCount; i++) delete (greyArrays.at(i)); //delete segment arrays
+    qDeleteAll(greyArrays); //delete segment arrays
+    greyArrays.clear();
 }
 
 QByteArray DoMaskLocking()

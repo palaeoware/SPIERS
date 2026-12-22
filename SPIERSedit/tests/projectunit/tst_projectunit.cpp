@@ -77,7 +77,7 @@ private slots:
     void nullObjectsAreIgnored();
     void fileListsRoundTrip();
     void filesDirtyFollowsFileList();
-    void greyArraysAreNotOwned();
+    void greyArraysAreOwned();
     void pixelBuffersAreLiveReferences();
     void clearRestoresDefaults();
     void concurrentAddsAreAllKept();
@@ -324,28 +324,48 @@ void TestProjectUnit::filesDirtyFollowsFileList()
     QCOMPARE(project.filesDirty(), QList<bool>({true}));
 }
 
-void TestProjectUnit::greyArraysAreNotOwned()
+namespace
 {
-    // The loaders share grey array images with the slice cache, so Project must
-    // never delete them: clear() and the destructor only drop the pointers
-    // (ASan reports a double free otherwise).
-    QImage first(4, 4, QImage::Format_Grayscale8);
-    QImage second(2, 2, QImage::Format_Grayscale8);
+
+/// Grey images whose pixel buffers have been released, counted by releaseCounted()
+int releasedImages = 0;
+
+void releaseCounted(void *buffer)
+{
+    delete[] static_cast<uchar *>(buffer);
+    releasedImages++;
+}
+
+/// A heap image whose release releaseCounted() counts
+QImage *countedImage(int size)
+{
+    uchar *buffer = new uchar[size * size]();
+    return new QImage(buffer, size, size, size, QImage::Format_Grayscale8, releaseCounted, buffer);
+}
+
+}
+
+void TestProjectUnit::greyArraysAreOwned()
+{
+    // Project owns its grey array images (the slice cache keeps copies of its
+    // own): clear() and the destructor delete them.
+    releasedImages = 0;
     {
         Project project;
         QList<QImage *> &greyArrays = project.greyArrays();
-        greyArrays.append(&first);
+        greyArrays.append(countedImage(4));
         greyArrays.append(nullptr);
-        project.greyArrays()[1] = &second;
+        project.greyArrays()[1] = countedImage(2);
         QCOMPARE(greyArrays.count(), 2);
-        QCOMPARE(greyArrays.at(1), &second);
+        QCOMPARE(greyArrays.at(1)->width(), 2);
         QVERIFY(!project.isEmpty());
         project.clear();
         QVERIFY(greyArrays.isEmpty());
-        greyArrays.append(&first);
+        QCOMPARE(releasedImages, 2);
+        greyArrays.append(countedImage(3));
+        greyArrays.append(nullptr);
     }
-    QCOMPARE(first.width(), 4);
-    QCOMPARE(second.width(), 2);
+    QCOMPARE(releasedImages, 3);
 }
 
 /**

@@ -33,9 +33,11 @@ INCLUDEPATH += $$PWD/../../src
 
 HEADERS += \
     ../../src/project.h \
-    ../../src/projectmanager.h
+    ../../src/projectmanager.h \
+    ../../src/slicecache.h
 
 SOURCES += \
     ../../src/project.cpp \
     ../../src/projectmanager.cpp \
+    ../../src/slicecache.cpp \
     tst_projectunit.cpp

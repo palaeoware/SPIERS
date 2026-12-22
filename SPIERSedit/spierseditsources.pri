@@ -107,6 +107,7 @@ HEADERS += \
     $$PWD/src/mainview.h \
     $$PWD/src/previewwidget.h \
     $$PWD/src/project.h \
+    $$PWD/src/slicecache.h \
     $$PWD/src/projectmanager.h \
     $$PWD/../SPIERScommon/src/customstyletheme.h \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.h \
@@ -187,6 +188,7 @@ SOURCES += \
     $$PWD/src/mainview.cpp \
     $$PWD/src/previewwidget.cpp \
     $$PWD/src/project.cpp \
+    $$PWD/src/slicecache.cpp \
     $$PWD/src/projectmanager.cpp \
     $$PWD/../SPIERScommon/src/customstyletheme.cpp \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.cpp \

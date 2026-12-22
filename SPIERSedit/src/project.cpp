@@ -16,6 +16,7 @@
  */
 
 #include "project.h"
+#include "slicecache.h"
 
 #include <QReadLocker>
 #include <QWriteLocker>
@@ -40,19 +41,21 @@ Project::Project(QObject *parent)
       m_cmax(255),
       m_pixPerMM(1.0),
       m_slicePerMM(1.0),
-      m_sampleArraySize(0)
+      m_sampleArraySize(0),
+      m_sliceCache(new SliceCache)
 {
 }
 
 /**
  *
- * Destructor: owns none of the segments, masks, curves, output objects or
- * grey array images, so it deletes none of them.
+ * Destructor: deletes the grey array images and the slice cache (through
+ * clear()); owns none of the segments, masks, curves or output objects.
  *
  **/
 Project::~Project()
 {
     clear();
+    delete m_sliceCache;
 }
 
 // ---- Image Geometry (pixels group) ----
@@ -487,6 +490,11 @@ QList<QImage *> &Project::greyArrays()
     return m_greyArrays;
 }
 
+SliceCache &Project::sliceCache()
+{
+    return *m_sliceCache;
+}
+
 // ---- Calibration Accessors (view group) ----
 
 double Project::pixPerMM() const
@@ -616,7 +624,9 @@ void Project::clear()
     m_maxUsedMask = -1;
     m_outputObjectsCount = 0;
 
+    qDeleteAll(m_greyArrays);
     m_greyArrays.clear();
+    m_sliceCache->clear();
     m_geometry = ProjectGeometry();
     m_masks.clear();
     m_locks.clear();

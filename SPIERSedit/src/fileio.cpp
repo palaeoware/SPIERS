@@ -33,7 +33,6 @@
 #include <QThread>
 #include <QBuffer>
 
-QList <Cache *> Caches;
 
 namespace {
 QString speBackupDirectoryFor(const QString &fullSettingsFileName, const QString &settingsFileName)
@@ -140,131 +139,32 @@ void createTieredSpeBackup(const QString &fullSettingsFileName, const QString &s
 static constexpr quint32 kCurveAutomationMagic =
     0x43415554; // "CAUT"
 
-CacheGreyData::CacheGreyData()
+/// The slice cache memory limit from the Cache Memory setting
+static qint64 cacheMemoryLimit()
 {
-    Data = nullptr;
-    CompressedData = nullptr;
-}
-
-CacheGreyData::~CacheGreyData()
-{
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    const int segmentCount = requireProject()->segmentCount();
-    //delete things - but DO check that greyarray isn't in use!
-    if (CompressedData) delete CompressedData;
-    if (Data)
-    {
-        //InitImage empties the grey arrays before it clears the cache, so the list can be shorter than segmentCount
-        const int inUseCount = qMin(segmentCount, static_cast<int>(greyArrays.count()));
-        bool flag = true;
-        for (int i = 0; i < inUseCount; i++)
-            if (greyArrays[i] == Data) flag = false;
-        if (flag) delete Data;
-    }
-}
-
-Cache::~Cache()
-{
-    //remove all my GA data, if any
-    if (GreyData.count()) qDeleteAll(GreyData.begin(), GreyData.end()); //all internal deletion handled by destructor
-}
-
-Cache::Cache()
-{
-    const int segmentCount = requireProject()->segmentCount();
-    Filenum = -1;
-    ColData = nullptr;
-    Locks = nullptr;
-    Masks = nullptr;
-    GreyData.clear();
-    ColDataCompressed = nullptr;
-    for (int i = 0; i < segmentCount; i++)
-        GreyData.append (new CacheGreyData); //create all my segment data structures
-}
-
-void Cache::CalcMySize()
-{
-    Size = 0;
-    int csize, cmsize;
-    Q_UNUSED(csize);
-    Q_UNUSED(cmsize);
-    if (ColData) Size += (int)ColData->sizeInBytes();
-    if (ColDataCompressed) Size += ColDataCompressed->size();
-    csize = Size;
-    if (Locks) Size += Locks->size();
-    if (Masks) Size += Masks->size();
-    cmsize = Size;
-    for (int i = 0; i < GreyData.count(); i++)
-    {
-        if (GreyData[i]->CompressedData) Size += (GreyData[i]->CompressedData->size());
-        if (GreyData[i]->Data) Size += (int)(GreyData[i]->Data->sizeInBytes());
-    }
-
-
-}
-
-void Cache::Blank(int fnum)
-{
-    const int segmentCount = requireProject()->segmentCount();
-    if (ColData != nullptr) delete ColData;
-    if (ColDataCompressed != nullptr) delete ColDataCompressed;
-    if (Locks != nullptr) delete Locks;
-    if (Masks != nullptr) delete Masks;
-    qDeleteAll(GreyData.begin(), GreyData.end()); //all internal deletion handled by destructor
-
-    GreyData.clear();
-
-    for (int i = 0; i < segmentCount; i++)
-        GreyData.append (new CacheGreyData); //create all my segment data structures
-    //recreate new GDs
-    ColData = nullptr;
-    Locks = nullptr;
-    Masks = nullptr;
-    ColDataCompressed = nullptr;
-    Filenum = fnum;
-    LastUsed = QDateTime::currentDateTime();
-    Size = 0;
+    return static_cast<qint64>(CacheMem) * 1024 * 1024;
 }
 
 void InvalidateAllGreyCaches() //use after deleting a segment!
 {
-    ProjectManager::legacyMutex().lock();
-    for (int i = 0; i < Caches.count(); i++)
-    {
-        qDeleteAll(Caches[i]->GreyData.begin(), Caches[i]->GreyData.end());
-        Caches[i]->GreyData.clear();
-        Caches[i]->CalcMySize();
-    }
-    ProjectManager::legacyMutex().unlock();
+    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
+    requireProject()->sliceCache().invalidateGreyData();
 }
 
 void ClearCache() //use after deleting a segment and similar circs
 {
-    ProjectManager::legacyMutex().lock();
-    for (int i = 0; i < Caches.count(); i++) Caches[i]->Blank(-1);
-    qDeleteAll(Caches.begin(), Caches.end());
-    Caches.clear();
-    ProjectManager::legacyMutex().unlock();
+    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
+    requireProject()->sliceCache().clear();
 }
 
 int CacheIndex(int fnum)
 {
-    //find cache index for this file
-    for (int i = 0; i < Caches.count(); i++)
-    {
-        if (Caches[i]->Filenum == fnum)
-        {
-            //qDebug()<<"Found entry "<<fnum<<" i is "<<i<< " lastused "<<Caches[i]->LastUsed;
-            Caches[i]->LastUsed = QDateTime::currentDateTime();
-            return i;
-        }
-    }
-    return -1; //not found
+    return requireProject()->sliceCache().indexOf(fnum);
 }
-
 
 void CacheDebug(int i, QString message)
 {
+    QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     const ProjectSlices slices = requireProject()->slices();
     qDebug() << message << " cache#" << i << " fnum" << Caches[i]->Filenum << "=" << slices.files[Caches[i]->Filenum] << "Size" << Caches[i]->Size;
     qDebug() << "  ColCompressed " << Caches[i]->ColDataCompressed << " ColData" << Caches[i]->ColData;
@@ -276,50 +176,7 @@ void CacheDebug(int i, QString message)
 
 int GetCacheIndex(int fnum)
 {
-    //First - does this exist?
-
-    int i = CacheIndex(fnum);
-
-    if (i >= 0)
-    {
-        return i;
-    }
-
-    //if not, let's create a new entry if space, or use oldest otherwise
-    long long int SizeTotal = 0;
-    for (int j = 0; j < Caches.count(); j++)
-        SizeTotal += static_cast<long long int>(Caches[j]->Size);
-
-    if (SizeTotal < (static_cast<long long int>(CacheMem) * static_cast<long long int>(1024 * 1024)))
-    {
-        Caches.append(new Cache);
-        Caches[Caches.count() - 1]->Blank(fnum);
-
-        //CacheDebug(Caches.count()-1,"Made a new cache entry");
-        return Caches.count() - 1;
-    }
-    else //use an old one
-    {
-        QDateTime oldest = QDateTime::currentDateTime();
-        int bestindex = -1;
-        //qDebug()<<Caches.count();
-        for (i = 0; i < Caches.count(); i++)
-        {
-            if (Caches[i]->Filenum == -1) //empty
-            {
-                Caches[i]->Blank(fnum);
-                return i;
-            }
-            if (Caches[i]->LastUsed <= oldest)
-            {
-                oldest = Caches[i]->LastUsed;
-                bestindex = i;
-            }
-        }
-        if (bestindex == -1) Error ("Didn't find a cache item to reuse - should never see this message");
-        Caches[bestindex]->Blank(fnum);
-        return bestindex;
-    }
+    return requireProject()->sliceCache().obtainIndex(fnum, requireProject()->segmentCount(), cacheMemoryLimit());
 }
 
 int Errors;
@@ -380,6 +237,7 @@ bool SimpleLoadColourData(QString fname)
 void LoadColourData(int fnum)
 //Get info from colour file
 {
+    QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QImage &colourBuffer = requireProject()->colourArray();
     ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
@@ -512,20 +370,20 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
 
 /**
  *
- * Load segment @p seg of slice @p fnum, from the slice cache or from disk, into
- * @p slot. Returns true if @p slot is now an image the caller owns (cache
- * compression on), false if it points at the cache's own image. Call with the
+ * Load segment @p seg of slice @p fnum of @p project, from its slice cache or
+ * from disk, into the image @p slot points at (made if @p slot is null). The
+ * image belongs to the caller; the cache keeps its own copy. Call with the
  * legacy mutex held.
  *
  **/
-static bool loadGreyInto(int fnum, int seg, QImage *&slot)
+static void loadGreyInto(Project &project, int fnum, int seg, QImage *&slot)
 {
-    // Read the setting once: it decides who owns the image, and the settings
-    // dialog can change it at any time.
+    QList<Cache *> &Caches = project.sliceCache().entries;
+    // Read the setting once: the settings dialog can change it at any time.
     const int compression = CacheCompressionLevel;
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
-    int i = CacheIndex(fnum);
+    const ProjectSlices slices = project.slices();
+    const ProjectGeometry geometry = project.geometry();
+    int i = project.sliceCache().indexOf(fnum);
     // A segment added since this entry was made has no slot yet
     if (i >= 0)
         while (Caches[i]->GreyData.count() <= seg) Caches[i]->GreyData.append(new CacheGreyData);
@@ -543,7 +401,7 @@ static bool loadGreyInto(int fnum, int seg, QImage *&slot)
                 if (slot == nullptr) slot = new QImage;
                 slot->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
                 //qDebug()<<"ret from PNG";
-                return true;
+                return;
             }
         }
         else //uncompressed
@@ -551,9 +409,11 @@ static bool loadGreyInto(int fnum, int seg, QImage *&slot)
             //qDebug()<<"uncom";
             if (Caches[i]->GreyData[seg]->Data) //there IS data
             {
-                slot = Caches[i]->GreyData[seg]->Data;
+                //A shallow copy: the first write to slot detaches it from the cache's image
+                if (slot == nullptr) slot = new QImage;
+                *slot = *(Caches[i]->GreyData[seg]->Data);
                 //qDebug()<<"Got cached copy, returning";
-                return false;
+                return;
             }
 
         }
@@ -600,7 +460,7 @@ static bool loadGreyInto(int fnum, int seg, QImage *&slot)
     //qDebug()<<"sfname"<<f.exists();
     if ((f.exists()))
     {
-        slot = new QImage;
+        if (slot == nullptr) slot = new QImage;
 
         bool r = slot->load(sfname);
 
@@ -617,7 +477,8 @@ static bool loadGreyInto(int fnum, int seg, QImage *&slot)
     else
     {
         //qDebug()<<"It didn't exist - creating";
-        slot = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+        if (slot == nullptr) slot = new QImage;
+        *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
         //set up the CLUT
         QVector <QRgb> clut(256);
 
@@ -627,45 +488,47 @@ static bool loadGreyInto(int fnum, int seg, QImage *&slot)
     }
 
     //qDebug()<<"GCI2";
-    int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
+    int newcache = project.sliceCache().obtainIndex(fnum, project.segmentCount(), cacheMemoryLimit()); //gets index (may be new) for this to be cached in
     //add new entries for segments
     while (Caches[newcache]->GreyData.count() <= seg) Caches[newcache]->GreyData.append(new CacheGreyData);
 
     if (compression == 0)
     {
 //                qDebug()<<"Putting into cache... item "<<newcache;
-        Caches[newcache]->GreyData[seg]->Data = slot;
+        delete Caches[newcache]->GreyData[seg]->Data;
+        Caches[newcache]->GreyData[seg]->Data = new QImage(*slot); //the cache's own (shallow) copy
 //                qDebug()<<"Stashed OK";
 //                qDebug()<<"Stashed OK"<<GA[seg]->size();
     }
     else
     {
 //                qDebug()<<"Putting into cache (compressed)... item "<<newcache;
+        delete Caches[newcache]->GreyData[seg]->CompressedData;
         Caches[newcache]->GreyData[seg]->CompressedData = new QByteArray;
         QBuffer buffer(Caches[newcache]->GreyData[seg]->CompressedData);
         buffer.open(QIODevice::WriteOnly);
         slot->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
     Caches[newcache]->CalcMySize();
-    return compression > 0;
 }
 
 void LoadGreyData(int fnum, int seg)
 //Get info from segment file
 {
     QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    Project &project = *requireProject();
+    QList<QImage *> &greyArrays = project.greyArrays();
     while (greyArrays.count() <= seg) greyArrays.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
-    loadGreyInto(fnum, seg, greyArrays[seg]);
+    loadGreyInto(project, fnum, seg, greyArrays[seg]);
 }
 
-QImage ReadGreyForSlice(int fnum, int seg)
+QImage ReadGreyForSlice(Project &project, int fnum, int seg)
 {
     QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
     QImage *slot = nullptr;
-    const bool callerOwns = loadGreyInto(fnum, seg, slot);
-    const QImage result = slot != nullptr ? *slot : QImage();
-    if (callerOwns) delete slot; //compressed: the image is ours, the cache keeps PNG bytes
+    loadGreyInto(project, fnum, seg, slot);
+    const QImage result = *slot;
+    delete slot;
     return result;
 }
 
@@ -854,6 +717,7 @@ void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
 
 void SaveGreyData(int fnum, int seg)
 {
+    QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     requireProject()->setFileDirty(fnum, true);
 
@@ -894,16 +758,15 @@ void SaveGreyData(int fnum, int seg)
     //Caching
     if (CacheCompressionLevel == 0)
     {
-        //if nothing stored, set to the GA array (if changed setting maybe)
-        if (Caches[newcache]->GreyData[seg]->Data == nullptr)
-        {
-            Caches[newcache]->GreyData[seg]->Data = greyArrays[seg];
-        }
-        else if (Caches[newcache]->GreyData[seg]->Data != greyArrays[seg])    Error("Oh dear, cache screw up");
+        //the cache keeps its own (shallow) copy of the project's grey array
+        while (Caches[newcache]->GreyData.count() <= seg) Caches[newcache]->GreyData.append(new CacheGreyData);
+        if (Caches[newcache]->GreyData[seg]->Data == nullptr) Caches[newcache]->GreyData[seg]->Data = new QImage;
+        *(Caches[newcache]->GreyData[seg]->Data) = *greyArrays[seg];
     }
     else
     {
         //compressed storage - need to actually compress/store the data
+        while (Caches[newcache]->GreyData.count() <= seg) Caches[newcache]->GreyData.append(new CacheGreyData);
         if (Caches[newcache]->GreyData[seg]->CompressedData)
             delete Caches[newcache]->GreyData[seg]->CompressedData;
 
@@ -918,17 +781,18 @@ void SaveGreyData(int fnum, int seg)
 
 /**
  *
- * Load the masks of slice @p fnum, from the slice cache or from disk, into
- * @p maskBuffer. Call with the legacy mutex held.
+ * Load the masks of slice @p fnum of @p project, from its slice cache or from
+ * disk, into @p maskBuffer. Call with the legacy mutex held.
  *
  **/
-static void loadMasksInto(int fnum, QByteArray &maskBuffer)
+static void loadMasksInto(Project &project, int fnum, QByteArray &maskBuffer)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    QList<Cache *> &Caches = project.sliceCache().entries;
+    const ProjectSlices slices = project.slices();
+    const ProjectGeometry geometry = project.geometry();
 
     //check cache
-    int i = CacheIndex(fnum);
+    int i = project.sliceCache().indexOf(fnum);
     if (i >= 0)
     {
         //Use cache copy
@@ -988,7 +852,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
         //Store a copy in cache
         //qDebug()<<"GCI4";
-        int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
+        int newcache = project.sliceCache().obtainIndex(fnum, project.segmentCount(), cacheMemoryLimit()); //gets index (may be new) for this to be cached in
         if (newcache != -1) if (Caches[newcache]->Masks != nullptr) delete  Caches[newcache]->Masks; //delete any old one
 
 
@@ -1022,20 +886,22 @@ void LoadMasks(int fnum)
 //Load the masks as a byte array
 {
     QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
-    loadMasksInto(fnum, requireProject()->masks());
+    Project &project = *requireProject();
+    loadMasksInto(project, fnum, project.masks());
 }
 
-QByteArray ReadMasksForSlice(int fnum)
+QByteArray ReadMasksForSlice(Project &project, int fnum)
 {
     QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
     QByteArray masks;
-    loadMasksInto(fnum, masks);
+    loadMasksInto(project, fnum, masks);
     return masks;
 }
 
 void SaveMasks(int fnum)
 //Save the masks as a byte array
 {
+    QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QByteArray &maskBuffer = requireProject()->masks();
     ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
@@ -1226,6 +1092,7 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
 void LoadLocks(int fnum)
 //Load the locks as a byte array
 {
+    QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QByteArray &lockBuffer = requireProject()->locks();
     ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();
@@ -1345,6 +1212,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
 void SaveLocks(int fnum)
 {
+    QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QByteArray &lockBuffer = requireProject()->locks();
     ProjectManager::legacyMutex().lock();
     const ProjectSlices slices = requireProject()->slices();

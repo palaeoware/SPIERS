@@ -18,11 +18,15 @@
 #ifndef __FILEIO_H__
 #define __FILEIO_H__
 
+#include "slicecache.h"
+
 #include <QDateTime>
 #include <QList>
 #include <QImage>
 #include <QByteArray>
 #include <QDir>
+
+class Project;
 
 extern int Errors;
 extern void LoadAllData(int fnum);
@@ -30,10 +34,10 @@ extern void LoadColourData(int fnum);
 extern void LoadGreyData(int fnum, int seg);
 extern void SaveGreyData(int fnum, int seg);
 extern void LoadMasks(int fnum);
-/// Segment @p seg of slice @p fnum as a separate image, without touching the project's grey arrays
-extern QImage ReadGreyForSlice(int fnum, int seg);
-/// The masks of slice @p fnum as a separate array, without touching the project's mask buffer
-extern QByteArray ReadMasksForSlice(int fnum);
+/// Segment @p seg of slice @p fnum of @p project as a separate image, without touching its grey arrays
+extern QImage ReadGreyForSlice(Project &project, int fnum, int seg);
+/// The masks of slice @p fnum of @p project as a separate array, without touching its mask buffer
+extern QByteArray ReadMasksForSlice(Project &project, int fnum);
 extern void SaveMasks(int fnum);
 extern void LoadLocks(int fnum);
 extern void SaveLocks(int fnum);
@@ -62,38 +66,5 @@ extern bool SimpleLoadGreyData(int fnum, int seg, QImage *greydata);
 extern bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydata);
 extern bool SimpleLoadColourData(QString fname);
 
-/**
- * @brief The CacheGreyData class
- */
-class CacheGreyData
-{
-public:
-    CacheGreyData();
-    ~CacheGreyData();
-    QImage *Data;
-    QByteArray *CompressedData;
-};
-
-/**
- * @brief The Cache class
- */
-class Cache
-{
-public:
-    QImage *ColData;
-    QByteArray *ColDataCompressed;
-    QByteArray *Locks;
-    QByteArray *Masks;
-    QList <CacheGreyData *> GreyData;
-    int Filenum;
-    QDateTime LastUsed;
-    int Size;
-    Cache();
-    ~Cache();
-    void CalcMySize();
-    void Blank(int fnum);
-};
-
-extern QList <Cache *> Caches;
 
 #endif // __FILEIO_H__
