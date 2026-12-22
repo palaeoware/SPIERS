@@ -50,7 +50,11 @@ extern bool ReleaseAutomatedCurveNode(
     QString *errorMessage = nullptr);
 extern bool RecalculateAutomatedCurve(int curveIndex);
 extern void DrawCurve(int c, int mycol, int file, QImage *Thresh);
-extern void DrawCurveOutput(int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove);
+/// Draw curve c of the given file into fullarray, where the mask in maskBuffer (the
+/// current slice's masks, read only) is in UseMasks. Takes no lock and calls no pixel
+/// buffer accessor, so the SPV exporter can call it from its worker threads: the caller
+/// holds the pixel buffers lock and passes the buffer in.
+extern void DrawCurveOutput(int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer);
 extern void DrawCurveMarkers(QGraphicsScene *scene);
 extern void PopulateTriangleList(int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount);
 extern void GetPointsOnSpline(int curveIndex, QList<int> *xPos, QList<int> *yPos);

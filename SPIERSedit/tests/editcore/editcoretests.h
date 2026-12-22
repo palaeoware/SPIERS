@@ -121,6 +121,7 @@ private slots:
     void spvExportMatchesGolden();
     void legacySpvExportMatchesGolden();
     void measureVolumes();
+    void spvExportWithSegmentCurve();
     void cleanup();
 
 private:

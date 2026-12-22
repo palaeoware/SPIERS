@@ -16,6 +16,7 @@
  */
 
 #include "brush.h"
+#include "curves.h"
 #include "editcoretests.h"
 #include "globals.h"
 #include "mainwindow.h"
@@ -112,4 +113,43 @@ void TestExport::measureVolumes()
         message.replace(QLatin1Char('\n'), QStringLiteral("\\n"));
     }
     VERIFY_GOLDEN(QStringLiteral("export_measure_volumes"), messages);
+}
+
+/**
+ *
+ * A closed, filled curve tied to a segment is drawn into each object's
+ * output by both exporters (the current exporter does it from its worker
+ * threads). Runs last: it adds a curve to the shared fixture.
+ *
+ **/
+void TestExport::spvExportWithSegmentCurve()
+{
+    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    QCOMPARE(requireProject()->curveCount(), 1);
+    SelectedCurve = 0;
+    CurrentMode = 2;
+    for (int slice = 2; slice < 9; slice++)
+    {
+        Harness::gotoSlice(slice);
+        const int points[][2] = {{60, 15}, {95, 18}, {98, 50}, {70, 58}, {55, 40}};
+        for (const auto &point : points)
+        {
+            LastMouseX = point[0];
+            LastMouseY = point[1] + slice;
+            AddNode();
+        }
+    }
+    Harness::gotoSlice(0);
+    Curve *curve = requireProject()->curves()[0];
+    curve->Closed = true;
+    curve->Filled = true;
+    curve->Segment = 1;
+    CurvesDirty = true;
+
+    QFile current(exportTo(QStringLiteral("curve_current.spv"), false));
+    QVERIFY(current.open(QIODevice::ReadOnly));
+    QFile legacy(exportTo(QStringLiteral("curve_legacy.spv"), true));
+    QVERIFY(legacy.open(QIODevice::ReadOnly));
+    VERIFY_GOLDEN(QStringLiteral("export_spv_segment_curve"),
+                  QStringList({QStringLiteral("current = ") + shortHash(current.readAll()), QStringLiteral("legacy = ") + shortHash(legacy.readAll())}));
 }

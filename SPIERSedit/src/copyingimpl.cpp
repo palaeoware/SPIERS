@@ -791,7 +791,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
                 for (int sn = 0; sn < curveCount; sn++)
                 {
                     if (curves[sn]->widgetitem->isSelected())
-                        DrawCurveOutput(sn, i, (uchar *) array.data(), &UseMasks, false);
+                        DrawCurveOutput(sn, i, (uchar *) array.data(), &UseMasks, false, maskBuffer);
                 }
 
                 LoadMasks(i);

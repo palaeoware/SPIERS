@@ -823,10 +823,8 @@ nextrow:
     }
 }
 
-void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <bool> *UseMasks, uchar setval)
+void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <bool> *UseMasks, uchar setval, const QByteArray &maskBuffer)
 {
-    PixelBuffersLocker pixelsLocker;
-    QByteArray &maskBuffer = requireProject()->masks();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_UNUSED(c);
     //qDebug()<<"In scanline - uchar is "<<setval;
@@ -922,10 +920,8 @@ void setcval(uchar *data, int offset, uchar setval)
     data[offset] = setval;
 }
 
-void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool remove)
+void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer)
 {
-    PixelBuffersLocker pixelsLocker;
-    QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -985,7 +981,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
             }
         }
         LPointList.Count = LPointList.X.count();
-        if (cv->Filled) ScanlineFillOutput(c, data, &LPointList, UseMasks, setval);
+        if (cv->Filled) ScanlineFillOutput(c, data, &LPointList, UseMasks, setval, maskBuffer);
     }
     else     //open
     {

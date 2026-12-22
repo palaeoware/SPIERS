@@ -94,6 +94,7 @@ double FindDistanceToSegment(
 //This gets (as char array -128 to +127) the additions for each pixel to the gradient
 QByteArray *GetGradientArray()
 {
+    PixelBuffersLocker pixelsLocker;
     const QList<Curve *> curves = requireProject()->curves();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -117,7 +118,7 @@ QByteArray *GetGradientArray()
     {
         QList<bool> useMasks;
         for (int i = 0; i <= maxUsedMask; i++) useMasks.append(true); //use all - get excluded later
-        DrawCurveOutput(curveIndex, requireProject()->currentFile(), (uchar *)curveInsides.data(), &useMasks, false);
+        DrawCurveOutput(curveIndex, requireProject()->currentFile(), (uchar *)curveInsides.data(), &useMasks, false, requireProject()->masks());
     }
 
     for (int x = 0; x < geometry.fwidth; x++)

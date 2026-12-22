@@ -191,10 +191,10 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                             int segcv = curves[sn]->Segment - 1;
                             //qDebug()<<usefile<<segcv<< UseSegs[segcv];
                             if (segments[segcv]->Activated && UseSegs[segcv])
-                                DrawCurveOutput(sn, usefile, (uchar *) OutputArray.data(), &UseMasks, false);
+                                DrawCurveOutput(sn, usefile, (uchar *) OutputArray.data(), &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                DrawCurveOutput(sn, usefile, (uchar *) OutputArray.data(), &UseMasks, true);
+                                DrawCurveOutput(sn, usefile, (uchar *) OutputArray.data(), &UseMasks, true, maskBuffer);
                         }
                     }
                 }
@@ -242,10 +242,10 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         {
                             int segcv = curves[sn]->Segment - 1;
                             if (segments[segcv]->Activated && UseSegs[segcv])
-                                DrawCurveOutput(sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, false);
+                                DrawCurveOutput(sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                DrawCurveOutput(sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, true);
+                                DrawCurveOutput(sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, true, maskBuffer);
                         }
                     }
 

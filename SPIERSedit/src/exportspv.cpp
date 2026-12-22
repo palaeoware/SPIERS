@@ -989,7 +989,7 @@ void ExportSPV::Run(int flag)
                                 {
                                     int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
-                                    DrawCurveOutput(sn, usefile, (uchar *)outArr->data(), uMasks, !visible);
+                                    DrawCurveOutput(sn, usefile, (uchar *)outArr->data(), uMasks, !visible, maskBuffer);
                                 }
                             }
                         }
@@ -1026,7 +1026,7 @@ void ExportSPV::Run(int flag)
                                 {
                                     int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
-                                    DrawCurveOutput(sn, usefile, (uchar *)tmpArr->data() + mi, uMasks, !visible);
+                                    DrawCurveOutput(sn, usefile, (uchar *)tmpArr->data() + mi, uMasks, !visible, maskBuffer);
                                 }
                             }
                         }
