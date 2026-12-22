@@ -266,9 +266,9 @@ void TestEditing::undoWithoutHistoryDoesNothing()
         invokeSlot("Undo");
     }
     QCOMPARE(Harness::currentSliceFingerprint(), start);
-    QVERIFY(UndoEvents.count() < 2);
+    QVERIFY(requireProject()->undoHistory().undoSteps().count() < 2);
     QVERIFY(!Harness::window()->actionUndo->isEnabled());
-    while (!RedoEvents.isEmpty())
+    while (!requireProject()->undoHistory().redoSteps().isEmpty())
     {
         invokeSlot("Redo");
     }
@@ -320,8 +320,8 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
               .arg(requireProject()->masksUndoDirty())
               .arg(requireProject()->locksUndoDirty())
               .arg(requireProject()->curvesUndoDirty())
-              .arg(UndoEvents.count())
-              .arg(RedoEvents.count());
+              .arg(requireProject()->undoHistory().undoSteps().count())
+              .arg(requireProject()->undoHistory().redoSteps().count());
     };
     record(QStringLiteral("new"));
 
@@ -398,8 +398,8 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
     {
         lines << QStringLiteral("%1: undo events %2, redo events %3")
               .arg(step)
-              .arg(UndoEvents.count())
-              .arg(RedoEvents.count());
+              .arg(requireProject()->undoHistory().undoSteps().count())
+              .arg(requireProject()->undoHistory().redoSteps().count());
     };
     record(QStringLiteral("start"));
     for (int i = 1; i <= 80; i++)

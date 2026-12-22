@@ -91,6 +91,7 @@ private slots:
     void selectionDefaultsAndReset();
     void mlFeatureListDefaultsAndReset();
     void dirtyFlagsDefaultsAndReset();
+    void undoHistoryMovesStepsAndCountsMemory();
     void brushSettingsAreReadAsOneValue();
     void generationSettingsAreReadAsOneValue();
     void editingOptionsAreReadAsOneValue();
@@ -778,6 +779,72 @@ void TestProjectUnit::dirtyFlagsDefaultsAndReset()
     // A cleared project has nothing to save or store for undo
     project.clear();
     QCOMPARE(flags(), QList<bool>({false, false, false, false, false, false}));
+}
+
+/**
+ *
+ * The undo history without real steps (UndoEvent needs the whole program):
+ * null steps still show the order, the moves between the lists and the
+ * memory counting, which is that of the old global TotalUndoSize.
+ *
+ **/
+void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
+{
+    Project project;
+    ProjectUndoHistory &history = project.undoHistory();
+    QCOMPARE(history.undoSteps().count(), 0);
+    QCOMPARE(history.redoSteps().count(), 0);
+    QCOMPARE(history.totalSize(), 0);
+    QCOMPARE(history.storingSuppressed(), false);
+
+    // Added steps count their data
+    history.addUndo(ProjectUndoHistory::Step(), 1000);
+    history.addUndo(ProjectUndoHistory::Step(), 2000);
+    history.addUndo(ProjectUndoHistory::Step(), 3000);
+    QCOMPARE(history.undoSteps().count(), 3);
+    QCOMPARE(history.totalSize(), 6000);
+
+    // Moving between the lists keeps the total
+    history.moveNewestUndoToRedo();
+    history.moveNewestUndoToRedo();
+    QCOMPARE(history.undoSteps().count(), 1);
+    QCOMPARE(history.redoSteps().count(), 2);
+    history.moveNewestRedoToUndo();
+    QCOMPARE(history.undoSteps().count(), 2);
+    QCOMPARE(history.redoSteps().count(), 1);
+    QCOMPARE(history.totalSize(), 6000);
+
+    // A deleted step gives back its data and 100 bytes; the oldest goes first
+    history.deleteOldestUndo();
+    QCOMPARE(history.undoSteps().count(), 1);
+    QCOMPARE(history.totalSize(), 6000 - 1000 - 100);
+    history.clearRedo();
+    QCOMPARE(history.redoSteps().count(), 0);
+    QCOMPARE(history.totalSize(), 6000 - 1000 - 100 - 3000 - 100);
+
+    // Undo adds 100 bytes, but deleting a step takes off 100 more than it
+    // added: emptied, the history is left 100 below zero per step deleted
+    // after an Undo (the old counter drifted the same way)
+    history.addToTotalSize(100);
+    history.clear();
+    QCOMPARE(history.undoSteps().count(), 0);
+    QCOMPARE(history.totalSize(), 1800 + 100 - 2000 - 100);
+    const int emptied = history.totalSize();
+    history.addToTotalSize(100);
+    QCOMPARE(history.totalSize(), emptied + 100);
+    history.resetTotalSize();
+    QCOMPARE(history.totalSize(), 0);
+
+    history.setStoringSuppressed(true);
+    QCOMPARE(history.storingSuppressed(), true);
+
+    // A cleared project has an empty history
+    history.addUndo(ProjectUndoHistory::Step(), 500);
+    history.addToTotalSize(100);
+    project.clear();
+    QCOMPARE(project.undoHistory().undoSteps().count(), 0);
+    QCOMPARE(project.undoHistory().totalSize(), 0);
+    QCOMPARE(project.undoHistory().storingSuppressed(), false);
 }
 
 void TestProjectUnit::brushSettingsAreReadAsOneValue()

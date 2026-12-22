@@ -34,12 +34,14 @@ INCLUDEPATH += $$PWD/../../src
 HEADERS += \
     ../../src/project.h \
     ../../src/projectmanager.h \
+    ../../src/projectundohistory.h \
     ../../src/slicecache.h \
     ../../src/slicewriter.h
 
 SOURCES += \
     ../../src/project.cpp \
     ../../src/projectmanager.cpp \
+    ../../src/projectundohistory.cpp \
     ../../src/slicecache.cpp \
     ../../src/slicewriter.cpp \
     tst_projectunit.cpp

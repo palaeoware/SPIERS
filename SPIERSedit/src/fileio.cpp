@@ -1340,16 +1340,13 @@ void ApplyDefaultSettings()
         display.showSlicePosition = false;
     });
     bodgeflag = false;
-    HorribleBodgeFlagDontStoreUndo = false;
+    requireProject()->undoHistory().setStoringSuppressed(false);
     qDeleteAll(requireProject()->takeSegments());
     qDeleteAll(requireProject()->takeMaskSettings());
     qDeleteAll(requireProject()->takeCurves());
     qDeleteAll(requireProject()->takeOutputObjects());
-    qDeleteAll(UndoEvents.begin(), UndoEvents.end());
-    UndoEvents.clear();
-    qDeleteAll(RedoEvents.begin(), RedoEvents.end());
-    RedoEvents.clear();
-    TotalUndoSize = 0;
+    requireProject()->undoHistory().clear();
+    requireProject()->undoHistory().resetTotalSize();
     requireProject()->setOutputObjectsCount(0);
     LastMouseX = -1; //no cursor yet
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)

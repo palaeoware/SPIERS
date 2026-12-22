@@ -79,7 +79,6 @@ double CurrentPolyContrast = 0.0;
 // PROJECT-SPECIFIC: DIRTY/UNDO TRACKING
 // ============================================================================
 
-bool HorribleBodgeFlagDontStoreUndo = false;
 
 // ============================================================================
 // PROJECT-SPECIFIC: OUTPUT GENERATION SETTINGS

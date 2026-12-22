@@ -436,8 +436,8 @@ QStringList dumpProjectState(const QString &projectRoot)
     }
     dump.add(QStringLiteral("Segments.Dirty/UndoDirty"), segmentDirty.join(QLatin1Char(',')));
 
-    dump.add(QStringLiteral("UndoEvents.count"), static_cast<int>(UndoEvents.count()));
-    dump.add(QStringLiteral("RedoEvents.count"), static_cast<int>(RedoEvents.count()));
+    dump.add(QStringLiteral("UndoEvents.count"), static_cast<int>(requireProject()->undoHistory().undoSteps().count()));
+    dump.add(QStringLiteral("RedoEvents.count"), static_cast<int>(requireProject()->undoHistory().redoSteps().count()));
 
     // Buffers of the slice currently in memory
     PixelBuffersLocker pixelsLocker;

@@ -582,27 +582,27 @@ void MainWindow::MakeUndo(QString type)
         else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
         //if so, add a new undo event, and kill all the redo events
+        ProjectUndoHistory &history = requireProject()->undoHistory();
         if (OK)
         {
-            qDeleteAll(RedoEvents.begin(), RedoEvents.end());
-            RedoEvents.clear();
+            history.clearRedo();
             if (allcurves)
             {
                 UndoEvent *u = new UndoEvent(-1, -2);
                 u->Type = type;
-                UndoEvents.prepend(u);
+                StoreUndoEvent(u);
             }
             else
-                UndoEvents.prepend(new UndoEvent(-1, -1));
+                StoreUndoEvent(new UndoEvent(-1, -1));
         }
 
         //cull undo list if it gets too long
-        while (TotalUndoSize > (UndoMem * 1024 * 1024)) //as many times as necessary to free the memory
-            delete UndoEvents.takeLast(); //remove last from list and delete
+        while (history.totalSize() > (UndoMem * 1024 * 1024)) //as many times as necessary to free the memory
+            history.deleteOldestUndo(); //remove last from list and delete
 
-        if (UndoEvents.count() > 1) actionUndo->setEnabled(true);
+        if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
     }
-    if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
+    if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
     else actionRedo->setEnabled(false);
     if (allcurves) requireProject()->setCurvesUndoDirty(true);
 }
@@ -625,46 +625,48 @@ void MainWindow::Undo()
         if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
         else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
-        if (OK) UndoEvents.prepend(new UndoEvent(-1, -1)); //Store changes as an undo event
+        ProjectUndoHistory &history = requireProject()->undoHistory();
+        if (OK) StoreUndoEvent(new UndoEvent(-1, -1)); //Store changes as an undo event
 
-        // Undo restores UndoEvents[1]. Check only after unsaved changes have been
+        // Undo restores the second newest step. Check only after unsaved changes have been
         // stored above: with one event plus edits there is something to undo. If
         // there is still nothing, do nothing (this used to call Error(), which quits).
-        if (UndoEvents.count() < 2)
+        if (history.undoSteps().count() < 2)
         {
             actionUndo->setEnabled(false);
-            if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
+            if (history.redoSteps().count() > 0) actionRedo->setEnabled(true);
             else actionRedo->setEnabled(false);
             return;
         }
 
         //if it's a curve operation, ask!
+        // Keep the step alive while it restores (restoring can move the slice)
+        const ProjectUndoHistory::Step restoring = history.undoSteps()[1];
         bool proceed = false;
-        if (UndoEvents[1]->Type.length() == 0) proceed = true;
-        if (proceed == false) if (QMessageBox::question(this, "Undo", "Undo curve command operation (" + UndoEvents[1]->Type + ")? There is no Redo!",
+        if (restoring->Type.length() == 0) proceed = true;
+        if (proceed == false) if (QMessageBox::question(this, "Undo", "Undo curve command operation (" + restoring->Type + ")? There is no Redo!",
                                                             QMessageBox::Yes | QMessageBox::No)
                                       == QMessageBox::Yes) proceed = true;
         if (proceed == true)
         {
-            UndoEvents[1]->Undo(this);
+            restoring->Undo(this);
 
             bool flag = false;
-            if (UndoEvents[1]->Type.length() > 0) flag = true;
-            RedoEvents.prepend(UndoEvents.takeFirst()); //remove first from list and delete - put it on redo list
-            if (UndoEvents[0]->FileNumber >= 0) RedoEvents.prepend(UndoEvents.takeFirst()); //remove first from list and delete - put it on redo list
+            if (history.undoSteps()[1]->Type.length() > 0) flag = true;
+            history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
+            if (history.undoSteps()[0]->FileNumber >= 0) history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
 
             if (flag)
             {
-                if (RedoEvents.count()) qDeleteAll(RedoEvents.begin(), RedoEvents.end());
-                RedoEvents.clear();
+                history.clearRedo();
             }
 
             ShowImage(graphicsView);
-            if (UndoEvents.count() > 1) actionUndo->setEnabled(true);
+            if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
             else actionUndo->setEnabled(false);
         }
     }
-    if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
+    if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
     else actionRedo->setEnabled(false);
 }
 
@@ -672,7 +674,8 @@ void MainWindow::Redo()
 {
     if (Active)
     {
-        if (RedoEvents.count() < 1)
+        ProjectUndoHistory &history = requireProject()->undoHistory();
+        if (history.redoSteps().count() < 1)
         {
             // Nothing to redo: do nothing (this used to call Error(), which quits).
             actionRedo->setEnabled(false);
@@ -681,19 +684,22 @@ void MainWindow::Redo()
 
         //Ignore dirtyness
 
-        RedoEvents[0]->Redo(this);
-        UndoEvents.prepend(RedoEvents.takeFirst()); //remove first from list and delete - put it on undo list
-        if (UndoEvents[0]->FileNumber >= 0 && RedoEvents.count() > 0 ) // we just did a move event - redo next too
+        // Keep each step alive while it restores (restoring can move the slice)
+        ProjectUndoHistory::Step restoring = history.redoSteps()[0];
+        restoring->Redo(this);
+        history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
+        if (history.undoSteps()[0]->FileNumber >= 0 && history.redoSteps().count() > 0 ) // we just did a move event - redo next too
             //second condition is just a sanity check
         {
-            RedoEvents[0]->Redo(this);
-            UndoEvents.prepend(RedoEvents.takeFirst()); //remove first from list and delete - put it on undo list
+            restoring = history.redoSteps()[0];
+            restoring->Redo(this);
+            history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         }
 
         ShowImage(graphicsView);
-        if (UndoEvents.count() > 1) actionUndo->setEnabled(true);
+        if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
         else actionUndo->setEnabled(false);
-        if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
+        if (history.redoSteps().count() > 0) actionRedo->setEnabled(true);
         else actionRedo->setEnabled(false);
     }
 }
@@ -1013,9 +1019,7 @@ MainWindow::~MainWindow()
     qDeleteAll(requireProject()->takeOutputObjects());
 //  qDebug()<<"In destructor9";
     //qDeleteAll(GA.begin(), GA.end());
-    if (RedoEvents.count()) qDeleteAll(RedoEvents.begin(), RedoEvents.end());
-//  qDebug()<<"In destructor10";
-    qDeleteAll(UndoEvents.begin(), UndoEvents.end());
+    requireProject()->undoHistory().clear();
 
 //  qDebug()<<"Exited successfully";
     return;
@@ -1478,10 +1482,7 @@ void MainWindow::Start()
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     //Make sure undo and redo are cleared
-    qDeleteAll(RedoEvents.begin(), RedoEvents.end());
-    RedoEvents.clear();
-    qDeleteAll(UndoEvents.begin(), UndoEvents.end());
-    UndoEvents.clear();
+    requireProject()->undoHistory().clear();
     actionUndo->setEnabled(false);
     actionRedo->setEnabled(false);
 
@@ -1559,7 +1560,7 @@ void MainWindow::Start()
     requireProject()->setLocksUndoDirty(true);
     requireProject()->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
-    UndoEvents.prepend(new UndoEvent(-1, -1));
+    StoreUndoEvent(new UndoEvent(-1, -1));
     rangescene->Refresh();
 
     ResetFilesDirty();

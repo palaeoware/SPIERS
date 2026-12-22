@@ -1,0 +1,116 @@
+/**
+ * @file
+ * Source: Undo and redo history of one project
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "projectundohistory.h"
+
+ProjectUndoHistory::ProjectUndoHistory()
+    : m_totalSize(0),
+      m_storingSuppressed(false)
+{
+}
+
+const QList<ProjectUndoHistory::Step> &ProjectUndoHistory::undoSteps() const
+{
+    return m_undoSteps;
+}
+
+const QList<ProjectUndoHistory::Step> &ProjectUndoHistory::redoSteps() const
+{
+    return m_redoSteps;
+}
+
+void ProjectUndoHistory::addUndo(const Step &step, int dataSize)
+{
+    m_undoSteps.prepend(step);
+    m_undoSizes.prepend(dataSize);
+    m_totalSize += dataSize;
+}
+
+void ProjectUndoHistory::moveNewestUndoToRedo()
+{
+    m_redoSteps.prepend(m_undoSteps.takeFirst());
+    m_redoSizes.prepend(m_undoSizes.takeFirst());
+}
+
+void ProjectUndoHistory::moveNewestRedoToUndo()
+{
+    m_undoSteps.prepend(m_redoSteps.takeFirst());
+    m_undoSizes.prepend(m_redoSizes.takeFirst());
+}
+
+void ProjectUndoHistory::deleteOldestUndo()
+{
+    m_undoSteps.removeLast();
+    deleteStep(m_undoSizes.takeLast());
+}
+
+void ProjectUndoHistory::clearRedo()
+{
+    for (int dataSize : std::as_const(m_redoSizes))
+    {
+        deleteStep(dataSize);
+    }
+    m_redoSteps.clear();
+    m_redoSizes.clear();
+}
+
+void ProjectUndoHistory::clear()
+{
+    for (int dataSize : std::as_const(m_undoSizes))
+    {
+        deleteStep(dataSize);
+    }
+    m_undoSteps.clear();
+    m_undoSizes.clear();
+    clearRedo();
+}
+
+int ProjectUndoHistory::totalSize() const
+{
+    return m_totalSize;
+}
+
+void ProjectUndoHistory::addToTotalSize(int bytes)
+{
+    m_totalSize += bytes;
+}
+
+void ProjectUndoHistory::resetTotalSize()
+{
+    m_totalSize = 0;
+}
+
+bool ProjectUndoHistory::storingSuppressed() const
+{
+    return m_storingSuppressed;
+}
+
+void ProjectUndoHistory::setStoringSuppressed(bool suppressed)
+{
+    m_storingSuppressed = suppressed;
+}
+
+/**
+ *
+ * A deleted step gives back its stored data and 100 bytes of overhead, as
+ * the old UndoEvent destructor did.
+ *
+ **/
+void ProjectUndoHistory::deleteStep(int dataSize)
+{
+    m_totalSize -= 100 + dataSize;
+}

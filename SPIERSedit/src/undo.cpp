@@ -19,10 +19,7 @@
 #include "undo.h"
 
 //max amount of memory (roughly) for buffer
-QList <UndoEvent *> UndoEvents;
-QList <UndoEvent *> RedoEvents;
 
-int TotalUndoSize;
 
 //constructor for data holding object - pass it type and it grabs data
 UndoDataObject::UndoDataObject(
@@ -47,13 +44,11 @@ UndoDataObject::UndoDataObject(
     {
         StoredData = maskBuffer;
         undosize = maskBuffer.size();
-        TotalUndoSize += undosize;
     }
     if (type == -2)
     {
         StoredData = lockBuffer;
         undosize = lockBuffer.size();
-        TotalUndoSize += undosize;
     }
     if (type == -1)
     {
@@ -87,13 +82,11 @@ UndoDataObject::UndoDataObject(
         undosize = static_cast<int>(
                        CurvePoints.Count * sizeof(double) * 2
                        + CurvePoints.Fixed.size());
-        TotalUndoSize += undosize;
     }
     if (type >= 0)
     {
         StoredImage = *greyArrays[type];
         undosize = (int) (greyArrays[type]->sizeInBytes());
-        TotalUndoSize += undosize;
     }
 }
 
@@ -157,17 +150,22 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     requireProject()->setCurvesUndoDirty(false);
 }
 
+// The undo history counts the memory: it takes off dataSize() and 100 bytes of overhead when it deletes a step
 UndoEvent::~UndoEvent()
 {
-    //modify the count
-    //qDebug()<<"Deleting undo pointer is "<<this;
-    TotalUndoSize -= 100;
-    if (DataObjects.count())
-    {
-        foreach (UndoDataObject * o, DataObjects) TotalUndoSize -= o->undosize;
+    qDeleteAll(DataObjects.begin(), DataObjects.end());
+}
 
-        qDeleteAll(DataObjects.begin(), DataObjects.end());
-    }
+int UndoEvent::dataSize() const
+{
+    int size = 0;
+    for (const UndoDataObject *o : DataObjects) size += o->undosize;
+    return size;
+}
+
+void StoreUndoEvent(UndoEvent *event)
+{
+    requireProject()->undoHistory().addUndo(ProjectUndoHistory::Step(event), event->dataSize());
 }
 
 //Copy undo information back whence it came - assumes currentfile is correct
@@ -182,13 +180,13 @@ void UndoEvent::Undo(MainWindow *m)
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<"Doing an undo pointer is "<<this<<" object count is "<<DataObjects.count()<<" type is "<<Type;
-    TotalUndoSize += 100; // guess for overhead on one of these classes - those empty lists/images must take up something though!
+    requireProject()->undoHistory().addToTotalSize(100); // guess for overhead on one of these classes - those empty lists/images must take up something though!
     if (FileNumber != -1) //move event
     {
-        HorribleBodgeFlagDontStoreUndo = true; //Global to flag move system not to store a new undo event. Shudder.
+        requireProject()->undoHistory().setStoringSuppressed(true); //flag the move system not to store a new undo event
         (m->SliderPos)->setValue(FileNumber + 1); //will move image - WILL also create a new undo[0]
         //m->Moveimage(FileNumber+1); //do the code first - bit of a bodge
-        HorribleBodgeFlagDontStoreUndo = false; //Turn the nasty thing off again
+        requireProject()->undoHistory().setStoringSuppressed(false);
     }
     else
     {
@@ -266,10 +264,10 @@ void UndoEvent::Redo(MainWindow *m)
     const ProjectSlices slices = requireProject()->slices();
     if (FileNumber != -1) //move event
     {
-        HorribleBodgeFlagDontStoreUndo = true; //Global to flag move system not to store a new undo event. Shudder.
+        requireProject()->undoHistory().setStoringSuppressed(true); //flag the move system not to store a new undo event
         (m->SliderPos)->setValue(FileTo + 1); //will move image
         //m->Moveimage(FileTo+1); //do the code first - bit of a bodge
-        HorribleBodgeFlagDontStoreUndo = false; //Turn the nasty thing off again
+        requireProject()->undoHistory().setStoringSuppressed(false);
     }
     else
     {

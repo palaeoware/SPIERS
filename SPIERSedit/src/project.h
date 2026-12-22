@@ -18,6 +18,8 @@
 #ifndef PROJECT_H
 #define PROJECT_H
 
+#include "projectundohistory.h"
+
 #include <QByteArray>
 #include <QImage>
 #include <QList>
@@ -591,6 +593,9 @@ public:
     /// Writes the working slice files in the background (see SliceWriter for the rules)
     SliceWriter &sliceWriter();
 
+    /// Undo and redo history (by reference; GUI thread only, no lock)
+    ProjectUndoHistory &undoHistory();
+
     // ---- Calibration Accessors (view group) ----
 
     /// Get pixels per millimeter
@@ -709,6 +714,7 @@ private:
     QList<QImage *> m_greyArrays;
     /// Recently used slices kept in memory (owned)
     SliceCache *m_sliceCache;
+    ProjectUndoHistory m_undoHistory;             /// GUI thread only; deletes its steps with the project
     SliceWriter *m_sliceWriter;                   /// Owned; flushed by clear() and the destructor
     /// Guards the pixel buffers (see the class notes)
     PixelBuffersLock m_pixelBuffersLock;

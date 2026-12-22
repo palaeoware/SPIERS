@@ -285,7 +285,6 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern bool HorribleBodgeFlagDontStoreUndo; /// Prevent undo save for this operation
 
 // ============================================================================
 // PROJECT-SPECIFIC: OUTPUT GENERATION SETTINGS

@@ -26,9 +26,6 @@
 #include "globals.h"
 #include "curves.h"
 
-//max amount of memory (roughly) for buffer
-extern int TotalUndoSize;
-
 /**
  * @brief The UndoDataObject class
  */
@@ -61,6 +58,8 @@ class UndoEvent
 public:
     UndoEvent(int Dfrom, int Dto);
     ~UndoEvent();
+    /// Bytes of data stored by this step (the undo history counts them)
+    int dataSize() const;
     void Undo(MainWindow *m);
     void Redo(MainWindow *m);
     QString Type;
@@ -69,7 +68,7 @@ public:
     QList <class UndoDataObject *> DataObjects;
 };
 
-extern QList <UndoEvent *> UndoEvents;
-extern QList <UndoEvent *> RedoEvents;
+/// Add a new step to the current project's undo history, which takes ownership
+void StoreUndoEvent(UndoEvent *event);
 
 #endif // __UNDO_H__
