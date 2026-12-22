@@ -110,6 +110,9 @@ Always run qmake (not just make) after changing `.pro`, `.pri`, or `.qrc` files.
   - Options: `--suite Name`, `--benchmarks`, and the usual Qt Test options (`-o` is split per suite).
   - Environment: `SPIERS_UPDATE_GOLDEN=1` (rewrite the golden files; only on known-good code), `SPIERS_STRESS_ROUNDS=N`, `SPIERS_TEST_KEEP_FILES=1`.
   - It swaps the developer's `QSettings("Palaeoware", "SPIERSedit")` for fixed values during the run and restores them afterwards.
+  - `--suite RealData` (never run by default) runs the manual checklist below on real datasets: set `SPIERS_REALDATA_DIR`
+    to a folder of dataset folders. It mirrors them into `<dir>/_work` with robocopy first, so the originals are never written.
+    Allow `QTEST_FUNCTION_TIMEOUT=3600000`; a full run takes 15-30 minutes on large datasets.
 
 When moving a global into `Project`, update only `statedump.cpp` (and the harness, if it reads the variable). The golden files must not change.
 
