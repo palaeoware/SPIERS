@@ -196,6 +196,7 @@ QByteArray ExportSPV::ExpandGrid(QByteArray *grid, int awidth, int aheight)
 void ExportSPV::MakeMergeObject(int *FullOutArrayCount, QByteArray *FullOutArray, QVector<double> *TrigArray, int *TrigCount, int parent, long long int asize, int filesused, int awidth,
                                 int aheight, QDataStream *out, QList<double> *stretches)
 {
+    const ProjectOutputSettings output = requireProject()->outputSettings();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList<bool> usedflags;
@@ -230,8 +231,8 @@ void ExportSPV::MakeMergeObject(int *FullOutArrayCount, QByteArray *FullOutArray
             }
             else
             {
-                PopulateOutputArray(FullOutArrayCount, FullOutArray, &Count, FirstOutputFile, LastOutputFile, i, awidth, aheight, label);
-                if (out != nullptr) PopulateTriangleList(i, FirstOutputFile, LastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
+                PopulateOutputArray(FullOutArrayCount, FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, label);
+                if (out != nullptr) PopulateTriangleList(i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
             }
         }
     }
@@ -274,6 +275,7 @@ void ExportSPV::MakeMergeObject_2(int parent, OutputObject *target)
 void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent, long long int asize, int filesused,
                                   int awidth, int aheight, QDataStream *out, QList<double> *stretches)
 {
+    const ProjectOutputSettings output = requireProject()->outputSettings();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList<bool> usedflags;
@@ -348,12 +350,12 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
                 if (out == nullptr) Count = 0;
                 else Count = -1;
 
-                PopulateOutputArray(&FullOutArrayCount, &FullOutArray, &Count, FirstOutputFile, LastOutputFile, i, awidth, aheight, label);
+                PopulateOutputArray(&FullOutArrayCount, &FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, label);
 
                 QVector<double> TrigArray;
                 int TrigCount = 0;
                 if (out != nullptr)
-                    PopulateTriangleList(i, FirstOutputFile, LastOutputFile, stretches, outputObjects[i]->Resample, &TrigArray, &TrigCount);
+                    PopulateTriangleList(i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, &TrigArray, &TrigCount);
 
                 if (out == nullptr)
                 {
@@ -436,6 +438,7 @@ void ExportSPV::GetOutputList(QList<OutputObject *> *outlist, QList<int> *transl
 
 void ExportSPV::MeasureVols()
 {
+    const ProjectOutputSettings output = requireProject()->outputSettings();
     // Reads the whole stack: queued writes first
     requireProject()->sliceWriter().flush();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
@@ -457,13 +460,13 @@ void ExportSPV::MeasureVols()
         return;
     }
 
-    int filesused = LastOutputFile - FirstOutputFile + 1;
+    int filesused = output.lastOutputFile - output.firstOutputFile + 1;
     pos = 0;
     flen = geometry.fwidth * geometry.fheight - 1;
 
-    aheight = (geometry.fheight - geometry.fheight % XYDownsample) / XYDownsample;
-    awidth = (geometry.fwidth - geometry.fwidth % XYDownsample) / XYDownsample;
-    filesused = (filesused - filesused % ZDownsample) / ZDownsample;
+    aheight = (geometry.fheight - geometry.fheight % output.xyDownsample) / output.xyDownsample;
+    awidth = (geometry.fwidth - geometry.fwidth % output.xyDownsample) / output.xyDownsample;
+    filesused = (filesused - filesused % output.zDownsample) / output.zDownsample;
 
     show();
     this->setWindowTitle("Counting voxels in volume...");
@@ -496,6 +499,7 @@ void ExportSPV::MeasureVols()
 
 void ExportSPV::RunLegacy(int flag)
 {
+    const ProjectOutputSettings output = requireProject()->outputSettings();
     // Reads the whole stack: queued writes first
     requireProject()->sliceWriter().flush();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
@@ -522,14 +526,14 @@ void ExportSPV::RunLegacy(int flag)
         return;
     }
 
-    int filesused = LastOutputFile - FirstOutputFile + 1;
+    int filesused = output.lastOutputFile - output.firstOutputFile + 1;
 
     stretches.append(0);
-    if (FirstOutputFile == 0) stretches.append(0);
-    else stretches.append(slices.stretches[FirstOutputFile - 1]);
-    for (n = FirstOutputFile; n <= LastOutputFile; n++) stretches.append(slices.stretches[n]);
+    if (output.firstOutputFile == 0) stretches.append(0);
+    else stretches.append(slices.stretches[output.firstOutputFile - 1]);
+    for (n = output.firstOutputFile; n <= output.lastOutputFile; n++) stretches.append(slices.stretches[n]);
 
-    if (OutputMirroring) ReverseStretches(&stretches, 0, filesused + 1);
+    if (output.mirroring) ReverseStretches(&stretches, 0, filesused + 1);
 
     if (flag < 2)
     {
@@ -551,11 +555,11 @@ void ExportSPV::RunLegacy(int flag)
     pos = 0;
     flen = geometry.fwidth * geometry.fheight - 1;
 
-    aheight = (geometry.fheight - geometry.fheight % XYDownsample) / XYDownsample;
-    awidth = (geometry.fwidth - geometry.fwidth % XYDownsample) / XYDownsample;
-    filesused = (filesused - filesused % ZDownsample) / ZDownsample;
+    aheight = (geometry.fheight - geometry.fheight % output.xyDownsample) / output.xyDownsample;
+    awidth = (geometry.fwidth - geometry.fwidth % output.xyDownsample) / output.xyDownsample;
+    filesused = (filesused - filesused % output.zDownsample) / output.zDownsample;
 
-    if (ZDownsample == 1) stretches2 = stretches;
+    if (output.zDownsample == 1) stretches2 = stretches;
     else
     {
         stretches2.append(0);
@@ -566,7 +570,7 @@ void ExportSPV::RunLegacy(int flag)
         {
             tot = stretches[spos++];
             zpos++;
-            if (zpos == ZDownsample)
+            if (zpos == output.zDownsample)
             {
                 stretches2.append(tot);
                 zpos = 0;
@@ -586,7 +590,7 @@ void ExportSPV::RunLegacy(int flag)
 
     out << static_cast<double>(-1);
     out << static_cast<int>(5);
-    out << requireProject()->pixPerMM() / (static_cast<double>(XYDownsample * geometry.colMonoScale));
+    out << requireProject()->pixPerMM() / (static_cast<double>(output.xyDownsample * geometry.colMonoScale));
     out << requireProject()->slicePerMM();
     out << SkewDown << SkewLeft;
     out << awidth << aheight;
@@ -717,6 +721,7 @@ void ExportSPV::RunLegacy(int flag)
 
 void ExportSPV::Run(int flag)
 {
+    const ProjectOutputSettings output = requireProject()->outputSettings();
     // Reads the whole stack: queued writes first
     requireProject()->sliceWriter().flush();
     PixelBuffersLocker pixelsLocker;
@@ -751,14 +756,14 @@ void ExportSPV::Run(int flag)
         return;
     }
 
-    int filesused = LastOutputFile - FirstOutputFile + 1;
+    int filesused = output.lastOutputFile - output.firstOutputFile + 1;
 
     stretches.append(0);
-    if (FirstOutputFile == 0) stretches.append(0);
-    else stretches.append(slices.stretches[FirstOutputFile - 1]);
-    for (n = FirstOutputFile; n <= LastOutputFile; n++) stretches.append(slices.stretches[n]);
+    if (output.firstOutputFile == 0) stretches.append(0);
+    else stretches.append(slices.stretches[output.firstOutputFile - 1]);
+    for (n = output.firstOutputFile; n <= output.lastOutputFile; n++) stretches.append(slices.stretches[n]);
 
-    if (OutputMirroring) ReverseStretches(&stretches, 0, filesused + 1);
+    if (output.mirroring) ReverseStretches(&stretches, 0, filesused + 1);
 
     if (flag < 2)
     {
@@ -780,11 +785,11 @@ void ExportSPV::Run(int flag)
     pos = 0;
     flen = geometry.fwidth * geometry.fheight - 1;
 
-    aheight = (geometry.fheight - geometry.fheight % XYDownsample) / XYDownsample;
-    awidth = (geometry.fwidth - geometry.fwidth % XYDownsample) / XYDownsample;
-    filesused = (filesused - filesused % ZDownsample) / ZDownsample;
+    aheight = (geometry.fheight - geometry.fheight % output.xyDownsample) / output.xyDownsample;
+    awidth = (geometry.fwidth - geometry.fwidth % output.xyDownsample) / output.xyDownsample;
+    filesused = (filesused - filesused % output.zDownsample) / output.zDownsample;
 
-    if (ZDownsample == 1) stretches2 = stretches;
+    if (output.zDownsample == 1) stretches2 = stretches;
     else
     {
         stretches2.append(0);
@@ -795,7 +800,7 @@ void ExportSPV::Run(int flag)
         {
             tot = stretches[spos++];
             zpos++;
-            if (zpos == ZDownsample)
+            if (zpos == output.zDownsample)
             {
                 stretches2.append(tot);
                 zpos = 0;
@@ -822,7 +827,7 @@ void ExportSPV::Run(int flag)
 
     out << static_cast<double>(-1);
     out << static_cast<int>(SPVFILEVERSION);
-    out << requireProject()->pixPerMM() / (static_cast<double>(XYDownsample * geometry.colMonoScale));
+    out << requireProject()->pixPerMM() / (static_cast<double>(output.xyDownsample * geometry.colMonoScale));
     out << requireProject()->slicePerMM();
     out << SkewDown << SkewLeft;
     out << awidth << aheight;
@@ -888,19 +893,19 @@ void ExportSPV::Run(int flag)
     const int fmax = (geometry.fwidth * geometry.fheight) - 1;
 
     int loopfrom, loopto, loopstep;
-    if (OutputMirroring)
+    if (output.mirroring)
     {
-        loopto = FirstOutputFile;
+        loopto = output.firstOutputFile;
         loopfrom = loopto;
-        loopstep = 0 - ZDownsample;
-        while ((loopfrom - loopstep) <= (LastOutputFile + loopstep + 1))
+        loopstep = 0 - output.zDownsample;
+        while ((loopfrom - loopstep) <= (output.lastOutputFile + loopstep + 1))
             loopfrom -= loopstep;
     }
     else
     {
-        loopfrom = FirstOutputFile;
-        loopto = LastOutputFile;
-        loopstep = ZDownsample;
+        loopfrom = output.firstOutputFile;
+        loopto = output.lastOutputFile;
+        loopstep = output.zDownsample;
         loopto = loopto - (((loopto - loopfrom) + 1) % loopstep);
     }
 
@@ -920,7 +925,7 @@ void ExportSPV::Run(int flag)
 
         // Check whether any z-sub-slices for this output slice are dirty
         bool dflag = false;
-        for (int i = 0; i < ZDownsample; i++) if (requireProject()->fileDirty(i + f)) dflag = true;
+        for (int i = 0; i < output.zDownsample; i++) if (requireProject()->fileDirty(i + f)) dflag = true;
 
         if (dflag)
         {
@@ -929,8 +934,8 @@ void ExportSPV::Run(int flag)
             {
                 Object->bigpos = 0;
                 Object->tpos = 0;
-                if (XYDownsample * ZDownsample > 1)
-                    Object->temparray.fill(0, (fmax + 1) * ZDownsample);
+                if (output.xyDownsample * output.zDownsample > 1)
+                    Object->temparray.fill(0, (fmax + 1) * output.zDownsample);
                 Object->Outputarray.fill(0);
             }
 
@@ -938,7 +943,7 @@ void ExportSPV::Run(int flag)
             // Z sub-slice loop: load slice data sequentially, then
             // process all objects in parallel.
             // -------------------------------------------------------
-            for (int i = 0; i < ZDownsample; i++)
+            for (int i = 0; i < output.zDownsample; i++)
             {
                 int usefile = f + i;
                 if (usefile >= slices.fileCount) usefile = slices.fileCount - 1;
@@ -964,7 +969,7 @@ void ExportSPV::Run(int flag)
                         QList<bool> *uMasks = &(Obj->UseMasks);
                         QList<bool> *uSegs  = &(Obj->UseSegs);
 
-                        if (XYDownsample * ZDownsample == 1)
+                        if (output.xyDownsample * output.zDownsample == 1)
                         {
                             for (int y = geometry.fheight - 1; y >= 0; y--)
                                 for (int x = 0; x < geometry.fwidth; x++)
@@ -1057,11 +1062,11 @@ void ExportSPV::Run(int flag)
                 QByteArray *tmpArr = &(Object->temparray);
 
                 // Resample if needed
-                if (XYDownsample * ZDownsample > 1)
+                if (output.xyDownsample * output.zDownsample > 1)
                 {
                     for (int pn = 0; pn < awidth; pn++)
                         for (int pm = 0; pm < aheight; pm++)
-                            if (ResampleForLoRes(pn * XYDownsample, pm * XYDownsample, tmpArr, geometry))
+                            if (ResampleForLoRes(pn * output.xyDownsample, pm * output.xyDownsample, tmpArr, geometry, output))
                                 (*outArr)[pm * awidth + pn] = 255u;
                 }
 

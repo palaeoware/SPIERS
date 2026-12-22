@@ -109,13 +109,6 @@ bool HorribleBodgeFlagDontStoreUndo = false;
 
 bool RangeHardFill = false;
 bool RangeSelectedOnly = false;
-bool OutputMirroring = false;
-int FirstOutputFile = 0;
-int LastOutputFile = 0;
-int PixSens = 0;
-int XYDownsample = 0;
-int ZDownsample = 0;
-int MaxTriangles = 0;
 
 // ============================================================================
 // EDITOR TOOL STATE

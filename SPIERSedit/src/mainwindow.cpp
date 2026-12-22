@@ -1854,7 +1854,11 @@ void MainWindow::Menu_File_New()  //create from scratch
         geometry.colMonoScale = colMonoScale;
     });
     const int zsparsity = impdialog.spinBoxZ->value();
-    OutputMirroring = impdialog.CheckMirrored->isChecked();
+    const bool mirrored = impdialog.CheckMirrored->isChecked();
+    requireProject()->updateOutputSettings([mirrored](ProjectOutputSettings &output)
+    {
+        output.mirroring = mirrored;
+    });
     requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
     {
         slices.zsparsity = zsparsity;
@@ -1869,7 +1873,11 @@ void MainWindow::Menu_File_New()  //create from scratch
         }
     });
     //ApplyDefaultSettings ran before the sampling, so it set the last output file from the full stack
-    LastOutputFile = requireProject()->slices().fileCount - 1;
+    const int lastOutputFile = requireProject()->slices().fileCount - 1;
+    requireProject()->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
+    {
+        output.lastOutputFile = lastOutputFile;
+    });
 
     SetUpGUIFromSettings();
     //Raise the slice selector so it is clear this is tabbed but present
@@ -1926,37 +1934,57 @@ void MainWindow::on_Edge_Left_MM_valueChanged(double value )
 void MainWindow::on_CheckMirror_toggled(bool checked)
 {
     ResetFilesDirty();
-    OutputMirroring = checked;
+    requireProject()->updateOutputSettings([checked](ProjectOutputSettings &output)
+    {
+        output.mirroring = checked;
+    });
 }
 
 void MainWindow::on_FirstFile_valueChanged(int value)
 {
-    FirstOutputFile = value - 1;
-    if (FirstOutputFile > LastOutputFile) LastFile->setValue(FirstOutputFile + 1);
+    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
+    {
+        output.firstOutputFile = value - 1;
+    });
+    const ProjectOutputSettings output = requireProject()->outputSettings();
+    if (output.firstOutputFile > output.lastOutputFile) LastFile->setValue(output.firstOutputFile + 1);
 }
 
 void MainWindow::on_LastFile_valueChanged(int value)
 {
-    LastOutputFile = value - 1;
-    if (LastOutputFile < FirstOutputFile) FirstFile->setValue(LastOutputFile + 1);
+    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
+    {
+        output.lastOutputFile = value - 1;
+    });
+    const ProjectOutputSettings output = requireProject()->outputSettings();
+    if (output.lastOutputFile < output.firstOutputFile) FirstFile->setValue(output.lastOutputFile + 1);
 }
 
 void MainWindow::on_DownsampleXY_valueChanged(int value)
 {
     ResetFilesDirty();
-    XYDownsample = value;
+    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
+    {
+        output.xyDownsample = value;
+    });
 }
 
 void MainWindow::on_DownsampleZ_valueChanged(int value)
 {
     ResetFilesDirty();
-    ZDownsample = value;
+    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
+    {
+        output.zDownsample = value;
+    });
 }
 
 void MainWindow::on_PixelSensitivity_valueChanged(int value)
 {
     ResetFilesDirty();
-    PixSens = value;
+    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
+    {
+        output.pixelSensitivity = value;
+    });
 }
 
 void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)

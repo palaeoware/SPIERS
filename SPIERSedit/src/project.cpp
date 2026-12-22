@@ -389,6 +389,26 @@ void Project::adjustOutputObjectsCount(int delta)
     m_outputObjectsCount += delta;
 }
 
+// ---- Output Settings (view group) ----
+
+ProjectOutputSettings Project::outputSettings() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_outputSettings;
+}
+
+void Project::setOutputSettings(const ProjectOutputSettings &settings)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_outputSettings = settings;
+}
+
+void Project::updateOutputSettings(const std::function<void(ProjectOutputSettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_outputSettings);
+}
+
 // ---- Rendering/Display Accessors (view group) ----
 
 double Project::currentZoom() const
@@ -718,6 +738,7 @@ void Project::clear()
     m_greyArrays.clear();
     m_sliceCache->clear();
     m_geometry = ProjectGeometry();
+    m_outputSettings = ProjectOutputSettings();
     m_masks.clear();
     m_locks.clear();
     m_dirtyPixels.clear();

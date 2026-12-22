@@ -20,13 +20,13 @@
 #include "curves.h"
 #include "fileio.h"
 
-uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry)
+uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry, const ProjectOutputSettings &output)
 {
     int n, m, o, c = 0, max;
 
-    int lrx = X + XYDownsample;
-    int lry = Y + XYDownsample;
-    int zr = ZDownsample;
+    int lrx = X + output.xyDownsample;
+    int lry = Y + output.xyDownsample;
+    int zr = output.zDownsample;
 
     max = geometry.fheight * geometry.fwidth;
 
@@ -34,7 +34,7 @@ uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geome
         for (m = Y; m < lry; m++)
             for (o = 0; o < zr; o++)
                 if (a->at(o * max + m * geometry.fwidth + n))
-                    if (++c >= PixSens) return static_cast<uchar>(255);
+                    if (++c >= output.pixelSensitivity) return static_cast<uchar>(255);
 
     return static_cast<uchar>(0);
 }
@@ -62,6 +62,7 @@ bool freached(int f, int to, int from)
 void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
 {
     PixelBuffersLocker pixelsLocker;
+    const ProjectOutputSettings output = requireProject()->outputSettings();
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
@@ -88,11 +89,11 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
     //   qDebug()<<"Doing resample";
 
     //do mirroring by setting loop parameters
-    if (OutputMirroring)
+    if (output.mirroring)
     {
         loopto = FirstOutputFile;
         loopfrom = loopto;
-        loopstep = 0 - ZDownsample;
+        loopstep = 0 - output.zDownsample;
         while ((loopfrom - loopstep) <= (LastOutputFile + loopstep + 1))
         {
             loopfrom -= loopstep;
@@ -102,7 +103,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
     {
         loopfrom = FirstOutputFile;
         loopto = LastOutputFile;
-        loopstep = ZDownsample;
+        loopstep = output.zDownsample;
         loopto = loopto - (((loopto - loopfrom) + 1) % loopstep); //avoid extras at end
 
     }
@@ -131,15 +132,15 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
 
         bigpos = 0;
         //get the files
-        if (XYDownsample * ZDownsample > 1)
+        if (output.xyDownsample * output.zDownsample > 1)
         {
             //we are downsampling, so need to blank the temp array
-            temparray.fill(0, (fmax + 1) * ZDownsample);
+            temparray.fill(0, (fmax + 1) * output.zDownsample);
             tpos = 0; //position in temp array
         }
         OutputArray.fill(0);
 
-        for (i = 0; i < ZDownsample; i++)
+        for (i = 0; i < output.zDownsample; i++)
         {
             int usefile = f + i;
             if ((usefile) >= slices.fileCount) usefile = slices.fileCount - 1; //off end! - can't go off start I hope. Just repeat last file
@@ -147,7 +148,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                 for (int j = 0; j < segmentCount; j++) LoadGreyData(usefile, j);
                 LoadMasks(usefile);
 
-                if (XYDownsample * ZDownsample == 1)
+                if (output.xyDownsample * output.zDownsample == 1)
                 {
                     //no resample - build directly into fullarray
 
@@ -254,10 +255,10 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
             }
         }
 
-        if (XYDownsample * ZDownsample > 1)
+        if (output.xyDownsample * output.zDownsample > 1)
         {
             for (n = 0; n < awidth; n++) for (m = 0; m < aheight; m++)
-                    if (ResampleForLoRes(n * XYDownsample, m * XYDownsample, &temparray, geometry)) OutputArray[m * awidth + n] = static_cast<char>(255);
+                    if (ResampleForLoRes(n * output.xyDownsample, m * output.xyDownsample, &temparray, geometry, output)) OutputArray[m * awidth + n] = static_cast<char>(255);
         }
 
         if (*Count == -1)

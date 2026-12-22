@@ -84,6 +84,24 @@ struct ProjectSlices
 
 /**
  *
+ * The project's output settings (the Output dock): which working slices an
+ * export covers and how it downsamples them. Saved in the .spe. Read and
+ * written as one value; ApplyDefaultSettings() gives the real defaults.
+ *
+ **/
+struct ProjectOutputSettings
+{
+    int firstOutputFile = 0;  /// First working slice exported
+    int lastOutputFile = 0;   /// Last working slice exported
+    int maxTriangles = 0;     /// Triangle limit (kept in the .spe; nothing else uses it)
+    bool mirroring = false;   /// Export the stack mirrored along Z
+    int pixelSensitivity = 0; /// Filled voxels needed for a downsampled voxel to be filled
+    int xyDownsample = 0;     /// XY downsampling factor
+    int zDownsample = 0;      /// Z downsampling factor
+};
+
+/**
+ *
  * Project holds the per-project data that is still being moved out of
  * SPIERSedit's global variables.
  *
@@ -296,6 +314,15 @@ public:
     /// Add @p delta (negative to remove) to the output object count in one locked step
     void adjustOutputObjectsCount(int delta);
 
+    // ---- Output Settings (view group) ----
+
+    /// The output settings (a copy, consistent across all its fields)
+    ProjectOutputSettings outputSettings() const;
+    /// Replace all the output settings
+    void setOutputSettings(const ProjectOutputSettings &settings);
+    /// Change some output settings in one locked step (see the class lock rules for @p function)
+    void updateOutputSettings(const std::function<void(ProjectOutputSettings &)> &function);
+
     // ---- Rendering/Display Accessors (view group, GUI thread writes only) ----
 
     /// Get current zoom level
@@ -492,6 +519,8 @@ private:
     QVector<int> m_segmentMap;
 
     // ---- View group ----
+
+    ProjectOutputSettings m_outputSettings;
 
     /// Current zoom level of slice viewer
     double m_currentZoom;

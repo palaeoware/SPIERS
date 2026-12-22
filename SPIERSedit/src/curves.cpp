@@ -1455,13 +1455,14 @@ double GetLinearSplineLength(int scurve, int filenum, QList <double> *NodeSpacin
 void WorkOutNewNodes(int scurve, int filenum, double SplineLength, QList <double> *NodeSpacings, int NodesToUse, QList <double> *NodeX, QList <double> *NodeY, QList <double> *NodeNormX,
                      QList <double> *NodeNormY, int ArrayBase)
 {
+    const ProjectOutputSettings output = requireProject()->outputSettings();
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     Q_UNUSED(NodeNormY);
     int nextpoint, i, v1, v2, v3, v4, currentpoint;
     double DistIncrement, currentpos, ratiopos,  ratiopos2, ratiopos1, scaledown;
 
-    scaledown = XYDownsample;
+    scaledown = output.xyDownsample;
     //work out X and Y for specified number of nodes along line
     //note fudge to get round issues from false rounding
     DistIncrement = (SplineLength / static_cast<double>(NodesToUse - 1)) - 0.00000001;
@@ -1591,6 +1592,7 @@ double GetZpos(int Index, QList <double> *stretches)
 
 void SurfaceCurve(int scurve, int firstfile, int lastfile, QList <double> *stretches, int resamps, QVector <double> *TrigArray, int *TrigCount)
 {
+    const ProjectOutputSettings output = requireProject()->outputSettings();
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     int n, i, m, NodesToUse, tpos = 0;
@@ -1620,7 +1622,7 @@ void SurfaceCurve(int scurve, int firstfile, int lastfile, QList <double> *stret
     double XYresamp;
     Q_UNUSED(XYresamp);
 
-    XYresamp = XYDownsample;
+    XYresamp = output.xyDownsample;
     Smax = lastfile - firstfile;
     NodesToUse = resamps; //for now
 
@@ -1644,7 +1646,7 @@ void SurfaceCurve(int scurve, int firstfile, int lastfile, QList <double> *stret
     nstep = 1;
     nmin = firstfile;
     nmax = lastfile + 1;
-    if (OutputMirroring)
+    if (output.mirroring)
     {
         nmin = lastfile;
         nmax = firstfile - 1;

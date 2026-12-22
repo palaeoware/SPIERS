@@ -182,15 +182,16 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("SlicePerMM"), requireProject()->slicePerMM());
     dump.add(QStringLiteral("SkewDown"), SkewDown);
     dump.add(QStringLiteral("SkewLeft"), SkewLeft);
-    dump.add(QStringLiteral("FirstOutputFile"), FirstOutputFile);
-    dump.add(QStringLiteral("LastOutputFile"), LastOutputFile);
-    dump.add(QStringLiteral("MaxTriangles"), MaxTriangles);
+    const ProjectOutputSettings output = requireProject()->outputSettings();
+    dump.add(QStringLiteral("FirstOutputFile"), output.firstOutputFile);
+    dump.add(QStringLiteral("LastOutputFile"), output.lastOutputFile);
+    dump.add(QStringLiteral("MaxTriangles"), output.maxTriangles);
     dump.add(QStringLiteral("RangeHardFill"), RangeHardFill);
     dump.add(QStringLiteral("RangeSelectedOnly"), RangeSelectedOnly);
-    dump.add(QStringLiteral("OutputMirroring"), OutputMirroring);
-    dump.add(QStringLiteral("PixSens"), PixSens);
-    dump.add(QStringLiteral("XYDownsample"), XYDownsample);
-    dump.add(QStringLiteral("ZDownsample"), ZDownsample);
+    dump.add(QStringLiteral("OutputMirroring"), output.mirroring);
+    dump.add(QStringLiteral("PixSens"), output.pixelSensitivity);
+    dump.add(QStringLiteral("XYDownsample"), output.xyDownsample);
+    dump.add(QStringLiteral("ZDownsample"), output.zDownsample);
     dump.add(QStringLiteral("SegmentCount"), requireProject()->segmentCount());
 
     for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)

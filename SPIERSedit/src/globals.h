@@ -314,12 +314,6 @@ extern bool HorribleBodgeFlagDontStoreUndo; /// Prevent undo save for this opera
 
 extern bool RangeHardFill;                  /// Output: use hard fill mode
 extern bool RangeSelectedOnly;              /// Output: only selected range
-extern bool OutputMirroring;                /// Output: mirror geometry
-extern int FirstOutputFile;                 /// Output file range start
-extern int LastOutputFile;                  /// Output file range end
-extern int PixSens;                         /// Output: pixel sensitivity
-extern int XYDownsample, ZDownsample;       /// Output: downsampling factors
-extern int MaxTriangles;                    /// Output: triangle limit
 
 // ============================================================================
 // EDITOR TOOL STATE

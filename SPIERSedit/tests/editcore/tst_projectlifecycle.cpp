@@ -125,7 +125,10 @@ void TestProjectLifecycle::saveAndReopenRoundTrip()
     requireProject()->segments()[0]->RangeTop = 180;
     requireProject()->setPixPerMM(12.5);
     requireProject()->setSlicePerMM(4.25);
-    MaxTriangles = 2500;
+    requireProject()->updateOutputSettings([](ProjectOutputSettings &output)
+    {
+        output.maxTriangles = 2500;
+    });
     Harness::gotoSlice(5);
     Harness::gotoSlice(2);
 

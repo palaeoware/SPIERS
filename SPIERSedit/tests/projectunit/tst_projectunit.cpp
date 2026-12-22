@@ -85,6 +85,7 @@ private slots:
     void concurrentScalarAccessIsConsistent();
     void withSegmentsEditsAreAtomic();
     void geometryIsReadAsOneValue();
+    void outputSettingsAreReadAsOneValue();
     void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
@@ -552,6 +553,42 @@ void TestProjectUnit::withSegmentsEditsAreAtomic()
     QVERIFY(reads.loadRelaxed() > 0);
     QCOMPARE(oddCounts.loadRelaxed(), 0);
     QCOMPARE(project.segments().count(), 4 * 2000 * 2);
+}
+
+void TestProjectUnit::outputSettingsAreReadAsOneValue()
+{
+    Project project;
+    QCOMPARE(project.outputSettings().firstOutputFile, 0);
+    QCOMPARE(project.outputSettings().lastOutputFile, 0);
+    QCOMPARE(project.outputSettings().xyDownsample, 0);
+    QCOMPARE(project.outputSettings().mirroring, false);
+
+    ProjectOutputSettings settings;
+    settings.firstOutputFile = 2;
+    settings.lastOutputFile = 9;
+    settings.maxTriangles = 4000;
+    settings.mirroring = true;
+    settings.pixelSensitivity = 3;
+    settings.xyDownsample = 2;
+    settings.zDownsample = 4;
+    project.setOutputSettings(settings);
+    project.updateOutputSettings([](ProjectOutputSettings &output)
+    {
+        output.lastOutputFile = 10;
+    });
+    const ProjectOutputSettings read = project.outputSettings();
+    QCOMPARE(read.firstOutputFile, 2);
+    QCOMPARE(read.lastOutputFile, 10);
+    QCOMPARE(read.maxTriangles, 4000);
+    QCOMPARE(read.mirroring, true);
+    QCOMPARE(read.pixelSensitivity, 3);
+    QCOMPARE(read.xyDownsample, 2);
+    QCOMPARE(read.zDownsample, 4);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.outputSettings().lastOutputFile, 0);
+    QCOMPARE(project.outputSettings().mirroring, false);
 }
 
 void TestProjectUnit::geometryIsReadAsOneValue()

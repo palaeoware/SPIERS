@@ -1402,12 +1402,16 @@ void ApplyDefaultSettings()
     requireProject()->setSlicePerMM(1);
     SkewDown = 0;
     SkewLeft = 0;
-    FirstOutputFile = 0;
-    LastOutputFile = requireProject()->slices().fileCount - 1;
-    MaxTriangles = 4000;
+    const int lastOutputFile = requireProject()->slices().fileCount - 1;
+    requireProject()->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
+    {
+        output.firstOutputFile = 0;
+        output.lastOutputFile = lastOutputFile;
+        output.maxTriangles = 4000;
+        output.mirroring = false;
+    });
     RangeHardFill = false;
     RangeSelectedOnly = false;
-    OutputMirroring = false;
     HiddenMasksLockedForGeneration = false;
     SegmentBrushAppliesMasks = false;
     SegmentBrushAppliesLocks = false;
@@ -1416,9 +1420,12 @@ void ApplyDefaultSettings()
     SegmentsLocked = false;
     CurveMarkersAsCrosses = false;
     CurveShapeLocked = false;
-    PixSens = 1;
-    XYDownsample = 1;
-    ZDownsample = 1;
+    requireProject()->updateOutputSettings([](ProjectOutputSettings &output)
+    {
+        output.pixelSensitivity = 1;
+        output.xyDownsample = 1;
+        output.zDownsample = 1;
+    });
 
     MasksDirty = false;
     LocksDirty = false;
@@ -1910,8 +1917,11 @@ void GetSettingsMinus6(QDataStream *in)
     SkewDown = GetDouble(in);
     SkewLeft = GetDouble(in);
 
-    LastOutputFile = GetShort(in);
-    FirstOutputFile = GetShort(in);
+    requireProject()->updateOutputSettings([&in](ProjectOutputSettings &output)
+    {
+        output.lastOutputFile = GetShort(in);
+        output.firstOutputFile = GetShort(in);
+    });
 
     for (m = 0; m < 3; m++) for (n = 0; n < 201; n++)
         {
@@ -1941,8 +1951,11 @@ void GetSettingsMinus6(QDataStream *in)
     itemp = GetShort(in); //position in dataset
 
 
-    MaxTriangles = GetInt(in);
-    if (MaxTriangles < 5) MaxTriangles = 2000;
+    requireProject()->updateOutputSettings([&in](ProjectOutputSettings &output)
+    {
+        output.maxTriangles = GetInt(in);
+        if (output.maxTriangles < 5) output.maxTriangles = 2000;
+    });
 
 
     //5 more booleans for menu state
@@ -1988,11 +2001,14 @@ void GetSettingsMinus6(QDataStream *in)
     //v5 now
     CMin = GetShort(in);
     CMax = GetShort(in);
-    ZDownsample = GetShort(in);
-    XYDownsample = GetShort(in);
-    PixSens = GetShort(in);
+    requireProject()->updateOutputSettings([&in](ProjectOutputSettings &output)
+    {
+        output.zDownsample = GetShort(in);
+        output.xyDownsample = GetShort(in);
+        output.pixelSensitivity = GetShort(in);
 
-    OutputMirroring = GetBool(in);
+        output.mirroring = GetBool(in);
+    });
 
 
     for (m = 0; m < 255; m++) for (n = 0; n < 201; n++) //out curves
@@ -2121,9 +2137,10 @@ void DumpSettings()
     qDebug() << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
     qDebug() << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
     qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
-    qDebug() << FirstOutputFile << LastOutputFile << MaxTriangles;
-    qDebug() << RangeHardFill << RangeSelectedOnly << OutputMirroring;
-    qDebug() << PixSens << XYDownsample << ZDownsample << SquareBrush;
+    const ProjectOutputSettings output = requireProject()->outputSettings();
+    qDebug() << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
+    qDebug() << RangeHardFill << RangeSelectedOnly << output.mirroring;
+    qDebug() << output.pixelSensitivity << output.xyDownsample << output.zDownsample << SquareBrush;
 
     //qDebug().writeRawData(SampleArray.data(),SampleArraySize*4);
     foreach (QString str, slices.files) qDebug() << str;
@@ -2241,9 +2258,10 @@ void WriteSettings()
     out << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
     out << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
     out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
-    out << FirstOutputFile << LastOutputFile << MaxTriangles;
-    out << RangeHardFill << RangeSelectedOnly << OutputMirroring;
-    out << PixSens << XYDownsample << ZDownsample << SquareBrush;
+    const ProjectOutputSettings output = requireProject()->outputSettings();
+    out << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
+    out << RangeHardFill << RangeSelectedOnly << output.mirroring;
+    out << output.pixelSensitivity << output.xyDownsample << output.zDownsample << SquareBrush;
     out << segmentCount;
 
     const QByteArray sampleArray = requireProject()->sampleArray();
@@ -2545,10 +2563,12 @@ void ReadSettings()
     in >> pixPerMM >> slicePerMM >> SkewDown >> SkewLeft;
     requireProject()->setPixPerMM(pixPerMM);
     requireProject()->setSlicePerMM(slicePerMM);
-    in >> FirstOutputFile >> LastOutputFile >> MaxTriangles;
+    ProjectOutputSettings output = requireProject()->outputSettings();
+    in >> output.firstOutputFile >> output.lastOutputFile >> output.maxTriangles;
 
-    in >> RangeHardFill >> RangeSelectedOnly >> OutputMirroring;
-    in >> PixSens >> XYDownsample >> ZDownsample >> SquareBrush;
+    in >> RangeHardFill >> RangeSelectedOnly >> output.mirroring;
+    in >> output.pixelSensitivity >> output.xyDownsample >> output.zDownsample >> SquareBrush;
+    requireProject()->setOutputSettings(output);
 
     int segmentCountRead;
     in >> segmentCountRead;

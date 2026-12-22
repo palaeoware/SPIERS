@@ -1002,14 +1002,15 @@ void MainWindow::SetUpGUIFromSettings()
     Edge_Left_MM->setValue(SkewLeft);
     FirstFile->setMaximum(slices.fileCount);
     LastFile->setMaximum(slices.fileCount);
-    FirstFile->setValue(FirstOutputFile + 1);
-    LastFile->setValue(LastOutputFile + 1);
-    PixelSensitivity->setValue(PixSens);
-    DownsampleZ->setValue(ZDownsample);
-    DownsampleXY->setValue(XYDownsample);
+    // Setting a spin box can change the settings (its slot), so each value is read just before
+    FirstFile->setValue(requireProject()->outputSettings().firstOutputFile + 1);
+    LastFile->setValue(requireProject()->outputSettings().lastOutputFile + 1);
+    PixelSensitivity->setValue(requireProject()->outputSettings().pixelSensitivity);
+    DownsampleZ->setValue(requireProject()->outputSettings().zDownsample);
+    DownsampleXY->setValue(requireProject()->outputSettings().xyDownsample);
 
     //Enable Everything
-    CheckMirror->setChecked(OutputMirroring);
+    CheckMirror->setChecked(requireProject()->outputSettings().mirroring);
     actionSave_Settings->setEnabled(true);
     actionChange_downsampling->setEnabled(true);
     actionSave_As->setEnabled(true);
