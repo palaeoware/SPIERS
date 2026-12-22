@@ -2797,15 +2797,16 @@ void ReadSettings()
                               (qMax(slices.files[i].lastIndexOf("\\"), slices.files[i].lastIndexOf("/")));
     });
 
-    if (!in.atEnd())
+    // Files from before z sampling end here: they use every slice. A stored 0
+    // (never a valid sampling) is read as 1 too; 0 would map every slice's
+    // curve to slice 0.
+    int zsparsity = 1;
+    if (!in.atEnd()) in >> zsparsity;
+    zsparsity = qMax(1, zsparsity);
+    requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
     {
-        int zsparsity = 0;
-        in >> zsparsity;
-        requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
-        {
-            slices.zsparsity = zsparsity;
-        });
-    }
+        slices.zsparsity = zsparsity;
+    });
     if (!in.atEnd()) in >> ThreeDmode;
     if (!in.atEnd()) in >> BrushY;
     if (!in.atEnd()) in >> BrushZ;

@@ -24,6 +24,7 @@
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QDataStream>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -466,6 +467,63 @@ void TestProjectLifecycle::refusedSettingsFileKeepsTheOpenProject()
     QFile refused(refusedPath);
     QVERIFY(refused.open(QIODevice::ReadOnly));
     QCOMPARE(refused.readAll(), refusedContents);
+}
+
+/**
+ *
+ * A .spe written before z sampling was added ends before the zsparsity field.
+ * Opening one must give zsparsity 1 (every slice), not the 0 of a fresh
+ * project: 0 maps every slice's curve to slice 0 and makes Resample think the
+ * z sampling changed.
+ *
+ **/
+void TestProjectLifecycle::olderFileWithoutZSamplingOpensUnsampled()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_old_no_zsparsity");
+    spec.slices = 4;
+    spec.seed = 23;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().zsparsity, 1);
+
+    // Distinctive values, so the fields written after zsparsity can be found in the file.
+    yaw = 12.5;
+    pitch = -3.25;
+    roll = 7.75;
+    Harness::saveProject();
+    const QString speFile = FullSettingsFileName;
+
+    QByteArray marker;
+    {
+        QDataStream stream(&marker, QIODevice::WriteOnly);
+        stream.setVersion(QDataStream::Qt_4_3);
+        stream.setByteOrder(QDataStream::LittleEndian); // as WriteSettings
+        stream << requireProject()->slices().zsparsity << ThreeDmode << BrushY << BrushZ << yaw << pitch << roll;
+    }
+
+    // New and Open save the open project first, so switch to another project
+    // before cutting the file.
+    DatasetSpec otherSpec;
+    otherSpec.name = QStringLiteral("lifecycle_old_no_zsparsity_other");
+    otherSpec.slices = 3;
+    otherSpec.seed = 24;
+    QVERIFY2(Harness::createProject(otherSpec, 1, &error), qPrintable(error));
+
+    QFile file(speFile);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray contents = file.readAll();
+    file.close();
+    const qsizetype markerAt = contents.indexOf(marker);
+    QVERIFY(markerAt > 0);
+    QCOMPARE(contents.lastIndexOf(marker), markerAt);
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QCOMPARE(file.write(contents.left(markerAt)), markerAt);
+    file.close();
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().zsparsity, 1);
+    QCOMPARE(requireProject()->slices().fileCount, spec.slices);
 }
 
 /**

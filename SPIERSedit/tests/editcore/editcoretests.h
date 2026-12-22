@@ -45,6 +45,7 @@ private slots:
     void openingAnotherProjectReloadsItsSlices();
     void refusedSettingsFileKeepsTheOpenProject();
     void eachNewAndOpenStartsAFreshProject();
+    void olderFileWithoutZSamplingOpensUnsampled();
     void cleanup();
 };
 
