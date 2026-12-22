@@ -70,7 +70,7 @@ void runEditScript(bool withPreviewBuilds)
 {
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
-    SelectedMask = 1;
+    requireProject()->setSelectedMask(1);
     Brush.resize(6, 0, 0);
     for (int step = 0; step < 24; step++)
     {
@@ -97,8 +97,8 @@ QStringList runBrightenScript(bool withPreviewBuilds)
 {
     Harness::gotoSlice(5);
     Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
-    CurrentMode = 0;
-    CurrentSegment = 0;
+    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentSegment(0);
     Brush.resize(6, 0, 0);
     Harness::endStroke();
     for (int step = 0; step < 40; step++)
@@ -515,7 +515,7 @@ void TestConcurrency::previewWorkerSlices()
     QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
-    SelectedMask = 1;
+    requireProject()->setSelectedMask(1);
     Brush.resize(8, 0, 0);
     const int maskedSlices[] = {2, 9};
     for (int slice : maskedSlices)
@@ -622,7 +622,7 @@ void TestConcurrency::readsSeeQueuedSliceWrites()
     writer.setWriteDelay(300);
 
     Harness::gotoSlice(3);
-    CurrentSegment = 0;
+    requireProject()->setCurrentSegment(0);
     Brush.resize(5, 1, 0);
     Brush.lock(40, 30, 255);
     Brush.mask(40, 30, requireProject()->maxUsedMask());

@@ -112,14 +112,14 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
     if (PressedButton >= 1)
     {
         //do selection
-        int o = CurrentSegment;
+        int o = requireProject()->currentSegment();
         //can  choose a segment by clicking in it   - may get overridden later
         if (selectedbottom == -1 && selectedtop == -1 && button == 0)
             for (int i = 0; i < segmentCount; i++)
                 if (segments[i]->Activated)
                 {
                     if (x >= segments[i]->RangeBase && x <= segments[i]->RangeTop)
-                        CurrentSegment = i;
+                        requireProject()->setCurrentSegment(i);
                 }
 
         button = PressedButton;
@@ -208,16 +208,16 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
         }
 
         //do selection
-        if (selectedtop >= 0 && selectedbottom == -1) CurrentSegment = selectedtop;
-        if (selectedbottom >= 0 && selectedtop == -1) CurrentSegment = selectedbottom;
+        if (selectedtop >= 0 && selectedbottom == -1) requireProject()->setCurrentSegment(selectedtop);
+        if (selectedbottom >= 0 && selectedtop == -1) requireProject()->setCurrentSegment(selectedbottom);
 
 
-        if (o != CurrentSegment) //changed segment
+        if (o != requireProject()->currentSegment()) //changed segment
         {
-            mainwin->RefreshOneSegmentItem(segments[CurrentSegment]->widgetitem, CurrentSegment);
+            mainwin->RefreshOneSegmentItem(segments[requireProject()->currentSegment()]->widgetitem, requireProject()->currentSegment());
             mainwin->RefreshOneSegmentItem(segments[o]->widgetitem, o);
             mainwin->RefreshSegmentsBoxes();
-            mainwin->SetUpGenerationToolbox(CurrentSegment);
+            mainwin->SetUpGenerationToolbox(requireProject()->currentSegment());
             ShowImage(mainwin->graphicsView);
         }
 
@@ -292,7 +292,7 @@ void myrangescene::Refresh()
             segments[i]->rectitem->setRect(segments[i]->RangeBase, 32, segments[i]->RangeTop - segments[i]->RangeBase, 192);
             mypen.setColor(QColor(255 - segments[i]->Colour[0], 255, 0));
             segments[i]->rectitem->setPen(QPen(Qt::NoPen));
-            if (i == CurrentSegment)
+            if (i == requireProject()->currentSegment())
             {
                 segments[i]->rectitem->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 170)));
                 segments[i]->rectitem->setZValue(2);
@@ -314,10 +314,10 @@ void myrangescene::Refresh()
         }
         else segments[i]->rectitem->setVisible(false);
 
-    if (CurrentSegment >= 0)
+    if (requireProject()->currentSegment() >= 0)
     {
-        mainwin->SpinBoxRangeBase->setValue(segments[CurrentSegment]->RangeBase);
-        mainwin->SpinBoxRangeTop->setValue(segments[CurrentSegment]->RangeTop);
+        mainwin->SpinBoxRangeBase->setValue(segments[requireProject()->currentSegment()]->RangeBase);
+        mainwin->SpinBoxRangeTop->setValue(segments[requireProject()->currentSegment()]->RangeTop);
         mainwin->SpinBoxRangeTop->setVisible(true);
         mainwin->SpinBoxRangeBase->setVisible(true);
     }

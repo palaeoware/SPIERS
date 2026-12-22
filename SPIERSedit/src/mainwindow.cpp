@@ -712,11 +712,11 @@ void MainWindow::LeftMaskChanged(int index)
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     if (clearing == false)
     {
-        int old = SelectedMask;
-        SelectedMask = (MaskBoxLeft->itemData(index)).toInt();
+        int old = requireProject()->selectedMask();
+        requireProject()->setSelectedMask((MaskBoxLeft->itemData(index)).toInt());
 
         RefreshOneMaskItem(maskSettings[old]->widgetitem,  old);
-        RefreshOneMaskItem(maskSettings[SelectedMask]->widgetitem,  SelectedMask);
+        RefreshOneMaskItem(maskSettings[requireProject()->selectedMask()]->widgetitem,  requireProject()->selectedMask());
     }
     return;
 }
@@ -726,10 +726,10 @@ void MainWindow::RightMaskChanged(int index)
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     if (clearing == false)
     {
-        int old = SelectedRMask;
-        SelectedRMask = (MaskBoxRight->itemData(index)).toInt();
+        int old = requireProject()->selectedRightMask();
+        requireProject()->setSelectedRightMask((MaskBoxRight->itemData(index)).toInt());
         RefreshOneMaskItem(maskSettings[old]->widgetitem,  old);
-        RefreshOneMaskItem(maskSettings[SelectedRMask]->widgetitem,  SelectedRMask);
+        RefreshOneMaskItem(maskSettings[requireProject()->selectedRightMask()]->widgetitem,  requireProject()->selectedRightMask());
         return;
     }
 }
@@ -773,11 +773,11 @@ void MainWindow::LeftSegChanged(int index)
     const QList<Segment *> segments = requireProject()->segments();
     if (clearing == false)
     {
-        int old = CurrentSegment;
-        CurrentSegment = (SegBoxLeft->itemData(index)).toInt();
+        int old = requireProject()->currentSegment();
+        requireProject()->setCurrentSegment((SegBoxLeft->itemData(index)).toInt());
         if (old >= 0) RefreshOneSegmentItem(segments[old]->widgetitem,  old);
-        if (CurrentSegment >= 0) RefreshOneSegmentItem(segments[CurrentSegment]->widgetitem,  CurrentSegment);
-        SetUpGenerationToolbox(CurrentSegment);
+        if (requireProject()->currentSegment() >= 0) RefreshOneSegmentItem(segments[requireProject()->currentSegment()]->widgetitem,  requireProject()->currentSegment());
+        SetUpGenerationToolbox(requireProject()->currentSegment());
         ShowImage(graphicsView); //might update if grey mode
         rangescene->Refresh();
     }
@@ -788,10 +788,10 @@ void MainWindow::RightSegChanged(int index)
 
     if (clearing == false)
     {
-        int old = CurrentRSegment;
-        CurrentRSegment = (SegBoxRight->itemData(index)).toInt();
+        int old = requireProject()->currentRightSegment();
+        requireProject()->setCurrentRightSegment((SegBoxRight->itemData(index)).toInt());
         if (old >= 0)RefreshOneSegmentItem(segments[old]->widgetitem,  old);
-        if (CurrentRSegment >= 0) RefreshOneSegmentItem(segments[CurrentRSegment]->widgetitem,  CurrentRSegment);
+        if (requireProject()->currentRightSegment() >= 0) RefreshOneSegmentItem(segments[requireProject()->currentRightSegment()]->widgetitem,  requireProject()->currentRightSegment());
         ShowImage(graphicsView); //might update if grey mode
     }
 }
@@ -961,12 +961,12 @@ void MainWindow::BrushChanged(int trans)
 void MainWindow::Mode_Changed(QAction *temp2)
 {
     Q_UNUSED(temp2);
-    if (actionBright->isChecked()) CurrentMode = 0;
-    if (actionMask->isChecked()) CurrentMode = 1;
-    if (actionCurve->isChecked()) CurrentMode = 2;
-    if (actionLock->isChecked()) CurrentMode = 3;
-    if (actionSegment->isChecked()) CurrentMode = 4;
-    if (actionRecalc->isChecked()) CurrentMode = 5;
+    if (actionBright->isChecked()) requireProject()->setCurrentMode(0);
+    if (actionMask->isChecked()) requireProject()->setCurrentMode(1);
+    if (actionCurve->isChecked()) requireProject()->setCurrentMode(2);
+    if (actionLock->isChecked()) requireProject()->setCurrentMode(3);
+    if (actionSegment->isChecked()) requireProject()->setCurrentMode(4);
+    if (actionRecalc->isChecked()) requireProject()->setCurrentMode(5);
     //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
     ShowImage(graphicsView);
 }
@@ -2784,14 +2784,14 @@ void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
     if (actionBright->isChecked())
     {
         actionSegment->setChecked(true);
-        CurrentMode = 4;
+        requireProject()->setCurrentMode(4);
         ShowImage(graphicsView);
         return;
     }
     if (actionSegment->isChecked())
     {
         actionMask->setChecked(true);
-        CurrentMode = 1;
+        requireProject()->setCurrentMode(1);
         ShowImage(graphicsView);
         return;
     }
@@ -2799,7 +2799,7 @@ void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
     if (actionMask->isChecked())
     {
         actionBright->setChecked(true);
-        CurrentMode = 0;
+        requireProject()->setCurrentMode(0);
         ShowImage(graphicsView);
         return;
     }

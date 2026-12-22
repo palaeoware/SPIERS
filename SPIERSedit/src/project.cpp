@@ -38,6 +38,10 @@ Project::Project(QObject *parent)
       m_outputObjectsCount(0),
       m_currentMode(0),
       m_currentSegment(-1),
+      m_currentRightSegment(0),
+      m_selectedMask(0),
+      m_selectedRightMask(0),
+      m_selectedCurve(0),
       m_pixPerMM(1.0),
       m_slicePerMM(1.0),
       m_sampleArraySize(0),
@@ -445,7 +449,7 @@ void Project::updatePanelSettings(const std::function<void(ProjectPanelSettings 
     function(m_panelSettings);
 }
 
-// ---- Rendering/Display Accessors (view group) ----
+// ---- Selection (view group) ----
 
 int Project::currentMode() const
 {
@@ -469,6 +473,54 @@ void Project::setCurrentSegment(int index)
 {
     QWriteLocker locker(&m_viewLock);
     m_currentSegment = index;
+}
+
+int Project::currentRightSegment() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_currentRightSegment;
+}
+
+void Project::setCurrentRightSegment(int index)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_currentRightSegment = index;
+}
+
+int Project::selectedMask() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_selectedMask;
+}
+
+void Project::setSelectedMask(int index)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_selectedMask = index;
+}
+
+int Project::selectedRightMask() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_selectedRightMask;
+}
+
+void Project::setSelectedRightMask(int index)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_selectedRightMask = index;
+}
+
+int Project::selectedCurve() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_selectedCurve;
+}
+
+void Project::setSelectedCurve(int index)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_selectedCurve = index;
 }
 
 // ---- Pixel Buffers (by reference; hold pixelBuffersLock()) ----
@@ -737,6 +789,10 @@ void Project::clear()
 
     m_currentMode = 0;
     m_currentSegment = -1;
+    m_currentRightSegment = 0;
+    m_selectedMask = 0;
+    m_selectedRightMask = 0;
+    m_selectedCurve = 0;
     m_pixPerMM = 1.0;
     m_slicePerMM = 1.0;
     m_notes.clear();

@@ -100,7 +100,7 @@ QByteArray *GetGradientArray()
     const ProjectGeometry geometry = requireProject()->geometry();
     QByteArray* gradientData = new QByteArray(geometry.fheight * geometry.fwidth, 0);
 
-    int curveIndex = SelectedCurve;
+    int curveIndex = requireProject()->selectedCurve();
 
     if (curveIndex == -1) return gradientData;
 
@@ -289,9 +289,9 @@ QImage GenerateThresh()
 
     max = geometry.fwidth * geometry.fheight;
 
-    if (CurrentMode == 3) lockmode = true;
+    if (requireProject()->currentMode() == 3) lockmode = true;
     else lockmode = false;
-    if (CurrentMode == 1) maskmode = true;
+    if (requireProject()->currentMode() == 1) maskmode = true;
     else maskmode = false;
     if (display.showThreshold) greymode = false;
     else greymode = true;
@@ -301,7 +301,7 @@ QImage GenerateThresh()
         //but modify for gradient preview
         if (previewGradient)
         {
-            uchar * oldData = greyArrays[CurrentSegment]->bits();
+            uchar * oldData = greyArrays[requireProject()->currentSegment()]->bits();
             QImage tempImage(geometry.fwidth, geometry.fheight, QImage::Format_Grayscale8);
 
             uchar * newData = tempImage.bits();
@@ -322,7 +322,7 @@ QImage GenerateThresh()
         }
         else
         {
-            RetThresh = greyArrays[CurrentSegment]->convertToFormat(QImage::Format_RGB32); //make sure it's in 32 bit ARGB
+            RetThresh = greyArrays[requireProject()->currentSegment()]->convertToFormat(QImage::Format_RGB32); //make sure it's in 32 bit ARGB
         }
     }
     else
@@ -471,8 +471,8 @@ QImage GenerateThresh()
 
 
         //Curves now
-        if (CurrentMode == 2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 1, requireProject()->currentFile(), &Thresh);
-        else if (CurrentMode == 1 || MergeMasks2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 2, requireProject()->currentFile(), &Thresh);
+        if (requireProject()->currentMode() == 2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 1, requireProject()->currentFile(), &Thresh);
+        else if (requireProject()->currentMode() == 1 || MergeMasks2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 2, requireProject()->currentFile(), &Thresh);
         else for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 0, requireProject()->currentFile(), &Thresh);
 
         if (previewGradient) delete gradientArray;
@@ -1017,7 +1017,7 @@ void ApplyGradient(int seg, int fnum)
     if (segments[seg]->Locked) return;
 
     // A slice where the selected curve has no nodes gets no gradient (indexed as GetPointsOnSpline does)
-    if (requireProject()->curves()[SelectedCurve]->SplinePoints[fnum]->Count == 0) return;
+    if (requireProject()->curves()[requireProject()->selectedCurve()]->SplinePoints[fnum]->Count == 0) return;
     uchar *data = greyArrays[seg]->bits(); // get data from GA array
 
     //make a copy of underlying data

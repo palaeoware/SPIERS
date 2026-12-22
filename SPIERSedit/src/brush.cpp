@@ -746,8 +746,8 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
                     }
             }
     }
-    segments[CurrentSegment]->Dirty = true;
-    segments[CurrentSegment]->UndoDirty = true;
+    segments[requireProject()->currentSegment()]->Dirty = true;
+    segments[requireProject()->currentSegment()]->UndoDirty = true;
 
     //qDebug()<<"Dirtied file"<<CurrentFile;
     //FilesDirty[CurrentFile]=true;
@@ -960,13 +960,13 @@ void Brush_class::segment(int x, int y, int effect)
 
     for (n = 0; n < segmentCount; n++) data.append(greyArrays[n]->bits()); //get pointers to grey arrays
 
-    if (effect) m = SelectedMask;
-    else m = SelectedRMask;
+    if (effect) m = requireProject()->selectedMask();
+    else m = requireProject()->selectedRightMask();
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
 
-    if (effect) s = CurrentSegment;
-    else s = CurrentRSegment;
+    if (effect) s = requireProject()->currentSegment();
+    else s = requireProject()->currentRightSegment();
 
     for (i = 0; i < PixelCount; i++)
     {

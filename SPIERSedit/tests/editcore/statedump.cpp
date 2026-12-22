@@ -157,9 +157,9 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("SegmentsLocked"), SegmentsLocked);
     dump.add(QStringLiteral("CurveMarkersAsCrosses"), CurveMarkersAsCrosses);
     dump.add(QStringLiteral("CurveShapeLocked"), CurveShapeLocked);
-    dump.add(QStringLiteral("CurrentMode"), CurrentMode);
-    dump.add(QStringLiteral("CurrentSegment"), CurrentSegment);
-    dump.add(QStringLiteral("CurrentRSegment"), CurrentRSegment);
+    dump.add(QStringLiteral("CurrentMode"), requireProject()->currentMode());
+    dump.add(QStringLiteral("CurrentSegment"), requireProject()->currentSegment());
+    dump.add(QStringLiteral("CurrentRSegment"), requireProject()->currentRightSegment());
     dump.add(QStringLiteral("Brush_Size"), Brush_Size);
     dump.add(QStringLiteral("BrushY"), BrushY);
     dump.add(QStringLiteral("BrushZ"), BrushZ);
@@ -173,9 +173,9 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("SegsFlag"), requireProject()->displaySettings().showSegments);
     dump.add(QStringLiteral("SampleArraySize"), requireProject()->sampleArraySize());
     dump.add(QStringLiteral("MaxUsedMask"), requireProject()->maxUsedMask());
-    dump.add(QStringLiteral("SelectedMask"), SelectedMask);
-    dump.add(QStringLiteral("SelectedRMask"), SelectedRMask);
-    dump.add(QStringLiteral("SelectedCurve"), SelectedCurve);
+    dump.add(QStringLiteral("SelectedMask"), requireProject()->selectedMask());
+    dump.add(QStringLiteral("SelectedRMask"), requireProject()->selectedRightMask());
+    dump.add(QStringLiteral("SelectedCurve"), requireProject()->selectedCurve());
     dump.add(QStringLiteral("CurveCount"), requireProject()->curveCount());
     dump.add(QStringLiteral("OutputObjectsCount"), requireProject()->outputObjectsCount());
     dump.add(QStringLiteral("PixPerMM"), requireProject()->pixPerMM());

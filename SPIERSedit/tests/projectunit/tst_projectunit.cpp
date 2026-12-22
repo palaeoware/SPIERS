@@ -88,6 +88,7 @@ private slots:
     void outputSettingsAreReadAsOneValue();
     void displaySettingsAreReadAsOneValue();
     void panelSettingsAreReadAsOneValue();
+    void selectionDefaultsAndReset();
     void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
@@ -697,6 +698,39 @@ void TestProjectUnit::panelSettingsAreReadAsOneValue()
     project.clear();
     QCOMPARE(project.panelSettings().showToolbox, false);
     QCOMPARE(project.panelSettings().show3DPreview, false);
+}
+
+void TestProjectUnit::selectionDefaultsAndReset()
+{
+    Project project;
+    QCOMPARE(project.currentMode(), 0);
+    QCOMPARE(project.currentSegment(), -1);
+    QCOMPARE(project.currentRightSegment(), 0);
+    QCOMPARE(project.selectedMask(), 0);
+    QCOMPARE(project.selectedRightMask(), 0);
+    QCOMPARE(project.selectedCurve(), 0);
+
+    project.setCurrentMode(3);
+    project.setCurrentSegment(1);
+    project.setCurrentRightSegment(2);
+    project.setSelectedMask(4);
+    project.setSelectedRightMask(5);
+    project.setSelectedCurve(6);
+    QCOMPARE(project.currentMode(), 3);
+    QCOMPARE(project.currentSegment(), 1);
+    QCOMPARE(project.currentRightSegment(), 2);
+    QCOMPARE(project.selectedMask(), 4);
+    QCOMPARE(project.selectedRightMask(), 5);
+    QCOMPARE(project.selectedCurve(), 6);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.currentMode(), 0);
+    QCOMPARE(project.currentSegment(), -1);
+    QCOMPARE(project.currentRightSegment(), 0);
+    QCOMPARE(project.selectedMask(), 0);
+    QCOMPARE(project.selectedRightMask(), 0);
+    QCOMPARE(project.selectedCurve(), 0);
 }
 
 void TestProjectUnit::geometryIsReadAsOneValue()

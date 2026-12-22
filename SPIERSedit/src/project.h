@@ -391,17 +391,41 @@ public:
     /// Change some panel settings in one locked step (see the class lock rules for @p function)
     void updatePanelSettings(const std::function<void(ProjectPanelSettings &)> &function);
 
-    // ---- Rendering/Display Accessors (view group, GUI thread writes only) ----
+    // ---- Selection (view group, GUI thread writes only) ----
+    //
+    // What the user has selected, saved in the .spe. Each value changes on its
+    // own, so each has its own accessor; a function that reads one several
+    // times and does not change it reads it once.
 
     /// Get current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
     int currentMode() const;
     /// Set current editing mode
     void setCurrentMode(int mode);
 
-    /// Get current selected segment index
+    /// Get the segment the left mouse button paints with (-1 none)
     int currentSegment() const;
-    /// Set current selected segment index
+    /// Set the segment the left mouse button paints with
     void setCurrentSegment(int index);
+
+    /// Get the segment the right mouse button paints with (negative: none)
+    int currentRightSegment() const;
+    /// Set the segment the right mouse button paints with
+    void setCurrentRightSegment(int index);
+
+    /// Get the mask the left mouse button paints with
+    int selectedMask() const;
+    /// Set the mask the left mouse button paints with
+    void setSelectedMask(int index);
+
+    /// Get the mask the right mouse button paints with
+    int selectedRightMask() const;
+    /// Set the mask the right mouse button paints with
+    void setSelectedRightMask(int index);
+
+    /// Get the selected curve (-1 none)
+    int selectedCurve() const;
+    /// Set the selected curve
+    void setSelectedCurve(int index);
 
 
     // ---- Pixel Buffers (by reference; hold pixelBuffersLock(), see the class notes) ----
@@ -575,8 +599,16 @@ private:
 
     /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
     int m_currentMode;
-    /// Index of currently selected segment
+    /// Segment the left mouse button paints with
     int m_currentSegment;
+    /// Segment the right mouse button paints with (CurrentRSegment)
+    int m_currentRightSegment;
+    /// Mask the left mouse button paints with (SelectedMask)
+    int m_selectedMask;
+    /// Mask the right mouse button paints with (SelectedRMask)
+    int m_selectedRightMask;
+    /// Selected curve (SelectedCurve)
+    int m_selectedCurve;
     /// Pixels per millimeter calibration
     double m_pixPerMM;
     /// Slices per millimeter calibration

@@ -149,7 +149,7 @@ void TestGeneration::displayComposite()
     Harness::pressGenerate(0);
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
-    SelectedMask = 1;
+    requireProject()->setSelectedMask(1);
     Brush.resize(8, 0, 0);
     Brush.mask(40, 30, 1);
     Brush.lock(20, 50, 255);
@@ -214,14 +214,14 @@ void TestGeneration::machineLearningTrainAndGenerate()
     QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     QCOMPARE(requireProject()->segmentCount(), 2);
-    CurrentSegment = 1;
+    requireProject()->setCurrentSegment(1);
     requireProject()->segments()[1]->RangeBase = 0;
     requireProject()->segments()[1]->RangeTop = 90;
     Harness::pressGenerate(2);
-    CurrentSegment = 0;
+    requireProject()->setCurrentSegment(0);
 
     // Locked pixels are the training labels.
-    CurrentMode = 3;
+    requireProject()->setCurrentMode(3);
     Brush.resize(6, 0, 0);
     const int slices[] = {2, 6, 9};
     for (int slice : slices)
@@ -312,7 +312,7 @@ void TestGeneration::resampleChangesBinning()
     Harness::pressGenerate(0);
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
-    SelectedMask = 1;
+    requireProject()->setSelectedMask(1);
     Brush.resize(8, 0, 0);
     Brush.mask(40, 30, 1);
     Brush.lock(20, 50, 255);
@@ -345,8 +345,8 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
     Harness::pressGenerate(0);
     QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
     QCOMPARE(requireProject()->curveCount(), 1);
-    SelectedCurve = 0;
-    CurrentMode = 2;
+    requireProject()->setSelectedCurve(0);
+    requireProject()->setCurrentMode(2);
     const int drawn[] = {4, 5};
     for (int slice : drawn)
     {
@@ -362,8 +362,8 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
     requireProject()->curves()[0]->Closed = true;
     requireProject()->curves()[0]->Filled = true;
     requireProject()->curves()[0]->widgetitem->setSelected(true);
-    CurrentMode = 0;
-    CurrentSegment = 0;
+    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentSegment(0);
 
     QStringList before;
     for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)

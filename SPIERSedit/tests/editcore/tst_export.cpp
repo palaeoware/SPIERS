@@ -42,7 +42,7 @@ void TestExport::initTestCase()
     Harness::pressGenerate(0);
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
-    SelectedMask = 1;
+    requireProject()->setSelectedMask(1);
     Brush.resize(10, 0, 0);
     for (int slice = 3; slice < 8; slice++)
     {
@@ -126,8 +126,8 @@ void TestExport::spvExportWithSegmentCurve()
 {
     QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
     QCOMPARE(requireProject()->curveCount(), 1);
-    SelectedCurve = 0;
-    CurrentMode = 2;
+    requireProject()->setSelectedCurve(0);
+    requireProject()->setCurrentMode(2);
     for (int slice = 2; slice < 9; slice++)
     {
         Harness::gotoSlice(slice);

@@ -273,9 +273,6 @@ extern QByteArray FeaturesByteArray;        /// ML-extracted features
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern int CurrentMode;                     /// Editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
-extern int CurrentSegment;                  /// Currently selected segment index
-extern int CurrentRSegment;                 /// Currently selected range segment
 extern double CurrentPolyContrast;          /// Current polynomial contrast rendering param
 
 
@@ -284,9 +281,6 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern int SelectedMask;                    /// Currently selected mask index
-extern int SelectedRMask;                   /// Currently selected range mask
-extern int SelectedCurve;                   /// Currently selected curve index
 
 
 // ============================================================================

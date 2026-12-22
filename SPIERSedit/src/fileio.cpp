@@ -1375,9 +1375,9 @@ void ApplyDefaultSettings()
     requireProject()->segments()[0]->Colour[2] = 255;
 
 
-    CurrentMode = 0;
-    CurrentSegment = 0;
-    CurrentRSegment = -2;
+    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentSegment(0);
+    requireProject()->setCurrentRightSegment(-2);
     Brush_Size = 5;
     BrushY = Brush_Size;
     BrushZ = Brush_Size;
@@ -1405,9 +1405,9 @@ void ApplyDefaultSettings()
     requireProject()->maskSettings()[0]->BackColour[2] = 0;
     requireProject()->maskSettings()[0]->Contrast = 4;
 
-    SelectedMask = 0;
-    SelectedRMask = 0;
-    SelectedCurve = -1;
+    requireProject()->setSelectedMask(0);
+    requireProject()->setSelectedRightMask(0);
+    requireProject()->setSelectedCurve(-1);
     requireProject()->setCurveCount(0);
 
     requireProject()->setPixPerMM(1);
@@ -1765,8 +1765,8 @@ void GetSettingsMinus6(QDataStream *in)
         MaskLock[n] = GetBool(in);
 
     requireProject()->setMaxUsedMask(GetShort(in));
-    SelectedMask = GetShort(in);
-    SelectedRMask = GetShort(in);
+    requireProject()->setSelectedMask(GetShort(in));
+    requireProject()->setSelectedRightMask(GetShort(in));
 
     //NOW we can put them into mask settings structure
     qDeleteAll(requireProject()->takeMaskSettings());
@@ -1880,7 +1880,7 @@ void GetSettingsMinus6(QDataStream *in)
         itemp = GetShort(in);
         if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Segment = itemp;
     }
-    SelectedCurve = GetShort(in);
+    requireProject()->setSelectedCurve(GetShort(in));
 
     for (n = 0; n < requireProject()->curveCount(); n++) requireProject()->curves()[n]->ListOrder = n;
 
@@ -2156,11 +2156,11 @@ void DumpSettings()
     qDebug() << SegmentBrushAppliesMasks;
     qDebug() << SegmentsLocked;
     qDebug() << CurveMarkersAsCrosses << CurveShapeLocked;
-    qDebug() << CurrentMode << CurrentSegment << CurrentRSegment;
+    qDebug() << requireProject()->currentMode() << requireProject()->currentSegment() << requireProject()->currentRightSegment();
     qDebug() << Brush_Size << BrightUp << BrightDown;
     qDebug() << BrightSoft << display.lastTransparency << display.showThreshold << display.showMasks;
-    qDebug() << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
-    qDebug() << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
+    qDebug() << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << requireProject()->selectedMask();
+    qDebug() << requireProject()->selectedRightMask() << requireProject()->selectedCurve() << curveCount << outputObjectsCount;
     qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
     const ProjectOutputSettings output = requireProject()->outputSettings();
     qDebug() << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
@@ -2279,11 +2279,11 @@ void WriteSettings()
     out << SegmentBrushAppliesMasks;
     out << SegmentsLocked;
     out << CurveMarkersAsCrosses << CurveShapeLocked;
-    out << CurrentMode << CurrentSegment << CurrentRSegment;
+    out << requireProject()->currentMode() << requireProject()->currentSegment() << requireProject()->currentRightSegment();
     out << Brush_Size << BrightUp << BrightDown;
     out << BrightSoft << display.lastTransparency << display.showThreshold << display.showMasks;
-    out << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
-    out << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
+    out << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << requireProject()->selectedMask();
+    out << requireProject()->selectedRightMask() << requireProject()->selectedCurve() << curveCount << outputObjectsCount;
     out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
     const ProjectOutputSettings output = requireProject()->outputSettings();
     out << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
@@ -2575,7 +2575,13 @@ void ReadSettings()
     in >> SegmentBrushAppliesMasks;
     in >> SegmentsLocked; //this no longer used
     in >> CurveMarkersAsCrosses >> CurveShapeLocked;
-    in >> CurrentMode >> CurrentSegment >> CurrentRSegment;
+    int currentModeRead = 0;
+    int currentSegmentRead = 0;
+    int currentRightSegmentRead = 0;
+    in >> currentModeRead >> currentSegmentRead >> currentRightSegmentRead;
+    requireProject()->setCurrentMode(currentModeRead);
+    requireProject()->setCurrentSegment(currentSegmentRead);
+    requireProject()->setCurrentRightSegment(currentRightSegmentRead);
 
     in >> Brush_Size >> BrightUp >> BrightDown;
 
@@ -2585,15 +2591,21 @@ void ReadSettings()
     });
     int sampleArraySize = 0;
     int maxUsedMaskRead;
+    int selectedMaskRead = 0;
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
-        in >> display.showSegments >> sampleArraySize >> maxUsedMaskRead >> SelectedMask;
+        in >> display.showSegments >> sampleArraySize >> maxUsedMaskRead >> selectedMaskRead;
     });
+    requireProject()->setSelectedMask(selectedMaskRead);
     requireProject()->setMaxUsedMask(maxUsedMaskRead);
     requireProject()->setSampleArraySize(sampleArraySize);
     int curveCountRead;
     int outputObjectsCountRead;
-    in >> SelectedRMask >> SelectedCurve >> curveCountRead >> outputObjectsCountRead;
+    int selectedRightMaskRead = 0;
+    int selectedCurveRead = 0;
+    in >> selectedRightMaskRead >> selectedCurveRead >> curveCountRead >> outputObjectsCountRead;
+    requireProject()->setSelectedRightMask(selectedRightMaskRead);
+    requireProject()->setSelectedCurve(selectedCurveRead);
     requireProject()->setCurveCount(curveCountRead);
     requireProject()->setOutputObjectsCount(outputObjectsCountRead);
 

@@ -109,9 +109,9 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
 
     //OK, should now have correct conversion list - first handle selections
 
-    SelectedMask = ToMasks[SelectedMask];
+    requireProject()->setSelectedMask(ToMasks[requireProject()->selectedMask()]);
 
-    SelectedRMask = ToMasks[SelectedRMask];
+    requireProject()->setSelectedRightMask(ToMasks[requireProject()->selectedRightMask()]);
 
     //now do main loop - apply to ALL mask bytes in all files
 

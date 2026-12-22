@@ -880,7 +880,7 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
             }
         }
         lines << QStringLiteral("Curve selected in the list = %1").arg(selectedCurve);
-        lines << QStringLiteral("SelectedCurve = %1").arg(SelectedCurve);
+        lines << QStringLiteral("SelectedCurve = %1").arg(requireProject()->selectedCurve());
         return lines;
     };
     VERIFY_GOLDEN(QStringLiteral("lifecycle_selection_shown"), marks());

@@ -71,13 +71,13 @@ void histgv::Refresh()
 
     const ProjectGeometry geometry = requireProject()->geometry();
 
-    if (CurrentSegment >= greyArrays.count() || !greyArrays[CurrentSegment] || greyArrays[CurrentSegment]->isNull())
+    if (requireProject()->currentSegment() >= greyArrays.count() || !greyArrays[requireProject()->currentSegment()] || greyArrays[requireProject()->currentSegment()]->isNull())
     {
         return;
     }
 
     uchar *data;
-    data = greyArrays[CurrentSegment]->bits();
+    data = greyArrays[requireProject()->currentSegment()]->bits();
     int max = geometry.fwidth * geometry.fheight;
 
     if (requireProject()->panelSettings().histogramSelectedOnly)

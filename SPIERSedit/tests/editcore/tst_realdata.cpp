@@ -447,8 +447,8 @@ void TestRealData::brushModesUndoRedo()
     MainWindow *window = Harness::window();
     const int count = requireProject()->slices().fileCount;
     invoke("on_MaskAdd_pressed");
-    SelectedMask = requireProject()->maxUsedMask();
-    CurrentSegment = 0;
+    requireProject()->setSelectedMask(requireProject()->maxUsedMask());
+    requireProject()->setCurrentSegment(0);
     invoke("UndoTimer");
 
     struct Mode
@@ -607,7 +607,7 @@ void TestRealData::objectsAndCurves()
 
     // A curve drawn with curve-mode clicks on several slices
     selectCurve(curve);
-    QCOMPARE(SelectedCurve, curve);
+    QCOMPARE(requireProject()->selectedCurve(), curve);
     setAction(window->actionCurve, true);
     const QList<int> curveSlices = {count / 5, count / 5 + 3, count / 5 + 6};
     for (int slice : curveSlices)
@@ -627,7 +627,7 @@ void TestRealData::objectsAndCurves()
     QVERIFY(requireProject()->curves()[curve]->Filled);
 
     // Create mask from curve into the new mask
-    SelectedMask = mask;
+    requireProject()->setSelectedMask(mask);
     Harness::gotoSlice(curveSlices.first());
     const QString before = Harness::currentSliceFingerprint();
     selectSlices(curveSlices.first(), curveSlices.last());
@@ -690,7 +690,7 @@ void TestRealData::generationEveryTab()
     invoke("on_Curve_Add_pressed");
     const int curve = requireProject()->curveCount() - 1;
     selectCurve(curve);
-    QCOMPARE(SelectedCurve, curve);
+    QCOMPARE(requireProject()->selectedCurve(), curve);
     setAction(window->actionCurve, true);
     for (int slice = count / 2 - 2; slice <= count / 2 + 2; slice++)
     {
@@ -703,7 +703,7 @@ void TestRealData::generationEveryTab()
     }
     requireProject()->curves()[curve]->Closed = true;
     requireProject()->curves()[curve]->Filled = true;
-    QCOMPARE(SelectedCurve, curve);
+    QCOMPARE(requireProject()->selectedCurve(), curve);
     setAction(window->actionBright, true);
 
     const QList<QPair<int, QString>> tabs =
@@ -772,7 +772,7 @@ void TestRealData::machineLearning()
             {
                 continue;
             }
-            CurrentSegment = segment;
+            requireProject()->setCurrentSegment(segment);
             const double fx = 0.15 + 0.12 * (segment % 6);
             setAction(window->actionSegment, true);
             stroke(strokeAt(fx, 0.45));
@@ -782,7 +782,7 @@ void TestRealData::machineLearning()
             stroke(strokeAt(fx, 0.55));
         }
     }
-    CurrentSegment = 0;
+    requireProject()->setCurrentSegment(0);
 
     mlInterface->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
     Harness::processEvents(200);
@@ -810,7 +810,7 @@ void TestRealData::machineLearning()
 
     // Mask flood fill: Ctrl+click in mask mode
     invoke("on_MaskAdd_pressed");
-    SelectedMask = requireProject()->maxUsedMask();
+    requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     setAction(window->actionMask, true);
     Harness::gotoSlice(count / 2);
     const QString beforeFill = Harness::currentSliceFingerprint();
@@ -846,7 +846,7 @@ void TestRealData::threeDBrushOnCalibratedData()
     MainWindow *window = Harness::window();
     const int count = requireProject()->slices().fileCount;
     invoke("on_MaskAdd_pressed");
-    SelectedMask = requireProject()->maxUsedMask();
+    requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     setAction(window->actionMask, true);
     setAction(window->action3D_Brush, true);
     QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 11));
@@ -933,7 +933,7 @@ void TestRealData::previewWhilePainting()
         // Paint while rebuilding, with the 2D brush (a project can be saved with the 3D brush on)
         setAction(window->action3D_Brush, false);
         invoke("on_MaskAdd_pressed");
-        SelectedMask = requireProject()->maxUsedMask();
+        requireProject()->setSelectedMask(requireProject()->maxUsedMask());
         setAction(window->actionMask, true);
         QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 11));
         QList<int> painted;
@@ -996,7 +996,7 @@ void TestRealData::exportEverything()
     invoke("on_Curve_Add_pressed");
     const int curve = requireProject()->curveCount() - 1;
     selectCurve(curve);
-    QCOMPARE(SelectedCurve, curve);
+    QCOMPARE(requireProject()->selectedCurve(), curve);
     setAction(window->actionCurve, true);
     for (int slice = count / 3; slice < count / 3 + 8; slice++)
     {

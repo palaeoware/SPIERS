@@ -69,9 +69,6 @@ QByteArray FeaturesByteArray;
 // PROJECT-SPECIFIC: DISPLAY & RENDERING STATE
 // ============================================================================
 
-int CurrentMode = 0;                        /// 0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
-int CurrentSegment = -1;
-int CurrentRSegment = 0;
 double CurrentPolyContrast = 0.0;
 
 
@@ -79,9 +76,6 @@ double CurrentPolyContrast = 0.0;
 // PROJECT-SPECIFIC: SEGMENT/MASK/CURVE/OUTPUT DATA
 // ============================================================================
 
-int SelectedMask = 0;
-int SelectedRMask = 0;
-int SelectedCurve = 0;
 
 
 // ============================================================================
