@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curves.h"
 #include "editcoretests.h"
 #include "fileio.h"
 #include "globals.h"
@@ -816,4 +817,78 @@ void TestProjectLifecycle::panelVisibilitySurvivesSaveAndReopen()
         QVERIFY2(panels[i].widget->isHidden() == before[i], qPrintable(QStringLiteral("reopened ") + panels[i].widget->objectName()));
     }
     QVERIFY(window->actionHistogram_shows_selected->isChecked());
+}
+
+/**
+ *
+ * The selection at values other than its defaults, chosen through the window
+ * as a user would: the lock mode, a different mask and segment for each mouse
+ * button, and the second curve. The .spe saves them; reopening selects the
+ * same ones and the mask and segment lists mark them (L, R or B).
+ *
+ **/
+void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_selection");
+    spec.slices = 3;
+    spec.seed = 43;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    for (int i = 0; i < 2; i++)
+    {
+        QMetaObject::invokeMethod(window, "on_MaskAdd_pressed", Qt::DirectConnection);
+        QMetaObject::invokeMethod(window, "on_SegmentAdd_pressed", Qt::DirectConnection);
+        QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
+    }
+    Harness::fixRandomColours();
+
+    window->actionLock->trigger();
+    window->MaskBoxLeft->setCurrentIndex(window->MaskBoxLeft->findData(1));
+    window->MaskBoxRight->setCurrentIndex(window->MaskBoxRight->findData(2));
+    window->SegBoxLeft->setCurrentIndex(window->SegBoxLeft->findData(1));
+    window->SegBoxRight->setCurrentIndex(window->SegBoxRight->findData(2));
+    window->CurvesTreeWidget->setCurrentItem(requireProject()->curves()[1]->widgetitem);
+    Harness::processEvents();
+
+    auto marks = [window]()
+    {
+        QStringList lines;
+        const QList<Mask *> masks = requireProject()->maskSettings();
+        for (int i = 0; i < masks.size(); i++)
+        {
+            lines << QStringLiteral("Mask %1 = %2").arg(i).arg(masks[i]->widgetitem->text(0));
+        }
+        const QList<Segment *> segments = requireProject()->segments();
+        for (int i = 0; i < segments.size(); i++)
+        {
+            lines << QStringLiteral("Segment %1 = %2").arg(i).arg(segments[i]->widgetitem->text(0));
+        }
+        lines << QStringLiteral("Boxes = %1 %2 %3 %4")
+              .arg(window->MaskBoxLeft->currentData().toInt()).arg(window->MaskBoxRight->currentData().toInt())
+              .arg(window->SegBoxLeft->currentData().toInt()).arg(window->SegBoxRight->currentData().toInt());
+        lines << QStringLiteral("Lock mode = %1").arg(window->actionLock->isChecked());
+        const QList<QTreeWidgetItem *> selectedCurves = window->CurvesTreeWidget->selectedItems();
+        const QList<Curve *> curves = requireProject()->curves();
+        int selectedCurve = -1;
+        for (int i = 0; i < curves.size(); i++)
+        {
+            if (selectedCurves.size() == 1 && selectedCurves[0] == curves[i]->widgetitem)
+            {
+                selectedCurve = i;
+            }
+        }
+        lines << QStringLiteral("Curve selected in the list = %1").arg(selectedCurve);
+        lines << QStringLiteral("SelectedCurve = %1").arg(SelectedCurve);
+        return lines;
+    };
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_selection_shown"), marks());
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    Harness::fixRandomColours();
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_selection_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_selection_reopened_shown"), marks());
+    window->actionBright->trigger();
 }

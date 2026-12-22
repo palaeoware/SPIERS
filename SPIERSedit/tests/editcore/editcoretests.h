@@ -49,6 +49,7 @@ private slots:
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
     void panelVisibilitySurvivesSaveAndReopen();
+    void selectionSurvivesSaveAndReopen();
     void cleanup();
 };
 
