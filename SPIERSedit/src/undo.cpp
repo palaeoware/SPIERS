@@ -286,7 +286,7 @@ void UndoEvent::Redo(MainWindow *m)
             {
                 lockBuffer = o->StoredData;
                 requireProject()->setLocksDirty(true);
-                requireProject()->setMasksUndoDirty(false);
+                requireProject()->setLocksUndoDirty(false);
             }
             if (o->Type == -1)
             {
