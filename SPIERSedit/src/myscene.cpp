@@ -312,6 +312,12 @@ void myscene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     if (event->button() == Qt::RightButton) but = 2;
     if (event->button() == Qt::MiddleButton) but = 3;
 
+    // A stroke starts: the 3D preview's rebuild waits until the release
+    if (ProjectPtr project = ProjectManager::current())
+    {
+        project->setMouseStrokeActive(true);
+    }
+
     maskFloodFillStroke =
         CurrentMode == 1
         && (event->modifiers().testFlag(Qt::ControlModifier)
@@ -350,6 +356,7 @@ void myscene::MouseUp()
     CurrentClosestNode = -1;
     button = 0;
     mouse_down = false;
+    requireProject()->setMouseStrokeActive(false);
     got_LCE_sample = false;
     maskFloodFillStroke = false;
     for (n = 0; n < geometry.fwidth * geometry.fheight; n++) dirtyBuffer[n] = 0;

@@ -117,6 +117,14 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     // The slice cache is shared with the GUI thread and guarded by its own
     // mutex, which the GUI thread can hold for a long operation. Wait for it
     // in short steps so a cancel is seen meanwhile.
+    //
+    // Painting comes first: while the user is in a stroke, read nothing, so
+    // the editor never waits for the cache behind this build.
+    while (m_project->editorBusy())
+    {
+        if (cancelFlag.load(std::memory_order_relaxed)) return QByteArray();
+        QThread::msleep(10);
+    }
     QRecursiveMutex &cacheMutex = m_project->sliceCache().mutex();
     while (!cacheMutex.tryLock(10))
     {
@@ -531,7 +539,8 @@ void PreviewWidget::rebuildAll()
     connect(m_workerThread, &QThread::finished,
             m_workerThread, &QObject::deleteLater);
 
-    m_workerThread->start();
+    // Below the editor, so painting stays smooth while a rebuild runs
+    m_workerThread->start(QThread::LowestPriority);
     update();
 }
 

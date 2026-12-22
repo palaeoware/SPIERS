@@ -333,6 +333,19 @@ public:
     PixelBuffersLock &pixelBuffersLock();
     /// Pixel buffer accessor calls, in any project, made without the lock held
     static int unguardedPixelAccesses();
+
+    // ---- Editor activity (any thread may ask) ----
+
+    /// True while the user is painting (a mouse stroke, or a 3D brush running):
+    /// background work, such as the 3D preview's rebuild, waits until it ends
+    bool editorBusy() const;
+    /// The mouse went down (true) or up (false) on the editor. Not counted: a
+    /// press after a release that never arrived simply starts a new stroke
+    void setMouseStrokeActive(bool active);
+    /// Start a stretch of editor work that is not a mouse stroke (these nest)
+    void beginEditorWork();
+    /// End what beginEditorWork() started
+    void endEditorWork();
     /// Set unguardedPixelAccesses() back to zero
     static void resetUnguardedPixelAccesses();
 
@@ -467,6 +480,8 @@ private:
     SliceCache *m_sliceCache;
     /// Guards the pixel buffers (see the class notes)
     PixelBuffersLock m_pixelBuffersLock;
+    std::atomic<bool> m_mouseStroke {false};      /// See setMouseStrokeActive()
+    std::atomic<int> m_editorWork {0};            /// Depth of beginEditorWork() calls
     /// Count a pixel buffer accessor call made without the lock held
     void notePixelAccess() const;
     /// Segment per working-image pixel from the last threshold image

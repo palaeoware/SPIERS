@@ -25,6 +25,7 @@
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QElapsedTimer>
 #include <QSignalSpy>
 #include <QTest>
 #include <QThread>
@@ -183,6 +184,60 @@ void TestConcurrency::previewBuildLeavesEditorBuffersIntact()
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
         QCOMPARE(Harness::currentSliceFingerprint(), m_sliceBaseline.at(slice));
     }
+}
+
+/**
+ *
+ * Painting comes first: while the editor is in a stroke (a 3D brush, or the
+ * mouse held down), a preview rebuild reads no slices and so never holds the
+ * slice cache the editor needs. It can still be cancelled meanwhile, and it
+ * finishes once the stroke ends.
+ *
+ **/
+void TestConcurrency::previewRebuildWaitsWhileEditing()
+{
+    QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
+    const QString sliceBefore = Harness::currentSliceFingerprint();
+    PreviewWidget *preview = Harness::window()->previewWidget3D;
+    auto building = [preview]
+    {
+        const QList<QThread *> threads = preview->findChildren<QThread *>();
+        for (QThread *thread : threads)
+        {
+            if (thread->isRunning())
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    requireProject()->beginEditorWork();
+    QVERIFY(requireProject()->editorBusy());
+    preview->forceRebuild();
+    QVERIFY2(building(), "the 3D preview did not start a build thread, so this test checks nothing");
+    // Long enough for several whole builds of this project
+    QTest::qWait(1500);
+    const bool stillWaiting = building();
+
+    QElapsedTimer cancel;
+    cancel.start();
+    preview->forceRebuild();
+    const qint64 cancelMilliseconds = cancel.elapsed();
+    requireProject()->endEditorWork();
+    QVERIFY(!requireProject()->editorBusy());
+
+    QVERIFY2(stillWaiting, "the preview rebuild ran while the editor was busy");
+    QVERIFY2(cancelMilliseconds < 1000, qPrintable(QStringLiteral("cancelling a waiting rebuild took %1 ms").arg(cancelMilliseconds)));
+    QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
+    QCOMPARE(Harness::currentSliceFingerprint(), sliceBefore);
+
+    // A mouse stroke: busy from press to release, and a press after a lost release starts afresh
+    requireProject()->setMouseStrokeActive(true);
+    QVERIFY(requireProject()->editorBusy());
+    requireProject()->setMouseStrokeActive(true);
+    requireProject()->setMouseStrokeActive(false);
+    QVERIFY(!requireProject()->editorBusy());
 }
 
 /**

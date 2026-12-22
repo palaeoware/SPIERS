@@ -154,6 +154,7 @@ private slots:
     void segmentDeleteDuringPreviewBuild();
     void paintingDuringPreviewBuilds();
     void previewWorkerSlices();
+    void previewRebuildWaitsWhileEditing();
     void cleanup();
 
 private:

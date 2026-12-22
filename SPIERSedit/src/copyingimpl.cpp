@@ -987,6 +987,8 @@ void CopyingImpl::Apply3DBrush(int button)
     // undo, autosave and screen update timers must not read them
     const bool timersWerePaused = pausetimers;
     pausetimers = true;
+    // and the 3D preview's rebuild waits, rather than holding the slice cache that each save needs
+    EditorWorkScope editorWork;
 
     // Each mode loads only the buffers its brush reads and writes; the slices
     // are saved through WriteAllData, which writes only what is dirty

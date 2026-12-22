@@ -181,4 +181,32 @@ private:
     ProjectPtr m_project; /// The project whose lock is held
 };
 
+/**
+ *
+ * Marks the project's editor as busy (Project::beginEditorWork()) until the
+ * end of the scope, so background work such as the 3D preview's rebuild
+ * waits rather than competing with it.
+ *
+ **/
+class EditorWorkScope
+{
+public:
+    explicit EditorWorkScope(ProjectPtr project = requireProject())
+        : m_project(std::move(project))
+    {
+        m_project->beginEditorWork();
+    }
+
+    ~EditorWorkScope()
+    {
+        m_project->endEditorWork();
+    }
+
+    EditorWorkScope(const EditorWorkScope &) = delete;
+    EditorWorkScope &operator=(const EditorWorkScope &) = delete;
+
+private:
+    ProjectPtr m_project; /// The project marked busy
+};
+
 #endif // PROJECTMANAGER_H

@@ -501,6 +501,26 @@ void Project::resetUnguardedPixelAccesses()
     unguardedAccesses.store(0);
 }
 
+bool Project::editorBusy() const
+{
+    return m_mouseStroke.load() || m_editorWork.load() > 0;
+}
+
+void Project::setMouseStrokeActive(bool active)
+{
+    m_mouseStroke.store(active);
+}
+
+void Project::beginEditorWork()
+{
+    m_editorWork.fetch_add(1);
+}
+
+void Project::endEditorWork()
+{
+    m_editorWork.fetch_sub(1);
+}
+
 /**
  *
  * Count an accessor call made without the pixel buffers lock held.
