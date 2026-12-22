@@ -805,7 +805,6 @@ void MainWindow::ScreenUpdate()
         if (openfile.length() >= 2)
         {
             //qDebug()<<"Here"<<openfile;
-            QMutexLocker locker(&ProjectManager::legacyMutex());
 
             QFile f(openfile);
             if (f.exists() == false)
@@ -957,7 +956,6 @@ void MainWindow::Mode_Changed(QAction *temp2)
 MainWindow::~MainWindow()
 {
 //  qDebug()<<"In destructor";
-    QMutexLocker locker(&ProjectManager::legacyMutex());
 //  qDebug()<<"In destructor1";
     if (Active) WriteSettings();
 //  qDebug()<<"In destructor2";
@@ -1246,7 +1244,6 @@ void MainWindow::SetWindowMenuState(bool enabled)
 void MainWindow::FileOpen()
 {
 
-    QMutexLocker locker(&ProjectManager::legacyMutex());
 
     QString file = QFileDialog::getOpenFileName(
                        this,
@@ -1281,7 +1278,6 @@ void MainWindow::FileOpen()
 
 void MainWindow::openRecentFile()
 {
-    QMutexLocker locker(&ProjectManager::legacyMutex());
     QAction *action = qobject_cast<QAction *>(sender());
 
     QString fname = action->statusTip(); //bit of a bodge to extract name!
@@ -1325,7 +1321,6 @@ void MainWindow::openRecentFile()
 
 void MainWindow::openMore()
 {
-    QMutexLocker locker(&ProjectManager::legacyMutex());
     moreimpl mdialog;
     mdialog.exec();
 
@@ -1355,9 +1350,10 @@ void MainWindow::openMore()
  *
  * Replaces the open project with a fresh, empty one for File > New, Open or
  * Import to fill, so nothing from the previous project carries over. Call it on
- * the GUI thread with the legacy mutex held (the 3D preview build checks the
- * current project under it), once every dialog has returned and the previous
- * project has been saved. Resample keeps its project and does not call this.
+ * the GUI thread once every dialog has returned and the previous project has
+ * been saved (a 3D preview build of the old project stops by itself once it
+ * sees its project is no longer current). Resample keeps its project and does
+ * not call this.
  *
  * The previous project's segments, masks, curves and output objects are deleted
  * here (Project does not own them). Its grey arrays and slice cache go with it:
@@ -1539,7 +1535,6 @@ void MainWindow::SaveAs()
 //Makes a copy
 {
 
-    QMutexLocker locker(&ProjectManager::legacyMutex());
     const ProjectSlices slices = requireProject()->slices();
     bool ok;
     QString file = QInputDialog::getText(this, tr("Save As"),
@@ -1614,7 +1609,6 @@ void MainWindow::SaveAs()
 
 void MainWindow::Menu_File_Import()
 {
-    QMutexLocker locker(&ProjectManager::legacyMutex());
 
     //Select files
     if (Active)
@@ -1804,7 +1798,6 @@ void MainWindow::Menu_File_New()  //create from scratch
     }
 
     //looks OK
-    ProjectManager::legacyMutex().lock();
     settings2.close();
     settings2.remove(); //delete test version
 
@@ -1818,7 +1811,6 @@ void MainWindow::Menu_File_New()  //create from scratch
         outstring.append(Fname.left(lastsep) + "/" + SettingsFileName);
         outstring.append(" - filename probably invalid");
         Message(outstring);
-        ProjectManager::legacyMutex().unlock();
         return;
     };
 
@@ -1894,8 +1886,6 @@ void MainWindow::Menu_File_New()  //create from scratch
     RecentFile(FullSettingsFileName);
 
     Start();
-
-    ProjectManager::legacyMutex().unlock();
 }
 
 void MainWindow::on_Slices_Per_MM_valueChanged(double value)

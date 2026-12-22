@@ -59,8 +59,6 @@ public:
     /// Convenience static accessor for the current project (null if none, or no manager)
     static ProjectPtr current();
 
-    /// The session-wide recursive lock of the legacy editing code (see legacyMutex() in projectmanager.cpp)
-    static QRecursiveMutex &legacyMutex();
 
     /// Explicitly set this as parent during construction
     explicit ProjectManager(QObject *parent = nullptr);

@@ -213,10 +213,6 @@ QImage GenerateThresh()
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     //Using current settings generate the threshold file for output
-    // GA[] data is shared with the background PreviewBuilderWorker thread.
-    // Hold the legacy recursive mutex for the entire function so that
-    // LoadGreyData() cannot modify/replace GA images while we hold raw bits() pointers.
-    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
     const ProjectGeometry geometry = requireProject()->geometry();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();

@@ -459,7 +459,7 @@ void Project::setContrastMax(int cmax)
     m_cmax = cmax;
 }
 
-// ---- Pixel Buffers (by reference; guarded by the legacy mutex) ----
+// ---- Pixel Buffers (by reference; GUI thread only) ----
 
 QByteArray &Project::masks()
 {

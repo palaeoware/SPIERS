@@ -101,19 +101,16 @@ struct ProjectSlices
  * - The locks are leaf locks: no signal is emitted, and no caller code other
  *   than a with...() function runs, while one is held.
  * - A with...() function must not call back into this Project, emit a signal,
- *   or take the legacy mutex (ProjectManager::legacyMutex()) or the slice
- *   cache's mutex. The locks are not recursive, so a call back into Project
- *   deadlocks.
- * - The legacy mutex, then the slice cache's mutex (SliceCache::mutex()), are
- *   always taken before any Project lock, never after one.
+ *   or take the slice cache's mutex. The locks are not recursive, so a call
+ *   back into Project deadlocks.
+ * - The slice cache's mutex (SliceCache::mutex()) is always taken before any
+ *   Project lock, never after one.
  * - A method that needs more than one group takes them in the order above.
  *
  * Pixel buffers: the working buffers of the current slice (masks(), ...) are
  * returned by reference, because the editing code reads and writes them in
- * place, per pixel. No Project lock guards them: during the migration they keep
- * the rule the old globals had, the legacy mutex wherever the code took
- * it. When that mutex is retired they move under the pixels lock, taken once
- * per slice.
+ * place, per pixel. Only the GUI thread uses them (the 3D preview reads its own
+ * copies through the slice cache), and no lock guards them yet.
  *
  * The slice cache (sliceCache()) has its own recursive mutex, held for a whole
  * load or save; the 3D preview worker reads its project's cache under it.
@@ -294,7 +291,7 @@ public:
     /// Set contrast maximum
     void setContrastMax(int cmax);
 
-    // ---- Pixel Buffers (by reference; guarded by the legacy mutex, see the class notes) ----
+    // ---- Pixel Buffers (by reference; GUI thread only, see the class notes) ----
 
     /// Mask index of every working-image pixel of the current slice
     QByteArray &masks();

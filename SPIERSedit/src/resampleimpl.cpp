@@ -102,7 +102,6 @@ void resampleImpl::on_buttonBox_accepted()
     }
 
     pausetimers = true;
-    QMutexLocker locker(&ProjectManager::legacyMutex());
     const int segmentCount = requireProject()->segmentCount();
     const int curveCount = requireProject()->curveCount();
     const int maxUsedMask = requireProject()->maxUsedMask();

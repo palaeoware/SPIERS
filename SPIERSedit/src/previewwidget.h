@@ -45,9 +45,9 @@
  * @brief Background worker that builds RGBA slice data for the 3D texture.
  *
  * Moved to a dedicated QThread via moveToThread().  Processes slices
- * serially under the legacy mutex (LoadGreyData / LoadMasks write shared
- * globals GA[] and Masks, so cross-slice parallelism is not safe without
- * separate per-thread buffers).
+ * serially, reading each into its own buffers from its project's slice cache
+ * (under the cache's mutex); it never touches the editor's buffers or the
+ * Segment and OutputObject objects, whose settings it copies when created.
  *
  * Each completed slice is emitted via sliceReady() as a QueuedConnection
  * so the main thread can upload it to the GPU incrementally.

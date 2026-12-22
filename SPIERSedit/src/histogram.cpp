@@ -68,16 +68,10 @@ void histgv::Refresh()
     for (int i = 0; i < 256; i++)
         bins[i] = 0;
 
-    // GA[CurrentSegment] is shared with the PreviewBuilderWorker thread, which
-    // calls LoadGreyData() (replacing the pointer or rewriting the image data)
-    // under the legacy mutex.  Hold the mutex here for the entire read so we
-    // never touch a pointer that the worker is in the process of replacing.
-    ProjectManager::legacyMutex().lock();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     if (CurrentSegment >= greyArrays.count() || !greyArrays[CurrentSegment] || greyArrays[CurrentSegment]->isNull())
     {
-        ProjectManager::legacyMutex().unlock();
         return;
     }
 
@@ -97,7 +91,6 @@ void histgv::Refresh()
                 bins[data[geometry.fwidth4 * iy + ix]]++;
             }
 
-    ProjectManager::legacyMutex().unlock();
 
 
     int bmax = 0;

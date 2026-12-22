@@ -581,7 +581,6 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
 void CopyingImpl::GenerateAllLinear()
 {
 
-    QMutexLocker locker(&ProjectManager::legacyMutex());
     const ProjectSlices slices = requireProject()->slices();
     show();
     this->setWindowTitle("Creating initial segment files...");
@@ -606,7 +605,6 @@ void CopyingImpl::GenerateAllLinear()
 void CopyingImpl::GenerateAllBlank()
 {
 
-    QMutexLocker locker(&ProjectManager::legacyMutex());
     const ProjectSlices slices = requireProject()->slices();
     show();
     this->setWindowTitle("Creating initial segment files...");

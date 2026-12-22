@@ -70,9 +70,8 @@ public:
  *
  * Guarded by mutex(), which the caller holds for a whole load or save (the
  * loaders keep Cache pointers across calls). It is recursive, as the loaders
- * nest. Lock order: the legacy mutex (while it remains), then this, then
- * Project's own locks; never taken inside a Project with...() or update...()
- * function.
+ * nest. Lock order: this, then Project's own locks; never taken inside a
+ * Project with...() or update...() function.
  *
  **/
 class SliceCache

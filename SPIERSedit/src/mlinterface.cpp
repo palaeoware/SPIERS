@@ -1292,7 +1292,6 @@ bool MLInterface::FloodFillMask(
     QImage ctImage;
     int sourceSegment = -1;
     {
-        QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
         const QVector<int> segmentAssignments = GetSegmentMap();
         sourceSegment = segmentAssignments.at(y * geometry.fwidth + x);
         if (sourceSegment < 0 || sourceSegment >= segmentCount)
@@ -1467,7 +1466,6 @@ bool MLInterface::FloodFillMask(
 
     bool changed = false;
     {
-        QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
         uchar *maskData = reinterpret_cast<uchar *>(maskBuffer.data());
         for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
         {
