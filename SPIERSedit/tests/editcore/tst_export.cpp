@@ -153,3 +153,51 @@ void TestExport::spvExportWithSegmentCurve()
     VERIFY_GOLDEN(QStringLiteral("export_spv_segment_curve"),
                   QStringList({QStringLiteral("current = ") + shortHash(current.readAll()), QStringLiteral("legacy = ") + shortHash(legacy.readAll())}));
 }
+
+/**
+ *
+ * The Output dock's settings (slice range, XY and Z downsampling, pixel
+ * sensitivity, mirroring) at values other than their defaults: both SPV
+ * exporters use them, and they are saved to and read back from the .spe.
+ *
+ **/
+void TestExport::outputSettingsReachExportAndFile()
+{
+    MainWindow *window = Harness::window();
+    const bool mirrored = window->CheckMirror->isChecked();
+    window->FirstFile->setValue(3);
+    window->LastFile->setValue(10);
+    window->DownsampleXY->setValue(2);
+    window->DownsampleZ->setValue(2);
+    window->PixelSensitivity->setValue(2);
+    window->CheckMirror->setChecked(!mirrored);
+
+    QStringList exported;
+    for (bool legacy : {false, true})
+    {
+        QFile file(exportTo(legacy ? QStringLiteral("settings_legacy.spv") : QStringLiteral("settings_current.spv"), legacy));
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(QStringLiteral("export did not write ") + file.fileName()));
+        exported.append((legacy ? QStringLiteral("legacy = ") : QStringLiteral("current = ")) + shortHash(file.readAll()));
+    }
+    VERIFY_GOLDEN(QStringLiteral("export_output_settings"), exported);
+
+    // Saved and read back
+    Harness::saveProject();
+    QString error;
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    Harness::fixRandomColours(); // the curve added by spvExportWithSegmentCurve has a random colour
+    VERIFY_GOLDEN(QStringLiteral("export_output_settings_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    QCOMPARE(window->FirstFile->value(), 3);
+    QCOMPARE(window->LastFile->value(), 10);
+    QCOMPARE(window->DownsampleXY->value(), 2);
+    QCOMPARE(window->DownsampleZ->value(), 2);
+    QCOMPARE(window->PixelSensitivity->value(), 2);
+    QCOMPARE(window->CheckMirror->isChecked(), !mirrored);
+
+    window->FirstFile->setValue(1);
+    window->LastFile->setValue(requireProject()->slices().fileCount);
+    window->DownsampleXY->setValue(1);
+    window->DownsampleZ->setValue(1);
+    window->PixelSensitivity->setValue(1);
+    window->CheckMirror->setChecked(mirrored);
+}
