@@ -16,6 +16,7 @@
  */
 
 #include "brush.h"
+#include "curves.h"
 #include "display.h"
 #include "editcoretests.h"
 #include "globals.h"
@@ -327,4 +328,64 @@ void TestGeneration::resampleChangesBinning()
 
     VERIFY_GOLDEN(QStringLiteral("generation_resample_state"), dumpProjectState(Harness::projectRoot()));
     VERIFY_GOLDEN(QStringLiteral("generation_resample_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Gradient generation over a selection wider than the selected curve: slices
+ * where the curve has nodes get the gradient, the others are left as they
+ * were. It used to read before the start of the curve's empty point list on
+ * those slices, and crash.
+ *
+ **/
+void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_gradient"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    QCOMPARE(requireProject()->curveCount(), 1);
+    SelectedCurve = 0;
+    CurrentMode = 2;
+    const int drawn[] = {4, 5};
+    for (int slice : drawn)
+    {
+        Harness::gotoSlice(slice);
+        const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
+        for (const auto &point : points)
+        {
+            LastMouseX = point[0];
+            LastMouseY = point[1];
+            AddNode();
+        }
+    }
+    requireProject()->curves()[0]->Closed = true;
+    requireProject()->curves()[0]->Filled = true;
+    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    CurrentMode = 0;
+    CurrentSegment = 0;
+
+    QStringList before;
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        before.append(Harness::currentSliceFingerprint());
+    }
+    Harness::gotoSlice(0);
+    Harness::pressGenerate(5);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(), qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        const bool hasCurve = slice == 4 || slice == 5;
+        if (hasCurve)
+        {
+            QVERIFY2(Harness::currentSliceFingerprint() != before.at(slice), qPrintable(QStringLiteral("slice %1 has the curve but did not change").arg(slice)));
+        }
+        else
+        {
+            QVERIFY2(Harness::currentSliceFingerprint() == before.at(slice), qPrintable(QStringLiteral("slice %1 has no curve but changed").arg(slice)));
+        }
+    }
 }

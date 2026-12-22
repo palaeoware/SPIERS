@@ -1012,6 +1012,9 @@ void ApplyGradient(int seg, int fnum)
     LoadAllData(fnum);
 
     if (segments[seg]->Locked) return;
+
+    // A slice where the selected curve has no nodes gets no gradient (indexed as GetPointsOnSpline does)
+    if (requireProject()->curves()[SelectedCurve]->SplinePoints[fnum]->Count == 0) return;
     uchar *data = greyArrays[seg]->bits(); // get data from GA array
 
     //make a copy of underlying data

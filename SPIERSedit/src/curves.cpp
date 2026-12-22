@@ -1952,6 +1952,9 @@ void GetPointsOnSpline(int curveIndex, QList<int> *xPos, QList<int> *yPos)
     Curve *cv = curves[curveIndex];
     PointList *p = cv->SplinePoints[requireProject()->currentFile()];
 
+    // No nodes on this slice: no points (the spline helpers would index an empty list)
+    if (p->Count == 0) return;
+
     int pointCount = p->Count;
     double posBase = 0;
     if (!cv->Closed)
