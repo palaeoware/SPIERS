@@ -60,7 +60,7 @@ QString MLFeatureTensorComponentWide::GetComponentString() const
 
 int MLFeatureTensorComponentWide::GetIntegrationRadiusLog2() const
 {
-    return _arg1+1;   // wide flavour: rho = 2*sigma
+    return _arg1 + 1; // wide flavour: rho = 2*sigma
 }
 
 void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
@@ -74,8 +74,8 @@ void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, M
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")
-            .arg(GetPrettyFullName())
-        );
+        .arg(GetPrettyFullName())
+    );
 
     using GD = MLFeatureGradientComponent::GradientDirection;
 
@@ -226,8 +226,8 @@ QString MLFeatureTensorComponentWide::GetPrettyName()
 QString MLFeatureTensorComponentWide::GetPrettyArgs()
 {
     return QString("sigma=%1, %2")
-        .arg(std::pow(2.0f, static_cast<float>(_arg1)))
-        .arg(GetComponentString());
+           .arg(std::pow(2.0f, static_cast<float>(_arg1)))
+           .arg(GetComponentString());
 }
 
 QString MLFeatureTensorComponentWide::GetPretty3D()
@@ -269,7 +269,7 @@ int MLFeatureTensorComponentWide::GetMinMaxForArgs(int arg, bool max)
 QString MLFeatureTensorComponentWide::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(std::pow(2.0f, static_cast<float>(v)));
+           .arg(std::pow(2.0f, static_cast<float>(v)));
 }
 
 QString MLFeatureTensorComponentWide::GetArg2SetupString(int v)

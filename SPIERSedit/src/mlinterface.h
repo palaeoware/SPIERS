@@ -52,7 +52,7 @@ public:
     int GetTreeCount();
     int GetTreeDepth();
 
-    void Initialise(MainWindow *mw,QLabel *statusLabel);
+    void Initialise(MainWindow *mw, QLabel *statusLabel);
     void RemoveAllCacheFiles(bool override);
     QByteArray DumpFeaturesToByteArray();
     void RetrieveFeaturesFromByteArray(QByteArray &byteArray);

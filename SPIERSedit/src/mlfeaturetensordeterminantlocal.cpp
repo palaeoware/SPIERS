@@ -120,13 +120,44 @@ QList<MLFeature *> MLFeatureTensorDeterminantLocal::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorDeterminantLocal::GetPrettyName() { return "t-determinant local"; }
-QString MLFeatureTensorDeterminantLocal::GetPrettyArgs() { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1))); }
-QString MLFeatureTensorDeterminantLocal::GetPretty3D() { return _is3D ? "3D" : "2D"; }
-int MLFeatureTensorDeterminantLocal::GetDependencyDepth() { return 5; }
-int MLFeatureTensorDeterminantLocal::GetMinMaxForArgs(int arg, bool max) { if (arg == 1) return max ? 6 : 0; return 0; }
-QString MLFeatureTensorDeterminantLocal::GetTypeCodeForFile() { return "tdl"; }
-QString MLFeatureTensorDeterminantLocal::GetArgsForFile() { return QString("@%1").arg(_arg1); }
-QString MLFeatureTensorDeterminantLocal::Get3DForFile() { return _is3D ? "3" : "2"; }
-QString MLFeatureTensorDeterminantLocal::GetArg1SetupString(int v) { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v))); }
-QString MLFeatureTensorDeterminantLocal::GetArg2SetupString(int) { return ""; }
+QString MLFeatureTensorDeterminantLocal::GetPrettyName()
+{
+    return "t-determinant local";
+}
+QString MLFeatureTensorDeterminantLocal::GetPrettyArgs()
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1)));
+}
+QString MLFeatureTensorDeterminantLocal::GetPretty3D()
+{
+    return _is3D ? "3D" : "2D";
+}
+int MLFeatureTensorDeterminantLocal::GetDependencyDepth()
+{
+    return 5;
+}
+int MLFeatureTensorDeterminantLocal::GetMinMaxForArgs(int arg, bool max)
+{
+    if (arg == 1) return max ? 6 : 0;
+    return 0;
+}
+QString MLFeatureTensorDeterminantLocal::GetTypeCodeForFile()
+{
+    return "tdl";
+}
+QString MLFeatureTensorDeterminantLocal::GetArgsForFile()
+{
+    return QString("@%1").arg(_arg1);
+}
+QString MLFeatureTensorDeterminantLocal::Get3DForFile()
+{
+    return _is3D ? "3" : "2";
+}
+QString MLFeatureTensorDeterminantLocal::GetArg1SetupString(int v)
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v)));
+}
+QString MLFeatureTensorDeterminantLocal::GetArg2SetupString(int)
+{
+    return "";
+}

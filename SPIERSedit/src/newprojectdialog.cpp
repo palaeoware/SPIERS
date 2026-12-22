@@ -61,8 +61,8 @@ void NewProjectDialogImpl::HideCopy()
 
     // Disable OK until filename is filled and ≥2 images are listed
     QAbstractItemModel *model = listFiles->model();
-    QObject::connect(model, SIGNAL(rowsInserted(QModelIndex,int,int)), this, SLOT(updateOkButton()));
-    QObject::connect(model, SIGNAL(rowsRemoved(QModelIndex,int,int)),  this, SLOT(updateOkButton()));
+    QObject::connect(model, SIGNAL(rowsInserted(QModelIndex, int, int)), this, SLOT(updateOkButton()));
+    QObject::connect(model, SIGNAL(rowsRemoved(QModelIndex, int, int)),  this, SLOT(updateOkButton()));
     QObject::connect(model, SIGNAL(modelReset()),                       this, SLOT(updateOkButton()));
     QObject::connect(lineEdit, SIGNAL(textChanged(QString)),            this, SLOT(updateOkButton()));
     updateOkButton();
@@ -93,10 +93,10 @@ void NewProjectDialogImpl::Cancel_Click()
 void NewProjectDialogImpl::on_ButtonAddFiles_clicked()
 {
     QStringList newFiles = QFileDialog::getOpenFileNames(
-        this,
-        "Select source images",
-        QStandardPaths::writableLocation(QStandardPaths::DesktopLocation),
-        "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)");
+                               this,
+                               "Select source images",
+                               QStandardPaths::writableLocation(QStandardPaths::DesktopLocation),
+                               "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)");
 
     for (const QString &f : newFiles)
     {
@@ -111,9 +111,9 @@ void NewProjectDialogImpl::on_ButtonAddFiles_clicked()
 void NewProjectDialogImpl::on_ButtonAddDir_clicked()
 {
     QString dir = QFileDialog::getExistingDirectory(
-        this,
-        "Select directory containing source images",
-        QStandardPaths::writableLocation(QStandardPaths::DesktopLocation));
+                      this,
+                      "Select directory containing source images",
+                      QStandardPaths::writableLocation(QStandardPaths::DesktopLocation));
 
     if (dir.isEmpty())
         return;

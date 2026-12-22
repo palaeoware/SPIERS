@@ -68,7 +68,7 @@ void MLFeatureTensorCoherenceWide::CalculateFeature(cv::Mat &mat, int sliceID, M
             }
             else
             {
-                float num = std::sqrt((a - b)*(a - b) + 4.0f*c*c);
+                float num = std::sqrt((a - b) * (a - b) + 4.0f * c * c);
                 outRow[x] = std::min(1.0f, num / denom);
             }
         }
@@ -100,13 +100,44 @@ QList<MLFeature *> MLFeatureTensorCoherenceWide::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorCoherenceWide::GetPrettyName() { return "t-coherence wide"; }
-QString MLFeatureTensorCoherenceWide::GetPrettyArgs() { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1))); }
-QString MLFeatureTensorCoherenceWide::GetPretty3D() { return ""; }
-int MLFeatureTensorCoherenceWide::GetDependencyDepth() { return 5; }
-int MLFeatureTensorCoherenceWide::GetMinMaxForArgs(int arg, bool max) { if (arg == 1) return max ? 6 : 0; return 0; }
-QString MLFeatureTensorCoherenceWide::GetTypeCodeForFile() { return "tow"; }
-QString MLFeatureTensorCoherenceWide::GetArgsForFile() { return QString("@%1").arg(_arg1); }
-QString MLFeatureTensorCoherenceWide::Get3DForFile() { return "2"; }
-QString MLFeatureTensorCoherenceWide::GetArg1SetupString(int v) { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v))); }
-QString MLFeatureTensorCoherenceWide::GetArg2SetupString(int) { return ""; }
+QString MLFeatureTensorCoherenceWide::GetPrettyName()
+{
+    return "t-coherence wide";
+}
+QString MLFeatureTensorCoherenceWide::GetPrettyArgs()
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1)));
+}
+QString MLFeatureTensorCoherenceWide::GetPretty3D()
+{
+    return "";
+}
+int MLFeatureTensorCoherenceWide::GetDependencyDepth()
+{
+    return 5;
+}
+int MLFeatureTensorCoherenceWide::GetMinMaxForArgs(int arg, bool max)
+{
+    if (arg == 1) return max ? 6 : 0;
+    return 0;
+}
+QString MLFeatureTensorCoherenceWide::GetTypeCodeForFile()
+{
+    return "tow";
+}
+QString MLFeatureTensorCoherenceWide::GetArgsForFile()
+{
+    return QString("@%1").arg(_arg1);
+}
+QString MLFeatureTensorCoherenceWide::Get3DForFile()
+{
+    return "2";
+}
+QString MLFeatureTensorCoherenceWide::GetArg1SetupString(int v)
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v)));
+}
+QString MLFeatureTensorCoherenceWide::GetArg2SetupString(int)
+{
+    return "";
+}

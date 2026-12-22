@@ -63,7 +63,7 @@ double FindDistanceToSegment(
 
     // Calculate the t that minimizes the distance.
     double t = ((ptx - p1x) * dx + (pty - p1y) * dy) /
-              (dx * dx + dy * dy);
+               (dx * dx + dy * dy);
 
     // See if this represents one of the segment's
     // end points or a point in the middle.
@@ -81,8 +81,8 @@ double FindDistanceToSegment(
     }
     else
     {
-        double closestx = p1x + t*dx;
-        double closesty = p1y+t*dy;
+        double closestx = p1x + t * dx;
+        double closesty = p1y + t * dy;
 
         dx = ptx - closestx;
         dy = pty - closesty;
@@ -92,7 +92,7 @@ double FindDistanceToSegment(
 }
 
 //This gets (as char array -128 to +127) the additions for each pixel to the gradient
-QByteArray* GetGradientArray()
+QByteArray *GetGradientArray()
 {
     const QList<Curve *> curves = requireProject()->curves();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -101,7 +101,7 @@ QByteArray* GetGradientArray()
 
     int curveIndex = SelectedCurve;
 
-    if (curveIndex==-1) return gradientData;
+    if (curveIndex == -1) return gradientData;
 
     QList<int> xPoints;
     QList<int> yPoints;
@@ -116,48 +116,48 @@ QByteArray* GetGradientArray()
     if (insideNeeded)
     {
         QList<bool> useMasks;
-        for (int i=0; i<=maxUsedMask; i++) useMasks.append(true);  //use all - get excluded later
+        for (int i = 0; i <= maxUsedMask; i++) useMasks.append(true); //use all - get excluded later
         DrawCurveOutput(curveIndex, requireProject()->currentFile(), (uchar *)curveInsides.data(), &useMasks, false);
     }
 
-    for (int x=0; x<geometry.fwidth; x++)
-    for (int y=0; y<geometry.fheight; y++)
-    {
-        int closestDist=99999;
-        for (int i=0; i<xPoints.count()-1; i++)
+    for (int x = 0; x < geometry.fwidth; x++)
+        for (int y = 0; y < geometry.fheight; y++)
         {
+            int closestDist = 99999;
+            for (int i = 0; i < xPoints.count() - 1; i++)
+            {
 
 
-            int dist = (int)(FindDistanceToSegment(x,y,xPoints[i], yPoints[i], xPoints[i+1],yPoints[i+1]) +.5);
-            if (dist<closestDist) closestDist = dist;
+                int dist = (int)(FindDistanceToSegment(x, y, xPoints[i], yPoints[i], xPoints[i + 1], yPoints[i + 1]) + .5);
+                if (dist < closestDist) closestDist = dist;
 
-        }
+            }
 
-        char v;
+            char v;
 
-        bool amInside=((uchar)curveInsides.at(y * geometry.fwidth + x) ==255 && insideNeeded);
+            bool amInside = ((uchar)curveInsides.at(y * geometry.fwidth + x) == 255 && insideNeeded);
 
-        if (amInside)
-        {
-            v = GradientMinDistValue;
-        }
-        else
-        {
-            //if (x==0) qDebug()<<closestDist<<GradientMaxDist<<GradientMinDist;
-            if(closestDist >= GradientMaxDist)
-                v = (char)GradientMaxDistValue;
-            else if (closestDist <= GradientMinDist)
-                v = (char)GradientMinDistValue;
+            if (amInside)
+            {
+                v = GradientMinDistValue;
+            }
             else
             {
-                // between two values
-                double pos = (double)(closestDist - GradientMinDist) / (double) (GradientMaxDist - GradientMinDist);
-                v = (char)((double)GradientMaxDistValue * pos + (double)GradientMinDistValue * (1-pos) + .5);
-                //qDebug()<<x<<y<<closestDist<<pos<<v;
+                //if (x==0) qDebug()<<closestDist<<GradientMaxDist<<GradientMinDist;
+                if (closestDist >= GradientMaxDist)
+                    v = (char)GradientMaxDistValue;
+                else if (closestDist <= GradientMinDist)
+                    v = (char)GradientMinDistValue;
+                else
+                {
+                    // between two values
+                    double pos = (double)(closestDist - GradientMinDist) / (double) (GradientMaxDist - GradientMinDist);
+                    v = (char)((double)GradientMaxDistValue * pos + (double)GradientMinDistValue * (1 - pos) + .5);
+                    //qDebug()<<x<<y<<closestDist<<pos<<v;
+                }
             }
+            (*gradientData)[y * geometry.fwidth + x] = v;
         }
-         (*gradientData)[y*geometry.fwidth + x] = v;
-    }
 
     return gradientData;
 }
@@ -191,8 +191,8 @@ QVector<int> GetSegmentMap()
                 {
                     int temp = (int)  * ((GApointers[i]) + jy * geometry.fwidth4 + jx);
 
-                    if (temp>255) temp=255;
-                    if (temp<0) temp=0;
+                    if (temp > 255) temp = 255;
+                    if (temp < 0) temp = 0;
 
                     if (temp >= high)
                     {
@@ -268,8 +268,8 @@ QImage GenerateThresh()
 
                     temp = (int)  * ((GApointers[i]) + jy * geometry.fwidth4 + jx);
                     temp += gradientAddition;
-                    if (temp>255) temp=255;
-                    if (temp<0) temp=0;
+                    if (temp > 255) temp = 255;
+                    if (temp < 0) temp = 0;
 
                     if (temp >= high)
                     {
@@ -307,17 +307,17 @@ QImage GenerateThresh()
             uchar * newData = tempImage.bits();
 
             for (int jx = 0; jx < geometry.fwidth; jx++)
-            for (int jy = 0; jy < geometry.fheight; jy++)
-            {
-                invertedpos = (geometry.fheight - 1 - jy) * geometry.fwidth + jx;
-                gradientAddition = ((int)(gradientArray->at(jy * geometry.fwidth + jx)));
+                for (int jy = 0; jy < geometry.fheight; jy++)
+                {
+                    invertedpos = (geometry.fheight - 1 - jy) * geometry.fwidth + jx;
+                    gradientAddition = ((int)(gradientArray->at(jy * geometry.fwidth + jx)));
 
-                int v = oldData[jy *geometry.fwidth4 + jx];
-                v+=gradientAddition;
-                if (v>255) v=255;
-                if (v<0) v=0;
-                newData[jy * geometry.fwidth4 + jx] = (uchar)v;
-            }
+                    int v = oldData[jy * geometry.fwidth4 + jx];
+                    v += gradientAddition;
+                    if (v > 255) v = 255;
+                    if (v < 0) v = 0;
+                    newData[jy * geometry.fwidth4 + jx] = (uchar)v;
+                }
             RetThresh = tempImage.convertToFormat(QImage::Format_RGB32);
         }
         else
@@ -543,8 +543,8 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
                         for (int i = 0; i < segmentCount; i++)
                         {
                             int temp = (int)  * ((greyArrays[i]->bits()) + jy * geometry.fwidth4 + jx);
-                            if (temp>255) temp=255;
-                            if (temp<0) temp=0;
+                            if (temp > 255) temp = 255;
+                            if (temp < 0) temp = 0;
 
                             if (temp >= high)
                             {
@@ -552,9 +552,9 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
                                 seg = i;
                             }
                         }
-                        if (seg!=-1)
+                        if (seg != -1)
                         {
-                            if ((int)(SampleHash(jx,jy,k)%100)<percentage)
+                            if ((int)(SampleHash(jx, jy, k) % 100) < percentage)
                                 labels.append(LabelledPoint(jx, jy, k, seg));
                         }
                     }
@@ -813,8 +813,8 @@ void AlterImage(QImage *myimage)
 void ShowImage(QGraphicsView *gv)
 {
     const ProjectGeometry geometry = requireProject()->geometry();
-        //qDebug()<<"Here in Graphics View2";
-        //qDebug()<<GA.count();
+    //qDebug()<<"Here in Graphics View2";
+    //qDebug()<<GA.count();
 //        for (int i=0; i<GA.count(); i++) qDebug()<<GA[i];
     QTransform identity; //will default to this
     if (Active == false) return;
@@ -942,12 +942,12 @@ void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
     if (!flag) LoadAllData(fnum);
 
     if (segments[seg]->Locked) return;
-    uchar *data= greyArrays[seg]->bits(); // get data from GA array
+    uchar *data = greyArrays[seg]->bits(); // get data from GA array
 
     //make a copy of underlying data
     QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
     uchar *data_original = data_original_vector.data();
-    memcpy(data_original,data,geometry.fwidth4*geometry.fheight);
+    memcpy(data_original, data, geometry.fwidth4 * geometry.fheight);
 
     QByteArray NewLocks = DoMaskLocking();
 
@@ -971,12 +971,12 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
     if (!flag) LoadAllData(fnum);
 
     if (segments[seg]->Locked) return;
-    uchar *data= greyArrays[seg]->bits(); // get data from GA array
+    uchar *data = greyArrays[seg]->bits(); // get data from GA array
 
     //make a copy of underlying data
     QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
     uchar *data_original = data_original_vector.data();
-    memcpy(data_original,data,geometry.fwidth4*geometry.fheight);
+    memcpy(data_original, data, geometry.fwidth4 * geometry.fheight);
 
     QByteArray NewLocks = DoMaskLocking();
 
@@ -1004,12 +1004,12 @@ void ApplyGradient(int seg, int fnum)
     LoadAllData(fnum);
 
     if (segments[seg]->Locked) return;
-    uchar *data= greyArrays[seg]->bits(); // get data from GA array
+    uchar *data = greyArrays[seg]->bits(); // get data from GA array
 
     //make a copy of underlying data
     QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
     uchar *data_original = data_original_vector.data();
-    memcpy(data_original,data,geometry.fwidth4*geometry.fheight);
+    memcpy(data_original, data, geometry.fwidth4 * geometry.fheight);
 
     QByteArray NewLocks = DoMaskLocking();
 
@@ -1028,8 +1028,8 @@ void ApplyGradient(int seg, int fnum)
 
                 int temp = (int) *(data + (geometry.fwidth4 * h + w));
                 temp += gradientAddition;
-                if (temp>255) temp=255;
-                if (temp<0) temp=0;
+                if (temp > 255) temp = 255;
+                if (temp < 0) temp = 0;
 
                 *(data + (geometry.fwidth4 * h + w)) = (uchar)temp;
             }
@@ -1339,7 +1339,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 
 uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage)
 {
-     //generate a pixel using whatever method
+    //generate a pixel using whatever method
     if (tabwidget->currentIndex() == 0)
     {
         uchar t = GreyScalePixel( x,  y,  segments[s]->LinPercent[0],
@@ -1351,7 +1351,7 @@ uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, c
 
     if (tabwidget->currentIndex() == 1)
     {
-        qDebug()<<"ERROR!!!";
+        qDebug() << "ERROR!!!";
     }
 
     if (tabwidget->currentIndex() == 2)
@@ -1379,12 +1379,12 @@ uchar RadialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, Bea
 {
     Q_UNUSED(new_locks)
 
-    int val = (int)original_data[w + geometry.fwidth4*h];
+    int val = (int)original_data[w + geometry.fwidth4 * h];
 
     val += bh->GetCorrectionAtWorkingImageCoordinates(w, h, geometry);
 
-    if (val>255) val = 255;
-    if (val<0) val = 0;
+    if (val > 255) val = 255;
+    if (val < 0) val = 0;
     return (uchar) val;
 
 }
@@ -1392,45 +1392,45 @@ uchar RadialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, Bea
 uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const ProjectGeometry &geometry)
 {
 
-    int val = (int)original_data[w + geometry.fwidth4*h];
+    int val = (int)original_data[w + geometry.fwidth4 * h];
 
 
     //work out min, max h and w for loop
-    int minw = w-LCE_Radius;
-    if (minw<0) minw=0;
-    int maxw = w+LCE_Radius;
-    if (maxw>=geometry.fwidth) maxw = geometry.fwidth-1;
-    int minh = h-LCE_Radius;
-    if (minh<0) minh=0;
-    int maxh = h+LCE_Radius;
-    if (maxh>=geometry.fheight) maxh = geometry.fheight-1;
+    int minw = w - LCE_Radius;
+    if (minw < 0) minw = 0;
+    int maxw = w + LCE_Radius;
+    if (maxw >= geometry.fwidth) maxw = geometry.fwidth - 1;
+    int minh = h - LCE_Radius;
+    if (minh < 0) minh = 0;
+    int maxh = h + LCE_Radius;
+    if (maxh >= geometry.fheight) maxh = geometry.fheight - 1;
 
-    int radius_squared = LCE_Radius*LCE_Radius;
-    quint64 count=0;
-    quint64 sum=0;
-    for (int ypos = minh; ypos<=maxh; ypos++)
-    for (int xpos = minw; xpos<=maxw; xpos++)
-    {
-        //Exclude outside radius
-        int d0 = ypos-h;
-        int d1 = xpos-w;
-        if (d0*d0+d1*d1<=radius_squared)
-        {   
-            if (!(new_locks->at(ypos*geometry.fwidth+xpos)))  // exclude lock-excluded pixels
+    int radius_squared = LCE_Radius * LCE_Radius;
+    quint64 count = 0;
+    quint64 sum = 0;
+    for (int ypos = minh; ypos <= maxh; ypos++)
+        for (int xpos = minw; xpos <= maxw; xpos++)
+        {
+            //Exclude outside radius
+            int d0 = ypos - h;
+            int d1 = xpos - w;
+            if (d0 * d0 + d1 * d1 <= radius_squared)
             {
-                sum+=static_cast<quint64>(original_data[ypos*geometry.fwidth4+xpos]);
-                count++;
+                if (!(new_locks->at(ypos * geometry.fwidth + xpos))) // exclude lock-excluded pixels
+                {
+                    sum += static_cast<quint64>(original_data[ypos * geometry.fwidth4 + xpos]);
+                    count++;
+                }
             }
         }
-    }
-    if (count==0) return static_cast<uchar>(val); //probably impossible?
-    int mean = static_cast<int>(sum/count);
+    if (count == 0) return static_cast<uchar>(val); //probably impossible?
+    int mean = static_cast<int>(sum / count);
 
     int diff = static_cast<int>(val) - mean;
     int boost = (diff * LCE_Boost) / 5 + LCE_Adjust;
     val += boost;
-    if (val<0) return 0;
-    if (val>255) return 255;
+    if (val < 0) return 0;
+    if (val > 255) return 255;
     return static_cast<uchar>(val);
 }
 
@@ -1465,7 +1465,7 @@ uchar GreyScalePixel(int w, int h, int r, int g, int b, int glob, const ProjectG
     }
 
 
-    if (temp < 0) temp= 0;
-    if (temp > 255) temp= 255;
+    if (temp < 0) temp = 0;
+    if (temp > 255) temp = 255;
     return static_cast<uchar>(temp);
 }

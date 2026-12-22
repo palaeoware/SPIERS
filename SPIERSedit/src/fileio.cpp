@@ -35,8 +35,7 @@
 
 QList <Cache *> Caches;
 
-namespace
-{
+namespace {
 QString speBackupDirectoryFor(const QString &fullSettingsFileName, const QString &settingsFileName)
 {
     const QFileInfo fileInfo(fullSettingsFileName);
@@ -98,9 +97,9 @@ void createTieredSpeBackup(const QString &fullSettingsFileName, const QString &s
 
     QList<QFileInfo> backups;
     const QFileInfoList entries = backupDir.entryInfoList(
-        QStringList() << "*.spe",
-        QDir::Files,
-        QDir::Time);
+                                      QStringList() << "*.spe",
+                                      QDir::Files,
+                                      QDir::Time);
     for (const QFileInfo &fi : entries)
     {
         if (fi.fileName().startsWith(settingsFileName + "_"))
@@ -492,7 +491,7 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp = "/" + SettingsFileName + "/" + "s";
-    QString t2= QString::asprintf("%d_", seg + 1);
+    QString t2 = QString::asprintf("%d_", seg + 1);
     temp.append(t2);
     temp.append(actfn);
     sfname.append(temp);
@@ -810,7 +809,7 @@ void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp = "/" + SettingsFileName + "/" + "s";
-    QString t2= QString::asprintf("%d_", seg + 1);
+    QString t2 = QString::asprintf("%d_", seg + 1);
     temp.append(t2);
     temp.append(actfn);
     sfname.append(temp);
@@ -846,7 +845,7 @@ void SaveGreyData(int fnum, int seg)
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp = "/" + SettingsFileName + "/" + "s";
-    QString t2= QString::asprintf("%d_", seg + 1);
+    QString t2 = QString::asprintf("%d_", seg + 1);
     temp.append(t2);
     temp.append(actfn);
     sfname.append(temp);
@@ -867,7 +866,7 @@ void SaveGreyData(int fnum, int seg)
     }
 
     //and insert into cache
-                //qDebug()<<"GCI3";
+    //qDebug()<<"GCI3";
     int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
 
     //Caching
@@ -964,7 +963,7 @@ past:  //so can get here with a valid cache entry but no grey file
         }
 
         //Store a copy in cache
-                    //qDebug()<<"GCI4";
+        //qDebug()<<"GCI4";
         int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
         if (newcache != -1) if (Caches[newcache]->Masks != nullptr) delete  Caches[newcache]->Masks; //delete any old one
 
@@ -1401,10 +1400,10 @@ void ApplyDefaultSettings()
     LastMouseX = -1; //no cursor yet
     SquareBrush = true;
     GradientDensity = 3;
-    GradientMinDist=0;
-    GradientMinDistValue=0;
-    GradientMaxDist=100;
-    GradientMaxDistValue=10;
+    GradientMinDist = 0;
+    GradientMinDistValue = 0;
+    GradientMaxDist = 100;
+    GradientMaxDistValue = 10;
     //qDebug()<<"Done defaults";
     previewGradient = false;
     requireProject()->setCurrentFile(0);
@@ -2355,7 +2354,7 @@ void WriteSettings()
         out << o->Resample;
         out << o->Colour[0] << o->Colour[1] << o->Colour[2]; //r,g,b
         out << (int)o->ComponentMasks.count();
-        out <<(int) o->ComponentSegments.count();
+        out << (int) o->ComponentSegments.count();
         out << (int)o->CurveComponents.count();
         for (n = 0; n < (int)o->ComponentMasks.count(); n++) out << o->ComponentMasks[n];
         for (n = 0; n < (int)o->ComponentSegments.count(); n++) out << o->ComponentSegments[n];
@@ -2422,7 +2421,7 @@ void WriteSettings()
     out << mainwin->spinBoxMLDepth->value();
     out << mainwin->spinBoxMLTrees->value();
     out << mainwin->spinBoxMinSampleCount->value();
-    
+
     out << mlInterface->DumpFeaturesToByteArray();
 
     out << Menu3DPreviewChecked;
@@ -2437,7 +2436,7 @@ void WriteSettings()
         out << curve->AutomaticStartSlice;
         out << curve->AutomaticEndSlice;
         out << static_cast<quint32>(
-            curve->SplinePoints.size());
+                curve->SplinePoints.size());
         for (const PointList *points : curve->SplinePoints)
             out << points->Fixed;
     }
@@ -2826,13 +2825,13 @@ void ReadSettings()
     if (!in.atEnd()) in >> LCE_Radius;
     if (!in.atEnd()) in >> LCE_Adjust;
 
-    int tempX=-1, tempY, tempRad, tempAdjust;
+    int tempX = -1, tempY, tempRad, tempAdjust;
     if (!in.atEnd()) in >> tempX;
     if (!in.atEnd()) in >> tempY;
     if (!in.atEnd()) in >> tempRad;
     if (!in.atEnd()) in >> tempAdjust;
 
-    if (tempX!=-1)
+    if (tempX != -1)
     {
         mainwin->SetRadialCentreX(tempX);
         mainwin->SetRadialCentreY(tempY);
@@ -2897,22 +2896,26 @@ void ReadSettings()
 
     if (!in.atEnd())
     {
-        in >> tempInt; mainwin->spinBoxMLSampling->setValue(tempInt);
+        in >> tempInt;
+        mainwin->spinBoxMLSampling->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
-        in >> tempInt; mainwin->spinBoxMLDepth->setValue(tempInt);
+        in >> tempInt;
+        mainwin->spinBoxMLDepth->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
-        in >> tempInt; mainwin->spinBoxMLTrees->setValue(tempInt);
+        in >> tempInt;
+        mainwin->spinBoxMLTrees->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
-        in >> tempInt; mainwin->spinBoxMinSampleCount->setValue(tempInt);
+        in >> tempInt;
+        mainwin->spinBoxMinSampleCount->setValue(tempInt);
     }
 
     if (!in.atEnd())
@@ -2921,7 +2924,8 @@ void ReadSettings()
     }
 
     // Added after FeaturesByteArray so old .spe files default to visible
-    if (!in.atEnd()) in >> Menu3DPreviewChecked; else Menu3DPreviewChecked = true;
+    if (!in.atEnd()) in >> Menu3DPreviewChecked;
+    else Menu3DPreviewChecked = true;
 
     if (version >= 4 && !in.atEnd())
     {
@@ -2930,8 +2934,8 @@ void ReadSettings()
         in >> magic;
         in >> storedCurveCount;
         if (magic == kCurveAutomationMagic
-            && storedCurveCount
-                   == static_cast<quint32>(requireProject()->curves().size()))
+                && storedCurveCount
+                == static_cast<quint32>(requireProject()->curves().size()))
         {
             bool metadataValid = true;
             for (Curve *curve : requireProject()->curves())
@@ -2943,17 +2947,17 @@ void ReadSettings()
                 in >> storedSliceCount;
 
                 if (in.status() != QDataStream::Ok
-                    || storedSliceCount
-                           != static_cast<quint32>(
-                               curve->SplinePoints.size()))
+                        || storedSliceCount
+                        != static_cast<quint32>(
+                            curve->SplinePoints.size()))
                 {
                     metadataValid = false;
                     break;
                 }
 
                 for (quint32 slice = 0;
-                     slice < storedSliceCount;
-                     slice++)
+                        slice < storedSliceCount;
+                        slice++)
                 {
                     QByteArray fixed;
                     in >> fixed;
@@ -2968,44 +2972,44 @@ void ReadSettings()
                     valid = valid
                             && curve->AutomaticStartSlice >= 0
                             && curve->AutomaticStartSlice
-                                   < curve->AutomaticEndSlice
+                            < curve->AutomaticEndSlice
                             && curve->AutomaticEndSlice
-                                   < curve->SplinePoints.size();
+                            < curve->SplinePoints.size();
                     if (valid)
                     {
                         const int nodeCount =
                             curve->SplinePoints[
                                 curve->AutomaticStartSlice]
-                                ->Count;
+                            ->Count;
                         valid = nodeCount > 0;
                         for (int slice =
-                                 curve->AutomaticStartSlice;
-                             valid
-                             && slice
-                                    <= curve
-                                           ->AutomaticEndSlice;
-                             slice++)
+                                    curve->AutomaticStartSlice;
+                                valid
+                                && slice
+                                <= curve
+                                ->AutomaticEndSlice;
+                                slice++)
                         {
                             const PointList *points =
                                 curve->SplinePoints[slice];
                             valid =
                                 points->Count == nodeCount
                                 && points->Fixed.size()
-                                       == nodeCount;
+                                == nodeCount;
                         }
                         if (valid)
                         {
                             valid =
                                 !curve
-                                     ->SplinePoints[
-                                         curve
-                                             ->AutomaticStartSlice]
-                                     ->Fixed.contains(char(0))
+                                ->SplinePoints[
+                                    curve
+                                    ->AutomaticStartSlice]
+                                ->Fixed.contains(char(0))
                                 && !curve
-                                     ->SplinePoints[
-                                         curve
-                                             ->AutomaticEndSlice]
-                                     ->Fixed.contains(char(0));
+                                ->SplinePoints[
+                                    curve
+                                    ->AutomaticEndSlice]
+                                ->Fixed.contains(char(0));
                         }
                     }
                 }
@@ -3013,14 +3017,14 @@ void ReadSettings()
                 if (!valid)
                 {
                     qWarning()
-                        << "Ignoring invalid automatic curve "
-                           "metadata for"
-                        << curve->Name;
+                            << "Ignoring invalid automatic curve "
+                               "metadata for"
+                            << curve->Name;
                     curve->AutomaticallyInterpolated = false;
                     curve->AutomaticStartSlice = -1;
                     curve->AutomaticEndSlice = -1;
                     for (PointList *points :
-                         curve->SplinePoints)
+                            curve->SplinePoints)
                     {
                         points->Fixed.clear();
                     }
@@ -3030,8 +3034,8 @@ void ReadSettings()
             if (!metadataValid)
             {
                 qWarning()
-                    << "Ignoring truncated or incompatible automatic "
-                       "curve metadata";
+                        << "Ignoring truncated or incompatible automatic "
+                           "curve metadata";
                 for (Curve *curve : requireProject()->curves())
                 {
                     curve->AutomaticallyInterpolated = false;
@@ -3045,7 +3049,7 @@ void ReadSettings()
         else
         {
             qWarning()
-                << "Ignoring incompatible automatic curve metadata";
+                    << "Ignoring incompatible automatic curve metadata";
         }
     }
 

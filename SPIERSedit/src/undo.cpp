@@ -58,23 +58,23 @@ UndoDataObject::UndoDataObject(
     {
         const int sourceSlice =
             storedCurveSlice >= 0
-                ? storedCurveSlice
-                : requireProject()->currentFile() * slices.zsparsity;
+            ? storedCurveSlice
+            : requireProject()->currentFile() * slices.zsparsity;
         CurvePoints.X =
             curves[curve_index]->SplinePoints[sourceSlice]->X;
         CurvePoints.Y =
             curves[curve_index]->SplinePoints[sourceSlice]->Y;
         CurvePoints.Fixed =
             curves[curve_index]->SplinePoints[sourceSlice]
-                ->Fixed;
+            ->Fixed;
         CurvePoints.Count =
             curves[curve_index]->SplinePoints[sourceSlice]
-                ->Count;
+            ->Count;
         CurveNumber = curve_index;
         FileNumber =
             storedCurveSlice >= 0
-                ? storedCurveSlice
-                : requireProject()->currentFile();
+            ? storedCurveSlice
+            : requireProject()->currentFile();
         CurveFileNumberIsStoredIndex =
             storedCurveSlice >= 0;
         CurveAutomaticallyInterpolated =
@@ -84,8 +84,8 @@ UndoDataObject::UndoDataObject(
         CurveAutomaticEndSlice =
             curves[curve_index]->AutomaticEndSlice;
         undosize = static_cast<int>(
-            CurvePoints.Count * sizeof(double) * 2
-            + CurvePoints.Fixed.size());
+                       CurvePoints.Count * sizeof(double) * 2
+                       + CurvePoints.Fixed.size());
         TotalUndoSize += undosize;
     }
     if (type >= 0)
@@ -125,9 +125,9 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
             for (int i = 0; i < curveCount; i++)
             {
                 for (int storedSlice = 0;
-                     storedSlice
-                     < curves[i]->SplinePoints.size();
-                     storedSlice++)
+                        storedSlice
+                        < curves[i]->SplinePoints.size();
+                        storedSlice++)
                 {
                     DataObjects.append(
                         new UndoDataObject(
@@ -212,31 +212,31 @@ void UndoEvent::Undo(MainWindow *m)
                 {
                     const int storedSlice =
                         o->CurveFileNumberIsStoredIndex
-                            ? o->FileNumber
-                            : o->FileNumber * slices.zsparsity;
+                        ? o->FileNumber
+                        : o->FileNumber * slices.zsparsity;
                     if (storedSlice < 0
-                        || storedSlice
-                               >= curves[o->CurveNumber]
-                                      ->SplinePoints.size())
+                            || storedSlice
+                            >= curves[o->CurveNumber]
+                            ->SplinePoints.size())
                     {
                         continue;
                     }
                     PointList *points =
                         curves[o->CurveNumber]
-                            ->SplinePoints[storedSlice];
+                        ->SplinePoints[storedSlice];
                     points->X = o->CurvePoints.X;
                     points->Y = o->CurvePoints.Y;
                     points->Fixed = o->CurvePoints.Fixed;
                     points->Count = o->CurvePoints.Count;
                     curves[o->CurveNumber]
                         ->AutomaticallyInterpolated =
-                        o->CurveAutomaticallyInterpolated;
+                            o->CurveAutomaticallyInterpolated;
                     curves[o->CurveNumber]
                         ->AutomaticStartSlice =
-                        o->CurveAutomaticStartSlice;
+                            o->CurveAutomaticStartSlice;
                     curves[o->CurveNumber]
                         ->AutomaticEndSlice =
-                        o->CurveAutomaticEndSlice;
+                            o->CurveAutomaticEndSlice;
                     CurvesDirty = true;
                     CurvesUndoDirty = false;
                 }
@@ -291,31 +291,31 @@ void UndoEvent::Redo(MainWindow *m)
                 {
                     const int storedSlice =
                         o->CurveFileNumberIsStoredIndex
-                            ? o->FileNumber
-                            : o->FileNumber * slices.zsparsity;
+                        ? o->FileNumber
+                        : o->FileNumber * slices.zsparsity;
                     if (storedSlice < 0
-                        || storedSlice
-                               >= curves[o->CurveNumber]
-                                      ->SplinePoints.size())
+                            || storedSlice
+                            >= curves[o->CurveNumber]
+                            ->SplinePoints.size())
                     {
                         continue;
                     }
                     PointList *points =
                         curves[o->CurveNumber]
-                            ->SplinePoints[storedSlice];
+                        ->SplinePoints[storedSlice];
                     points->X = o->CurvePoints.X;
                     points->Y = o->CurvePoints.Y;
                     points->Fixed = o->CurvePoints.Fixed;
                     points->Count = o->CurvePoints.Count;
                     curves[o->CurveNumber]
                         ->AutomaticallyInterpolated =
-                        o->CurveAutomaticallyInterpolated;
+                            o->CurveAutomaticallyInterpolated;
                     curves[o->CurveNumber]
                         ->AutomaticStartSlice =
-                        o->CurveAutomaticStartSlice;
+                            o->CurveAutomaticStartSlice;
                     curves[o->CurveNumber]
                         ->AutomaticEndSlice =
-                        o->CurveAutomaticEndSlice;
+                            o->CurveAutomaticEndSlice;
                     CurvesDirty = true;
                     CurvesUndoDirty = false;
                 }

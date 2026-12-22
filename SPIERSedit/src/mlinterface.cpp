@@ -774,15 +774,15 @@ bool MLInterface::Train(bool noMessages)
             data->IsPartialFeatureTileLoggingEnabled();
         data->SetPartialFeatureTileLoggingEnabled(false);
         const auto restorePartialTileLogging = qScopeGuard(
-            [&]()
-            {
-                data->SetPartialFeatureTileLoggingEnabled(
-                    oldPartialTileLogging);
-            });
+                                                   [&]()
+        {
+            data->SetPartialFeatureTileLoggingEnabled(
+                oldPartialTileLogging);
+        });
 
         for (int sliceID = 0;
-             sliceID < sampleRowsBySlice.size();
-             sliceID++)
+                sliceID < sampleRowsBySlice.size();
+                sliceID++)
         {
             const QVector<int> &sampleRows =
                 sampleRowsBySlice.at(sliceID);
@@ -814,7 +814,7 @@ bool MLInterface::Train(bool noMessages)
                         QString(
                             "Could not create training ROI for "
                             "slice %1")
-                            .arg(sliceID + 1));
+                        .arg(sliceID + 1));
                 }
                 return false;
             }
@@ -827,15 +827,15 @@ bool MLInterface::Train(bool noMessages)
 
             MLUpdateBlockingDialog::updateHighLevelText(
                 QString("Fetching features for training %1%")
-                    .arg(
-                        (processedSampleCount * 100)
-                        / trainingLabels.count()));
+                .arg(
+                    (processedSampleCount * 100)
+                    / trainingLabels.count()));
             MLUpdateBlockingDialog::updateDetailText(
                 QString(
                     "Slice %1: %2 samples in %3 feature tiles")
-                    .arg(sliceID + 1)
-                    .arg(sampleRows.count())
-                    .arg(roi.targetTileCount()));
+                .arg(sliceID + 1)
+                .arg(sampleRows.count())
+                .arg(roi.targetTileCount()));
 
             QVector<cv::Mat> featureSlices;
             featureSlices.reserve(featureCount);
@@ -853,13 +853,13 @@ bool MLInterface::Train(bool noMessages)
                 const LabelledPoint &point =
                     trainingLabels.at(sampleRow);
                 for (int feature = 0;
-                     feature < featureCount;
-                     feature++)
+                        feature < featureCount;
+                        feature++)
                 {
                     trainingDataMat.at<float>(
                         sampleRow,
                         feature) =
-                        featureSlices.at(feature)
+                            featureSlices.at(feature)
                             .at<float>(point.y, point.x);
                 }
             }
@@ -1033,9 +1033,9 @@ bool MLInterface::BuildSliceSampleMatrix(
         return false;
 
     if (roi != nullptr
-        && (!roi->isValid()
-            || roi->width() != geometry.fwidth
-            || roi->height() != geometry.fheight))
+            && (!roi->isValid()
+                || roi->width() != geometry.fwidth
+                || roi->height() != geometry.fheight))
     {
         return false;
     }
@@ -1103,11 +1103,11 @@ bool MLInterface::EnsureSliceProbabilityCache(
 
     const bool restricted = roi != nullptr;
     if (cachedProbabilitySliceValid
-        && cachedProbabilitySliceID == sliceID
-        && cachedProbabilityRestricted == restricted)
+            && cachedProbabilitySliceID == sliceID
+            && cachedProbabilityRestricted == restricted)
     {
         if (!restricted
-            || cachedProbabilityExcludedPixels == roi->excludedPixels())
+                || cachedProbabilityExcludedPixels == roi->excludedPixels())
         {
             return true;
         }
@@ -1135,7 +1135,7 @@ bool MLInterface::EnsureSliceProbabilityCache(
                  << "- feature halo:" << featureROI.haloTileCount()
                  << "tiles for"
                  << (xyHalo < 0 ? QStringLiteral("global support")
-                               : QStringLiteral("%1 px").arg(xyHalo));
+                     : QStringLiteral("%1 px").arg(xyHalo));
     }
 
     cv::Mat probabilities;
@@ -1143,8 +1143,8 @@ bool MLInterface::EnsureSliceProbabilityCache(
     {
         MLUpdateBlockingDialog::updateDetailText(
             QStringLiteral("Running ML model on %1 of %2 pixels")
-                .arg(samples.rows)
-                .arg(geometry.fwidth * geometry.fheight));
+            .arg(samples.rows)
+            .arg(geometry.fwidth * geometry.fheight));
 
         if (!rf->PredictProbabilities(samples, probabilities))
             return false;
@@ -1278,8 +1278,8 @@ bool MLInterface::FloodFillMask(
         return false;
     }
     if (maskBuffer.size() != geometry.fwidth * geometry.fheight
-        || greyArrays.count() != segmentCount
-        || colourBuffer.isNull())
+            || greyArrays.count() != segmentCount
+            || colourBuffer.isNull())
     {
         if (errorMessage != nullptr)
         {
@@ -1314,10 +1314,10 @@ bool MLInterface::FloodFillMask(
         }
 
         ctImage = colourBuffer.convertToFormat(QImage::Format_Grayscale8).scaled(
-            geometry.fwidth,
-            geometry.fheight,
-            Qt::IgnoreAspectRatio,
-            Qt::SmoothTransformation);
+                      geometry.fwidth,
+                      geometry.fheight,
+                      Qt::IgnoreAspectRatio,
+                      Qt::SmoothTransformation);
     }
 
     if (ctImage.isNull())
@@ -1348,7 +1348,7 @@ bool MLInterface::FloodFillMask(
         {
             const int centredValue = static_cast<int>(sourceRow[columnIndex]) - 128;
             weightedRow[columnIndex] = static_cast<uchar>(
-                qBound(0, 128 + qRound(centredValue * influence / 100.0), 255));
+                                           qBound(0, 128 + qRound(centredValue * influence / 100.0), 255));
         }
     }
 
@@ -1361,7 +1361,8 @@ bool MLInterface::FloodFillMask(
         1.2,
         cv::BORDER_REPLICATE);
 
-    std::vector<cv::Mat> grabCutChannels {
+    std::vector<cv::Mat> grabCutChannels
+    {
         ctIntensity,
         weightedProbability,
         smoothedProbability
@@ -1422,7 +1423,7 @@ bool MLInterface::FloodFillMask(
         if (errorMessage != nullptr)
         {
             *errorMessage = QStringLiteral("The flood fill failed: %1")
-                                .arg(QString::fromUtf8(exception.what()));
+                            .arg(QString::fromUtf8(exception.what()));
         }
         return false;
     }
@@ -1482,8 +1483,8 @@ bool MLInterface::FloodFillMask(
                 const int maskPosition = maskRow * geometry.fwidth + columnIndex;
                 const int oldMaskId = maskData[maskPosition];
                 if (oldMaskId <= maxUsedMask
-                    && !maskSettings[oldMaskId]->Lock
-                    && oldMaskId != maskId)
+                        && !maskSettings[oldMaskId]->Lock
+                        && oldMaskId != maskId)
                 {
                     maskData[maskPosition] = static_cast<uchar>(maskId);
                     changed = true;

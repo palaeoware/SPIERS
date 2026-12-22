@@ -39,7 +39,7 @@ public:
     QColor GetRGBFloat(int x, int y, int z);
     QString GetSourceImageFeatureName();
     MLFeature *GetFeature(int featureID);  //replace with either pretty or filename calls. Do need a
-                                            //fn that returns the MLFeature itself though
+    //fn that returns the MLFeature itself though
     int GetFeatureCount();
     int GetXSize();
     int GetYSize();
@@ -75,13 +75,13 @@ private:
     uint64_t GetMemorySizeOfSlice();
 
     int AssignCacheSlot(int sliceIndex);
-    MLCachedSlice * GetSlice(int sliceIndex);
+    MLCachedSlice *GetSlice(int sliceIndex);
 
     bool sourceImageRGB;
     QList<MLCachedSlice *> cachedSlices;
     QList<int> slicesByCacheIndex;
     QList<int> cacheIndicesBySlice;
-    QList<MLFeature*> features;
+    QList<MLFeature *> features;
     QList<int> featureIDsInUse;
     bool partialFeatureTileLoggingEnabled = true;
     void RebuildFeatureIDsInUse();

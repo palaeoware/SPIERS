@@ -174,8 +174,12 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
                     if (!segments[s]->Activated) continue;
                     if (!greyArrays[s] || greyArrays[s]->isNull()) continue;
                     const int val = static_cast<int>(
-                        *(greyArrays[s]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
-                    if (val >= bestVal) { bestVal = val; bestSeg = s; }
+                                        *(greyArrays[s]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
+                    if (val >= bestVal)
+                    {
+                        bestVal = val;
+                        bestSeg = s;
+                    }
                 }
 
                 if (bestSeg >= 0)
@@ -231,7 +235,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
                         if (segIdx < 0 || segIdx >= m_segCount) continue;
                         if (!greyArrays[segIdx] || greyArrays[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
-                            *(greyArrays[segIdx]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
+                                            *(greyArrays[segIdx]->bits() + (m_height - 1 - y) * geometry.fwidth4 + x));
                         if (val >= bestVal)
                         {
                             bestVal = val;
@@ -267,12 +271,12 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 static const float s_cubeVerts[24] =
 {
     -0.5f, -0.5f, -0.5f,   // 0
-     0.5f, -0.5f, -0.5f,   // 1
-     0.5f,  0.5f, -0.5f,   // 2
+    0.5f, -0.5f, -0.5f,   // 1
+    0.5f,  0.5f, -0.5f,   // 2
     -0.5f,  0.5f, -0.5f,   // 3
     -0.5f, -0.5f,  0.5f,   // 4
-     0.5f, -0.5f,  0.5f,   // 5
-     0.5f,  0.5f,  0.5f,   // 6
+    0.5f, -0.5f,  0.5f,   // 5
+    0.5f,  0.5f,  0.5f,   // 6
     -0.5f,  0.5f,  0.5f,   // 7
 };
 
@@ -662,12 +666,14 @@ void PreviewWidget::initializeGL()
     {
         qint64 detectedBytes = 0;
         const QList<QByteArray> exts = context()->extensions().values();
-        if (exts.contains("GL_NVX_gpu_memory_info")) {
+        if (exts.contains("GL_NVX_gpu_memory_info"))
+        {
             GLint kb = 0;
             glGetIntegerv(0x9049, &kb);
             if (kb > 0) detectedBytes = static_cast<qint64>(kb) * 1024;
         }
-        if (detectedBytes == 0 && exts.contains("GL_ATI_meminfo")) {
+        if (detectedBytes == 0 && exts.contains("GL_ATI_meminfo"))
+        {
             GLint info[4] = {};
             glGetIntegerv(0x87FC, info);
             if (info[0] > 0) detectedBytes = static_cast<qint64>(info[0]) * 1024;
@@ -675,8 +681,8 @@ void PreviewWidget::initializeGL()
         // 2 GB conservative fallback (covers typical mid-range discrete GPUs
         // and Apple Silicon integrated GPUs with modest VRAM budgets).
         m_availableVRAMBytes = (detectedBytes > 0)
-            ? detectedBytes
-            : 2LL * 1024 * 1024 * 1024;
+                               ? detectedBytes
+                               : 2LL * 1024 * 1024 * 1024;
 
         qDebug() << "PreviewWidget: available VRAM ~"
                  << m_availableVRAMBytes / (1024 * 1024) << "MB"
@@ -751,8 +757,8 @@ void PreviewWidget::paintGL()
         painter.setRenderHint(QPainter::Antialiasing);
 
         const QString text = (m_loadingProgress > 0)
-            ? QStringLiteral("Loading... %1%").arg(m_loadingProgress)
-            : QStringLiteral("Loading...");
+                             ? QStringLiteral("Loading... %1%").arg(m_loadingProgress)
+                             : QStringLiteral("Loading...");
 
         const QFontMetrics fm(painter.font());
         const QRect tr   = fm.boundingRect(text);
@@ -789,8 +795,8 @@ void PreviewWidget::mouseMoveEvent(QMouseEvent *e)
     {
         // Right drag → rotate
         m_rotation = (QQuaternion::fromAxisAndAngle(0, 1, 0, delta.x() * 0.5f)
-                    * QQuaternion::fromAxisAndAngle(1, 0, 0, delta.y() * 0.5f)
-                    * m_rotation).normalized();
+                      * QQuaternion::fromAxisAndAngle(1, 0, 0, delta.y() * 0.5f)
+                      * m_rotation).normalized();
         update();
     }
     else if (e->buttons() & Qt::LeftButton)
@@ -1005,26 +1011,50 @@ void PreviewWidget::drawPositionIndicator()
     const float z = zObj;
 
     // Bottom edge
-    verts[ 0]=-0.5f; verts[ 1]=-0.5f; verts[ 2]=z;
-    verts[ 3]= 0.5f; verts[ 4]=-0.5f; verts[ 5]=z;
+    verts[ 0] = -0.5f;
+    verts[ 1] = -0.5f;
+    verts[ 2] = z;
+    verts[ 3] = 0.5f;
+    verts[ 4] = -0.5f;
+    verts[ 5] = z;
     // Right edge
-    verts[ 6]= 0.5f; verts[ 7]=-0.5f; verts[ 8]=z;
-    verts[ 9]= 0.5f; verts[10]= 0.5f; verts[11]=z;
+    verts[ 6] = 0.5f;
+    verts[ 7] = -0.5f;
+    verts[ 8] = z;
+    verts[ 9] = 0.5f;
+    verts[10] = 0.5f;
+    verts[11] = z;
     // Top edge
-    verts[12]= 0.5f; verts[13]= 0.5f; verts[14]=z;
-    verts[15]=-0.5f; verts[16]= 0.5f; verts[17]=z;
+    verts[12] = 0.5f;
+    verts[13] = 0.5f;
+    verts[14] = z;
+    verts[15] = -0.5f;
+    verts[16] = 0.5f;
+    verts[17] = z;
     // Left edge
-    verts[18]=-0.5f; verts[19]= 0.5f; verts[20]=z;
-    verts[21]=-0.5f; verts[22]=-0.5f; verts[23]=z;
+    verts[18] = -0.5f;
+    verts[19] = 0.5f;
+    verts[20] = z;
+    verts[21] = -0.5f;
+    verts[22] = -0.5f;
+    verts[23] = z;
 
     if (hasHover)
     {
         // Vertical crosshair line
-        verts[24]=xObj; verts[25]=-0.5f; verts[26]=z;
-        verts[27]=xObj; verts[28]= 0.5f; verts[29]=z;
+        verts[24] = xObj;
+        verts[25] = -0.5f;
+        verts[26] = z;
+        verts[27] = xObj;
+        verts[28] = 0.5f;
+        verts[29] = z;
         // Horizontal crosshair line
-        verts[30]=-0.5f; verts[31]=yObj; verts[32]=z;
-        verts[33]= 0.5f; verts[34]=yObj; verts[35]=z;
+        verts[30] = -0.5f;
+        verts[31] = yObj;
+        verts[32] = z;
+        verts[33] = 0.5f;
+        verts[34] = yObj;
+        verts[35] = z;
     }
 
     // ---- Upload vertices ----
@@ -1146,7 +1176,9 @@ void PreviewWidget::initTexture(int w, int h, int d)
                        GL_RGBA, GL_UNSIGNED_BYTE, empty.constData());
     glBindTexture(GL_TEXTURE_3D, 0);
 
-    m_texW = w; m_texH = h; m_texD = d;
+    m_texW = w;
+    m_texH = h;
+    m_texD = d;
 }
 
 void PreviewWidget::releaseTexture()
@@ -1213,8 +1245,12 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                     if (!segments[s]->Activated) continue;
                     if (!greyArrays[s] || greyArrays[s]->isNull()) continue;
                     const int val = static_cast<int>(
-                        *(greyArrays[s]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
-                    if (val >= bestVal) { bestVal = val; bestSeg = s; }
+                                        *(greyArrays[s]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
+                    if (val >= bestVal)
+                    {
+                        bestVal = val;
+                        bestSeg = s;
+                    }
                 }
                 if (bestSeg >= 0)
                 {
@@ -1263,7 +1299,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                         if (segIdx < 0 || segIdx >= segmentCount) continue;
                         if (!greyArrays[segIdx] || greyArrays[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
-                            *(greyArrays[segIdx]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
+                                            *(greyArrays[segIdx]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                         if (val >= bestVal)
                         {
                             bestVal = val;
@@ -1297,7 +1333,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
 QQuaternion PreviewWidget::defaultRotation()
 {
     return (QQuaternion::fromAxisAndAngle(0, 1, 0, 45.0f)
-          * QQuaternion::fromAxisAndAngle(1, 0, 0, 30.0f)).normalized();
+            * QQuaternion::fromAxisAndAngle(1, 0, 0, 30.0f)).normalized();
 }
 
 // ---------------------------------------------------------------------------
@@ -1327,8 +1363,8 @@ QMatrix4x4 PreviewWidget::mvpMatrix() const
 {
     const ProjectGeometry geometry = requireProject()->geometry();
     const float aspect = width() > 0
-        ? static_cast<float>(width()) / static_cast<float>(height() > 0 ? height() : 1)
-        : 1.0f;
+                         ? static_cast<float>(width()) / static_cast<float>(height() > 0 ? height() : 1)
+                         : 1.0f;
 
     // Physical data proportions: scale cube axes so XY pixels and Z slices
     // are rendered at their true relative extents (independent of m_xyStep and

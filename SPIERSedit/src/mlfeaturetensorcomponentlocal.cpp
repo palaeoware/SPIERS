@@ -74,8 +74,8 @@ void MLFeatureTensorComponentLocal::CalculateFeature(cv::Mat &mat, int sliceID, 
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")
-            .arg(GetPrettyFullName())
-        );
+        .arg(GetPrettyFullName())
+    );
 
     using GD = MLFeatureGradientComponent::GradientDirection;
 
@@ -226,8 +226,8 @@ QString MLFeatureTensorComponentLocal::GetPrettyName()
 QString MLFeatureTensorComponentLocal::GetPrettyArgs()
 {
     return QString("sigma=%1, %2")
-        .arg(std::pow(2.0f, static_cast<float>(_arg1)))
-        .arg(GetComponentString());
+           .arg(std::pow(2.0f, static_cast<float>(_arg1)))
+           .arg(GetComponentString());
 }
 
 QString MLFeatureTensorComponentLocal::GetPretty3D()
@@ -269,7 +269,7 @@ int MLFeatureTensorComponentLocal::GetMinMaxForArgs(int arg, bool max)
 QString MLFeatureTensorComponentLocal::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(std::pow(2.0f, static_cast<float>(v)));
+           .arg(std::pow(2.0f, static_cast<float>(v)));
 }
 
 QString MLFeatureTensorComponentLocal::GetArg2SetupString(int v)

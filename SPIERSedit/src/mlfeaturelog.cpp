@@ -45,28 +45,28 @@ bool MLFeatureLoG::CalculateFeatureROI(
     const float scaleFactor = sigma * sigma;
     const MLROISlice sourceROI = roi.expandedByPixels(1);
     const int gaussianIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Gaussian,
-        _channel,
-        _is3D,
-        _arg1,
-        0);
+                                  MLFeature::FeatureType::Gaussian,
+                                  _channel,
+                                  _is3D,
+                                  _arg1,
+                                  0);
 
     const cv::Mat current = data->GetROISliceFeature(
-        sliceID,
-        gaussianIndex,
-        sourceROI);
+                                sliceID,
+                                gaussianIndex,
+                                sourceROI);
     cv::Mat previous;
     cv::Mat next;
     if (_is3D)
     {
         previous = data->GetROISliceFeature(
-            qMax(0, sliceID - 1),
-            gaussianIndex,
-            sourceROI);
+                       qMax(0, sliceID - 1),
+                       gaussianIndex,
+                       sourceROI);
         next = data->GetROISliceFeature(
-            qMin(slices.fileCount - 1, sliceID + 1),
-            gaussianIndex,
-            sourceROI);
+                   qMin(slices.fileCount - 1, sliceID + 1),
+                   gaussianIndex,
+                   sourceROI);
     }
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
@@ -74,7 +74,7 @@ bool MLFeatureLoG::CalculateFeatureROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -181,8 +181,8 @@ void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *d
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")
-            .arg(GetPrettyFullName())
-        );
+        .arg(GetPrettyFullName())
+    );
 
     CalcLaplacian2D(mat, slice, scaleFactor);
 }
@@ -218,8 +218,8 @@ void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *d
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Combining %1")
-            .arg(GetPrettyFullName())
-        );
+        .arg(GetPrettyFullName())
+    );
 
     cv::add(xyTerm, zTerm, mat);
 }
@@ -235,7 +235,7 @@ int MLFeatureLoG::GetDependencyDepth()
 QString MLFeatureLoG::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(std::pow(2.0f, v));
+           .arg(std::pow(2.0f, v));
 }
 
 QString MLFeatureLoG::GetArg2SetupString(int)

@@ -94,13 +94,44 @@ QList<MLFeature *> MLFeatureTensorTraceWide::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorTraceWide::GetPrettyName() { return "t-trace wide"; }
-QString MLFeatureTensorTraceWide::GetPrettyArgs() { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1))); }
-QString MLFeatureTensorTraceWide::GetPretty3D() { return _is3D ? "3D" : "2D"; }
-int MLFeatureTensorTraceWide::GetDependencyDepth() { return 5; }
-int MLFeatureTensorTraceWide::GetMinMaxForArgs(int arg, bool max) { if (arg == 1) return max ? 6 : 0; return 0; }
-QString MLFeatureTensorTraceWide::GetTypeCodeForFile() { return "ttw"; }
-QString MLFeatureTensorTraceWide::GetArgsForFile() { return QString("@%1").arg(_arg1); }
-QString MLFeatureTensorTraceWide::Get3DForFile() { return _is3D ? "3" : "2"; }
-QString MLFeatureTensorTraceWide::GetArg1SetupString(int v) { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v))); }
-QString MLFeatureTensorTraceWide::GetArg2SetupString(int) { return ""; }
+QString MLFeatureTensorTraceWide::GetPrettyName()
+{
+    return "t-trace wide";
+}
+QString MLFeatureTensorTraceWide::GetPrettyArgs()
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1)));
+}
+QString MLFeatureTensorTraceWide::GetPretty3D()
+{
+    return _is3D ? "3D" : "2D";
+}
+int MLFeatureTensorTraceWide::GetDependencyDepth()
+{
+    return 5;
+}
+int MLFeatureTensorTraceWide::GetMinMaxForArgs(int arg, bool max)
+{
+    if (arg == 1) return max ? 6 : 0;
+    return 0;
+}
+QString MLFeatureTensorTraceWide::GetTypeCodeForFile()
+{
+    return "ttw";
+}
+QString MLFeatureTensorTraceWide::GetArgsForFile()
+{
+    return QString("@%1").arg(_arg1);
+}
+QString MLFeatureTensorTraceWide::Get3DForFile()
+{
+    return _is3D ? "3" : "2";
+}
+QString MLFeatureTensorTraceWide::GetArg1SetupString(int v)
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v)));
+}
+QString MLFeatureTensorTraceWide::GetArg2SetupString(int)
+{
+    return "";
+}

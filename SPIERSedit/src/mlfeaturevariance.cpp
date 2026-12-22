@@ -53,17 +53,17 @@ bool MLFeatureVariance::CalculateFeatureROI(
     const MLROISlice sourceROI =
         roi.expandedByPixels(radius);
     const int intensityIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Intensity,
-        _channel,
-        false,
-        0,
-        0);
+                                   MLFeature::FeatureType::Intensity,
+                                   _channel,
+                                   false,
+                                   0,
+                                   0);
     const int squareIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Square,
-        _channel,
-        false,
-        0,
-        0);
+                                MLFeature::FeatureType::Square,
+                                _channel,
+                                false,
+                                0,
+                                0);
     const int firstZOffset = _is3D ? -radius : 0;
     const int lastZOffset = _is3D ? radius : 0;
 
@@ -72,21 +72,21 @@ bool MLFeatureVariance::CalculateFeatureROI(
     intensitySlices.reserve(lastZOffset - firstZOffset + 1);
     squareSlices.reserve(lastZOffset - firstZOffset + 1);
     for (int zOffset = firstZOffset;
-         zOffset <= lastZOffset;
-         zOffset++)
+            zOffset <= lastZOffset;
+            zOffset++)
     {
         const int z = qBound(
-            0,
-            sliceID + zOffset,
-            slices.fileCount - 1);
+                          0,
+                          sliceID + zOffset,
+                          slices.fileCount - 1);
         intensitySlices.append(data->GetROISliceFeature(
-            z,
-            intensityIndex,
-            sourceROI));
+                                   z,
+                                   intensityIndex,
+                                   sourceROI));
         squareSlices.append(data->GetROISliceFeature(
-            z,
-            squareIndex,
-            sourceROI));
+                                z,
+                                squareIndex,
+                                sourceROI));
     }
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
@@ -94,7 +94,7 @@ bool MLFeatureVariance::CalculateFeatureROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -117,14 +117,14 @@ bool MLFeatureVariance::CalculateFeatureROI(
                     double squareMeanSum = 0.0;
 
                     for (int z = 0;
-                         z < intensitySlices.size();
-                         z++)
+                            z < intensitySlices.size();
+                            z++)
                     {
                         double intensitySum = 0.0;
                         double squareSum = 0.0;
                         for (int sourceY = firstY;
-                             sourceY <= lastY;
-                             sourceY++)
+                                sourceY <= lastY;
+                                sourceY++)
                         {
                             const float *intensityRow =
                                 intensitySlices[z].ptr<float>(
@@ -133,8 +133,8 @@ bool MLFeatureVariance::CalculateFeatureROI(
                                 squareSlices[z].ptr<float>(
                                     sourceY);
                             for (int sourceX = firstX;
-                                 sourceX <= lastX;
-                                 sourceX++)
+                                    sourceX <= lastX;
+                                    sourceX++)
                             {
                                 intensitySum +=
                                     intensityRow[sourceX];
@@ -145,16 +145,16 @@ bool MLFeatureVariance::CalculateFeatureROI(
                         // Preserve the full calculation's intermediate
                         // per-slice float means before averaging in Z.
                         intensityMeanSum += static_cast<float>(
-                            intensitySum / xySampleCount);
+                                                intensitySum / xySampleCount);
                         squareMeanSum += static_cast<float>(
-                            squareSum / xySampleCount);
+                                             squareSum / xySampleCount);
                     }
 
                     const float mean = static_cast<float>(
-                        intensityMeanSum
-                        / intensitySlices.size());
+                                           intensityMeanSum
+                                           / intensitySlices.size());
                     const float squareMean = static_cast<float>(
-                        squareMeanSum / squareSlices.size());
+                                                 squareMeanSum / squareSlices.size());
                     outputRow[x] =
                         qMax(0.0f, squareMean - mean * mean);
                 }
@@ -243,9 +243,9 @@ void MLFeatureVariance::CalcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCache
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y * 100) / geometry.fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 100) / geometry.fheight)
+            );
 
         const float *rowMeanI  = meanI.ptr<float>(y);
         const float *rowMeanI2 = meanI2.ptr<float>(y);
@@ -284,14 +284,14 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
     QVector<cv::Mat> intensitySlices2DMean;
     QVector<cv::Mat> squareSlices2DMean;
 
-    intensitySlices2DMean.reserve(r*2+1);
-    squareSlices2DMean.reserve(r*2+1);
+    intensitySlices2DMean.reserve(r * 2 + 1);
+    squareSlices2DMean.reserve(r * 2 + 1);
 
     for (int i = -r; i <= r; ++i)
     {
         int z = sliceID + i;
-        if (z<0) z=0;
-        if (z>slices.fileCount - 1) z = slices.fileCount - 1;
+        if (z < 0) z = 0;
+        if (z > slices.fileCount - 1) z = slices.fileCount - 1;
         cv::Mat intensity = data->GetWholeSliceFeature(z, idxIntensity);
         cv::Mat square    = data->GetWholeSliceFeature(z, idxSquare);
 
@@ -316,9 +316,9 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y * 100) / geometry.fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 100) / geometry.fheight)
+            );
 
         const float *rowMeanI  = meanI3D.ptr<float>(y);
         const float *rowMeanI2 = meanI23D.ptr<float>(y);
@@ -341,7 +341,7 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
 QString MLFeatureVariance::GetArg1SetupString(int v)
 {
     return QString("radius=%1")
-        .arg(pow(2.0f, v));
+           .arg(pow(2.0f, v));
 }
 
 QString MLFeatureVariance::GetArg2SetupString(int)

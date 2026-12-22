@@ -204,7 +204,8 @@ bool main::event(QEvent *event)
         // Here we spin up a new SPIERSview application and pass the received file name as an argument
         // But we only do this if our current application already has a file open... otherwise we expect our
         // current applciation to open the file instead.
-        if(currentOpenFileName != "") {
+        if (currentOpenFileName != "")
+        {
 
             // This should be the path to the apllication we will need to call
             // plus the application working directory
@@ -223,9 +224,12 @@ bool main::event(QEvent *event)
             bool startSuccess = process.startDetached(pid);
 
             qDebug() << "pathToApplication == " << pathToApplication << " pathToWorkingDirectory = " << pathToWorkingDirectory << " Receieved File Name: " << receivedFileName;
-            if(startSuccess) {
+            if (startSuccess)
+            {
                 qDebug() << "Process start == OK : " << pid;
-            } else {
+            }
+            else
+            {
                 qDebug() << "Process start == Failed";
             }
 
@@ -316,7 +320,8 @@ int main(int argc, char *argv[])
 
     // If we have got this far then we are trying to load a file by name that has been caught in the QEvent::FileOpen
     // but we either have not had a file name already passed by arguments or got a file already open
-    if(app.hasReceivedFileName) {
+    if (app.hasReceivedFileName)
+    {
         qDebug() << "Setting openfile from recieved file name by QEvent::FileOpen (we have no arguments passed nor a file already open)";
         openfile = app.receivedFileName;
     }

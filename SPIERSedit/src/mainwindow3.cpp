@@ -152,7 +152,7 @@ void MainWindow::SetUpDocks()
     BrushSize->setMinimum(1);
     BrushSize->setMaximum(2000);
     BrushSize->setValue(1);
-    toolBar->addWidget(BrushSize);   
+    toolBar->addWidget(BrushSize);
 }
 
 /**

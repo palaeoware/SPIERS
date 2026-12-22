@@ -190,8 +190,9 @@ void TestProjectLifecycle::notesFollowTheProject()
     {
         QString box = Harness::window()->plainTextEdit->toPlainText();
         QString stored = requireProject()->notes();
-        return {when + QStringLiteral(" Notes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
-                when + QStringLiteral(" box = ") + box.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
+        return {
+            when + QStringLiteral(" Notes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
+            when + QStringLiteral(" box = ") + box.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
     };
 
     DatasetSpec first;
@@ -234,8 +235,9 @@ void TestProjectLifecycle::fileNotesFollowTheProject()
         QString stored = requireProject()->fileNotes();
         QString recent = RecentFileList.isEmpty() ? QStringLiteral("<none>") : RecentFileList.first().Notes;
         QString recentFile = RecentFileList.isEmpty() ? QString() : QFileInfo(RecentFileList.first().File).fileName();
-        return {when + QStringLiteral(" FileNotes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
-                when + QStringLiteral(" recent[0] = ") + recentFile + QStringLiteral(" : ") + recent.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
+        return {
+            when + QStringLiteral(" FileNotes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
+            when + QStringLiteral(" recent[0] = ") + recentFile + QStringLiteral(" : ") + recent.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
     };
 
     DatasetSpec first;
@@ -276,8 +278,9 @@ void TestProjectLifecycle::sampleArrayFollowsTheProject()
 {
     auto sampleState = [](const QString &when) -> QStringList
     {
-        return {when + QStringLiteral(" SampleArraySize = ") + QString::number(requireProject()->sampleArraySize()),
-                when + QStringLiteral(" SampleArray = ") + shortHash(requireProject()->sampleArray())};
+        return {
+            when + QStringLiteral(" SampleArraySize = ") + QString::number(requireProject()->sampleArraySize()),
+            when + QStringLiteral(" SampleArray = ") + shortHash(requireProject()->sampleArray())};
     };
 
     DatasetSpec first;

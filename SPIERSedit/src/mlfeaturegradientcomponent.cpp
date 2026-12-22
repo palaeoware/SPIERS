@@ -67,8 +67,8 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")
-            .arg(GetPrettyFullName())
-        );
+        .arg(GetPrettyFullName())
+    );
 
     switch (GetDirection())
     {
@@ -125,11 +125,11 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
     const MLROISlice sourceROI =
         zDirection ? roi : roi.expandedByPixels(1);
     const int gaussianIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Gaussian,
-        _channel,
-        zDirection,
-        _arg1,
-        0);
+                                  MLFeature::FeatureType::Gaussian,
+                                  _channel,
+                                  zDirection,
+                                  _arg1,
+                                  0);
 
     cv::Mat current;
     cv::Mat previous;
@@ -139,20 +139,20 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
         const int previousSlice = qMax(0, sliceID - 1);
         const int nextSlice = qMin(slices.fileCount - 1, sliceID + 1);
         previous = data->GetROISliceFeature(
-            previousSlice,
-            gaussianIndex,
-            sourceROI);
+                       previousSlice,
+                       gaussianIndex,
+                       sourceROI);
         next = data->GetROISliceFeature(
-            nextSlice,
-            gaussianIndex,
-            sourceROI);
+                   nextSlice,
+                   gaussianIndex,
+                   sourceROI);
     }
     else
     {
         current = data->GetROISliceFeature(
-            sliceID,
-            gaussianIndex,
-            sourceROI);
+                      sliceID,
+                      gaussianIndex,
+                      sourceROI);
     }
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
@@ -160,7 +160,7 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -174,12 +174,12 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
                     zDirection ? nullptr : current.ptr<float>(y);
                 const float *previousYRow =
                     direction == GradientDirection::Y
-                        ? current.ptr<float>(previousY)
-                        : nullptr;
+                    ? current.ptr<float>(previousY)
+                    : nullptr;
                 const float *nextYRow =
                     direction == GradientDirection::Y
-                        ? current.ptr<float>(nextY)
-                        : nullptr;
+                    ? current.ptr<float>(nextY)
+                    : nullptr;
                 const float *previousZRow =
                     zDirection ? previous.ptr<float>(y) : nullptr;
                 const float *nextZRow =
@@ -250,8 +250,8 @@ QString MLFeatureGradientComponent::GetPrettyName()
 QString MLFeatureGradientComponent::GetPrettyArgs()
 {
     return QString("sigma=%1, %2")
-        .arg(std::pow(2.0f, static_cast<float>(_arg1)))
-        .arg(GetDirectionString());
+           .arg(std::pow(2.0f, static_cast<float>(_arg1)))
+           .arg(GetDirectionString());
 }
 
 QString MLFeatureGradientComponent::GetPretty3D()
@@ -292,7 +292,7 @@ int MLFeatureGradientComponent::GetDependencyDepth()
 QString MLFeatureGradientComponent::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(std::pow(2.0f, static_cast<float>(v)));
+           .arg(std::pow(2.0f, static_cast<float>(v)));
 }
 
 QString MLFeatureGradientComponent::GetArg2SetupString(int v)
@@ -315,9 +315,9 @@ QString MLFeatureGradientComponent::GetArg2SetupString(int v)
 
 int MLFeatureGradientComponent::GetMinMaxForArgs(int arg, bool max)
 {
-    if (arg==1 && !max) return 0;
-    if (arg==1 && max) return 6;
-    if (arg==2 && !max) return 0;
-    if (arg==2 && max) return 2;
+    if (arg == 1 && !max) return 0;
+    if (arg == 1 && max) return 6;
+    if (arg == 2 && !max) return 0;
+    if (arg == 2 && max) return 2;
     return 0;
 }

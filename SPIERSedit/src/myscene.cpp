@@ -36,7 +36,7 @@ QPointF mouseDownViewCenter;
 myscene::myscene() : QGraphicsScene()
 {
     button = 0;
-    mouse_down=false;
+    mouse_down = false;
     got_LCE_sample = false;
     mousetimer.start();
     setBackgroundBrush(QColor(35, 35, 35));
@@ -53,25 +53,25 @@ void myscene::DoMouse(int x, int y, int PressedButton)
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const ProjectGeometry geometry = requireProject()->geometry();
 
-    if (PressedButton!=0) mouse_down=true;
+    if (PressedButton != 0) mouse_down = true;
 
     //if I'm in LCE mode and don't have a sample - grab one
     //MIGHT have swapped into this mode mid mouse-action - so not always on mousedown
-    if (!got_LCE_sample && tabwidget->currentIndex()==3 && CurrentMode==5 && mouse_down)
+    if (!got_LCE_sample && tabwidget->currentIndex() == 3 && CurrentMode == 5 && mouse_down)
     {
         //ensure correct size
-        if (LCE_sample.size()!=geometry.fwidth4*geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
+        if (LCE_sample.size() != geometry.fwidth4 * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
 
         // get data from GA array
-        memcpy(LCE_sample.data(),greyArrays[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
+        memcpy(LCE_sample.data(), greyArrays[CurrentSegment]->bits(), geometry.fwidth4 * geometry.fheight);
         //get the per pixel locks - need to load current masks and locks file first
         LoadMasks(requireProject()->currentFile());
         LoadLocks(requireProject()->currentFile());
 
-        got_LCE_sample=true;
+        got_LCE_sample = true;
     }
 
-    if (CurrentMode==5 && Active) //recalc
+    if (CurrentMode == 5 && Active) //recalc
         gen_locks = DoMaskLocking();
 
     if (x != LastMouseX || y != LastMouseY) // an actual move
@@ -187,14 +187,14 @@ void myscene::DoAction(int x, int y)
     else if (button == 3)
     {
 
-        int newX = mainwin->graphicsView->horizontalScrollBar()->value()-(x-dx);
+        int newX = mainwin->graphicsView->horizontalScrollBar()->value() - (x - dx);
         mainwin->graphicsView->horizontalScrollBar()->setValue(newX);
 
-        int newY =  mainwin->graphicsView->verticalScrollBar()->value()-(y-dy);
+        int newY =  mainwin->graphicsView->verticalScrollBar()->value() - (y - dy);
         mainwin->graphicsView->verticalScrollBar()->setValue(newY);
 
-        dx=x;
-        dy=y;
+        dx = x;
+        dy = y;
     }
     else
     {
@@ -232,16 +232,16 @@ void myscene::DoAction(int x, int y)
                 if (CurrentClosestNode >= 0) //selected curve must be 0 or more for this
                 {
                     if (!automaticCurveDrag
-                        && curves[SelectedCurve]
-                               ->AutomaticallyInterpolated)
+                            && curves[SelectedCurve]
+                            ->AutomaticallyInterpolated)
                     {
                         const int storedSlice =
                             requireProject()->currentFile() * slices.zsparsity;
                         Curve *curve = curves[SelectedCurve];
                         if (storedSlice
                                 < curve->AutomaticStartSlice
-                            || storedSlice
-                                   > curve->AutomaticEndSlice)
+                                || storedSlice
+                                > curve->AutomaticEndSlice)
                         {
                             break;
                         }
@@ -285,7 +285,7 @@ void myscene::DoAction(int x, int y)
             else Brush.segment(LastMouseX, LastMouseY,  0);
             break;
         case 5:
-            if (tabwidget->currentIndex() !=3 || RangeSelectedOnly)
+            if (tabwidget->currentIndex() != 3 || RangeSelectedOnly)
                 Brush.recalc(LastMouseX, LastMouseY, CurrentSegment, &LCE_sample, &gen_locks);
             else
                 //all segs
@@ -329,10 +329,10 @@ void myscene::MouseUp()
     if (automaticCurveDrag)
     {
         if (!FixAndInterpolateCurveNode(
-                automaticCurveDragCurve,
-                requireProject()->currentFile(),
-                automaticCurveDragNode,
-                automaticCurveDragWholeCurve))
+                    automaticCurveDragCurve,
+                    requireProject()->currentFile(),
+                    automaticCurveDragNode,
+                    automaticCurveDragWholeCurve))
         {
             Message(
                 "Automatic curve interpolation failed because "
@@ -347,8 +347,8 @@ void myscene::MouseUp()
     automaticCurveDragWholeCurve = false;
     CurrentClosestNode = -1;
     button = 0;
-    mouse_down=false;
-    got_LCE_sample=false;
+    mouse_down = false;
+    got_LCE_sample = false;
     maskFloodFillStroke = false;
     for (n = 0; n < geometry.fwidth * geometry.fheight; n++) dirtyBuffer[n] = 0;
     return;

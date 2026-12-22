@@ -766,12 +766,12 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
                     {
                         pos = ay * geometry.fwidth + ax;
                         int pos4 = ay * geometry.fwidth4 + ax;
-                        if (locks->at(pos)==0)
+                        if (locks->at(pos) == 0)
                         {
                             //no model, failed prediction or visibility changed since training - leave pixel alone
                             if (!mlInterface->GetProbabilitiesAllSegments(ax, ay, currentFile, segBuffer, geometry, segments, segmentCount))
                                 continue;
-                            for (int i=0; i<segmentCount; i++)
+                            for (int i = 0; i < segmentCount; i++)
                             {
                                 if (!segments[i]->Locked)
                                 {
@@ -804,7 +804,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
 
     if (tabwidget->currentIndex() == 1) //Special case - recalc for ML - affects all segments
     {
-        recalcForML(x,y,locks);
+        recalcForML(x, y, locks);
         return;
     }
 
@@ -826,7 +826,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
                     {
                         pos = ay * geometry.fwidth + ax;
                         int pos4 = ay * geometry.fwidth4 + ax;
-                        if (locks->at(pos)==0)
+                        if (locks->at(pos) == 0)
                         {
                             data[pos4] = GenPixel(ax, ay, segment, sample, locks, geometry, segments, colourImage);
                             dirtyBuffer[pos] = 1;
@@ -1011,7 +1011,7 @@ void Brush_class::segment(int x, int y, int effect)
                                     {
 
                                         pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax) * 2;
-                                        if (s==-2)
+                                        if (s == -2)
                                             ldata[pos] = 0;
                                         else
                                             ldata[pos] = 255;

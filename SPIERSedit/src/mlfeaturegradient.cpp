@@ -42,30 +42,30 @@ bool MLFeatureGradient::CalculateFeatureROI(
     const ProjectGeometry geometry = requireProject()->geometry();
     const MLROISlice sourceROI = roi.expandedByPixels(1);
     const int gaussianIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Gaussian,
-        _channel,
-        _is3D,
-        _arg1,
-        0);
+                                  MLFeature::FeatureType::Gaussian,
+                                  _channel,
+                                  _is3D,
+                                  _arg1,
+                                  0);
 
     const int previousSlice = qMax(0, sliceID - 1);
     const int nextSlice = qMin(slices.fileCount - 1, sliceID + 1);
     const cv::Mat current = data->GetROISliceFeature(
-        sliceID,
-        gaussianIndex,
-        sourceROI);
+                                sliceID,
+                                gaussianIndex,
+                                sourceROI);
     cv::Mat previous;
     cv::Mat next;
     if (_is3D)
     {
         previous = data->GetROISliceFeature(
-            previousSlice,
-            gaussianIndex,
-            sourceROI);
+                       previousSlice,
+                       gaussianIndex,
+                       sourceROI);
         next = data->GetROISliceFeature(
-            nextSlice,
-            gaussianIndex,
-            sourceROI);
+                   nextSlice,
+                   gaussianIndex,
+                   sourceROI);
     }
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
@@ -73,7 +73,7 @@ bool MLFeatureGradient::CalculateFeatureROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -184,9 +184,9 @@ void MLFeatureGradient::CalcFeatureGradient2D(cv::Mat &mat, int sliceID, MLCache
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y * 100) / geometry.fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 100) / geometry.fheight)
+            );
 
         float *outRow = mat.ptr<float>(y);
 
@@ -229,9 +229,9 @@ void MLFeatureGradient::CalcFeatureGradient3D(cv::Mat &mat, int sliceID, MLCache
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y * 100) / geometry.fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 100) / geometry.fheight)
+            );
 
         float *outRow = mat.ptr<float>(y);
 
@@ -263,7 +263,7 @@ int MLFeatureGradient::GetDependencyDepth()
 QString MLFeatureGradient::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(pow(2.0f, v));
+           .arg(pow(2.0f, v));
 }
 
 QString MLFeatureGradient::GetArg2SetupString(int)

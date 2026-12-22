@@ -158,7 +158,10 @@ public:
      * Available GPU memory in bytes, queried once in initializeGL().
      * Uses vendor extensions where possible; falls back to 2 GB.
      */
-    qint64 availableVRAMBytes() const { return m_availableVRAMBytes; }
+    qint64 availableVRAMBytes() const
+    {
+        return m_availableVRAMBytes;
+    }
 
     /** Mark slice @p z as dirty; schedules a debounced incremental upload. */
     void markSliceDirty(int z);
@@ -172,8 +175,14 @@ public:
     /** Switch between segment and output render modes. */
     void setRenderMode(RenderMode mode);
 
-    RenderMode renderMode() const { return m_renderMode; }
-    bool isShowingPositionIndicator() const { return m_showPositionIndicator; }
+    RenderMode renderMode() const
+    {
+        return m_renderMode;
+    }
+    bool isShowingPositionIndicator() const
+    {
+        return m_showPositionIndicator;
+    }
 
 public slots:
     /** Reset camera to default orientation and zoom. */

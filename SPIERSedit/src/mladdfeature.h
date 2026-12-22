@@ -28,7 +28,7 @@ private:
     bool resultValid;
     void PopulateCombos();
     QList<MLFeature *> dummyFeatures;
-    MLFeature * CreateNewFeature();
+    MLFeature *CreateNewFeature();
 };
 
 #endif // MLADDFEATURE_H

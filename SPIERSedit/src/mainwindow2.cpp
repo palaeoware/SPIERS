@@ -74,7 +74,8 @@ void MainWindow::RefreshOneMaskItem(QTreeWidgetItem *item, int i)
     item->setText(1, maskSettings[i]->Name);
 
     //now my write, show, lock widgets
-    auto themedPixmap = [](const QString &iconName) -> QPixmap {
+    auto themedPixmap = [](const QString &iconName) -> QPixmap
+    {
         return QPixmap(CustomStyleTheme::themedIconPath(iconName));
     };
 
@@ -206,7 +207,8 @@ void MainWindow::RefreshOneSegmentItem(QTreeWidgetItem *item, int i)
     item->setText(1, segments[i]->Name);
 
     //now my write, show, lock widgets
-    auto themedPixmap = [](const QString &iconName) -> QPixmap {
+    auto themedPixmap = [](const QString &iconName) -> QPixmap
+    {
         return QPixmap(CustomStyleTheme::themedIconPath(iconName));
     };
 
@@ -362,7 +364,8 @@ void MainWindow::RefreshOneOOItem(QTreeWidgetItem *item, int i)
     item->setText(2, KeySt);
     item->setText(3, ResampleSt);
 
-    auto themedPixmap = [](const QString &iconName) -> QPixmap {
+    auto themedPixmap = [](const QString &iconName) -> QPixmap
+    {
         return QPixmap(CustomStyleTheme::themedIconPath(iconName));
     };
 
@@ -611,8 +614,8 @@ void MainWindow::RefreshOneCurveItem(QTreeWidgetItem *item, int i)
     item->setText(
         6,
         curves[i]->AutomaticallyInterpolated
-            ? QStringLiteral("\u2713")
-            : QString());
+        ? QStringLiteral("\u2713")
+        : QString());
     QString str;
     QTextStream s(&str);
     int temp = -1;
@@ -1267,7 +1270,7 @@ void MainWindow::on_GenerateAuto_toggled(bool checked)
 void MainWindow::on_GenerateButton_clicked()
 {
     const ProjectSlices slices = requireProject()->slices();
-    if (slices.fileCount==0) return;
+    if (slices.fileCount == 0) return;
 
     //save all my data
     CopyingImpl dialog;
@@ -1531,11 +1534,11 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
 
     const int sourceStoredSlice = sourceSlice * slices.zsparsity;
     for (int slice = 0;
-         slice < curves[curveIndex]->SplinePoints.size();
-         slice++)
+            slice < curves[curveIndex]->SplinePoints.size();
+            slice++)
     {
         if (slice != sourceStoredSlice
-            && curves[curveIndex]->SplinePoints[slice]->Count > 0)
+                && curves[curveIndex]->SplinePoints[slice]->Count > 0)
         {
             Message(
                 "The curve already contains data outside its "
@@ -1547,11 +1550,11 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
     MakeUndo("automate curve");
     QString errorMessage;
     if (!AutomateCurve(
-            curveIndex,
-            firstSlice,
-            lastSlice,
-            sourceSlice,
-            &errorMessage))
+                curveIndex,
+                firstSlice,
+                lastSlice,
+                sourceSlice,
+                &errorMessage))
     {
         Message(errorMessage);
         return;
@@ -1569,7 +1572,7 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
     for (int curve = 0; curve < curves.size(); curve++)
     {
         if (selectedItems.contains(curves[curve]->widgetitem)
-            && curves[curve]->AutomaticallyInterpolated)
+                && curves[curve]->AutomaticallyInterpolated)
         {
             curveIndices.append(curve);
         }
@@ -1592,7 +1595,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     if (SelectedCurve < 0
-        || !curves[SelectedCurve]->AutomaticallyInterpolated)
+            || !curves[SelectedCurve]->AutomaticallyInterpolated)
     {
         Message("Select an automated curve");
         return;
@@ -1600,7 +1603,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
     const int storedSlice = requireProject()->currentFile() * slices.zsparsity;
     const Curve *curve = curves[SelectedCurve];
     if (storedSlice <= curve->AutomaticStartSlice
-        || storedSlice >= curve->AutomaticEndSlice)
+            || storedSlice >= curve->AutomaticEndSlice)
     {
         Message(
             "Nodes on the first and last automatic slices "
@@ -1617,11 +1620,11 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
     MakeUndo("release automatic curve node");
     QString errorMessage;
     if (!ReleaseAutomatedCurveNode(
-            SelectedCurve,
-            requireProject()->currentFile(),
-            node,
-            false,
-            &errorMessage))
+                SelectedCurve,
+                requireProject()->currentFile(),
+                node,
+                false,
+                &errorMessage))
     {
         Message(errorMessage);
         return;
@@ -1635,7 +1638,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     if (SelectedCurve < 0
-        || !curves[SelectedCurve]->AutomaticallyInterpolated)
+            || !curves[SelectedCurve]->AutomaticallyInterpolated)
     {
         Message("Select an automated curve");
         return;
@@ -1643,7 +1646,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
     const int storedSlice = requireProject()->currentFile() * slices.zsparsity;
     const Curve *curve = curves[SelectedCurve];
     if (storedSlice <= curve->AutomaticStartSlice
-        || storedSlice >= curve->AutomaticEndSlice)
+            || storedSlice >= curve->AutomaticEndSlice)
     {
         Message(
             "Nodes on the first and last automatic slices "
@@ -1654,11 +1657,11 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
     MakeUndo("release automatic curve slice");
     QString errorMessage;
     if (!ReleaseAutomatedCurveNode(
-            SelectedCurve,
-            requireProject()->currentFile(),
-            -1,
-            true,
-            &errorMessage))
+                SelectedCurve,
+                requireProject()->currentFile(),
+                -1,
+                true,
+                &errorMessage))
     {
         Message(errorMessage);
         return;
@@ -1912,7 +1915,7 @@ void MainWindow::CurveCopy(int fromfile)
         for (int slice = 0; slice < slices.files.count(); slice++)
         {
             if (SliceSelectorList->item(slice)->isSelected()
-                && slice != fromfile)
+                    && slice != fromfile)
             {
                 destinationSlices.append(slice);
             }
@@ -1921,7 +1924,7 @@ void MainWindow::CurveCopy(int fromfile)
         for (Curve *curve : curves)
         {
             if (selitems.contains(curve->widgetitem)
-                && curve->AutomaticallyInterpolated)
+                    && curve->AutomaticallyInterpolated)
             {
                 if (destinationSlices.count() != 1)
                 {
@@ -1934,11 +1937,11 @@ void MainWindow::CurveCopy(int fromfile)
                 const int destinationStored =
                     destinationSlices.first() * slices.zsparsity;
                 if (sourceStored < curve->AutomaticStartSlice
-                    || sourceStored > curve->AutomaticEndSlice
-                    || destinationStored
-                           < curve->AutomaticStartSlice
-                    || destinationStored
-                           > curve->AutomaticEndSlice)
+                        || sourceStored > curve->AutomaticEndSlice
+                        || destinationStored
+                        < curve->AutomaticStartSlice
+                        || destinationStored
+                        > curve->AutomaticEndSlice)
                 {
                     Message(
                         "Automatic curve copying must remain "
@@ -1974,8 +1977,8 @@ void MainWindow::CurveCopy(int fromfile)
                                     ->Fixed.fill(
                                         char(1),
                                         curves[j]
-                                            ->SplinePoints[k * slices.zsparsity]
-                                            ->Count);
+                                        ->SplinePoints[k * slices.zsparsity]
+                                        ->Count);
                                 if (!RecalculateAutomatedCurve(j))
                                 {
                                     Message(
@@ -2038,7 +2041,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
         for (Curve *curve : curves)
         {
             if (!selitems.contains(curve->widgetitem)
-                || !curve->AutomaticallyInterpolated)
+                    || !curve->AutomaticallyInterpolated)
             {
                 continue;
             }
@@ -2051,9 +2054,9 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                 return;
             }
             if (sourceStored < curve->AutomaticStartSlice
-                || sourceStored > curve->AutomaticEndSlice
-                || destinationStored < curve->AutomaticStartSlice
-                || destinationStored > curve->AutomaticEndSlice)
+                    || sourceStored > curve->AutomaticEndSlice
+                    || destinationStored < curve->AutomaticStartSlice
+                    || destinationStored > curve->AutomaticEndSlice)
             {
                 Message(
                     "Automatic curve copying must remain inside "
@@ -2090,8 +2093,8 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                                     ->Fixed.fill(
                                         char(1),
                                         curves[j]
-                                            ->SplinePoints[requireProject()->currentFile() * slices.zsparsity]
-                                            ->Count);
+                                        ->SplinePoints[requireProject()->currentFile() * slices.zsparsity]
+                                        ->Count);
                                 if (!RecalculateAutomatedCurve(j))
                                 {
                                     Message(
@@ -2129,7 +2132,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
     for (Curve *curve : curves)
     {
         if (selitems.contains(curve->widgetitem)
-            && curve->AutomaticallyInterpolated)
+                && curve->AutomaticallyInterpolated)
         {
             Message(
                 "Slice removal is disabled for automatically "
@@ -2176,7 +2179,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
         for (Curve *curve : curves)
         {
             if (selitems.contains(curve->widgetitem)
-                && curve->AutomaticallyInterpolated)
+                    && curve->AutomaticallyInterpolated)
             {
                 Message(
                     "Curve resizing is disabled for automatically "
@@ -2806,7 +2809,8 @@ void MainWindow::on_OOUp_clicked()
                 int highindex = -1;
                 for (int j = 0; j < outputObjectsCount; j++)
                 {
-                    if ((requireProject()->outputObjects()[j]->ListOrder) > highestval && (requireProject()->outputObjects()[j]->ListOrder) < requireProject()->outputObjects()[i]->ListOrder && (requireProject()->outputObjects()[j]->Parent) == (requireProject()->outputObjects()[i]->Parent))
+                    if ((requireProject()->outputObjects()[j]->ListOrder) > highestval && (requireProject()->outputObjects()[j]->ListOrder) < requireProject()->outputObjects()[i]->ListOrder
+                            && (requireProject()->outputObjects()[j]->Parent) == (requireProject()->outputObjects()[i]->Parent))
                     {
                         highestval = requireProject()->outputObjects()[j]->ListOrder;
                         highindex = j;
@@ -2843,7 +2847,8 @@ void MainWindow::on_OODown_clicked()
                 int lowestindex = -1;
                 for (int j = 0; j < outputObjectsCount; j++)
                 {
-                    if ((requireProject()->outputObjects()[j]->ListOrder) < lowestval && (requireProject()->outputObjects()[j]->ListOrder) > requireProject()->outputObjects()[i]->ListOrder && (requireProject()->outputObjects()[j]->Parent) == (requireProject()->outputObjects()[i]->Parent))
+                    if ((requireProject()->outputObjects()[j]->ListOrder) < lowestval && (requireProject()->outputObjects()[j]->ListOrder) > requireProject()->outputObjects()[i]->ListOrder
+                            && (requireProject()->outputObjects()[j]->Parent) == (requireProject()->outputObjects()[i]->Parent))
                     {
                         lowestval = requireProject()->outputObjects()[j]->ListOrder;
                         lowestindex = j;
@@ -3125,7 +3130,8 @@ void MainWindow::CleanseOO()
             }
             requireProject()->outputObjects()[i]->CurveComponents = NewList;
 
-            if ((requireProject()->outputObjects()[i]->CurveComponents.count() +  requireProject()->outputObjects()[i]->ComponentSegments.count() +  requireProject()->outputObjects()[i]->ComponentMasks.count()) == 0)
+            if ((requireProject()->outputObjects()[i]->CurveComponents.count() +  requireProject()->outputObjects()[i]->ComponentSegments.count() +  requireProject()->outputObjects()[i]->ComponentMasks.count())
+                    == 0)
             {
                 //item now empty
                 delete requireProject()->takeOutputObjectAt(i);
@@ -3716,15 +3722,15 @@ void MainWindow::on_SetCentre_clicked()
 {
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectSlices slices = requireProject()->slices();
-    if (slices.fileCount==0) return;
-    CentreX->setValue(colourBuffer.width()/2);
-    CentreY->setValue(colourBuffer.height()/2);
+    if (slices.fileCount == 0) return;
+    CentreX->setValue(colourBuffer.width() / 2);
+    CentreY->setValue(colourBuffer.height() / 2);
 }
 
 void MainWindow::on_Measure_clicked()
 {
     const ProjectSlices slices = requireProject()->slices();
-    if (slices.fileCount==0) return;
+    if (slices.fileCount == 0) return;
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value()); //just in case
     bh->Measure(SliceSelectorList, CentreX->value(), CentreY->value(), labelHardeningData, HardeningRadiusSpinBox->value());
 }
@@ -3732,7 +3738,7 @@ void MainWindow::on_Measure_clicked()
 
 void MainWindow::on_ShowCenter_stateChanged(int arg1)
 {
-    if (arg1==0)
+    if (arg1 == 0)
         centerIcon->ShowCenter(false);
     else
         centerIcon->ShowCenter(true);
@@ -3767,40 +3773,40 @@ void MainWindow::on_AdjustRadialSpinBox_valueChanged(int)
 
 void MainWindow::on_spinGradientsDistMinEffect_valueChanged(int arg1)
 {
-    GradientMinDistValue=arg1;
+    GradientMinDistValue = arg1;
     DoGradientsUpdate();
 }
 
 
 void MainWindow::on_spinGradientsDistMaxEffect_valueChanged(int arg1)
 {
-    GradientMaxDistValue=arg1;
+    GradientMaxDistValue = arg1;
     DoGradientsUpdate();
 }
 
 
 void MainWindow::on_spinGradientsDistMin_valueChanged(int arg1)
 {
-    GradientMinDist=arg1;
+    GradientMinDist = arg1;
     DoGradientsUpdate();
 }
 
 
 void MainWindow::on_spinGradientsDistMax_valueChanged(int arg1)
 {
-    GradientMaxDist=arg1;
+    GradientMaxDist = arg1;
     DoGradientsUpdate();
 }
 
 void MainWindow::on_spinGradientsPointDensity_valueChanged(int arg1)
 {
-    GradientDensity =arg1;
+    GradientDensity = arg1;
     DoGradientsUpdate();
 }
 
 void MainWindow::on_chkGradientsPreview_toggled(bool checked)
 {
-    previewGradient=checked;
+    previewGradient = checked;
     DoGradientsUpdate();
 }
 

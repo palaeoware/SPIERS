@@ -205,7 +205,7 @@ void CopyingImpl::MakeNewSegFiles(int snum)
     show();
     this->setWindowTitle("Creating Files...");
     copying = true;
-    progressBar->setMaximum(slices.files.count());    
+    progressBar->setMaximum(slices.files.count());
 
     QImage tempimage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
 
@@ -226,10 +226,10 @@ void CopyingImpl::MakeNewSegFiles(int snum)
         lastdot = Fname.lastIndexOf(".");
 
         QString sfname = QString("%1/%2/s%3_%4.bmp")
-                .arg(Fname.left(lastsep))
-                .arg(SettingsFileName)
-                .arg(snum + 1)
-                .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
+                         .arg(Fname.left(lastsep))
+                         .arg(SettingsFileName)
+                         .arg(snum + 1)
+                         .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
 
         tempimage.save(sfname);
         progressBar->setValue(i);
@@ -291,10 +291,10 @@ void CopyingImpl::DeleteSegments(QList <int> list)
 
                 // sfname is now from name WITHOUT extension
                 QString sfname = QString("%1/%2/s%3_%4")
-                        .arg(Fname.left(lastsep))
-                        .arg(SettingsFileName)
-                        .arg(seg + 1)
-                        .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
+                                 .arg(Fname.left(lastsep))
+                                 .arg(SettingsFileName)
+                                 .arg(seg + 1)
+                                 .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
 
                 bool png = false;
                 QFile oldfile(sfname + ".bmp");
@@ -319,10 +319,10 @@ void CopyingImpl::DeleteSegments(QList <int> list)
                         lastdot = Fname.lastIndexOf(".");
 
                         QString sfname2 = QString("%1/%2/s%3_%4")
-                                .arg(Fname.left(lastsep))
-                                .arg(SettingsFileName)
-                                .arg(ToSegs[seg] + 1)
-                                .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
+                                          .arg(Fname.left(lastsep))
+                                          .arg(SettingsFileName)
+                                          .arg(ToSegs[seg] + 1)
+                                          .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
 
                         if (png)
                             sfname2.append(".png");
@@ -404,7 +404,7 @@ void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
     this->setWindowTitle("Perfoming Local Contrast Enhancement (LCE)...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
-    int item_count=0;
+    int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
@@ -425,10 +425,10 @@ void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int curveCount = 0;
-    for (int i=0; i<curves.count(); i++)
+    for (int i = 0; i < curves.count(); i++)
         if (curves[i]->widgetitem->isSelected())
             curveCount++;
-    if (SelectedCurve==-1 || curveCount!=1)
+    if (SelectedCurve == -1 || curveCount != 1)
     {
         QMessageBox::warning(nullptr, "Cannot proceed", "You must have one and only one curve selected to use gradient generation", QMessageBox::Ok);
         return;
@@ -441,7 +441,7 @@ void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
     this->setWindowTitle("Applying gradient corrections ...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
-    int item_count=0;
+    int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
@@ -477,7 +477,7 @@ void CopyingImpl::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *
     this->setWindowTitle("Perfoming radial corrections ...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
-    int item_count=0;
+    int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
@@ -500,7 +500,7 @@ void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
     this->setWindowTitle("Generating linear segment files...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
-    int item_count=0;
+    int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
 
@@ -532,7 +532,7 @@ void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
     this->setWindowTitle("Generating machine learning predictions...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
-    int item_count=0;
+    int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         if ((SliceSelectorList->item(i))->isSelected()) MakePolyGreyScale(CurrentSegment, i, false);
@@ -560,7 +560,7 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
     this->setWindowTitle("Generating range segment files...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
-    int item_count=0;
+    int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         if (RangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected()) MakeRangeGreyScale(CurrentSegment, i, false);
@@ -795,7 +795,7 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
                 LoadMasks(i);
                 for (int j = 0; j < geometry.fheight; j++)
                     for (int k = 0; k < geometry.fwidth; k++)
-                        if (array[(geometry.fheight - 1 - j)*geometry.fwidth + k]) if (maskSettings[(quint8)maskBuffer[j * geometry.fwidth + k]]->Lock == false) maskBuffer[j * geometry.fwidth + k] = SelectedMask;
+                        if (array[(geometry.fheight - 1 - j) * geometry.fwidth + k]) if (maskSettings[(quint8)maskBuffer[j * geometry.fwidth + k]]->Lock == false) maskBuffer[j * geometry.fwidth + k] = SelectedMask;
                 SaveMasks(i);
             }
         LoadMasks(requireProject()->currentFile());
@@ -1017,17 +1017,17 @@ void CopyingImpl::Apply3DBrush(int button)
             else Brush.segment(LastMouseX, LastMouseY,  0);
             break;
         case 5:
-            if (tabwidget->currentIndex() < 2 || RangeSelectedOnly || tabwidget->currentIndex()>2)
+            if (tabwidget->currentIndex() < 2 || RangeSelectedOnly || tabwidget->currentIndex() > 2)
             {
 
                 QByteArray NewLocks;
 
-                if (tabwidget->currentIndex()==3) //LCE mode
+                if (tabwidget->currentIndex() == 3) //LCE mode
                 {
-                    if (LCE_sample.size()!=geometry.fwidth*geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
+                    if (LCE_sample.size() != geometry.fwidth * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
                     // get data from GA array
 
-                    memcpy(LCE_sample.data(),greyArrays[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
+                    memcpy(LCE_sample.data(), greyArrays[CurrentSegment]->bits(), geometry.fwidth4 * geometry.fheight);
                 }
 
                 //recalc reads a lock entry for every brushed pixel, in every mode
@@ -1040,12 +1040,12 @@ void CopyingImpl::Apply3DBrush(int button)
             {
                 QByteArray NewLocks;
 
-                if (tabwidget->currentIndex()==3) //LCE mode
+                if (tabwidget->currentIndex() == 3) //LCE mode
                 {
-                    if (LCE_sample.size()!=geometry.fwidth*geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
+                    if (LCE_sample.size() != geometry.fwidth * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
                     // get data from GA array
 
-                    memcpy(LCE_sample.data(),greyArrays[CurrentSegment]->bits(),geometry.fwidth4*geometry.fheight);
+                    memcpy(LCE_sample.data(), greyArrays[CurrentSegment]->bits(), geometry.fwidth4 * geometry.fheight);
                 }
                 NewLocks = DoMaskLocking();
                 for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &NewLocks);

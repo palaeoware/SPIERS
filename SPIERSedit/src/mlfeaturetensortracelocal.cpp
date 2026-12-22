@@ -94,13 +94,44 @@ QList<MLFeature *> MLFeatureTensorTraceLocal::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorTraceLocal::GetPrettyName() { return "t-trace local"; }
-QString MLFeatureTensorTraceLocal::GetPrettyArgs() { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1))); }
-QString MLFeatureTensorTraceLocal::GetPretty3D() { return _is3D ? "3D" : "2D"; }
-int MLFeatureTensorTraceLocal::GetDependencyDepth() { return 5; }
-int MLFeatureTensorTraceLocal::GetMinMaxForArgs(int arg, bool max) { if (arg == 1) return max ? 6 : 0; return 0; }
-QString MLFeatureTensorTraceLocal::GetTypeCodeForFile() { return "ttl"; }
-QString MLFeatureTensorTraceLocal::GetArgsForFile() { return QString("@%1").arg(_arg1); }
-QString MLFeatureTensorTraceLocal::Get3DForFile() { return _is3D ? "3" : "2"; }
-QString MLFeatureTensorTraceLocal::GetArg1SetupString(int v) { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v))); }
-QString MLFeatureTensorTraceLocal::GetArg2SetupString(int) { return ""; }
+QString MLFeatureTensorTraceLocal::GetPrettyName()
+{
+    return "t-trace local";
+}
+QString MLFeatureTensorTraceLocal::GetPrettyArgs()
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1)));
+}
+QString MLFeatureTensorTraceLocal::GetPretty3D()
+{
+    return _is3D ? "3D" : "2D";
+}
+int MLFeatureTensorTraceLocal::GetDependencyDepth()
+{
+    return 5;
+}
+int MLFeatureTensorTraceLocal::GetMinMaxForArgs(int arg, bool max)
+{
+    if (arg == 1) return max ? 6 : 0;
+    return 0;
+}
+QString MLFeatureTensorTraceLocal::GetTypeCodeForFile()
+{
+    return "ttl";
+}
+QString MLFeatureTensorTraceLocal::GetArgsForFile()
+{
+    return QString("@%1").arg(_arg1);
+}
+QString MLFeatureTensorTraceLocal::Get3DForFile()
+{
+    return _is3D ? "3" : "2";
+}
+QString MLFeatureTensorTraceLocal::GetArg1SetupString(int v)
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v)));
+}
+QString MLFeatureTensorTraceLocal::GetArg2SetupString(int)
+{
+    return "";
+}

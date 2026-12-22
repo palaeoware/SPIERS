@@ -177,8 +177,8 @@ QString MLFeatureHessian::GetPrettyName()
 QString MLFeatureHessian::GetPrettyArgs()
 {
     return QString("Sigma=%1, %2")
-        .arg(std::pow(2.0f, static_cast<float>(_arg1)))
-        .arg(GetModeString());
+           .arg(std::pow(2.0f, static_cast<float>(_arg1)))
+           .arg(GetModeString());
 }
 
 QString MLFeatureHessian::GetPretty3D()
@@ -224,8 +224,8 @@ void MLFeatureHessian::CalcFeaturePrimitive2D(cv::Mat &mat, int sliceID, MLCache
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")
-            .arg(GetPrettyFullName())
-        );
+        .arg(GetPrettyFullName())
+    );
 
     switch (GetMode())
     {
@@ -273,8 +273,8 @@ void MLFeatureHessian::CalcFeaturePrimitive3D(cv::Mat &mat, int sliceID, MLCache
 
     MLUpdateBlockingDialog::updateDetailText(
         QString("Calculating %1")
-            .arg(GetPrettyFullName())
-        );
+        .arg(GetPrettyFullName())
+    );
 
     switch (GetMode())
     {
@@ -333,9 +333,9 @@ void MLFeatureHessian::CalcFeatureDeterminant2D(cv::Mat &mat, int sliceID, MLCac
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1 %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y * 100) / geometry.fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 100) / geometry.fheight)
+            );
 
         const float *xxRow = xx.ptr<float>(y);
         const float *yyRow = yy.ptr<float>(y);
@@ -381,9 +381,9 @@ void MLFeatureHessian::CalcFeatureDeterminant3D(cv::Mat &mat, int sliceID, MLCac
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1 %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y * 100) / geometry.fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 100) / geometry.fheight)
+            );
 
         const float *xxRow = xx.ptr<float>(y);
         const float *yyRow = yy.ptr<float>(y);
@@ -432,28 +432,28 @@ void MLFeatureHessian::CalcFeaturePrimitiveROI(
     const MLROISlice sourceROI =
         usesXYNeighbour ? roi.expandedByPixels(1) : roi;
     const int gaussianIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Gaussian,
-        _channel,
-        _is3D,
-        _arg1,
-        0);
+                                  MLFeature::FeatureType::Gaussian,
+                                  _channel,
+                                  _is3D,
+                                  _arg1,
+                                  0);
 
     const cv::Mat current = data->GetROISliceFeature(
-        sliceID,
-        gaussianIndex,
-        sourceROI);
+                                sliceID,
+                                gaussianIndex,
+                                sourceROI);
     cv::Mat previous;
     cv::Mat next;
     if (usesZ)
     {
         previous = data->GetROISliceFeature(
-            qMax(0, sliceID - 1),
-            gaussianIndex,
-            sourceROI);
+                       qMax(0, sliceID - 1),
+                       gaussianIndex,
+                       sourceROI);
         next = data->GetROISliceFeature(
-            qMin(slices.fileCount - 1, sliceID + 1),
-            gaussianIndex,
-            sourceROI);
+                   qMin(slices.fileCount - 1, sliceID + 1),
+                   gaussianIndex,
+                   sourceROI);
     }
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
@@ -461,7 +461,7 @@ void MLFeatureHessian::CalcFeaturePrimitiveROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -481,20 +481,20 @@ void MLFeatureHessian::CalcFeaturePrimitiveROI(
                     usesZ ? next.ptr<float>(y) : nullptr;
                 const float *previousZPreviousYRow =
                     mode == HessianMode::YZ
-                        ? previous.ptr<float>(previousY)
-                        : nullptr;
+                    ? previous.ptr<float>(previousY)
+                    : nullptr;
                 const float *previousZNextYRow =
                     mode == HessianMode::YZ
-                        ? previous.ptr<float>(nextY)
-                        : nullptr;
+                    ? previous.ptr<float>(nextY)
+                    : nullptr;
                 const float *nextZPreviousYRow =
                     mode == HessianMode::YZ
-                        ? next.ptr<float>(previousY)
-                        : nullptr;
+                    ? next.ptr<float>(previousY)
+                    : nullptr;
                 const float *nextZNextYRow =
                     mode == HessianMode::YZ
-                        ? next.ptr<float>(nextY)
-                        : nullptr;
+                    ? next.ptr<float>(nextY)
+                    : nullptr;
                 float *outputRow = mat.ptr<float>(y);
 
                 for (int x = tile.left(); x <= tile.right(); x++)
@@ -569,42 +569,42 @@ void MLFeatureHessian::CalcFeatureDeterminantROI(
         [&](HessianMode mode)
     {
         return data->GetIndexForFeature(
-            MLFeature::FeatureType::Hessian,
-            _channel,
-            _is3D,
-            _arg1,
-            static_cast<int>(mode));
+                   MLFeature::FeatureType::Hessian,
+                   _channel,
+                   _is3D,
+                   _arg1,
+                   static_cast<int>(mode));
     };
 
     const cv::Mat xx = data->GetROISliceFeature(
-        sliceID,
-        featureIndex(HessianMode::XX),
-        roi);
+                           sliceID,
+                           featureIndex(HessianMode::XX),
+                           roi);
     const cv::Mat yy = data->GetROISliceFeature(
-        sliceID,
-        featureIndex(HessianMode::YY),
-        roi);
+                           sliceID,
+                           featureIndex(HessianMode::YY),
+                           roi);
     const cv::Mat xy = data->GetROISliceFeature(
-        sliceID,
-        featureIndex(HessianMode::XY),
-        roi);
+                           sliceID,
+                           featureIndex(HessianMode::XY),
+                           roi);
     cv::Mat zz;
     cv::Mat xz;
     cv::Mat yz;
     if (_is3D)
     {
         zz = data->GetROISliceFeature(
-            sliceID,
-            featureIndex(HessianMode::ZZ),
-            roi);
+                 sliceID,
+                 featureIndex(HessianMode::ZZ),
+                 roi);
         xz = data->GetROISliceFeature(
-            sliceID,
-            featureIndex(HessianMode::XZ),
-            roi);
+                 sliceID,
+                 featureIndex(HessianMode::XZ),
+                 roi);
         yz = data->GetROISliceFeature(
-            sliceID,
-            featureIndex(HessianMode::YZ),
-            roi);
+                 sliceID,
+                 featureIndex(HessianMode::YZ),
+                 roi);
     }
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
@@ -612,7 +612,7 @@ void MLFeatureHessian::CalcFeatureDeterminantROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }
@@ -682,7 +682,7 @@ int MLFeatureHessian::GetDependencyDepth()
 QString MLFeatureHessian::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(std::pow(2.0f, static_cast<float>(v)));
+           .arg(std::pow(2.0f, static_cast<float>(v)));
 }
 
 QString MLFeatureHessian::GetArg2SetupString(int v)
@@ -713,9 +713,9 @@ QString MLFeatureHessian::GetArg2SetupString(int v)
 
 int MLFeatureHessian::GetMinMaxForArgs(int arg, bool max)
 {
-    if (arg==1 && !max) return 0;
-    if (arg==1 && max) return 6;
-    if (arg==2 && !max) return 0;
-    if (arg==2 && max) return 6;
+    if (arg == 1 && !max) return 0;
+    if (arg == 1 && max) return 6;
+    if (arg == 2 && !max) return 0;
+    if (arg == 2 && max) return 6;
     return 0;
 }

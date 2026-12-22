@@ -120,13 +120,44 @@ QList<MLFeature *> MLFeatureTensorDeterminantWide::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorDeterminantWide::GetPrettyName() { return "t-determinant wide"; }
-QString MLFeatureTensorDeterminantWide::GetPrettyArgs() { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1))); }
-QString MLFeatureTensorDeterminantWide::GetPretty3D() { return _is3D ? "3D" : "2D"; }
-int MLFeatureTensorDeterminantWide::GetDependencyDepth() { return 5; }
-int MLFeatureTensorDeterminantWide::GetMinMaxForArgs(int arg, bool max) { if (arg == 1) return max ? 6 : 0; return 0; }
-QString MLFeatureTensorDeterminantWide::GetTypeCodeForFile() { return "tdw"; }
-QString MLFeatureTensorDeterminantWide::GetArgsForFile() { return QString("@%1").arg(_arg1); }
-QString MLFeatureTensorDeterminantWide::Get3DForFile() { return _is3D ? "3" : "2"; }
-QString MLFeatureTensorDeterminantWide::GetArg1SetupString(int v) { return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v))); }
-QString MLFeatureTensorDeterminantWide::GetArg2SetupString(int) { return ""; }
+QString MLFeatureTensorDeterminantWide::GetPrettyName()
+{
+    return "t-determinant wide";
+}
+QString MLFeatureTensorDeterminantWide::GetPrettyArgs()
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1)));
+}
+QString MLFeatureTensorDeterminantWide::GetPretty3D()
+{
+    return _is3D ? "3D" : "2D";
+}
+int MLFeatureTensorDeterminantWide::GetDependencyDepth()
+{
+    return 5;
+}
+int MLFeatureTensorDeterminantWide::GetMinMaxForArgs(int arg, bool max)
+{
+    if (arg == 1) return max ? 6 : 0;
+    return 0;
+}
+QString MLFeatureTensorDeterminantWide::GetTypeCodeForFile()
+{
+    return "tdw";
+}
+QString MLFeatureTensorDeterminantWide::GetArgsForFile()
+{
+    return QString("@%1").arg(_arg1);
+}
+QString MLFeatureTensorDeterminantWide::Get3DForFile()
+{
+    return _is3D ? "3" : "2";
+}
+QString MLFeatureTensorDeterminantWide::GetArg1SetupString(int v)
+{
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v)));
+}
+QString MLFeatureTensorDeterminantWide::GetArg2SetupString(int)
+{
+    return "";
+}

@@ -401,7 +401,7 @@ void resampleImpl::on_buttonBox_accepted()
                                 for (int a = 0; a < geometry.colMonoScale; a++)
                                     for (int b = 0; b < geometry.colMonoScale; b++)
                                     {
-                                        if (data1[2 * (x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b)*geometry.cwidth)]) count++;
+                                        if (data1[2 * (x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b) * geometry.cwidth)]) count++;
                                     }
                                 if (count >= (geometry.colMonoScale * geometry.colMonoScale) / 2) data2[x * geometry.fwidth + y] = 255;
                                 else data2[x * geometry.fwidth + y] = 0;
@@ -575,7 +575,7 @@ void resampleImpl::on_buttonBox_accepted()
         mainwin->SetUpGUIFromSettings();
         mainwin->Start();
     }
-    
+
     mlInterface->ResetRFAndSample();
     mlInterface->RemoveAllCacheFiles(true);
     mlInterface->ResetCachedData();

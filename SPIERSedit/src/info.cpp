@@ -45,14 +45,14 @@ extern void ShowInfo(int x, int y)
     {
         o << "(" << x << "," << y << ") ";
         o << "[" << lx << "," << ly << "]\n";
-        qDebug()<<"Pos"<<(geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len"<<maskBuffer.count();
-        if (maskBuffer.count()==0)
+        qDebug() << "Pos" << (geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len" << maskBuffer.count();
+        if (maskBuffer.count() == 0)
         {
             label->setText(QString("Masks empty!"));
             return;
         }
-        qDebug()<<"Mask"<<maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
-        qDebug()<<"MaskSettings len"<<maskSettings.count();
+        qDebug() << "Mask" << maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
+        qDebug() << "MaskSettings len" << maskSettings.count();
         QString mn = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->Name;
         if (mn.length() >= 15) mn = mn.left(12) + "...";
         o << mn << " (";
@@ -68,7 +68,7 @@ extern void ShowInfo(int x, int y)
             o << nm;
         }
         o << ")";
-        if (lockBuffer[((geometry.fheight - ly - 1)*geometry.fwidth + lx) * 2]) o << " [Yes]\n";
+        if (lockBuffer[((geometry.fheight - ly - 1) * geometry.fwidth + lx) * 2]) o << " [Yes]\n";
         else o << "\n";
     }
     //now do general image details

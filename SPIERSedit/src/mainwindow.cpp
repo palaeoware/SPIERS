@@ -234,12 +234,12 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     connect(preview3DModeCombo,
             QOverload<int>::of(&QComboBox::currentIndexChanged),
             [this](int idx)
-            {
-                PreviewWidget::RenderMode mode = PreviewWidget::RenderMode::NoneMode;
-                if      (idx == 1) mode = PreviewWidget::RenderMode::SegmentMode;
-                else if (idx == 2) mode = PreviewWidget::RenderMode::OutputMode;
-                previewWidget3D->setRenderMode(mode);
-            });
+    {
+        PreviewWidget::RenderMode mode = PreviewWidget::RenderMode::NoneMode;
+        if      (idx == 1) mode = PreviewWidget::RenderMode::SegmentMode;
+        else if (idx == 2) mode = PreviewWidget::RenderMode::OutputMode;
+        previewWidget3D->setRenderMode(mode);
+    });
 
     // Zoom and reset buttons
     connect(preview3DZoomInBtn,  &QToolButton::clicked, previewWidget3D, &PreviewWidget::zoomIn);
@@ -249,41 +249,47 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // Z-range spinboxes — only fire a rebuild when both values form a valid range.
     // Also refresh the XY-step combo so VRAM estimates update for the new depth.
     connect(preview3DZMinSpin, QOverload<int>::of(&QSpinBox::valueChanged),
-            [this](int /*val*/) {
-                int lo = preview3DZMinSpin->value();
-                int hi = preview3DZMaxSpin->value();
-                if (lo <= hi) {
-                    updatePreview3DStepCombos();
-                    previewWidget3D->setZRange(lo, hi);
-                }
-            });
+            [this](int /*val*/)
+    {
+        int lo = preview3DZMinSpin->value();
+        int hi = preview3DZMaxSpin->value();
+        if (lo <= hi)
+        {
+            updatePreview3DStepCombos();
+            previewWidget3D->setZRange(lo, hi);
+        }
+    });
     connect(preview3DZMaxSpin, QOverload<int>::of(&QSpinBox::valueChanged),
-            [this](int /*val*/) {
-                int lo = preview3DZMinSpin->value();
-                int hi = preview3DZMaxSpin->value();
-                if (lo <= hi) {
-                    updatePreview3DStepCombos();
-                    previewWidget3D->setZRange(lo, hi);
-                }
-            });
+            [this](int /*val*/)
+    {
+        int lo = preview3DZMinSpin->value();
+        int hi = preview3DZMaxSpin->value();
+        if (lo <= hi)
+        {
+            updatePreview3DStepCombos();
+            previewWidget3D->setZRange(lo, hi);
+        }
+    });
 
     // XY resolution combo: index maps to stride 1, 2, 4, 8.
     // Also refresh Z combo so its enabled/disabled state reflects the new XY constraint.
     connect(preview3DXYStepCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            [this](int idx) {
-                static const int steps[] = {1, 2, 4, 8};
-                previewWidget3D->setXYStep(steps[idx]);
-                updatePreview3DStepCombos();
-            });
+            [this](int idx)
+    {
+        static const int steps[] = {1, 2, 4, 8};
+        previewWidget3D->setXYStep(steps[idx]);
+        updatePreview3DStepCombos();
+    });
 
     // Z slice stride combo: index maps to stride 1, 2, 4, 8.
     // Also refresh XY combo so its enabled/disabled state reflects the new Z constraint.
     connect(preview3DZStepCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            [this](int idx) {
-                static const int steps[] = {1, 2, 4, 8};
-                previewWidget3D->setZStep(steps[idx]);
-                updatePreview3DStepCombos();
-            });
+            [this](int idx)
+    {
+        static const int steps[] = {1, 2, 4, 8};
+        previewWidget3D->setZStep(steps[idx]);
+        updatePreview3DStepCombos();
+    });
 
     // Auto-render toggle and manual refresh
     connect(preview3DAutoRenderChk, &QCheckBox::toggled,
@@ -300,7 +306,8 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // never from visibilityChanged (which fires during restoreState() and would
     // corrupt the flag before SetUpGUIFromSettings() can apply the saved value).
     connect(action3DPreview, &QAction::toggled, DockPreview3D, &QDockWidget::setVisible);
-    connect(action3DPreview, &QAction::toggled, [](bool checked) {
+    connect(action3DPreview, &QAction::toggled, [](bool checked)
+    {
         Menu3DPreviewChecked = checked;
     });
 
@@ -510,7 +517,7 @@ void MainWindow::updatePreview3DStepCombos()
             item->setEnabled(fits);
             item->setForeground(
                 fits ? QApplication::palette().color(QPalette::Normal,   QPalette::Text)
-                     : QApplication::palette().color(QPalette::Disabled, QPalette::Text));
+                : QApplication::palette().color(QPalette::Disabled, QPalette::Text));
         }
 
         // Fall back to ⅛ if current selection is now disabled
@@ -727,14 +734,14 @@ bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
 
     QString errorMessage;
     const bool changed = mlInterface->FloodFillMask(
-        x,
-        y,
-        maskId,
-        Brush_Size,
-        maskFloodFillSegmentationInfluenceSpinBox->value(),
-        maskFloodFillGrabCutIterationsSpinBox->value(),
-        maskFloodFillFillHolesCheckBox->isChecked(),
-        &errorMessage);
+                             x,
+                             y,
+                             maskId,
+                             Brush_Size,
+                             maskFloodFillSegmentationInfluenceSpinBox->value(),
+                             maskFloodFillGrabCutIterationsSpinBox->value(),
+                             maskFloodFillFillHolesCheckBox->isChecked(),
+                             &errorMessage);
     if (!changed && !errorMessage.isEmpty())
     {
         Message(errorMessage);
@@ -2574,7 +2581,7 @@ void MainWindow::on_tabWidget_currentChanged(int index)
         GenerateAuto->setCheckState(Qt::CheckState::Unchecked);
         GenerateAuto->setVisible(false);
     }
-    if (index!=5)
+    if (index != 5)
     {
         if (chkGradientsPreview->isChecked())
         {
@@ -2613,9 +2620,9 @@ void MainWindow::on_actionCheck_for_Updates_triggered()
 void MainWindow::on_actionTestCrashHandler_triggered()
 {
     if (QMessageBox::question(this, QStringLiteral("Test Crash Handler"),
-        QStringLiteral("This will intentionally crash the application to test the crash handler.\n\n"
-                       "Continue?"))
-        == QMessageBox::Yes)
+                              QStringLiteral("This will intentionally crash the application to test the crash handler.\n\n"
+                                             "Continue?"))
+            == QMessageBox::Yes)
     {
         CrashDetector::testCrash(QStringLiteral("SPIERSedit"));
     }
@@ -2699,13 +2706,13 @@ void MainWindow::on_action1_x_1_triggered()
 
 void MainWindow::on_actionIncrease_Size_triggered()
 {
-    BrushSize->setValue(BrushSize->value()+1);
+    BrushSize->setValue(BrushSize->value() + 1);
 }
 
 
 void MainWindow::on_actionDecrease_Size_triggered()
 {
-    BrushSize->setValue(BrushSize->value()-1);
+    BrushSize->setValue(BrushSize->value() - 1);
 }
 
 

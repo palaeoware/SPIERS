@@ -40,17 +40,17 @@ bool MLFeatureDifferenceOfGaussians::CalculateFeatureROI(
     const MLROISlice &roi)
 {
     const int feature1 = data->GetIndexForFeature(
-        MLFeature::FeatureType::Gaussian,
-        _channel,
-        _is3D,
-        _arg1,
-        0);
+                             MLFeature::FeatureType::Gaussian,
+                             _channel,
+                             _is3D,
+                             _arg1,
+                             0);
     const int feature2 = data->GetIndexForFeature(
-        MLFeature::FeatureType::Gaussian,
-        _channel,
-        _is3D,
-        _arg2,
-        0);
+                             MLFeature::FeatureType::Gaussian,
+                             _channel,
+                             _is3D,
+                             _arg2,
+                             0);
     CalcFeatureDifferenceOfFeaturesROI(
         mat,
         sliceID,
@@ -78,8 +78,8 @@ QString MLFeatureDifferenceOfGaussians::GetPrettyName()
 QString MLFeatureDifferenceOfGaussians::GetPrettyArgs()
 {
     return QString("(%1-%2)")
-        .arg(pow(2.0f,_arg1))
-        .arg(pow(2.0f,_arg2));
+           .arg(pow(2.0f, _arg1))
+           .arg(pow(2.0f, _arg2));
 
 }
 
@@ -102,7 +102,8 @@ QString MLFeatureDifferenceOfGaussians::GetArgsForFile()
 }
 
 QString MLFeatureDifferenceOfGaussians::Get3DForFile()
-{    if (_is3D)
+{
+    if (_is3D)
         return "3";
     else
         return "2";
@@ -121,21 +122,21 @@ int MLFeatureDifferenceOfGaussians::GetDependencyDepth()
 QString MLFeatureDifferenceOfGaussians::GetArg1SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(pow(2.0f,v));
+           .arg(pow(2.0f, v));
 }
 
 QString MLFeatureDifferenceOfGaussians::GetArg2SetupString(int v)
 {
     return QString("sigma=%1")
-        .arg(pow(2.0f,v));
+           .arg(pow(2.0f, v));
 }
 
 
 int MLFeatureDifferenceOfGaussians::GetMinMaxForArgs(int arg, bool max)
 {
-    if (arg==1 && !max) return 0;
-    if (arg==1 && max) return 6;
-    if (arg==2 && !max) return 0;
-    if (arg==2 && max) return 6;
+    if (arg == 1 && !max) return 0;
+    if (arg == 1 && max) return 6;
+    if (arg == 2 && !max) return 0;
+    if (arg == 2 && max) return 6;
     return 0;
 }

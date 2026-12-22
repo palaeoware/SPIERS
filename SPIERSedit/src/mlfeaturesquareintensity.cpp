@@ -41,9 +41,9 @@ void MLFeatureSquareIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCac
         if (y % 50 == 0)
             MLUpdateBlockingDialog::updateDetailText(
                 QString("Calculating %1: %2%")
-                    .arg(GetPrettyFullName())
-                    .arg((y * 100) / geometry.fheight)
-                );
+                .arg(GetPrettyFullName())
+                .arg((y * 100) / geometry.fheight)
+            );
 
         const float *inRow = slice.ptr<float>(y);
         float *outRow = mat.ptr<float>(y);
@@ -68,11 +68,11 @@ bool MLFeatureSquareIntensity::CalculateFeatureROI(
     Q_ASSERT(mat.rows == geometry.fheight);
 
     const int intensityIndex = data->GetIndexForFeature(
-        MLFeature::FeatureType::Intensity,
-        _channel,
-        false,
-        0,
-        0);
+                                   MLFeature::FeatureType::Intensity,
+                                   _channel,
+                                   false,
+                                   0,
+                                   0);
     const cv::Mat intensity =
         data->GetROISliceFeature(sliceID, intensityIndex, roi);
 
@@ -81,7 +81,7 @@ bool MLFeatureSquareIntensity::CalculateFeatureROI(
         for (int tileX = 0; tileX < roi.tileColumns(); tileX++)
         {
             if (roi.tileState(tileX, tileY)
-                == MLROISlice::TileState::Inactive)
+                    == MLROISlice::TileState::Inactive)
             {
                 continue;
             }

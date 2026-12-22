@@ -24,13 +24,13 @@
 class mypixmapitem : public QGraphicsPixmapItem
 {
 public:
-	mypixmapitem(QString fname);
-	void testmethod();
+    mypixmapitem(QString fname);
+    void testmethod();
 protected:
-     void mousePressEvent(QMouseEvent *event);
-     void mouseMoveEvent(QMouseEvent *event);
-     void mouseReleaseEvent(QMouseEvent *event);
-	
+    void mousePressEvent(QMouseEvent *event);
+    void mouseMoveEvent(QMouseEvent *event);
+    void mouseReleaseEvent(QMouseEvent *event);
+
 };
 
 extern mypixmapitem *MainImage;

@@ -37,9 +37,9 @@ MLROISlice::MLROISlice(
     if (m_tileSize <= 0)
     {
         m_tileSize = adaptiveTileSize(
-            m_width,
-            m_height,
-            TARGET_TILE_COUNT);
+                         m_width,
+                         m_height,
+                         TARGET_TILE_COUNT);
     }
 
     const qsizetype expectedPixelCount =
@@ -69,7 +69,7 @@ MLROISlice::MLROISlice(
             const int tilePosition =
                 tileY * m_tileColumns + (x / m_tileSize);
             if (m_tileStates.at(tilePosition)
-                == static_cast<char>(TileState::Inactive))
+                    == static_cast<char>(TileState::Inactive))
             {
                 m_tileStates[tilePosition] =
                     static_cast<char>(TileState::Target);
@@ -106,7 +106,7 @@ void MLROISlice::addHaloPixels(int radius)
         for (int tile = 0; tile < m_tileStates.size(); tile++)
         {
             if (m_tileStates.at(tile)
-                == static_cast<char>(TileState::Inactive))
+                    == static_cast<char>(TileState::Inactive))
             {
                 m_tileStates[tile] = static_cast<char>(TileState::Halo);
                 m_haloTileCount++;
@@ -137,7 +137,7 @@ void MLROISlice::addHaloPixels(int radius)
                     const int haloPosition =
                         haloY * m_tileColumns + haloX;
                     if (expandedStates.at(haloPosition)
-                        == static_cast<char>(TileState::Inactive))
+                            == static_cast<char>(TileState::Inactive))
                     {
                         expandedStates[haloPosition] =
                             static_cast<char>(TileState::Halo);
@@ -295,25 +295,25 @@ int MLROISlice::tileSize() const
 MLROISlice::TileState MLROISlice::tileState(int tileX, int tileY) const
 {
     if (!m_valid
-        || tileX < 0
-        || tileX >= m_tileColumns
-        || tileY < 0
-        || tileY >= m_tileRows)
+            || tileX < 0
+            || tileX >= m_tileColumns
+            || tileY < 0
+            || tileY >= m_tileRows)
     {
         return TileState::Inactive;
     }
 
     return static_cast<TileState>(
-        m_tileStates.at(tileY * m_tileColumns + tileX));
+               m_tileStates.at(tileY * m_tileColumns + tileX));
 }
 
 QRect MLROISlice::tileRect(int tileX, int tileY) const
 {
     if (!m_valid
-        || tileX < 0
-        || tileX >= m_tileColumns
-        || tileY < 0
-        || tileY >= m_tileRows)
+            || tileX < 0
+            || tileX >= m_tileColumns
+            || tileY < 0
+            || tileY >= m_tileRows)
     {
         return QRect();
     }
@@ -321,10 +321,10 @@ QRect MLROISlice::tileRect(int tileX, int tileY) const
     const int left = tileX * m_tileSize;
     const int top = tileY * m_tileSize;
     return QRect(
-        left,
-        top,
-        qMin(m_tileSize, m_width - left),
-        qMin(m_tileSize, m_height - top));
+               left,
+               top,
+               qMin(m_tileSize, m_width - left),
+               qMin(m_tileSize, m_height - top));
 }
 
 int MLROISlice::totalPixelCount() const

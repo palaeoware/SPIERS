@@ -64,16 +64,16 @@ public:
         G_B
     };
 
-    MLFeature(FeatureType type, Channel channel, bool is3D, int arg1=0, int arg2=0);
-    virtual QList<MLFeature *>GetDependencies() =0;
-    virtual QString GetPrettyName()=0;
-    virtual QString GetPrettyArgs()=0;
+    MLFeature(FeatureType type, Channel channel, bool is3D, int arg1 = 0, int arg2 = 0);
+    virtual QList<MLFeature *>GetDependencies() = 0;
+    virtual QString GetPrettyName() = 0;
+    virtual QString GetPrettyArgs() = 0;
     QString GetPrettyChannel();
     static QString GetPrettyChannel(Channel i);
-    virtual QString GetPretty3D()=0;
-    virtual int GetDependencyDepth()=0;
-    virtual QString GetArg1SetupString(int v)=0;
-    virtual QString GetArg2SetupString(int v)=0;
+    virtual QString GetPretty3D() = 0;
+    virtual int GetDependencyDepth() = 0;
+    virtual QString GetArg1SetupString(int v) = 0;
+    virtual QString GetArg2SetupString(int v) = 0;
     bool IsSelected();
     void SetSelected(bool selected);
     FeatureType GetType();
@@ -100,10 +100,10 @@ protected:
     int _arg1, _arg2;
     int _importancePercent;
 
-    virtual QString GetTypeCodeForFile()=0;
+    virtual QString GetTypeCodeForFile() = 0;
     QString GetChannelCodeForFile();
-    virtual QString GetArgsForFile()=0;
-    virtual QString Get3DForFile()=0;
+    virtual QString GetArgsForFile() = 0;
+    virtual QString Get3DForFile() = 0;
 
     void CalcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
                                          MLCachedAccess *data, int featureIndex1, int featureIndex2);
