@@ -20,13 +20,15 @@
  * Usage: tst_editcore [--suite NAME]... [--benchmarks] [Qt Test options]
  *
  *   --suite NAME   run only the named suite (repeatable): ProjectLifecycle,
- *                  Editing, Generation, Export, Concurrency, Benchmarks
+ *                  Editing, Generation, Export, Concurrency, Benchmarks,
+ *                  RealData (only when named)
  *   --benchmarks   also run the Benchmarks suite (left out by default)
  *
  * Environment:
  *   SPIERS_UPDATE_GOLDEN=1    rewrite the golden files instead of comparing
  *   SPIERS_STRESS_ROUNDS=N    rounds for the concurrency stress tests
  *   SPIERS_TEST_KEEP_FILES=1  keep the generated projects in the temp folder
+ *   SPIERS_REALDATA_DIR=PATH  folder of real datasets for the RealData suite
  *
  **/
 
@@ -116,6 +118,7 @@ int main(int argc, char **argv)
     TestExport exportTests;
     TestConcurrency concurrency;
     TestBenchmarks benchmarkTests;
+    TestRealData realData;
 
     struct Suite
     {
@@ -131,12 +134,13 @@ int main(int argc, char **argv)
         {QStringLiteral("Export"), &exportTests, true},
         {QStringLiteral("Concurrency"), &concurrency, true},
         {QStringLiteral("Benchmarks"), &benchmarkTests, false},
+        {QStringLiteral("RealData"), &realData, false},
     };
 
     int failures = 0;
     for (const Suite &suite : allSuites)
     {
-        const bool selected = suites.isEmpty() ? (suite.runByDefault || benchmarks) : suites.contains(suite.name);
+        const bool selected = suites.isEmpty() ? (suite.runByDefault || (benchmarks && suite.object == &benchmarkTests)) : suites.contains(suite.name);
         if (!selected)
         {
             continue;

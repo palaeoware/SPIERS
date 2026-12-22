@@ -159,6 +159,41 @@ private:
 
 /**
  *
+ * Opt-in tests on large real datasets (SPIERS_REALDATA_DIR), covering the
+ * manual GUI smoke checklist: navigation, every brush, objects and curves,
+ * every generation tab, ML, painting during 3D preview builds, every export,
+ * save and reopen, and the idle timers. Run with --suite RealData.
+ *
+ **/
+class TestRealData : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void openAndNavigate();
+    void brushModesUndoRedo();
+    void objectsAndCurves();
+    void generationEveryTab();
+    void machineLearning();
+    void previewWhilePainting();
+    void exportEverything();
+    void saveCloseReopen();
+    void idleTimers();
+    void cleanup();
+
+private:
+    /// Open the main dataset and wait for its preview build
+    bool openMain(QString *errorMessage);
+
+    QStringList m_projects; /// The mirrored datasets' .spe files
+    QString m_main;         /// Dataset with the most segments (most tests use it)
+    QString m_large;        /// Dataset with the most slices
+    QString m_exportRoot;   /// Folder for exported files
+};
+
+/**
+ *
  * Timings of the hot paths, run only with --benchmarks, to show the cost of
  * added locking.
  *
