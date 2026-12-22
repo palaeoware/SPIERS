@@ -47,6 +47,7 @@ private slots:
     void eachNewAndOpenStartsAFreshProject();
     void olderFileWithoutZSamplingOpensUnsampled();
     void displaySettingsSurviveSaveAndReopen();
+    void zoomBoxAcceptsAnyPercentage();
     void cleanup();
 };
 

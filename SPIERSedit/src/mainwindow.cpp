@@ -1061,7 +1061,7 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
     //handle converting the slider to the value typed
     double t = log10(static_cast<double>(zoom));
     int slider = static_cast<int>((t - 1.00) * 500.00);
-    CurrentZoom = zoom / 100;
+    CurrentZoom = zoom / 100.0; //a percentage, not whole multiples
     DontRedoZoom = true;
     ZoomSpinBox->setValue(static_cast<int>(CurrentZoom * 100.00));
     ZoomSlider->setValue(slider);

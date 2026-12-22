@@ -35,6 +35,8 @@
 #include <QScopeGuard>
 #include <QTest>
 
+#include <cmath>
+
 extern QImage GenerateThresh();
 
 void TestProjectLifecycle::initTestCase()
@@ -693,10 +695,40 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     Harness::saveProject();
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_display_reopened_state"), dumpProjectState(Harness::projectRoot()));
-    QCOMPARE(window->ZoomSpinBox->value(), 200);
+    QCOMPARE(window->ZoomSpinBox->value(), 250);
     QCOMPARE(window->TransSlider->value(), 15);
     QCOMPARE(window->MinSlider->value(), 20);
     QCOMPARE(window->MaxSlider->value(), 200);
     QCOMPARE(window->Edge_Down_MM->value(), 1.5);
     QCOMPARE(window->Edge_Left_MM->value(), -2.25);
+}
+
+/**
+ *
+ * A zoom typed into the zoom box is used as typed. It used to be divided by
+ * 100 in whole numbers: 10-99% gave zoom 0 (the image vanished) and 250%
+ * gave 200%, with the slider left at the typed value.
+ *
+ **/
+void TestProjectLifecycle::zoomBoxAcceptsAnyPercentage()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_zoom");
+    spec.slices = 3;
+    spec.seed = 37;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    for (int percent : {50, 250, 100})
+    {
+        window->ZoomSpinBox->setValue(percent);
+        Harness::processEvents();
+        const QString row = QStringLiteral("typed %1%: ").arg(percent);
+        QVERIFY2(qFuzzyCompare(window->graphicsView->transform().m11(), percent / 100.0),
+                 qPrintable(row + QStringLiteral("view scale %1").arg(window->graphicsView->transform().m11())));
+        QVERIFY2(window->ZoomSpinBox->value() == percent, qPrintable(row + QStringLiteral("box shows %1").arg(window->ZoomSpinBox->value())));
+        const int slider = static_cast<int>((log10(static_cast<double>(percent)) - 1.0) * 500.0);
+        QVERIFY2(window->ZoomSlider->value() == slider, qPrintable(row + QStringLiteral("slider at %1, not %2").arg(window->ZoomSlider->value()).arg(slider)));
+    }
 }

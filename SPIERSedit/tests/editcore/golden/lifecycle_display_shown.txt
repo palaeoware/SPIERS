@@ -1,3 +1,3 @@
 Composite = c315c219c69b453e (98x75 format 4)
-Scale = 2
+Scale = 2.5
 Title = slice_002.png
