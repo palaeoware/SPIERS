@@ -231,7 +231,7 @@ void CopyingImpl::MakeNewSegFiles(int snum)
 
         QString sfname = QString("%1/%2/s%3_%4.bmp")
                          .arg(Fname.left(lastsep))
-                         .arg(SettingsFileName)
+                         .arg(requireProject()->settingsFileName())
                          .arg(snum + 1)
                          .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
 
@@ -299,7 +299,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
                 // sfname is now from name WITHOUT extension
                 QString sfname = QString("%1/%2/s%3_%4")
                                  .arg(Fname.left(lastsep))
-                                 .arg(SettingsFileName)
+                                 .arg(requireProject()->settingsFileName())
                                  .arg(seg + 1)
                                  .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
 
@@ -327,7 +327,7 @@ void CopyingImpl::DeleteSegments(QList <int> list)
 
                         QString sfname2 = QString("%1/%2/s%3_%4")
                                           .arg(Fname.left(lastsep))
-                                          .arg(SettingsFileName)
+                                          .arg(requireProject()->settingsFileName())
                                           .arg(ToSegs[seg] + 1)
                                           .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
 

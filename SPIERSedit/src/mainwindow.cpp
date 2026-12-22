@@ -828,9 +828,9 @@ void MainWindow::ScreenUpdate()
                 openfile = "";
                 return;
             }
-            FullSettingsFileName = openfile.replace("\\", "/");
-            //qDebug()<<"Here2"<<FullSettingsFileName;
+            openfile.replace("\\", "/");
             ReplaceWithFreshProject();
+            requireProject()->setFullSettingsFileName(openfile);
             ReadSettings();
 
             SetUpGUIFromSettings();
@@ -1353,9 +1353,8 @@ void MainWindow::FileOpen()
     if (file.isNull()) return; //if nothing there, cancel
     if (!CheckSettingsFile(file)) return; //refused: keep the open project as it is
     if (Active) WriteSettings();
-    FullSettingsFileName = file;
-
     ReplaceWithFreshProject();
+    requireProject()->setFullSettingsFileName(file);
     ReadSettings();
 
     //Now do set up - same as for
@@ -1385,8 +1384,8 @@ void MainWindow::openRecentFile()
     {
         if (!CheckSettingsFile(fname)) return; //refused: keep the open project as it is
         if (Active) WriteSettings();
-        FullSettingsFileName = fname;
         ReplaceWithFreshProject();
+        requireProject()->setFullSettingsFileName(fname);
         ReadSettings();
 
         if (Active)
@@ -1425,10 +1424,10 @@ void MainWindow::openMore()
     if (mdialog.Cancelled == true) return;
     if (!CheckSettingsFile(mdialog.fname)) return; //refused: keep the open project as it is
 
-    FullSettingsFileName = mdialog.fname;
     //Got filename - go as per file open (code copied!)
 
     ReplaceWithFreshProject();
+    requireProject()->setFullSettingsFileName(mdialog.fname);
     ReadSettings();
     if (Active)
     {
@@ -1515,7 +1514,7 @@ void MainWindow::Start()
     const ProjectGeometry geometry = requireProject()->geometry();
     dirtyBuffer.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
 
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[requireProject()->currentFile()]);
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
     Active = true; //flag that we are GO
     SetWindowMenuState(true);  // Enable window menu items now that a project has been loaded
 
@@ -1647,11 +1646,12 @@ void MainWindow::SaveAs()
     if (QString::compare(".spe", file.right(4), Qt::CaseInsensitive) == 0) file = file.left(file.length() - 4);
 
 
-    int lastsep = qMax(FullSettingsFileName.lastIndexOf("\\"), FullSettingsFileName.lastIndexOf("/"));
-    QString newdirname = FullSettingsFileName.left(lastsep + 1) + file;
-    QString newfilename = FullSettingsFileName.left(lastsep + 1) + file + ".spe";
-    QString olddirname = FullSettingsFileName.left(FullSettingsFileName.length() - 4);
-    QString rootdirname = FullSettingsFileName.left(lastsep);
+    const QString oldFullSettingsFileName = requireProject()->fullSettingsFileName();
+    int lastsep = qMax(oldFullSettingsFileName.lastIndexOf("\\"), oldFullSettingsFileName.lastIndexOf("/"));
+    QString newdirname = oldFullSettingsFileName.left(lastsep + 1) + file;
+    QString newfilename = oldFullSettingsFileName.left(lastsep + 1) + file + ".spe";
+    QString olddirname = oldFullSettingsFileName.left(oldFullSettingsFileName.length() - 4);
+    QString rootdirname = oldFullSettingsFileName.left(lastsep);
 
     //watch for sneaky stuff
     if (file.contains(".") || file.contains("/") || file.contains("\\"))
@@ -1699,14 +1699,14 @@ void MainWindow::SaveAs()
     cop.Copy(fromdir, todir);
     RefreshCurves(); //Copy may have reset the curves
 
-    SettingsFileName = file;
-    FullSettingsFileName = newfilename;
+    requireProject()->setSettingsFileName(file);
+    requireProject()->setFullSettingsFileName(newfilename);
 
     WriteSettings();
-    RecentFile(FullSettingsFileName);
+    RecentFile(requireProject()->fullSettingsFileName());
     BuildRecentFiles();
     WriteSuperGlobals();
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[requireProject()->currentFile()]);
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
 }
 
 void MainWindow::Menu_File_Import()
@@ -1797,8 +1797,6 @@ void MainWindow::Menu_File_Import()
         Message(outstring);
         return;
     }
-    FullSettingsFileName = newFullSettingsFileName;
-    SettingsFileName = newSettingsFileName;
 
     //Now do set up
     if (Active)
@@ -1808,6 +1806,8 @@ void MainWindow::Menu_File_Import()
         ClearImages();
     }
     ReplaceWithFreshProject();
+    requireProject()->setFullSettingsFileName(newFullSettingsFileName);
+    requireProject()->setSettingsFileName(newSettingsFileName);
     requireProject()->setFileNotes(impdialog.notes);
     requireProject()->updateSlices([&files](ProjectSlices &slices)
     {
@@ -1825,14 +1825,14 @@ void MainWindow::Menu_File_Import()
     SetUpGUIFromSettings();
 
 
-    RecentFile(FullSettingsFileName);
+    RecentFile(requireProject()->fullSettingsFileName());
     requireProject()->updateSlices([](ProjectSlices &slices)
     {
         slices.fullFiles = slices.files;
     });
 
     // Almostly certainly could be cleaned up here!
-    currentOpenFileName = FullSettingsFileName;
+    currentOpenFileName = requireProject()->fullSettingsFileName();
 
     Start();
 
@@ -1919,8 +1919,6 @@ void MainWindow::Menu_File_New()  //create from scratch
         Message(outstring);
         return;
     };
-    FullSettingsFileName = newFullSettingsFileName;
-    SettingsFileName = newSettingsFileName;
 
     //Now do set up
     if (Active)
@@ -1930,6 +1928,8 @@ void MainWindow::Menu_File_New()  //create from scratch
         ClearImages();
     }
     ReplaceWithFreshProject();
+    requireProject()->setFullSettingsFileName(newFullSettingsFileName);
+    requireProject()->setSettingsFileName(newSettingsFileName);
     requireProject()->setFileNotes(impdialog.notes);
     requireProject()->updateSlices([&files](ProjectSlices &slices)
     {
@@ -1999,7 +1999,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     CopyingImpl cop;
     cop.GenerateAllBlank();
 
-    RecentFile(FullSettingsFileName);
+    RecentFile(requireProject()->fullSettingsFileName());
 
     Start();
 }

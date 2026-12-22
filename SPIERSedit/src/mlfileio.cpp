@@ -646,7 +646,7 @@ QString MLFileIO::GetFileName(const QString &fname, int index)
     QString Fname = slices.files.at(index);
     int lastsep = lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     QString sfname = Fname.left(lastsep);
-    QString temp = "/" + SettingsFileName + "/" + QString("ml_%1").arg(index, 6, 10, QChar('0')) + QString("_")
+    QString temp = "/" + requireProject()->settingsFileName() + "/" + QString("ml_%1").arg(index, 6, 10, QChar('0')) + QString("_")
                    + fname + ".bin";
     return sfname + temp;
 
@@ -667,7 +667,7 @@ QString MLFileIO::GetWorkingPath()
 {
     const ProjectSlices slices = requireProject()->slices();
     QFileInfo fi(slices.files.at(0));
-    return fi.path() + "/" + SettingsFileName;
+    return fi.path() + "/" + requireProject()->settingsFileName();
 }
 
 

@@ -136,8 +136,8 @@ private:
  **/
 void addPersistent(Dump &dump)
 {
-    dump.add(QStringLiteral("SettingsFileName"), SettingsFileName);
-    dump.add(QStringLiteral("FullSettingsFileName"), FullSettingsFileName);
+    dump.add(QStringLiteral("SettingsFileName"), requireProject()->settingsFileName());
+    dump.add(QStringLiteral("FullSettingsFileName"), requireProject()->fullSettingsFileName());
     dump.add(QStringLiteral("FileNotes"), requireProject()->fileNotes());
     dump.add(QStringLiteral("FileCount"), requireProject()->slices().fileCount);
     dump.add(QStringLiteral("FullFiles.count"), static_cast<int>(requireProject()->slices().fullFiles.count()));
@@ -466,7 +466,7 @@ QStringList dumpWorkingFiles(const QString &projectRoot)
     // The files on disk, so every queued write first
     requireProject()->sliceWriter().flush();
     Dump dump(projectRoot);
-    const QString workingDirectory = QDir::fromNativeSeparators(projectRoot) + QLatin1Char('/') + SettingsFileName;
+    const QString workingDirectory = QDir::fromNativeSeparators(projectRoot) + QLatin1Char('/') + requireProject()->settingsFileName();
     const int maskBytes = requireProject()->geometry().fwidth * requireProject()->geometry().fheight;
 
     for (int slice = 0; slice < requireProject()->slices().fullFiles.count(); slice++)

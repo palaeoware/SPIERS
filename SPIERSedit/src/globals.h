@@ -253,8 +253,6 @@ extern int Counter;                         /// General-purpose counter
 
 extern QString openfile;                    /// Current working directory for file dialogs
 extern QString currentOpenFileName;         /// Full path to currently open project file
-extern QString SettingsFileName;            /// Settings file name (relative)
-extern QString FullSettingsFileName;        /// Settings file full path
 extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 
 // ============================================================================

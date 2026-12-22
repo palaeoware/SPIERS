@@ -410,7 +410,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
             refused = true;
         }
     }
-    if (refused || !Active || FullSettingsFileName.isEmpty() || SettingsFileName != spec.name)
+    if (refused || !Active || requireProject()->fullSettingsFileName().isEmpty() || requireProject()->settingsFileName() != spec.name)
     {
         if (errorMessage != nullptr)
         {
@@ -431,7 +431,7 @@ bool Harness::openProject(const QString &speFile, QString *errorMessage)
     stopBackgroundTimers();
     processEvents();
 
-    if (!Active || QDir::fromNativeSeparators(FullSettingsFileName) != QDir::fromNativeSeparators(speFile))
+    if (!Active || QDir::fromNativeSeparators(requireProject()->fullSettingsFileName()) != QDir::fromNativeSeparators(speFile))
     {
         if (errorMessage != nullptr)
         {
@@ -554,7 +554,7 @@ QString Harness::unexpectedDialogReport()
 
 QString Harness::settingsFile()
 {
-    return QDir::fromNativeSeparators(FullSettingsFileName);
+    return QDir::fromNativeSeparators(requireProject()->fullSettingsFileName());
 }
 
 QString Harness::projectRoot()

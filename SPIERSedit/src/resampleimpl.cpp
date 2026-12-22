@@ -189,7 +189,7 @@ void resampleImpl::on_buttonBox_accepted()
                     QString sfname = Fname.left(lastsep);
                     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
                     QString temp;
-                    temp.append("/" + SettingsFileName + "/l_");
+                    temp.append("/" + requireProject()->settingsFileName() + "/l_");
                     temp.append(actfn);
                     temp.append(".bmp");
                     sfname.append(temp);
@@ -204,7 +204,7 @@ void resampleImpl::on_buttonBox_accepted()
                         QString sfname2 = Fname2.left(lastsep);
                         QString actfn2 = Fname2.mid(lastsep2 + 1, lastdot2 - lastsep2 - 1);
                         QString temp2;
-                        temp2.append("/" + SettingsFileName + "/l_");
+                        temp2.append("/" + requireProject()->settingsFileName() + "/l_");
                         temp2.append(actfn2);
                         temp2.append(".bmp");
                         sfname2.append(temp2);
@@ -222,7 +222,7 @@ void resampleImpl::on_buttonBox_accepted()
                     sfname = Fname.left(lastsep);
                     actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
                     temp = "";
-                    temp.append("/" + SettingsFileName + "/m_");
+                    temp.append("/" + requireProject()->settingsFileName() + "/m_");
                     temp.append(actfn);
                     temp.append(".bmp");
                     sfname.append(temp);
@@ -237,7 +237,7 @@ void resampleImpl::on_buttonBox_accepted()
                         QString sfname2 = Fname2.left(lastsep);
                         QString actfn2 = Fname2.mid(lastsep2 + 1, lastdot2 - lastsep2 - 1);
                         QString temp2;
-                        temp2.append("/" + SettingsFileName + "/m_");
+                        temp2.append("/" + requireProject()->settingsFileName() + "/m_");
                         temp2.append(actfn2);
                         temp2.append(".bmp");
                         sfname2.append(temp2);
@@ -257,7 +257,7 @@ void resampleImpl::on_buttonBox_accepted()
                     lastdot = Fname.lastIndexOf(".");
                     QString sfname = Fname.left(lastsep);
                     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-                    QString temp = "/" + SettingsFileName + "/" + "s";
+                    QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
                     QString t2 = QString::asprintf("%d_", seg + 1);
                     temp.append(t2);
                     temp.append(actfn);

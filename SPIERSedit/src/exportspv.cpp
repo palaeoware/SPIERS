@@ -547,7 +547,7 @@ void ExportSPV::RunLegacy(int flag)
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
         QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-        outputfile = sfname + "/" + SettingsFileName + "/temp.spv";
+        outputfile = sfname + "/" + requireProject()->settingsFileName() + "/temp.spv";
     }
     if (outputfile == "") return;
     QFile File(outputfile);
@@ -777,7 +777,7 @@ void ExportSPV::Run(int flag)
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
         QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-        outputfile = sfname + "/" + SettingsFileName + "/temp.spv";
+        outputfile = sfname + "/" + requireProject()->settingsFileName() + "/temp.spv";
     }
     if (outputfile == "") return;
     QFile File(outputfile);

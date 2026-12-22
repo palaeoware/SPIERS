@@ -51,8 +51,6 @@ int Counter = 0;
 
 QString openfile;
 QString currentOpenFileName;
-QString SettingsFileName;
-QString FullSettingsFileName;
 QList<RecentFiles> RecentFileList;
 
 // ============================================================================

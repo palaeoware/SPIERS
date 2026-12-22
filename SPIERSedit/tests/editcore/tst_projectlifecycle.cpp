@@ -461,7 +461,7 @@ void TestProjectLifecycle::refusedSettingsFileKeepsTheOpenProject()
     spec.seed = 21;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     Harness::saveProject();
-    const QString openFile = FullSettingsFileName;
+    const QString openFile = requireProject()->fullSettingsFileName();
     const QStringList stateBefore = dumpProjectState(Harness::projectRoot());
 
     const QString refusedPath = QDir(Harness::workRoot()).absoluteFilePath(QStringLiteral("not_spiers.spe"));
@@ -477,7 +477,7 @@ void TestProjectLifecycle::refusedSettingsFileKeepsTheOpenProject()
     QVERIFY2(DialogResponder::instance()->messages().join(QStringLiteral("\n")).contains(QStringLiteral("is not a valid SPIERSedit file")),
              qPrintable(DialogResponder::instance()->messages().join(QStringLiteral("\n"))));
     QVERIFY(Active);
-    QCOMPARE(FullSettingsFileName, openFile);
+    QCOMPARE(requireProject()->fullSettingsFileName(), openFile);
     QCOMPARE(dumpProjectState(Harness::projectRoot()), stateBefore);
 
     Harness::saveProject();
@@ -512,7 +512,7 @@ void TestProjectLifecycle::olderFileWithoutZSamplingOpensUnsampled()
         display.roll = 7.75;
     });
     Harness::saveProject();
-    const QString speFile = FullSettingsFileName;
+    const QString speFile = requireProject()->fullSettingsFileName();
 
     QByteArray marker;
     {

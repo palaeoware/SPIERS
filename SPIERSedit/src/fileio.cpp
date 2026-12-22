@@ -352,7 +352,7 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp = "/" + SettingsFileName + "/" + "s";
+    QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
     QString t2 = QString::asprintf("%d_", seg + 1);
     temp.append(t2);
     temp.append(actfn);
@@ -377,7 +377,7 @@ bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydat
  * Load segment @p seg of slice @p fnum of @p project, from its slice cache or
  * from disk, into the image @p slot points at (made if @p slot is null). The
  * image belongs to the caller; the cache keeps its own copy. @p workingFolder
- * is the project's working folder name (SettingsFileName). With @p interactive
+ * is the project's working folder name (requireProject()->settingsFileName()). With @p interactive
  * false (off the GUI thread) a file that will not load gives a blank image
  * instead of a dialog. Call with the project's slice cache mutex held.
  *
@@ -543,7 +543,7 @@ void LoadGreyData(int fnum, int seg)
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QList<QImage *> &greyArrays = project.greyArrays();
     while (greyArrays.count() <= seg) greyArrays.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
-    loadGreyInto(project, SettingsFileName, true, fnum, seg, greyArrays[seg]);
+    loadGreyInto(project, requireProject()->settingsFileName(), true, fnum, seg, greyArrays[seg]);
 }
 
 QImage ReadGreyForSlice(Project &project, const QString &workingFolder, int fnum, int seg)
@@ -616,7 +616,7 @@ void OldLoadGreyData(int fnum, int seg)
             lastdot=Fname.lastIndexOf(".");
             QString sfname=Fname.left(lastsep);
             QString actfn=Fname.mid(lastsep+1, lastdot-lastsep-1);
-            QString temp = "/" + SettingsFileName + "/" + "s";
+            QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
             QString t2 = QString::asprintf("%d_", seg + 1);
             temp.append(t2); temp.append(actfn);
             sfname.append(temp);
@@ -717,7 +717,7 @@ void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp = "/" + SettingsFileName + "/" + "s";
+    QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
     QString t2 = QString::asprintf("%d_", seg + 1);
     temp.append(t2);
     temp.append(actfn);
@@ -756,7 +756,7 @@ void SaveGreyData(int fnum, int seg)
     lastdot = Fname.lastIndexOf(".");
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp = "/" + SettingsFileName + "/" + "s";
+    QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
     QString t2 = QString::asprintf("%d_", seg + 1);
     temp.append(t2);
     temp.append(actfn);
@@ -918,7 +918,7 @@ void LoadMasks(int fnum)
     PixelBuffersLocker pixelsLocker;
     Project &project = *requireProject();
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
-    loadMasksInto(project, SettingsFileName, true, fnum, project.masks());
+    loadMasksInto(project, requireProject()->settingsFileName(), true, fnum, project.masks());
 }
 
 QByteArray ReadMasksForSlice(Project &project, const QString &workingFolder, int fnum)
@@ -947,7 +947,7 @@ void SaveMasks(int fnum)
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp;
-    temp.append("/" + SettingsFileName + "/m_");
+    temp.append("/" + requireProject()->settingsFileName() + "/m_");
     temp.append(actfn);
     temp.append(".bmp");
     sfname.append(temp);
@@ -997,7 +997,7 @@ void SimpleSaveLocks(int fnum, QByteArray array)
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp;
-    temp.append("/" + SettingsFileName + "/l_");
+    temp.append("/" + requireProject()->settingsFileName() + "/l_");
     temp.append(actfn);
     temp.append(".bmp");
     sfname.append(temp);
@@ -1025,7 +1025,7 @@ void SimpleSaveMasks(int fnum, QByteArray array)
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp;
-    temp.append("/" + SettingsFileName + "/m_");
+    temp.append("/" + requireProject()->settingsFileName() + "/m_");
     temp.append(actfn);
     temp.append(".bmp");
     sfname.append(temp);
@@ -1061,7 +1061,7 @@ bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp;
-    temp.append("/" + SettingsFileName + "/l_");
+    temp.append("/" + requireProject()->settingsFileName() + "/l_");
     temp.append(actfn);
     temp.append(".bmp");
     sfname.append(temp);
@@ -1099,7 +1099,7 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp;
-    temp.append("/" + SettingsFileName + "/m_");
+    temp.append("/" + requireProject()->settingsFileName() + "/m_");
     temp.append(actfn);
     temp.append(".bmp");
     sfname.append(temp);
@@ -1165,7 +1165,7 @@ past:  //so can get here with a valid cache entry but no grey file
         QString sfname = Fname.left(lastsep);
         QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
         QString temp;
-        temp.append("/" + SettingsFileName + "/l_");
+        temp.append("/" + requireProject()->settingsFileName() + "/l_");
         temp.append(actfn);
         temp.append(".bmp");
         sfname.append(temp);
@@ -1265,7 +1265,7 @@ void SaveLocks(int fnum)
     QString sfname = Fname.left(lastsep);
     QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
     QString temp;
-    temp.append("/" + SettingsFileName + "/l_");
+    temp.append("/" + requireProject()->settingsFileName() + "/l_");
     temp.append(actfn);
     temp.append(".bmp");
     sfname.append(temp);
@@ -2209,7 +2209,7 @@ void DumpSettings()
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
     qDebug() << QString("SPIERSedit settings file");
     qDebug() << static_cast<int>(SPEFILEVERSION);
-    qDebug() << SettingsFileName;
+    qDebug() << requireProject()->settingsFileName();
 
     //Do all the simple stuff first
     qDebug() << requireProject()->fileNotes();
@@ -2311,18 +2311,18 @@ void WriteSettings()
     QString Fname = slices.files.at(0);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     QString sfname = Fname.left(lastsep);
-    sfname.append("/" + SettingsFileName + ".spe");
+    sfname.append("/" + requireProject()->settingsFileName() + ".spe");
     QString dummy;
 
     if (QFile::exists(sfname))
     {
-        createTieredSpeBackup(sfname, SettingsFileName);
+        createTieredSpeBackup(sfname, requireProject()->settingsFileName());
     }
 
     QFile file(sfname);
     if (!file.open(QIODevice::WriteOnly))
     {
-        Message("Warning - can't open settings file " + SettingsFileName + " to write to");
+        Message("Warning - can't open settings file " + requireProject()->settingsFileName() + " to write to");
         return;
     }
     QDataStream out(&file);
@@ -2332,7 +2332,7 @@ void WriteSettings()
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
     out << QString("SPIERSedit settings file");
     out << static_cast<int>(SPEFILEVERSION);
-    out << SettingsFileName;
+    out << requireProject()->settingsFileName();
 
     //Do all the simple stuff first
     out << requireProject()->fileNotes();
@@ -2574,16 +2574,16 @@ void ReadSettings()
     int version, dummy_int;
     int n, i;
     double dummy_double;
-    QString path = FullSettingsFileName.left(qMax(FullSettingsFileName.lastIndexOf("\\"), FullSettingsFileName.lastIndexOf("/")));
-    QFile file(FullSettingsFileName);
+    QString path = requireProject()->fullSettingsFileName().left(qMax(requireProject()->fullSettingsFileName().lastIndexOf("\\"), requireProject()->fullSettingsFileName().lastIndexOf("/")));
+    QFile file(requireProject()->fullSettingsFileName());
 
-    int lastsep = qMax(FullSettingsFileName.lastIndexOf("\\"), FullSettingsFileName.lastIndexOf("/")); //this is last separator in path
-    QString sfname = FullSettingsFileName.mid(lastsep + 1);
+    int lastsep = qMax(requireProject()->fullSettingsFileName().lastIndexOf("\\"), requireProject()->fullSettingsFileName().lastIndexOf("/")); //this is last separator in path
+    QString sfname = requireProject()->fullSettingsFileName().mid(lastsep + 1);
     int lastsep2 = sfname.lastIndexOf("."); //this is last separator in path
-    SettingsFileName = sfname.left(lastsep2);
+    requireProject()->setSettingsFileName(sfname.left(lastsep2));
     if (!file.open(QIODevice::ReadOnly))
     {
-        Message("Warning - can't open settings file " + SettingsFileName + ".spe to read from");
+        Message("Warning - can't open settings file " + requireProject()->settingsFileName() + ".spe to read from");
         return;
     }
     QDataStream in(&file);
@@ -2591,14 +2591,14 @@ void ReadSettings()
     in.setByteOrder(QDataStream::LittleEndian);
 
     //First header - check it has standard text, appropriate v number, then SettingsFileName=myname
-    if (!ReadSettingsHeader(in, SettingsFileName, version)) return;
+    if (!ReadSettingsHeader(in, requireProject()->settingsFileName(), version)) return;
 
     in >> dummy;
-    if (dummy != SettingsFileName) Message("Warning - settings file name has been changed (from " + dummy + ") - it will be reset to " + SettingsFileName + ".spe when next saved");
+    if (dummy != requireProject()->settingsFileName()) Message("Warning - settings file name has been changed (from " + dummy + ") - it will be reset to " + requireProject()->settingsFileName() + ".spe when next saved");
 
 
     // At this point we assume the file is valid, so create a timestamped backup.
-    createTieredSpeBackup(FullSettingsFileName, SettingsFileName);
+    createTieredSpeBackup(requireProject()->fullSettingsFileName(), requireProject()->settingsFileName());
 
     //Do all the simple stuff first
     QString fileNotes;
@@ -2925,7 +2925,7 @@ void ReadSettings()
     //Filenames are stored as absolute files - means can't relocate SPEs
     //To fix and retain back-compatibility, code belows fixes path of files
     //to path of SPE
-    QString PathOfSPE = FullSettingsFileName.left(qMax(FullSettingsFileName.lastIndexOf("\\"), FullSettingsFileName.lastIndexOf("/")));
+    QString PathOfSPE = requireProject()->fullSettingsFileName().left(qMax(requireProject()->fullSettingsFileName().lastIndexOf("\\"), requireProject()->fullSettingsFileName().lastIndexOf("/")));
     requireProject()->updateSlices([&PathOfSPE](ProjectSlices &slices)
     {
         for (int i = 0; i < slices.fileCount; i++)

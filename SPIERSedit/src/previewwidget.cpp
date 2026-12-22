@@ -64,7 +64,7 @@ PreviewBuilderWorker::PreviewBuilderWorker(ProjectPtr project,
     // Runs on the GUI thread, before the worker moves to its own: copy what the
     // build needs from the segments and output objects, so the worker never
     // reads Segment or OutputObject objects the GUI thread may delete.
-    m_workingFolder = SettingsFileName;
+    m_workingFolder = m_project->settingsFileName();
     const QList<Segment *> segments = m_project->segments();
     m_segments.resize(segments.count());
     for (int s = 0; s < segments.count(); s++)

@@ -3409,7 +3409,7 @@ void MainWindow::Moveimage(int imageno)
 
     ShowImage(graphicsView);
 
-    setWindowTitle("SPIERSEdit - " + SettingsFileName + " - " + slices.files[requireProject()->currentFile()]);
+    setWindowTitle("SPIERSEdit - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
     SliceSelectorList->clearSelection();
     SliceSelectorList->item(requireProject()->currentFile())->setSelected(true);
     SliceSelectorList->scrollToItem(SliceSelectorList->item(requireProject()->currentFile())); //make sure selected is visible
