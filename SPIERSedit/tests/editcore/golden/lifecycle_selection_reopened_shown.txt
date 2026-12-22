@@ -6,5 +6,5 @@ Segment 1 = L
 Segment 2 = R
 Boxes = 1 2 1 2
 Lock mode = 1
-Curve selected in the list = -1
-SelectedCurve = -1
+Curve selected in the list = 1
+SelectedCurve = 1

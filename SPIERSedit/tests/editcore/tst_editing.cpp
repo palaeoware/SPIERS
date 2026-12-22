@@ -382,13 +382,6 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     QCOMPARE(reopened.count(), saved.count());
     for (int i = 0; i < saved.count(); i++)
     {
-        // SelectedCurve is saved, but reopening rebuilds the curve list with
-        // nothing selected, so it always comes back as -1 (existing behaviour).
-        if (saved.at(i).startsWith(QStringLiteral("SelectedCurve =")))
-        {
-            QCOMPARE(reopened.at(i), QStringLiteral("SelectedCurve = -1"));
-            continue;
-        }
         QCOMPARE(reopened.at(i), saved.at(i));
     }
 

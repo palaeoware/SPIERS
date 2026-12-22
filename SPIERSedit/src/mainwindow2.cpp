@@ -867,6 +867,10 @@ void MainWindow::SetUpGUIFromSettings()
 {
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
+    // The curve selected in the .spe. Rebuilding the curve list below starts
+    // with no row selected and records that, so keep the saved value to select
+    // its row afterwards.
+    const int savedCurve = requireProject()->selectedCurve();
     //qDebug()<<QImageReader::supportedImageFormats ();
     //qDebug()<<QImageWriter::supportedImageFormats ();
     ClearCache(); //make sure cache is empty
@@ -1103,9 +1107,11 @@ void MainWindow::SetUpGUIFromSettings()
 
     //set the selected curve (if there is one)
     //qDebug()<<"MG5";
-    if (requireProject()->selectedCurve() >= 0)
+    if (savedCurve >= 0 && savedCurve < curves.count() && curves[savedCurve]->widgetitem != nullptr)
     {
-        curves[requireProject()->selectedCurve()]->widgetitem->setSelected(true);
+        // Selecting the row records the selection (on_CurvesTreeWidget_itemSelectionChanged)
+        CurvesTreeWidget->clearSelection();
+        curves[savedCurve]->widgetitem->setSelected(true);
     }
 
     //qDebug()<<"MG6";
