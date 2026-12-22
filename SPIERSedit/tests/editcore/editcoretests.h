@@ -76,6 +76,7 @@ private slots:
     void unsavedPaintingSurvivesReloads();
     void threeDBrushDepthFollowsCalibration_data();
     void threeDBrushDepthFollowsCalibration();
+    void undoTimerDuringThreeDBrush();
     void cleanup();
 
 private:

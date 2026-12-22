@@ -982,6 +982,11 @@ void CopyingImpl::Apply3DBrush(int button)
         return;
     }
 
+    // While the loop below runs, the editor's buffers hold other slices: the
+    // undo, autosave and screen update timers must not read them
+    const bool timersWerePaused = pausetimers;
+    pausetimers = true;
+
     show();
     this->setWindowTitle("Applying 3D brush...");
     copying = true;
@@ -1108,4 +1113,5 @@ past:
     copying = false;
     LoadAllData(requireProject()->currentFile());
     Brush.resize(Brush_Size, 2, 0);
+    pausetimers = timersWerePaused;
 }

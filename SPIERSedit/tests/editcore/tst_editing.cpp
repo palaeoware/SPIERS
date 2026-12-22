@@ -30,6 +30,7 @@
 #include <QDialogButtonBox>
 #include <QPushButton>
 #include <QTest>
+#include <QTimer>
 #include <QTreeWidgetItem>
 
 namespace {
@@ -641,4 +642,68 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
         const bool expected = slice >= firstPainted && slice <= lastPainted;
         QVERIFY2(painted == expected, qPrintable(QStringLiteral("slice %1 %2").arg(slice).arg(painted ? QStringLiteral("was painted") : QStringLiteral("was not painted"))));
     }
+}
+
+namespace
+{
+
+/**
+ *
+ * A 3D stroke as a click with the 3D brush does (myscene::DoAction).
+ *
+ **/
+void applyThreeDStroke(int mode, int x, int y, int button = 1)
+{
+    CurrentMode = mode;
+    ThreeDmode = true;
+    LastMouseX = x;
+    LastMouseY = y;
+    {
+        CopyingImpl brush3D;
+        brush3D.Apply3DBrush(button);
+    }
+    Harness::endStroke();
+    ThreeDmode = false;
+}
+
+}
+
+/**
+ *
+ * The undo timer firing while a 3D stroke works through its slices (it
+ * processes events after each one) must not store an undo step from the
+ * buffers, which hold another slice at that point. Undo afterwards must give
+ * back exactly the slice as it was before the stroke.
+ *
+ **/
+void TestEditing::undoTimerDuringThreeDBrush()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_3d_brush_undo"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    SelectedMask = 1;
+    Brush_Size = 4;
+    Harness::gotoSlice(5);
+    invokeSlot("UndoTimer");
+    const QString before = Harness::currentSliceFingerprint();
+
+    // Fire the undo timer as often as possible during the stroke
+    int fired = 0;
+    QTimer undoTimer;
+    QObject::connect(&undoTimer, &QTimer::timeout, Harness::window(), [&fired]
+    {
+        fired++;
+        QMetaObject::invokeMethod(Harness::window(), "UndoTimer", Qt::DirectConnection);
+    });
+    undoTimer.start(0);
+    applyThreeDStroke(1, 40, 30);
+    undoTimer.stop();
+    QVERIFY2(fired > 0, "the undo timer never fired during the stroke");
+    Brush.resize(Brush_Size, 1, 0);
+    QVERIFY(Harness::currentSliceFingerprint() != before);
+
+    invokeSlot("UndoTimer");
+    invokeSlot("Undo");
+    QCOMPARE(requireProject()->currentFile(), 5);
+    QCOMPARE(Harness::currentSliceFingerprint(), before);
 }
