@@ -184,6 +184,7 @@ int CacheMemMLGb = 2;
 int UndoMem = 512;
 int UndoTimerSetting = 4;
 int AutoSaveFrequency = 5;
+int PreviewPriority = 0;
 bool BackgroundCacheFilling = false;
 bool RenderCache = false;
 
@@ -501,6 +502,7 @@ void WriteSuperGlobals()
     settings.setValue("FileCompressionLevel", FileCompressionLevel);
     settings.setValue("RenderCache", RenderCache);
     settings.setValue("CacheMemML(Gb)", CacheMemMLGb);
+    settings.setValue("PreviewPriority", PreviewPriority);
 }
 
 void ReadSuperGlobals()
@@ -529,6 +531,7 @@ void ReadSuperGlobals()
     FileCompressionLevel = settings.value("FileCompressionLevel", 0).toInt();
     RenderCache = settings.value("RenderCache", false).toBool();
     CacheMemMLGb = settings.value("CacheMemML(Gb)", 2).toInt();
+    PreviewPriority = qBound(0, settings.value("PreviewPriority", 0).toInt(), 2);
 
     qDebug() << "Read CacheMemMLGb" << CacheMemMLGb;
 }

@@ -2469,6 +2469,7 @@ void MainWindow::on_actionSettings_triggered()
     SettingsImpl Dialog;
     Dialog.exec();
     BuildRecentFiles();
+    previewWidget3D->applyBuildPriority();
 }
 
 void MainWindow::on_actionHistorgram_triggered(bool checked)

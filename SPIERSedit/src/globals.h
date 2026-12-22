@@ -374,6 +374,7 @@ extern int CacheMemMLGb;                    /// ML cache memory limit (GB)
 extern int UndoMem;                         /// Undo memory limit (MB)
 extern int UndoTimerSetting;                /// Auto-undo save timer (seconds)
 extern int AutoSaveFrequency;               /// Auto-save frequency (minutes)
+extern int PreviewPriority;                 /// 3D preview rebuild priority: 0 low, 1 normal (both wait while painting), 2 high
 extern bool BackgroundCacheFilling;         /// Enable background cache generation
 extern bool RenderCache;                    /// Enable render caching
 

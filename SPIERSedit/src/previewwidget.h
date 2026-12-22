@@ -190,6 +190,9 @@ public:
     /** Clear the texture (no dataset loaded). */
     void invalidate();
 
+    /** Apply PreviewPriority (Advanced prefs) to the running rebuild; new rebuilds read it when they start. */
+    void applyBuildPriority();
+
     /** Debounce delay in milliseconds (default 150). */
     void setDebounceDelay(int ms);
 

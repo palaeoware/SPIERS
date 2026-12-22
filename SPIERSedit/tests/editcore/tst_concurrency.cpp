@@ -22,6 +22,7 @@
 #include "mainwindow.h"
 #include "previewwidget.h"
 #include "projectmanager.h"
+#include "settingsimpl.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -238,6 +239,88 @@ void TestConcurrency::previewRebuildWaitsWhileEditing()
     requireProject()->setMouseStrokeActive(true);
     requireProject()->setMouseStrokeActive(false);
     QVERIFY(!requireProject()->editorBusy());
+}
+
+namespace
+{
+
+/// True while a 3D preview build thread is running
+bool previewBuilding()
+{
+    const QList<QThread *> threads = Harness::window()->previewWidget3D->findChildren<QThread *>();
+    for (QThread *thread : threads)
+    {
+        if (thread->isRunning())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+}
+
+/**
+ *
+ * At High priority (Advanced prefs) the rebuild does not wait for painting.
+ * Raising the priority applies to a rebuild already waiting, too.
+ *
+ **/
+void TestConcurrency::previewPriorityHighKeepsBuilding()
+{
+    QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
+    PreviewWidget *preview = Harness::window()->previewWidget3D;
+    requireProject()->beginEditorWork();
+
+    PreviewPriority = 0;
+    preview->forceRebuild();
+    QVERIFY2(previewBuilding(), "the 3D preview did not start a build thread, so this test checks nothing");
+    QTest::qWait(500);
+    const bool waitedAtLow = previewBuilding();
+
+    PreviewPriority = 2;
+    preview->applyBuildPriority();
+    const bool finishedAtHigh = Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
+
+    preview->forceRebuild();
+    const bool newBuildFinishedAtHigh = Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
+
+    requireProject()->endEditorWork();
+    PreviewPriority = 0;
+    preview->applyBuildPriority();
+    QVERIFY(waitedAtLow);
+    QVERIFY2(finishedAtHigh, "raising the priority did not release a waiting rebuild");
+    QVERIFY2(newBuildFinishedAtHigh, "a rebuild at High priority waited for the editor");
+}
+
+/**
+ *
+ * The setting in Advanced prefs: the dialog shows the current value, OK
+ * stores the new one, and it is saved with the other settings.
+ *
+ **/
+void TestConcurrency::previewPrioritySetting()
+{
+    PreviewPriority = 0;
+    {
+        SettingsImpl dialog;
+        QCOMPARE(dialog.PreviewPriorityCombo->count(), 3);
+        QCOMPARE(dialog.PreviewPriorityCombo->currentIndex(), 0);
+        dialog.PreviewPriorityCombo->setCurrentIndex(1);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    QCOMPARE(PreviewPriority, 1);
+
+    PreviewPriority = 2;
+    WriteSuperGlobals();
+    PreviewPriority = 0;
+    ReadSuperGlobals();
+    const int reread = PreviewPriority;
+
+    PreviewPriority = 0;
+    WriteSuperGlobals();
+    Harness::applyDeterministicPreferences();
+    QCOMPARE(reread, 2);
 }
 
 /**

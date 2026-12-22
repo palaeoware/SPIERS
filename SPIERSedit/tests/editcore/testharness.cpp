@@ -233,6 +233,7 @@ SettingsGuard::SettingsGuard()
     live.setValue(QStringLiteral("FileCompressionLevel"), 0);
     live.setValue(QStringLiteral("RenderCache"), false);
     live.setValue(QStringLiteral("CacheMemML(Gb)"), 2);
+    live.setValue(QStringLiteral("PreviewPriority"), 0);
     live.sync();
 }
 
@@ -287,6 +288,7 @@ void Harness::applyDeterministicPreferences()
     FileCompressionLevel = 0;
     RenderCache = false;
     CacheMemMLGb = 2;
+    PreviewPriority = 0;
     srand(1);
 }
 

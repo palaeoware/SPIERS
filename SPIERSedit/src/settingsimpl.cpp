@@ -38,6 +38,7 @@ SettingsImpl::SettingsImpl(QWidget *parent, Qt::WindowFlags f)
     AutoSave->setValue(AutoSaveFrequency);
     SliderCacheCompression->setValue(CacheCompressionLevel);
     SliderFileCompression->setValue(FileCompressionLevel);
+    PreviewPriorityCombo->setCurrentIndex(qBound(0, PreviewPriority, 2));
 
     BoxBackCache->setVisible(false);
 
@@ -65,6 +66,8 @@ void SettingsImpl::on_buttonBox_accepted()
     UndoMem = SpinBoxUndo->value();
     UndoTimerSetting = SpinBoxUndoTimer->value();
     AutoSaveFrequency = AutoSave->value();
+    PreviewPriority = PreviewPriorityCombo->currentIndex();
+    WriteSuperGlobals();
     BackgroundCacheFilling = BoxBackCache->isChecked();
 
     bool rc = RenderCache;

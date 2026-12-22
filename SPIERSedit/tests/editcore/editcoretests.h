@@ -155,6 +155,8 @@ private slots:
     void paintingDuringPreviewBuilds();
     void previewWorkerSlices();
     void previewRebuildWaitsWhileEditing();
+    void previewPriorityHighKeepsBuilding();
+    void previewPrioritySetting();
     void cleanup();
 
 private:

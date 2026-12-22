@@ -88,6 +88,16 @@ interval gives both more frequent saves and a finer-grained set of
 recovery points. The default of 5 minutes is normally more than
 sufficient.
 
+*3D preview priority*: Controls how the rebuild of the 3D preview shares
+the computer with painting. *Low* (the default) runs the rebuild at the
+lowest priority and pauses it while you paint - from pressing the mouse
+button to releasing it, and while a 3D brush stroke is being applied - so
+painting stays smooth. *Normal* also pauses while you paint, but otherwise
+lets the rebuild compete equally with the rest of the program. *High*
+keeps the rebuild going while you paint, so the preview is up to date
+sooner but painting may be less smooth on large datasets. The change
+takes effect straight away, including on a rebuild already in progress.
+
 *Clear Recent Files List*: This button removes everything from the *Open
 Recent* list on the *File* menu.
 
