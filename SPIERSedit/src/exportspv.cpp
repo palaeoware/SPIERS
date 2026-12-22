@@ -341,7 +341,7 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
             }
             else
             {
-                asize = filesused * awidth * aheight;
+                asize = static_cast<long long int>(filesused) * static_cast<long long int>(awidth) * static_cast<long long int>(aheight);
                 QByteArray FullOutArray;
                 int FullOutArrayCount = 0;
                 if (out == nullptr) Count = 0;
