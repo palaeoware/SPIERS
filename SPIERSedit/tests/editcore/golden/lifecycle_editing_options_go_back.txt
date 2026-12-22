@@ -1,0 +1,6 @@
+Crosses ticked = 1
+Shape locked ticked = 1
+Advance ticked = 0
+Go back ticked = 1
+MasksMoveBack = true
+MasksMoveForward = false

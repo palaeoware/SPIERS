@@ -51,6 +51,7 @@ private slots:
     void panelVisibilitySurvivesSaveAndReopen();
     void selectionSurvivesSaveAndReopen();
     void brushSettingsSurviveSaveAndReopen();
+    void editingOptionsSurviveSaveAndReopen();
     void cleanup();
 };
 

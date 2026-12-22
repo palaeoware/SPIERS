@@ -980,3 +980,58 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
     }
     brushSize->setValue(5);
 }
+
+/**
+ *
+ * The editing options at values other than their defaults, set through the
+ * menus as a user would: curve markers drawn as crosses, the curve shape
+ * locked, and the slice advancing after a mask copy (then going back instead,
+ * which clears advancing). SegmentsLocked has no control (no longer used, but
+ * still saved), so it is set directly. The .spe saves them; reopening restores
+ * the values and the menu ticks.
+ *
+ **/
+void TestProjectLifecycle::editingOptionsSurviveSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_editing_options");
+    spec.slices = 3;
+    spec.seed = 53;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    window->actionCurve_markers_as_crosses->trigger();
+    window->actionLock_curve_shape->trigger();
+    window->actionMask_Advance_slice_after_copy_operation->trigger();
+    SegmentsLocked = true;
+    Harness::processEvents();
+
+    auto ticks = [window]()
+    {
+        QStringList lines;
+        lines << QStringLiteral("Crosses ticked = %1").arg(window->actionCurve_markers_as_crosses->isChecked());
+        lines << QStringLiteral("Shape locked ticked = %1").arg(window->actionLock_curve_shape->isChecked());
+        lines << QStringLiteral("Advance ticked = %1").arg(window->actionMask_Advance_slice_after_copy_operation->isChecked());
+        lines << QStringLiteral("Go back ticked = %1").arg(window->actionMaskGo_back_one_slice_after_copy->isChecked());
+        return lines;
+    };
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_shown"), ticks());
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_reopened_shown"), ticks());
+
+    // Going back clears advancing
+    window->actionMaskGo_back_one_slice_after_copy->trigger();
+    Harness::processEvents();
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_go_back"), ticks() + dumpPersistentSettings(Harness::projectRoot()).filter(QStringLiteral("MasksMove")));
+
+    // Back to the defaults for the tests that follow
+    window->actionCurve_markers_as_crosses->trigger();
+    window->actionLock_curve_shape->trigger();
+    window->actionMaskGo_back_one_slice_after_copy->trigger();
+    SegmentsLocked = false;
+    Harness::processEvents();
+}
