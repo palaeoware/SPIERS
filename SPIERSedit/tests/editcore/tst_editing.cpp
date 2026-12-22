@@ -670,6 +670,78 @@ void applyThreeDStroke(int mode, int x, int y, int button = 1)
 
 /**
  *
+ * A 3D stroke in every brush mode (brighten, mask, lock, segment, recalc) on
+ * a project with two segments and a second mask. The working files after all
+ * of them are pinned to the golden file, recorded before the 3D brush loaded
+ * only the buffers each mode needs.
+ *
+ **/
+void TestEditing::threeDBrushEveryModeMatchesGolden()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_3d_brush_modes"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    invokeSlot("on_SegmentAdd_pressed");
+    invokeSlot("on_MaskAdd_pressed");
+    Harness::fixRandomColours();
+    CurrentSegment = 1;
+    requireProject()->segments()[1]->RangeBase = 0;
+    requireProject()->segments()[1]->RangeTop = 90;
+    Harness::pressGenerate(2);
+    Harness::window()->tabWidget->setCurrentIndex(0);
+    CurrentSegment = 0;
+    SelectedMask = 1;
+    Brush_Size = 4;
+    Harness::endStroke();
+
+    const int modes[] = {0, 1, 3, 4, 5};
+    int column = 0;
+    for (int mode : modes)
+    {
+        Harness::gotoSlice(4 + column % 3);
+        applyThreeDStroke(mode, 20 + column * 14, 30);
+        column++;
+    }
+    // The right button too (darken, other mask, unlock, unsegment)
+    for (int mode : {0, 3, 4})
+    {
+        Harness::gotoSlice(5);
+        applyThreeDStroke(mode, 20 + column * 14, 30, 2);
+        column++;
+    }
+
+    // Overlapping balls centred on different slices, so each slice has its own
+    // cross-section of the locks, the locked mask and the locked segment that
+    // the later strokes must respect
+    invokeSlot("on_MaskAdd_pressed");
+    Harness::fixRandomColours();
+    Harness::gotoSlice(4);
+    applyThreeDStroke(1, 60, 55);                        // mask 1
+    requireProject()->maskSettings()[1]->Lock = true;
+    SelectedMask = 2;
+    Harness::gotoSlice(6);
+    applyThreeDStroke(1, 64, 52);                        // mask 2 everywhere but the locked mask 1
+    Harness::gotoSlice(3);
+    applyThreeDStroke(3, 58, 50);                        // locks
+    CurrentSegment = 1;
+    Harness::gotoSlice(7);
+    applyThreeDStroke(4, 62, 54);                        // segment 1
+    requireProject()->segments()[1]->Locked = true;
+    CurrentSegment = 0;
+    Harness::gotoSlice(5);
+    applyThreeDStroke(0, 60, 50);                        // brighten, except where segment 1 wins
+    Harness::gotoSlice(4);
+    applyThreeDStroke(4, 66, 56);                        // segment 0, except where segment 1 wins
+    requireProject()->segments()[1]->Locked = false;
+    requireProject()->maskSettings()[1]->Lock = false;
+    Brush.resize(Brush_Size, 1, 0);
+    Harness::saveProject();
+
+    VERIFY_GOLDEN(QStringLiteral("editing_3d_brush_modes_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
  * The undo timer firing while a 3D stroke works through its slices (it
  * processes events after each one) must not store an undo step from the
  * buffers, which hold another slice at that point. Undo afterwards must give

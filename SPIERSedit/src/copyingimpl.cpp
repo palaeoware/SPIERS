@@ -30,6 +30,7 @@
 #include <QStringList>
 #include <QFile>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QCloseEvent>
 #include <QtGlobal>
@@ -987,6 +988,34 @@ void CopyingImpl::Apply3DBrush(int button)
     const bool timersWerePaused = pausetimers;
     pausetimers = true;
 
+    // Each mode loads only the buffers its brush reads and writes; the slices
+    // are saved through WriteAllData, which writes only what is dirty
+    auto loadForBrush = [](int file)
+    {
+        const int segmentCount = requireProject()->segmentCount();
+        switch (CurrentMode)
+        {
+        case 0: //brighten
+            for (int n = 0; n < segmentCount; n++) LoadGreyData(file, n);
+            break;
+        case 1: //masks
+            LoadMasks(file);
+            break;
+        case 3: //lock
+            LoadLocks(file);
+            break;
+        case 4: //segment
+            for (int n = 0; n < segmentCount; n++) LoadGreyData(file, n);
+            LoadMasks(file);
+            LoadLocks(file);
+            break;
+        default: //recalc reads the colour data too
+            LoadAllData(file);
+            break;
+        }
+    };
+    QElapsedTimer sinceEvents; //not started: the first slice processes events, which shows the dialog
+
     show();
     this->setWindowTitle("Applying 3D brush...");
     copying = true;
@@ -1075,7 +1104,11 @@ void CopyingImpl::Apply3DBrush(int button)
 
         }
         progressBar->setValue(count++);
-        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (!sinceEvents.isValid() || sinceEvents.elapsed() >= 50) //keep the dialog painted without paying for it on every slice
+        {
+            qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+            sinceEvents.restart();
+        }
         WriteAllData(wfile);
         //attempt to load next file in sequence
         if (Brush.PixelCount == 0)
@@ -1106,7 +1139,7 @@ void CopyingImpl::Apply3DBrush(int button)
         }
 past:
         if (done == false) //should be able to load next file
-            LoadAllData(wfile);
+            loadForBrush(wfile);
     }
     while (done == false);
 
