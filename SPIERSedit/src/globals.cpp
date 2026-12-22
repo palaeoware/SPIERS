@@ -63,22 +63,15 @@ QList<RecentFiles> RecentFileList;
 QByteArray FeaturesByteArray;
 
 
-double SkewDown = 0.0;
-double SkewLeft = 0.0;
 
 
 // ============================================================================
 // PROJECT-SPECIFIC: DISPLAY & RENDERING STATE
 // ============================================================================
 
-double CurrentZoom = 1.0;
 int CurrentMode = 0;                        /// 0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
 int CurrentSegment = -1;
 int CurrentRSegment = 0;
-int Trans = 255;
-int CMin = 0;
-int CMax = 255;
-int LastTrans = 255;
 double CurrentPolyContrast = 0.0;
 
 
@@ -139,9 +132,6 @@ bool MasksMoveForward = false;
 
 int LastMouseX = 0;
 int LastMouseY = 0;
-bool ThreshFlag = false;
-bool MasksFlag = false;
-bool SegsFlag = false;
 bool MoveFlag = false;
 bool ChangeFlag = false;
 bool NoUpdateSelectionFlag = false;
@@ -153,11 +143,7 @@ int GradientMinDistValue = 0;
 int GradientMaxDist = 0;
 int GradientMaxDistValue = 0;
 bool OutputRegroupMode = false;
-bool ShowSlicePosition = false;
 bool ThreeDmode = false;
-double yaw = 0.0;
-double pitch = 0.0;
-double roll = 0.0;
 double k = 0.0;
 double LastZoom = 1.0;
 

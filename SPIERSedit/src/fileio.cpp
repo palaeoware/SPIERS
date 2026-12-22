@@ -1314,9 +1314,12 @@ void ApplyDefaultSettings()
 {
     requireProject()->setNotes(QString());
     ThreeDmode = false;
-    yaw = 0;
-    pitch = 0;
-    roll = 0;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        display.yaw = 0;
+        display.pitch = 0;
+        display.roll = 0;
+    });
     requireProject()->updateSlices([](ProjectSlices &slices)
     {
         slices.zsparsity = 1;
@@ -1329,7 +1332,10 @@ void ApplyDefaultSettings()
     {
         slices.stretches.clear();
     });
-    ShowSlicePosition = false;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        display.showSlicePosition = false;
+    });
     bodgeflag = false;
     HorribleBodgeFlagDontStoreUndo = false;
     qDeleteAll(requireProject()->takeSegments());
@@ -1352,11 +1358,14 @@ void ApplyDefaultSettings()
     //qDebug()<<"Done defaults";
     previewGradient = false;
     requireProject()->setCurrentFile(0);
-    CurrentZoom = 1;
-    //ColMonoScale=2;
-    CMax = 255;
-    CMin = 0;
-    Trans = 0;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        display.zoom = 1;
+        //ColMonoScale=2;
+        display.contrastMax = 255;
+        display.contrastMin = 0;
+        display.transparency = 0;
+    });
     if (QThread::idealThreadCount () > 1) BackgroundCacheFilling = true;
     else BackgroundCacheFilling = false;
     requireProject()->setSegmentCount(1);
@@ -1378,10 +1387,13 @@ void ApplyDefaultSettings()
     LCE_Boost = 10;
     LCE_Adjust = 0;
     LCE_Radius = 5;
-    LastTrans = 0;
-    ThreshFlag = true;
-    MasksFlag = false;
-    SegsFlag = false;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        display.lastTransparency = 0;
+        display.showThreshold = true;
+        display.showMasks = false;
+        display.showSegments = false;
+    });
     requireProject()->setSampleArraySize(0);
     requireProject()->setMaxUsedMask(0);
     requireProject()->addMaskSetting(new Mask("Background"));
@@ -1400,8 +1412,11 @@ void ApplyDefaultSettings()
 
     requireProject()->setPixPerMM(1);
     requireProject()->setSlicePerMM(1);
-    SkewDown = 0;
-    SkewLeft = 0;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        display.skewDown = 0;
+        display.skewLeft = 0;
+    });
     const int lastOutputFile = requireProject()->slices().fileCount - 1;
     requireProject()->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
     {
@@ -1914,8 +1929,11 @@ void GetSettingsMinus6(QDataStream *in)
 
     requireProject()->setPixPerMM(GetDouble(in));
     requireProject()->setSlicePerMM(GetDouble(in));
-    SkewDown = GetDouble(in);
-    SkewLeft = GetDouble(in);
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        display.skewDown = GetDouble(in);
+        display.skewLeft = GetDouble(in);
+    });
 
     requireProject()->updateOutputSettings([&in](ProjectOutputSettings &output)
     {
@@ -1999,8 +2017,11 @@ void GetSettingsMinus6(QDataStream *in)
 
 
     //v5 now
-    CMin = GetShort(in);
-    CMax = GetShort(in);
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        display.contrastMin = GetShort(in);
+        display.contrastMax = GetShort(in);
+    });
     requireProject()->updateOutputSettings([&in](ProjectOutputSettings &output)
     {
         output.zDownsample = GetShort(in);
@@ -2106,6 +2127,7 @@ bool GetSettings(QDir srcdir)
 void DumpSettings()
 //debugging version of write settings
 {
+    const ProjectDisplaySettings display = requireProject()->displaySettings();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -2125,18 +2147,18 @@ void DumpSettings()
     qDebug() << requireProject()->fileNotes();
     qDebug() << slices.fileCount << requireProject()->currentFile() << geometry.cwidth << geometry.cheight;
     qDebug() << geometry.fwidth << geometry.fheight;
-    qDebug() << static_cast<int>(CurrentZoom) << geometry.colMonoScale << Trans;
-    qDebug() << CMin << CMax;
+    qDebug() << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
+    qDebug() << display.contrastMin << display.contrastMax;
     qDebug() << HiddenMasksLockedForGeneration;
     qDebug() << SegmentBrushAppliesMasks;
     qDebug() << SegmentsLocked;
     qDebug() << CurveMarkersAsCrosses << CurveShapeLocked;
     qDebug() << CurrentMode << CurrentSegment << CurrentRSegment;
     qDebug() << Brush_Size << BrightUp << BrightDown;
-    qDebug() << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
-    qDebug() << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
+    qDebug() << BrightSoft << display.lastTransparency << display.showThreshold << display.showMasks;
+    qDebug() << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
     qDebug() << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
-    qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
+    qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
     const ProjectOutputSettings output = requireProject()->outputSettings();
     qDebug() << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
     qDebug() << RangeHardFill << RangeSelectedOnly << output.mirroring;
@@ -2197,6 +2219,7 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    const ProjectDisplaySettings display = requireProject()->displaySettings();
     // A saved project has its slices on disk too
     requireProject()->sliceWriter().flush();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
@@ -2246,18 +2269,18 @@ void WriteSettings()
 
     out << requireProject()->currentFile() << geometry.cwidth << geometry.cheight;
     out << geometry.fwidth << geometry.fheight;
-    out << static_cast<int>(CurrentZoom) << geometry.colMonoScale << Trans;
-    out << CMin << CMax;
+    out << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
+    out << display.contrastMin << display.contrastMax;
     out << HiddenMasksLockedForGeneration;
     out << SegmentBrushAppliesMasks;
     out << SegmentsLocked;
     out << CurveMarkersAsCrosses << CurveShapeLocked;
     out << CurrentMode << CurrentSegment << CurrentRSegment;
     out << Brush_Size << BrightUp << BrightDown;
-    out << BrightSoft << LastTrans << ThreshFlag << MasksFlag;
-    out << SegsFlag << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
+    out << BrightSoft << display.lastTransparency << display.showThreshold << display.showMasks;
+    out << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << SelectedMask;
     out << SelectedRMask << SelectedCurve << curveCount << outputObjectsCount;
-    out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << SkewDown << SkewLeft;
+    out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
     const ProjectOutputSettings output = requireProject()->outputSettings();
     out << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
     out << RangeHardFill << RangeSelectedOnly << output.mirroring;
@@ -2350,18 +2373,18 @@ void WriteSettings()
     out << MasksMoveBack;
     out << MasksMoveForward;
     out << MenuInfoChecked;
-    out << CurrentZoom;
+    out << display.zoom;
 
-    out << ShowSlicePosition;
+    out << display.showSlicePosition;
     for (int i = 0; i < (int)slices.fullStretches.count(); i++)
         out << slices.fullStretches[i];
     out << slices.zsparsity;
     out << ThreeDmode;
     out <<  BrushY;
     out <<  BrushZ;
-    out <<  yaw;
-    out <<  pitch;
-    out <<  roll;
+    out <<  display.yaw;
+    out <<  display.pitch;
+    out <<  display.roll;
     out << requireProject()->notes();
 
     out << LCE_Boost;
@@ -2523,7 +2546,10 @@ void ReadSettings()
     int fileHeight = 0;
     in >> fileWidth >> fileHeight;
     int colMonoScale = 0;
-    in >> dummy_int >> colMonoScale >> Trans;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        in >> dummy_int >> colMonoScale >> display.transparency;
+    });
     requireProject()->updateGeometry([sourceWidth, sourceHeight, fileWidth, fileHeight, colMonoScale](ProjectGeometry &geometry)
     {
         geometry.cwidth = sourceWidth;
@@ -2536,7 +2562,10 @@ void ReadSettings()
         geometry.fwidth4 = ProjectGeometry::paddedWidth(fileWidth);
         geometry.fheight = fileHeight;
     });
-    in >> CMin >> CMax;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        in >> display.contrastMin >> display.contrastMax;
+    });
 
     in >> HiddenMasksLockedForGeneration;
     in >> SegmentBrushAppliesMasks;
@@ -2546,10 +2575,16 @@ void ReadSettings()
 
     in >> Brush_Size >> BrightUp >> BrightDown;
 
-    in >> BrightSoft >> LastTrans >> ThreshFlag >> MasksFlag;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        in >> BrightSoft >> display.lastTransparency >> display.showThreshold >> display.showMasks;
+    });
     int sampleArraySize = 0;
     int maxUsedMaskRead;
-    in >> SegsFlag >> sampleArraySize >> maxUsedMaskRead >> SelectedMask;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        in >> display.showSegments >> sampleArraySize >> maxUsedMaskRead >> SelectedMask;
+    });
     requireProject()->setMaxUsedMask(maxUsedMaskRead);
     requireProject()->setSampleArraySize(sampleArraySize);
     int curveCountRead;
@@ -2560,7 +2595,10 @@ void ReadSettings()
 
     double pixPerMM = 0.0;
     double slicePerMM = 0.0;
-    in >> pixPerMM >> slicePerMM >> SkewDown >> SkewLeft;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        in >> pixPerMM >> slicePerMM >> display.skewDown >> display.skewLeft;
+    });
     requireProject()->setPixPerMM(pixPerMM);
     requireProject()->setSlicePerMM(slicePerMM);
     ProjectOutputSettings output = requireProject()->outputSettings();
@@ -2734,8 +2772,11 @@ void ReadSettings()
     if (!in.atEnd()) in >> MasksMoveBack;
     if (!in.atEnd()) in >> MasksMoveForward;
     if (!in.atEnd()) in >> MenuInfoChecked;
-    if (!in.atEnd()) in >> CurrentZoom;
-    if (!in.atEnd()) in >> ShowSlicePosition;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        if (!in.atEnd()) in >> display.zoom;
+        if (!in.atEnd()) in >> display.showSlicePosition;
+    });
     QList<double> readStretches;
     if (!in.atEnd())
         for (int i = 0; i < requireProject()->slices().fileCount; i++)
@@ -2749,10 +2790,13 @@ void ReadSettings()
     });
 
     // Fix for zoom factors that are wrongly saved as 0.1
-    if (CurrentZoom == 0.1 && version <= 2)
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
-        CurrentZoom = 1.0;
-    }
+        if (display.zoom == 0.1 && version <= 2)
+        {
+            display.zoom = 1.0;
+        }
+    });
     //Filenames are stored as absolute files - means can't relocate SPEs
     //To fix and retain back-compatibility, code belows fixes path of files
     //to path of SPE
@@ -2777,9 +2821,12 @@ void ReadSettings()
     if (!in.atEnd()) in >> ThreeDmode;
     if (!in.atEnd()) in >> BrushY;
     if (!in.atEnd()) in >> BrushZ;
-    if (!in.atEnd()) in >> yaw;
-    if (!in.atEnd()) in >> pitch;
-    if (!in.atEnd()) in >> roll;
+    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    {
+        if (!in.atEnd()) in >> display.yaw;
+        if (!in.atEnd()) in >> display.pitch;
+        if (!in.atEnd()) in >> display.roll;
+    });
 
     if (!in.atEnd())
     {

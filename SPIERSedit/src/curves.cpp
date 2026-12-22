@@ -1274,6 +1274,7 @@ void addMarkerLine(QGraphicsScene *scene, double x1, double y1, double x2, doubl
 
 void DrawCurveMarkers(QGraphicsScene *scene)
 {
+    const ProjectDisplaySettings display = requireProject()->displaySettings();
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -1290,7 +1291,7 @@ void DrawCurveMarkers(QGraphicsScene *scene)
     if (SelectedCurve < 0) return; //need a selected curve
 
 
-    double size = MARKER_BASE_SIZE / (CurrentZoom);
+    double size = MARKER_BASE_SIZE / (display.zoom);
     double size2 = size / 2.0;
 
     PointList *p = curves[SelectedCurve]->SplinePoints[requireProject()->currentFile() * slices.zsparsity];
@@ -1306,7 +1307,7 @@ void DrawCurveMarkers(QGraphicsScene *scene)
             && storedSlice <= selectedCurve->AutomaticEndSlice
             && p->Fixed.size() == p->Count)
     {
-        const double automatedSize = AUTOMATED_MARKER_BASE_SIZE / (CurrentZoom);
+        const double automatedSize = AUTOMATED_MARKER_BASE_SIZE / (display.zoom);
         const double automatedHalf = automatedSize / 2.0;
         const double calculatedSize = automatedSize * 0.58;
         const double calculatedHalf = calculatedSize / 2.0;

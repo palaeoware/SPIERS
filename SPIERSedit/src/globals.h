@@ -266,7 +266,6 @@ extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 extern QByteArray FeaturesByteArray;        /// ML-extracted features
 
 
-extern double SkewDown, SkewLeft;           /// Image alignment skew parameters
 
 
 // ============================================================================
@@ -274,13 +273,9 @@ extern double SkewDown, SkewLeft;           /// Image alignment skew parameters
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern double CurrentZoom;                  /// Current zoom level of slice viewer
 extern int CurrentMode;                     /// Editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
 extern int CurrentSegment;                  /// Currently selected segment index
 extern int CurrentRSegment;                 /// Currently selected range segment
-extern int Trans;                           /// Transparency for color source display
-extern int CMin, CMax;                      /// Contrast min/max for display
-extern int LastTrans;                       /// Last transparency value used
 extern double CurrentPolyContrast;          /// Current polynomial contrast rendering param
 
 
@@ -337,7 +332,6 @@ extern bool MasksMoveBack, MasksMoveForward; /// Mask navigation direction flags
 // ============================================================================
 
 extern int LastMouseX, LastMouseY;          /// Last mouse position
-extern bool ThreshFlag, MasksFlag, SegsFlag; /// UI display flags
 extern bool MoveFlag, ChangeFlag;           /// Interaction state flags
 extern bool NoUpdateSelectionFlag;          /// Suppress selection updates
 extern bool escapeFlag;                     /// Escape key pressed
@@ -346,9 +340,7 @@ extern int GradientDensity;                 /// Gradient preview density
 extern int GradientMinDist, GradientMinDistValue; /// Gradient min distance settings
 extern int GradientMaxDist, GradientMaxDistValue; /// Gradient max distance settings
 extern bool OutputRegroupMode;              /// Output object regroup mode
-extern bool ShowSlicePosition;              /// Show slice position display
 extern bool ThreeDmode;                     /// 3D preview mode active
-extern double yaw, pitch, roll;             /// 3D camera orientation
 extern double k;                            /// Temporary calculation variable
 extern double LastZoom;                     /// Last recorded zoom level
 

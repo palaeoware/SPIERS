@@ -883,15 +883,21 @@ void MainWindow:: MouseZoom(int delta)
 
 void MainWindow::SetMasksFlag()
 {
-    if (actionShowMasks->isChecked()) MasksFlag = true;
-    else MasksFlag = false;
+    const bool show = actionShowMasks->isChecked();
+    requireProject()->updateDisplaySettings([show](ProjectDisplaySettings &display)
+    {
+        display.showMasks = show;
+    });
     ShowImage(graphicsView);
 }
 
 void MainWindow::SetSegsFlag()
 {
-    if (actionShowSegs->isChecked()) SegsFlag = true;
-    else SegsFlag = false;
+    const bool show = actionShowSegs->isChecked();
+    requireProject()->updateDisplaySettings([show](ProjectDisplaySettings &display)
+    {
+        display.showSegments = show;
+    });
     ShowImage(graphicsView);
 }
 
@@ -1047,9 +1053,13 @@ void MainWindow::Zoom_Slider_Changed(int zoom)
 //Zoom slider changed - convert to real zoom, set zoom box
 {
     if (DontRedoZoom) return;
-    CurrentZoom = (pow(10.0, (static_cast<double>(zoom)) / 500 + 1)) / 100;
+    const double newZoom = (pow(10.0, (static_cast<double>(zoom)) / 500 + 1)) / 100;
+    requireProject()->updateDisplaySettings([newZoom](ProjectDisplaySettings &display)
+    {
+        display.zoom = newZoom;
+    });
     DontRedoZoom = true;
-    ZoomSpinBox->setValue(static_cast<int>(CurrentZoom * 100));
+    ZoomSpinBox->setValue(static_cast<int>(newZoom * 100));
     DontRedoZoom = false;
     ShowImage(graphicsView);
 }
@@ -1061,9 +1071,13 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
     //handle converting the slider to the value typed
     double t = log10(static_cast<double>(zoom));
     int slider = static_cast<int>((t - 1.00) * 500.00);
-    CurrentZoom = zoom / 100.0; //a percentage, not whole multiples
+    const double newZoom = zoom / 100.0; //a percentage, not whole multiples
+    requireProject()->updateDisplaySettings([newZoom](ProjectDisplaySettings &display)
+    {
+        display.zoom = newZoom;
+    });
     DontRedoZoom = true;
-    ZoomSpinBox->setValue(static_cast<int>(CurrentZoom * 100.00));
+    ZoomSpinBox->setValue(static_cast<int>(newZoom * 100.00));
     ZoomSlider->setValue(slider);
     DontRedoZoom = false;
     ShowImage(graphicsView);
@@ -1072,14 +1086,20 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
 void MainWindow::Trans_Changed(int trans)
 //Transparency setting changed - set global, redraw
 {
-    Trans = trans;
+    requireProject()->updateDisplaySettings([trans](ProjectDisplaySettings &display)
+    {
+        display.transparency = trans;
+    });
     ShowImage(graphicsView);
 }
 
 void MainWindow::Min_Changed(int val)
 //Min/max slider handlers
 {
-    CMin = val;
+    requireProject()->updateDisplaySettings([val](ProjectDisplaySettings &display)
+    {
+        display.contrastMin = val;
+    });
     if (MaxSlider->value() < (val))
     {
         MaxSlider->setValue(val);
@@ -1091,7 +1111,10 @@ void MainWindow::Min_Changed(int val)
 void MainWindow::Max_Changed(int val)
 //Min/max slider handlers
 {
-    CMax = val;
+    requireProject()->updateDisplaySettings([val](ProjectDisplaySettings &display)
+    {
+        display.contrastMax = val;
+    });
     if (MinSlider->value() > val)
     {
         MinSlider->setValue(val);
@@ -1135,19 +1158,25 @@ void MainWindow::SquareToggled()
 void MainWindow::TransToggled()
 {
     // if it's not full - make it full, save last value. OTHERWISE - revert to last value
-    if (Trans < 15)
+    requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
     {
-        LastTrans = Trans;
-        Trans = 15;
-    }
-    else Trans = LastTrans;
-    TransSlider->setValue(Trans);
+        if (display.transparency < 15)
+        {
+            display.lastTransparency = display.transparency;
+            display.transparency = 15;
+        }
+        else display.transparency = display.lastTransparency;
+    });
+    TransSlider->setValue(requireProject()->displaySettings().transparency);
 }
 
 void MainWindow::ThresholdFlag()
 {
-    if (actionThreshold->isChecked()) ThreshFlag = true;
-    else ThreshFlag = false;
+    const bool show = actionThreshold->isChecked();
+    requireProject()->updateDisplaySettings([show](ProjectDisplaySettings &display)
+    {
+        display.showThreshold = show;
+    });
     ShowImage(graphicsView);
 }
 
@@ -1923,12 +1952,18 @@ void MainWindow::on_Pixels_Per_MM_valueChanged(double value)
 
 void MainWindow::on_Edge_Down_MM_valueChanged(double value)
 {
-    SkewDown = value;
+    requireProject()->updateDisplaySettings([value](ProjectDisplaySettings &display)
+    {
+        display.skewDown = value;
+    });
 }
 
 void MainWindow::on_Edge_Left_MM_valueChanged(double value )
 {
-    SkewLeft = value;
+    requireProject()->updateDisplaySettings([value](ProjectDisplaySettings &display)
+    {
+        display.skewLeft = value;
+    });
 }
 
 void MainWindow::on_CheckMirror_toggled(bool checked)

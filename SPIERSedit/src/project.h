@@ -102,6 +102,33 @@ struct ProjectOutputSettings
 
 /**
  *
+ * How the project is shown: zoom, transparency of the source image, contrast,
+ * which overlays are on, the slice position in the slice list, the skew, and
+ * the 3D view angles. Saved in the .spe. Read and written as one value; the
+ * defaults are those of the globals it replaced (ApplyDefaultSettings() sets
+ * the defaults of a new project).
+ *
+ **/
+struct ProjectDisplaySettings
+{
+    double zoom = 1.0;              /// Slice view zoom (1 = 100%)
+    int transparency = 255;         /// Transparency of the source image over the segments (0-15 in use)
+    int lastTransparency = 255;     /// Transparency to go back to when the source toggle is pressed again
+    int contrastMin = 0;            /// Contrast range of the source image
+    int contrastMax = 255;
+    bool showThreshold = false;     /// Show the thresholded image rather than the grey levels
+    bool showMasks = false;         /// Show masks in segment mode
+    bool showSegments = false;      /// Show segments in mask mode
+    bool showSlicePosition = false; /// Show each slice's position (mm) in the slice list
+    double skewDown = 0.0;          /// Skew of the stack, written to the SPV export
+    double skewLeft = 0.0;
+    double yaw = 0.0;               /// 3D view angles (kept in the .spe; no control uses them)
+    double pitch = 0.0;
+    double roll = 0.0;
+};
+
+/**
+ *
  * Project holds the per-project data that is still being moved out of
  * SPIERSedit's global variables.
  *
@@ -156,7 +183,7 @@ struct ProjectOutputSettings
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
  * closed.
  *
- * The view group (zoom, mode, current segment, transparency, contrast) is user
+ * The view group (output and display settings, mode, current segment) is user
  * interface state. It is here for now but must only be written from the GUI
  * thread.
  *
@@ -323,12 +350,16 @@ public:
     /// Change some output settings in one locked step (see the class lock rules for @p function)
     void updateOutputSettings(const std::function<void(ProjectOutputSettings &)> &function);
 
-    // ---- Rendering/Display Accessors (view group, GUI thread writes only) ----
+    // ---- Display Settings (view group) ----
 
-    /// Get current zoom level
-    double currentZoom() const;
-    /// Set current zoom level
-    void setCurrentZoom(double zoom);
+    /// The display settings (a copy, consistent across all its fields)
+    ProjectDisplaySettings displaySettings() const;
+    /// Replace all the display settings
+    void setDisplaySettings(const ProjectDisplaySettings &settings);
+    /// Change some display settings in one locked step (see the class lock rules for @p function)
+    void updateDisplaySettings(const std::function<void(ProjectDisplaySettings &)> &function);
+
+    // ---- Rendering/Display Accessors (view group, GUI thread writes only) ----
 
     /// Get current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
     int currentMode() const;
@@ -340,20 +371,6 @@ public:
     /// Set current selected segment index
     void setCurrentSegment(int index);
 
-    /// Get transparency setting
-    int transparency() const;
-    /// Set transparency setting
-    void setTransparency(int trans);
-
-    /// Get contrast minimum
-    int contrastMin() const;
-    /// Set contrast minimum
-    void setContrastMin(int cmin);
-
-    /// Get contrast maximum
-    int contrastMax() const;
-    /// Set contrast maximum
-    void setContrastMax(int cmax);
 
     // ---- Pixel Buffers (by reference; hold pixelBuffersLock(), see the class notes) ----
 
@@ -521,19 +538,12 @@ private:
     // ---- View group ----
 
     ProjectOutputSettings m_outputSettings;
+    ProjectDisplaySettings m_displaySettings;
 
-    /// Current zoom level of slice viewer
-    double m_currentZoom;
     /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
     int m_currentMode;
     /// Index of currently selected segment
     int m_currentSegment;
-    /// Transparency setting for color images
-    int m_trans;
-    /// Contrast minimum for color images
-    int m_cmin;
-    /// Contrast maximum for color images
-    int m_cmax;
     /// Pixels per millimeter calibration
     double m_pixPerMM;
     /// Slices per millimeter calibration

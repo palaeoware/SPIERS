@@ -855,7 +855,7 @@ QString MainWindow::TextForSliceSelectorBox(int i)
 
     QString pos = QString ("%1").arg(static_cast<double>(slices.stretches[i]) * (1. / requireProject()->slicePerMM()), 0, 'f', 3);
 
-    if (ShowSlicePosition)  s += " - " + pos + "mm";
+    if (requireProject()->displaySettings().showSlicePosition)  s += " - " + pos + "mm";
     else s += " (" + sfname + ")";
 
 
@@ -910,14 +910,16 @@ void MainWindow::SetUpGUIFromSettings()
     //work out slider etc settings from currentzoom
 
     DontRedoZoom = true; //avoid cascades on updating controls
-    double t2 = log10(CurrentZoom * 100);
+    const double zoom = requireProject()->displaySettings().zoom;
+    double t2 = log10(zoom * 100);
     int slider = static_cast<int>((t2 - 1.0) * 500.00);
-    ZoomSpinBox->setValue(static_cast<int>(CurrentZoom * 100));
+    ZoomSpinBox->setValue(static_cast<int>(zoom * 100));
     ZoomSlider->setValue(slider);
     DontRedoZoom = false;
 
-    MinSlider->setValue(CMin);
-    MaxSlider->setValue(CMax);
+    // Setting a control can change the settings (its slot), so each value is read just before
+    MinSlider->setValue(requireProject()->displaySettings().contrastMin);
+    MaxSlider->setValue(requireProject()->displaySettings().contrastMax);
 
     if (timer2) timer2->start(UndoTimerSetting * 1000);
 
@@ -940,11 +942,11 @@ void MainWindow::SetUpGUIFromSettings()
     BoostRadiusSpinBox->setValue(LCE_Radius);
     BoostSpinBox->setValue(LCE_Boost);
     BoostAdjustSpinBox->setValue(LCE_Adjust);
-    TransSlider->setValue(Trans);
+    TransSlider->setValue(requireProject()->displaySettings().transparency);
 
-    actionThreshold->setChecked(ThreshFlag);
-    actionShowMasks->setChecked(MasksFlag);
-    actionShowSegs->setChecked(SegsFlag);
+    actionThreshold->setChecked(requireProject()->displaySettings().showThreshold);
+    actionShowMasks->setChecked(requireProject()->displaySettings().showMasks);
+    actionShowSegs->setChecked(requireProject()->displaySettings().showSegments);
     actionSquare->setChecked(SquareBrush);
 
     actionHidden_masks_locked_for_generation->setChecked(HiddenMasksLockedForGeneration);
@@ -998,8 +1000,8 @@ void MainWindow::SetUpGUIFromSettings()
     //GUI elements for generation toolbox
     Slices_Per_MM->setValue(requireProject()->slicePerMM());
     Pixels_Per_MM->setValue(requireProject()->pixPerMM());
-    Edge_Down_MM->setValue(SkewDown);
-    Edge_Left_MM->setValue(SkewLeft);
+    Edge_Down_MM->setValue(requireProject()->displaySettings().skewDown);
+    Edge_Left_MM->setValue(requireProject()->displaySettings().skewLeft);
     FirstFile->setMaximum(slices.fileCount);
     LastFile->setMaximum(slices.fileCount);
     // Setting a spin box can change the settings (its slot), so each value is read just before
@@ -1133,7 +1135,7 @@ void MainWindow::SetUpGUIFromSettings()
 
     InfoLabel->setText("");
 
-    actionShow_position_slice_selector->setChecked(ShowSlicePosition);
+    actionShow_position_slice_selector->setChecked(requireProject()->displaySettings().showSlicePosition);
 
     CheckBoxRangeSelectedOnly->setChecked(RangeSelectedOnly);
     CheckBoxRangeHardFill->setChecked(RangeHardFill);
@@ -3434,7 +3436,11 @@ void MainWindow::on_actionShow_position_slice_selector_toggled(bool tog)
 {
     const ProjectSlices slices = requireProject()->slices();
     Q_UNUSED(tog);
-    ShowSlicePosition = actionShow_position_slice_selector->isChecked();
+    const bool show = actionShow_position_slice_selector->isChecked();
+    requireProject()->updateDisplaySettings([show](ProjectDisplaySettings &display)
+    {
+        display.showSlicePosition = show;
+    });
     for (int i = 0; i < slices.fileCount; i++)
         SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
 }

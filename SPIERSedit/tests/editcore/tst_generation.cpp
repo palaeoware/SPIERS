@@ -155,17 +155,19 @@ void TestGeneration::displayComposite()
     Brush.lock(20, 50, 255);
 
     QStringList lines;
-    const bool savedThresh = ThreshFlag;
-    const bool savedMasks = MasksFlag;
-    const bool savedSegs = SegsFlag;
+    const ProjectDisplaySettings savedDisplay = requireProject()->displaySettings();
     for (int combination = 0; combination < 8; combination++)
     {
-        ThreshFlag = (combination & 1) != 0;
-        MasksFlag = (combination & 2) != 0;
-        SegsFlag = (combination & 4) != 0;
+        requireProject()->updateDisplaySettings([combination](ProjectDisplaySettings &display)
+        {
+            display.showThreshold = (combination & 1) != 0;
+            display.showMasks = (combination & 2) != 0;
+            display.showSegments = (combination & 4) != 0;
+        });
+        const ProjectDisplaySettings display = requireProject()->displaySettings();
         const QImage composite = GenerateThresh();
         lines.append(QStringLiteral("thresh=%1 masks=%2 segs=%3 -> %4")
-                     .arg(ThreshFlag).arg(MasksFlag).arg(SegsFlag)
+                     .arg(display.showThreshold).arg(display.showMasks).arg(display.showSegments)
                      .arg(hashImage(composite)));
 
         // Format_RGB32 requires every pixel's fourth byte to be 0xFF.
@@ -184,9 +186,7 @@ void TestGeneration::displayComposite()
         }
         QVERIFY2(badAlpha == 0, qPrintable(QStringLiteral("combination %1: %2 pixels without alpha 0xFF").arg(combination).arg(badAlpha)));
     }
-    ThreshFlag = savedThresh;
-    MasksFlag = savedMasks;
-    SegsFlag = savedSegs;
+    requireProject()->setDisplaySettings(savedDisplay);
 
     VERIFY_GOLDEN(QStringLiteral("generation_display_composite"), lines);
 }

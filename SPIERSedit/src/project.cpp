@@ -36,12 +36,8 @@ Project::Project(QObject *parent)
       m_curveCount(0),
       m_maxUsedMask(-1),
       m_outputObjectsCount(0),
-      m_currentZoom(1.0),
       m_currentMode(0),
       m_currentSegment(-1),
-      m_trans(255),
-      m_cmin(0),
-      m_cmax(255),
       m_pixPerMM(1.0),
       m_slicePerMM(1.0),
       m_sampleArraySize(0),
@@ -409,19 +405,27 @@ void Project::updateOutputSettings(const std::function<void(ProjectOutputSetting
     function(m_outputSettings);
 }
 
-// ---- Rendering/Display Accessors (view group) ----
+// ---- Display Settings (view group) ----
 
-double Project::currentZoom() const
+ProjectDisplaySettings Project::displaySettings() const
 {
     QReadLocker locker(&m_viewLock);
-    return m_currentZoom;
+    return m_displaySettings;
 }
 
-void Project::setCurrentZoom(double zoom)
+void Project::setDisplaySettings(const ProjectDisplaySettings &settings)
 {
     QWriteLocker locker(&m_viewLock);
-    m_currentZoom = zoom;
+    m_displaySettings = settings;
 }
+
+void Project::updateDisplaySettings(const std::function<void(ProjectDisplaySettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_displaySettings);
+}
+
+// ---- Rendering/Display Accessors (view group) ----
 
 int Project::currentMode() const
 {
@@ -445,42 +449,6 @@ void Project::setCurrentSegment(int index)
 {
     QWriteLocker locker(&m_viewLock);
     m_currentSegment = index;
-}
-
-int Project::transparency() const
-{
-    QReadLocker locker(&m_viewLock);
-    return m_trans;
-}
-
-void Project::setTransparency(int trans)
-{
-    QWriteLocker locker(&m_viewLock);
-    m_trans = trans;
-}
-
-int Project::contrastMin() const
-{
-    QReadLocker locker(&m_viewLock);
-    return m_cmin;
-}
-
-void Project::setContrastMin(int cmin)
-{
-    QWriteLocker locker(&m_viewLock);
-    m_cmin = cmin;
-}
-
-int Project::contrastMax() const
-{
-    QReadLocker locker(&m_viewLock);
-    return m_cmax;
-}
-
-void Project::setContrastMax(int cmax)
-{
-    QWriteLocker locker(&m_viewLock);
-    m_cmax = cmax;
 }
 
 // ---- Pixel Buffers (by reference; hold pixelBuffersLock()) ----
@@ -739,18 +707,15 @@ void Project::clear()
     m_sliceCache->clear();
     m_geometry = ProjectGeometry();
     m_outputSettings = ProjectOutputSettings();
+    m_displaySettings = ProjectDisplaySettings();
     m_masks.clear();
     m_locks.clear();
     m_dirtyPixels.clear();
     m_colourArray = QImage();
     m_segmentMap.clear();
 
-    m_currentZoom = 1.0;
     m_currentMode = 0;
     m_currentSegment = -1;
-    m_trans = 255;
-    m_cmin = 0;
-    m_cmax = 255;
     m_pixPerMM = 1.0;
     m_slicePerMM = 1.0;
     m_notes.clear();

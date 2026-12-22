@@ -211,6 +211,7 @@ QVector<int> GetSegmentMap()
 QImage GenerateThresh()
 {
     PixelBuffersLocker pixelsLocker;
+    const ProjectDisplaySettings display = requireProject()->displaySettings();
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &lockBuffer = requireProject()->locks();
@@ -283,8 +284,8 @@ QImage GenerateThresh()
 
 
     //Code here is direct VB translation - hence superflous copying of bools!
-    MergeMasks = SegsFlag; //bool for show segs in mask mode
-    MergeMasks2 = MasksFlag; //bool for show masks in seg mode
+    MergeMasks = display.showSegments; //bool for show segs in mask mode
+    MergeMasks2 = display.showMasks; //bool for show masks in seg mode
 
     max = geometry.fwidth * geometry.fheight;
 
@@ -292,7 +293,7 @@ QImage GenerateThresh()
     else lockmode = false;
     if (CurrentMode == 1) maskmode = true;
     else maskmode = false;
-    if (ThreshFlag) greymode = false;
+    if (display.showThreshold) greymode = false;
     else greymode = true;
 
     if (greymode)   // just copy the image
@@ -619,6 +620,7 @@ void InitImage(QGraphicsView *gv)
 void AlterImage(QImage *myimage)
 {
     PixelBuffersLocker pixelsLocker;
+    const ProjectDisplaySettings display = requireProject()->displaySettings();
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectGeometry geometry = requireProject()->geometry();
 //Does ALL preprocessing of image, which has already been loaded from source data
@@ -633,8 +635,8 @@ void AlterImage(QImage *myimage)
     QImage Thresh;
     QString Info;
 
-    minval = CMin;
-    maxval = CMax;
+    minval = display.contrastMin;
+    maxval = display.contrastMax;
 
     if (minval == 255)  minval = 254;
 
@@ -648,9 +650,9 @@ void AlterImage(QImage *myimage)
     subtract = static_cast<double>(minval);
 
 
-    Transf = static_cast<double>(Trans) / static_cast<double>(15);
+    Transf = static_cast<double>(display.transparency) / static_cast<double>(15);
 
-    Transf2 = static_cast<double>(15 - Trans) / static_cast<double>(15);
+    Transf2 = static_cast<double>(15 - display.transparency) / static_cast<double>(15);
 
     Thresh = GenerateThresh(); //get threshold image generated and returned
 
@@ -831,11 +833,12 @@ void ShowImage(QGraphicsView *gv)
     MainImage->setPixmap(QPixmap::fromImage(myimage));
 
     gv->setSceneRect(myimage.rect()); //keep scene size to this image - in case of curve markers for instance dragging it out
-    if (LastZoom != CurrentZoom)
+    const double zoom = requireProject()->displaySettings().zoom;
+    if (LastZoom != zoom)
     {
         gv->setTransform(identity);
-        gv->scale(CurrentZoom, CurrentZoom);
-        LastZoom = CurrentZoom;
+        gv->scale(zoom, zoom);
+        LastZoom = zoom;
     }
 
 

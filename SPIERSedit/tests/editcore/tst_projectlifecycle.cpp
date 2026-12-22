@@ -500,9 +500,12 @@ void TestProjectLifecycle::olderFileWithoutZSamplingOpensUnsampled()
     QCOMPARE(requireProject()->slices().zsparsity, 1);
 
     // Distinctive values, so the fields written after zsparsity can be found in the file.
-    yaw = 12.5;
-    pitch = -3.25;
-    roll = 7.75;
+    requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.yaw = 12.5;
+        display.pitch = -3.25;
+        display.roll = 7.75;
+    });
     Harness::saveProject();
     const QString speFile = FullSettingsFileName;
 
@@ -511,7 +514,8 @@ void TestProjectLifecycle::olderFileWithoutZSamplingOpensUnsampled()
         QDataStream stream(&marker, QIODevice::WriteOnly);
         stream.setVersion(QDataStream::Qt_4_3);
         stream.setByteOrder(QDataStream::LittleEndian); // as WriteSettings
-        stream << requireProject()->slices().zsparsity << ThreeDmode << BrushY << BrushZ << yaw << pitch << roll;
+        stream << requireProject()->slices().zsparsity << ThreeDmode << BrushY << BrushZ
+               << requireProject()->displaySettings().yaw << requireProject()->displaySettings().pitch << requireProject()->displaySettings().roll;
     }
 
     // New and Open save the open project first, so switch to another project
@@ -681,9 +685,12 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     window->actionShow_position_slice_selector->trigger();
     window->Edge_Down_MM->setValue(1.5);
     window->Edge_Left_MM->setValue(-2.25);
-    yaw = 12.5;
-    pitch = -3.25;
-    roll = 7.75;
+    requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.yaw = 12.5;
+        display.pitch = -3.25;
+        display.roll = 7.75;
+    });
     Harness::processEvents();
 
     QStringList shown;

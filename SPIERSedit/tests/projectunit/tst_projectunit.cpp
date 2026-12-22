@@ -86,6 +86,7 @@ private slots:
     void withSegmentsEditsAreAtomic();
     void geometryIsReadAsOneValue();
     void outputSettingsAreReadAsOneValue();
+    void displaySettingsAreReadAsOneValue();
     void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
@@ -126,12 +127,12 @@ void TestProjectUnit::projectDefaults()
     QCOMPARE(project.curveCount(), 0);
     QCOMPARE(project.maxUsedMask(), -1);
     QCOMPARE(project.outputObjectsCount(), 0);
-    QCOMPARE(project.currentZoom(), 1.0);
+    QCOMPARE(project.displaySettings().zoom, 1.0);
     QCOMPARE(project.currentMode(), 0);
     QCOMPARE(project.currentSegment(), -1);
-    QCOMPARE(project.transparency(), 255);
-    QCOMPARE(project.contrastMin(), 0);
-    QCOMPARE(project.contrastMax(), 255);
+    QCOMPARE(project.displaySettings().transparency, 255);
+    QCOMPARE(project.displaySettings().contrastMin, 0);
+    QCOMPARE(project.displaySettings().contrastMax, 255);
     QCOMPARE(project.pixPerMM(), 1.0);
     QCOMPARE(project.slicePerMM(), 1.0);
     QVERIFY(project.notes().isEmpty());
@@ -151,12 +152,15 @@ void TestProjectUnit::scalarSettersRoundTrip()
     project.setCurveCount(4);
     project.setMaxUsedMask(5);
     project.setOutputObjectsCount(6);
-    project.setCurrentZoom(2.5);
+    project.updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.zoom = 2.5;
+        display.transparency = 128;
+        display.contrastMin = 10;
+        display.contrastMax = 200;
+    });
     project.setCurrentMode(4);
     project.setCurrentSegment(2);
-    project.setTransparency(128);
-    project.setContrastMin(10);
-    project.setContrastMax(200);
     project.setPixPerMM(12.5);
     project.setSlicePerMM(3.25);
     project.setNotes(QStringLiteral("notes"));
@@ -188,12 +192,12 @@ void TestProjectUnit::scalarSettersRoundTrip()
     QCOMPARE(project.outputObjectsCount(), 6);
     project.adjustOutputObjectsCount(-2);
     QCOMPARE(project.outputObjectsCount(), 4);
-    QCOMPARE(project.currentZoom(), 2.5);
+    QCOMPARE(project.displaySettings().zoom, 2.5);
     QCOMPARE(project.currentMode(), 4);
     QCOMPARE(project.currentSegment(), 2);
-    QCOMPARE(project.transparency(), 128);
-    QCOMPARE(project.contrastMin(), 10);
-    QCOMPARE(project.contrastMax(), 200);
+    QCOMPARE(project.displaySettings().transparency, 128);
+    QCOMPARE(project.displaySettings().contrastMin, 10);
+    QCOMPARE(project.displaySettings().contrastMax, 200);
     QCOMPARE(project.pixPerMM(), 12.5);
     QCOMPARE(project.slicePerMM(), 3.25);
     QCOMPARE(project.notes(), QStringLiteral("notes"));
@@ -445,7 +449,10 @@ void TestProjectUnit::clearRestoresDefaults()
     project.setSegmentCount(2);
     project.setMaxUsedMask(4);
     project.setOutputObjectsCount(3);
-    project.setTransparency(10);
+    project.updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.transparency = 10;
+    });
     project.setFileNotes(QStringLiteral("file notes"));
     project.setSampleArray(QByteArray("samples!"));
     project.setSampleArraySize(2);
@@ -458,7 +465,7 @@ void TestProjectUnit::clearRestoresDefaults()
     QCOMPARE(project.segmentCount(), 0);
     QCOMPARE(project.maxUsedMask(), -1);
     QCOMPARE(project.outputObjectsCount(), 0);
-    QCOMPARE(project.transparency(), 255);
+    QCOMPARE(project.displaySettings().transparency, 255);
 }
 
 void TestProjectUnit::concurrentAddsAreAllKept()
@@ -591,6 +598,62 @@ void TestProjectUnit::outputSettingsAreReadAsOneValue()
     QCOMPARE(project.outputSettings().mirroring, false);
 }
 
+void TestProjectUnit::displaySettingsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectDisplaySettings defaults = project.displaySettings();
+    QCOMPARE(defaults.zoom, 1.0);
+    QCOMPARE(defaults.transparency, 255);
+    QCOMPARE(defaults.lastTransparency, 255);
+    QCOMPARE(defaults.contrastMin, 0);
+    QCOMPARE(defaults.contrastMax, 255);
+    QCOMPARE(defaults.showThreshold, false);
+    QCOMPARE(defaults.showSlicePosition, false);
+    QCOMPARE(defaults.skewDown, 0.0);
+
+    ProjectDisplaySettings settings;
+    settings.zoom = 2.5;
+    settings.transparency = 7;
+    settings.lastTransparency = 3;
+    settings.contrastMin = 20;
+    settings.contrastMax = 200;
+    settings.showThreshold = true;
+    settings.showMasks = true;
+    settings.showSegments = true;
+    settings.showSlicePosition = true;
+    settings.skewDown = 1.5;
+    settings.skewLeft = -2.25;
+    settings.yaw = 12.5;
+    settings.pitch = -3.25;
+    settings.roll = 7.75;
+    project.setDisplaySettings(settings);
+    project.updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.transparency = 15;
+    });
+    const ProjectDisplaySettings read = project.displaySettings();
+    QCOMPARE(read.zoom, 2.5);
+    QCOMPARE(read.transparency, 15);
+    QCOMPARE(read.lastTransparency, 3);
+    QCOMPARE(read.contrastMin, 20);
+    QCOMPARE(read.contrastMax, 200);
+    QCOMPARE(read.showThreshold, true);
+    QCOMPARE(read.showMasks, true);
+    QCOMPARE(read.showSegments, true);
+    QCOMPARE(read.showSlicePosition, true);
+    QCOMPARE(read.skewDown, 1.5);
+    QCOMPARE(read.skewLeft, -2.25);
+    QCOMPARE(read.yaw, 12.5);
+    QCOMPARE(read.pitch, -3.25);
+    QCOMPARE(read.roll, 7.75);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.displaySettings().zoom, 1.0);
+    QCOMPARE(project.displaySettings().showMasks, false);
+    QCOMPARE(project.displaySettings().yaw, 0.0);
+}
+
 void TestProjectUnit::geometryIsReadAsOneValue()
 {
     QCOMPARE(ProjectGeometry::paddedWidth(96), 96);
@@ -701,7 +764,10 @@ void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
                 break;
             case 3:
                 project.setNotes(QStringLiteral("n"));
-                project.setCurrentZoom(2.0);
+                project.updateDisplaySettings([](ProjectDisplaySettings &display)
+                {
+                    display.zoom = 2.0;
+                });
                 project.notes();
                 break;
             case 4:
