@@ -76,6 +76,7 @@ private slots:
     void editsPersistAcrossSliceChanges();
     void undoRedoRestoresBuffers();
     void undoWithoutHistoryDoesNothing();
+    void dirtyFlagsFollowEditsSavesAndUndo();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();
     void curvesRoundTripAndMaskFromCurve();

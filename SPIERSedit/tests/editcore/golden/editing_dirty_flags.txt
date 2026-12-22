@@ -1,0 +1,15 @@
+new: dirty masks 0 locks 0 curves 0; undo dirty masks 0 locks 0 curves 0; undo events 1, redo events 0
+mask stroke: dirty masks 1 locks 0 curves 0; undo dirty masks 1 locks 0 curves 0; undo events 1, redo events 0
+undo timer: dirty masks 1 locks 0 curves 0; undo dirty masks 0 locks 0 curves 0; undo events 2, redo events 0
+lock stroke: dirty masks 1 locks 1 curves 0; undo dirty masks 0 locks 1 curves 0; undo events 2, redo events 0
+curve node: dirty masks 1 locks 1 curves 1; undo dirty masks 0 locks 1 curves 1; undo events 2, redo events 0
+undo timer: dirty masks 1 locks 1 curves 1; undo dirty masks 0 locks 0 curves 0; undo events 3, redo events 0
+slice written: dirty masks 0 locks 0 curves 1; undo dirty masks 0 locks 0 curves 0; undo events 3, redo events 0
+undo: dirty masks 1 locks 1 curves 1; undo dirty masks 0 locks 0 curves 0; undo events 2, redo events 1
+redo: dirty masks 1 locks 1 curves 1; undo dirty masks 0 locks 0 curves 0; undo events 3, redo events 0
+undo again: dirty masks 1 locks 1 curves 1; undo dirty masks 0 locks 0 curves 0; undo events 2, redo events 1
+lock stroke after undo: dirty masks 1 locks 1 curves 1; undo dirty masks 0 locks 1 curves 0; undo events 2, redo events 1
+redo after lock stroke: dirty masks 1 locks 1 curves 1; undo dirty masks 0 locks 1 curves 0; undo events 3, redo events 0
+undo timer: dirty masks 1 locks 1 curves 1; undo dirty masks 0 locks 0 curves 0; undo events 4, redo events 0
+slice change: dirty masks 0 locks 0 curves 1; undo dirty masks 0 locks 0 curves 0; undo events 6, redo events 0
+undo slice change: dirty masks 0 locks 0 curves 1; undo dirty masks 0 locks 0 curves 0; undo events 4, redo events 2

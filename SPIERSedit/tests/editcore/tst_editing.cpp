@@ -292,6 +292,85 @@ void TestEditing::undoWithoutHistoryDoesNothing()
 
 /**
  *
+ * The save (Dirty) and undo (UndoDirty) flags for masks, locks and curves,
+ * and the undo and redo history sizes, after each kind of edit, the undo
+ * timer, writing the slice, Undo, Redo and a slice change. The last Redo
+ * follows a lock stroke made after an Undo: it records which flag a lock
+ * restore clears.
+ *
+ **/
+void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_dirty"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_Curve_Add_pressed");
+    requireProject()->setSelectedMask(1);
+    requireProject()->setSelectedCurve(0);
+
+    QStringList lines;
+    auto record = [&lines](const QString &step)
+    {
+        lines << QStringLiteral("%1: dirty masks %2 locks %3 curves %4; undo dirty masks %5 locks %6 curves %7; undo events %8, redo events %9")
+              .arg(step)
+              .arg(MasksDirty)
+              .arg(LocksDirty)
+              .arg(CurvesDirty)
+              .arg(MasksUndoDirty)
+              .arg(LocksUndoDirty)
+              .arg(CurvesUndoDirty)
+              .arg(UndoEvents.count())
+              .arg(RedoEvents.count());
+    };
+    record(QStringLiteral("new"));
+
+    requireProject()->setCurrentMode(1);
+    Brush.resize(7, 0, 0);
+    Brush.mask(30, 30, 1);
+    record(QStringLiteral("mask stroke"));
+    invokeSlot("UndoTimer");
+    record(QStringLiteral("undo timer"));
+
+    requireProject()->setCurrentMode(3);
+    Brush.lock(50, 30, 255);
+    record(QStringLiteral("lock stroke"));
+
+    requireProject()->setCurrentMode(2);
+    LastMouseX = 20;
+    LastMouseY = 20;
+    AddNode();
+    record(QStringLiteral("curve node"));
+    invokeSlot("UndoTimer");
+    record(QStringLiteral("undo timer"));
+
+    WriteAllData(requireProject()->currentFile());
+    record(QStringLiteral("slice written"));
+
+    invokeSlot("Undo");
+    record(QStringLiteral("undo"));
+    invokeSlot("Redo");
+    record(QStringLiteral("redo"));
+    invokeSlot("Undo");
+    record(QStringLiteral("undo again"));
+
+    requireProject()->setCurrentMode(3);
+    Brush.lock(10, 10, 255);
+    record(QStringLiteral("lock stroke after undo"));
+    invokeSlot("Redo");
+    record(QStringLiteral("redo after lock stroke"));
+    invokeSlot("UndoTimer");
+    record(QStringLiteral("undo timer"));
+
+    Harness::gotoSlice(2);
+    record(QStringLiteral("slice change"));
+    invokeSlot("Undo");
+    record(QStringLiteral("undo slice change"));
+
+    VERIFY_GOLDEN(QStringLiteral("editing_dirty_flags"), lines);
+}
+
+/**
+ *
  * A new project must start with a zeroed stroke buffer. Leave a stroke
  * unfinished so the buffer holds marks, then start a project of the same size:
  * resizing alone would keep the old marks and spoil the first stroke.
