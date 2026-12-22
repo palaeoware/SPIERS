@@ -489,6 +489,26 @@ void Project::updateGenerationSettings(const std::function<void(ProjectGeneratio
     function(m_generationSettings);
 }
 
+// ---- Editing Options (view group) ----
+
+ProjectEditingOptions Project::editingOptions() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_editingOptions;
+}
+
+void Project::setEditingOptions(const ProjectEditingOptions &options)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_editingOptions = options;
+}
+
+void Project::updateEditingOptions(const std::function<void(ProjectEditingOptions &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_editingOptions);
+}
+
 // ---- Selection (view group) ----
 
 int Project::currentMode() const
@@ -823,6 +843,7 @@ void Project::clear()
     m_panelSettings = ProjectPanelSettings();
     m_brushSettings = ProjectBrushSettings();
     m_generationSettings = ProjectGenerationSettings();
+    m_editingOptions = ProjectEditingOptions();
     m_masks.clear();
     m_locks.clear();
     m_dirtyPixels.clear();

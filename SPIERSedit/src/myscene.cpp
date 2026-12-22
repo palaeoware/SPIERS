@@ -254,12 +254,12 @@ void myscene::DoAction(int x, int y)
                         automaticCurveDragNode =
                             CurrentClosestNode;
                         automaticCurveDragWholeCurve =
-                            CurveShapeLocked;
+                            requireProject()->editingOptions().curveShapeLocked;
                     }
                     requireProject()->setFileDirty(requireProject()->currentFile(), true);
                     CurvesDirty = true;
                     CurvesUndoDirty = true;
-                    if (CurveShapeLocked)
+                    if (requireProject()->editingOptions().curveShapeLocked)
                     {
                         double offsetx = ((double)x / static_cast<double>(geometry.colMonoScale)) - curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
                         double offsety = ((double)y / static_cast<double>(geometry.colMonoScale)) - curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];

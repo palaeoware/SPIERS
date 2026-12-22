@@ -99,11 +99,6 @@ bool HorribleBodgeFlagDontStoreUndo = false;
 // EDITOR TOOL STATE
 // ============================================================================
 
-bool SegmentsLocked = false;
-bool CurveMarkersAsCrosses = false;
-bool CurveShapeLocked = false;
-bool MasksMoveBack = false;
-bool MasksMoveForward = false;
 
 // ============================================================================
 // UI INTERACTION STATE

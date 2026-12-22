@@ -306,10 +306,6 @@ extern bool HorribleBodgeFlagDontStoreUndo; /// Prevent undo save for this opera
 // EDITOR TOOL STATE
 // ============================================================================
 
-extern bool SegmentsLocked;                 /// Global segment lock
-extern bool CurveMarkersAsCrosses;          /// Render curve markers as crosses
-extern bool CurveShapeLocked;               /// Prevent curve shape modification
-extern bool MasksMoveBack, MasksMoveForward; /// Mask navigation direction flags
 
 // ============================================================================
 // UI INTERACTION STATE

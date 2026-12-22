@@ -1479,10 +1479,12 @@ void ApplyDefaultSettings()
         brushSettings.segmentAppliesLocks = false;
     });
 
-    CurveShapeLocked = false;
-    SegmentsLocked = false;
-    CurveMarkersAsCrosses = false;
-    CurveShapeLocked = false;
+    requireProject()->updateEditingOptions([&](ProjectEditingOptions &options)
+    {
+        options.curveShapeLocked = false;
+        options.segmentsLocked = false;
+        options.curveMarkersAsCrosses = false;
+    });
     requireProject()->updateOutputSettings([](ProjectOutputSettings &output)
     {
         output.pixelSensitivity = 1;
@@ -2193,6 +2195,7 @@ void DumpSettings()
     const ProjectDisplaySettings display = requireProject()->displaySettings();
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
     const ProjectGenerationSettings generation = requireProject()->generationSettings();
+    const ProjectEditingOptions options = requireProject()->editingOptions();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -2216,8 +2219,8 @@ void DumpSettings()
     qDebug() << display.contrastMin << display.contrastMax;
     qDebug() << generation.hiddenMasksLocked;
     qDebug() << brushSettings.segmentAppliesMasks;
-    qDebug() << SegmentsLocked;
-    qDebug() << CurveMarkersAsCrosses << CurveShapeLocked;
+    qDebug() << options.segmentsLocked;
+    qDebug() << options.curveMarkersAsCrosses << options.curveShapeLocked;
     qDebug() << requireProject()->currentMode() << requireProject()->currentSegment() << requireProject()->currentRightSegment();
     qDebug() << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
     qDebug() << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
@@ -2287,6 +2290,7 @@ void WriteSettings()
     const ProjectDisplaySettings display = requireProject()->displaySettings();
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
     const ProjectGenerationSettings generation = requireProject()->generationSettings();
+    const ProjectEditingOptions options = requireProject()->editingOptions();
     const ProjectPanelSettings panels = requireProject()->panelSettings();
     // A saved project has its slices on disk too
     requireProject()->sliceWriter().flush();
@@ -2341,8 +2345,8 @@ void WriteSettings()
     out << display.contrastMin << display.contrastMax;
     out << generation.hiddenMasksLocked;
     out << brushSettings.segmentAppliesMasks;
-    out << SegmentsLocked;
-    out << CurveMarkersAsCrosses << CurveShapeLocked;
+    out << options.segmentsLocked;
+    out << options.curveMarkersAsCrosses << options.curveShapeLocked;
     out << requireProject()->currentMode() << requireProject()->currentSegment() << requireProject()->currentRightSegment();
     out << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
     out << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
@@ -2437,9 +2441,9 @@ void WriteSettings()
     //new - check available on reload
     out << panels.showHistogram;
     out << panels.histogramSelectedOnly;
-    out << CurveShapeLocked;
-    out << MasksMoveBack;
-    out << MasksMoveForward;
+    out << options.curveShapeLocked;
+    out << options.masksMoveBack;
+    out << options.masksMoveForward;
     out << panels.showInfo;
     out << display.zoom;
 
@@ -2643,8 +2647,11 @@ void ReadSettings()
     {
         in >> brushSettings.segmentAppliesMasks;
     });
-    in >> SegmentsLocked; //this no longer used
-    in >> CurveMarkersAsCrosses >> CurveShapeLocked;
+    requireProject()->updateEditingOptions([&](ProjectEditingOptions &options)
+    {
+        in >> options.segmentsLocked; //this no longer used
+        in >> options.curveMarkersAsCrosses >> options.curveShapeLocked;
+    });
     int currentModeRead = 0;
     int currentSegmentRead = 0;
     int currentRightSegmentRead = 0;
@@ -2880,9 +2887,12 @@ void ReadSettings()
         if (!in.atEnd()) in >> panels.showHistogram;
         if (!in.atEnd()) in >> panels.histogramSelectedOnly;
     });
-    if (!in.atEnd()) in >> CurveShapeLocked;
-    if (!in.atEnd()) in >> MasksMoveBack;
-    if (!in.atEnd()) in >> MasksMoveForward;
+    requireProject()->updateEditingOptions([&](ProjectEditingOptions &options)
+    {
+        if (!in.atEnd()) in >> options.curveShapeLocked;
+        if (!in.atEnd()) in >> options.masksMoveBack;
+        if (!in.atEnd()) in >> options.masksMoveForward;
+    });
     requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
     {
         if (!in.atEnd()) in >> panels.showInfo;

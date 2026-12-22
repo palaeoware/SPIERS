@@ -382,8 +382,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     OutputRegroupMode = false;
     NoUpdateSelectionFlag = false;
-    MasksMoveBack = false;
-    MasksMoveForward = false;
 
     actionBright->setIcon(QIcon(":/icons/bulb.bmp"));
     actionSegment->setIcon(QIcon(":/icons/segment.bmp"));
@@ -1066,14 +1064,20 @@ void MainWindow::Preset0()
 }
 void MainWindow::cmac()
 {
-    if (actionCurve_markers_as_crosses->isChecked()) CurveMarkersAsCrosses = true;
-    else CurveMarkersAsCrosses = false;
+    const bool crosses = actionCurve_markers_as_crosses->isChecked();
+    requireProject()->updateEditingOptions([crosses](ProjectEditingOptions &options)
+    {
+        options.curveMarkersAsCrosses = crosses;
+    });
     ShowImage(graphicsView);
 }
 void MainWindow::LockShape()
 {
-    if (actionLock_curve_shape->isChecked()) CurveShapeLocked = true;
-    else CurveShapeLocked = false;
+    const bool locked = actionLock_curve_shape->isChecked();
+    requireProject()->updateEditingOptions([locked](ProjectEditingOptions &options)
+    {
+        options.curveShapeLocked = locked;
+    });
 }
 
 
@@ -2638,7 +2642,10 @@ void MainWindow::on_actionCurve_markers_as_crosses_triggered()
 
 void MainWindow::on_actionLock_curve_shape_triggered(bool checked)
 {
-    CurveShapeLocked = checked;
+    requireProject()->updateEditingOptions([&](ProjectEditingOptions &options)
+    {
+        options.curveShapeLocked = checked;
+    });
 }
 
 

@@ -91,6 +91,7 @@ private slots:
     void selectionDefaultsAndReset();
     void brushSettingsAreReadAsOneValue();
     void generationSettingsAreReadAsOneValue();
+    void editingOptionsAreReadAsOneValue();
     void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
@@ -820,6 +821,40 @@ void TestProjectUnit::generationSettingsAreReadAsOneValue()
     project.clear();
     QCOMPARE(project.generationSettings().lceRadius, 0);
     QCOMPARE(project.generationSettings().hiddenMasksLocked, false);
+}
+
+void TestProjectUnit::editingOptionsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectEditingOptions defaults = project.editingOptions();
+    QCOMPARE(defaults.curveMarkersAsCrosses, false);
+    QCOMPARE(defaults.curveShapeLocked, false);
+    QCOMPARE(defaults.masksMoveForward, false);
+    QCOMPARE(defaults.masksMoveBack, false);
+    QCOMPARE(defaults.segmentsLocked, false);
+
+    ProjectEditingOptions options;
+    options.curveMarkersAsCrosses = true;
+    options.curveShapeLocked = true;
+    options.masksMoveForward = true;
+    options.segmentsLocked = true;
+    project.setEditingOptions(options);
+    project.updateEditingOptions([](ProjectEditingOptions &editing)
+    {
+        editing.masksMoveForward = false;
+        editing.masksMoveBack = true;
+    });
+    const ProjectEditingOptions read = project.editingOptions();
+    QCOMPARE(read.curveMarkersAsCrosses, true);
+    QCOMPARE(read.curveShapeLocked, true);
+    QCOMPARE(read.masksMoveForward, false);
+    QCOMPARE(read.masksMoveBack, true);
+    QCOMPARE(read.segmentsLocked, true);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.editingOptions().curveShapeLocked, false);
+    QCOMPARE(project.editingOptions().masksMoveBack, false);
 }
 
 void TestProjectUnit::geometryIsReadAsOneValue()

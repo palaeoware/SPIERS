@@ -957,8 +957,8 @@ void MainWindow::SetUpGUIFromSettings()
     actionSegment_brush_applies_masks->setChecked(requireProject()->brushSettings().segmentAppliesMasks);
 
     actionSquare->setChecked(requireProject()->brushSettings().square);
-    actionCurve_markers_as_crosses->setChecked(CurveMarkersAsCrosses);
-    actionLock_curve_shape->setChecked(CurveShapeLocked);
+    actionCurve_markers_as_crosses->setChecked(requireProject()->editingOptions().curveMarkersAsCrosses);
+    actionLock_curve_shape->setChecked(requireProject()->editingOptions().curveShapeLocked);
     action3D_Brush->setChecked(requireProject()->brushSettings().threeD);
     RefreshMasksBoxes();
     RefreshSegmentsBoxes();
@@ -1136,8 +1136,8 @@ void MainWindow::SetUpGUIFromSettings()
         geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
     });
 
-    actionMask_Advance_slice_after_copy_operation->setChecked(MasksMoveForward);
-    actionMaskGo_back_one_slice_after_copy->setChecked(MasksMoveBack);
+    actionMask_Advance_slice_after_copy_operation->setChecked(requireProject()->editingOptions().masksMoveForward);
+    actionMaskGo_back_one_slice_after_copy->setChecked(requireProject()->editingOptions().masksMoveBack);
 
     InfoLabel->setText("");
 
@@ -3218,12 +3218,12 @@ void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
         cop.MaskCopy(requireProject()->currentFile() - 1, this);
         ResetUndo();
         //do advance/back
-        if (MasksMoveForward)
+        if (requireProject()->editingOptions().masksMoveForward)
         {
             if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
             else SliderPos->setValue(requireProject()->currentFile() + 2);
         }
-        else if (MasksMoveBack)
+        else if (requireProject()->editingOptions().masksMoveBack)
         {
             if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
             else SliderPos->setValue(requireProject()->currentFile());
@@ -3238,12 +3238,12 @@ void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current 
     cop.MaskCopy(requireProject()->currentFile(), this);
     ResetUndo();
     //do advance/back
-    if (MasksMoveForward)
+    if (requireProject()->editingOptions().masksMoveForward)
     {
         if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
         else SliderPos->setValue(requireProject()->currentFile() + 2);
     }
-    else if (MasksMoveBack)
+    else if (requireProject()->editingOptions().masksMoveBack)
     {
         if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
         else SliderPos->setValue(requireProject()->currentFile());
@@ -3260,12 +3260,12 @@ void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next ac
         cop.MaskCopy(requireProject()->currentFile() + 1, this);
 
         //do advance/back
-        if (MasksMoveForward)
+        if (requireProject()->editingOptions().masksMoveForward)
         {
             if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
             else SliderPos->setValue(requireProject()->currentFile() + 2);
         }
-        else if (MasksMoveBack)
+        else if (requireProject()->editingOptions().masksMoveBack)
         {
             if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
             else SliderPos->setValue(requireProject()->currentFile());
@@ -3289,12 +3289,12 @@ void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy fro
                 cop.MaskCopy2(i, this);
 
                 //do advance/back
-                if (MasksMoveForward)
+                if (requireProject()->editingOptions().masksMoveForward)
                 {
                     if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
                     else SliderPos->setValue(requireProject()->currentFile() + 2);
                 }
-                else if (MasksMoveBack)
+                else if (requireProject()->editingOptions().masksMoveBack)
                 {
                     if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
                     else SliderPos->setValue(requireProject()->currentFile());
@@ -3307,22 +3307,40 @@ void MainWindow::on_actionMask_Advance_slice_after_copy_operation_toggled(bool )
 {
     if (actionMask_Advance_slice_after_copy_operation->isChecked() )
     {
-        MasksMoveBack = false;
-        MasksMoveForward = true;
+        requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+        {
+            options.masksMoveBack = false;
+            options.masksMoveForward = true;
+        });
         actionMaskGo_back_one_slice_after_copy->setChecked(false);
     }
-    else  MasksMoveForward = false;
+    else
+    {
+        requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+        {
+            options.masksMoveForward = false;
+        });
+    }
 }
 
 void MainWindow::on_actionMaskGo_back_one_slice_after_copy_toggled(bool )
 {
     if (actionMaskGo_back_one_slice_after_copy->isChecked() )
     {
-        MasksMoveForward = false;
-        MasksMoveBack = true;
+        requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+        {
+            options.masksMoveForward = false;
+            options.masksMoveBack = true;
+        });
         actionMask_Advance_slice_after_copy_operation->setChecked(false);
     }
-    else  MasksMoveBack = false;
+    else
+    {
+        requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+        {
+            options.masksMoveBack = false;
+        });
+    }
 }
 
 

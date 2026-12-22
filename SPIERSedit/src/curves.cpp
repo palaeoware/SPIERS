@@ -1330,7 +1330,7 @@ void DrawCurveMarkers(QGraphicsScene *scene)
             const double markerHalf =
                 fixed ? automatedHalf : calculatedHalf;
 
-            if (CurveMarkersAsCrosses)
+            if (requireProject()->editingOptions().curveMarkersAsCrosses)
             {
                 const QPen markerPen = fixed ? fixedPen : calculatedPen;
                 addMarkerLine(
@@ -1376,7 +1376,7 @@ void DrawCurveMarkers(QGraphicsScene *scene)
     //OK, plan is - cycle through all the markers
     for (int i = 0; i < p->Count; i++)
     {
-        if (CurveMarkersAsCrosses)
+        if (requireProject()->editingOptions().curveMarkersAsCrosses)
         {
             if (i == 0)
             {

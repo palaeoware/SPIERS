@@ -1004,7 +1004,10 @@ void TestProjectLifecycle::editingOptionsSurviveSaveAndReopen()
     window->actionCurve_markers_as_crosses->trigger();
     window->actionLock_curve_shape->trigger();
     window->actionMask_Advance_slice_after_copy_operation->trigger();
-    SegmentsLocked = true;
+    requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+    {
+        options.segmentsLocked = true;
+    });
     Harness::processEvents();
 
     auto ticks = [window]()
@@ -1032,6 +1035,9 @@ void TestProjectLifecycle::editingOptionsSurviveSaveAndReopen()
     window->actionCurve_markers_as_crosses->trigger();
     window->actionLock_curve_shape->trigger();
     window->actionMaskGo_back_one_slice_after_copy->trigger();
-    SegmentsLocked = false;
+    requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+    {
+        options.segmentsLocked = false;
+    });
     Harness::processEvents();
 }

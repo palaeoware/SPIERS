@@ -199,6 +199,23 @@ struct ProjectGenerationSettings
 
 /**
  *
+ * Editing options from the menus: how curve markers are drawn, whether curve
+ * shapes are locked, and whether the slice moves after a mask copy. Saved in
+ * the .spe. Read and written as one value; the defaults are those of the
+ * globals it replaced.
+ *
+ **/
+struct ProjectEditingOptions
+{
+    bool curveMarkersAsCrosses = false; /// Draw curve markers as crosses rather than squares
+    bool curveShapeLocked = false;      /// Dragging a curve marker moves the whole curve
+    bool masksMoveForward = false;      /// Go to the next slice after a mask copy
+    bool masksMoveBack = false;         /// Go to the previous slice after a mask copy
+    bool segmentsLocked = false;        /// No longer used; kept because the .spe stores it
+};
+
+/**
+ *
  * Project holds the per-project data that is still being moved out of
  * SPIERSedit's global variables.
  *
@@ -253,7 +270,7 @@ struct ProjectGenerationSettings
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
  * closed.
  *
- * The view group (output, display, panel, brush and generation settings, the selection) is user
+ * The view group (output, display, panel, brush and generation settings, editing options, the selection) is user
  * interface state. It is here for now but must only be written from the GUI
  * thread.
  *
@@ -455,6 +472,15 @@ public:
     void setGenerationSettings(const ProjectGenerationSettings &settings);
     /// Change some generation settings in one locked step (see the class lock rules for @p function)
     void updateGenerationSettings(const std::function<void(ProjectGenerationSettings &)> &function);
+
+    // ---- Editing Options (view group) ----
+
+    /// The editing options (a copy, consistent across all its fields)
+    ProjectEditingOptions editingOptions() const;
+    /// Replace all the editing options
+    void setEditingOptions(const ProjectEditingOptions &options);
+    /// Change some editing options in one locked step (see the class lock rules for @p function)
+    void updateEditingOptions(const std::function<void(ProjectEditingOptions &)> &function);
 
     // ---- Selection (view group, GUI thread writes only) ----
     //
@@ -663,6 +689,7 @@ private:
     ProjectPanelSettings m_panelSettings;
     ProjectBrushSettings m_brushSettings;
     ProjectGenerationSettings m_generationSettings;
+    ProjectEditingOptions m_editingOptions;
 
     /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
     int m_currentMode;

@@ -154,9 +154,9 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("HiddenMasksLockedForGeneration"), requireProject()->generationSettings().hiddenMasksLocked);
     dump.add(QStringLiteral("SegmentBrushAppliesMasks"), requireProject()->brushSettings().segmentAppliesMasks);
     dump.add(QStringLiteral("SegmentBrushAppliesLocks"), requireProject()->brushSettings().segmentAppliesLocks);
-    dump.add(QStringLiteral("SegmentsLocked"), SegmentsLocked);
-    dump.add(QStringLiteral("CurveMarkersAsCrosses"), CurveMarkersAsCrosses);
-    dump.add(QStringLiteral("CurveShapeLocked"), CurveShapeLocked);
+    dump.add(QStringLiteral("SegmentsLocked"), requireProject()->editingOptions().segmentsLocked);
+    dump.add(QStringLiteral("CurveMarkersAsCrosses"), requireProject()->editingOptions().curveMarkersAsCrosses);
+    dump.add(QStringLiteral("CurveShapeLocked"), requireProject()->editingOptions().curveShapeLocked);
     dump.add(QStringLiteral("CurrentMode"), requireProject()->currentMode());
     dump.add(QStringLiteral("CurrentSegment"), requireProject()->currentSegment());
     dump.add(QStringLiteral("CurrentRSegment"), requireProject()->currentRightSegment());
@@ -306,8 +306,8 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("MenuHistSelectedOnly"), requireProject()->panelSettings().histogramSelectedOnly);
     dump.add(QStringLiteral("MenuInfoChecked"), requireProject()->panelSettings().showInfo);
     dump.add(QStringLiteral("Menu3DPreviewChecked"), requireProject()->panelSettings().show3DPreview);
-    dump.add(QStringLiteral("MasksMoveBack"), MasksMoveBack);
-    dump.add(QStringLiteral("MasksMoveForward"), MasksMoveForward);
+    dump.add(QStringLiteral("MasksMoveBack"), requireProject()->editingOptions().masksMoveBack);
+    dump.add(QStringLiteral("MasksMoveForward"), requireProject()->editingOptions().masksMoveForward);
     dump.add(QStringLiteral("ShowSlicePosition"), requireProject()->displaySettings().showSlicePosition);
     dump.addDoubleList(QStringLiteral("FullStretches"), requireProject()->slices().fullStretches);
     dump.add(QStringLiteral("zsparsity"), requireProject()->slices().zsparsity);
