@@ -570,8 +570,8 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
-        if (RangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected()) MakeRangeGreyScale(requireProject()->currentSegment(), i, false);
-        if (!RangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected())
+        if (requireProject()->generationSettings().rangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected()) MakeRangeGreyScale(requireProject()->currentSegment(), i, false);
+        if (!requireProject()->generationSettings().rangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected())
                 for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) MakeRangeGreyScale(j, i, false);
 
         if (c > 1) progressBar->setValue(item_count++);
@@ -1077,7 +1077,7 @@ void CopyingImpl::Apply3DBrush(int button)
             else Brush.segment(LastMouseX, LastMouseY,  0);
             break;
         case 5:
-            if (tabwidget->currentIndex() < 2 || RangeSelectedOnly || tabwidget->currentIndex() > 2)
+            if (tabwidget->currentIndex() < 2 || requireProject()->generationSettings().rangeSelectedOnly || tabwidget->currentIndex() > 2)
             {
 
                 QByteArray NewLocks;

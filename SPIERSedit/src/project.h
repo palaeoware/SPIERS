@@ -174,6 +174,31 @@ struct ProjectBrushSettings
 
 /**
  *
+ * The generation settings that are not per segment: local contrast, the range
+ * options, whether hidden masks are locked for generation, and the gradient
+ * distances, values and point density. Saved in the .spe. Read and written as
+ * one value; the defaults are those of the globals it replaced
+ * (ApplyDefaultSettings() sets the defaults of a new project). Per-pixel
+ * helpers take a copy as a parameter.
+ *
+ **/
+struct ProjectGenerationSettings
+{
+    int lceBoost = 0;               /// Local contrast: boost
+    int lceRadius = 0;              /// Local contrast: radius (pixels)
+    int lceAdjust = 0;              /// Local contrast: adjustment added after the boost
+    bool rangeHardFill = false;     /// Range: hard fill rather than graded
+    bool rangeSelectedOnly = false; /// Range: generate the selected slices only
+    bool hiddenMasksLocked = false; /// Hidden masks are locked for generation
+    int gradientDensity = 0;        /// Gradient: curve points per spline point
+    int gradientMinDist = 0;        /// Gradient: distance (pixels) at and below which the minimum value applies
+    int gradientMinDistValue = 0;   /// Gradient: value at the minimum distance
+    int gradientMaxDist = 0;        /// Gradient: distance (pixels) at and beyond which the maximum value applies
+    int gradientMaxDistValue = 0;   /// Gradient: value at the maximum distance
+};
+
+/**
+ *
  * Project holds the per-project data that is still being moved out of
  * SPIERSedit's global variables.
  *
@@ -228,7 +253,7 @@ struct ProjectBrushSettings
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
  * closed.
  *
- * The view group (output, display, panel and brush settings, the selection) is user
+ * The view group (output, display, panel, brush and generation settings, the selection) is user
  * interface state. It is here for now but must only be written from the GUI
  * thread.
  *
@@ -421,6 +446,15 @@ public:
     void setBrushSettings(const ProjectBrushSettings &settings);
     /// Change some brush settings in one locked step (see the class lock rules for @p function)
     void updateBrushSettings(const std::function<void(ProjectBrushSettings &)> &function);
+
+    // ---- Generation Settings (view group) ----
+
+    /// The generation settings (a copy, consistent across all its fields)
+    ProjectGenerationSettings generationSettings() const;
+    /// Replace all the generation settings
+    void setGenerationSettings(const ProjectGenerationSettings &settings);
+    /// Change some generation settings in one locked step (see the class lock rules for @p function)
+    void updateGenerationSettings(const std::function<void(ProjectGenerationSettings &)> &function);
 
     // ---- Selection (view group, GUI thread writes only) ----
     //
@@ -628,6 +662,7 @@ private:
     ProjectDisplaySettings m_displaySettings;
     ProjectPanelSettings m_panelSettings;
     ProjectBrushSettings m_brushSettings;
+    ProjectGenerationSettings m_generationSettings;
 
     /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
     int m_currentMode;

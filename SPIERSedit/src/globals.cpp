@@ -94,17 +94,11 @@ bool HorribleBodgeFlagDontStoreUndo = false;
 // PROJECT-SPECIFIC: OUTPUT GENERATION SETTINGS
 // ============================================================================
 
-bool RangeHardFill = false;
-bool RangeSelectedOnly = false;
 
 // ============================================================================
 // EDITOR TOOL STATE
 // ============================================================================
 
-int LCE_Boost = 0;
-int LCE_Radius = 0;
-int LCE_Adjust = 0;
-bool HiddenMasksLockedForGeneration = false;
 bool SegmentsLocked = false;
 bool CurveMarkersAsCrosses = false;
 bool CurveShapeLocked = false;
@@ -122,11 +116,6 @@ bool ChangeFlag = false;
 bool NoUpdateSelectionFlag = false;
 bool escapeFlag = false;
 bool previewGradient = false;
-int GradientDensity = 0;
-int GradientMinDist = 0;
-int GradientMinDistValue = 0;
-int GradientMaxDist = 0;
-int GradientMaxDistValue = 0;
 bool OutputRegroupMode = false;
 double k = 0.0;
 double LastZoom = 1.0;

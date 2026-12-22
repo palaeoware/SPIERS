@@ -90,6 +90,7 @@ private slots:
     void panelSettingsAreReadAsOneValue();
     void selectionDefaultsAndReset();
     void brushSettingsAreReadAsOneValue();
+    void generationSettingsAreReadAsOneValue();
     void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
@@ -775,6 +776,50 @@ void TestProjectUnit::brushSettingsAreReadAsOneValue()
     project.clear();
     QCOMPARE(project.brushSettings().size, 0);
     QCOMPARE(project.brushSettings().threeD, false);
+}
+
+void TestProjectUnit::generationSettingsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectGenerationSettings defaults = project.generationSettings();
+    QCOMPARE(defaults.lceRadius, 0);
+    QCOMPARE(defaults.rangeHardFill, false);
+    QCOMPARE(defaults.gradientMaxDist, 0);
+
+    ProjectGenerationSettings settings;
+    settings.lceBoost = 14;
+    settings.lceRadius = 3;
+    settings.lceAdjust = 2;
+    settings.rangeHardFill = true;
+    settings.rangeSelectedOnly = true;
+    settings.hiddenMasksLocked = true;
+    settings.gradientDensity = 2;
+    settings.gradientMinDist = 5;
+    settings.gradientMinDistValue = 3;
+    settings.gradientMaxDist = 40;
+    settings.gradientMaxDistValue = 20;
+    project.setGenerationSettings(settings);
+    project.updateGenerationSettings([](ProjectGenerationSettings &generation)
+    {
+        generation.lceRadius = 4;
+    });
+    const ProjectGenerationSettings read = project.generationSettings();
+    QCOMPARE(read.lceBoost, 14);
+    QCOMPARE(read.lceRadius, 4);
+    QCOMPARE(read.lceAdjust, 2);
+    QCOMPARE(read.rangeHardFill, true);
+    QCOMPARE(read.rangeSelectedOnly, true);
+    QCOMPARE(read.hiddenMasksLocked, true);
+    QCOMPARE(read.gradientDensity, 2);
+    QCOMPARE(read.gradientMinDist, 5);
+    QCOMPARE(read.gradientMinDistValue, 3);
+    QCOMPARE(read.gradientMaxDist, 40);
+    QCOMPARE(read.gradientMaxDistValue, 20);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.generationSettings().lceRadius, 0);
+    QCOMPARE(project.generationSettings().hiddenMasksLocked, false);
 }
 
 void TestProjectUnit::geometryIsReadAsOneValue()

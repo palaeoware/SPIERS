@@ -286,7 +286,7 @@ void myscene::DoAction(int x, int y)
             else Brush.segment(LastMouseX, LastMouseY,  0);
             break;
         case 5:
-            if (tabwidget->currentIndex() != 3 || RangeSelectedOnly)
+            if (tabwidget->currentIndex() != 3 || requireProject()->generationSettings().rangeSelectedOnly)
                 Brush.recalc(LastMouseX, LastMouseY, requireProject()->currentSegment(), &LCE_sample, &gen_locks);
             else
                 //all segs

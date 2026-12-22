@@ -151,7 +151,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("Trans"), requireProject()->displaySettings().transparency);
     dump.add(QStringLiteral("CMin"), requireProject()->displaySettings().contrastMin);
     dump.add(QStringLiteral("CMax"), requireProject()->displaySettings().contrastMax);
-    dump.add(QStringLiteral("HiddenMasksLockedForGeneration"), HiddenMasksLockedForGeneration);
+    dump.add(QStringLiteral("HiddenMasksLockedForGeneration"), requireProject()->generationSettings().hiddenMasksLocked);
     dump.add(QStringLiteral("SegmentBrushAppliesMasks"), requireProject()->brushSettings().segmentAppliesMasks);
     dump.add(QStringLiteral("SegmentBrushAppliesLocks"), requireProject()->brushSettings().segmentAppliesLocks);
     dump.add(QStringLiteral("SegmentsLocked"), SegmentsLocked);
@@ -186,8 +186,8 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("FirstOutputFile"), output.firstOutputFile);
     dump.add(QStringLiteral("LastOutputFile"), output.lastOutputFile);
     dump.add(QStringLiteral("MaxTriangles"), output.maxTriangles);
-    dump.add(QStringLiteral("RangeHardFill"), RangeHardFill);
-    dump.add(QStringLiteral("RangeSelectedOnly"), RangeSelectedOnly);
+    dump.add(QStringLiteral("RangeHardFill"), requireProject()->generationSettings().rangeHardFill);
+    dump.add(QStringLiteral("RangeSelectedOnly"), requireProject()->generationSettings().rangeSelectedOnly);
     dump.add(QStringLiteral("OutputMirroring"), output.mirroring);
     dump.add(QStringLiteral("PixSens"), output.pixelSensitivity);
     dump.add(QStringLiteral("XYDownsample"), output.xyDownsample);
@@ -316,14 +316,14 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("pitch"), requireProject()->displaySettings().pitch);
     dump.add(QStringLiteral("roll"), requireProject()->displaySettings().roll);
     dump.add(QStringLiteral("Notes"), requireProject()->notes());
-    dump.add(QStringLiteral("LCE_Boost"), LCE_Boost);
-    dump.add(QStringLiteral("LCE_Radius"), LCE_Radius);
-    dump.add(QStringLiteral("LCE_Adjust"), LCE_Adjust);
-    dump.add(QStringLiteral("GradientDensity"), GradientDensity);
-    dump.add(QStringLiteral("GradientMaxDist"), GradientMaxDist);
-    dump.add(QStringLiteral("GradientMaxDistValue"), GradientMaxDistValue);
-    dump.add(QStringLiteral("GradientMinDist"), GradientMinDist);
-    dump.add(QStringLiteral("GradientMinDistValue"), GradientMinDistValue);
+    dump.add(QStringLiteral("LCE_Boost"), requireProject()->generationSettings().lceBoost);
+    dump.add(QStringLiteral("LCE_Radius"), requireProject()->generationSettings().lceRadius);
+    dump.add(QStringLiteral("LCE_Adjust"), requireProject()->generationSettings().lceAdjust);
+    dump.add(QStringLiteral("GradientDensity"), requireProject()->generationSettings().gradientDensity);
+    dump.add(QStringLiteral("GradientMaxDist"), requireProject()->generationSettings().gradientMaxDist);
+    dump.add(QStringLiteral("GradientMaxDistValue"), requireProject()->generationSettings().gradientMaxDistValue);
+    dump.add(QStringLiteral("GradientMinDist"), requireProject()->generationSettings().gradientMinDist);
+    dump.add(QStringLiteral("GradientMinDistValue"), requireProject()->generationSettings().gradientMinDistValue);
     if (mainwin != nullptr)
     {
         dump.add(QStringLiteral("RadialCentreX"), mainwin->GetRadialCentreX());

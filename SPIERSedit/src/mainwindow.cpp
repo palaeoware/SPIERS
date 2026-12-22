@@ -935,17 +935,26 @@ void MainWindow::SoftChanged(int trans)
 
 void MainWindow::BoostSpinBoxChanged(int v)
 {
-    LCE_Boost = v;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.lceBoost = v;
+    });
 }
 
 void MainWindow::BoostRadiusSpinBoxChanged(int v)
 {
-    LCE_Radius = v;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.lceRadius = v;
+    });
 }
 
 void MainWindow::BoostAdjustSpinBoxChanged(int v)
 {
-    LCE_Adjust = v;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.lceAdjust = v;
+    });
 }
 
 
@@ -2669,9 +2678,11 @@ void MainWindow::on_actionInfo_triggered(bool checked)
 
 void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
 {
-    if (actionHidden_masks_locked_for_generation->isChecked())
-        HiddenMasksLockedForGeneration = true;
-    else HiddenMasksLockedForGeneration = false;
+    const bool locked = actionHidden_masks_locked_for_generation->isChecked();
+    requireProject()->updateGenerationSettings([locked](ProjectGenerationSettings &generation)
+    {
+        generation.hiddenMasksLocked = locked;
+    });
 }
 
 void MainWindow::on_actionSegment_brush_applies_masks_triggered()
@@ -2687,12 +2698,18 @@ void MainWindow::on_actionSegment_brush_applies_masks_triggered()
 
 void MainWindow::on_CheckBoxRangeSelectedOnly_toggled(bool checked)
 {
-    RangeSelectedOnly = checked;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.rangeSelectedOnly = checked;
+    });
 }
 
 void MainWindow::on_CheckBoxRangeHardFill_toggled(bool checked)
 {
-    RangeHardFill = checked;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.rangeHardFill = checked;
+    });
 }
 
 

@@ -943,9 +943,9 @@ void MainWindow::SetUpGUIFromSettings()
     SpinDown->setValue(requireProject()->brushSettings().brightenDown);
     SpinSoft->setValue(requireProject()->brushSettings().brightenSoft);
 
-    BoostRadiusSpinBox->setValue(LCE_Radius);
-    BoostSpinBox->setValue(LCE_Boost);
-    BoostAdjustSpinBox->setValue(LCE_Adjust);
+    BoostRadiusSpinBox->setValue(requireProject()->generationSettings().lceRadius);
+    BoostSpinBox->setValue(requireProject()->generationSettings().lceBoost);
+    BoostAdjustSpinBox->setValue(requireProject()->generationSettings().lceAdjust);
     TransSlider->setValue(requireProject()->displaySettings().transparency);
 
     actionThreshold->setChecked(requireProject()->displaySettings().showThreshold);
@@ -953,7 +953,7 @@ void MainWindow::SetUpGUIFromSettings()
     actionShowSegs->setChecked(requireProject()->displaySettings().showSegments);
     actionSquare->setChecked(requireProject()->brushSettings().square);
 
-    actionHidden_masks_locked_for_generation->setChecked(HiddenMasksLockedForGeneration);
+    actionHidden_masks_locked_for_generation->setChecked(requireProject()->generationSettings().hiddenMasksLocked);
     actionSegment_brush_applies_masks->setChecked(requireProject()->brushSettings().segmentAppliesMasks);
 
     actionSquare->setChecked(requireProject()->brushSettings().square);
@@ -1143,8 +1143,8 @@ void MainWindow::SetUpGUIFromSettings()
 
     actionShow_position_slice_selector->setChecked(requireProject()->displaySettings().showSlicePosition);
 
-    CheckBoxRangeSelectedOnly->setChecked(RangeSelectedOnly);
-    CheckBoxRangeHardFill->setChecked(RangeHardFill);
+    CheckBoxRangeSelectedOnly->setChecked(requireProject()->generationSettings().rangeSelectedOnly);
+    CheckBoxRangeHardFill->setChecked(requireProject()->generationSettings().rangeHardFill);
 //  BrushSizeY->setValue(BrushY);
 //  BrushSizeZ->setValue(BrushZ);
 //  Yaw->setValue(yaw);
@@ -3802,34 +3802,49 @@ void MainWindow::on_AdjustRadialSpinBox_valueChanged(int)
 
 void MainWindow::on_spinGradientsDistMinEffect_valueChanged(int arg1)
 {
-    GradientMinDistValue = arg1;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientMinDistValue = arg1;
+    });
     DoGradientsUpdate();
 }
 
 
 void MainWindow::on_spinGradientsDistMaxEffect_valueChanged(int arg1)
 {
-    GradientMaxDistValue = arg1;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientMaxDistValue = arg1;
+    });
     DoGradientsUpdate();
 }
 
 
 void MainWindow::on_spinGradientsDistMin_valueChanged(int arg1)
 {
-    GradientMinDist = arg1;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientMinDist = arg1;
+    });
     DoGradientsUpdate();
 }
 
 
 void MainWindow::on_spinGradientsDistMax_valueChanged(int arg1)
 {
-    GradientMaxDist = arg1;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientMaxDist = arg1;
+    });
     DoGradientsUpdate();
 }
 
 void MainWindow::on_spinGradientsPointDensity_valueChanged(int arg1)
 {
-    GradientDensity = arg1;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientDensity = arg1;
+    });
     DoGradientsUpdate();
 }
 

@@ -284,8 +284,11 @@ void resampleImpl::on_buttonBox_accepted()
                         for (int ic = 0; ic < 256; ic++)
                             clut[ic] = qRgb(ic, ic, ic);
                         greyArrays[seg]->setColorTable(clut);
-                        bool OldRangeSelectedOnly = RangeSelectedOnly;
-                        RangeSelectedOnly = true;
+                        const bool OldRangeSelectedOnly = requireProject()->generationSettings().rangeSelectedOnly;
+                        requireProject()->updateGenerationSettings([](ProjectGenerationSettings &generation)
+                        {
+                            generation.rangeSelectedOnly = true;
+                        });
 
 //                      qDebug()<<"About to load";
                         SimpleLoadColourData(requireProject()->slices().files[i]);
@@ -312,7 +315,10 @@ void resampleImpl::on_buttonBox_accepted()
                         {
                             slices.files = OldFiles;
                         });
-                        RangeSelectedOnly = OldRangeSelectedOnly;
+                        requireProject()->updateGenerationSettings([OldRangeSelectedOnly](ProjectGenerationSettings &generation)
+                        {
+                            generation.rangeSelectedOnly = OldRangeSelectedOnly;
+                        });
 //                      qDebug()<<"Debodged";
                     }
                 }

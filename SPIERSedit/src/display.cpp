@@ -94,6 +94,7 @@ double FindDistanceToSegment(
 //This gets (as char array -128 to +127) the additions for each pixel to the gradient
 QByteArray *GetGradientArray()
 {
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
     PixelBuffersLocker pixelsLocker;
     const QList<Curve *> curves = requireProject()->curves();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -109,7 +110,7 @@ QByteArray *GetGradientArray()
 
     GetPointsOnSpline(curveIndex, &xPoints, &yPoints);
 
-    //qDebug()<<GradientDensity<<GradientMinDist<<GradientMaxDist<<GradientMinDistValue<<GradientMaxDistValue;
+    //qDebug()<<generation.gradientDensity<<generation.gradientMinDist<<generation.gradientMaxDist<<generation.gradientMinDistValue<<generation.gradientMaxDistValue;
 
     bool insideNeeded = curves[curveIndex]->Filled;
 
@@ -140,20 +141,20 @@ QByteArray *GetGradientArray()
 
             if (amInside)
             {
-                v = GradientMinDistValue;
+                v = generation.gradientMinDistValue;
             }
             else
             {
-                //if (x==0) qDebug()<<closestDist<<GradientMaxDist<<GradientMinDist;
-                if (closestDist >= GradientMaxDist)
-                    v = (char)GradientMaxDistValue;
-                else if (closestDist <= GradientMinDist)
-                    v = (char)GradientMinDistValue;
+                //if (x==0) qDebug()<<closestDist<<generation.gradientMaxDist<<generation.gradientMinDist;
+                if (closestDist >= generation.gradientMaxDist)
+                    v = (char)generation.gradientMaxDistValue;
+                else if (closestDist <= generation.gradientMinDist)
+                    v = (char)generation.gradientMinDistValue;
                 else
                 {
                     // between two values
-                    double pos = (double)(closestDist - GradientMinDist) / (double) (GradientMaxDist - GradientMinDist);
-                    v = (char)((double)GradientMaxDistValue * pos + (double)GradientMinDistValue * (1 - pos) + .5);
+                    double pos = (double)(closestDist - generation.gradientMinDist) / (double) (generation.gradientMaxDist - generation.gradientMinDist);
+                    v = (char)((double)generation.gradientMaxDistValue * pos + (double)generation.gradientMinDistValue * (1 - pos) + .5);
                     //qDebug()<<x<<y<<closestDist<<pos<<v;
                 }
             }
@@ -878,6 +879,7 @@ void DeleteDisplayObjects()
 
 QByteArray DoMaskLocking()
 {
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
     PixelBuffersLocker pixelsLocker;
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
@@ -896,7 +898,7 @@ QByteArray DoMaskLocking()
         return newlocks;
     }
 
-    if (HiddenMasksLockedForGeneration && maskBuffer.size() < pixelCount)
+    if (generation.hiddenMasksLocked && maskBuffer.size() < pixelCount)
     {
         qWarning() << "Cannot calculate hidden-mask locking: mask data has"
                    << maskBuffer.size() << "bytes; expected" << pixelCount;
@@ -914,7 +916,7 @@ QByteArray DoMaskLocking()
             if (lockBuffer[hpos * 2])
                 newlocks[outputPosition] = static_cast<char>(255);
 
-            if (HiddenMasksLockedForGeneration)
+            if (generation.hiddenMasksLocked)
             {
                 const int maskId = static_cast<quint8>(maskBuffer[hpos]);
                 if (maskId >= maskSettings.size() || maskSettings.at(maskId) == nullptr)
@@ -973,6 +975,7 @@ void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
 //Do LCE - based on MakeLinearGreyScale
 void ApplyLCE(int seg, int fnum, bool flag = false)
 {
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
@@ -996,7 +999,7 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
         {
             if (!(NewLocks[(geometry.fwidth * h + w)]))
                 *(data + (geometry.fwidth4 * h + w))
-                    = LCEPixel(w, h, data_original, &NewLocks, geometry);
+                    = LCEPixel(w, h, data_original, &NewLocks, geometry, generation);
         }
     if (!flag) SaveGreyData(fnum, seg);
 
@@ -1121,6 +1124,7 @@ void MakeBlankGreyScale(int seg, int fnum, bool flag = false)
 
 void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
 {
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
@@ -1149,7 +1153,7 @@ void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
     for (int h = 0; h < geometry.fheight; h++)
         for (int w = 0; w < geometry.fwidth; w++)
         {
-            if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = RangePixel(w, h, b, t, c, g, seg, geometry, segments, colourImage);
+            if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = RangePixel(w, h, b, t, c, g, seg, geometry, segments, colourImage, generation);
         }
     if (!flag) SaveGreyData(fnum, seg);
 
@@ -1250,7 +1254,7 @@ uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QLis
 }
 
 
-uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage)
+uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation)
 {
     Q_UNUSED(bot);
     Q_UNUSED(top);
@@ -1288,7 +1292,7 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
     }
 
     //have my average RGB value  - work out function!
-    if (RangeHardFill)
+    if (generation.rangeHardFill)
     {
         if (r >= segments[seg]->RangeBase && r <= segments[seg]->RangeTop)
             //Fix up any other segs
@@ -1355,7 +1359,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 
 
 
-uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage)
+uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation)
 {
     //generate a pixel using whatever method
     if (tabwidget->currentIndex() == 0)
@@ -1381,13 +1385,13 @@ uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, c
         double g;
         if (b == t) g = 500;
         else g = (127.0) / ((static_cast<double>(t - b)) / 2.0);
-        uchar t2 = RangePixel(x, y, b, t, c, g, s, geometry, segments, colourImage);
+        uchar t2 = RangePixel(x, y, b, t, c, g, s, geometry, segments, colourImage, generation);
         return t2;
     }
 
     if (tabwidget->currentIndex() == 3)
     {
-        return LCEPixel(x, y, sample->data(), locks, geometry);
+        return LCEPixel(x, y, sample->data(), locks, geometry, generation);
     }
 
     return 0;
@@ -1407,23 +1411,23 @@ uchar RadialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, Bea
 
 }
 
-uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const ProjectGeometry &geometry)
+uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const ProjectGeometry &geometry, const ProjectGenerationSettings &generation)
 {
 
     int val = (int)original_data[w + geometry.fwidth4 * h];
 
 
     //work out min, max h and w for loop
-    int minw = w - LCE_Radius;
+    int minw = w - generation.lceRadius;
     if (minw < 0) minw = 0;
-    int maxw = w + LCE_Radius;
+    int maxw = w + generation.lceRadius;
     if (maxw >= geometry.fwidth) maxw = geometry.fwidth - 1;
-    int minh = h - LCE_Radius;
+    int minh = h - generation.lceRadius;
     if (minh < 0) minh = 0;
-    int maxh = h + LCE_Radius;
+    int maxh = h + generation.lceRadius;
     if (maxh >= geometry.fheight) maxh = geometry.fheight - 1;
 
-    int radius_squared = LCE_Radius * LCE_Radius;
+    int radius_squared = generation.lceRadius * generation.lceRadius;
     quint64 count = 0;
     quint64 sum = 0;
     for (int ypos = minh; ypos <= maxh; ypos++)
@@ -1445,7 +1449,7 @@ uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const 
     int mean = static_cast<int>(sum / count);
 
     int diff = static_cast<int>(val) - mean;
-    int boost = (diff * LCE_Boost) / 5 + LCE_Adjust;
+    int boost = (diff * generation.lceBoost) / 5 + generation.lceAdjust;
     val += boost;
     if (val < 0) return 0;
     if (val > 255) return 255;

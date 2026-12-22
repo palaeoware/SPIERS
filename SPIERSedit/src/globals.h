@@ -301,15 +301,11 @@ extern bool HorribleBodgeFlagDontStoreUndo; /// Prevent undo save for this opera
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern bool RangeHardFill;                  /// Output: use hard fill mode
-extern bool RangeSelectedOnly;              /// Output: only selected range
 
 // ============================================================================
 // EDITOR TOOL STATE
 // ============================================================================
 
-extern int LCE_Boost, LCE_Radius, LCE_Adjust; /// Local contrast enhancement params
-extern bool HiddenMasksLockedForGeneration; /// Output: hidden masks locked
 extern bool SegmentsLocked;                 /// Global segment lock
 extern bool CurveMarkersAsCrosses;          /// Render curve markers as crosses
 extern bool CurveShapeLocked;               /// Prevent curve shape modification
@@ -324,9 +320,6 @@ extern bool MoveFlag, ChangeFlag;           /// Interaction state flags
 extern bool NoUpdateSelectionFlag;          /// Suppress selection updates
 extern bool escapeFlag;                     /// Escape key pressed
 extern bool previewGradient;                /// Preview gradient before apply
-extern int GradientDensity;                 /// Gradient preview density
-extern int GradientMinDist, GradientMinDistValue; /// Gradient min distance settings
-extern int GradientMaxDist, GradientMaxDistValue; /// Gradient max distance settings
 extern bool OutputRegroupMode;              /// Output object regroup mode
 extern double k;                            /// Temporary calculation variable
 extern double LastZoom;                     /// Last recorded zoom level

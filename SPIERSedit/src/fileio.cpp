@@ -1356,11 +1356,26 @@ void ApplyDefaultSettings()
     {
         brushSettings.square = true;
     });
-    GradientDensity = 3;
-    GradientMinDist = 0;
-    GradientMinDistValue = 0;
-    GradientMaxDist = 100;
-    GradientMaxDistValue = 10;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientDensity = 3;
+    });
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientMinDist = 0;
+    });
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientMinDistValue = 0;
+    });
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientMaxDist = 100;
+    });
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.gradientMaxDistValue = 10;
+    });
     //qDebug()<<"Done defaults";
     previewGradient = false;
     requireProject()->setCurrentFile(0);
@@ -1393,9 +1408,18 @@ void ApplyDefaultSettings()
         brushSettings.brightenDown = 10;
         brushSettings.brightenSoft = 0;
     });
-    LCE_Boost = 10;
-    LCE_Adjust = 0;
-    LCE_Radius = 5;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.lceBoost = 10;
+    });
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.lceAdjust = 0;
+    });
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.lceRadius = 5;
+    });
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         display.lastTransparency = 0;
@@ -1434,9 +1458,18 @@ void ApplyDefaultSettings()
         output.maxTriangles = 4000;
         output.mirroring = false;
     });
-    RangeHardFill = false;
-    RangeSelectedOnly = false;
-    HiddenMasksLockedForGeneration = false;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.rangeHardFill = false;
+    });
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.rangeSelectedOnly = false;
+    });
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.hiddenMasksLocked = false;
+    });
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.segmentAppliesMasks = false;
@@ -2036,8 +2069,14 @@ void GetSettingsMinus6(QDataStream *in)
         if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeGradient = dtemp;
     }
 
-    RangeHardFill = GetBool(in);
-    RangeSelectedOnly = GetBool(in);
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.rangeHardFill = GetBool(in);
+    });
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.rangeSelectedOnly = GetBool(in);
+    });
 
 
     //v5 now
@@ -2153,6 +2192,7 @@ void DumpSettings()
 {
     const ProjectDisplaySettings display = requireProject()->displaySettings();
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -2174,7 +2214,7 @@ void DumpSettings()
     qDebug() << geometry.fwidth << geometry.fheight;
     qDebug() << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
     qDebug() << display.contrastMin << display.contrastMax;
-    qDebug() << HiddenMasksLockedForGeneration;
+    qDebug() << generation.hiddenMasksLocked;
     qDebug() << brushSettings.segmentAppliesMasks;
     qDebug() << SegmentsLocked;
     qDebug() << CurveMarkersAsCrosses << CurveShapeLocked;
@@ -2186,7 +2226,7 @@ void DumpSettings()
     qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
     const ProjectOutputSettings output = requireProject()->outputSettings();
     qDebug() << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
-    qDebug() << RangeHardFill << RangeSelectedOnly << output.mirroring;
+    qDebug() << generation.rangeHardFill << generation.rangeSelectedOnly << output.mirroring;
     qDebug() << output.pixelSensitivity << output.xyDownsample << output.zDownsample << brushSettings.square;
 
     //qDebug().writeRawData(SampleArray.data(),SampleArraySize*4);
@@ -2246,6 +2286,7 @@ void WriteSettings()
 {
     const ProjectDisplaySettings display = requireProject()->displaySettings();
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
     const ProjectPanelSettings panels = requireProject()->panelSettings();
     // A saved project has its slices on disk too
     requireProject()->sliceWriter().flush();
@@ -2298,7 +2339,7 @@ void WriteSettings()
     out << geometry.fwidth << geometry.fheight;
     out << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
     out << display.contrastMin << display.contrastMax;
-    out << HiddenMasksLockedForGeneration;
+    out << generation.hiddenMasksLocked;
     out << brushSettings.segmentAppliesMasks;
     out << SegmentsLocked;
     out << CurveMarkersAsCrosses << CurveShapeLocked;
@@ -2310,7 +2351,7 @@ void WriteSettings()
     out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
     const ProjectOutputSettings output = requireProject()->outputSettings();
     out << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
-    out << RangeHardFill << RangeSelectedOnly << output.mirroring;
+    out << generation.rangeHardFill << generation.rangeSelectedOnly << output.mirroring;
     out << output.pixelSensitivity << output.xyDownsample << output.zDownsample << brushSettings.square;
     out << segmentCount;
 
@@ -2414,20 +2455,20 @@ void WriteSettings()
     out <<  display.roll;
     out << requireProject()->notes();
 
-    out << LCE_Boost;
-    out << LCE_Radius;
-    out << LCE_Adjust;
+    out << generation.lceBoost;
+    out << generation.lceRadius;
+    out << generation.lceAdjust;
 
     out << mainwin->GetRadialCentreX();
     out << mainwin->GetRadialCentreY();
     out << mainwin->GetRadialRadius();
     out << mainwin->GetRadialAdjust();
 
-    out << GradientDensity;
-    out << GradientMaxDist;
-    out << GradientMaxDistValue;
-    out << GradientMinDist;
-    out << GradientMinDistValue;
+    out << generation.gradientDensity;
+    out << generation.gradientMaxDist;
+    out << generation.gradientMaxDistValue;
+    out << generation.gradientMinDist;
+    out << generation.gradientMinDistValue;
 
     //ML stuff
     out << brushSettings.segmentAppliesLocks;
@@ -2594,7 +2635,10 @@ void ReadSettings()
         in >> display.contrastMin >> display.contrastMax;
     });
 
-    in >> HiddenMasksLockedForGeneration;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        in >> generation.hiddenMasksLocked;
+    });
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         in >> brushSettings.segmentAppliesMasks;
@@ -2654,7 +2698,14 @@ void ReadSettings()
     ProjectOutputSettings output = requireProject()->outputSettings();
     in >> output.firstOutputFile >> output.lastOutputFile >> output.maxTriangles;
 
-    in >> RangeHardFill >> RangeSelectedOnly >> output.mirroring;
+    bool rangeHardFillRead = false;
+    bool rangeSelectedOnlyRead = false;
+    in >> rangeHardFillRead >> rangeSelectedOnlyRead >> output.mirroring;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        generation.rangeHardFill = rangeHardFillRead;
+        generation.rangeSelectedOnly = rangeSelectedOnlyRead;
+    });
     bool squareRead = false;
     in >> output.pixelSensitivity >> output.xyDownsample >> output.zDownsample >> squareRead;
     requireProject()->setOutputSettings(output);
@@ -2903,9 +2954,12 @@ void ReadSettings()
         requireProject()->setNotes(notes);
     }
 
-    if (!in.atEnd()) in >> LCE_Boost;
-    if (!in.atEnd()) in >> LCE_Radius;
-    if (!in.atEnd()) in >> LCE_Adjust;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        if (!in.atEnd()) in >> generation.lceBoost;
+        if (!in.atEnd()) in >> generation.lceRadius;
+        if (!in.atEnd()) in >> generation.lceAdjust;
+    });
 
     int tempX = -1, tempY, tempRad, tempAdjust;
     if (!in.atEnd()) in >> tempX;
@@ -2921,17 +2975,21 @@ void ReadSettings()
         mainwin->SetRadialAdjust(tempAdjust);
     }
 
-    if (!in.atEnd()) in >> GradientDensity;
-    if (!in.atEnd()) in >> GradientMaxDist;
-    if (!in.atEnd()) in >> GradientMaxDistValue;
-    if (!in.atEnd()) in >> GradientMinDist;
-    if (!in.atEnd()) in >> GradientMinDistValue;
+    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    {
+        if (!in.atEnd()) in >> generation.gradientDensity;
+        if (!in.atEnd()) in >> generation.gradientMaxDist;
+        if (!in.atEnd()) in >> generation.gradientMaxDistValue;
+        if (!in.atEnd()) in >> generation.gradientMinDist;
+        if (!in.atEnd()) in >> generation.gradientMinDistValue;
+    });
 
-    mainwin->SetGradientDensity(GradientDensity);
-    mainwin->SetGradientMaxDist(GradientMaxDist);
-    mainwin->SetGradientMaxDistValue(GradientMaxDistValue);
-    mainwin->SetGradientMinDist(GradientMinDist);
-    mainwin->SetGradientMinDistValue(GradientMinDistValue);
+    // Setting a box runs its slot, which writes the settings, so each value is read just before
+    mainwin->SetGradientDensity(requireProject()->generationSettings().gradientDensity);
+    mainwin->SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
+    mainwin->SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
+    mainwin->SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
+    mainwin->SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
 
     //now doctor Files array using zsparsity, if necessary
     requireProject()->updateSlices([](ProjectSlices &slices)

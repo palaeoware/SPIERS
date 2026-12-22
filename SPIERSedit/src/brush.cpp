@@ -811,6 +811,7 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 
 void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
 {
+    const ProjectGenerationSettings generation = requireProject()->generationSettings(); // read once, not per pixel
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
@@ -849,7 +850,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
                         int pos4 = ay * geometry.fwidth4 + ax;
                         if (locks->at(pos) == 0)
                         {
-                            data[pos4] = GenPixel(ax, ay, segment, sample, locks, geometry, segments, colourImage);
+                            data[pos4] = GenPixel(ax, ay, segment, sample, locks, geometry, segments, colourImage, generation);
                             dirtyBuffer[pos] = 1;
                         }
                     }

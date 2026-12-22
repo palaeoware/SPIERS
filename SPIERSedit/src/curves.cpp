@@ -1967,15 +1967,16 @@ void GetPointsOnSpline(int curveIndex, QList<int> *xPos, QList<int> *yPos)
     }
     double posAdd;
 
-    int numberOfPoints = GradientDensity * pointCount + 1;
+    const int gradientDensity = requireProject()->generationSettings().gradientDensity;
+    int numberOfPoints = gradientDensity * pointCount + 1;
     //qDebug()<<numberOfPoints;
-    if (GradientDensity == 0)
+    if (gradientDensity == 0)
     {
         posAdd = 0;
         numberOfPoints = 1;
     }
     else
-        posAdd = 1.0 / (double)GradientDensity;
+        posAdd = 1.0 / (double)gradientDensity;
 
     for (int i = 0; i < numberOfPoints; i++)
     {

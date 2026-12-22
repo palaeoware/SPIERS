@@ -469,6 +469,26 @@ void Project::updateBrushSettings(const std::function<void(ProjectBrushSettings 
     function(m_brushSettings);
 }
 
+// ---- Generation Settings (view group) ----
+
+ProjectGenerationSettings Project::generationSettings() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_generationSettings;
+}
+
+void Project::setGenerationSettings(const ProjectGenerationSettings &settings)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_generationSettings = settings;
+}
+
+void Project::updateGenerationSettings(const std::function<void(ProjectGenerationSettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_generationSettings);
+}
+
 // ---- Selection (view group) ----
 
 int Project::currentMode() const
@@ -802,6 +822,7 @@ void Project::clear()
     m_displaySettings = ProjectDisplaySettings();
     m_panelSettings = ProjectPanelSettings();
     m_brushSettings = ProjectBrushSettings();
+    m_generationSettings = ProjectGenerationSettings();
     m_masks.clear();
     m_locks.clear();
     m_dirtyPixels.clear();
