@@ -77,6 +77,7 @@ private slots:
     void undoRedoRestoresBuffers();
     void undoWithoutHistoryDoesNothing();
     void dirtyFlagsFollowEditsSavesAndUndo();
+    void undoHistoryIsTrimmedToTheMemoryLimit();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();
     void curvesRoundTripAndMaskFromCurve();

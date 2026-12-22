@@ -29,6 +29,7 @@
 
 #include <QDialogButtonBox>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QTest>
 #include <QTimer>
 #include <QTreeWidgetItem>
@@ -367,6 +368,83 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     record(QStringLiteral("undo slice change"));
 
     VERIFY_GOLDEN(QStringLiteral("editing_dirty_flags"), lines);
+}
+
+/**
+ *
+ * With the undo memory limit at 1 MB, the oldest undo steps are dropped as
+ * new ones are stored. Record how many steps are kept as edits are stored,
+ * after several Undos (which move steps to the redo list), and after new
+ * edits that clear the redo list; Undo still restores the last stored step.
+ *
+ **/
+void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_undo_limit"), &error), qPrintable(error));
+    const int savedUndoMem = UndoMem;
+    auto restore = qScopeGuard([savedUndoMem]()
+    {
+        UndoMem = savedUndoMem;
+    });
+    UndoMem = 1;
+    invokeSlot("on_MaskAdd_pressed");
+    requireProject()->setSelectedMask(1);
+    requireProject()->setCurrentMode(1);
+    Brush.resize(5, 0, 0);
+
+    QStringList lines;
+    auto record = [&lines](const QString &step)
+    {
+        lines << QStringLiteral("%1: undo events %2, redo events %3")
+              .arg(step)
+              .arg(UndoEvents.count())
+              .arg(RedoEvents.count());
+    };
+    record(QStringLiteral("start"));
+    for (int i = 1; i <= 80; i++)
+    {
+        Brush.mask(5 + i, 10 + (i % 50), 1);
+        invokeSlot("UndoTimer");
+        if (i % 10 == 0)
+        {
+            record(QStringLiteral("after %1 stored edits").arg(i));
+        }
+    }
+
+    const QString lastEdit = Harness::currentSliceFingerprint();
+    for (int i = 1; i <= 5; i++)
+    {
+        invokeSlot("Undo");
+    }
+    record(QStringLiteral("after 5 undos"));
+    QVERIFY(Harness::currentSliceFingerprint() != lastEdit);
+    for (int i = 1; i <= 5; i++)
+    {
+        invokeSlot("Redo");
+    }
+    record(QStringLiteral("after 5 redos"));
+    QCOMPARE(Harness::currentSliceFingerprint(), lastEdit);
+
+    for (int i = 1; i <= 5; i++)
+    {
+        invokeSlot("Undo");
+    }
+    for (int i = 1; i <= 20; i++)
+    {
+        Brush.mask(60, 5 + i, 1);
+        invokeSlot("UndoTimer");
+    }
+    record(QStringLiteral("after 5 undos and 20 new stored edits"));
+
+    const QString beforeLast = Harness::currentSliceFingerprint();
+    Brush.mask(80, 60, 1);
+    invokeSlot("UndoTimer");
+    invokeSlot("Undo");
+    QCOMPARE(Harness::currentSliceFingerprint(), beforeLast);
+    record(QStringLiteral("after the last undo"));
+
+    VERIFY_GOLDEN(QStringLiteral("editing_undo_limit"), lines);
 }
 
 /**
