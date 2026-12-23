@@ -2,14 +2,14 @@
 
 ## What is SPIERS?
 
-**Serial Palaeontological Image Editing and Rendering System** — a suite of four Qt6 C++ desktop applications for reconstructing and analysing tomographic (CT/serial-section) fossil datasets.
+**Serial Palaeontological Image Editing and Rendering System** — a suite of three Qt6 C++ desktop applications for reconstructing and analysing tomographic (CT/serial-section) fossil datasets, plus a crash reporter they share.
 
 | App | Target binary | Purpose |
 |-----|--------------|---------|
 | **SPIERSedit** | `SPIERSedit64` | Image-stack editor; paints segment masks, runs ML feature extraction, exports SPV/DXF |
 | **SPIERSview** | `SPIERSview64` | 3D viewer for SPV and VAXML+STL formats; OpenGL rendering, marching cubes |
 | **SPIERSalign** | `SPIERSalign64` | Manual image-stack alignment tool |
-| **SPIERSversion** | `SPIERSversion` | Lightweight version/update utility |
+| **SPIERScrashhandler** | `SPIERScrashhandler64` | Crash reporter: started by the other apps after a crash to show and send a report |
 
 - **Licence:** GNU GPL v3
 - **Authors:** Mark D. Sutton, Russell J. Garwood, Alan R.T. Spencer
@@ -27,8 +27,7 @@ SPIERS/
 ├── SPIERSedit/              # Edit application
 ├── SPIERSview/              # View application
 ├── SPIERSalign/             # Align application
-├── SPIERSutility/
-│   └── SPIERSversion/       # Version/update utility
+├── SPIERScrashhandler/      # Crash reporter used by the other apps
 ├── SPIERScommon/            # Shared library (theme, net, versioning)
 │   ├── src/                 # Shared .h/.cpp files
 │   ├── resources/           # Shared assets
@@ -62,7 +61,9 @@ SPIERSxxxx/
 - The `version.pri` file is `include()`d by every app `.pro`; change the version string there only.
 - All four apps include `../SPIERScommon/commonresources.qrc` in `RESOURCES`.
 - Platform guards: `win32 {}`, `macx {}`, `unix:!macx {}`.
-- **Never** add a source file to only one `.pro` if it belongs to `SPIERScommon` — add it to all four `.pro` files under `HEADERS`/`SOURCES` using the `../SPIERScommon/src/` relative path.
+- **Never** copy a `SPIERScommon` file into an app. Add it, with its `../SPIERScommon/src/` relative path, to the build file of
+  every app that uses it: `SPIERSalign/SPIERSalign.pro`, `SPIERSview/SPIERSview.pro` and `SPIERSedit/spierseditsources.pri`
+  (SPIERScrashhandler uses only the shared resources).
 
 ---
 
@@ -73,13 +74,16 @@ All cross-app functionality lives here. Key files:
 | File | Role |
 |------|------|
 | `customstyletheme.h/.cpp` | `CustomStyleTheme : QProxyStyle` — dark/light theme, palette, QSS loading |
-| `advancedpreferencesdialog.h/.cpp` | Theme-switcher dialog (used by view, align, version) |
+| `advancedpreferencesdialog.h/.cpp` | Preferences dialog with the theme switcher (used by SPIERSalign) |
+| `themeselectorwidget.h/.cpp` | Theme switcher widget, embedded in the SPIERSedit and SPIERSview settings dialogs |
+| `colourswatchlabel.h/.cpp` | Colour swatch label used in lists and dialogs |
+| `crashdetector.h/.cpp` | Installs crash handlers that start `SPIERScrashhandler64` after a crash |
 | `netmodule.h/.cpp` | Update-check network module |
 | `updatedialog.h/.cpp` | Download / install-update dialog |
 | `semanticversion.h/.cpp` | SemVer parser |
 | `prereleasecomponent.h/.cpp` | Pre-release tag comparator |
 
-SPIERSedit has its own settings dialog (`SPIERSedit/ui/settings.ui` + `settingsdialog.cpp`) that embeds the theme combo directly rather than using `AdvancedPreferencesDialog`.
+SPIERSedit (`SPIERSedit/src/settingsdialog.cpp`) and SPIERSview (`SPIERSview/src/settingsimpl.cpp`) have their own settings dialogs that embed `ThemeSelectorWidget` rather than using `AdvancedPreferencesDialog`.
 
 ---
 
@@ -101,7 +105,7 @@ enum class ThemeMode { Dark, Light, System };
 | `CustomStyleTheme::writeThemeSetting(mode)` | Called inside `applyToApplication` |
 
 ### Settings key
-`QSettings("Palaeoware", "SPIERS")` → key `"Theme"` (int cast of `ThemeMode`). Shared across all four apps.
+`QSettings("Palaeoware", "SPIERS")` → key `"Theme"` (int cast of `ThemeMode`). Shared by SPIERSedit, SPIERSview and SPIERSalign.
 
 ### Resource paths
 - `:/customstyle/stylesheet_dark.qss`

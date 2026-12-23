@@ -80,7 +80,7 @@ If you add a new icon, add it to **both**:
 
 ## Adding the Theme Dialog to a New App
 
-SPIERSview / SPIERSalign / SPIERSversion use `AdvancedPreferencesDialog`:
+SPIERSalign uses `AdvancedPreferencesDialog`:
 ```cpp
 #include "advancedpreferencesdialog.h"
 
@@ -89,4 +89,4 @@ void MainWindow::on_actionAdvancedPrefs_triggered() {
     dlg.exec();
 }
 ```
-SPIERSedit integrates the theme combo directly into `settings.ui` / `settingsdialog.cpp`.
+SPIERSedit (`settingsdialog.cpp`) and SPIERSview (`settingsimpl.cpp`) embed `ThemeSelectorWidget` in their own settings dialogs.

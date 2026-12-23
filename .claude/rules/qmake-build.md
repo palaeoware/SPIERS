@@ -3,7 +3,7 @@
 ## Golden Rules
 
 - **Do not switch to CMake.** All build files are `.pro` / `.pri`.
-- **Do not rename binary targets** (`SPIERSedit64`, `SPIERSview64`, `SPIERSalign64`, `SPIERSversion`).
+- **Do not rename binary targets** (`SPIERSedit64`, `SPIERSview64`, `SPIERSalign64`, `SPIERScrashhandler64`).
 - **Do not change `DESTDIR` or `OBJECTS_DIR`** — existing scripts and Qt Creator expect `bin/` and `build/`.
 
 ## Adding a Source File
@@ -18,7 +18,9 @@ SOURCES += src/myfeature.cpp
 listed in `SPIERSedit/spierseditsources.pri`, which both `SPIERSedit.pro` and the test harness
 `SPIERSedit/tests/editcore/editcore.pro` include. Add new SPIERSedit files there, with a `$$PWD/` prefix.
 
-If a file is **shared** (belongs in `SPIERScommon/src/`), add it to **all four** `.pro` files:
+If a file is **shared** (belongs in `SPIERScommon/src/`), add it to the build file of **every app that uses it**
+(`SPIERSalign.pro`, `SPIERSview.pro`, and `SPIERSedit/spierseditsources.pri` with a `$$PWD/../SPIERScommon/src/` path;
+SPIERScrashhandler uses only `commonresources.qrc`):
 ```qmake
 HEADERS += ../SPIERScommon/src/mysharedfile.h
 SOURCES += ../SPIERScommon/src/mysharedfile.cpp
@@ -39,7 +41,7 @@ Add to the `QT +=` block in the relevant `.pro`. Common modules:
 - `core gui widgets network` — all apps
 - `opengl openglwidgets` — SPIERSedit, SPIERSview
 - `concurrent` — SPIERSedit, SPIERSview
-- `xml` — SPIERSview, SPIERSversion
+- `xml` — SPIERSview
 
 ## Adding a Resource
 
