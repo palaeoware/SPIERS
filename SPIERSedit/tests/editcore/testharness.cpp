@@ -313,10 +313,6 @@ MainWindow *Harness::window()
     // Mirrors main(): theme, ML start-up, then the window itself.
     QApplication::setStyle(new CustomStyleTheme(CustomStyleTheme::readThemeSetting()));
     MLInterface::TestML();
-    if (MLInterface::enabled)
-    {
-        mlInterface = new MLInterface();
-    }
     guiState().setLaunchFile(QString());
 
     // Deliberately never deleted: ~MainWindow() writes the settings file and

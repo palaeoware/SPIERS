@@ -746,7 +746,7 @@ void TestRealData::generationEveryTab()
  **/
 void TestRealData::machineLearning()
 {
-    if (mlInterface == nullptr)
+    if (Harness::window()->mlInterface() == nullptr)
     {
         QSKIP("SPIERSedit was built without OpenCV machine learning support");
     }
@@ -785,7 +785,7 @@ void TestRealData::machineLearning()
     }
     requireProject()->setCurrentSegment(0);
 
-    mlInterface->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
     Harness::processEvents(200);
     selectSlices(labelled.first(), labelled.last());
     QElapsedTimer timer;

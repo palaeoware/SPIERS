@@ -203,7 +203,7 @@ void TestGeneration::displayComposite()
  **/
 void TestGeneration::machineLearningTrainAndGenerate()
 {
-    if (mlInterface == nullptr)
+    if (Harness::window()->mlInterface() == nullptr)
     {
         QSKIP("SPIERSedit was built without OpenCV machine learning support");
     }
@@ -236,7 +236,7 @@ void TestGeneration::machineLearningTrainAndGenerate()
     Harness::gotoSlice(0);
 
     // A new project has no ML features; use the Colour (simple) preset from the ML menu.
-    mlInterface->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
     Harness::processEvents(200);
 
     DialogResponder::instance()->reset();

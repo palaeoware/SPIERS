@@ -64,7 +64,7 @@ void SettingsImpl::on_buttonBox_accepted()
 {
     appSettings().setCacheMemoryMB(SpinBoxCache->value());
     appSettings().setMlCacheMemoryGB(spinBoxCacheMemMLGb->value());
-    mlInterface->ResizeCache();
+    g_mainWindow->mlInterface()->ResizeCache();
     appSettings().setUndoMemoryMB(SpinBoxUndo->value());
     appSettings().setUndoTimerSeconds(SpinBoxUndoTimer->value());
     appSettings().setAutoSaveMinutes(AutoSave->value());

@@ -1210,7 +1210,7 @@ void MainWindow::on_SegmentAdd_pressed()
     //no need to do a showimage - am creating these files empty
     //DumpSettings();
     ResetFilesDirty();
-    mlInterface->ResetRFAndSample();
+    m_mlInterface->ResetRFAndSample();
 }
 
 void MainWindow::on_SegmentDelete_pressed()
@@ -1255,7 +1255,7 @@ void MainWindow::on_SegmentDelete_pressed()
             LoadAllData(requireProject()->currentFile());
             ShowImage(graphicsView);
             ResetUndo();
-            mlInterface->ResetRFAndSample();
+            m_mlInterface->ResetRFAndSample();
         }
     }
     ResetFilesDirty();
@@ -1299,7 +1299,7 @@ void MainWindow::on_GenerateButton_clicked()
     //save all my data
     CopyingImpl dialog;
     if (tabWidget->currentIndex() == 0) dialog.GenerateLinear(SliceSelectorList);
-    if (tabWidget->currentIndex() == 1) mlInterface->Generate(SliceSelectorList);
+    if (tabWidget->currentIndex() == 1) m_mlInterface->Generate(SliceSelectorList);
     if (tabWidget->currentIndex() == 2) dialog.GenerateRange(SliceSelectorList);
     if (tabWidget->currentIndex() == 3) dialog.GenerateLCE(SliceSelectorList);
     if (tabWidget->currentIndex() == 4) dialog.GenerateRadial(SliceSelectorList, bh);

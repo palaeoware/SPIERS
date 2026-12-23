@@ -32,6 +32,10 @@
 #include "projectmanager.h"
 #include "qelapsedtimer.h"
 
+#include <memory>
+
+class MLInterface;
+
 /**
  * @brief The MainWindow class
  *
@@ -73,6 +77,9 @@ public:
     ~MainWindow();
 
     QTimer *timer2; /// Secondary timer used for autosave and deferred UI updates
+
+    /// Machine-learning generation (features, training, flood fill); null only if OpenCV failed MLInterface::TestML()
+    MLInterface *mlInterface() const;
 
     bool ApplyMaskFloodFill(int x, int y, int maskId);
     bool MaskFloodFillForAllClicks() const;
@@ -666,6 +673,7 @@ private:
     BeamHardeningCenterIcon *centerIcon; /// Overlay icon marking the beam-hardening correction centre on the slice view.
     BeamHardening *bh;                   /// Beam-hardening correction processing object.
     ProjectManager *m_projectManager;    /// Project manager singleton — owns current project data.
+    std::unique_ptr<MLInterface> m_mlInterface; /// Machine-learning generation, made in the constructor if OpenCV works
 };
 
 extern MainWindow *g_mainWindow; /// The program's single main window, set in its constructor

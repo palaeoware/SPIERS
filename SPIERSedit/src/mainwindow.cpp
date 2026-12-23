@@ -65,6 +65,11 @@ MainWindow *g_mainWindow = nullptr;
 MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     : QMainWindow(parent, f)
 {
+    // Made first, as it was before the window existed (main() runs MLInterface::TestML() beforehand)
+    if (MLInterface::enabled)
+    {
+        m_mlInterface = std::make_unique<MLInterface>();
+    }
     bh = new BeamHardening();
     DontRedoZoom = false;
     g_mainWindow = this;
@@ -730,7 +735,7 @@ void MainWindow::RightMaskChanged(int index)
 
 bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
 {
-    if (mlInterface == nullptr)
+    if (m_mlInterface == nullptr)
     {
         Message(QStringLiteral("Mask flood fill is unavailable"));
         return false;
@@ -739,7 +744,7 @@ bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
     MakeUndo(QString());
 
     QString errorMessage;
-    const bool changed = mlInterface->FloodFillMask(
+    const bool changed = m_mlInterface->FloodFillMask(
                              x,
                              y,
                              maskId,
@@ -985,6 +990,11 @@ void MainWindow::Mode_Changed(QAction *temp2)
     if (actionRecalc->isChecked()) requireProject()->setCurrentMode(5);
     //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
     ShowImage(graphicsView);
+}
+
+MLInterface *MainWindow::mlInterface() const
+{
+    return m_mlInterface.get();
 }
 
 MainWindow::~MainWindow()
@@ -1326,8 +1336,8 @@ void MainWindow::SetWindowMenuState(bool enabled)
     actionHistorgram->setEnabled(enabled);
     actionInfo->setEnabled(enabled);
     action3DPreview->setEnabled(enabled);
-    maskFloodFillDockAction->setEnabled(enabled && mlInterface != nullptr);
-    maskFloodFillAllClicksAction->setEnabled(enabled && mlInterface != nullptr);
+    maskFloodFillDockAction->setEnabled(enabled && m_mlInterface != nullptr);
+    maskFloodFillAllClicksAction->setEnabled(enabled && m_mlInterface != nullptr);
     // actionGenerateTestData is always enabled
 }
 
@@ -1547,15 +1557,15 @@ void MainWindow::Start()
     ResetFilesDirty();
 
     //ML stuff
-    if (mlInterface)
+    if (m_mlInterface)
     {
-        mlInterface->Initialise(this, lblMLStatus);
-        mlInterface->SetMinSampleCount(spinBoxMinSampleCount->value());
-        mlInterface->SetSamplePercent(spinBoxMLSampling->value());
-        mlInterface->SetTreeCount(spinBoxMLTrees->value());
-        mlInterface->SetTreeDepth(spinBoxMLDepth->value());
+        m_mlInterface->Initialise(this, lblMLStatus);
+        m_mlInterface->SetMinSampleCount(spinBoxMinSampleCount->value());
+        m_mlInterface->SetSamplePercent(spinBoxMLSampling->value());
+        m_mlInterface->SetTreeCount(spinBoxMLTrees->value());
+        m_mlInterface->SetTreeDepth(spinBoxMLDepth->value());
         QByteArray features = requireProject()->mlFeatureList();
-        mlInterface->RetrieveFeaturesFromByteArray(features);
+        m_mlInterface->RetrieveFeaturesFromByteArray(features);
     }
 
     dockWidget_Generate->setEnabled(true);
@@ -2859,7 +2869,7 @@ void MainWindow::on_actionDecrease_Size_triggered()
 
 void MainWindow::on_trainML_clicked()
 {
-    mlInterface->SampleAndTrain();
+    m_mlInterface->SampleAndTrain();
 }
 
 
@@ -2875,49 +2885,49 @@ void MainWindow::on_actionSegment_brush_applies_locks_triggered()
 
 void MainWindow::on_btnMLActivateFeature_clicked()
 {
-    mlInterface->UIActivateSelectedFeatures(true);
+    m_mlInterface->UIActivateSelectedFeatures(true);
 }
 
 
 void MainWindow::on_btnMLDeactivateFeature_clicked()
 {
-    mlInterface->UIActivateSelectedFeatures(false);
+    m_mlInterface->UIActivateSelectedFeatures(false);
 }
 
 
 void MainWindow::on_btnMLAddFeature_clicked()
 {
-    mlInterface->UIAddFeature();
+    m_mlInterface->UIAddFeature();
 }
 
 
 void MainWindow::on_btnMLRemoveFeature_clicked()
 {
-    mlInterface->UIDeleteSelectedFeatures();
+    m_mlInterface->UIDeleteSelectedFeatures();
 }
 
 
 void MainWindow::on_spinBoxMinSampleCount_valueChanged(int arg1)
 {
-    mlInterface->SetMinSampleCount(arg1);
+    m_mlInterface->SetMinSampleCount(arg1);
 }
 
 
 void MainWindow::on_spinBoxMLTrees_valueChanged(int arg1)
 {
-    mlInterface->SetTreeCount(arg1);
+    m_mlInterface->SetTreeCount(arg1);
 }
 
 
 void MainWindow::on_spinBoxMLDepth_valueChanged(int arg1)
 {
-    mlInterface->SetTreeDepth(arg1);
+    m_mlInterface->SetTreeDepth(arg1);
 }
 
 
 void MainWindow::on_spinBoxMLSampling_valueChanged(int arg1)
 {
-    mlInterface->SetSamplePercent(arg1);
+    m_mlInterface->SetSamplePercent(arg1);
 }
 
 
@@ -2925,62 +2935,62 @@ void MainWindow::on_spinBoxMLSampling_valueChanged(int arg1)
 
 void MainWindow::on_actionCalculate_Features_triggered()
 {
-    mlInterface->CalculateFeatureData();
+    m_mlInterface->CalculateFeatureData();
 }
 
 
 void MainWindow::on_actionSave_feature_set_triggered()
 {
-    mlInterface->SaveFeaturesToFile();
+    m_mlInterface->SaveFeaturesToFile();
 }
 
 
 void MainWindow::on_actionLoad_feature_set_triggered()
 {
-    mlInterface->LoadFeaturesFromFile();
+    m_mlInterface->LoadFeaturesFromFile();
 }
 
 
 void MainWindow::on_actionRemove_feature_files_triggered()
 {
-    mlInterface->RemoveAllCacheFiles(false);
+    m_mlInterface->RemoveAllCacheFiles(false);
 }
 
 
 void MainWindow::on_actionClear_sample_triggered()
 {
-    mlInterface->ResetRFAndSample();
+    m_mlInterface->ResetRFAndSample();
 }
 
 
 
 void MainWindow::on_actionCT_simpl_triggered()
 {
-    mlInterface->DoPreset((int)MLFeaturePresets::Preset::CT_Simple);
+    m_mlInterface->DoPreset((int)MLFeaturePresets::Preset::CT_Simple);
 }
 
 
 void MainWindow::on_actionCT_complex_triggered()
 {
-    mlInterface->DoPreset((int)MLFeaturePresets::Preset::CT_Complex);
+    m_mlInterface->DoPreset((int)MLFeaturePresets::Preset::CT_Complex);
 }
 
 
 void MainWindow::on_actionColour_simple_triggered()
 {
-    mlInterface->DoPreset((int)MLFeaturePresets::Preset::Colour_Simple);
+    m_mlInterface->DoPreset((int)MLFeaturePresets::Preset::Colour_Simple);
 }
 
 
 void MainWindow::on_actionColour_complex_triggered()
 {
-    mlInterface->DoPreset((int)MLFeaturePresets::Preset::Colour_Complex);
+    m_mlInterface->DoPreset((int)MLFeaturePresets::Preset::Colour_Complex);
 }
 
 
 void MainWindow::on_actionMLAuto_Update_triggered()
 {
-    mlInterface->SampleAndTrain(true);
+    m_mlInterface->SampleAndTrain(true);
 }
 
 

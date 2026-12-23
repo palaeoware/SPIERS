@@ -590,9 +590,9 @@ void resampleImpl::on_buttonBox_accepted()
         g_mainWindow->Start();
     }
 
-    mlInterface->ResetRFAndSample();
-    mlInterface->RemoveAllCacheFiles(true);
-    mlInterface->ResetCachedData();
+    g_mainWindow->mlInterface()->ResetRFAndSample();
+    g_mainWindow->mlInterface()->RemoveAllCacheFiles(true);
+    g_mainWindow->mlInterface()->ResetCachedData();
     guiState().setTimersPaused(false);
 }
 

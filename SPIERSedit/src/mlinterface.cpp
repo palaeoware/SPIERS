@@ -78,6 +78,8 @@ MLInterface::MLInterface()
     rf = std::make_unique<MLParallelForest>();
 }
 
+MLInterface::~MLInterface() = default;
+
 //This should be called after new dataset is loaded or created
 //Or after operations that break everything, e.g. change to resampling
 void MLInterface::Initialise(MainWindow *mw, QLabel *statusLabel)

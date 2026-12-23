@@ -332,9 +332,9 @@ void addPersistent(Dump &dump)
         dump.add(QStringLiteral("RadialRadius"), g_mainWindow->GetRadialRadius());
         dump.add(QStringLiteral("RadialAdjust"), g_mainWindow->GetRadialAdjust());
     }
-    if (mlInterface != nullptr)
+    if (g_mainWindow != nullptr && g_mainWindow->mlInterface() != nullptr)
     {
-        dump.add(QStringLiteral("MLFeatures"), shortHash(mlInterface->DumpFeaturesToByteArray()));
+        dump.add(QStringLiteral("MLFeatures"), shortHash(g_mainWindow->mlInterface()->DumpFeaturesToByteArray()));
     }
 }
 

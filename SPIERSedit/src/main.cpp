@@ -123,10 +123,6 @@ int main(int argc, char **argv)
     MLInterface::TestML();
 
     qDebug() << "OpenCV enabled? " << MLInterface::enabled;
-    if (MLInterface::enabled)
-    {
-        mlInterface = new MLInterface();
-    }
 
     QStringList args = app.arguments();
 
@@ -335,10 +331,6 @@ int main(int argc, char *argv[])
     MLInterface::TestML();
 
     qDebug() << "OpenCV enabled? " << MLInterface::enabled;
-    if (MLInterface::enabled)
-    {
-        mlInterface = new MLInterface();
-    }
 
     MainWindow win;
     win.show();

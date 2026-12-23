@@ -1168,7 +1168,7 @@ void TestProjectLifecycle::refusedNewKeepsTheOpenProjectName()
  **/
 void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
 {
-    if (mlInterface == nullptr)
+    if (Harness::window()->mlInterface() == nullptr)
     {
         QSKIP("SPIERSedit was built without OpenCV machine learning support");
     }
@@ -1180,15 +1180,15 @@ void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
     spec.seed = 59;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
-    const QByteArray noFeatures = mlInterface->DumpFeaturesToByteArray();
-    mlInterface->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    const QByteArray noFeatures = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
+    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
     Harness::processEvents(200);
-    const QByteArray applied = mlInterface->DumpFeaturesToByteArray();
+    const QByteArray applied = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
     QVERIFY(applied != noFeatures);
 
     Harness::saveProject();
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
-    const QByteArray reopened = mlInterface->DumpFeaturesToByteArray();
+    const QByteArray reopened = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
     QCOMPARE(reopened, applied);
 
     QStringList lines;
@@ -1205,7 +1205,7 @@ void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
     fresh.seed = 61;
     QVERIFY2(Harness::createProject(fresh, 1, &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_ml_features_fresh"),
-                  QStringList() << QStringLiteral("Features = %1").arg(shortHash(mlInterface->DumpFeaturesToByteArray())));
+                  QStringList() << QStringLiteral("Features = %1").arg(shortHash(Harness::window()->mlInterface()->DumpFeaturesToByteArray())));
 }
 
 /// The QSettings keys of the program-wide settings, as SPIERSedit stores them
@@ -1275,9 +1275,9 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
         stored.sync();
         ReadSuperGlobals();
         Harness::applyDeterministicPreferences();
-        if (mlInterface != nullptr)
+        if (Harness::window()->mlInterface() != nullptr)
         {
-            mlInterface->ResizeCache();
+            Harness::window()->mlInterface()->ResizeCache();
         }
         ClearCache();
         Harness::window()->SetUpGUIFromSettings();

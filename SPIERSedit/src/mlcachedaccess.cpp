@@ -157,7 +157,7 @@ void MLCachedAccess::SetFeatureInUse(int featureID, bool inUse)
 
     features[featureID]->SetSelected(inUse);
     RebuildFeatureIDsInUse();
-    mlInterface->ResetRFAndSample();
+    g_mainWindow->mlInterface()->ResetRFAndSample();
 }
 
 QList<int> MLCachedAccess::GetFeaturesInUse()

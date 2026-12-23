@@ -2463,7 +2463,7 @@ void WriteSettings()
     out << g_mainWindow->spinBoxMLTrees->value();
     out << g_mainWindow->spinBoxMinSampleCount->value();
 
-    out << mlInterface->DumpFeaturesToByteArray();
+    out << g_mainWindow->mlInterface()->DumpFeaturesToByteArray();
 
     out << panels.show3DPreview;
 
