@@ -65,8 +65,8 @@ void MainWindow::MakeUndo(QString type)
 
 void MainWindow::UndoTimer()
 {
-    //The Undo timer has fired.
-    if (guiState().timersPaused()) return;
+    //The Undo timer has fired. It waits while a 3D stroke is drawn, so the stroke is one step
+    if (guiState().timersPaused() || guiState().threeDStrokeActive()) return;
     MakeUndo("");
 }
 

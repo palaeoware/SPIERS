@@ -173,10 +173,20 @@ void SliceScene::DoAction(int x, int y)
     const ProjectGeometry geometry = requireProject()->geometry();
     if (requireProject()->brushSettings().threeD && requireProject()->currentMode() != 2) //curve manipulation not applicable to 3D brush
     {
-        ProgressDialog cop;
-        cop.Apply3DBrush(button);
-        guiState().setRedrawNeeded(true);
-        MouseUp();
+        // The drag paints the current slice; the release applies the path to the other slices (MouseUp)
+        if (!m_threeDStroke.active())
+        {
+            //ML recalc only predicts for the current slice, so would write wrong data to other slices
+            if (requireProject()->currentMode() == 5 && g_mainWindow->tabWidget->currentIndex() == 1)
+            {
+                Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
+                MouseUp();
+                return;
+            }
+            m_threeDStroke.begin(button);
+            guiState().setThreeDStrokeActive(true);
+        }
+        if (m_threeDStroke.addPoint(x, y)) guiState().setRedrawNeeded(true);
     }
     //RJG - If middle mouse drag and viewport has scroll bars - scroll view
     else if (button == 3)
@@ -321,10 +331,26 @@ void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     return;
 }
 
+void SliceScene::finishThreeDStroke()
+{
+    if (!m_threeDStroke.active()) return;
+    // Ended first: the work below processes events, and a nested release must not run it again
+    const QList<QPoint> path = m_threeDStroke.path();
+    const int strokeButton = m_threeDStroke.button();
+    m_threeDStroke.end();
+    {
+        ProgressDialog dialog;
+        dialog.Apply3DStroke(path, strokeButton, true);
+    }
+    guiState().setThreeDStrokeActive(false);
+    guiState().setRedrawNeeded(true);
+}
+
 void SliceScene::MouseUp()
 //Handle mouse release - mainly resetting of dirty array
 {
     PixelBuffersLocker pixelsLocker;
+    finishThreeDStroke();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;

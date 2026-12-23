@@ -65,6 +65,9 @@ public:
     void setLastMouseX(int x);
     int lastMouseY() const;
     void setLastMouseY(int y);
+    /// A 3D brush stroke is being drawn (button held): the undo timer waits, so the stroke stays one step
+    bool threeDStrokeActive() const;
+    void setThreeDStrokeActive(bool active);
     /// The cursor moved since the last screen update tick, which then redraws the brush outline
     bool mouseMoved() const;
     void setMouseMoved(bool moved);
@@ -108,6 +111,7 @@ private:
     double m_viewZoom = 1.0;       /// Zoom the main view is scaled to
     QGraphicsPixmapItem *m_mainImage = nullptr; /// The slice image in the main view
     bool m_gradientPreview = false; /// Show the gradient in the slice view
+    bool m_threeDStrokeActive = false; /// A 3D brush stroke is being drawn
     int m_lastMouseX = 0;          /// Cursor x over the slice
     int m_lastMouseY = 0;          /// Cursor y over the slice
     bool m_mouseMoved = false;     /// The cursor moved since the last tick

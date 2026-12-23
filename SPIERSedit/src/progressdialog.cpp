@@ -26,6 +26,7 @@
 #include "output.h"
 #include "curves.h"
 #include "paintbrush.h"
+#include "threedstroke.h"
 
 #include <QProcess>
 #include <QMutexLocker>
@@ -1021,23 +1022,34 @@ void ProgressDialog::CompressAllSourceFiles(int level)
 }
 
 /**
- * @brief ProgressDialog::Apply3DBrush
- * @param button
- */
+ *
+ * A 3D click: the stroke of one point at the cursor, on the current slice and
+ * the slices around it.
+ *
+ **/
 void ProgressDialog::Apply3DBrush(int button)
 {
-    PixelBuffersLocker pixelsLocker;
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
     //ML recalc only predicts for the current slice, so would write wrong data to other slices
     if (requireProject()->currentMode() == 5 && g_mainWindow->tabWidget->currentIndex() == 1)
     {
         Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
         return;
     }
+    Apply3DStroke({QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, button, false);
+}
+
+/**
+ *
+ * Applies a 3D brush stroke along @p path to every slice the brush reaches:
+ * forwards from the current slice, then backwards, each slice with the
+ * brush's cross-section at its distance. With @p currentSlicePainted the
+ * current slice was painted during the drag and is only saved here.
+ *
+ **/
+void ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, bool currentSlicePainted)
+{
+    PixelBuffersLocker pixelsLocker;
+    const ProjectSlices slices = requireProject()->slices();
 
     // While the loop below runs, the editor's buffers hold other slices: the
     // undo, autosave and screen update timers must not read them
@@ -1108,61 +1120,14 @@ void ProgressDialog::Apply3DBrush(int button)
         requireProject()->dirtyPixels().fill(0);
         guiState().brush().resize(requireProject()->brushSettings().size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
 
-        //do the brushing
-        switch (requireProject()->currentMode())
+        if (wfile != requireProject()->currentFile() || !currentSlicePainted)
         {
-        case 0: //brighten
-            if (button == 1) guiState().brush().brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
-            else guiState().brush().brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
-            break;
-        case 1: //masks
-            if (button == 1) guiState().brush().mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedMask());
-            else guiState().brush().mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedRightMask());
-            break;
-        case 3: //lock
-            if (button == 1) guiState().brush().lock(guiState().lastMouseX(), guiState().lastMouseY(), 255);
-            else guiState().brush().lock(guiState().lastMouseX(), guiState().lastMouseY(),  0);
-            break;
-        case 4:
-            if (button == 1) guiState().brush().segment(guiState().lastMouseX(), guiState().lastMouseY(), 255);
-            else guiState().brush().segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
-            break;
-        case 5:
-            if (g_mainWindow->tabWidget->currentIndex() < 2 || requireProject()->generationSettings().rangeSelectedOnly || g_mainWindow->tabWidget->currentIndex() > 2)
+            QByteArray sliceLocks;
+            ThreeDStroke::prepareSlice(&LCE_sample, &sliceLocks);
+            for (const QPoint &point : path)
             {
-
-                QByteArray NewLocks;
-
-                if (g_mainWindow->tabWidget->currentIndex() == 3) //LCE mode
-                {
-                    if (LCE_sample.size() != geometry.fwidth * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
-                    // get data from the grey array
-
-                    memcpy(LCE_sample.data(), greyArrays[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
-                }
-
-                //recalc reads a lock entry for every brushed pixel, in every mode
-                NewLocks = DoMaskLocking();
-
-                guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), &LCE_sample, &NewLocks);
+                ThreeDStroke::paintPoint(point.x(), point.y(), button, &LCE_sample, &sliceLocks);
             }
-            else
-                //all segs
-            {
-                QByteArray NewLocks;
-
-                if (g_mainWindow->tabWidget->currentIndex() == 3) //LCE mode
-                {
-                    if (LCE_sample.size() != geometry.fwidth * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
-                    // get data from the grey array
-
-                    memcpy(LCE_sample.data(), greyArrays[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
-                }
-                NewLocks = DoMaskLocking();
-                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), i, &LCE_sample, &NewLocks);
-            }
-            break;
-
         }
         progressBar->setValue(count++);
         if (!sinceEvents.isValid() || sinceEvents.elapsed() >= 50) //keep the dialog painted without paying for it on every slice

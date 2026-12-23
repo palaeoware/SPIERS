@@ -19,6 +19,8 @@
 #define SLICESCENE_H
 
 #include "qelapsedtimer.h"
+#include "threedstroke.h"
+
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
 #include <QString>
@@ -31,6 +33,14 @@ class SliceScene : public QGraphicsScene
 {
 public:
     SliceScene();
+
+    /**
+     *
+     * Applies a 3D brush stroke in progress to the other slices and ends it,
+     * as releasing the button does (the slice is about to change).
+     *
+     **/
+    void finishThreeDStroke();
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent *event);
     void mouseMoveEvent(QGraphicsSceneMouseEvent *event);
@@ -54,6 +64,7 @@ private:
     int m_dragMoves = 0;   /// Moves with a button held since the last press: a mask flood fill runs only at the press (0)
     int m_panLastX = 0;    /// Cursor position of the last middle-button pan step, x
     int m_panLastY = 0;    /// Cursor position of the last middle-button pan step, y
+    ThreeDStroke m_threeDStroke; /// The 3D brush stroke being drawn
 private slots:
     void ScreenUpdate();
 };

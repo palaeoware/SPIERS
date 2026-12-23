@@ -26,6 +26,9 @@
 #include "mainwindow.h"
 #include "beamhardening.h"
 
+#include <QList>
+#include <QPoint>
+
 /**
  * @brief The ProgressDialog class
  */
@@ -50,6 +53,7 @@ public:
     void CompressAllWorkingFiles(int level);
     void CompressAllSourceFiles(int level);
     void Apply3DBrush(int button);
+    void Apply3DStroke(const QList<QPoint> &path, int button, bool currentSlicePainted);
     bool copying;
 
     void GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *bh);

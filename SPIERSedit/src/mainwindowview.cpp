@@ -19,6 +19,7 @@
 #include "display.h"
 #include "fileio.h"
 #include "guistate.h"
+#include "slicescene.h"
 #include "undo.h"
 
 void MainWindow::q_pressed()
@@ -277,6 +278,9 @@ void MainWindow::Moveimage(int imageno)
 
     if (!guiState().active()) return;
     if (requireProject()->currentFile() == imageno - 1) return; //can happen if moved by direct call to Moved_Image
+
+    // A 3D brush stroke belongs to the slice it was drawn on: apply it before leaving
+    if (guiState().threeDStrokeActive() && guiState().scene()) guiState().scene()->finishThreeDStroke();
 
     PosSpinBox->setValue(imageno);
     WriteAllData(requireProject()->currentFile());  //store before we move

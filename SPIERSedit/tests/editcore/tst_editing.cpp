@@ -27,6 +27,7 @@
 #include "globals.h"
 #include "mainwindow.h"
 #include "slicescene.h"
+#include "slicewriter.h"
 #include "statedump.h"
 #include "testharness.h"
 #include "undo.h"
@@ -1512,4 +1513,123 @@ void TestEditing::threeDBrightenReachesTheSameSlices()
     const QList<int> maskReach = changedSlices(darkened, masked);
     QVERIFY(maskReach.count() > 1);
     QCOMPARE(changedSlices(start, darkened), maskReach);
+}
+
+namespace
+{
+
+/**
+ *
+ * Sends a mouse event to the slice view's scene, as the view does.
+ *
+ **/
+void sendSceneMouse(QEvent::Type type, int x, int y, Qt::MouseButton button)
+{
+    QGraphicsSceneMouseEvent event(type);
+    event.setScenePos(QPointF(x, y));
+    event.setButton(button);
+    event.setButtons(type == QEvent::GraphicsSceneMouseRelease ? Qt::NoButton : Qt::MouseButtons(button));
+    QCoreApplication::sendEvent(guiState().scene(), &event);
+}
+
+/**
+ *
+ * A fresh project with a second mask selected and a size 3 brush, on slice 5.
+ *
+ **/
+bool threeDDragProject(const QString &name, QString *error)
+{
+    if (!freshProject(name, error))
+    {
+        return false;
+    }
+    invokeSlot("on_MaskAdd_pressed");
+    requireProject()->setSelectedMask(1);
+    requireProject()->setCurrentMode(1);
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.size = 3;
+    });
+    Harness::endStroke();
+    Harness::gotoSlice(5);
+    return true;
+}
+
+QStringList allSliceFingerprints()
+{
+    QStringList result;
+    const int current = requireProject()->currentFile();
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        result.append(Harness::currentSliceFingerprint());
+    }
+    Harness::gotoSlice(current);
+    return result;
+}
+
+}
+
+/**
+ *
+ * A 3D brush drag paints the current slice as the mouse moves and leaves the
+ * other slices alone; on release the whole traced path is applied to every
+ * slice the brush reaches. Each press and move used to run a whole 3D stroke
+ * through the stack. In mask mode the result is the same as one 3D click at
+ * each point of the path.
+ *
+ **/
+void TestEditing::threeDDragPaintsTheSliceThenTheRestOnRelease()
+{
+    const QList<QPoint> path = {QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)};
+    QString error;
+    QVERIFY2(threeDDragProject(QStringLiteral("editing_3d_drag"), &error), qPrintable(error));
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.threeD = true;
+    });
+    const QString sliceBefore = Harness::currentSliceFingerprint();
+    requireProject()->sliceWriter().flush();
+    const QStringList filesBefore = dumpWorkingFiles(Harness::projectRoot());
+
+    sendSceneMouse(QEvent::GraphicsSceneMouseMove, path.first().x(), path.first().y(), Qt::NoButton);
+    sendSceneMouse(QEvent::GraphicsSceneMousePress, path.first().x(), path.first().y(), Qt::LeftButton);
+    for (int i = 1; i < path.count(); i++)
+    {
+        sendSceneMouse(QEvent::GraphicsSceneMouseMove, path.at(i).x(), path.at(i).y(), Qt::LeftButton);
+    }
+    QVERIFY2(Harness::currentSliceFingerprint() != sliceBefore, "the current slice was not painted during the drag");
+    requireProject()->sliceWriter().flush();
+    QVERIFY2(dumpWorkingFiles(Harness::projectRoot()) == filesBefore, "slice files changed during the drag");
+    sendSceneMouse(QEvent::GraphicsSceneMouseRelease, path.last().x(), path.last().y(), Qt::LeftButton);
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.threeD = false;
+    });
+    const QStringList dragged = allSliceFingerprints();
+
+    QVERIFY2(threeDDragProject(QStringLiteral("editing_3d_drag_clicks"), &error), qPrintable(error));
+    for (const QPoint &point : path)
+    {
+        applyThreeDStroke(1, point.x(), point.y());
+    }
+    const QStringList clicked = allSliceFingerprints();
+    int changed = 0;
+    for (int slice = 0; slice < dragged.count(); slice++)
+    {
+        QVERIFY2(dragged.at(slice) == clicked.at(slice), qPrintable(QStringLiteral("slice %1 differs").arg(slice)));
+    }
+    QStringList untouched;
+    {
+        QVERIFY2(threeDDragProject(QStringLiteral("editing_3d_drag_untouched"), &error), qPrintable(error));
+        untouched = allSliceFingerprints();
+    }
+    for (int slice = 0; slice < dragged.count(); slice++)
+    {
+        if (dragged.at(slice) != untouched.at(slice))
+        {
+            changed++;
+        }
+    }
+    QVERIFY2(changed > 1, qPrintable(QStringLiteral("%1 slices painted").arg(changed)));
 }

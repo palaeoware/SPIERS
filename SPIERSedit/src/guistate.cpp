@@ -62,6 +62,16 @@ void GuiState::setActive(bool active)
     m_active = active;
 }
 
+bool GuiState::threeDStrokeActive() const
+{
+    return m_threeDStrokeActive;
+}
+
+void GuiState::setThreeDStrokeActive(bool active)
+{
+    m_threeDStrokeActive = active;
+}
+
 bool GuiState::timersPaused() const
 {
     return m_timersPaused;

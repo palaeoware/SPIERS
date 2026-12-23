@@ -101,6 +101,7 @@ private slots:
     void threeDBrushDepthFollowsCalibration();
     void threeDBrushEveryModeMatchesGolden();
     void threeDBrightenReachesTheSameSlices();
+    void threeDDragPaintsTheSliceThenTheRestOnRelease();
     void progressDialogStopsOnEscapeOrClose_data();
     void progressDialogStopsOnEscapeOrClose();
     void undoTimerDuringThreeDBrush();
