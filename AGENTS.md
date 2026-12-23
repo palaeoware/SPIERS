@@ -133,6 +133,7 @@ Detailed rules for Codex sessions: `.Codex/rules/cpp-qt-conventions.md`
 | Variables | camelCase (lowercase first letter) |
 | Constructors / destructors | Match class name (exception to camelCase rule) |
 | Member variables | camelCase; `m_camelCase` in new code |
+| Global variables | `g_camelCase`; avoid adding new ones |
 | Constants | `UPPER_SNAKE` |
 | Source files | `lowercase.h` / `.cpp` (no underscores) |
 | Qt auto-slots | `on_<widget>_<signal>()` |

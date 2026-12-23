@@ -40,6 +40,7 @@ Every `.h` and `.cpp` must open with:
 | Constructors / destructors | Match class name (exception to camelCase rule) | `MainWindow()`, `~MainWindow()` |
 | Qt auto-slots | `on_<widget>_<signal>()` | `on_actionAdvancedPrefs_triggered()` |
 | Member variables | camelCase (existing code); `m_camelCase` for new code | `m_mode`, `segmentList` |
+| Global variables | `g_camelCase`; avoid adding any (prefer a class: `Project`, `AppSettings`, `GuiState`, or a member) | `g_mainWindow` |
 | Global / compile-time constants | `UPPER_SNAKE` | `SOFTWARE_VERSION` |
 | Source files | `lowercasewithoutunderscores.h` / `.cpp` | `customstyletheme.h` |
 
