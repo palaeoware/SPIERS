@@ -265,7 +265,22 @@ macx {
     QMAKE_MACOSX_DEPLOYMENT_TARGET = 13.0
     QMAKE_APPLE_DEVICE_ARCHS = arm64 x86_64
 
-    OPENCV_DIR = /Users/alanspencer/Documents/Programing/OpenCV
+    # OpenCV location: pass it to qmake (qmake OPENCV_DIR=/path/to/OpenCV), or put it in one of these folders.
+    # It must be a universal (arm64 + x86_64) build with the opencv_world library.
+    isEmpty(OPENCV_DIR) {
+        OPENCV_CANDIDATE_DIRS = \
+            $$(HOME)/Documents/Programing/OpenCV \
+            $$(HOME)/Documents/OpenCV \
+            $$(HOME)/opencv \
+            /usr/local/opencv \
+            /opt/opencv
+        for(dir, OPENCV_CANDIDATE_DIRS) {
+            exists($$dir/include/opencv4) {
+                isEmpty(OPENCV_DIR): OPENCV_DIR = $$dir
+            }
+        }
+    }
+    isEmpty(OPENCV_DIR): error("OpenCV not found. Install it or set OPENCV_DIR (e.g. qmake OPENCV_DIR=/my/OpenCV).")
 
     INCLUDEPATH += $$OPENCV_DIR/include/opencv4
     LIBS += -L$$OPENCV_DIR/lib \

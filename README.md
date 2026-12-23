@@ -143,7 +143,7 @@ The macOS programs are built as universal binaries (arm64 and x86_64) for macOS 
 
   `make -j8 && make install`
 
-  Then set `OPENCV_DIR` in the `macx` block of `SPIERSedit/spierseditsources.pri` to that install folder (the one containing `include/opencv4` and `lib`).
+  Then pass that install folder (the one containing `include/opencv4` and `lib`) to qmake: `qmake OPENCV_DIR=/path/to/OpenCV` (in Qt Creator: Projects > Build > Build Steps > qmake > Additional arguments). Without it the build looks in `~/Documents/Programing/OpenCV`, `~/Documents/OpenCV`, `~/opencv`, `/usr/local/opencv` and `/opt/opencv`.
 
 4. SPIERSview links the ICU library from Homebrew (`icu4c`), expected under `/usr/local/homebrew/opt/icu4c`. Install it with Homebrew (https://brew.sh/), or change the paths in the `macx` block of `SPIERSview/SPIERSview.pro` to match your Homebrew install.
 
@@ -151,7 +151,7 @@ The macOS programs are built as universal binaries (arm64 and x86_64) for macOS 
 
   `git clone https://github.com/palaeoware/SPIERS.git`
 
-6. Open `SPIERS.pro` in Qt Creator and build with the Qt 6 macOS kit, or from a terminal: `qmake SPIERS.pro && make`. Each program is placed in the `bin` folder of its own sub-folder of the build directory.
+6. Open `SPIERS.pro` in Qt Creator and build with the Qt 6 macOS kit, or from a terminal: `qmake SPIERS.pro OPENCV_DIR=/path/to/OpenCV && make`. Each program is placed in the `bin` folder of its own sub-folder of the build directory.
 
 7. To package the programs (bundling Qt with `macdeployqt` and making a DMG), see [PACKAGING.md](PACKAGING.md).
 
