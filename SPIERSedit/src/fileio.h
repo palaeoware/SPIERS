@@ -28,7 +28,6 @@
 
 class Project;
 
-extern int Errors;
 extern void LoadAllData(int fnum);
 extern void LoadColourData(int fnum);
 extern void LoadGreyData(int fnum, int seg);
@@ -54,7 +53,7 @@ extern void InvalidateAllGreyCaches(); //use after segment delete
 extern void ClearCache();
 extern int CacheIndex(int fnum);
 extern int GetCacheIndex(int fnum);
-extern int GetShort(QDataStream *in);
+extern int GetShort(QDataStream *in, int &readErrors);
 extern bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array);
 extern void SimpleSaveLocks(int fnum, QByteArray array);
 extern bool SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array);

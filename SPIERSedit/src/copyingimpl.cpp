@@ -99,7 +99,7 @@ void CopyingImpl::Copy(QDir source, QDir dest)
     progressBar->setMaximum(FilesToCopy.count());
 
     int counter = 0; //for curves
-    Errors = 0;
+    int readErrors = 0; /// Curve file reads that went past the end of the file
     foreach (QString str, FilesToCopy)
     {
 
@@ -138,7 +138,7 @@ void CopyingImpl::Copy(QDir source, QDir dest)
                     }
 
                 for (int i = 0; i < 255; i++)
-                    SplineCount[i] = GetShort(&in);
+                    SplineCount[i] = GetShort(&in, readErrors);
 
 
                 //OK, now we can try filling
@@ -181,7 +181,7 @@ void CopyingImpl::Copy(QDir source, QDir dest)
 
     }
 
-    if (Errors != 0)
+    if (readErrors != 0)
     {
         if (QMessageBox::question(this, "Import Curves", "Errors encountered with curve import - should I reset curves to avoid crashes?",
                                   QMessageBox::Yes | QMessageBox::No)
