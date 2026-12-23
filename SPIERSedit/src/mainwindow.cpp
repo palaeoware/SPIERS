@@ -338,7 +338,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     QTimer *timer = new QTimer(this); //Set up timer to do the screenupdates
     connect(timer, SIGNAL(timeout()), this, SLOT(ScreenUpdate()));
-    Active = false;
+    guiState().setActive(false);
     timer->start(50); //whenever I get a chance!
 
     // Resize the XY-step combo to fit its widest item (labels gain VRAM annotations).
@@ -454,7 +454,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     mainwin->setTabPosition(Qt::LeftDockWidgetArea, QTabWidget::West);
     mainwin->setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - No files loaded");
 
-    pausetimers = false;
+    guiState().setTimersPaused(false);
 
     //Disable copy segments
     actionCopy_segment_from_previous_slice->setVisible(false);
@@ -556,8 +556,8 @@ void MainWindow::updatePreview3DStepCombos()
 
 void MainWindow::autosave()
 {
-    if (pausetimers) return;
-    if (Active)
+    if (guiState().timersPaused()) return;
+    if (guiState().active())
     {
         WriteSettings();
     }
@@ -571,7 +571,7 @@ void MainWindow::MakeUndo(QString type)
     bool allcurves = false;
     if (type.length() != 0) allcurves = true; //
     bool OK = false;
-    if (Active)
+    if (guiState().active())
     {
         if (allcurves) requireProject()->setCurvesUndoDirty(true);
         //anything dirty?
@@ -607,7 +607,7 @@ void MainWindow::MakeUndo(QString type)
 void MainWindow::UndoTimer()
 {
     //The Undo timer has fired.
-    if (pausetimers) return;
+    if (guiState().timersPaused()) return;
     MakeUndo("");
 }
 
@@ -616,7 +616,7 @@ void MainWindow::Undo()
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     bool OK = false;
-    if (Active)
+    if (guiState().active())
     {
         //Back to last or one before? Depends if any changes since last...
         if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
@@ -669,7 +669,7 @@ void MainWindow::Undo()
 
 void MainWindow::Redo()
 {
-    if (Active)
+    if (guiState().active())
     {
         ProjectUndoHistory &history = requireProject()->undoHistory();
         if (history.redoSteps().count() < 1)
@@ -799,8 +799,8 @@ void MainWindow::RightSegChanged(int index)
 
 void MainWindow::ScreenUpdate()
 {
-    if (pausetimers) return;
-    if (Active)
+    if (guiState().timersPaused()) return;
+    if (guiState().active())
     {
         if (MoveFlag) Brush.draw(LastMouseX, LastMouseY);
         if (ChangeFlag) ShowImage(graphicsView);
@@ -998,7 +998,7 @@ MainWindow::~MainWindow()
 {
 //  qDebug()<<"In destructor";
 //  qDebug()<<"In destructor1";
-    if (Active) WriteSettings();
+    if (guiState().active()) WriteSettings();
 //  qDebug()<<"In destructor2";
     WriteSuperGlobals();
 //  qDebug()<<"In destructor3";
@@ -1353,15 +1353,15 @@ void MainWindow::FileOpen()
     //Now we do a whole load of initialisation!
     if (file.isNull()) return; //if nothing there, cancel
     if (!CheckSettingsFile(file)) return; //refused: keep the open project as it is
-    if (Active) WriteSettings();
+    if (guiState().active()) WriteSettings();
     ReplaceWithFreshProject();
     requireProject()->setFullSettingsFileName(file);
     ReadSettings();
 
     //Now do set up - same as for
-    if (Active)
+    if (guiState().active())
     {
-        Active = false;
+        guiState().setActive(false);
         Brush.Brush_Flag_Restart();
         ClearImages();
     }
@@ -1384,14 +1384,14 @@ void MainWindow::openRecentFile()
     if (fi.exists())
     {
         if (!CheckSettingsFile(fname)) return; //refused: keep the open project as it is
-        if (Active) WriteSettings();
+        if (guiState().active()) WriteSettings();
         ReplaceWithFreshProject();
         requireProject()->setFullSettingsFileName(fname);
         ReadSettings();
 
-        if (Active)
+        if (guiState().active())
         {
-            Active = false;
+            guiState().setActive(false);
             Brush.Brush_Flag_Restart();
             ClearImages();
         }
@@ -1422,9 +1422,9 @@ void MainWindow::openMore()
     ReplaceWithFreshProject();
     requireProject()->setFullSettingsFileName(mdialog.fname);
     ReadSettings();
-    if (Active)
+    if (guiState().active())
     {
-        Active = false;
+        guiState().setActive(false);
         Brush.Brush_Flag_Restart();
         ClearImages();
     }
@@ -1505,7 +1505,7 @@ void MainWindow::Start()
     dirtyBuffer.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
 
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
-    Active = true; //flag that we are GO
+    guiState().setActive(true); //flag that we are GO
     SetWindowMenuState(true);  // Enable window menu items now that a project has been loaded
 
     // Enable all 3D preview controls now that a project has been loaded.
@@ -1705,7 +1705,7 @@ void MainWindow::Menu_File_Import()
 {
 
     //Select files
-    if (Active)
+    if (guiState().active())
         WriteSettings();
 
     QStringList files = QFileDialog::getOpenFileNames(
@@ -1791,9 +1791,9 @@ void MainWindow::Menu_File_Import()
     }
 
     //Now do set up
-    if (Active)
+    if (guiState().active())
     {
-        Active = false;
+        guiState().setActive(false);
         Brush.Brush_Flag_Restart();
         ClearImages();
     }
@@ -1836,7 +1836,7 @@ void MainWindow::Menu_File_Import()
 void MainWindow::Menu_File_New()  //create from scratch
 
 {
-    if (Active)
+    if (guiState().active())
         WriteSettings();
 
     // Show the dialog - file selection is now done within it
@@ -1913,9 +1913,9 @@ void MainWindow::Menu_File_New()  //create from scratch
     };
 
     //Now do set up
-    if (Active)
+    if (guiState().active())
     {
-        Active = false;
+        guiState().setActive(false);
         Brush.Brush_Flag_Restart();
         ClearImages();
     }
@@ -2000,7 +2000,7 @@ void MainWindow::on_Slices_Per_MM_valueChanged(double value)
 {
     const ProjectSlices slices = requireProject()->slices();
     requireProject()->setSlicePerMM(value);
-    if (Active)
+    if (guiState().active())
         for (int i = 0; i < slices.fileCount; i++)
             SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
 }
@@ -2742,7 +2742,7 @@ void MainWindow::on_tabWidget_currentChanged(int index)
 
 void MainWindow::on_actionChange_downsampling_triggered()
 {
-    if (!Active) return;
+    if (!guiState().active()) return;
     resampleImpl dialog;
     dialog.exec();
 }

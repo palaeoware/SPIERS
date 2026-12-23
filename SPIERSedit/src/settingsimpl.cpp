@@ -16,6 +16,7 @@
  */
 
 #include "settingsimpl.h"
+#include "guistate.h"
 #include "fileio.h"
 #include "appsettings.h"
 #include "globals.h"
@@ -114,7 +115,7 @@ void SettingsImpl::on_SliderCacheCompression_valueChanged(int value)
 
 void SettingsImpl::on_RecompressFiles_pressed()
 {
-    if (!Active) return;
+    if (!guiState().active()) return;
     QString mess;
     if (SliderFileCompression->value() == 0)
         mess = "This will decompress ALL working files, increasing the disk space used. Are you sure?";
@@ -132,7 +133,7 @@ void SettingsImpl::on_RecompressFiles_pressed()
 
 void SettingsImpl::on_RecompressSourceFiles_pressed()
 {
-    if (!Active) return;
+    if (!guiState().active()) return;
     QString mess;
     if (SliderFileCompression->value() == 0)
         mess = "This will convert ALL source files to uncompressed 'bmp' format. Are you sure?";

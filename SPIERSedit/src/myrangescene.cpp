@@ -16,6 +16,7 @@
  */
 
 #include "myrangescene.h"
+#include "guistate.h"
 #include "globals.h"
 #include "mainwindow.h"
 #include "display.h"
@@ -281,7 +282,7 @@ void myrangescene::Refresh()
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     //does refresh of the scene
-    if (!Active) return;
+    if (!guiState().active()) return;
     QPen mypen(Qt::SolidLine);
     mypen.setCosmetic(true);
 

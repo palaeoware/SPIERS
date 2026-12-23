@@ -45,7 +45,16 @@ public:
     QString currentOpenFileName() const;
     void setCurrentOpenFileName(const QString &file);
 
+    /// A project is loaded and the editor is ready: painting, displays and the timers act only while set
+    bool active() const;
+    void setActive(bool active);
+    /// The undo, autosave and screen update timers do nothing while set (3D brush, resample)
+    bool timersPaused() const;
+    void setTimersPaused(bool paused);
+
 private:
+    bool m_active = false;         /// A project is loaded and the editor is ready
+    bool m_timersPaused = false;   /// The timers do nothing
     QString m_launchFile;          /// .spe named at launch, until opened
     QString m_currentOpenFileName; /// .spe opened at launch or by Import
 };

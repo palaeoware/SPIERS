@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "guistate.h"
 #include "appsettings.h"
 #include "brush.h"
 #include "copyingimpl.h"
@@ -1155,9 +1156,9 @@ void TestEditing::pausedTimersDoNothing()
                  .arg(label).arg(undoBefore).arg(undoAfter).arg(moveLeft).arg(changeLeft).arg(QFile::exists(speFile));
     };
 
-    pausetimers = true;
+    guiState().setTimersPaused(true);
     runTimers(QStringLiteral("paused"));
-    pausetimers = false;
+    guiState().setTimersPaused(false);
     runTimers(QStringLiteral("running"));
     Harness::saveProject();
 

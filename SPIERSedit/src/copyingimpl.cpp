@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "guistate.h"
 #include "appsettings.h"
 #include "globals.h"
 #include "projectmanager.h"
@@ -994,8 +995,8 @@ void CopyingImpl::Apply3DBrush(int button)
 
     // While the loop below runs, the editor's buffers hold other slices: the
     // undo, autosave and screen update timers must not read them
-    const bool timersWerePaused = pausetimers;
-    pausetimers = true;
+    const bool timersWerePaused = guiState().timersPaused();
+    guiState().setTimersPaused(true);
     // and the 3D preview's rebuild waits, rather than holding the slice cache that each save needs
     EditorWorkScope editorWork;
 
@@ -1157,5 +1158,5 @@ past:
     copying = false;
     LoadAllData(requireProject()->currentFile());
     Brush.resize(requireProject()->brushSettings().size, 2, 0);
-    pausetimers = timersWerePaused;
+    guiState().setTimersPaused(timersWerePaused);
 }

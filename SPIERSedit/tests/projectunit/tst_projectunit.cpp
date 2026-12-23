@@ -982,6 +982,12 @@ void TestProjectUnit::guiStateValues()
     GuiState state;
     QVERIFY(state.launchFile().isEmpty());
     QVERIFY(state.currentOpenFileName().isEmpty());
+    QVERIFY(!state.active());
+    QVERIFY(!state.timersPaused());
+    state.setActive(true);
+    state.setTimersPaused(true);
+    QVERIFY(state.active());
+    QVERIFY(state.timersPaused());
     state.setLaunchFile(QStringLiteral("C:\\data\\a.spe"));
     state.setCurrentOpenFileName(QStringLiteral("C:/data/b.spe"));
     QCOMPARE(state.launchFile(), QStringLiteral("C:\\data\\a.spe"));

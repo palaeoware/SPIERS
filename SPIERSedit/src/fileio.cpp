@@ -16,6 +16,7 @@
  */
 
 #include "fileio.h"
+#include "guistate.h"
 #include "appsettings.h"
 #include "globals.h"
 #include "mlinterface.h"
@@ -2564,7 +2565,7 @@ bool CheckSettingsFile(const QString &fullPath)
 void ReadSettings()
 {
 
-    Active = false;
+    guiState().setActive(false);
 
     // Initially SettingsFileName has full name and path
     QString dummy;
@@ -3209,6 +3210,6 @@ void ReadSettings()
     }
 
     file.close();
-    Active = true;
+    guiState().setActive(true);
 
 }

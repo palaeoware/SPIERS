@@ -16,6 +16,7 @@
  */
 
 #include "resampleimpl.h"
+#include "guistate.h"
 #include "globals.h"
 #include "projectmanager.h"
 #include "slicewriter.h"
@@ -105,7 +106,7 @@ void resampleImpl::on_buttonBox_accepted()
         }
     }
 
-    pausetimers = true;
+    guiState().setTimersPaused(true);
     const int segmentCount = requireProject()->segmentCount();
     const int curveCount = requireProject()->curveCount();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -582,7 +583,7 @@ void resampleImpl::on_buttonBox_accepted()
     {
         close();
         ReadSettings();
-        Active = false;
+        guiState().setActive(false);
         Brush.Brush_Flag_Restart();
         ClearImages();
         mainwin->SetUpGUIFromSettings();
@@ -592,7 +593,7 @@ void resampleImpl::on_buttonBox_accepted()
     mlInterface->ResetRFAndSample();
     mlInterface->RemoveAllCacheFiles(true);
     mlInterface->ResetCachedData();
-    pausetimers = false;
+    guiState().setTimersPaused(false);
 }
 
 void resampleImpl::on_buttonBox_rejected()

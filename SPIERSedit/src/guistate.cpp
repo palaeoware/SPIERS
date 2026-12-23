@@ -51,3 +51,23 @@ void GuiState::setCurrentOpenFileName(const QString &file)
 {
     m_currentOpenFileName = file;
 }
+
+bool GuiState::active() const
+{
+    return m_active;
+}
+
+void GuiState::setActive(bool active)
+{
+    m_active = active;
+}
+
+bool GuiState::timersPaused() const
+{
+    return m_timersPaused;
+}
+
+void GuiState::setTimersPaused(bool paused)
+{
+    m_timersPaused = paused;
+}

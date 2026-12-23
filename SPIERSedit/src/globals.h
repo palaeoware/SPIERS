@@ -231,8 +231,6 @@ extern QSurfaceFormat surfaceFormat;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-extern bool Active;                         /// Overall program active state
-extern bool pausetimers;                    /// Pause timer-based operations
 extern bool temptestflag;                   /// Temporary test/debug flag
 extern bool bodgeflag;                      /// Temporary bodge/hack flag
 extern int Counter;                         /// General-purpose counter

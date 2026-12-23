@@ -16,6 +16,7 @@
  */
 
 #include <math.h>
+#include "guistate.h"
 #include "appsettings.h"
 #include "../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../SPIERScommon/src/customstyletheme.h"
@@ -875,8 +876,8 @@ void MainWindow::SetUpGUIFromSettings()
     //qDebug()<<QImageReader::supportedImageFormats ();
     //qDebug()<<QImageWriter::supportedImageFormats ();
     ClearCache(); //make sure cache is empty
-    bool t = Active;
-    Active = false; //turn off updates while I do this
+    bool t = guiState().active();
+    guiState().setActive(false); //turn off updates while I do this
 
     plainTextEdit->setPlainText(requireProject()->notes());
     //set up stretches
@@ -1116,7 +1117,7 @@ void MainWindow::SetUpGUIFromSettings()
     }
 
     //qDebug()<<"MG6";
-    Active = t;
+    guiState().setActive(t);
     //work out cwidth and cheight and fwidth, fheight
     QImage f(slices.files[0]);
     const int sourceWidth = f.width();
@@ -3377,7 +3378,7 @@ void MainWindow::Moveimage(int imageno)
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
 
-    if (!Active) return;
+    if (!guiState().active()) return;
     if (requireProject()->currentFile() == imageno - 1) return; //can happen if moved by direct call to Moved_Image
 
     PosSpinBox->setValue(imageno);
@@ -3447,7 +3448,7 @@ bool MainWindow::event ( QEvent *event )
  */
 void MainWindow::changeEvent(QEvent *event)
 {
-    if (event->type() == QEvent::StyleChange && Active)
+    if (event->type() == QEvent::StyleChange && guiState().active())
     {
         RefreshMasks();
         RefreshSegments();
@@ -3614,7 +3615,7 @@ void MainWindow::on_actionSet_slice_position_triggered()
 void MainWindow::on_SpinBoxRangeBase_valueChanged(int v )
 {
     const QList<Segment *> segments = requireProject()->segments();
-    if (Active)
+    if (guiState().active())
     {
         //if (v>=Segments[CurrentSegment]->RangeTop) v==Segments[CurrentSegment]->RangeTop-1;
         segments[requireProject()->currentSegment()]->RangeBase = v;
@@ -3629,7 +3630,7 @@ void MainWindow::on_SpinBoxRangeBase_valueChanged(int v )
 void MainWindow::on_SpinBoxRangeTop_valueChanged(int v)
 {
     const QList<Segment *> segments = requireProject()->segments();
-    if (Active)
+    if (guiState().active())
     {
         segments[requireProject()->currentSegment()]->RangeTop = v;
         //SpinBoxRangeBase->setMaximum(v-1);

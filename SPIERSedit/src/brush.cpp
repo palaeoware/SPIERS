@@ -16,6 +16,7 @@
  */
 
 #include "brush.h"
+#include "guistate.h"
 #include "projectmanager.h"
 #include "globals.h"
 #include "display.h"
@@ -510,7 +511,7 @@ bool Brush_class::draw(int x, int y)
     qreal rx1, rx2, ry1, ry2;
     int lx, ly;
 
-    if (Active == false) return false;
+    if (guiState().active() == false) return false;
     QGraphicsLineItem *temp;
     MyPen.setCosmetic(true);
     MyPen.setColor(QColor(102, 153, 255));

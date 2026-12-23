@@ -16,6 +16,7 @@
  */
 
 #include "statedump.h"
+#include "guistate.h"
 
 #include "curves.h"
 #include "globals.h"
@@ -408,7 +409,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     Dump dump(projectRoot);
     addPersistent(dump);
 
-    dump.add(QStringLiteral("Active"), Active);
+    dump.add(QStringLiteral("Active"), guiState().active());
     dump.add(QStringLiteral("GreyImage"), requireProject()->geometry().greyImage);
     dump.add(QStringLiteral("fwidth4"), requireProject()->geometry().fwidth4);
     dump.add(QStringLiteral("cwidth4"), requireProject()->geometry().cwidth4);

@@ -39,8 +39,6 @@ QSurfaceFormat surfaceFormat;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-bool Active = false;
-bool pausetimers = false;
 bool temptestflag = false;
 bool bodgeflag = false;
 int Counter = 0;

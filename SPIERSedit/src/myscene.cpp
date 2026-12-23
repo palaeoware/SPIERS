@@ -16,6 +16,7 @@
  */
 
 #include "myscene.h"
+#include "guistate.h"
 #include "globals.h"
 #include "mainwindow.h"
 #include "brush.h"
@@ -72,7 +73,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         got_LCE_sample = true;
     }
 
-    if (requireProject()->currentMode() == 5 && Active) //recalc
+    if (requireProject()->currentMode() == 5 && guiState().active()) //recalc
         gen_locks = DoMaskLocking();
 
     if (x != LastMouseX || y != LastMouseY) // an actual move

@@ -16,6 +16,7 @@
  */
 
 #include "histogram.h"
+#include "guistate.h"
 #include "globals.h"
 #include "projectmanager.h"
 
@@ -63,7 +64,7 @@ void histgv::Refresh()
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
 
-    if (!Active) return;
+    if (!guiState().active()) return;
     int bins[256];
 
     for (int i = 0; i < 256; i++)

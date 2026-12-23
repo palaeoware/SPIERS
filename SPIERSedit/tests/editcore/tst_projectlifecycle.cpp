@@ -489,7 +489,7 @@ void TestProjectLifecycle::refusedSettingsFileKeepsTheOpenProject()
     QVERIFY(!Harness::openProject(refusedPath, &error));
     QVERIFY2(DialogResponder::instance()->messages().join(QStringLiteral("\n")).contains(QStringLiteral("is not a valid SPIERSedit file")),
              qPrintable(DialogResponder::instance()->messages().join(QStringLiteral("\n"))));
-    QVERIFY(Active);
+    QVERIFY(guiState().active());
     QCOMPARE(requireProject()->fullSettingsFileName(), openFile);
     QCOMPARE(dumpProjectState(Harness::projectRoot()), stateBefore);
 
@@ -1489,7 +1489,7 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
     {
         DialogResponder::instance()->reset();
         guiState().setLaunchFile(launchFile);
-        Active = false;
+        guiState().setActive(false);
         QMetaObject::invokeMethod(window, "ScreenUpdate", Qt::DirectConnection);
         Harness::processEvents();
         Harness::stopBackgroundTimers();
@@ -1500,7 +1500,7 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
             message.replace(Harness::workRoot(), QStringLiteral("<work>"));
         }
         lines << QStringLiteral("%1: active %2, launch file left \"%3\", current open file %4, open project %5, messages [%6]")
-                 .arg(label).arg(Active).arg(guiState().launchFile(), relative(guiState().currentOpenFileName()), requireProject()->settingsFileName(),
+                 .arg(label).arg(guiState().active()).arg(guiState().launchFile(), relative(guiState().currentOpenFileName()), requireProject()->settingsFileName(),
                                              messages.join(QStringLiteral(" | ")));
     };
 
@@ -1519,5 +1519,5 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
     lines << QStringLiteral("recent[0] = %1").arg(relative(appSettings().recentFiles().value(0).File));
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_launch_file"), lines);
-    QVERIFY(Active);
+    QVERIFY(guiState().active());
 }

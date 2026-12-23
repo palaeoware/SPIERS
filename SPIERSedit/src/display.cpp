@@ -16,6 +16,7 @@
  */
 
 #include "display.h"
+#include "guistate.h"
 #include "globals.h"
 #include "projectmanager.h"
 #include "fileio.h"
@@ -602,7 +603,7 @@ void InitImage(QGraphicsView *gv)
     qDeleteAll(greyArrays);
     greyArrays.clear();
 
-    if (Active) ClearCache();
+    if (guiState().active()) ClearCache();
     for (i = 0; i < segmentCount; i++) greyArrays.append(nullptr); //sets up segment arrays
 
     // The source image size (MainImage's pixmap) is stored by the caller,
@@ -824,7 +825,7 @@ void ShowImage(QGraphicsView *gv)
     //qDebug()<<GA.count();
 //        for (int i=0; i<GA.count(); i++) qDebug()<<GA[i];
     QTransform identity; //will default to this
-    if (Active == false) return;
+    if (guiState().active() == false) return;
     QImage myimage(geometry.cwidth, geometry.cheight, QImage::Format_RGB32);
 
     //qDebug()<<cwidth;

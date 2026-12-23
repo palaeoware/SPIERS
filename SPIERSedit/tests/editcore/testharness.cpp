@@ -401,7 +401,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
     stopBackgroundTimers();
     processEvents();
 
-    // Active alone is not enough: if File > New is refused, the previous
+    // The active flag alone is not enough: if File > New is refused, the previous
     // project is still open and active.
     bool refused = false;
     const QStringList messages = DialogResponder::instance()->messages();
@@ -412,7 +412,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
             refused = true;
         }
     }
-    if (refused || !Active || requireProject()->fullSettingsFileName().isEmpty() || requireProject()->settingsFileName() != spec.name)
+    if (refused || !guiState().active() || requireProject()->fullSettingsFileName().isEmpty() || requireProject()->settingsFileName() != spec.name)
     {
         if (errorMessage != nullptr)
         {
@@ -433,7 +433,7 @@ bool Harness::openProject(const QString &speFile, QString *errorMessage)
     stopBackgroundTimers();
     processEvents();
 
-    if (!Active || QDir::fromNativeSeparators(requireProject()->fullSettingsFileName()) != QDir::fromNativeSeparators(speFile))
+    if (!guiState().active() || QDir::fromNativeSeparators(requireProject()->fullSettingsFileName()) != QDir::fromNativeSeparators(speFile))
     {
         if (errorMessage != nullptr)
         {

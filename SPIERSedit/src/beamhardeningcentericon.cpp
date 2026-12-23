@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "beamhardeningcentericon.h"
+#include "guistate.h"
 #include "myscene.h"
 #include "globals.h"
 
@@ -66,7 +67,7 @@ void BeamHardeningCenterIcon::PlaceCenter(int x, int y, int radius)
         radiusItem = nullptr;
     }
 
-    if (Active == false || centerVisible == false) return;
+    if (guiState().active() == false || centerVisible == false) return;
 
     MyPen.setCosmetic(true);
     MyPen.setColor(QColor(255, 255, 255));  //white pen
