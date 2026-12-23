@@ -1,0 +1,891 @@
+/**
+ * @file
+ * Source: Main Window: File menu (new, open, import, save), recent files, resampling and slice spacing
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Mark D. Sutton, Russell J. Garwood,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "mainwindow.h"
+#include "../../SPIERScommon/src/colourswatchlabel.h"
+#include "../../SPIERScommon/src/crashdetector.h"
+#include "../../SPIERScommon/src/customstyletheme.h"
+#include "../../SPIERScommon/src/netmodule.h"
+#include "aboutdialog.h"
+#include "appsettings.h"
+#include "beamhardening.h"
+#include "contrastdialog.h"
+#include "curveresizedialog.h"
+#include "curves.h"
+#include "deletemaskdialog.h"
+#include "display.h"
+#include "distributesegmentsdialog.h"
+#include "exportdxf.h"
+#include "exportspv.h"
+#include "fileio.h"
+#include "generatetestdata.h"
+#include "globals.h"
+#include "guistate.h"
+#include "histogramview.h"
+#include "keysafespinbox.h"
+#include "mlfeaturepresets.h"
+#include "mlinterface.h"
+#include "moredialog.h"
+#include "newprojectdialog.h"
+#include "paintbrush.h"
+#include "previewwidget.h"
+#include "progressdialog.h"
+#include "projectmanager.h"
+#include "qactiongroup.h"
+#include "rangehistogramscene.h"
+#include "rangehistogramview.h"
+#include "resampledialog.h"
+#include "selectsegmentdialog.h"
+#include "settingsdialog.h"
+#include "slicespacingdialog.h"
+#include "slicewriter.h"
+#include "undo.h"
+
+#include <math.h>
+#include <QApplication>
+#include <QCheckBox>
+#include <QColorDialog>
+#include <QDesktopServices>
+#include <QDockWidget>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QHeaderView>
+#include <QImageReader>
+#include <QImageWriter>
+#include <QInputDialog>
+#include <QMutexLocker>
+#include <QPainter>
+#include <QPaintEvent>
+#include <QPicture>
+#include <QShortcut>
+#include <QSpinBox>
+#include <QStandardItemModel>
+#include <QStandardPaths>
+#include <QTextStream>
+#include <QTime>
+#include <QTimer>
+
+void MainWindow::SaveSettings()
+{
+    WriteAllData(requireProject()->currentFile());
+    WriteSettings();
+    WriteSuperGlobals();
+    Message("Settings saved");
+}
+
+void MainWindow::FileOpen()
+{
+
+
+    QString file = QFileDialog::getOpenFileName(
+                       this,
+                       "Select SPIERSedit settings file",
+                       QDir::homePath(),
+                       "SPIERSedit files (*.spe)");
+
+
+    //Now we do a whole load of initialisation!
+    if (file.isNull()) return; //if nothing there, cancel
+    if (!CheckSettingsFile(file)) return; //refused: keep the open project as it is
+    if (guiState().active()) WriteSettings();
+    ReplaceWithFreshProject();
+    requireProject()->setFullSettingsFileName(file);
+    ReadSettings();
+
+    //Now do set up - same as for
+    if (guiState().active())
+    {
+        guiState().setActive(false);
+        guiState().brush().Brush_Flag_Restart();
+        ClearImages();
+    }
+
+    SetUpGUIFromSettings();
+    RecentFile(file);
+
+    Start();
+
+}
+
+void MainWindow::openRecentFile()
+{
+    QAction *action = qobject_cast<QAction *>(sender());
+
+    QString fname = action->statusTip(); //bit of a bodge to extract name!
+    //Got filename - go as per file open (code copied!)
+
+    QFileInfo fi (fname);
+    if (fi.exists())
+    {
+        if (!CheckSettingsFile(fname)) return; //refused: keep the open project as it is
+        if (guiState().active()) WriteSettings();
+        ReplaceWithFreshProject();
+        requireProject()->setFullSettingsFileName(fname);
+        ReadSettings();
+
+        if (guiState().active())
+        {
+            guiState().setActive(false);
+            guiState().brush().Brush_Flag_Restart();
+            ClearImages();
+        }
+
+        SetUpGUIFromSettings();
+        RecentFile(fname);
+
+        Start();
+    }
+    else
+    {
+        Message("File " + fname + " not found");
+        if (appSettings().removeRecentFile(fname)) BuildRecentFiles();
+    }
+}
+
+void MainWindow::openMore()
+{
+    MoreDialog mdialog;
+    mdialog.exec();
+
+    //do some error checking and ways out!
+    if (mdialog.Cancelled == true) return;
+    if (!CheckSettingsFile(mdialog.fname)) return; //refused: keep the open project as it is
+
+    //Got filename - go as per file open (code copied!)
+
+    ReplaceWithFreshProject();
+    requireProject()->setFullSettingsFileName(mdialog.fname);
+    ReadSettings();
+    if (guiState().active())
+    {
+        guiState().setActive(false);
+        guiState().brush().Brush_Flag_Restart();
+        ClearImages();
+    }
+
+    SetUpGUIFromSettings();
+    RecentFile(mdialog.fname);
+
+    Start();
+}
+
+/**
+ *
+ * Replaces the open project with a fresh, empty one for File > New, Open or
+ * Import to fill, so nothing from the previous project carries over. Call it on
+ * the GUI thread once every dialog has returned and the previous project has
+ * been saved (a 3D preview build of the old project stops by itself once it
+ * sees its project is no longer current). Resample keeps its project and does
+ * not call this.
+ *
+ * The previous project's segments, masks, curves and output objects are deleted
+ * here (Project does not own them). Its grey arrays and slice cache go with it:
+ * Project owns them, and a preview build still holding the old project keeps
+ * them alive until it lets go.
+ *
+ **/
+void MainWindow::ReplaceWithFreshProject()
+{
+    // The old project's queued writes go to its own files: finish them first
+    requireProject()->sliceWriter().flush();
+    ProjectPtr previous = requireProject();
+    qDeleteAll(previous->takeSegments());
+    qDeleteAll(previous->takeMaskSettings());
+    qDeleteAll(previous->takeCurves());
+    qDeleteAll(previous->takeOutputObjects());
+    m_projectManager->newProject(QStringList());
+}
+
+void MainWindow::Start()
+//runs after new dataset loaded
+{
+    PixelBuffersLocker pixelsLocker;
+    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
+    const QList<Segment *> segments = requireProject()->segments();
+    const int segmentCount = requireProject()->segmentCount();
+    const ProjectSlices slices = requireProject()->slices();
+    //Make sure undo and redo are cleared
+    requireProject()->undoHistory().clear();
+    actionUndo->setEnabled(false);
+    actionRedo->setEnabled(false);
+
+    //remove any marker pointers
+
+    guiState().curveMarkers().clear();
+
+    InitImage(graphicsView);
+
+    const int sourceWidth = guiState().mainImage()->pixmap().width();
+    const int sourceHeight = guiState().mainImage()->pixmap().height();
+    requireProject()->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
+    {
+        geometry.cwidth = sourceWidth;
+        geometry.cheight = sourceHeight;
+        geometry.fwidth = sourceWidth / geometry.colMonoScale;
+        geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
+        geometry.fheight = sourceHeight / geometry.colMonoScale;
+    });
+
+    LoadAllData(requireProject()->currentFile());
+    SliceSelectorList->setCurrentRow(requireProject()->currentFile());
+
+    requireProject()->updateGeometry([sourceWidth](ProjectGeometry &geometry)
+    {
+        geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
+    });
+
+    BuildRecentFiles();
+    const ProjectGeometry geometry = requireProject()->geometry();
+    dirtyBuffer.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
+
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
+    guiState().setActive(true); //flag that we are GO
+    SetWindowMenuState(true);  // Enable window menu items now that a project has been loaded
+
+    // Enable all 3D preview controls now that a project has been loaded.
+    preview3DModeCombo->setEnabled(true);
+    preview3DZoomInBtn->setEnabled(true);
+    preview3DZoomOutBtn->setEnabled(true);
+    preview3DResetBtn->setEnabled(true);
+    preview3DZMinSpin->setEnabled(true);
+    preview3DZMaxSpin->setEnabled(true);
+    preview3DXYStepCombo->setEnabled(true);
+    preview3DZStepCombo->setEnabled(true);
+    preview3DAutoRenderChk->setEnabled(true);
+    preview3DRefreshBtn->setEnabled(true);
+
+    ShowImage(graphicsView);
+
+    // Reset 3D preview ROI controls to full dataset on project open.
+    // Block signals while resetting spinboxes so they don't each trigger a
+    // partial rebuild; resetPreviewBounds() then fires a single clean rebuild.
+    {
+        const QSignalBlocker b1(preview3DZMinSpin);
+        const QSignalBlocker b2(preview3DZMaxSpin);
+        const QSignalBlocker b3(preview3DXYStepCombo);
+        const QSignalBlocker b4(preview3DZStepCombo);
+        const QSignalBlocker b5(preview3DModeCombo);
+        preview3DZMinSpin->setMaximum(slices.fileCount - 1);
+        preview3DZMaxSpin->setMaximum(slices.fileCount - 1);
+        preview3DZMinSpin->setValue(0);
+        preview3DZMaxSpin->setValue(slices.fileCount - 1);
+        preview3DXYStepCombo->setCurrentIndex(3);   // "⅛" — fast default
+        preview3DZStepCombo->setCurrentIndex(3);    // "⅛" Z default — fast initial load
+        preview3DModeCombo->setCurrentIndex(1);     // "Segments" — default render mode
+        preview3DAutoRenderChk->setChecked(true);   // auto-render on by default
+    }
+    // Label combo items with VRAM estimates; disable modes that exceed GPU memory.
+    updatePreview3DStepCombos();
+    previewWidget3D->resetPreviewBounds();  // sets m_zMin/zMax/xyStep=8, then rebuilds
+
+    //set initial undo point
+    requireProject()->setMasksUndoDirty(true);
+    requireProject()->setLocksUndoDirty(true);
+    requireProject()->setCurvesUndoDirty(true);
+    for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
+    StoreUndoEvent(new UndoEvent(-1, -1));
+    guiState().rangeScene()->Refresh();
+
+    ResetFilesDirty();
+
+    //ML stuff
+    if (m_mlInterface)
+    {
+        m_mlInterface->Initialise(this, lblMLStatus);
+        m_mlInterface->SetMinSampleCount(spinBoxMinSampleCount->value());
+        m_mlInterface->SetSamplePercent(spinBoxMLSampling->value());
+        m_mlInterface->SetTreeCount(spinBoxMLTrees->value());
+        m_mlInterface->SetTreeDepth(spinBoxMLDepth->value());
+        QByteArray features = requireProject()->mlFeatureList();
+        m_mlInterface->RetrieveFeaturesFromByteArray(features);
+    }
+
+    dockWidget_Generate->setEnabled(true);
+}
+
+void MainWindow::BuildRecentFiles()
+{
+//  QAction *recentFileAction;
+    int lastsep;
+    QString name;
+    int count = 0;
+    //first delete any current menu items under recent
+
+    QList <QAction *> currentactions = menuOpen_Recent->actions();
+
+    menuOpen_Recent->actions();
+
+    foreach (QAction *thisact, currentactions)
+    {
+        //remove from menu
+        menuOpen_Recent->removeAction(thisact);
+        if (thisact->text() != "More...")
+        {
+            //disconnect
+            thisact->disconnect();
+            //delete object
+            delete thisact;
+        }
+    }
+
+
+    //now add all
+    const QList<RecentFiles> recentFiles = appSettings().recentFiles();
+    for (const RecentFiles &rf : recentFiles)
+    {
+        count++;
+        if (count > 9)
+        {
+            menuOpen_Recent->addAction(actionMore);
+            break;
+        }
+
+        lastsep = qMax(rf.File.lastIndexOf("\\"), rf.File.lastIndexOf("/")); //this is last separator in path
+        name = rf.File.mid(lastsep + 1);
+        name = name.left(name.length() - 4);
+        QAction *recentFileAction = new QAction(name, this);
+        //recentFileAction->setVisible(true);
+        recentFileAction->setStatusTip(rf.File);
+        //recentFileAction
+        connect(recentFileAction, SIGNAL(triggered()),
+                this, SLOT(openRecentFile()));
+        menuOpen_Recent->addAction(recentFileAction);
+    }
+
+
+}
+
+void MainWindow::SaveAs()
+//Makes a copy
+{
+    // Copies the working folder: queued writes first
+    requireProject()->sliceWriter().flush();
+
+    const ProjectSlices slices = requireProject()->slices();
+    bool ok;
+    QString file = QInputDialog::getText(this, tr("Save As"),
+                                         tr("Enter new filename:"), QLineEdit::Normal,
+                                         "", &ok);
+    if (!ok || file.isEmpty()) return;
+
+    if (QString::compare(".spe", file.right(4), Qt::CaseInsensitive) == 0) file = file.left(file.length() - 4);
+
+
+    const QString oldFullSettingsFileName = requireProject()->fullSettingsFileName();
+    int lastsep = qMax(oldFullSettingsFileName.lastIndexOf("\\"), oldFullSettingsFileName.lastIndexOf("/"));
+    QString newdirname = oldFullSettingsFileName.left(lastsep + 1) + file;
+    QString newfilename = oldFullSettingsFileName.left(lastsep + 1) + file + ".spe";
+    QString olddirname = oldFullSettingsFileName.left(oldFullSettingsFileName.length() - 4);
+    QString rootdirname = oldFullSettingsFileName.left(lastsep);
+
+    //watch for sneaky stuff
+    if (file.contains(".") || file.contains("/") || file.contains("\\"))
+    {
+        Message("Illegal Filename - try again");
+        return;
+    }
+
+    //now see if it exists -  just test the file, not the directory
+    QFile testfile(newfilename);
+    if (testfile.exists())
+    {
+        //no overwrite facility
+        Message("SPIERSedit file " + file + ".spe already exists. SPIERSedit will not overwrite existing files - delete the old one manually before proceeding if you really want to do this.");
+        return;
+    }
+
+    //now check we can create it OK
+    if (!testfile.open(QIODevice::WriteOnly))
+    {
+        Message("ERROR - can't create SPIERSedit settings file " + file + ".spe - filename probably invalid");
+        return;
+    }
+
+    testfile.close();
+    testfile.remove(); //delete test version
+
+    //OK, now we are go! Just copy the files, set the settings, call writesettings. Done!
+    WriteSettings(); //have to save current one first...
+    QDir fromdir(olddirname);
+    QDir todir(newdirname);
+    QDir rootdir(rootdirname);
+
+    QDir newdir(rootdirname);
+    if (newdir.mkdir(file) == false)
+    {
+        QString outstring = "ERROR - can't create SPIERSedit subdirectory ";
+        outstring.append(todir.canonicalPath());
+        outstring.append(" - please check directory permiossions");
+        Message(outstring);
+        return;
+    }
+
+    ProgressDialog cop;
+    cop.Copy(fromdir, todir);
+    RefreshCurves(); //Copy may have reset the curves
+
+    requireProject()->setSettingsFileName(file);
+    requireProject()->setFullSettingsFileName(newfilename);
+
+    WriteSettings();
+    RecentFile(requireProject()->fullSettingsFileName());
+    BuildRecentFiles();
+    WriteSuperGlobals();
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
+}
+
+void MainWindow::Menu_File_Import()
+{
+
+    //Select files
+    if (guiState().active())
+        WriteSettings();
+
+    QStringList files = QFileDialog::getOpenFileNames(
+                            this,
+                            "Select source images for SPIERS 1.1 dataset",
+                            "D:/Research/3dFiles/Grinding/Acaen/5-2/Cut",
+                            "Images (*.bmp)");
+
+    // If nothing there, cancel
+    if (files.isEmpty() || files.count() == 0)
+        return;
+
+    // Now we do a whole load of initialisation!
+    std::sort(files.begin(), files.end());
+
+    // Show the 2nd stage dialog
+    NewProjectDialog impdialog;
+    impdialog.exec();
+
+    // Do some error checking and ways out!
+    if (impdialog.Cancelled == true)
+        return;
+
+    //check to see if dataset actually exists - look for settings.dat
+    QString Fname = files.at(0);
+    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
+    QString setname = Fname.left(lastsep);
+    setname.append("/imed/settings.dat");
+    QFile settings(setname);
+    if (!(settings.exists()))
+    {
+        Message("ERROR - couldn't find a SPIERS 1.1 dataset here (imed/settings.dat missing)");
+        return;
+    }
+
+    setname = Fname.left(lastsep);
+    setname.append("/");
+    setname.append(impdialog.fname);
+    setname.append(".spe");
+
+    QFile settings2(setname);
+    if (settings2.exists())
+    {
+        QString outstring = "";
+        outstring.append("ERROR - SPIERS edit file ");
+        outstring.append(setname);
+        outstring.append(" already exists!");
+        Message(outstring);
+        return;
+    }
+
+    //Finally check the filename is legal
+    //How? Just check
+
+    if (!settings2.open(QIODevice::WriteOnly))
+    {
+        QString outstring = "ERROR - can't create SPIERS edit settings file ";
+        outstring.append(setname);
+        outstring.append(" - filename probably invalid");
+        Message(outstring);
+        return;
+    }
+
+    //looks OK
+    settings2.close();
+    settings2.remove(); //delete test version
+    // The names are the open project's until the new project's folder exists
+    const QString newFullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
+    const QString newSettingsFileName = impdialog.fname;
+
+    setname = Fname.left(lastsep) + "/imed";
+    QDir fromdir(setname);
+    setname = Fname.left(lastsep) + "/" + impdialog.fname;
+    QDir todir(setname);
+    QDir newdir(Fname.left(lastsep));
+    if (newdir.mkdir(impdialog.fname) == false)
+    {
+        QString outstring = "ERROR - can't create SPIERS edit subdirectory ";
+        outstring.append(todir.canonicalPath());
+        outstring.append(" - please check directory permiossions");
+        Message(outstring);
+        return;
+    }
+
+    //Now do set up
+    if (guiState().active())
+    {
+        guiState().setActive(false);
+        guiState().brush().Brush_Flag_Restart();
+        ClearImages();
+    }
+    ReplaceWithFreshProject();
+    requireProject()->setFullSettingsFileName(newFullSettingsFileName);
+    requireProject()->setSettingsFileName(newSettingsFileName);
+    requireProject()->setFileNotes(impdialog.notes);
+    requireProject()->updateSlices([&files](ProjectSlices &slices)
+    {
+        slices.files = files; //best make a copy I think
+        slices.fileCount = slices.files.count();
+    });
+
+    GetSettings(fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
+
+
+    ProgressDialog cop;
+    cop.Copy(fromdir, todir); //move files, import the curves
+
+
+    SetUpGUIFromSettings();
+
+
+    RecentFile(requireProject()->fullSettingsFileName());
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        slices.fullFiles = slices.files;
+    });
+
+    // Almostly certainly could be cleaned up here!
+    guiState().setCurrentOpenFileName(requireProject()->fullSettingsFileName());
+
+    Start();
+
+
+    WriteSuperGlobals();
+    Message("SPIERS 1.1 dataset successfully converted to new format!");
+}
+
+void MainWindow::Menu_File_New()  //create from scratch
+
+{
+    if (guiState().active())
+        WriteSettings();
+
+    // Show the dialog - file selection is now done within it
+    NewProjectDialog impdialog;
+    impdialog.HideCopy();
+    impdialog.exec();
+
+    // Do some error checking and ways out!
+    if (impdialog.Cancelled == true)
+        return;
+
+    QStringList files = impdialog.getFiles();
+
+    // Should not happen (dialog validates), but guard anyway
+    if (files.isEmpty())
+        return;
+
+    // Warn about tiff files
+    for (const QString &f : files)
+    {
+        if (f.endsWith(".tif", Qt::CaseInsensitive) || f.endsWith(".tiff", Qt::CaseInsensitive))
+        {
+            Message("Tiff support is a relatively recent addition to SPIERSedit, and has not been extensively tested. Please can you submit an issue on the Palaeoware SPIERS GitHub repository should you encounter any issues.");
+            break;
+        }
+    }
+
+    QString Fname = files.at(0);
+    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
+    QString setname = Fname.left(lastsep);
+    setname.append("\\");
+    setname.append(impdialog.fname);
+    setname.append(".spe");
+
+    QFile settings2(setname);
+    if (settings2.exists())
+    {
+        QString outstring = "";
+        outstring.append("ERROR - SPIERS edit file ");
+        outstring.append(setname);
+        outstring.append(" already exists!");
+        Message(outstring);
+        return;
+    }
+
+    //Finally check the filename is legal
+    //How? Just try creating
+
+    if (!settings2.open(QIODevice::WriteOnly))
+    {
+        QString outstring = "ERROR - can't create SPIERS edit settings file ";
+        outstring.append(setname);
+        outstring.append(" - filename probably invalid");
+        Message(outstring);
+        return;
+    }
+
+    //looks OK
+    settings2.close();
+    settings2.remove(); //delete test version
+
+    // The names are the open project's until the new project's folder exists
+    const QString newFullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
+    const QString newSettingsFileName = impdialog.fname;
+
+    QDir temp(Fname.left(lastsep)); //root directory
+    if (temp.mkdir(newSettingsFileName) == false)   //make my new subdirectory, check worked OK
+    {
+        QString outstring = "ERROR - can't create SPIERS edit data subdirectory ";
+        outstring.append(Fname.left(lastsep) + "/" + newSettingsFileName);
+        outstring.append(" - filename probably invalid");
+        Message(outstring);
+        return;
+    };
+
+    //Now do set up
+    if (guiState().active())
+    {
+        guiState().setActive(false);
+        guiState().brush().Brush_Flag_Restart();
+        ClearImages();
+    }
+    ReplaceWithFreshProject();
+    requireProject()->setFullSettingsFileName(newFullSettingsFileName);
+    requireProject()->setSettingsFileName(newSettingsFileName);
+    requireProject()->setFileNotes(impdialog.notes);
+    requireProject()->updateSlices([&files](ProjectSlices &slices)
+    {
+        slices.fullFiles = slices.files = files; //best make a copy I think
+        slices.fileCount = slices.files.count();
+    });
+    ResetFilesDirty();
+
+
+    ApplyDefaultSettings(); //applies defaults, tries to load
+
+    // Apply user-specified pixel spacing
+    requireProject()->setPixPerMM(impdialog.pixPerMM());
+    requireProject()->setSlicePerMM(impdialog.slicePerMM());
+
+    const int colMonoScale = impdialog.spinBox->value();
+    requireProject()->updateGeometry([colMonoScale](ProjectGeometry &geometry)
+    {
+        geometry.colMonoScale = colMonoScale;
+    });
+    const int zsparsity = impdialog.spinBoxZ->value();
+    const bool mirrored = impdialog.CheckMirrored->isChecked();
+    requireProject()->updateOutputSettings([mirrored](ProjectOutputSettings &output)
+    {
+        output.mirroring = mirrored;
+    });
+    requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
+    {
+        slices.zsparsity = zsparsity;
+        if (slices.zsparsity > 1)
+        {
+            slices.files.clear();
+            for (int i = 0; i < slices.fullFiles.count(); i += slices.zsparsity)
+            {
+                slices.files.append(slices.fullFiles[i]);
+            }
+            slices.fileCount = slices.files.count();
+        }
+    });
+    //ApplyDefaultSettings ran before the sampling, so it set the last output file from the full stack
+    const int lastOutputFile = requireProject()->slices().fileCount - 1;
+    requireProject()->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
+    {
+        output.lastOutputFile = lastOutputFile;
+    });
+
+    SetUpGUIFromSettings();
+    //Raise the slice selector so it is clear this is tabbed but present
+    g_mainWindow->SliceSelector->raise();
+    DockOutputSettings->setVisible(true);
+
+    //Set up a single output object
+    OutputObject *o = new OutputObject("");
+
+    QString sname = "Object";
+    o->ComponentSegments.append(0);
+    o->ComponentMasks.append(0);
+    o->Name = "Object";
+    o->Key = 0;
+    o->Parent = -1;
+    requireProject()->addOutputObject(o);
+    requireProject()->adjustOutputObjectsCount(1);
+
+    RefreshOO();
+
+    //set up greyscale files - use progress bar window
+    ProgressDialog cop;
+    cop.GenerateAllBlank();
+
+    RecentFile(requireProject()->fullSettingsFileName());
+
+    Start();
+}
+
+void MainWindow::on_actionChange_downsampling_triggered()
+{
+    if (!guiState().active()) return;
+    ResampleDialog dialog;
+    dialog.exec();
+}
+
+void MainWindow::FixUpStretches()
+{
+    const ProjectSlices slices = requireProject()->slices();
+    //check there IS an increasing sequence!
+    int affectedslice = -1;
+    requireProject()->updateSlices([&affectedslice](ProjectSlices &slices)
+    {
+        for (int i = 1; i < slices.fullFiles.count(); i++)
+        {
+            if (slices.fullStretches[i] <= slices.fullStretches[i - 1])
+            {
+                if (affectedslice == -1) affectedslice = i;
+                do slices.fullStretches[i]++;
+                while (slices.fullStretches[i] <= slices.fullStretches[i - 1]);
+            }
+        }
+    });
+
+    if (affectedslice != -1)
+    {
+        QString mess;
+        QTextStream st(&mess);
+        st << "This change will violate slice order (i.e. later slices will have a position value LOWER than earlier ones). To proceed SPIERS will have to modify position values for affected slices - is this OK?";
+        if (QMessageBox::warning(this, "Change Slice Spacing", mess, QMessageBox::Ok | QMessageBox::Cancel)
+                != QMessageBox::Ok)
+        {
+            requireProject()->updateSlices([this](ProjectSlices &slices)
+            {
+                slices.fullStretches = OldStretches;
+            });
+            return;
+        }
+    }
+
+    //Redo Stretches from FullStretches
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        if (slices.zsparsity > 1)
+        {
+            slices.stretches.clear();
+            for (int i = 0; i < slices.fullStretches.count(); i += slices.zsparsity)
+            {
+                slices.stretches.append(slices.fullStretches[i]);
+            }
+        }
+        else slices.stretches = slices.fullStretches;
+    });
+
+
+    //It's OK - modify the box
+    for (int i = 0; i < slices.fileCount; i++)
+    {
+        SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
+    }
+
+}
+
+void MainWindow::on_actionChange_slice_spacing_triggered()
+{
+    const ProjectSlices slices = requireProject()->slices();
+    // This is relative slice spacing
+    if (SliceSelectorList->selectedItems().count() == 0)
+    {
+        Message("No slices selected!");
+        return;
+    }
+
+    OldStretches = requireProject()->slices().fullStretches; // backup copy
+    //TO DO - a warning if slice 0 is selected
+    SliceSpacingDialog dialog;
+    dialog.exec();
+    if (dialog.relative < 0) return;
+
+    //OK, we have something to do!
+    QList<bool> selected;
+    for (int i = 0; i < slices.fileCount; i++)
+    {
+        selected.append(SliceSelectorList->item(i)->isSelected());
+    }
+    const double relative = dialog.relative;
+    requireProject()->updateSlices([&selected, relative](ProjectSlices &slices)
+    {
+        if (selected[0]) slices.fullStretches[0] = relative;
+        for (int i = 1; i < slices.fileCount; i++)
+        {
+            if (selected[i]) slices.fullStretches[i * slices.zsparsity] = slices.fullStretches[(i - 1) * slices.zsparsity] + relative;
+        }
+    });
+
+    FixUpStretches();
+}
+
+void MainWindow::on_actionSet_slice_position_triggered()
+{
+    const ProjectSlices slices = requireProject()->slices();
+    double lowvalue, currentvalue;
+    if (SliceSelectorList->selectedItems().count() == 0)
+    {
+        Message("No slices selected!");
+        return;
+    }
+
+    OldStretches = requireProject()->slices().fullStretches; // backup copy
+
+    int firstsel = -1;
+    for (int i = 0; i < slices.fileCount; i++)
+        if (SliceSelectorList->item(i)->isSelected())
+        {
+            firstsel = i;
+            break;
+        }
+
+    if (firstsel == -1) Error ("Internal error - failed to find selected slice");
+    if (firstsel == 0) lowvalue = 0;
+    else lowvalue = requireProject()->slices().fullStretches[(firstsel - 1) * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
+
+    currentvalue = requireProject()->slices().fullStretches[firstsel * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
+
+    bool ok;
+    double NewPos = QInputDialog::getDouble(this, tr("New position"),
+                                            tr("New position for first selected slice (others selected will be moved relative to the first slice):"),
+                                            currentvalue, lowvalue + .001, 1000000, 3, &ok);
+    if (ok)
+    {
+        double offset = (NewPos - currentvalue) * requireProject()->slicePerMM();
+        QList<bool> selected;
+        for (int i = 0; i < slices.fileCount; i++)
+        {
+            selected.append(SliceSelectorList->item(i)->isSelected());
+        }
+        requireProject()->updateSlices([&selected, offset](ProjectSlices &slices)
+        {
+            for (int i = 0; i < slices.fileCount; i++)
+                if (selected[i]) slices.fullStretches[i * slices.zsparsity] += offset;
+        });
+    }
+    FixUpStretches();
+}

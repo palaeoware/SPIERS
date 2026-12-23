@@ -172,7 +172,14 @@ SOURCES += \
     $$PWD/src/moredialog.cpp \
     $$PWD/src/undo.cpp \
     $$PWD/src/contrastdialog.cpp \
-    $$PWD/src/mainwindow2.cpp \
+    $$PWD/src/mainwindowbrush.cpp \
+    $$PWD/src/mainwindowcurves.cpp \
+    $$PWD/src/mainwindowfile.cpp \
+    $$PWD/src/mainwindowgeneration.cpp \
+    $$PWD/src/mainwindowmasks.cpp \
+    $$PWD/src/mainwindowoutput.cpp \
+    $$PWD/src/mainwindowsegments.cpp \
+    $$PWD/src/mainwindowview.cpp \
     $$PWD/src/deletemaskdialog.cpp \
     $$PWD/src/settingsdialog.cpp \
     $$PWD/src/histogramview.cpp \
@@ -187,7 +194,6 @@ SOURCES += \
     $$PWD/src/distributesegmentsdialog.cpp \
     $$PWD/src/resampledialog.cpp \
     $$PWD/src/aboutdialog.cpp \
-    $$PWD/src/mainwindow3.cpp \
     $$PWD/src/keysafespinbox.cpp \
     $$PWD/src/sliceview.cpp \
     $$PWD/src/previewwidget.cpp \
