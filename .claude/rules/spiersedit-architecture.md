@@ -97,6 +97,5 @@ so agree it with the user first and fix it in its own commit:
 - Escape in `ProgressDialog` does nothing; the legacy SPV exporter ignores Escape (golden `export_spv_escape`).
 - The polynomial colour code (`CalcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.
 - Gradient generation reads `SplinePoints[currentFile]` rather than `[currentFile * zsparsity]`.
-- The undo trim loop in `MainWindow::MakeUndo` does not stop when the list is empty, and its size count drifts.
 - The "Segment brush applies locks" tick is not set when an old `.spe` lacks the value.
 - The main window can grow taller than the screen (3D preview dock height).
