@@ -175,7 +175,7 @@
     <item>
      <layout class="QVBoxLayout" name="verticalLayout_4">
       <item>
-       <widget class="mainview" name="graphicsView">
+       <widget class="SliceView" name="graphicsView">
         <property name="cursor" stdset="0">
          <cursorShape>CrossCursor</cursorShape>
         </property>
@@ -5347,9 +5347,9 @@ Interpreted Images:</string>
    <header>src/keysafespinbox.h</header>
   </customwidget>
   <customwidget>
-   <class>mainview</class>
+   <class>SliceView</class>
    <extends>QGraphicsView</extends>
-   <header>src/mainview.h</header>
+   <header>src/sliceview.h</header>
   </customwidget>
   <customwidget>
    <class>PreviewWidget</class>

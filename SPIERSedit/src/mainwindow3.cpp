@@ -22,7 +22,7 @@
 #include "slicewriter.h"
 #include "display.h"
 #include "brush.h"
-#include "histogram.h"
+#include "histogramview.h"
 #include "generatetestdata.h"
 #include "globals.h"
 #include "keysafespinbox.h"
@@ -138,7 +138,7 @@ void MainWindow::SetUpDocks()
     DockGenerateTestData->setFloating(false);
     maskFloodFillDock->setFloating(false);
 
-    guiState().setHistogram(new histgv);
+    guiState().setHistogram(new HistogramView);
     DockHist->setWidget(guiState().histogram());
 
     GenerateTestData *generateTestDataWidget = new GenerateTestData;

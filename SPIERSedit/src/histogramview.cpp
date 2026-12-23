@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: Histogram
+ * Source: Histogram View
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,7 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "histogram.h"
+#include "histogramview.h"
 #include "guistate.h"
 #include "globals.h"
 #include "projectmanager.h"
@@ -24,9 +24,9 @@
 #include <QResizeEvent>
 
 /**
- * @brief histgv::histgv
+ * @brief HistogramView::HistogramView
  */
-histgv::histgv()
+HistogramView::HistogramView()
 {
     histscene = new QGraphicsScene();
 
@@ -44,10 +44,10 @@ histgv::histgv()
 }
 
 /**
- * @brief histgv::resizeEvent
+ * @brief HistogramView::resizeEvent
  * @param event
  */
-void histgv::resizeEvent ( QResizeEvent *event )
+void HistogramView::resizeEvent ( QResizeEvent *event )
 {
     Q_UNUSED(event);
 
@@ -55,9 +55,9 @@ void histgv::resizeEvent ( QResizeEvent *event )
 }
 
 /**
- * @brief histgv::Refresh
+ * @brief HistogramView::Refresh
  */
-void histgv::Refresh()
+void HistogramView::Refresh()
 {
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();

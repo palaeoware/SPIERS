@@ -32,11 +32,11 @@
 #include "slicewriter.h"
 #include "display.h"
 #include "fileio.h"
-#include "slicespacingdialogimpl.h"
+#include "slicespacingdialog.h"
 #include "resizedialogimpl.h"
 #include "curves.h"
 #include "undo.h"
-#include "myrangescene.h"
+#include "rangehistogramscene.h"
 #include "beamhardening.h"
 #include "previewwidget.h"
 
@@ -3533,7 +3533,7 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
 
     OldStretches = requireProject()->slices().fullStretches; // backup copy
     //TO DO - a warning if slice 0 is selected
-    slicespacingdialogImpl dialog;
+    SliceSpacingDialog dialog;
     dialog.exec();
     if (dialog.relative < 0) return;
 

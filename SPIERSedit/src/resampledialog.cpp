@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: Resample
+ * Source: Resample Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,7 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "resampleimpl.h"
+#include "resampledialog.h"
 #include "guistate.h"
 #include "globals.h"
 #include "projectmanager.h"
@@ -27,7 +27,7 @@
 
 #include <QMutexLocker>
 
-resampleImpl::resampleImpl(QWidget *parent, Qt::WindowFlags f)
+ResampleDialog::ResampleDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     const ProjectSlices slices = requireProject()->slices();
@@ -49,7 +49,7 @@ resampleImpl::resampleImpl(QWidget *parent, Qt::WindowFlags f)
     SpinBoxZ->setValue(slices.zsparsity);
 }
 
-int resampleImpl::ClosestTo(QString NewFileString)
+int ResampleDialog::ClosestTo(QString NewFileString)
 {
     const ProjectSlices slices = requireProject()->slices();
     //find the closest entry in Files to this
@@ -84,7 +84,7 @@ int resampleImpl::ClosestTo(QString NewFileString)
     Error ("Fell off while loop in ClosestTo");
     return 0;
 }
-void resampleImpl::on_buttonBox_accepted()
+void ResampleDialog::on_buttonBox_accepted()
 {
     // Reads, renames and rewrites working files directly: queued writes first
     requireProject()->sliceWriter().flush();
@@ -596,7 +596,7 @@ void resampleImpl::on_buttonBox_accepted()
     guiState().setTimersPaused(false);
 }
 
-void resampleImpl::on_buttonBox_rejected()
+void ResampleDialog::on_buttonBox_rejected()
 {
     close();
 }

@@ -24,7 +24,7 @@
 #include "mainwindow.h"
 #include "mlfeaturepresets.h"
 #include "mlinterface.h"
-#include "myscene.h"
+#include "slicescene.h"
 #include "previewwidget.h"
 #include "statedump.h"
 #include "testharness.h"

@@ -26,9 +26,9 @@
 #include "mlfeaturepresets.h"
 #include "mlinterface.h"
 #include "newprojectdialog.h"
-#include "resampleimpl.h"
+#include "resampledialog.h"
 #include "settingsimpl.h"
-#include "slicespacingdialogimpl.h"
+#include "slicespacingdialog.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -434,7 +434,7 @@ void TestProjectLifecycle::zSamplingFollowsTheProject()
     VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_reopened_state"), dumpProjectState(Harness::projectRoot()));
 
     {
-        resampleImpl dialog;
+        ResampleDialog dialog;
         dialog.SpinBoxZ->setValue(2);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
@@ -677,7 +677,7 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
     selectOnly({2, 3});
     DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
     {
-        slicespacingdialogImpl *dialog = qobject_cast<slicespacingdialogImpl *>(widget);
+        SliceSpacingDialog *dialog = qobject_cast<SliceSpacingDialog *>(widget);
         if (dialog == nullptr)
         {
             return false;

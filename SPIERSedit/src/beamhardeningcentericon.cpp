@@ -16,7 +16,7 @@
  */
 #include "beamhardeningcentericon.h"
 #include "guistate.h"
-#include "myscene.h"
+#include "slicescene.h"
 #include "globals.h"
 
 //Handles the cross and circle icons for radial corrections system

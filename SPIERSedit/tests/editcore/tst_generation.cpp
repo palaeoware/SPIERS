@@ -23,7 +23,7 @@
 #include "globals.h"
 #include "mlfeaturepresets.h"
 #include "mlinterface.h"
-#include "resampleimpl.h"
+#include "resampledialog.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -322,7 +322,7 @@ void TestGeneration::resampleChangesBinning()
     Harness::saveProject();
 
     {
-        resampleImpl dialog;
+        ResampleDialog dialog;
         dialog.spinBox->setValue(2);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }

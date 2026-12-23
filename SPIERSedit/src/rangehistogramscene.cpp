@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: MyRangeScene
+ * Source: Range Histogram Scene
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,7 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "myrangescene.h"
+#include "rangehistogramscene.h"
 #include "guistate.h"
 #include "globals.h"
 #include "mainwindow.h"
@@ -27,7 +27,7 @@
 
 
 
-myrangescene::myrangescene() : QGraphicsScene()
+RangeHistogramScene::RangeHistogramScene() : QGraphicsScene()
 {
     button = 0;
     setBackgroundBrush(Qt::gray);
@@ -35,7 +35,7 @@ myrangescene::myrangescene() : QGraphicsScene()
     selectedbottom = -1;
 }
 
-int myrangescene::closesttop(int x, int *dist)
+int RangeHistogramScene::closesttop(int x, int *dist)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -54,7 +54,7 @@ int myrangescene::closesttop(int x, int *dist)
     return c;
 }
 
-int myrangescene::closestbase(int x, int *dist)
+int RangeHistogramScene::closestbase(int x, int *dist)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -74,7 +74,7 @@ int myrangescene::closestbase(int x, int *dist)
 }
 
 
-int myrangescene::LimitTop(int x)
+int RangeHistogramScene::LimitTop(int x)
 {
     const QList<Segment *> segments = requireProject()->segments();
     //returns x if in limits - is a top
@@ -88,7 +88,7 @@ int myrangescene::LimitTop(int x)
     return x;
 }
 
-int myrangescene::LimitBase(int x)
+int RangeHistogramScene::LimitBase(int x)
 {
     const QList<Segment *> segments = requireProject()->segments();
     //returns x if in limits - is a top
@@ -102,7 +102,7 @@ int myrangescene::LimitBase(int x)
     return x;
 }
 
-void myrangescene::DoMouse(int x, int y, int PressedButton)
+void RangeHistogramScene::DoMouse(int x, int y, int PressedButton)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -227,7 +227,7 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
     }
 }
 
-void myrangescene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
+void RangeHistogramScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 //this gets string of calls if mouse button is held
 {
     QPointF position = event->scenePos();
@@ -239,7 +239,7 @@ void myrangescene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 }
 
 
-void myrangescene::mousePressEvent(QGraphicsSceneMouseEvent *event )
+void RangeHistogramScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
 {
     QPointF position = event->scenePos();
     int x, y;
@@ -255,7 +255,7 @@ void myrangescene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     return;
 }
 
-void myrangescene::MouseUp()
+void RangeHistogramScene::MouseUp()
 //Handle mouse release - release any grabs
 {
     selectedtop = -1;
@@ -263,7 +263,7 @@ void myrangescene::MouseUp()
     button = 0;
 }
 
-void myrangescene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
+void RangeHistogramScene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
 {
     QPointF position = event->scenePos();
     int x, y;
@@ -276,7 +276,7 @@ void myrangescene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
 
 }
 
-void myrangescene::Refresh()
+void RangeHistogramScene::Refresh()
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();

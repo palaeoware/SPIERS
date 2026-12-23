@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: MoreImpl
+ * Source: More Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,11 +15,11 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "moreimpl.h"
+#include "moredialog.h"
 #include "appsettings.h"
 #include "globals.h"
 
-moreimpl::moreimpl(QWidget *parent, Qt::WindowFlags f)
+MoreDialog::MoreDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
@@ -34,7 +34,7 @@ moreimpl::moreimpl(QWidget *parent, Qt::WindowFlags f)
         listWidget->addItem(rf.File);
 }
 
-void moreimpl::OK_Click()
+void MoreDialog::OK_Click()
 {
     QListWidgetItem *retitem;
     retitem = listWidget->currentItem();
@@ -44,7 +44,7 @@ void moreimpl::OK_Click()
 }
 
 
-void moreimpl::Cancel_Click()
+void MoreDialog::Cancel_Click()
 {
     Cancelled = true;
     close();

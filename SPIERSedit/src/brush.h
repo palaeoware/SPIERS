@@ -22,13 +22,13 @@
 #include <QGraphicsLineItem>
 
 /**
- * @brief The Brush_class class
+ * @brief The PaintBrush class
  */
-class Brush_class
+class PaintBrush
 {
 public:
-    Brush_class();
-    ~Brush_class();
+    PaintBrush();
+    ~PaintBrush();
     void resize(int size, int shape, double o);
     bool draw(int x, int y);
     void brighten(int x, int y, int segment, int effect);

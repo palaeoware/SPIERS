@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: MyScene
+ * Source: Slice Scene
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,7 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "myscene.h"
+#include "slicescene.h"
 #include "guistate.h"
 #include "globals.h"
 #include "mainwindow.h"
@@ -30,7 +30,7 @@
 
 
 
-myscene::myscene() : QGraphicsScene()
+SliceScene::SliceScene() : QGraphicsScene()
 {
     button = 0;
     mouse_down = false;
@@ -45,7 +45,7 @@ myscene::myscene() : QGraphicsScene()
     maskFloodFillStroke = false;
 }
 
-void myscene::DoMouse(int x, int y, int PressedButton)
+void SliceScene::DoMouse(int x, int y, int PressedButton)
 {
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
@@ -145,7 +145,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
     }
 }
 
-void myscene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
+void SliceScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 //this gets string of calls if mouse button is held
 {
     QPointF position = event->scenePos();
@@ -163,7 +163,7 @@ void myscene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 }
 
 
-void myscene::DoAction(int x, int y)
+void SliceScene::DoAction(int x, int y)
 //Brushing action required - work it out, call appropriate brush
 {
     const QList<Curve *> curves = requireProject()->curves();
@@ -293,7 +293,7 @@ void myscene::DoAction(int x, int y)
 }
 
 
-void myscene::mousePressEvent(QGraphicsSceneMouseEvent *event )
+void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
 {
     QPointF position = event->scenePos();
     int x, y;
@@ -321,7 +321,7 @@ void myscene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     return;
 }
 
-void myscene::MouseUp()
+void SliceScene::MouseUp()
 //Handle mouse release - mainly resetting of dirty array
 {
     PixelBuffersLocker pixelsLocker;
@@ -357,7 +357,7 @@ void myscene::MouseUp()
     return;
 }
 
-void myscene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
+void SliceScene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
 {
     QPointF position = event->scenePos();
     int x, y;

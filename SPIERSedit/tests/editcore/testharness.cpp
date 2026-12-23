@@ -24,7 +24,7 @@
 #include "globals.h"
 #include "mainwindow.h"
 #include "mlinterface.h"
-#include "myscene.h"
+#include "slicescene.h"
 #include "newprojectdialog.h"
 #include "previewwidget.h"
 #include "statedump.h"
@@ -454,7 +454,7 @@ void Harness::gotoSlice(int slice)
 
 void Harness::endStroke()
 {
-    // The stroke buffer (global "dirty") is only zeroed in myscene::MouseUp(); after
+    // The stroke buffer (global "dirty") is only zeroed in SliceScene::MouseUp(); after
     // Start() it holds whatever memory resize() left, so a test must end a stroke
     // before brightening, exactly as a user's earlier click would have.
     QGraphicsSceneMouseEvent release(QEvent::GraphicsSceneMouseRelease);

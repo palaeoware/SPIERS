@@ -58,7 +58,7 @@ class MLInterface;
 class MainWindow : public QMainWindow, public Ui::MainWindow
 {
     Q_OBJECT
-    friend class myscene;
+    friend class SliceScene;
 
 public:
     /**

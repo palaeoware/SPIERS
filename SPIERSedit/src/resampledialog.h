@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: More Impl.
+ * Header: Resample Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,29 +15,26 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef MOREIMPL_H
-#define MOREIMPL_H
+#ifndef RESAMPLEDIALOG_H
+#define RESAMPLEDIALOG_H
 
-#include "ui_more.h"
+#include <QDialog>
+
+#include "ui_resample.h"
 
 /**
- * @brief The moreimpl class
+ * @brief The ResampleDialog class
  */
-class moreimpl : public QDialog, public Ui::Dialog
+class ResampleDialog : public QDialog, public Ui::resample
 {
     Q_OBJECT
 public:
-    moreimpl( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-    QString fname;
-    bool Cancelled;
+    ResampleDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+private:
+    int ClosestTo(QString NewFileString);
 private slots:
-    void OK_Click();
-    void Cancel_Click();
+    void on_buttonBox_accepted();
+    void on_buttonBox_rejected();
 };
-#endif
 
-
-
-
-
-
+#endif // RESAMPLEDIALOG_H

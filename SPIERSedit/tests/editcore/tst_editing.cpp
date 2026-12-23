@@ -26,7 +26,7 @@
 #include "fileio.h"
 #include "globals.h"
 #include "mainwindow.h"
-#include "myscene.h"
+#include "slicescene.h"
 #include "statedump.h"
 #include "testharness.h"
 #include "undo.h"
@@ -1008,7 +1008,7 @@ namespace
 
 /**
  *
- * A 3D stroke as a click with the 3D brush does (myscene::DoAction).
+ * A 3D stroke as a click with the 3D brush does (SliceScene::DoAction).
  *
  **/
 void applyThreeDStroke(int mode, int x, int y, int button = 1)

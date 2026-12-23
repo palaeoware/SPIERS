@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: My Range Scene
+ * Header: Range Histogram Scene
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,8 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef __MYRANGESCENE_H__
-#define __MYRANGESCENE_H__
+#ifndef RANGEHISTOGRAMSCENE_H
+#define RANGEHISTOGRAMSCENE_H
 
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
@@ -24,12 +24,12 @@
 #include <QTime>
 
 /**
- * @brief The myrangescene class
+ * @brief The RangeHistogramScene class
  */
-class myrangescene : public QGraphicsScene
+class RangeHistogramScene : public QGraphicsScene
 {
 public:
-    myrangescene();
+    RangeHistogramScene();
     void Refresh();
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent *event);
@@ -48,4 +48,4 @@ private:
 };
 
 
-#endif // __MYRANGESCENE_H__
+#endif // RANGEHISTOGRAMSCENE_H

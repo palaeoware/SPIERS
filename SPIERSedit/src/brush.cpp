@@ -22,7 +22,7 @@
 #include "display.h"
 #include "stdlib.h"
 #include <math.h>
-#include "myscene.h"  //for the scene
+#include "slicescene.h"  //for the scene
 #include <QPen>
 #include <QGraphicsView>
 #include <QInputDialog>
@@ -35,24 +35,24 @@
  * the unit tests build without Qt Widgets, needs no widget headers.
  *
  **/
-Brush_class &GuiState::brush()
+PaintBrush &GuiState::brush()
 {
-    static Brush_class brush;
+    static PaintBrush brush;
     return brush;
 }
 
-Brush_class::Brush_class()
+PaintBrush::PaintBrush()
 {
     resize(5, 0, 0);
 }
 
-Brush_class::~Brush_class()
+PaintBrush::~PaintBrush()
 //destructor - probably not needed
 {
     return;
 }
 
-void Brush_class::resize(int size, int shape, double o)
+void PaintBrush::resize(int size, int shape, double o)
 //set up the brush - size is radius
 //shape - 0=square, 1=circle, 2+ reserved
 // 2 is now 3d square (cuboid) brush
@@ -454,7 +454,7 @@ void Brush_class::resize(int size, int shape, double o)
  * squared times too deep: on a calibrated project it reached the whole stack.
  *
  **/
-double Brush_class::threeDBrushSectionRadius(double offset) const
+double PaintBrush::threeDBrushSectionRadius(double offset) const
 {
     const ProjectGeometry geometry = requireProject()->geometry();
     // An uncalibrated value (0 or less) counts as 1 per mm
@@ -470,12 +470,12 @@ double Brush_class::threeDBrushSectionRadius(double offset) const
     return sqrt(radius * radius - distance * distance) / mmPerWorkingPixel;
 }
 
-bool Brush_class::threeDBrushReaches(double offset) const
+bool PaintBrush::threeDBrushReaches(double offset) const
 {
     return static_cast<int>(threeDBrushSectionRadius(offset)) > 0;
 }
 
-void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode)
+void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode)
 {
     Q_UNUSED(mode);
     //returns pixel list of 3D slice, offset is slice offset - in slices
@@ -505,13 +505,13 @@ void Brush_class::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCo
 }
 
 
-void Brush_class::Brush_Flag_Restart()
+void PaintBrush::Brush_Flag_Restart()
 {
     RestartFlag = true;
 }
 
 
-bool Brush_class::draw(int x, int y)
+bool PaintBrush::draw(int x, int y)
 //Draw the lines onto the graphicsscene
 //returns true if anything drawn, otherwise false (allows cursor to change)
 {
@@ -654,7 +654,7 @@ bool Brush_class::draw(int x, int y)
 
 }
 
-void Brush_class::brighten(int x, int y, int segment, int effect)
+void PaintBrush::brighten(int x, int y, int segment, int effect)
 {
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
@@ -764,7 +764,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
     segments[requireProject()->currentSegment()]->UndoDirty = true;
 }
 
-void Brush_class::recalcForML(int x, int y, QByteArray *locks)
+void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
 {
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
@@ -819,7 +819,7 @@ void Brush_class::recalcForML(int x, int y, QByteArray *locks)
 
 }
 
-void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
+void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
 {
     const ProjectGenerationSettings generation = requireProject()->generationSettings(); // read once, not per pixel
     PixelBuffersLocker pixelsLocker;
@@ -870,7 +870,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
 }
 
 
-void Brush_class::mask(int x, int y, int mask)
+void PaintBrush::mask(int x, int y, int mask)
 {
     PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
@@ -909,7 +909,7 @@ void Brush_class::mask(int x, int y, int mask)
 }
 
 
-void Brush_class::lock(int x, int y, int effect)
+void PaintBrush::lock(int x, int y, int effect)
 {
     PixelBuffersLocker pixelsLocker;
     QByteArray &lockBuffer = requireProject()->locks();
@@ -945,7 +945,7 @@ void Brush_class::lock(int x, int y, int effect)
 }
 
 
-void Brush_class::segment(int x, int y, int effect)
+void PaintBrush::segment(int x, int y, int effect)
 {
     PixelBuffersLocker pixelsLocker;
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings(); // read once, not per pixel

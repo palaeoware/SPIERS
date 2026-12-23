@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Resample
+ * Header: Slice Spacing Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,31 +15,29 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef RESAMPLEIMPL_H
-#define RESAMPLEIMPL_H
+#ifndef SLICESPACINGDIALOG_H
+#define SLICESPACINGDIALOG_H
 
 #include <QDialog>
 
-#include "ui_resample.h"
+#include "ui_slicespacing.h"
 
 /**
- * @brief The resampleImpl class
+ * @brief The SliceSpacingDialog class
  */
-class resampleImpl : public QDialog, public Ui::resample
+class SliceSpacingDialog : public QDialog, public Ui::slicespacingdialog
 {
     Q_OBJECT
 public:
-    resampleImpl( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-private:
-    int ClosestTo(QString NewFileString);
+    SliceSpacingDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    double relative;
 private slots:
+    void on_Relative_valueChanged(double );
+    void on_Absolute_valueChanged(double );
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
+private:
+    bool m_updatingBoxes = false; /// True while one spacing box sets the other, so the other's change handler does nothing
 };
 
-#endif
-
-
-
-
-
+#endif // SLICESPACINGDIALOG_H

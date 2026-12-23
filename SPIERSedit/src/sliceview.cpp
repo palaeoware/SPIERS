@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: MainView
+ * Source: Slice View
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,27 +15,27 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "mainview.h"
+#include "sliceview.h"
 #include "mainwindow.h"
 #include <QDebug>
 #include <QEvent>
 #include <QWheelEvent>
 
 /**
- * @brief mainview::mainview
+ * @brief SliceView::SliceView
  * @param parent
  */
-mainview::mainview(QObject *parent) : QGraphicsView()
+SliceView::SliceView(QObject *parent) : QGraphicsView()
 {
     Q_UNUSED(parent);
     return;
 }
 
 /**
- * @brief mainview::wheelEvent
+ * @brief SliceView::wheelEvent
  * @param event
  */
-void mainview::wheelEvent(QWheelEvent *event)
+void SliceView::wheelEvent(QWheelEvent *event)
 {
     //event->ignore();
     g_mainWindow->MouseZoom(event->angleDelta().y());
@@ -43,12 +43,12 @@ void mainview::wheelEvent(QWheelEvent *event)
 }
 
 /**
- * @brief mainview::eventFilter
+ * @brief SliceView::eventFilter
  * @param obj
  * @param event
  * @return
  */
-bool mainview::eventFilter(QObject *obj, QEvent *event)
+bool SliceView::eventFilter(QObject *obj, QEvent *event)
 {
     if (event->type() == QEvent::Wheel && underMouse())
     {

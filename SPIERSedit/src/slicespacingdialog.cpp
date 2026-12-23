@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: SlicePacingDialogImpl
+ * Source: Slice Spacing Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,11 +15,11 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "slicespacingdialogimpl.h"
+#include "slicespacingdialog.h"
 #include "globals.h"
 #include "projectmanager.h"
 
-slicespacingdialogImpl::slicespacingdialogImpl( QWidget *parent, Qt::WindowFlags f)
+SliceSpacingDialog::SliceSpacingDialog( QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
@@ -28,7 +28,7 @@ slicespacingdialogImpl::slicespacingdialogImpl( QWidget *parent, Qt::WindowFlags
     Absolute->setValue(1.0 / requireProject()->slicePerMM());
 }
 
-void slicespacingdialogImpl::on_Relative_valueChanged(double )
+void SliceSpacingDialog::on_Relative_valueChanged(double )
 {
     if (!m_updatingBoxes)
     {
@@ -38,7 +38,7 @@ void slicespacingdialogImpl::on_Relative_valueChanged(double )
     }
 }
 
-void slicespacingdialogImpl::on_Absolute_valueChanged(double )
+void SliceSpacingDialog::on_Absolute_valueChanged(double )
 {
     if (!m_updatingBoxes)
     {
@@ -48,13 +48,13 @@ void slicespacingdialogImpl::on_Absolute_valueChanged(double )
     }
 }
 
-void slicespacingdialogImpl::on_buttonBox_accepted()
+void SliceSpacingDialog::on_buttonBox_accepted()
 {
     relative = Relative->value() / 100;
     close();
 }
 
-void slicespacingdialogImpl::on_buttonBox_rejected()
+void SliceSpacingDialog::on_buttonBox_rejected()
 {
     relative = -1;
     close();

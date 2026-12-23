@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Histogram
+ * Header: Histogram View
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,19 +15,19 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef __HISTOGRAM_H__
-#define __HISTOGRAM_H__
+#ifndef HISTOGRAMVIEW_H
+#define HISTOGRAMVIEW_H
 
 #include <QGraphicsLineItem>
 #include <QGraphicsView>
 
 /**
- * @brief The histgv class
+ * @brief The HistogramView class
  */
-class histgv : public QGraphicsView
+class HistogramView : public QGraphicsView
 {
 public:
-    histgv();
+    HistogramView();
     void Refresh();
 
 protected:
@@ -45,4 +45,4 @@ private:
 };
 
 
-#endif // __HISTOGRAM_H__
+#endif // HISTOGRAMVIEW_H

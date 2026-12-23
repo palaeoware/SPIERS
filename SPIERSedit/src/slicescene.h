@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: My Scene
+ * Header: Slice Scene
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,8 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef __MYSCENE_H__
-#define __MYSCENE_H__
+#ifndef SLICESCENE_H
+#define SLICESCENE_H
 
 #include "qelapsedtimer.h"
 #include <QGraphicsScene>
@@ -25,12 +25,12 @@
 #include <QTime>
 
 /**
- * @brief The myscene class
+ * @brief The SliceScene class
  */
-class myscene : public QGraphicsScene
+class SliceScene : public QGraphicsScene
 {
 public:
-    myscene();
+    SliceScene();
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent *event);
     void mouseMoveEvent(QGraphicsSceneMouseEvent *event);
@@ -59,4 +59,4 @@ private slots:
 };
 
 
-#endif // __MYSCENE_H__
+#endif // SLICESCENE_H

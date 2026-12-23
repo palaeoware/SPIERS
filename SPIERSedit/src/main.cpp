@@ -152,9 +152,9 @@ int main(int argc, char **argv)
 
 
 #ifdef __APPLE__
-#include "main.h"
+#include "spierseditapplication.h"
 
-main::main(int &argc, char *argv[]) : QApplication(argc, argv)
+SpiersEditApplication::SpiersEditApplication(int &argc, char *argv[]) : QApplication(argc, argv)
 {
     // Set so we do NOT ignore calls to QEvent::FileOpen
     ignoreFileOpenEvent = false;
@@ -167,11 +167,11 @@ main::main(int &argc, char *argv[]) : QApplication(argc, argv)
 }
 
 /**
- * @brief main::event
+ * @brief SpiersEditApplication::event
  * @param event
  * @return
  */
-bool main::event(QEvent *event)
+bool SpiersEditApplication::event(QEvent *event)
 {
     // We don't do anything if we were passed and argv1 - i.e. if we are a child process of first one
     if (ignoreFileOpenEvent == true)
@@ -271,7 +271,7 @@ int main(int argc, char *argv[])
     // Allow OpenGL context sharing between normal and full screen mode
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 
-    class main app(argc, argv);
+    SpiersEditApplication app(argc, argv);
 
     //Style program with our dark style
     QApplication::setStyle(new CustomStyleTheme(CustomStyleTheme::readThemeSetting()));

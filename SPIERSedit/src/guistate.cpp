@@ -142,32 +142,32 @@ void GuiState::setViewZoom(double zoom)
     m_viewZoom = zoom;
 }
 
-myscene *GuiState::scene() const
+SliceScene *GuiState::scene() const
 {
     return m_scene;
 }
 
-void GuiState::setScene(myscene *scene)
+void GuiState::setScene(SliceScene *scene)
 {
     m_scene = scene;
 }
 
-myrangescene *GuiState::rangeScene() const
+RangeHistogramScene *GuiState::rangeScene() const
 {
     return m_rangeScene;
 }
 
-void GuiState::setRangeScene(myrangescene *scene)
+void GuiState::setRangeScene(RangeHistogramScene *scene)
 {
     m_rangeScene = scene;
 }
 
-histgv *GuiState::histogram() const
+HistogramView *GuiState::histogram() const
 {
     return m_histogram;
 }
 
-void GuiState::setHistogram(histgv *histogram)
+void GuiState::setHistogram(HistogramView *histogram)
 {
     m_histogram = histogram;
 }

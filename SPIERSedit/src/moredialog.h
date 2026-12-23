@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Main VIew
+ * Header: More Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,28 +15,23 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef MAINVIEW_H
-#define MAINVIEW_H
+#ifndef MOREDIALOG_H
+#define MOREDIALOG_H
 
-#include <QGraphicsView>
+#include "ui_more.h"
 
 /**
- * @brief The mainview class
+ * @brief The MoreDialog class
  */
-class mainview : public QGraphicsView
+class MoreDialog : public QDialog, public Ui::Dialog
 {
     Q_OBJECT
 public:
-    explicit mainview(QObject *parent = nullptr);
-
-protected:
-    void wheelEvent(QWheelEvent *event);
-    bool eventFilter(QObject *obj, QEvent *event);
-
-signals:
-
-public slots:
-
+    MoreDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    QString fname;
+    bool Cancelled;
+private slots:
+    void OK_Click();
+    void Cancel_Click();
 };
-
-#endif // MAINVIEW_H
+#endif // MOREDIALOG_H

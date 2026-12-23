@@ -21,7 +21,7 @@
 #include "projectmanager.h"
 #include "fileio.h"
 #include "mainwindow.h"
-#include "histogram.h"
+#include "histogramview.h"
 
 #include <QGraphicsPixmapItem>
 #include <QImage>
@@ -30,7 +30,7 @@
 #include <QTransform>
 #include <math.h>
 #include "curves.h"
-#include "myscene.h"
+#include "slicescene.h"
 #include "brush.h"
 #include "mainwindow.h"
 #include "mlupdateblockingdialog.h"
@@ -599,7 +599,7 @@ void InitImage(QGraphicsView *gv)
 
     QGraphicsPixmapItem *mainImage = new QGraphicsPixmapItem(slices.files.at(0));
     guiState().setMainImage(mainImage);
-    guiState().setScene(new myscene);
+    guiState().setScene(new SliceScene);
 
     //the project owns its grey array images (the cache keeps copies of its own)
     qDeleteAll(greyArrays);

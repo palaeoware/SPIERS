@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Main
+ * Header: SPIERSedit Application
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,8 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef MAIN_H
-#define MAIN_H
+#ifndef SPIERSEDITAPPLICATION_H
+#define SPIERSEDITAPPLICATION_H
 
 #ifdef __APPLE__
 
@@ -25,16 +25,16 @@
 #include <QEvent>
 #include <QKeyEvent>
 
-class main : public QApplication
+class SpiersEditApplication : public QApplication
 {
     Q_OBJECT
 public:
     /**
-     * @brief main
+     * @brief SpiersEditApplication
      * @param argc
      * @param argv
      */
-    main(int &argc, char *argv[]);
+    SpiersEditApplication(int &argc, char *argv[]);
 
     /**
      * @brief Override of the main event function
@@ -64,4 +64,4 @@ public:
 
 #endif
 
-#endif // MAIN_H
+#endif // SPIERSEDITAPPLICATION_H

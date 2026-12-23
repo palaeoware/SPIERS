@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: MyGraphicsView
+ * Header: Range Histogram View
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,24 +15,23 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#ifndef RANGEHISTOGRAMVIEW_H
+#define RANGEHISTOGRAMVIEW_H
+
 #include <QGraphicsView>
-#include <QDebug>
-#include <QEvent>
-#include <QWheelEvent>
-#include "mygraphicsview.h"
 
-mygraphicsview::mygraphicsview() : QGraphicsView()
+/**
+ * @brief The RangeHistogramView class
+ */
+class RangeHistogramView : public QGraphicsView
 {
-    return;
-}
+    Q_OBJECT
+public:
+    RangeHistogramView();
 
-void mygraphicsview::resizeEvent(QResizeEvent *event)
-{
-    Q_UNUSED(event);
-    fitInView(0, 0, 255, 255);
-}
+protected:
+    void resizeEvent(QResizeEvent *event);
+    void wheelEvent(QWheelEvent *event);
+};
 
-void mygraphicsview::wheelEvent(QWheelEvent *event)
-{
-    event->ignore();
-}
+#endif // RANGEHISTOGRAMVIEW_H

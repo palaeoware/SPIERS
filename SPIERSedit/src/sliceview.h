@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: My Graphics View
+ * Header: Slice View
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,23 +15,28 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef __MYGRAPHICSVIEW_H__
-#define __MYGRAPHICSVIEW_H__
+#ifndef SLICEVIEW_H
+#define SLICEVIEW_H
 
 #include <QGraphicsView>
 
 /**
- * @brief The mygraphicsview class
+ * @brief The SliceView class
  */
-class mygraphicsview : public QGraphicsView
+class SliceView : public QGraphicsView
 {
     Q_OBJECT
 public:
-    mygraphicsview();
+    explicit SliceView(QObject *parent = nullptr);
 
 protected:
-    void resizeEvent(QResizeEvent *event);
     void wheelEvent(QWheelEvent *event);
+    bool eventFilter(QObject *obj, QEvent *event);
+
+signals:
+
+public slots:
+
 };
 
-#endif
+#endif // SLICEVIEW_H

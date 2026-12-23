@@ -23,16 +23,16 @@
 #include "newprojectdialog.h"
 #include "curves.h"
 #include "qactiongroup.h"
-#include "resampleimpl.h"
+#include "resampledialog.h"
 #include "copyingimpl.h"
 #include "globals.h"
 #include "display.h"
-#include "myrangescene.h"
-#include "mygraphicsview.h"
+#include "rangehistogramscene.h"
+#include "rangehistogramview.h"
 #include "brush.h"
 #include "previewwidget.h"
 #include "fileio.h"
-#include "moreimpl.h"
+#include "moredialog.h"
 #include "undo.h"
 #include "contrastimpl.h"
 #include "deletemaskdialogimpl.h"
@@ -432,11 +432,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     SegmentsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
 
     //now set up the range graphics scene
-    //RangeGraphicsView=(QGraphicsView *) new mygraphicsview;
-    mygraphicsview *n = new mygraphicsview;
+    //RangeGraphicsView=(QGraphicsView *) new RangeHistogramView;
+    RangeHistogramView *n = new RangeHistogramView;
     RangeGraphicsView = (QGraphicsView *) n;
     verticalLayoutRange->addWidget(RangeGraphicsView);
-    guiState().setRangeScene(new myrangescene);
+    guiState().setRangeScene(new RangeHistogramScene);
     QGraphicsRectItem *rect = new QGraphicsRectItem(0, 0, 255, 255);
     rect->setPen(Qt::NoPen);
     QLinearGradient g(0, 0, 255, 0);
@@ -1412,7 +1412,7 @@ void MainWindow::openRecentFile()
 
 void MainWindow::openMore()
 {
-    moreimpl mdialog;
+    MoreDialog mdialog;
     mdialog.exec();
 
     //do some error checking and ways out!
@@ -2745,7 +2745,7 @@ void MainWindow::on_tabWidget_currentChanged(int index)
 void MainWindow::on_actionChange_downsampling_triggered()
 {
     if (!guiState().active()) return;
-    resampleImpl dialog;
+    ResampleDialog dialog;
     dialog.exec();
 }
 

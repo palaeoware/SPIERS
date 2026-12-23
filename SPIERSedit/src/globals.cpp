@@ -25,7 +25,7 @@
 #include <QRandomGenerator>
 #include <QSettings>
 
-#include "myrangescene.h"
+#include "rangehistogramscene.h"
 
 // ============================================================================
 // CLASS CONSTRUCTORS & DESTRUCTORS
