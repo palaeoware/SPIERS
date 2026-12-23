@@ -104,6 +104,14 @@ public:
 
     /**
      *
+     * Puts the records' @c before (Undo) or @c after (Redo) into their slices'
+     * files. The current slice's buffers are saved first and reloaded after.
+     *
+     **/
+    static void applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after);
+
+    /**
+     *
      * What a recalc stroke reads on the slice in the editor's buffers: the
      * locks from the masks, and in LCE generation the grey sample. Other
      * modes need nothing.

@@ -160,6 +160,7 @@ int UndoEvent::dataSize() const
 {
     int size = 0;
     for (const UndoDataObject *o : DataObjects) size += o->undosize;
+    for (const ThreeDStrokeSlice &slice : OtherSlices) size += static_cast<int>(slice.before.size() + slice.after.size());
     return size;
 }
 

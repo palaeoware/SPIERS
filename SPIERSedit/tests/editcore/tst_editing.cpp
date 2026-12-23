@@ -1663,3 +1663,91 @@ void TestEditing::threeDDragPaintsTheSliceThenTheRestOnRelease()
     }
     QVERIFY2(changed > 1, qPrintable(QStringLiteral("%1 slices painted").arg(changed)));
 }
+
+void TestEditing::threeDDragIsOneUndoStep_data()
+{
+    // Masks (1 byte a pixel), locks (2) and grey data (brighten) are each stored their own way
+    QTest::addColumn<int>("mode");
+    QTest::newRow("mask") << 1;
+    QTest::newRow("lock") << 3;
+    QTest::newRow("brighten") << 0;
+}
+
+/**
+ *
+ * A 3D drag is one undo step for every slice it reached: Undo puts all of
+ * them back, Redo paints them all again, also with a 2D stroke after it in
+ * the history. Undo used to restore only the slice the stroke was drawn on.
+ * The slices are compared through their files (moving between slices would
+ * add undo steps), with the current slice's buffers saved first.
+ *
+ **/
+void TestEditing::threeDDragIsOneUndoStep()
+{
+    QFETCH(int, mode);
+    QString error;
+    QVERIFY2(threeDDragProject(QStringLiteral("editing_3d_drag_undo_%1").arg(mode), &error), qPrintable(error));
+    requireProject()->setCurrentMode(mode);
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.brightenUp = 40;
+    });
+    auto files = []()
+    {
+        WriteAllData(requireProject()->currentFile());
+        requireProject()->sliceWriter().flush();
+        return dumpWorkingFiles(Harness::projectRoot());
+    };
+    auto steps = []()
+    {
+        return requireProject()->undoHistory().undoSteps().count();
+    };
+    auto drag = [](const QList<QPoint> &path, bool threeD)
+    {
+        requireProject()->updateBrushSettings([threeD](ProjectBrushSettings &brushSettings)
+        {
+            brushSettings.threeD = threeD;
+        });
+        sendSceneMouse(QEvent::GraphicsSceneMouseMove, path.first().x(), path.first().y(), Qt::NoButton);
+        sendSceneMouse(QEvent::GraphicsSceneMousePress, path.first().x(), path.first().y(), Qt::LeftButton);
+        for (int i = 1; i < path.count(); i++)
+        {
+            sendSceneMouse(QEvent::GraphicsSceneMouseMove, path.at(i).x(), path.at(i).y(), Qt::LeftButton);
+        }
+        sendSceneMouse(QEvent::GraphicsSceneMouseRelease, path.last().x(), path.last().y(), Qt::LeftButton);
+        requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+        {
+            brushSettings.threeD = false;
+        });
+        invokeSlot("UndoTimer");
+    };
+
+    // Write every slice's files, so that none appears part-way (Undo writes the buffers it restores)
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        requireProject()->setMasksDirty(true);
+        requireProject()->setLocksDirty(true);
+        WriteAllData(slice);
+    }
+    Harness::gotoSlice(5);
+    invokeSlot("UndoTimer");
+    const QStringList before = files();
+    const int stepsBefore = steps();
+    drag({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
+    const QStringList afterStroke = files();
+    QVERIFY(afterStroke != before);
+    QCOMPARE(steps(), stepsBefore + 1);
+    drag({QPoint(70, 50), QPoint(80, 55)}, false);
+    const QStringList afterEdit = files();
+    QVERIFY(afterEdit != afterStroke);
+
+    invokeSlot("Undo");
+    QVERIFY2(files() == afterStroke, "Undo of the 2D stroke");
+    invokeSlot("Undo");
+    QVERIFY2(files() == before, "Undo of the 3D stroke left slices painted");
+    invokeSlot("Redo");
+    QVERIFY2(files() == afterStroke, "Redo of the 3D stroke");
+    invokeSlot("Redo");
+    QVERIFY2(files() == afterEdit, "Redo of the 2D stroke");
+}

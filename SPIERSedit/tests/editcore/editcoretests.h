@@ -102,6 +102,8 @@ private slots:
     void threeDBrushEveryModeMatchesGolden();
     void threeDBrightenReachesTheSameSlices();
     void threeDDragPaintsTheSliceThenTheRestOnRelease();
+    void threeDDragIsOneUndoStep_data();
+    void threeDDragIsOneUndoStep();
     void progressDialogStopsOnEscapeOrClose_data();
     void progressDialogStopsOnEscapeOrClose();
     void undoTimerDuringThreeDBrush();

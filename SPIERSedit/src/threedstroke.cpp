@@ -135,19 +135,21 @@ QByteArray ThreeDStroke::pack(const ThreeDStrokeSlice &record)
     const QRect &area = record.area;
     QByteArray data;
     if (area.isEmpty()) return data;
-    auto appendRows = [&data, &area](const uchar *buffer, int stride)
+    // Masks (1 byte a pixel) and locks (2) are stored bottom row first, as the brushes write them; grey rows top first
+    auto appendRows = [&data, &area, &geometry](const uchar *buffer, int stride, int bytesPerPixel, bool bottomUp)
     {
         for (int y = area.top(); y <= area.bottom(); y++)
         {
-            data.append(reinterpret_cast<const char *>(buffer + y * stride + area.left()), area.width());
+            const int row = bottomUp ? geometry.fheight - 1 - y : y;
+            data.append(reinterpret_cast<const char *>(buffer + row * stride + area.left() * bytesPerPixel), area.width() * bytesPerPixel);
         }
     };
-    if (record.masks) appendRows(reinterpret_cast<const uchar *>(requireProject()->masks().constData()), geometry.fwidth);
-    if (record.locks) appendRows(reinterpret_cast<const uchar *>(requireProject()->locks().constData()), geometry.fwidth);
+    if (record.masks) appendRows(reinterpret_cast<const uchar *>(requireProject()->masks().constData()), geometry.fwidth, 1, true);
+    if (record.locks) appendRows(reinterpret_cast<const uchar *>(requireProject()->locks().constData()), geometry.fwidth * 2, 2, true);
     for (int segment : record.segments)
     {
         const QImage *grey = requireProject()->greyArrays()[segment];
-        appendRows(grey->constBits(), static_cast<int>(grey->bytesPerLine()));
+        appendRows(grey->constBits(), static_cast<int>(grey->bytesPerLine()), 1, false);
     }
     return data;
 }
@@ -159,31 +161,52 @@ void ThreeDStroke::unpack(const ThreeDStrokeSlice &record, const QByteArray &dat
     const QRect &area = record.area;
     if (area.isEmpty()) return;
     int position = 0;
-    auto takeRows = [&data, &area, &position](uchar *buffer, int stride)
+    auto takeRows = [&data, &area, &geometry, &position](uchar *buffer, int stride, int bytesPerPixel, bool bottomUp)
     {
         for (int y = area.top(); y <= area.bottom(); y++)
         {
-            std::memcpy(buffer + y * stride + area.left(), data.constData() + position, area.width());
-            position += area.width();
+            const int row = bottomUp ? geometry.fheight - 1 - y : y;
+            std::memcpy(buffer + row * stride + area.left() * bytesPerPixel, data.constData() + position, area.width() * bytesPerPixel);
+            position += area.width() * bytesPerPixel;
         }
     };
     if (record.masks)
     {
-        takeRows(reinterpret_cast<uchar *>(requireProject()->masks().data()), geometry.fwidth);
+        takeRows(reinterpret_cast<uchar *>(requireProject()->masks().data()), geometry.fwidth, 1, true);
         requireProject()->setMasksDirty(true);
     }
     if (record.locks)
     {
-        takeRows(reinterpret_cast<uchar *>(requireProject()->locks().data()), geometry.fwidth);
+        takeRows(reinterpret_cast<uchar *>(requireProject()->locks().data()), geometry.fwidth * 2, 2, true);
         requireProject()->setLocksDirty(true);
     }
     const QList<Segment *> segments = requireProject()->segments();
     for (int segment : record.segments)
     {
         QImage *grey = requireProject()->greyArrays()[segment];
-        takeRows(grey->bits(), static_cast<int>(grey->bytesPerLine()));
+        takeRows(grey->bits(), static_cast<int>(grey->bytesPerLine()), 1, false);
         segments[segment]->Dirty = true;
     }
+}
+
+void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after)
+{
+    PixelBuffersLocker pixelsLocker;
+    if (records.isEmpty()) return;
+    // While other slices are in the editor's buffers the timers must not read them, and the 3D preview waits
+    const bool timersWerePaused = guiState().timersPaused();
+    guiState().setTimersPaused(true);
+    EditorWorkScope editorWork;
+    const int current = requireProject()->currentFile();
+    WriteAllData(current);
+    for (const ThreeDStrokeSlice &record : records)
+    {
+        loadSlice(record);
+        unpack(record, after ? record.after : record.before);
+        WriteAllData(record.slice);
+    }
+    LoadAllData(current);
+    guiState().setTimersPaused(timersWerePaused);
 }
 
 void ThreeDStroke::loadSlice(const ThreeDStrokeSlice &record)

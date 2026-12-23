@@ -21,6 +21,7 @@
 #include "guistate.h"
 #include "paintbrush.h"
 #include "rangehistogramscene.h"
+#include "threedstroke.h"
 #include "undo.h"
 
 void MainWindow::MakeUndo(QString type)
@@ -61,6 +62,21 @@ void MainWindow::MakeUndo(QString type)
     if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
     else actionRedo->setEnabled(false);
     if (allcurves) requireProject()->setCurvesUndoDirty(true);
+}
+
+void MainWindow::MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlices)
+{
+    if (!guiState().active()) return;
+    ProjectUndoHistory &history = requireProject()->undoHistory();
+    // Stored even if the current slice did not change: the other slices did
+    requireProject()->setMasksUndoDirty(true);
+    history.clearRedo();
+    UndoEvent *event = new UndoEvent(-1, -1);
+    event->OtherSlices = otherSlices;
+    StoreUndoEvent(event);
+    history.trimToMemoryLimit(static_cast<qint64>(appSettings().undoMemoryMB()) * 1024 * 1024);
+    actionUndo->setEnabled(history.undoSteps().count() > 1);
+    actionRedo->setEnabled(false);
 }
 
 void MainWindow::UndoTimer()
@@ -105,7 +121,10 @@ void MainWindow::Undo()
                                       == QMessageBox::Yes) proceed = true;
         if (proceed == true)
         {
+            // The step being undone; a 3D stroke's step also puts back the other slices it changed
+            const ProjectUndoHistory::Step undone = history.undoSteps()[0];
             restoring->Undo(this);
+            ThreeDStroke::applyToSlices(undone->OtherSlices, false);
 
             bool flag = false;
             if (history.undoSteps()[1]->Type.length() > 0) flag = true;
@@ -143,6 +162,7 @@ void MainWindow::Redo()
         // Keep each step alive while it restores (restoring can move the slice)
         ProjectUndoHistory::Step restoring = history.redoSteps()[0];
         restoring->Redo(this);
+        ThreeDStroke::applyToSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
         history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         if (history.undoSteps()[0]->FileNumber >= 0 && history.redoSteps().count() > 0 ) // we just did a move event - redo next too
             //second condition is just a sanity check

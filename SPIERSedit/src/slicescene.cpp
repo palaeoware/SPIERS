@@ -183,6 +183,7 @@ void SliceScene::DoAction(int x, int y)
                 MouseUp();
                 return;
             }
+            g_mainWindow->MakeUndo(QString()); //edits made before the stroke are their own step
             m_threeDStroke.begin(button);
             guiState().setThreeDStrokeActive(true);
         }
@@ -339,9 +340,22 @@ void SliceScene::finishThreeDStroke()
     const int strokeButton = m_threeDStroke.button();
     const ThreeDStrokeSlice currentSliceBefore = m_threeDStroke.currentSliceBefore();
     m_threeDStroke.end();
+    QList<ThreeDStrokeSlice> otherSlices;
+    bool applied = false;
     {
         ProgressDialog dialog;
-        dialog.Apply3DStroke(path, strokeButton, &currentSliceBefore);
+        applied = dialog.Apply3DStroke(path, strokeButton, &currentSliceBefore, &otherSlices);
+    }
+    if (applied)
+    {
+        g_mainWindow->MakeThreeDStrokeUndo(otherSlices); //the whole stroke is one undo step
+    }
+    else
+    {
+        // Cancelled: the slices are as they were, so there is nothing new to store
+        requireProject()->setMasksUndoDirty(false);
+        requireProject()->setLocksUndoDirty(false);
+        for (Segment *segment : requireProject()->segments()) segment->UndoDirty = false;
     }
     guiState().setThreeDStrokeActive(false);
     guiState().setRedrawNeeded(true);

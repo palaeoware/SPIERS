@@ -68,6 +68,21 @@ Rules:
 - Painting comes first: the preview build waits while `Project::editorBusy()` unless the preview priority
   (Advanced settings) is High.
 
+## Pixel buffer layouts
+
+The current slice's buffers in `Project` do not share one layout (x, y in working pixels, y = 0 the top row):
+
+| Buffer | Bytes a pixel | Row order | Index |
+|--------|---------------|-----------|-------|
+| `masks()` | 1 | bottom row first | `(fheight - 1 - y) * fwidth + x` |
+| `locks()` | 2 (the lock brush writes the first) | bottom row first | `((fheight - 1 - y) * fwidth + x) * 2` |
+| `greyArrays()[segment]` (8-bit `QImage`) | 1 | top row first | `y * fwidth4 + x` (`fwidth4`: `fwidth` rounded up to a multiple of 4) |
+| `dirtyPixels()`, `segmentMap()` | 1 entry | top row first | `y * fwidth + x` |
+| `DoMaskLocking()` result | 1 | top row first | `y * fwidth + x` |
+
+Code that copies a rectangle of these buffers (the 3D stroke's undo records, `ThreeDStroke::pack()`/`unpack()`)
+must follow each layout; a test that paints masks only would not notice a wrong row order in locks or grey.
+
 ## Slice files and the background writer
 
 `SliceWriter` (one per `Project`) writes working slice files on its own thread. Anything that reads, copies,

@@ -25,6 +25,7 @@
 #include "mainwindow.h"
 #include "globals.h"
 #include "curves.h"
+#include "threedstroke.h"
 
 /**
  * @brief The UndoDataObject class
@@ -66,6 +67,7 @@ public:
     int FileNumber; //if this ISN'T -1 then it's index of file moved to - a move event in fact
     int FileTo; //move To this (for redo)
     QList <class UndoDataObject *> DataObjects;
+    QList<ThreeDStrokeSlice> OtherSlices; /// A 3D stroke's step: the part of each other slice it changed, before and after
 };
 
 /// Add a new step to the current project's undo history, which takes ownership

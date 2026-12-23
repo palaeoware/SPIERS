@@ -574,17 +574,31 @@ public:
     /// Set unguardedPixelAccesses() back to zero
     static void resetUnguardedPixelAccesses();
 
-    /// Mask index of every working-image pixel of the current slice
+    /**
+     *
+     * Layout of the per-slice pixel buffers (x, y in working image pixels,
+     * y = 0 the top row). They do not all use the same row order or width:
+     * - masks(): 1 byte a pixel, rows bottom first: (fheight - 1 - y) * fwidth + x.
+     * - locks(): 2 bytes a pixel, rows bottom first: ((fheight - 1 - y) * fwidth + x) * 2;
+     *   the lock brush writes the first byte (255 locked, 0 not).
+     * - greyArrays(): one 8-bit QImage per segment, rows top first, stride fwidth4
+     *   (fwidth rounded up to a multiple of 4): y * fwidth4 + x.
+     * - dirtyPixels() and segmentMap(): 1 entry a pixel, rows top first: y * fwidth + x.
+     * - DoMaskLocking() returns its own lock array: 1 byte a pixel, rows top first.
+     * Code that copies part of a buffer (ThreeDStroke::pack()) must follow each layout.
+     *
+     **/
+    /// Mask index of every working-image pixel of the current slice (bottom row first; see the layout above)
     QByteArray &masks();
-    /// Lock flag of every working-image pixel of the current slice
+    /// Lock flag of every working-image pixel of the current slice (2 bytes a pixel, bottom row first)
     QByteArray &locks();
-    /// Per-pixel stroke buffer of the brighten/recalc brushes (cleared when a stroke ends)
+    /// Per-pixel stroke buffer of the brighten/recalc brushes (top row first; cleared when a stroke ends)
     QByteArray &dirtyPixels();
     /// Colour (or grey) source image of the current slice, at source resolution
     QImage &colourArray();
     /// Segment shown at each working-image pixel by the last threshold image (-1 for none)
     QVector<int> &segmentMap();
-    /// Grey array image per segment for the current slice. Project owns the images:
+    /// Grey array image per segment for the current slice (top row first, stride fwidth4). Project owns the images:
     /// code that removes one from the list deletes it
     QList<QImage *> &greyArrays();
     /// The slice cache (guarded by its own mutex, SliceCache::mutex())

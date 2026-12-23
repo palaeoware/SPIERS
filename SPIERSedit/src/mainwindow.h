@@ -36,6 +36,7 @@
 #include <memory>
 
 class MLInterface;
+struct ThreeDStrokeSlice;
 
 /**
  * @brief The MainWindow class
@@ -465,6 +466,15 @@ private:
      *
      **/
     void MakeUndo(QString type);
+
+    /**
+     *
+     * Stores a finished 3D stroke as one undo step: the current slice as it
+     * is now, and @p otherSlices, the part of each other slice the stroke
+     * changed (put back by Undo, painted again by Redo).
+     *
+     **/
+    void MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlices);
 
     /**
      *
