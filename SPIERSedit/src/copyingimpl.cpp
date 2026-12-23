@@ -64,14 +64,14 @@ void CopyingImpl::closeEvent(QCloseEvent *event)
 {
     // in case close button hit
     if (copying)
-        escapeFlag = true;
+        m_escapePressed = true;
     else
         event->accept();
 }
 
 void CopyingImpl::escape()
 {
-    escapeFlag = true;
+    m_escapePressed = true;
 }
 
 /**

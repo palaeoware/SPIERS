@@ -302,7 +302,6 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 
 extern int LastMouseX, LastMouseY;          /// Last mouse position
 extern bool MoveFlag, ChangeFlag;           /// Interaction state flags
-extern bool escapeFlag;                     /// Escape key pressed
 extern bool previewGradient;                /// Preview gradient before apply
 extern double k;                            /// Temporary calculation variable
 extern double LastZoom;                     /// Last recorded zoom level

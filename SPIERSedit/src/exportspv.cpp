@@ -60,14 +60,14 @@ ExportSPV::ExportSPV(QWidget *parent)
 void ExportSPV::closeEvent(QCloseEvent *event)
 {
     if (copying)
-        escapeFlag = true;
+        m_escapePressed = true;
     else
         event->accept();
 }
 
 void ExportSPV::escape()
 {
-    escapeFlag = true;
+    m_escapePressed = true;
 }
 
 // ============================================================
@@ -742,7 +742,7 @@ void ExportSPV::Run(int flag)
     Q_UNUSED(flen);
     int awidth, aheight;
 
-    escapeFlag = false;
+    m_escapePressed = false;
 
     label->setFixedWidth(60);
 
@@ -914,7 +914,7 @@ void ExportSPV::Run(int flag)
     for (int f = loopfrom; freached(f, loopto, loopfrom); f += loopstep)
     {
         qApp->processEvents();
-        if (escapeFlag) break;
+        if (m_escapePressed) break;
         progressBar->setValue(count++);
 
         QString message;
@@ -1184,7 +1184,7 @@ void ExportSPV::Run(int flag)
     copying = false;
     close();
 
-    if (escapeFlag)
+    if (m_escapePressed)
     {
         File.remove();
         return;

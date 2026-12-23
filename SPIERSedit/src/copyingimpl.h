@@ -58,6 +58,7 @@ protected:
 
 private:
     QVector <uchar> LCE_sample;
+    bool m_escapePressed = false; /// Escape pressed or the dialog closed while copying (nothing checks it)
 private slots:
     void escape();
 

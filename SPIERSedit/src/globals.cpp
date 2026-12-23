@@ -98,7 +98,6 @@ int LastMouseX = 0;
 int LastMouseY = 0;
 bool MoveFlag = false;
 bool ChangeFlag = false;
-bool escapeFlag = false;
 bool previewGradient = false;
 double k = 0.0;
 double LastZoom = 1.0;

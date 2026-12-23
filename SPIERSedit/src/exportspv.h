@@ -61,6 +61,8 @@ private slots:
     void escape();
 
 private:
+    bool m_escapePressed = false; /// Escape pressed or the dialog closed during Run(), which then stops and deletes its file
+
     // Object-tree helpers
     bool AmIMerged(int n);
     void StupidBodgyFunction(QList<int> *tt, int parent);
