@@ -110,13 +110,6 @@ void PreviewBuilderWorker::process()
     emit finished(m_buildId);
 }
 
-namespace
-{
-/// The preview priority setting as the build threads see it (the worker deletes itself when
-/// it finishes, so the widget cannot reach it safely to pass a change on)
-std::atomic<int> buildPriority {0};
-}
-
 QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
 {
     // This build's project may have been replaced by File > New or Open: its
@@ -129,7 +122,8 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     //
     // Painting comes first: while the user is in a stroke, read nothing, so
     // the editor never waits for the cache behind this build.
-    while (buildPriority.load(std::memory_order_relaxed) < 2 && m_project->editorBusy())
+    // The priority is read from AppSettings (thread-safe) on every slice, so a change applies to a running build.
+    while (appSettings().previewPriority() < 2 && m_project->editorBusy())
     {
         if (cancelFlag.load(std::memory_order_relaxed)) return QByteArray();
         QThread::msleep(10);
@@ -549,7 +543,6 @@ void PreviewWidget::rebuildAll()
             m_workerThread, &QObject::deleteLater);
 
     // Priority from Advanced prefs (applyBuildPriority() describes the levels)
-    buildPriority.store(appSettings().previewPriority());
     m_workerThread->start(appSettings().previewPriority() == 0 ? QThread::LowestPriority : QThread::NormalPriority);
     update();
 }
@@ -584,7 +577,6 @@ void PreviewWidget::invalidate()
  **/
 void PreviewWidget::applyBuildPriority()
 {
-    buildPriority.store(appSettings().previewPriority());
     if (m_workerThread && m_workerThread->isRunning())
     {
         m_workerThread->setPriority(appSettings().previewPriority() == 0 ? QThread::LowestPriority : QThread::NormalPriority);
