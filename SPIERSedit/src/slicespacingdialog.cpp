@@ -23,7 +23,6 @@ SliceSpacingDialog::SliceSpacingDialog( QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     Absolute->setValue(1.0 / requireProject()->slicePerMM());
 }

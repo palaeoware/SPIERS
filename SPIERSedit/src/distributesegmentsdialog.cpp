@@ -22,7 +22,6 @@ DistributeSegmentsDialog::DistributeSegmentsDialog( QWidget *parent, Qt::WindowF
     : QDialog(parent, f)
 {
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
 }
 

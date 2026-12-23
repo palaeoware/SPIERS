@@ -50,7 +50,6 @@ ExportSPV::ExportSPV(QWidget *parent)
     : QDialog(parent)
 {
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
     CountMessage = "";
     copying = false;
 

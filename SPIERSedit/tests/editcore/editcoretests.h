@@ -58,6 +58,7 @@ private slots:
     void recentFilesFollowOpensAndSaves();
     void fileNamedAtLaunchOpensOnTheFirstTick();
     void legacySettingsReadErrorsAreCounted();
+    void dialogsShowTheProgramIcon();
     void cleanup();
 };
 

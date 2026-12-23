@@ -33,7 +33,6 @@ ResampleDialog::ResampleDialog(QWidget *parent, Qt::WindowFlags f)
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     QString t = label->text();
     QTextStream ts(&t);

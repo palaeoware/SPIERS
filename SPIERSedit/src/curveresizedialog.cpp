@@ -21,7 +21,6 @@ CurveResizeDialog::CurveResizeDialog( QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
 }
 

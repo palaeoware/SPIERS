@@ -26,7 +26,6 @@ ContrastDialog::ContrastDialog(int MaskNo, QWidget *parent, Qt::WindowFlags f)
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     MaskNumber = MaskNo;
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     ContrastSlider->setValue(maskSettings[MaskNo]->Contrast);
     RedrawColour();

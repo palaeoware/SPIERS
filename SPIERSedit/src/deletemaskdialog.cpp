@@ -25,7 +25,6 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     //Populate masks list
     MaskToDeleteIndex = MasksToDelete[0];

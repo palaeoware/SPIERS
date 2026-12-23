@@ -84,6 +84,8 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
         Error(message);
     });
     setupUi(this);
+    // Every dialog, message box and progress box takes its title bar icon from the application
+    qApp->setWindowIcon(windowIcon());
     setStatusBar(nullptr);
     guiState().setCurrentOpenFileName("");
 

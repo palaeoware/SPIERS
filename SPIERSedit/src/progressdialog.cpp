@@ -50,7 +50,6 @@ ProgressDialog::ProgressDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
     copying = false;
 
     new QShortcut(QKeySequence(Qt::Key_Escape), this, SLOT(escape()));

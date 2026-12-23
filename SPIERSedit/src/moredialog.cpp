@@ -23,7 +23,6 @@ MoreDialog::MoreDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     QObject::connect(buttonBox, SIGNAL(accepted()), this, SLOT(OK_Click()));
     QObject::connect(buttonBox, SIGNAL(rejected()), this, SLOT(Cancel_Click()));

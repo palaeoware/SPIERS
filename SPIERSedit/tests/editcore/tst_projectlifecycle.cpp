@@ -45,6 +45,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPointer>
+#include <QProgressDialog>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QSettings>
@@ -104,6 +105,29 @@ void TestProjectLifecycle::legacySettingsReadErrorsAreCounted()
     importWith(QStringLiteral("cut short after 3 fields"), 3);
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_legacy_read_errors"), lines);
+}
+
+/**
+ *
+ * Every window shows the SPIERSedit logo in its title bar: the main window
+ * gives its icon to the application, and dialogs, message boxes and progress
+ * boxes take it from there.
+ *
+ **/
+void TestProjectLifecycle::dialogsShowTheProgramIcon()
+{
+    const QIcon programIcon = Harness::window()->windowIcon();
+    QVERIFY2(!programIcon.isNull(), "the main window has no icon");
+    QCOMPARE(qApp->windowIcon().cacheKey(), programIcon.cacheKey());
+
+    QMessageBox messageBox;
+    QCOMPARE(messageBox.windowIcon().cacheKey(), programIcon.cacheKey());
+    QProgressDialog progress;
+    QCOMPARE(progress.windowIcon().cacheKey(), programIcon.cacheKey());
+    SettingsDialog settings;
+    QCOMPARE(settings.windowIcon().cacheKey(), programIcon.cacheKey());
+    SliceSpacingDialog spacing;
+    QCOMPARE(spacing.windowIcon().cacheKey(), programIcon.cacheKey());
 }
 
 void TestProjectLifecycle::cleanup()

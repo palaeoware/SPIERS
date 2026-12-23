@@ -29,7 +29,6 @@ SettingsDialog::SettingsDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     SpinBoxCache->setValue(appSettings().cacheMemoryMB());
     spinBoxCacheMemMLGb->setValue(appSettings().mlCacheMemoryGB());

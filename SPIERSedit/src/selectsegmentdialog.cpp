@@ -24,7 +24,6 @@ SelectSegmentDialog::SelectSegmentDialog( int seg, QWidget *parent, Qt::WindowFl
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     comboBox->addItem("[None]", 0);
 

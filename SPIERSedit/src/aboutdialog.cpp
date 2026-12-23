@@ -32,7 +32,6 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags f)
 {
     setupUi(this);
     setWindowTitle("About");
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     header->setVisible(false);
 
