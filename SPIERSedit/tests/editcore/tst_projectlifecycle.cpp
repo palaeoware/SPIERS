@@ -1231,10 +1231,16 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
         Harness::stopBackgroundTimers();
     });
 
-    // Earlier tests save the settings after File > New has turned background
-    // cacheing on, so the stored value depends on the order tests run in.
-    stored.setValue(QStringLiteral("Background Cacheing"), false);
+    // Start from fixed stored values: the harness's cache values follow
+    // SPIERS_CACHE_COMPRESSION and SPIERS_TEST_CACHE_MB, and earlier tests save
+    // the settings after File > New has turned background cacheing on.
+    const QList<QVariant> fixedValues = {512, 512, 4, false, 5, 0, 0, false, 2, 0};
+    for (int i = 0; i < APP_SETTING_KEYS.count(); i++)
+    {
+        stored.setValue(APP_SETTING_KEYS[i], fixedValues[i]);
+    }
     stored.sync();
+    ReadSuperGlobals();
 
     QString error;
     DatasetSpec spec;
