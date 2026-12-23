@@ -1,0 +1,4 @@
+after Ctrl+press: undo steps +1, a1f16e5c3b9a7d15 (98x75) | a1f16e5c3b9a7d15 (7350 bytes) | fc3ffbac0d799848 (14700 bytes)
+after drag: undo steps +1, a1f16e5c3b9a7d15 (98x75) | a1f16e5c3b9a7d15 (7350 bytes) | fc3ffbac0d799848 (14700 bytes)
+scroll before pan: 200, 200 (max 2673, 2121)
+scroll after pan: 210, 208

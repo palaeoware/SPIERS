@@ -94,6 +94,7 @@ private slots:
     void threeDBrushEveryModeMatchesGolden();
     void undoTimerDuringThreeDBrush();
     void pausedTimersDoNothing();
+    void sceneMouseFloodFillAndPan();
     void cleanup();
 
 private:

@@ -21,15 +21,19 @@
 #include "copyingimpl.h"
 #include "curves.h"
 #include "deletemaskdialogimpl.h"
+#include "display.h"
 #include "editcoretests.h"
 #include "fileio.h"
 #include "globals.h"
 #include "mainwindow.h"
+#include "myscene.h"
 #include "statedump.h"
 #include "testharness.h"
 #include "undo.h"
 
 #include <QDialogButtonBox>
+#include <QGraphicsSceneMouseEvent>
+#include <QScrollBar>
 #include <QFile>
 #include <QListWidget>
 #include <QMessageBox>
@@ -1163,6 +1167,80 @@ void TestEditing::pausedTimersDoNothing()
     Harness::saveProject();
 
     VERIFY_GOLDEN(QStringLiteral("editing_paused_timers"), lines);
+}
+
+/**
+ *
+ * Mouse events sent to the main view's scene, as a user's hover, press, drag
+ * and release would. A Ctrl+click in mask mode flood-fills once, at the press
+ * (each fill stores an undo step): dragging on must not fill again. A middle-button drag
+ * pans the zoomed view by the distance moved. Records the slice after the
+ * press and after the drag, and the scroll bars before and after the pan.
+ *
+ **/
+void TestEditing::sceneMouseFloodFillAndPan()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_scene_mouse"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    requireProject()->setSelectedMask(1);
+    requireProject()->setCurrentMode(1);
+
+    auto send = [](QEvent::Type type, int x, int y, Qt::MouseButton button, Qt::KeyboardModifiers modifiers)
+    {
+        QGraphicsSceneMouseEvent event(type);
+        event.setScenePos(QPointF(x, y));
+        event.setButton(button);
+        event.setButtons(type == QEvent::GraphicsSceneMouseRelease ? Qt::NoButton : Qt::MouseButtons(button));
+        event.setModifiers(modifiers);
+        QCoreApplication::sendEvent(scene, &event);
+    };
+
+    QStringList lines;
+    send(QEvent::GraphicsSceneMouseMove, 20, 20, Qt::NoButton, Qt::NoModifier);
+    const auto undoSteps = []()
+    {
+        return requireProject()->undoHistory().undoSteps().count();
+    };
+    const int undoBefore = undoSteps();
+    // A fill stores an undo step only if something is marked changed: mark it before each part
+    requireProject()->setMasksUndoDirty(true);
+    send(QEvent::GraphicsSceneMousePress, 20, 20, Qt::LeftButton, Qt::ControlModifier);
+    lines << QStringLiteral("after Ctrl+press: undo steps +%1, ").arg(undoSteps() - undoBefore) + Harness::currentSliceFingerprint();
+    requireProject()->setMasksUndoDirty(true);
+    send(QEvent::GraphicsSceneMouseMove, 70, 60, Qt::LeftButton, Qt::ControlModifier);
+    requireProject()->setMasksUndoDirty(true);
+    send(QEvent::GraphicsSceneMouseMove, 85, 15, Qt::LeftButton, Qt::ControlModifier);
+    lines << QStringLiteral("after drag: undo steps +%1, ").arg(undoSteps() - undoBefore) + Harness::currentSliceFingerprint();
+    send(QEvent::GraphicsSceneMouseRelease, 85, 15, Qt::LeftButton, Qt::ControlModifier);
+
+    requireProject()->setCurrentMode(0);
+    requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.zoom = 40.0;
+    });
+    ShowImage(Harness::window()->graphicsView);
+    Harness::processEvents();
+    QScrollBar *horizontal = Harness::window()->graphicsView->horizontalScrollBar();
+    QScrollBar *vertical = Harness::window()->graphicsView->verticalScrollBar();
+    horizontal->setValue(200);
+    vertical->setValue(200);
+    lines << QStringLiteral("scroll before pan: %1, %2 (max %3, %4)").arg(horizontal->value()).arg(vertical->value()).arg(horizontal->maximum()).arg(vertical->maximum());
+    send(QEvent::GraphicsSceneMouseMove, 40, 40, Qt::NoButton, Qt::NoModifier);
+    send(QEvent::GraphicsSceneMousePress, 40, 40, Qt::MiddleButton, Qt::NoModifier);
+    send(QEvent::GraphicsSceneMouseMove, 35, 37, Qt::MiddleButton, Qt::NoModifier);
+    send(QEvent::GraphicsSceneMouseMove, 30, 32, Qt::MiddleButton, Qt::NoModifier);
+    send(QEvent::GraphicsSceneMouseRelease, 30, 32, Qt::MiddleButton, Qt::NoModifier);
+    lines << QStringLiteral("scroll after pan: %1, %2").arg(horizontal->value()).arg(vertical->value());
+
+    requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.zoom = 1.0;
+    });
+    ShowImage(Harness::window()->graphicsView);
+    Harness::processEvents();
+
+    VERIFY_GOLDEN(QStringLiteral("editing_scene_mouse"), lines);
 }
 
 void TestEditing::undoTimerDuringThreeDBrush()
