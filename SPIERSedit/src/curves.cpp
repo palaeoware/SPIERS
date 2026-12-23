@@ -1111,20 +1111,10 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                         }
                         else     //mask colours
                         {
-                            //if (SegsFlag) //this is 'show segs in masks mode
-                            //{
-                            //   Mask *M = MasksSettings[(quint8)Masks[(fheight-sy-1)*fwidth + sx]];
-                            //  RED(data,apos) = (uchar)(r/2  + M->ForeColour[0] / 2);
-                            //  GREEN(data,apos) = (uchar)(g/2  + M->ForeColour[1] / 2);
-                            //  BLUE(data,apos) = (uchar)(b/2  + M->ForeColour[2] / 2);
-                            //}
-                            //else //background - no seg over 128
-                            //{
                             Mask *M = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
                             RED(data, apos) = static_cast<uchar>(M->ForeColour[0]);
                             GREEN(data, apos) = static_cast<uchar>(M->ForeColour[1]);
                             BLUE(data, apos) = static_cast<uchar>(M->ForeColour[2]);
-                            //}
                         }
                     }
                 }

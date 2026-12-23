@@ -841,7 +841,6 @@ void CopyingImpl::CompressAllWorkingFiles(int level)
 
     for (int i = 0; i < slices.fileCount; i++)
     {
-        //qDebug()<<"About to load "<<FullFiles[i];
         for (int n = 0; n < segmentCount; n++) LoadGreyData(i, n);
         for (int n = 0; n < segmentCount; n++) SaveGreyData(i, n);
         LoadMasks(i);
@@ -1055,8 +1054,6 @@ void CopyingImpl::Apply3DBrush(int button)
     bool done = false;
     do
     {
-        //FilesDirty[wfile]=true;
-
         Brush.resize(requireProject()->brushSettings().size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
 
         //do the brushing
@@ -1087,7 +1084,7 @@ void CopyingImpl::Apply3DBrush(int button)
                 if (tabwidget->currentIndex() == 3) //LCE mode
                 {
                     if (LCE_sample.size() != geometry.fwidth * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
-                    // get data from GA array
+                    // get data from the grey array
 
                     memcpy(LCE_sample.data(), greyArrays[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
                 }
@@ -1105,7 +1102,7 @@ void CopyingImpl::Apply3DBrush(int button)
                 if (tabwidget->currentIndex() == 3) //LCE mode
                 {
                     if (LCE_sample.size() != geometry.fwidth * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
-                    // get data from GA array
+                    // get data from the grey array
 
                     memcpy(LCE_sample.data(), greyArrays[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
                 }

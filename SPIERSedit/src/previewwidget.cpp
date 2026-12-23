@@ -234,8 +234,8 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         // Mirrors the UseMasks[] table in output.cpp so the preview matches
         // exactly what will be exported: segment data is only shown where the
         // per-pixel mask byte belongs to the output object's component masks.
-        // sliceMasks[y * m_width + x] uses the same coordinate frame as GA[]:
-        //   y=0 → bottom row (same as (m_height-1-y)=m_height-1 in GA bitmap).
+        // sliceMasks[y * m_width + x] uses the same coordinate frame as the grey arrays:
+        //   y=0 → bottom row (same as (m_height-1-y)=m_height-1 in the grey array bitmap).
         QVector<std::array<bool, 256>> objMasks(objCount);
         for (auto &arr : objMasks) arr.fill(false);
         for (int i = 0; i < objCount; i++)
@@ -926,7 +926,7 @@ void PreviewWidget::onDebounceTimeout()
     // LoadMasks(savedFile) after the loop would read the stale pre-paint
     // cache entry and silently destroy any in-progress mask strokes.
     //
-    // The same holds for GA[]: the project owns the images and the cache has
+    // The same holds for the grey arrays: the project owns the images and the cache has
     // only the last saved copy, so restore them from a snapshot too.
     const QByteArray maskSnapshot = maskBuffer;
     QList<QImage> greySnapshot;
@@ -947,7 +947,7 @@ void PreviewWidget::onDebounceTimeout()
 
         if (z == savedFile)
         {
-            // In-memory GA[] and Masks are already authoritative — no load needed.
+            // The in-memory grey arrays and masks are already authoritative — no load needed.
             uploadSlice(layer, buildSliceRGBA());
         }
         else
@@ -959,7 +959,7 @@ void PreviewWidget::onDebounceTimeout()
         }
     }
 
-    // Restore GA[] and Masks from the snapshots (never from cache) to
+    // Restore the grey arrays and masks from the snapshots (never from cache) to
     // preserve any unpersisted painting on the current slice.
     if (loadedOtherSlice)
     {

@@ -127,7 +127,7 @@ private:
     int        m_currentFile;       // slice that was active at rebuildAll() time
     QByteArray m_currentFileMasks;  // in-memory Masks snapshot for m_currentFile
     QList<QImage> m_currentFileGrey; // in-memory grey data snapshot for m_currentFile, one per segment
-    QString m_workingFolder;                       // the project's SettingsFileName when the build started
+    QString m_workingFolder;                       // the project's settings file name when the build started
     QVector<SegmentSnapshot> m_segments;           // segment settings when the build started
     QVector<OutputObjectSnapshot> m_outputObjects; // output object settings when the build started
     int        m_zMin;              // first slice to process (absolute index)
@@ -219,7 +219,7 @@ public slots:
 
     /**
      * Restrict the rebuilt volume to slices [zMin, zMax] (absolute indices).
-     * Values are clamped to [0, FileCount-1].  Triggers a full async rebuild.
+     * Values are clamped to [0, file count - 1].  Triggers a full async rebuild.
      */
     void setZRange(int zMin, int zMax);
 
@@ -333,7 +333,7 @@ private:
 
     // ROI / resolution controls
     int m_zMin          = 0;   // first slice included in texture (absolute index)
-    int m_zMax          = 0;   // last  slice included (inclusive); set to FileCount-1 on open
+    int m_zMax          = 0;   // last  slice included (inclusive); set to the last slice on open
     int m_xyStep        = 8;   // XY pixel-loop stride: 1=full, 2=half, 4=quarter, 8=eighth
     int m_zStep         = 8;   // Z slice stride: 1=every slice, 2=every 2nd, etc. Default ⅛
     int m_physicalDepth = 0;   // m_zMax - m_zMin + 1 (physical slices in range, not texels)

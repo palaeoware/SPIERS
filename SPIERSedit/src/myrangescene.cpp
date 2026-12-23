@@ -324,8 +324,6 @@ void myrangescene::Refresh()
     }
     else
     {
-        //SpinBoxRangeBase=Segments[CurrentSegment]->RangeBase;
-        //SpinBoxRangeTop=Segments[CurrentSegment]->RangeTop;
         mainwin->SpinBoxRangeTop->setVisible(false);
         mainwin->SpinBoxRangeBase->setVisible(false);
     }

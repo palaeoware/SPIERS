@@ -645,7 +645,7 @@ public:
 
     // ---- Project Lifecycle ----
 
-    /// Clear all project data to empty/null state (safe for reuse); deletes GA images only
+    /// Clear all project data to empty/null state (safe for reuse); deletes grey array images only
     void clear();
 
     /// Check if project has data

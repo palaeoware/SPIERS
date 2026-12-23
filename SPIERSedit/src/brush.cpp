@@ -750,9 +750,6 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
     }
     segments[requireProject()->currentSegment()]->Dirty = true;
     segments[requireProject()->currentSegment()]->UndoDirty = true;
-
-    //qDebug()<<"Dirtied file"<<CurrentFile;
-    //FilesDirty[CurrentFile]=true;
 }
 
 void Brush_class::recalcForML(int x, int y, QByteArray *locks)
@@ -835,8 +832,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
     data = greyArrays[segment]->bits();
-    //bool flag=false; - don't do this exception for recalc
-    //for (n=0; n<SegmentCount; n++) if (Segments[n]->Locked) flag=true;
+    // Recalc does not skip locked segments
     for (n = 0; n < PixelCount; n++)
     {
         ay = Ypos[n] + yoff;
@@ -859,7 +855,6 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
     }
     segments[segment]->Dirty = true;
     segments[segment]->UndoDirty = true;
-    //FilesDirty[CurrentFile]=true;
 }
 
 
@@ -899,7 +894,6 @@ void Brush_class::mask(int x, int y, int mask)
     }
     requireProject()->setMasksDirty(true);
     requireProject()->setMasksUndoDirty(true);
-    //FilesDirty[CurrentFile]=true;
 }
 
 
@@ -1056,6 +1050,5 @@ void Brush_class::segment(int x, int y, int effect)
     }
     if (brushSettings.segmentAppliesMasks) requireProject()->setMasksDirty(true);
     if (brushSettings.segmentAppliesLocks) requireProject()->setLocksDirty(true);
-    //FilesDirty[CurrentFile]=true;
 }
 

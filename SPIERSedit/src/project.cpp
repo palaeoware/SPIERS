@@ -900,7 +900,7 @@ void Project::setFullSettingsFileName(const QString &filename)
 /**
  *
  * Reset everything to the constructor defaults. Takes all four locks in the
- * documented order. Deletes the GA images; segments, masks, curves and output
+ * documented order. Deletes the grey array images; segments, masks, curves and output
  * objects are only removed from the lists, since Project does not own them.
  *
  **/
@@ -973,7 +973,7 @@ void Project::clear()
 
 /**
  *
- * True when there are no files, segments or GA images. Takes the read locks
+ * True when there are no files, segments or grey array images. Takes the read locks
  * in the documented order.
  *
  **/

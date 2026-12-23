@@ -166,7 +166,7 @@ void TestConcurrency::cleanup()
 
 /**
  *
- * The preview builder loads every slice into the shared GA and mask buffers
+ * The preview builder loads every slice into the shared grey array and mask buffers
  * while it works. Once it has finished, the editor's own slice must be back
  * exactly as it was.
  *
@@ -382,9 +382,9 @@ void TestConcurrency::editingDuringPreviewBuilds()
 /**
  *
  * Starting a new, differently sized project while a preview build of the old
- * one is still running. The build thread reads FileCount, fwidth, GA and
- * Segments; the new project must come up exactly as it does with nothing
- * running.
+ * one is still running. The build thread reads the file count, fwidth, the
+ * grey arrays and the segments; the new project must come up exactly as it
+ * does with nothing running.
  *
  **/
 void TestConcurrency::projectSwitchDuringPreviewBuild()

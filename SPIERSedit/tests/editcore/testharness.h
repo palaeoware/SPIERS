@@ -168,7 +168,7 @@ public:
     /// Pick generation tab @p tab (0 linear, 2 range, 3 local contrast) and press Generate
     static void pressGenerate(int tab);
 
-    /// Hash of the in-memory buffers of the current slice: every GA image, Masks and Locks
+    /// Hash of the in-memory buffers of the current slice: every grey array image, the masks and the locks
     static QString currentSliceFingerprint();
 
     /// Wait until the 3D preview has no build thread running; false on timeout

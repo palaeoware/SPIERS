@@ -271,7 +271,7 @@ void resampleImpl::on_buttonBox_accepted()
                     QFile f(sfname);
                     if (!(f.exists()))
                     {
-                        // bodging - make backups of current GA pointer, files list
+                        // bodging - make backups of the current grey array pointer, files list
 //                      qDebug()<<"File"<<sfname;
                         QStringList OldFiles = requireProject()->slices().files;
                         requireProject()->updateSlices([&NewFiles](ProjectSlices &slices)
@@ -279,7 +279,7 @@ void resampleImpl::on_buttonBox_accepted()
                             slices.files = NewFiles;
                         });
                         QImage *backup = greyArrays[seg];
-                        //create NEW GA...
+                        //create a new grey array...
                         greyArrays[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
                         QVector <QRgb> clut(256);
                         for (int ic = 0; ic < 256; ic++)

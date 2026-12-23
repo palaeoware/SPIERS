@@ -1376,7 +1376,6 @@ void ApplyDefaultSettings()
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         display.zoom = 1;
-        //ColMonoScale=2;
         display.contrastMax = 255;
         display.contrastMin = 0;
         display.transparency = 0;
@@ -1877,7 +1876,6 @@ void GetSettingsMinus6(QDataStream *in)
         if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyContrast = itemp;
     }
     //all seems to work fine here... as if I care!
-    //for (n=0; n<SegmentCount; n++) Segments[n]->ListOrder=n;
 
     //Curves. All easy I hope.
     requireProject()->setCurveCount(GetShort(in));
@@ -2094,7 +2092,6 @@ void GetSettingsMinus6(QDataStream *in)
             */
         }
 
-//      FullFiles=Files; //back it up
     requireProject()->updateSlices([](ProjectSlices &slices)
     {
         slices.stretches.clear();

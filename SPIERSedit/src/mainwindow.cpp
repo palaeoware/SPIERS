@@ -70,9 +70,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     mainwin = this;
     AppMainWindow = this;
     m_projectManager = new ProjectManager(this);  // Owns the project data
-    // A single Project lives for the whole session: File > New and Open reset
-    // it rather than replace it, so values carry over between projects as they
-    // did when they were globals. It is created with no files.
+    // For now a single Project lives for the whole session: File > New and Open
+    // reset it rather than replace it, so values carry over between projects as
+    // they did when they were globals. It is created with no files. Giving each
+    // New / Open a fresh Project is a planned next step (it needs worker
+    // threads to hold their own ProjectPtr first).
     m_projectManager->newProject(QStringList());
     ReadSuperGlobals();
     // A working file the background writer could not write is reported like other file errors

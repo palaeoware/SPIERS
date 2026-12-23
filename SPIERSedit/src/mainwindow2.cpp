@@ -3609,7 +3609,6 @@ void MainWindow::on_SpinBoxRangeBase_valueChanged(int v )
     const QList<Segment *> segments = requireProject()->segments();
     if (guiState().active())
     {
-        //if (v>=Segments[CurrentSegment]->RangeTop) v==Segments[CurrentSegment]->RangeTop-1;
         segments[requireProject()->currentSegment()]->RangeBase = v;
         if (v >= segments[requireProject()->currentSegment()]->RangeTop)
             SpinBoxRangeBase->setValue(segments[requireProject()->currentSegment()]->RangeTop - 1);

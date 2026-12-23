@@ -64,7 +64,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         //ensure correct size
         if (LCE_sample.size() != geometry.fwidth4 * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
 
-        // get data from GA array
+        // get data from the grey array
         memcpy(LCE_sample.data(), greyArrays[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
         //get the per pixel locks - need to load current masks and locks file first
         LoadMasks(requireProject()->currentFile());
@@ -200,7 +200,7 @@ void myscene::DoAction(int x, int y)
     }
     else
     {
-        //CurrentMode; //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
+        // Brush mode: 0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
         switch (requireProject()->currentMode())
         {
         case 0: //brighten
