@@ -491,7 +491,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
             while (r == false || slot->isNull())
             {
                 //qDebug()<<"In warning";
-                QMessageBox::warning(mainwin, "Problem opening file", "Couldn't load segment image, oh dear!  " + sfname + "\nWill try again - perhaps you can fix the file?");
+                QMessageBox::warning(mainAppWindow, "Problem opening file", "Couldn't load segment image, oh dear!  " + sfname + "\nWill try again - perhaps you can fix the file?");
                 r = slot->load(sfname);
                 //qDebug()<<"Tried again, now OK. tbuff is "<<tbuff;
             }
@@ -2287,7 +2287,7 @@ void WriteSettings()
     const ProjectGeometry geometry = requireProject()->geometry();
     //DumpSettings();
 
-    requireProject()->setNotes(mainwin->plainTextEdit->toPlainText());
+    requireProject()->setNotes(mainAppWindow->plainTextEdit->toPlainText());
     int n;
     QString Fname = slices.files.at(0);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
@@ -2408,7 +2408,7 @@ void WriteSettings()
         out << o->Merge;
     }
 
-    QByteArray b =  AppMainWindow->saveState(SPEFILEVERSION);
+    QByteArray b =  mainAppWindow->saveState(SPEFILEVERSION);
     out << b;
 
     out << panels.showGeneration;
@@ -2444,10 +2444,10 @@ void WriteSettings()
     out << generation.lceRadius;
     out << generation.lceAdjust;
 
-    out << mainwin->GetRadialCentreX();
-    out << mainwin->GetRadialCentreY();
-    out << mainwin->GetRadialRadius();
-    out << mainwin->GetRadialAdjust();
+    out << mainAppWindow->GetRadialCentreX();
+    out << mainAppWindow->GetRadialCentreY();
+    out << mainAppWindow->GetRadialRadius();
+    out << mainAppWindow->GetRadialAdjust();
 
     out << generation.gradientDensity;
     out << generation.gradientMaxDist;
@@ -2457,11 +2457,11 @@ void WriteSettings()
 
     //ML stuff
     out << brushSettings.segmentAppliesLocks;
-    out << mainwin->actionIncremental_sampling->isChecked();
-    out << mainwin->spinBoxMLSampling->value();
-    out << mainwin->spinBoxMLDepth->value();
-    out << mainwin->spinBoxMLTrees->value();
-    out << mainwin->spinBoxMinSampleCount->value();
+    out << mainAppWindow->actionIncremental_sampling->isChecked();
+    out << mainAppWindow->spinBoxMLSampling->value();
+    out << mainAppWindow->spinBoxMLDepth->value();
+    out << mainAppWindow->spinBoxMLTrees->value();
+    out << mainAppWindow->spinBoxMinSampleCount->value();
 
     out << mlInterface->DumpFeaturesToByteArray();
 
@@ -2849,7 +2849,7 @@ void ReadSettings()
 
     QByteArray b;
     in >> b;
-    AppMainWindow->restoreState(b, SPEFILEVERSION);
+    mainAppWindow->restoreState(b, SPEFILEVERSION);
 
     requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
     {
@@ -2960,10 +2960,10 @@ void ReadSettings()
 
     if (tempX != -1)
     {
-        mainwin->SetRadialCentreX(tempX);
-        mainwin->SetRadialCentreY(tempY);
-        mainwin->SetRadialRadius(tempRad);
-        mainwin->SetRadialAdjust(tempAdjust);
+        mainAppWindow->SetRadialCentreX(tempX);
+        mainAppWindow->SetRadialCentreY(tempY);
+        mainAppWindow->SetRadialRadius(tempRad);
+        mainAppWindow->SetRadialAdjust(tempAdjust);
     }
 
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
@@ -2976,11 +2976,11 @@ void ReadSettings()
     });
 
     // Setting a box runs its slot, which writes the settings, so each value is read just before
-    mainwin->SetGradientDensity(requireProject()->generationSettings().gradientDensity);
-    mainwin->SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
-    mainwin->SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
-    mainwin->SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
-    mainwin->SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
+    mainAppWindow->SetGradientDensity(requireProject()->generationSettings().gradientDensity);
+    mainAppWindow->SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
+    mainAppWindow->SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
+    mainAppWindow->SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
+    mainAppWindow->SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
 
     //now doctor Files array using zsparsity, if necessary
     requireProject()->updateSlices([](ProjectSlices &slices)
@@ -3020,36 +3020,36 @@ void ReadSettings()
         {
             in >> brushSettings.segmentAppliesLocks;
         });
-        mainwin->actionSegment_brush_applies_locks->setChecked(requireProject()->brushSettings().segmentAppliesLocks);
+        mainAppWindow->actionSegment_brush_applies_locks->setChecked(requireProject()->brushSettings().segmentAppliesLocks);
     }
     if (!in.atEnd())
     {
         in >> tempBool;
-        mainwin->actionIncremental_sampling->setChecked(tempBool);
+        mainAppWindow->actionIncremental_sampling->setChecked(tempBool);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        mainwin->spinBoxMLSampling->setValue(tempInt);
+        mainAppWindow->spinBoxMLSampling->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        mainwin->spinBoxMLDepth->setValue(tempInt);
+        mainAppWindow->spinBoxMLDepth->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        mainwin->spinBoxMLTrees->setValue(tempInt);
+        mainAppWindow->spinBoxMLTrees->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        mainwin->spinBoxMinSampleCount->setValue(tempInt);
+        mainAppWindow->spinBoxMinSampleCount->setValue(tempInt);
     }
 
     if (!in.atEnd())

@@ -30,7 +30,6 @@
 // GLOBAL POINTERS
 // ============================================================================
 
-MainWindow *mainwin;
 QTabWidget *tabwidget;
 MLInterface *mlInterface;
 

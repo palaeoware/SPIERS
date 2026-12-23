@@ -215,16 +215,16 @@ void myrangescene::DoMouse(int x, int y, int PressedButton)
 
         if (o != requireProject()->currentSegment()) //changed segment
         {
-            mainwin->RefreshOneSegmentItem(segments[requireProject()->currentSegment()]->widgetitem, requireProject()->currentSegment());
-            mainwin->RefreshOneSegmentItem(segments[o]->widgetitem, o);
-            mainwin->RefreshSegmentsBoxes();
-            mainwin->SetUpGenerationToolbox(requireProject()->currentSegment());
-            ShowImage(mainwin->graphicsView);
+            mainAppWindow->RefreshOneSegmentItem(segments[requireProject()->currentSegment()]->widgetitem, requireProject()->currentSegment());
+            mainAppWindow->RefreshOneSegmentItem(segments[o]->widgetitem, o);
+            mainAppWindow->RefreshSegmentsBoxes();
+            mainAppWindow->SetUpGenerationToolbox(requireProject()->currentSegment());
+            ShowImage(mainAppWindow->graphicsView);
         }
 
 
         Refresh();
-        if (mainwin->GenerateAuto->checkState()) mainwin->GenButton();
+        if (mainAppWindow->GenerateAuto->checkState()) mainAppWindow->GenButton();
     }
 }
 
@@ -317,14 +317,14 @@ void myrangescene::Refresh()
 
     if (requireProject()->currentSegment() >= 0)
     {
-        mainwin->SpinBoxRangeBase->setValue(segments[requireProject()->currentSegment()]->RangeBase);
-        mainwin->SpinBoxRangeTop->setValue(segments[requireProject()->currentSegment()]->RangeTop);
-        mainwin->SpinBoxRangeTop->setVisible(true);
-        mainwin->SpinBoxRangeBase->setVisible(true);
+        mainAppWindow->SpinBoxRangeBase->setValue(segments[requireProject()->currentSegment()]->RangeBase);
+        mainAppWindow->SpinBoxRangeTop->setValue(segments[requireProject()->currentSegment()]->RangeTop);
+        mainAppWindow->SpinBoxRangeTop->setVisible(true);
+        mainAppWindow->SpinBoxRangeBase->setVisible(true);
     }
     else
     {
-        mainwin->SpinBoxRangeTop->setVisible(false);
-        mainwin->SpinBoxRangeBase->setVisible(false);
+        mainAppWindow->SpinBoxRangeTop->setVisible(false);
+        mainAppWindow->SpinBoxRangeBase->setVisible(false);
     }
 }

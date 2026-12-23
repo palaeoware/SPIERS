@@ -79,8 +79,8 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         guiState().setLastMouseX(x);
         guiState().setLastMouseY(y);
 
-        if (AppMainWindow && AppMainWindow->previewWidget3D->isShowingPositionIndicator())
-            AppMainWindow->previewWidget3D->update();
+        if (mainAppWindow && mainAppWindow->previewWidget3D->isShowingPositionIndicator())
+            mainAppWindow->previewWidget3D->update();
 
         guiState().setMouseMoved(true);
         if (button > 0)
@@ -183,11 +183,11 @@ void myscene::DoAction(int x, int y)
     else if (button == 3)
     {
 
-        int newX = mainwin->graphicsView->horizontalScrollBar()->value() - (x - m_panLastX);
-        mainwin->graphicsView->horizontalScrollBar()->setValue(newX);
+        int newX = mainAppWindow->graphicsView->horizontalScrollBar()->value() - (x - m_panLastX);
+        mainAppWindow->graphicsView->horizontalScrollBar()->setValue(newX);
 
-        int newY =  mainwin->graphicsView->verticalScrollBar()->value() - (y - m_panLastY);
-        mainwin->graphicsView->verticalScrollBar()->setValue(newY);
+        int newY =  mainAppWindow->graphicsView->verticalScrollBar()->value() - (y - m_panLastY);
+        mainAppWindow->graphicsView->verticalScrollBar()->setValue(newY);
 
         m_panLastX = x;
         m_panLastY = y;
@@ -206,7 +206,7 @@ void myscene::DoAction(int x, int y)
             {
                 if (m_dragMoves == 0)
                 {
-                    mainwin->ApplyMaskFloodFill(
+                    mainAppWindow->ApplyMaskFloodFill(
                         guiState().lastMouseX(),
                         guiState().lastMouseY(),
                         button == 1 ? requireProject()->selectedMask() : requireProject()->selectedRightMask());
@@ -241,7 +241,7 @@ void myscene::DoAction(int x, int y)
                         {
                             break;
                         }
-                        mainwin->MakeUndo(
+                        mainAppWindow->MakeUndo(
                             "automatic curve node edit");
                         automaticCurveDrag = true;
                         automaticCurveDragCurve =
@@ -316,7 +316,7 @@ void myscene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     maskFloodFillStroke =
         requireProject()->currentMode() == 1
         && (event->modifiers().testFlag(Qt::ControlModifier)
-            || mainwin->MaskFloodFillForAllClicks());
+            || mainAppWindow->MaskFloodFillForAllClicks());
 
     DoMouse(x, y, but);
     return;
@@ -341,8 +341,8 @@ void myscene::MouseUp()
                 "Automatic curve interpolation failed because "
                 "the curve data is inconsistent.");
         }
-        mainwin->RefreshCurves();
-        ShowImage(mainwin->graphicsView);
+        mainAppWindow->RefreshCurves();
+        ShowImage(mainAppWindow->graphicsView);
     }
     automaticCurveDrag = false;
     automaticCurveDragCurve = -1;

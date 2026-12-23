@@ -127,7 +127,7 @@ void MLInterface::RemoveAllCacheFiles(bool override)
                                   QMessageBox::No)
                 == QMessageBox::Yes)
         {
-            MLUpdateBlockingDialog::showDialog(mainwin, "", "", "Deleting files");
+            MLUpdateBlockingDialog::showDialog(mainAppWindow, "", "", "Deleting files");
 
             for (const QString &file : files)
             {
@@ -319,7 +319,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
             return;
     }
 
-    MLUpdateBlockingDialog::showDialog(mainwin, "", "", "Creating segments using ML data");
+    MLUpdateBlockingDialog::showDialog(mainAppWindow, "", "", "Creating segments using ML data");
 
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -372,7 +372,7 @@ void MLInterface::UIAddFeature()
 {
     CreateSingletonsIfNeeded();
     if (addFeatureDialog == nullptr)
-        addFeatureDialog = new MLAddFeature(mainwin);
+        addFeatureDialog = new MLAddFeature(mainAppWindow);
 
     addFeatureDialog->Show();
     MLFeature *feature = addFeatureDialog->GetResult();

@@ -586,8 +586,8 @@ void resampleImpl::on_buttonBox_accepted()
         guiState().setActive(false);
         Brush.Brush_Flag_Restart();
         ClearImages();
-        mainwin->SetUpGUIFromSettings();
-        mainwin->Start();
+        mainAppWindow->SetUpGUIFromSettings();
+        mainAppWindow->Start();
     }
 
     mlInterface->ResetRFAndSample();
