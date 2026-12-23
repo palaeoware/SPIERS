@@ -19,6 +19,7 @@
 #define CRASHDETECTOR_H
 
 #include <QString>
+#include <QtGlobal>
 
 /**
  * @brief The CrashDetector class — installs platform-specific crash handlers
@@ -42,11 +43,15 @@ public:
     /// Helper to get current stack trace (used by signal handlers)
     static QString getStackTrace();
 
+    /// Pass a message on to the message handler installed before the crash detector's (used by its own handler)
+    static void forwardMessage(QtMsgType type, const QMessageLogContext &context, const QString &msg);
+
 private:
     /// Store application name for use in crash handlers
     static QString s_appName;
     static QString s_appVersion;
     static int s_crashHandlerInstalled;
+    static QtMessageHandler s_previousMessageHandler; /// Handler installed before ours; every message is passed on to it
 
     /// Platform-specific installation methods
     static void installWindowsHandler();

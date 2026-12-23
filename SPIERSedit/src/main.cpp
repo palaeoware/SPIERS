@@ -94,8 +94,8 @@ int main(int argc, char **argv)
 {
     QImageReader::setAllocationLimit(2048);
 
-    /// Install crash handlers early
-    //CrashDetector::installCrashHandlers(QStringLiteral("SPIERSedit"));
+    // Install crash handlers early
+    CrashDetector::installCrashHandlers(QStringLiteral("SPIERSedit"));
 
     // Set the default OpenGL surface format
     QSurfaceFormat surfaceFormat;
@@ -245,6 +245,9 @@ int main(int argc, char *argv[])
 {
     // Install the message handler to log to file
     qInstallMessageHandler(logMessageOutput);
+
+    // Install crash handlers early (after the log handler, so log messages still reach the log file)
+    CrashDetector::installCrashHandlers(QStringLiteral("SPIERSedit"));
 
     // This is a sanity check for any passed arguments...
     if (argc == 2)
