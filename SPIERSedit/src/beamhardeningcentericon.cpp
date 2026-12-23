@@ -49,20 +49,20 @@ void BeamHardeningCenterIcon::PlaceCenter(int x, int y, int radius)
     //delete any old ones
     if (center1 != nullptr)
     {
-        scene->removeItem(center1);
+        guiState().scene()->removeItem(center1);
         delete (center1);
         center1 = nullptr;
     }
     if (center2 != nullptr)
     {
-        scene->removeItem(center2);
+        guiState().scene()->removeItem(center2);
         delete (center2);
         center2 = nullptr;
     }
 
     if (radiusItem != nullptr)
     {
-        scene->removeItem(radiusItem);
+        guiState().scene()->removeItem(radiusItem);
         delete (radiusItem);
         radiusItem = nullptr;
     }
@@ -78,17 +78,17 @@ void BeamHardeningCenterIcon::PlaceCenter(int x, int y, int radius)
     rx2 = static_cast<qreal>(x + 3);
     ry1 = static_cast<qreal>(y - 3);
     ry2 = static_cast<qreal>(y + 3);
-    center1 = scene->addLine( rx1 + .5, ry1 + .5, rx2 + .5, ry2 + .5, MyPen);
+    center1 = guiState().scene()->addLine( rx1 + .5, ry1 + .5, rx2 + .5, ry2 + .5, MyPen);
     center1->setZValue(1);
 
     ry1 = static_cast<qreal>(y + 3);
     ry2 = static_cast<qreal>(y - 3);
-    center2 = scene->addLine( rx1 + .5, ry1 + .5, rx2 + .5, ry2 + .5, MyPen);
+    center2 = guiState().scene()->addLine( rx1 + .5, ry1 + .5, rx2 + .5, ry2 + .5, MyPen);
     center2->setZValue(1);
 
     //and make circle
     rx1 = static_cast<qreal>(x + .5);
     ry1 = static_cast<qreal>(y + .5);
-    radiusItem = scene->addEllipse(rx1 - (qreal)radius / 2.0, ry1 - (qreal)radius / 2.0, radius, radius, MyPen);
+    radiusItem = guiState().scene()->addEllipse(rx1 - (qreal)radius / 2.0, ry1 - (qreal)radius / 2.0, radius, radius, MyPen);
 
 }

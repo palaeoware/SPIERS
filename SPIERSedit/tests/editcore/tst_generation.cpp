@@ -152,9 +152,9 @@ void TestGeneration::displayComposite()
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
-    Brush.resize(8, 0, 0);
-    Brush.mask(40, 30, 1);
-    Brush.lock(20, 50, 255);
+    guiState().brush().resize(8, 0, 0);
+    guiState().brush().mask(40, 30, 1);
+    guiState().brush().lock(20, 50, 255);
 
     QStringList lines;
     const ProjectDisplaySettings savedDisplay = requireProject()->displaySettings();
@@ -224,14 +224,14 @@ void TestGeneration::machineLearningTrainAndGenerate()
 
     // Locked pixels are the training labels.
     requireProject()->setCurrentMode(3);
-    Brush.resize(6, 0, 0);
+    guiState().brush().resize(6, 0, 0);
     const int slices[] = {2, 6, 9};
     for (int slice : slices)
     {
         Harness::gotoSlice(slice);
-        Brush.lock(40, 40, 255);    // inside the sphere
-        Brush.lock(8, 8, 255);      // background corner
-        Brush.lock(90, 68, 255);    // other background corner
+        guiState().brush().lock(40, 40, 255);    // inside the sphere
+        guiState().brush().lock(8, 8, 255);      // background corner
+        guiState().brush().lock(90, 68, 255);    // other background corner
     }
     Harness::gotoSlice(0);
 
@@ -315,9 +315,9 @@ void TestGeneration::resampleChangesBinning()
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
-    Brush.resize(8, 0, 0);
-    Brush.mask(40, 30, 1);
-    Brush.lock(20, 50, 255);
+    guiState().brush().resize(8, 0, 0);
+    guiState().brush().mask(40, 30, 1);
+    guiState().brush().lock(20, 50, 255);
     Harness::endStroke();
     Harness::saveProject();
 

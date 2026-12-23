@@ -58,6 +58,5 @@ private slots:
     void ScreenUpdate();
 };
 
-extern myscene *scene;
 
 #endif // __MYSCENE_H__

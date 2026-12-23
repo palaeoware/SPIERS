@@ -21,7 +21,6 @@
 #include "projectmanager.h"
 
 #include <QDebug>
-histgv *GVHist;
 #include <QResizeEvent>
 
 /**

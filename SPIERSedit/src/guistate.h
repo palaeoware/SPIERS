@@ -18,8 +18,14 @@
 #ifndef GUISTATE_H
 #define GUISTATE_H
 
+#include <QList>
 #include <QString>
 
+class Brush_class;
+class histgv;
+class myrangescene;
+class myscene;
+class QGraphicsItem;
 class QGraphicsPixmapItem;
 
 /**
@@ -78,7 +84,27 @@ public:
     double viewZoom() const;
     void setViewZoom(double zoom);
 
+    /// The main view's scene, made by InitImage() for each project (which deletes the previous one); not owned here
+    myscene *scene() const;
+    void setScene(myscene *scene);
+    /// The range generation tab's histogram scene, made by the main window; not owned here
+    myrangescene *rangeScene() const;
+    void setRangeScene(myrangescene *scene);
+    /// The histogram dock's view, made by the main window; not owned here
+    histgv *histogram() const;
+    void setHistogram(histgv *histogram);
+    /// Curve node markers drawn in the main view's scene, so the next redraw can remove them
+    QList<QGraphicsItem *> &curveMarkers();
+
+    /// The painting brush: its shape and the outline drawn in the main view's scene. One for the
+    /// run, made on first use; defined in brush.cpp so this class needs no widget headers
+    Brush_class &brush();
+
 private:
+    myscene *m_scene = nullptr;            /// The main view's scene
+    myrangescene *m_rangeScene = nullptr;  /// The range tab's scene
+    histgv *m_histogram = nullptr;         /// The histogram dock's view
+    QList<QGraphicsItem *> m_curveMarkers; /// Curve node markers in the main view's scene
     double m_viewZoom = 1.0;       /// Zoom the main view is scaled to
     QGraphicsPixmapItem *m_mainImage = nullptr; /// The slice image in the main view
     bool m_gradientPreview = false; /// Show the gradient in the slice view

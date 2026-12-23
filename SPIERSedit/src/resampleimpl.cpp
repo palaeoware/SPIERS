@@ -584,7 +584,7 @@ void resampleImpl::on_buttonBox_accepted()
         close();
         ReadSettings();
         guiState().setActive(false);
-        Brush.Brush_Flag_Restart();
+        guiState().brush().Brush_Flag_Restart();
         ClearImages();
         g_mainWindow->SetUpGUIFromSettings();
         g_mainWindow->Start();

@@ -1011,7 +1011,7 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
         lines << QStringLiteral("3D brush ticked = %1").arg(window->action3D_Brush->isChecked());
         lines << QStringLiteral("Applies masks ticked = %1").arg(window->actionSegment_brush_applies_masks->isChecked());
         lines << QStringLiteral("Applies locks ticked = %1").arg(window->actionSegment_brush_applies_locks->isChecked());
-        lines << QStringLiteral("Brush pixels = %1").arg(Brush.PixelCount);
+        lines << QStringLiteral("Brush pixels = %1").arg(guiState().brush().PixelCount);
         return lines;
     };
     VERIFY_GOLDEN(QStringLiteral("lifecycle_brush_shown"), shown());

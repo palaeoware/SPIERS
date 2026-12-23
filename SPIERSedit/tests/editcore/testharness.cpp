@@ -462,7 +462,7 @@ void Harness::endStroke()
     // Start() it holds whatever memory resize() left, so a test must end a stroke
     // before brightening, exactly as a user's earlier click would have.
     QGraphicsSceneMouseEvent release(QEvent::GraphicsSceneMouseRelease);
-    QCoreApplication::sendEvent(scene, &release);
+    QCoreApplication::sendEvent(guiState().scene(), &release);
 }
 
 void Harness::fixRandomColours()

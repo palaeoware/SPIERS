@@ -1171,7 +1171,6 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
     }
 }
 
-QList <QGraphicsItem *> MarkerList;
 
 namespace {
 
@@ -1209,14 +1208,14 @@ void addMarkerEllipse(QGraphicsScene *scene, double x, double y, double width, d
     QGraphicsEllipseItem *outline = new QGraphicsEllipseItem(x, y, width, height);
     outline->setPen(markerOutlinePen(markerPen));
     outline->setZValue(MARKER_OUTLINE_Z);
-    MarkerList.append(static_cast<QGraphicsItem *>(outline));
+    guiState().curveMarkers().append(static_cast<QGraphicsItem *>(outline));
     scene->addItem(outline);
 
     QGraphicsEllipseItem *marker = new QGraphicsEllipseItem(x, y, width, height);
     marker->setPen(markerPen);
     marker->setBrush(fillBrush);
     marker->setZValue(MARKER_Z);
-    MarkerList.append(static_cast<QGraphicsItem *>(marker));
+    guiState().curveMarkers().append(static_cast<QGraphicsItem *>(marker));
     scene->addItem(marker);
 }
 
@@ -1230,13 +1229,13 @@ void addMarkerRect(QGraphicsScene *scene, double x, double y, double width, doub
     QGraphicsRectItem *outline = new QGraphicsRectItem(x, y, width, height);
     outline->setPen(markerOutlinePen(markerPen));
     outline->setZValue(MARKER_OUTLINE_Z);
-    MarkerList.append(static_cast<QGraphicsItem *>(outline));
+    guiState().curveMarkers().append(static_cast<QGraphicsItem *>(outline));
     scene->addItem(outline);
 
     QGraphicsRectItem *marker = new QGraphicsRectItem(x, y, width, height);
     marker->setPen(markerPen);
     marker->setZValue(MARKER_Z);
-    MarkerList.append(static_cast<QGraphicsItem *>(marker));
+    guiState().curveMarkers().append(static_cast<QGraphicsItem *>(marker));
     scene->addItem(marker);
 }
 
@@ -1251,13 +1250,13 @@ void addMarkerLine(QGraphicsScene *scene, double x1, double y1, double x2, doubl
     QGraphicsLineItem *outline = new QGraphicsLineItem(x1, y1, x2, y2);
     outline->setPen(markerOutlinePen(markerPen));
     outline->setZValue(MARKER_OUTLINE_Z);
-    MarkerList.append(static_cast<QGraphicsItem *>(outline));
+    guiState().curveMarkers().append(static_cast<QGraphicsItem *>(outline));
     scene->addItem(outline);
 
     QGraphicsLineItem *marker = new QGraphicsLineItem(x1, y1, x2, y2);
     marker->setPen(markerPen);
     marker->setZValue(MARKER_Z);
-    MarkerList.append(static_cast<QGraphicsItem *>(marker));
+    guiState().curveMarkers().append(static_cast<QGraphicsItem *>(marker));
     scene->addItem(marker);
 }
 
@@ -1269,13 +1268,13 @@ void DrawCurveMarkers(QGraphicsScene *scene)
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
-    if (MarkerList.count() > 0)
-        foreach (QGraphicsItem *item, MarkerList)
+    if (guiState().curveMarkers().count() > 0)
+        foreach (QGraphicsItem *item, guiState().curveMarkers())
         {
             scene->removeItem(item);
             delete item;
         }
-    MarkerList.clear();
+    guiState().curveMarkers().clear();
 
     //redraw all the markers if mode is appropriate
     if (requireProject()->currentMode() != 2) return; //only draw in curve mode
@@ -1356,13 +1355,13 @@ void DrawCurveMarkers(QGraphicsScene *scene)
 
 
     //First job - delete all existing markers
-    if (MarkerList.count() > 0)
-        foreach (QGraphicsItem *item, MarkerList)
+    if (guiState().curveMarkers().count() > 0)
+        foreach (QGraphicsItem *item, guiState().curveMarkers())
         {
             scene->removeItem(item);
             delete item;
         }
-    MarkerList.clear();
+    guiState().curveMarkers().clear();
 
     //OK, plan is - cycle through all the markers
     for (int i = 0; i < p->Count; i++)

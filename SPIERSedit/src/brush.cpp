@@ -27,7 +27,19 @@
 #include <QGraphicsView>
 #include <QInputDialog>
 
-Brush_class Brush;
+
+/**
+ *
+ * GuiState's brush: one for the run, made on first use (the GuiState
+ * instance is made the same way). Defined here so that guistate.cpp, which
+ * the unit tests build without Qt Widgets, needs no widget headers.
+ *
+ **/
+Brush_class &GuiState::brush()
+{
+    static Brush_class brush;
+    return brush;
+}
 
 Brush_class::Brush_class()
 {
@@ -532,7 +544,7 @@ bool Brush_class::draw(int x, int y)
         //remove all line items from scene
         if (!RestartFlag) foreach (temp, LineList)
             {
-                scene->removeItem(temp);
+                guiState().scene()->removeItem(temp);
             }
     }
     RestartFlag = false;
@@ -556,7 +568,7 @@ bool Brush_class::draw(int x, int y)
             }
             else
             {
-                temp = scene->addLine( rx1, ry1, rx2, ry2, MyPen);
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
                 temp->setZValue(1);
                 LineList.append(temp);
             }
@@ -581,7 +593,7 @@ bool Brush_class::draw(int x, int y)
             }
             else
             {
-                temp = scene->addLine( rx1, ry1, rx2, ry2, MyPen);
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
                 temp->setZValue(1);
                 LineList.append(temp);
             }
@@ -606,7 +618,7 @@ bool Brush_class::draw(int x, int y)
             }
             else
             {
-                temp = scene->addLine( rx1, ry1, rx2, ry2, MyPen);
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
                 temp->setZValue(1);
                 LineList.append(temp);
             }
@@ -631,7 +643,7 @@ bool Brush_class::draw(int x, int y)
             }
             else
             {
-                temp = scene->addLine( rx1, ry1, rx2, ry2, MyPen);
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
                 temp->setZValue(1);
                 LineList.append(temp);
             }

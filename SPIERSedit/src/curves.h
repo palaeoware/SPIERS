@@ -28,7 +28,6 @@
 
 extern void AddNode();
 extern void KillNode(MainWindow *th);
-extern QList <QGraphicsItem *> MarkerList;
 extern int FindClosestNode(double X, double Y);
 extern bool AutomateCurve(
     int curveIndex,

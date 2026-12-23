@@ -47,6 +47,5 @@ private:
     int LimitBase(int x);
 };
 
-extern myrangescene *rangescene;
 
 #endif // __MYRANGESCENE_H__

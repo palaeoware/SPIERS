@@ -141,3 +141,38 @@ void GuiState::setViewZoom(double zoom)
 {
     m_viewZoom = zoom;
 }
+
+myscene *GuiState::scene() const
+{
+    return m_scene;
+}
+
+void GuiState::setScene(myscene *scene)
+{
+    m_scene = scene;
+}
+
+myrangescene *GuiState::rangeScene() const
+{
+    return m_rangeScene;
+}
+
+void GuiState::setRangeScene(myrangescene *scene)
+{
+    m_rangeScene = scene;
+}
+
+histgv *GuiState::histogram() const
+{
+    return m_histogram;
+}
+
+void GuiState::setHistogram(histgv *histogram)
+{
+    m_histogram = histogram;
+}
+
+QList<QGraphicsItem *> &GuiState::curveMarkers()
+{
+    return m_curveMarkers;
+}

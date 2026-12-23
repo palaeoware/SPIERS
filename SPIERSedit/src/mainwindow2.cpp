@@ -320,7 +320,7 @@ void MainWindow::RefreshSegments()
     m_rebuildingLists = false;
     on_SegmentsTreeWidget_itemSelectionChanged();
 
-    rangescene->Refresh();
+    guiState().rangeScene()->Refresh();
     return;
 }
 
@@ -2437,7 +2437,7 @@ void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, 
             {
                 segments[i]->Activated = !(segments[i]->Activated);
                 ResetFilesDirty();
-                rangescene->Refresh();
+                guiState().rangeScene()->Refresh();
             }
 
             if (column == 1)
@@ -2955,7 +2955,7 @@ void MainWindow::on_SegmentsTreeWidget_itemSelectionChanged()
                 RefreshSegmentsBoxes();
                 SetUpGenerationToolbox(requireProject()->currentSegment());
                 ShowImage(graphicsView);
-                rangescene->Refresh();
+                guiState().rangeScene()->Refresh();
             }
         }
     }
@@ -3613,7 +3613,7 @@ void MainWindow::on_SpinBoxRangeBase_valueChanged(int v )
         if (v >= segments[requireProject()->currentSegment()]->RangeTop)
             SpinBoxRangeBase->setValue(segments[requireProject()->currentSegment()]->RangeTop - 1);
         else
-            rangescene->Refresh();
+            guiState().rangeScene()->Refresh();
         if (GenerateAuto->checkState()) GenButton();
     }
 }
@@ -3629,7 +3629,7 @@ void MainWindow::on_SpinBoxRangeTop_valueChanged(int v)
         if (v <= segments[requireProject()->currentSegment()]->RangeBase)
             SpinBoxRangeTop->setValue(segments[requireProject()->currentSegment()]->RangeBase + 1);
         else
-            rangescene->Refresh();
+            guiState().rangeScene()->Refresh();
         if (GenerateAuto->checkState()) GenButton();
     }
 }
@@ -3650,7 +3650,7 @@ void MainWindow::on_actionDistribute_over_range_triggered()
     {
         DistributeDialogImpl dialog;
         dialog.exec();
-        rangescene->Refresh();
+        guiState().rangeScene()->Refresh();
     }
 }
 

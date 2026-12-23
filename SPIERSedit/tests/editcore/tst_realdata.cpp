@@ -18,6 +18,7 @@
 #include "copyingimpl.h"
 #include "curves.h"
 #include "deletemaskdialogimpl.h"
+#include "guistate.h"
 #include "editcoretests.h"
 #include "globals.h"
 #include "mainwindow.h"
@@ -127,7 +128,7 @@ void sendMouse(QEvent::Type type, const QPoint &point, Qt::MouseButton button, Q
     event.setButton(button);
     event.setButtons(type == QEvent::GraphicsSceneMouseRelease ? Qt::NoButton : Qt::MouseButtons(button));
     event.setModifiers(modifiers);
-    QCoreApplication::sendEvent(scene, &event);
+    QCoreApplication::sendEvent(guiState().scene(), &event);
 }
 
 /**

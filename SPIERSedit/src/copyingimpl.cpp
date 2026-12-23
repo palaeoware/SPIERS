@@ -1041,7 +1041,7 @@ void CopyingImpl::Apply3DBrush(int button)
                 file >= 0 && file < slices.files.count(); file += direction)
         {
             sliceTotal++;
-            if (!Brush.threeDBrushReaches(qAbs(slices.stretches[file] - BaseOffset)))
+            if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - BaseOffset)))
             {
                 break;
             }
@@ -1054,26 +1054,26 @@ void CopyingImpl::Apply3DBrush(int button)
     bool done = false;
     do
     {
-        Brush.resize(requireProject()->brushSettings().size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
+        guiState().brush().resize(requireProject()->brushSettings().size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
 
         //do the brushing
         switch (requireProject()->currentMode())
         {
         case 0: //brighten
-            if (button == 1) Brush.brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
-            else Brush.brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
+            if (button == 1) guiState().brush().brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
+            else guiState().brush().brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
             break;
         case 1: //masks
-            if (button == 1) Brush.mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedMask());
-            else Brush.mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedRightMask());
+            if (button == 1) guiState().brush().mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedMask());
+            else guiState().brush().mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedRightMask());
             break;
         case 3: //lock
-            if (button == 1) Brush.lock(guiState().lastMouseX(), guiState().lastMouseY(), 255);
-            else Brush.lock(guiState().lastMouseX(), guiState().lastMouseY(),  0);
+            if (button == 1) guiState().brush().lock(guiState().lastMouseX(), guiState().lastMouseY(), 255);
+            else guiState().brush().lock(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case 4:
-            if (button == 1) Brush.segment(guiState().lastMouseX(), guiState().lastMouseY(), 255);
-            else Brush.segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
+            if (button == 1) guiState().brush().segment(guiState().lastMouseX(), guiState().lastMouseY(), 255);
+            else guiState().brush().segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case 5:
             if (g_mainWindow->tabWidget->currentIndex() < 2 || requireProject()->generationSettings().rangeSelectedOnly || g_mainWindow->tabWidget->currentIndex() > 2)
@@ -1092,7 +1092,7 @@ void CopyingImpl::Apply3DBrush(int button)
                 //recalc reads a lock entry for every brushed pixel, in every mode
                 NewLocks = DoMaskLocking();
 
-                Brush.recalc(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), &LCE_sample, &NewLocks);
+                guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), &LCE_sample, &NewLocks);
             }
             else
                 //all segs
@@ -1107,7 +1107,7 @@ void CopyingImpl::Apply3DBrush(int button)
                     memcpy(LCE_sample.data(), greyArrays[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
                 }
                 NewLocks = DoMaskLocking();
-                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) Brush.recalc(guiState().lastMouseX(), guiState().lastMouseY(), i, &LCE_sample, &NewLocks);
+                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), i, &LCE_sample, &NewLocks);
             }
             break;
 
@@ -1120,7 +1120,7 @@ void CopyingImpl::Apply3DBrush(int button)
         }
         WriteAllData(wfile);
         //attempt to load next file in sequence
-        if (Brush.PixelCount == 0)
+        if (guiState().brush().PixelCount == 0)
         {
             if (forwards)
             {
@@ -1154,6 +1154,6 @@ past:
 
     copying = false;
     LoadAllData(requireProject()->currentFile());
-    Brush.resize(requireProject()->brushSettings().size, 2, 0);
+    guiState().brush().resize(requireProject()->brushSettings().size, 2, 0);
     guiState().setTimersPaused(timersWerePaused);
 }

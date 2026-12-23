@@ -583,7 +583,7 @@ void ClearImages()
 {
     //called to reset on a reload
     delete guiState().mainImage();
-    delete scene;
+    delete guiState().scene();
 }
 
 void InitImage(QGraphicsView *gv)
@@ -599,7 +599,7 @@ void InitImage(QGraphicsView *gv)
 
     QGraphicsPixmapItem *mainImage = new QGraphicsPixmapItem(slices.files.at(0));
     guiState().setMainImage(mainImage);
-    scene = new myscene;
+    guiState().setScene(new myscene);
 
     //the project owns its grey array images (the cache keeps copies of its own)
     qDeleteAll(greyArrays);
@@ -613,9 +613,9 @@ void InitImage(QGraphicsView *gv)
 
     mainImage->setCursor(Qt::BlankCursor);
     mainImage->setZValue(0);
-    scene->addItem(mainImage);
+    guiState().scene()->addItem(mainImage);
 
-    gv->setScene(scene);
+    gv->setScene(guiState().scene());
     gv->show();
 
 }
@@ -844,7 +844,7 @@ void ShowImage(QGraphicsView *gv)
     }
 
 
-    GVHist->Refresh();
+    guiState().histogram()->Refresh();
 
     //Do curve markers
 

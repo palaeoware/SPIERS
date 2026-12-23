@@ -16,6 +16,7 @@
  */
 
 #include "appsettings.h"
+#include "guistate.h"
 #include "globals.h"
 #include "projectmanager.h"
 
@@ -111,20 +112,20 @@ Segment::Segment(QString name)
     textitem = new QGraphicsTextItem;
     rectitem->setVisible(false);
     textitem->setVisible(false);
-    rangescene->addItem(rectitem);
-    rangescene->addItem(textitem);
+    guiState().rangeScene()->addItem(rectitem);
+    guiState().rangeScene()->addItem(textitem);
 }
 
 Segment::~Segment()
 {
-    QList<QGraphicsItem *> list = rangescene->items();
+    QList<QGraphicsItem *> list = guiState().rangeScene()->items();
     if (list.indexOf(rectitem) != -1)
     {
-        rangescene->removeItem(rectitem);
+        guiState().rangeScene()->removeItem(rectitem);
     }
     if (list.indexOf(textitem) != -1)
     {
-        rangescene->removeItem(textitem);
+        guiState().rangeScene()->removeItem(textitem);
     }
     delete rectitem;
     delete textitem;

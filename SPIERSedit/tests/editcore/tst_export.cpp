@@ -46,11 +46,11 @@ void TestExport::initTestCase()
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
-    Brush.resize(10, 0, 0);
+    guiState().brush().resize(10, 0, 0);
     for (int slice = 3; slice < 8; slice++)
     {
         Harness::gotoSlice(slice);
-        Brush.mask(40, 40, 1);
+        guiState().brush().mask(40, 40, 1);
     }
     Harness::gotoSlice(0);
     m_root = Harness::projectRoot();

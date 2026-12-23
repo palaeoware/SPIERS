@@ -138,8 +138,8 @@ void MainWindow::SetUpDocks()
     DockGenerateTestData->setFloating(false);
     maskFloodFillDock->setFloating(false);
 
-    GVHist = new histgv;
-    DockHist->setWidget(GVHist);
+    guiState().setHistogram(new histgv);
+    DockHist->setWidget(guiState().histogram());
 
     GenerateTestData *generateTestDataWidget = new GenerateTestData;
     DockGenerateTestData->setWidget(generateTestDataWidget);
@@ -183,15 +183,15 @@ void MainWindow::on_action3D_Brush_toggled(bool mode)
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
     if (brushSettings.threeD)
     {
-        if (brushSettings.square) Brush.resize(brushSettings.size, 2, 0);
-        else Brush.resize(brushSettings.size, 3, 0);
-        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
+        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 2, 0);
+        else guiState().brush().resize(brushSettings.size, 3, 0);
+        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
     else
     {
-        if (brushSettings.square) Brush.resize(brushSettings.size, 0, 0);
-        else Brush.resize(brushSettings.size, 1, 0);
-        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
+        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 0, 0);
+        else guiState().brush().resize(brushSettings.size, 1, 0);
+        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
 }
 

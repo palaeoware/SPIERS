@@ -431,16 +431,16 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     mygraphicsview *n = new mygraphicsview;
     RangeGraphicsView = (QGraphicsView *) n;
     verticalLayoutRange->addWidget(RangeGraphicsView);
-    rangescene = new myrangescene;
+    guiState().setRangeScene(new myrangescene);
     QGraphicsRectItem *rect = new QGraphicsRectItem(0, 0, 255, 255);
     rect->setPen(Qt::NoPen);
     QLinearGradient g(0, 0, 255, 0);
     g.setColorAt(0, Qt::black);
     g.setColorAt(1, Qt::white);
     rect->setBrush(QBrush(g));
-    rangescene->addItem(rect);
-    RangeGraphicsView->setScene(rangescene);
-    rangescene->Refresh();
+    guiState().rangeScene()->addItem(rect);
+    RangeGraphicsView->setScene(guiState().rangeScene());
+    guiState().rangeScene()->Refresh();
     RangeGraphicsView->fitInView(0, 0, 255, 255);
 
     // Makes sure you can see tab labels when docked with decent size font
@@ -773,7 +773,7 @@ void MainWindow::LeftSegChanged(int index)
         if (requireProject()->currentSegment() >= 0) RefreshOneSegmentItem(segments[requireProject()->currentSegment()]->widgetitem,  requireProject()->currentSegment());
         SetUpGenerationToolbox(requireProject()->currentSegment());
         ShowImage(graphicsView); //might update if grey mode
-        rangescene->Refresh();
+        guiState().rangeScene()->Refresh();
     }
 }
 void MainWindow::RightSegChanged(int index)
@@ -795,7 +795,7 @@ void MainWindow::ScreenUpdate()
     if (guiState().timersPaused()) return;
     if (guiState().active())
     {
-        if (guiState().mouseMoved()) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
+        if (guiState().mouseMoved()) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
         if (guiState().redrawNeeded()) ShowImage(graphicsView);
         bool wasEdited = guiState().mouseMoved();
         guiState().setMouseMoved(false);
@@ -962,15 +962,15 @@ void MainWindow::BrushChanged(int trans)
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
     if (brushSettings.threeD)
     {
-        if (brushSettings.square) Brush.resize(brushSettings.size, 2, 0);
-        else Brush.resize(brushSettings.size, 3, 0);
-        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
+        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 2, 0);
+        else guiState().brush().resize(brushSettings.size, 3, 0);
+        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
     else
     {
-        if (brushSettings.square) Brush.resize(brushSettings.size, 0, 0);
-        else Brush.resize(brushSettings.size, 1, 0);
-        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
+        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 0, 0);
+        else guiState().brush().resize(brushSettings.size, 1, 0);
+        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
 }
 
@@ -1169,15 +1169,15 @@ void MainWindow::SquareToggled()
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
     if (brushSettings.threeD)
     {
-        if (brushSettings.square) Brush.resize(brushSettings.size, 2, 0);
-        else Brush.resize(brushSettings.size, 3, 0);
-        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
+        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 2, 0);
+        else guiState().brush().resize(brushSettings.size, 3, 0);
+        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
     else
     {
-        if (brushSettings.square) Brush.resize(brushSettings.size, 0, 0);
-        else Brush.resize(brushSettings.size, 1, 0);
-        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
+        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 0, 0);
+        else guiState().brush().resize(brushSettings.size, 1, 0);
+        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
 }
 
@@ -1354,7 +1354,7 @@ void MainWindow::FileOpen()
     if (guiState().active())
     {
         guiState().setActive(false);
-        Brush.Brush_Flag_Restart();
+        guiState().brush().Brush_Flag_Restart();
         ClearImages();
     }
 
@@ -1384,7 +1384,7 @@ void MainWindow::openRecentFile()
         if (guiState().active())
         {
             guiState().setActive(false);
-            Brush.Brush_Flag_Restart();
+            guiState().brush().Brush_Flag_Restart();
             ClearImages();
         }
 
@@ -1417,7 +1417,7 @@ void MainWindow::openMore()
     if (guiState().active())
     {
         guiState().setActive(false);
-        Brush.Brush_Flag_Restart();
+        guiState().brush().Brush_Flag_Restart();
         ClearImages();
     }
 
@@ -1469,7 +1469,7 @@ void MainWindow::Start()
 
     //remove any marker pointers
 
-    MarkerList.clear();
+    guiState().curveMarkers().clear();
 
     InitImage(graphicsView);
 
@@ -1542,7 +1542,7 @@ void MainWindow::Start()
     requireProject()->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
     StoreUndoEvent(new UndoEvent(-1, -1));
-    rangescene->Refresh();
+    guiState().rangeScene()->Refresh();
 
     ResetFilesDirty();
 
@@ -1786,7 +1786,7 @@ void MainWindow::Menu_File_Import()
     if (guiState().active())
     {
         guiState().setActive(false);
-        Brush.Brush_Flag_Restart();
+        guiState().brush().Brush_Flag_Restart();
         ClearImages();
     }
     ReplaceWithFreshProject();
@@ -1908,7 +1908,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     if (guiState().active())
     {
         guiState().setActive(false);
-        Brush.Brush_Flag_Restart();
+        guiState().brush().Brush_Flag_Restart();
         ClearImages();
     }
     ReplaceWithFreshProject();

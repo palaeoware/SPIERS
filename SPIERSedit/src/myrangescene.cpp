@@ -26,7 +26,6 @@
 #include <QBrush>
 
 
-myrangescene *rangescene = nullptr;
 
 myrangescene::myrangescene() : QGraphicsScene()
 {

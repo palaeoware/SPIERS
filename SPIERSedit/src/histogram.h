@@ -44,6 +44,5 @@ private:
     QGraphicsLineItem ThreshLine;
 };
 
-extern histgv *GVHist;
 
 #endif // __HISTOGRAM_H__

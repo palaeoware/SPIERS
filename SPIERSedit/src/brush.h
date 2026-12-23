@@ -67,6 +67,5 @@ private:
     void recalcForML(int x, int y, QByteArray *locks);
 };
 
-extern Brush_class Brush;
 
 #endif // __BRUSH_H__

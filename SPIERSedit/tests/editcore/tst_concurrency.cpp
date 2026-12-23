@@ -16,6 +16,7 @@
  */
 
 #include "appsettings.h"
+#include "guistate.h"
 #include "brush.h"
 #include "editcoretests.h"
 #include "fileio.h"
@@ -72,7 +73,7 @@ void runEditScript(bool withPreviewBuilds)
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
-    Brush.resize(6, 0, 0);
+    guiState().brush().resize(6, 0, 0);
     for (int step = 0; step < 24; step++)
     {
         if (withPreviewBuilds && step % 4 == 0)
@@ -80,8 +81,8 @@ void runEditScript(bool withPreviewBuilds)
             Harness::window()->previewWidget3D->forceRebuild();
         }
         Harness::gotoSlice((step * 5) % requireProject()->slices().fileCount);
-        Brush.mask(10 + step * 3, 20 + step, 1);
-        Brush.lock(70 - step, 40, step % 2 == 0 ? 255 : 0);
+        guiState().brush().mask(10 + step * 3, 20 + step, 1);
+        guiState().brush().lock(70 - step, 40, step % 2 == 0 ? 255 : 0);
         QCoreApplication::processEvents();
     }
     Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
@@ -100,7 +101,7 @@ QStringList runBrightenScript(bool withPreviewBuilds)
     Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
     requireProject()->setCurrentMode(0);
     requireProject()->setCurrentSegment(0);
-    Brush.resize(6, 0, 0);
+    guiState().brush().resize(6, 0, 0);
     Harness::endStroke();
     for (int step = 0; step < 40; step++)
     {
@@ -114,7 +115,7 @@ QStringList runBrightenScript(bool withPreviewBuilds)
             // the user is mid-stroke: it gets through some or all of the slices first.
             QThread::msleep(static_cast<unsigned long>((step / 4) % 4) * 10);
         }
-        Brush.brighten(10 + step * 2, 15 + step, 0, step % 2 == 0 ? 30 : -20);
+        guiState().brush().brighten(10 + step * 2, 15 + step, 0, step % 2 == 0 ? 30 : -20);
         Harness::endStroke();
         Harness::processEvents(2);
     }
@@ -517,15 +518,15 @@ void TestConcurrency::previewWorkerSlices()
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
-    Brush.resize(8, 0, 0);
+    guiState().brush().resize(8, 0, 0);
     const int maskedSlices[] = {2, 9};
     for (int slice : maskedSlices)
     {
         Harness::gotoSlice(slice);
-        Brush.mask(30, 30, 1);
+        guiState().brush().mask(30, 30, 1);
     }
     Harness::gotoSlice(5);
-    Brush.mask(60, 40, 1); // not in the cache yet: the builder must use the in-memory snapshot
+    guiState().brush().mask(60, 40, 1); // not in the cache yet: the builder must use the in-memory snapshot
     QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
 
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -574,14 +575,14 @@ void TestConcurrency::sliceSavesDoNotWaitForTheDisk()
     SliceWriter &writer = requireProject()->sliceWriter();
     writer.flush();
     writer.setWriteDelay(200);
-    Brush.resize(4, 1, 0);
+    guiState().brush().resize(4, 1, 0);
 
     QElapsedTimer timer;
     timer.start();
     for (int slice = 2; slice <= 6; slice++)
     {
         Harness::gotoSlice(slice);
-        Brush.lock(30, 30, 255);
+        guiState().brush().lock(30, 30, 255);
         Harness::endStroke();
     }
     Harness::gotoSlice(7);
@@ -593,7 +594,7 @@ void TestConcurrency::sliceSavesDoNotWaitForTheDisk()
     for (int slice = 2; slice <= 6; slice++)
     {
         Harness::gotoSlice(slice);
-        Brush.lock(30, 30, 0);
+        guiState().brush().lock(30, 30, 0);
         Harness::endStroke();
     }
     Harness::gotoSlice(0);
@@ -624,10 +625,10 @@ void TestConcurrency::readsSeeQueuedSliceWrites()
 
     Harness::gotoSlice(3);
     requireProject()->setCurrentSegment(0);
-    Brush.resize(5, 1, 0);
-    Brush.lock(40, 30, 255);
-    Brush.mask(40, 30, requireProject()->maxUsedMask());
-    Brush.brighten(40, 30, 0, 60);
+    guiState().brush().resize(5, 1, 0);
+    guiState().brush().lock(40, 30, 255);
+    guiState().brush().mask(40, 30, requireProject()->maxUsedMask());
+    guiState().brush().brighten(40, 30, 0, 60);
     Harness::endStroke();
     const QString painted = Harness::currentSliceFingerprint();
 
