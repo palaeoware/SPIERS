@@ -23,7 +23,7 @@
 #include "projectmanager.h"
 #include "slicewriter.h"
 #include "curves.h"
-#include "brush.h"
+#include "paintbrush.h"
 
 #include <QtConcurrent/QtConcurrentMap>
 #include <QProcess>

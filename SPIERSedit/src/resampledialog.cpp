@@ -23,7 +23,7 @@
 #include "fileio.h"
 #include "display.h"
 #include "mainwindow.h"
-#include "brush.h"
+#include "paintbrush.h"
 
 #include <QMutexLocker>
 

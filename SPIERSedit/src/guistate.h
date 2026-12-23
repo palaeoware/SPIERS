@@ -97,7 +97,7 @@ public:
     QList<QGraphicsItem *> &curveMarkers();
 
     /// The painting brush: its shape and the outline drawn in the main view's scene. One for the
-    /// run, made on first use; defined in brush.cpp so this class needs no widget headers
+    /// run, made on first use; defined in paintbrush.cpp so this class needs no widget headers
     PaintBrush &brush();
 
 private:

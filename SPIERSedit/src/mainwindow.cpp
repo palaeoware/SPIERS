@@ -29,7 +29,7 @@
 #include "display.h"
 #include "rangehistogramscene.h"
 #include "rangehistogramview.h"
-#include "brush.h"
+#include "paintbrush.h"
 #include "previewwidget.h"
 #include "fileio.h"
 #include "moredialog.h"
@@ -1724,7 +1724,7 @@ void MainWindow::Menu_File_Import()
     std::sort(files.begin(), files.end());
 
     // Show the 2nd stage dialog
-    NewProjectDialogImpl impdialog;
+    NewProjectDialog impdialog;
     impdialog.exec();
 
     // Do some error checking and ways out!
@@ -1842,7 +1842,7 @@ void MainWindow::Menu_File_New()  //create from scratch
         WriteSettings();
 
     // Show the dialog - file selection is now done within it
-    NewProjectDialogImpl impdialog;
+    NewProjectDialog impdialog;
     impdialog.HideCopy();
     impdialog.exec();
 

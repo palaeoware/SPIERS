@@ -44,7 +44,7 @@ HEADERS += \
     $$PWD/src/display.h \
     $$PWD/src/beamhardening.h \
     $$PWD/src/beamhardeningcentericon.h \
-    $$PWD/src/brush.h \
+    $$PWD/src/paintbrush.h \
     $$PWD/src/bytearray2d.h \
     $$PWD/src/curves.h \
     $$PWD/src/fileio.h \
@@ -128,7 +128,7 @@ SOURCES += \
     $$PWD/src/display.cpp \
     $$PWD/src/beamhardening.cpp \
     $$PWD/src/beamhardeningcentericon.cpp \
-    $$PWD/src/brush.cpp \
+    $$PWD/src/paintbrush.cpp \
     $$PWD/src/bytearray2d.cpp \
     $$PWD/src/curves.cpp \
     $$PWD/src/fileio.cpp \

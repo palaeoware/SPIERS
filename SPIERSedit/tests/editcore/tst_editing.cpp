@@ -17,7 +17,7 @@
 
 #include "guistate.h"
 #include "appsettings.h"
-#include "brush.h"
+#include "paintbrush.h"
 #include "copyingimpl.h"
 #include "curves.h"
 #include "deletemaskdialogimpl.h"

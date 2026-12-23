@@ -19,7 +19,7 @@
 #include "guistate.h"
 #include "globals.h"
 #include "mainwindow.h"
-#include "brush.h"
+#include "paintbrush.h"
 #include "display.h"
 #include "curves.h"
 #include "copyingimpl.h"

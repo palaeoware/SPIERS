@@ -17,7 +17,7 @@
 
 #include "appsettings.h"
 #include "guistate.h"
-#include "brush.h"
+#include "paintbrush.h"
 #include "editcoretests.h"
 #include "fileio.h"
 #include "globals.h"

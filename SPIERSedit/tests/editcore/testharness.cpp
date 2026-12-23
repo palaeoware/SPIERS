@@ -375,7 +375,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
 
     DialogResponder::instance()->pushHandler([files, spec, colMonoScale](QWidget *widget) -> bool
     {
-        NewProjectDialogImpl *dialog = qobject_cast<NewProjectDialogImpl *>(widget);
+        NewProjectDialog *dialog = qobject_cast<NewProjectDialog *>(widget);
         if (dialog == nullptr)
         {
             return false;

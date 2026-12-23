@@ -21,7 +21,7 @@
 #include "projectmanager.h"
 #include "slicewriter.h"
 #include "display.h"
-#include "brush.h"
+#include "paintbrush.h"
 #include "histogramview.h"
 #include "generatetestdata.h"
 #include "globals.h"

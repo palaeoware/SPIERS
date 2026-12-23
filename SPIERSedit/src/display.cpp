@@ -31,7 +31,7 @@
 #include <math.h>
 #include "curves.h"
 #include "slicescene.h"
-#include "brush.h"
+#include "paintbrush.h"
 #include "mainwindow.h"
 #include "mlupdateblockingdialog.h"
 

@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: Brush
+ * Source: Paint Brush
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,7 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "brush.h"
+#include "paintbrush.h"
 #include "guistate.h"
 #include "projectmanager.h"
 #include "globals.h"

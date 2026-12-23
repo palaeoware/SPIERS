@@ -16,7 +16,7 @@
  */
 
 #include "guistate.h"
-#include "brush.h"
+#include "paintbrush.h"
 #include "curves.h"
 #include "display.h"
 #include "editcoretests.h"

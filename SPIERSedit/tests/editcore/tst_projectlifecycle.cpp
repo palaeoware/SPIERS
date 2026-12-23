@@ -17,7 +17,7 @@
 
 #include "appsettings.h"
 #include "guistate.h"
-#include "brush.h"
+#include "paintbrush.h"
 #include "curves.h"
 #include "editcoretests.h"
 #include "fileio.h"
@@ -1136,7 +1136,7 @@ void TestProjectLifecycle::refusedNewKeepsTheOpenProjectName()
     QVERIFY(!images.isEmpty());
     DialogResponder::instance()->pushHandler([images, refusedName](QWidget *widget) -> bool
     {
-        NewProjectDialogImpl *dialog = qobject_cast<NewProjectDialogImpl *>(widget);
+        NewProjectDialog *dialog = qobject_cast<NewProjectDialog *>(widget);
         if (dialog == nullptr)
         {
             return false;

@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Brush Class
+ * Header: Paint Brush
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,8 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef __BRUSH_H__
-#define __BRUSH_H__
+#ifndef PAINTBRUSH_H
+#define PAINTBRUSH_H
 
 #include <QList>
 #include <QGraphicsLineItem>
@@ -68,4 +68,4 @@ private:
 };
 
 
-#endif // __BRUSH_H__
+#endif // PAINTBRUSH_H

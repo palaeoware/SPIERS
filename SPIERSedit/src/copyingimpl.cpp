@@ -25,7 +25,7 @@
 #include "display.h"
 #include "output.h"
 #include "curves.h"
-#include "brush.h"
+#include "paintbrush.h"
 
 #include <QProcess>
 #include <QMutexLocker>
