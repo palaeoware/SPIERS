@@ -23,8 +23,10 @@
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QApplication>
 #include <QFile>
 #include <QTest>
+#include <QTimer>
 
 void TestExport::initTestCase()
 {
@@ -200,4 +202,60 @@ void TestExport::outputSettingsReachExportAndFile()
     window->DownsampleZ->setValue(1);
     window->PixelSensitivity->setValue(1);
     window->CheckMirror->setChecked(mirrored);
+}
+
+/**
+ *
+ * Escape (or closing the dialog) while the current exporter runs stops it and
+ * deletes the part-written file; the next export runs in full. The legacy
+ * exporter does not check for Escape and writes the whole file.
+ *
+ **/
+void TestExport::spvExportStopsOnEscape()
+{
+    auto exportPressingEscape = [this](const QString &fileName, bool legacy, bool *pressed)
+    {
+        // Press Escape in the export dialog as soon as it is running
+        QTimer presser;
+        presser.setInterval(0);
+        connect(&presser, &QTimer::timeout, [&presser, pressed]
+        {
+            const QWidgetList widgets = QApplication::topLevelWidgets();
+            for (QWidget *widget : widgets)
+            {
+                if (widget->inherits("ExportSPV") && widget->isVisible())
+                {
+                    QMetaObject::invokeMethod(widget, "escape", Qt::DirectConnection);
+                    *pressed = true;
+                    presser.stop();
+                    return;
+                }
+            }
+        });
+        presser.start();
+        const QString path = exportTo(fileName, legacy);
+        presser.stop();
+        return path;
+    };
+
+    QStringList lines;
+    bool pressed = false;
+    const QString escaped = exportPressingEscape(QStringLiteral("escaped.spv"), false, &pressed);
+    QVERIFY2(pressed, "the export dialog was never seen running, so Escape was not pressed");
+    lines << QStringLiteral("Escaped export written = %1").arg(QFile::exists(escaped));
+
+    const QString next = exportTo(QStringLiteral("after_escape.spv"), false);
+    QFile nextFile(next);
+    QVERIFY(nextFile.open(QIODevice::ReadOnly));
+    QFile reference(exportTo(QStringLiteral("reference.spv"), false));
+    QVERIFY(reference.open(QIODevice::ReadOnly));
+    lines << QStringLiteral("Next export written = %1, same as a plain export = %2")
+             .arg(QFile::exists(next)).arg(nextFile.readAll() == reference.readAll());
+
+    pressed = false;
+    const QString legacy = exportPressingEscape(QStringLiteral("escaped_legacy.spv"), true, &pressed);
+    QVERIFY2(pressed, "the legacy export dialog was never seen running, so Escape was not pressed");
+    lines << QStringLiteral("Escaped legacy export written = %1").arg(QFile::exists(legacy));
+
+    VERIFY_GOLDEN(QStringLiteral("export_spv_escape"), lines);
 }

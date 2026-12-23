@@ -142,6 +142,7 @@ private slots:
     void measureVolumes();
     void spvExportWithSegmentCurve();
     void outputSettingsReachExportAndFile();
+    void spvExportStopsOnEscape();
     void cleanup();
 
 private:
