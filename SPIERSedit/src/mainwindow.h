@@ -20,6 +20,7 @@
 
 #include <QAction>
 #include <QEvent>
+#include <QHash>
 #include <QTime>
 #include <QList>
 #include <QTreeWidgetItem>
@@ -578,6 +579,14 @@ private:
 
     /**
      *
+     * Watches the panels for their close button (a Close event): the panel's
+     * Window menu item is unticked through the same path as the menu.
+     *
+     **/
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+    /**
+     *
      * Catches all wheel events in the MainWindow.
      *
      **/
@@ -663,6 +672,7 @@ private:
 
     QElapsedTimer DoubleClickTimer; /// Measures inter-click time to distinguish double-clicks in the slice view.
 
+    QHash<QDockWidget *, QAction *> m_panelMenuActions; /// Each panel and its Window menu item (for the close buttons)
     bool m_rebuildingLists = false;         /// True while RefreshMasks/Segments/OO/Curves rebuild their lists: the lists' selection handlers do nothing
     bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
     bool m_noSelectionUpdate = false;       /// True while an output object's parts are selected: the mask and segment lists keep the working ones

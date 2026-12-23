@@ -63,6 +63,7 @@ private slots:
     void settingsMemoryBoxesHaveSafeRanges();
     void dockPanelsScrollRatherThanSquash();
     void panelGetsItsHeightBackWhenShownAgain();
+    void panelCloseButtonUnticksItsMenuItem();
     void cleanup();
 };
 

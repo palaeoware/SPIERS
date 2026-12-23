@@ -1297,6 +1297,25 @@ void MainWindow::SetUpDocks()
     BrushSize->setValue(1);
     toolBar->addWidget(BrushSize);
 
+    // A panel closed with its close button unticks its Window menu item (the flood fill panel's item is its toggleViewAction)
+    m_panelMenuActions = {
+        {dockWidget_Main, actionMain_Toolbox},
+        {SliceSelector, actionSlice_Selector},
+        {dockWidget_Generate, actionGeneration},
+        {DockMasksSettings, actionMasks},
+        {DockSegmentsSettings, actionSegments},
+        {DockCurvesSettings, actionCurves},
+        {DockOutputSettings, actionOutput},
+        {DockHist, actionHistorgram},
+        {DockInfo, actionInfo},
+        {DockPreview3D, action3DPreview},
+        {DockGenerateTestData, actionGenerateTestData},
+    };
+    for (auto panel = m_panelMenuActions.cbegin(); panel != m_panelMenuActions.cend(); ++panel)
+    {
+        panel.key()->installEventFilter(this);
+    }
+
     // Every panel but the 3D preview scrolls rather than squashing its controls
     const QList<QDockWidget *> docks = findChildren<QDockWidget *>();
     for (QDockWidget *dock : docks)
@@ -1306,6 +1325,35 @@ void MainWindow::SetUpDocks()
             MakeDockScrollable(dock);
         }
     }
+}
+
+/**
+ *
+ * A panel's close button sends it a Close event (hiding it in code, tabbing
+ * it or restoring a layout does not). Its Window menu item is then unticked
+ * by triggering it, so the menu's own handler hides the panel and records it
+ * as hidden in the project. With no project open the menu items are
+ * disabled and only the tick is cleared.
+ *
+ **/
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::Close)
+    {
+        QAction *menuAction = m_panelMenuActions.value(qobject_cast<QDockWidget *>(watched));
+        if (menuAction && menuAction->isChecked())
+        {
+            if (menuAction->isEnabled())
+            {
+                menuAction->trigger();
+            }
+            else
+            {
+                menuAction->setChecked(false);
+            }
+        }
+    }
+    return QMainWindow::eventFilter(watched, event);
 }
 
 /**

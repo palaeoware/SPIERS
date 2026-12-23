@@ -316,6 +316,83 @@ void TestProjectLifecycle::panelGetsItsHeightBackWhenShownAgain()
     QVERIFY2(qAbs(window->dockWidget_Generate->height() - generateHeight) <= 2, qPrintable(heights));
 }
 
+/**
+ *
+ * Every panel has a close button. Closing a panel with it hides the panel,
+ * unticks its Window menu item and records it as hidden in the project, as
+ * unticking the menu item does; ticking the item shows it again.
+ *
+ **/
+void TestProjectLifecycle::panelCloseButtonUnticksItsMenuItem()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_panel_close");
+    spec.slices = 3;
+    spec.seed = 79;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    struct Panel
+    {
+        QDockWidget *dock;
+        QAction *action;
+        bool (*shown)(const ProjectPanelSettings &); /// The project's setting for the panel, or null if it has none
+    };
+    const QList<Panel> panels = {
+        {window->dockWidget_Main, window->actionMain_Toolbox, [](const ProjectPanelSettings &p) { return p.showToolbox; }},
+        {window->SliceSelector, window->actionSlice_Selector, [](const ProjectPanelSettings &p) { return p.showSliceSelector; }},
+        {window->dockWidget_Generate, window->actionGeneration, [](const ProjectPanelSettings &p) { return p.showGeneration; }},
+        {window->DockMasksSettings, window->actionMasks, [](const ProjectPanelSettings &p) { return p.showMasks; }},
+        {window->DockSegmentsSettings, window->actionSegments, [](const ProjectPanelSettings &p) { return p.showSegments; }},
+        {window->DockCurvesSettings, window->actionCurves, [](const ProjectPanelSettings &p) { return p.showCurves; }},
+        {window->DockOutputSettings, window->actionOutput, [](const ProjectPanelSettings &p) { return p.showOutput; }},
+        {window->DockHist, window->actionHistorgram, [](const ProjectPanelSettings &p) { return p.showHistogram; }},
+        {window->DockInfo, window->actionInfo, [](const ProjectPanelSettings &p) { return p.showInfo; }},
+        {window->DockPreview3D, window->action3DPreview, [](const ProjectPanelSettings &p) { return p.show3DPreview; }},
+        {window->DockGenerateTestData, window->actionGenerateTestData, nullptr},
+    };
+
+    QStringList problems;
+    for (const Panel &panel : panels)
+    {
+        const QString name = panel.dock->objectName();
+        const bool wasVisible = panel.dock->isVisible();
+        const bool wasChecked = panel.action->isChecked();
+        if (!panel.dock->features().testFlag(QDockWidget::DockWidgetClosable))
+        {
+            problems << name + QStringLiteral(": no close button");
+            continue;
+        }
+        if (!panel.action->isChecked())
+        {
+            panel.action->trigger();
+        }
+        QCoreApplication::processEvents();
+        panel.dock->close(); // what the close button does
+        QCoreApplication::processEvents();
+        if (panel.dock->isVisible() || panel.action->isChecked()
+                || (panel.shown && panel.shown(requireProject()->panelSettings())))
+        {
+            problems << QStringLiteral("%1 after close: visible %2, ticked %3").arg(name).arg(panel.dock->isVisible())
+                     .arg(panel.action->isChecked());
+        }
+        panel.action->trigger();
+        QCoreApplication::processEvents();
+        if (!panel.dock->isVisible() || !panel.action->isChecked() || (panel.shown && !panel.shown(requireProject()->panelSettings())))
+        {
+            problems << name + QStringLiteral(": not shown again by its menu item");
+        }
+        if (panel.action->isChecked() != wasChecked)
+        {
+            panel.action->trigger();
+        }
+        panel.dock->setVisible(wasVisible);
+        QCoreApplication::processEvents();
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
 void TestProjectLifecycle::cleanup()
 {
     // Every pixel buffer access, in the program and the test, held the lock
