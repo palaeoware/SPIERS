@@ -202,11 +202,51 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
     for (const ThreeDStrokeSlice &record : records)
     {
         loadSlice(record);
-        unpack(record, after ? record.after : record.before);
+        restore(record, after);
         WriteAllData(record.slice);
     }
     LoadAllData(current);
     guiState().setTimersPaused(timersWerePaused);
+}
+
+void ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
+{
+    const QByteArray now = pack(*record);
+    const QByteArray &before = record->before;
+    QByteArray changes(now.size(), '\0');
+    QByteArray oldValues(now.size(), '\0');
+    for (qsizetype i = 0; i < now.size() && i < before.size(); i++)
+    {
+        const char change = static_cast<char>(before[i] ^ now[i]);
+        if (change != 0)
+        {
+            changes[i] = change;
+            oldValues[i] = before[i];
+        }
+    }
+    record->changes = qCompress(changes);
+    record->oldValues = qCompress(oldValues);
+    record->before.clear();
+}
+
+void ThreeDStroke::restore(const ThreeDStrokeSlice &record, bool after)
+{
+    const QByteArray changes = qUncompress(record.changes);
+    const QByteArray oldValues = qUncompress(record.oldValues);
+    QByteArray data = pack(record);
+    for (qsizetype i = 0; i < data.size() && i < changes.size(); i++)
+    {
+        if (changes[i] != 0)
+        {
+            data[i] = after ? static_cast<char>(oldValues[i] ^ changes[i]) : oldValues[i];
+        }
+    }
+    unpack(record, data);
+}
+
+qint64 ThreeDStroke::storedSize(const ThreeDStrokeSlice &record)
+{
+    return record.before.size() + record.changes.size() + record.oldValues.size();
 }
 
 void ThreeDStroke::loadSlice(const ThreeDStrokeSlice &record)

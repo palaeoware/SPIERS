@@ -1738,6 +1738,20 @@ void TestEditing::threeDDragIsOneUndoStep()
     const QStringList afterStroke = files();
     QVERIFY(afterStroke != before);
     QCOMPARE(steps(), stepsBefore + 1);
+    {
+        // Only the changed pixels are kept, compressed: well under the raw rectangles before and after
+        qint64 stored = 0;
+        qint64 raw = 0;
+        for (const ThreeDStrokeSlice &slice : requireProject()->undoHistory().undoSteps()[0]->OtherSlices)
+        {
+            stored += ThreeDStroke::storedSize(slice);
+            const int bytesPerPixel = (slice.masks ? 1 : 0) + (slice.locks ? 2 : 0) + static_cast<int>(slice.segments.count());
+            raw += 2 * static_cast<qint64>(slice.area.width()) * slice.area.height() * bytesPerPixel;
+        }
+        QVERIFY(raw > 0);
+        QVERIFY2(stored * 2 < raw, qPrintable(QStringLiteral("%1 bytes stored for %2 raw").arg(stored).arg(raw)));
+        qInfo("3D stroke undo data: %lld bytes stored for %lld raw", stored, raw);
+    }
     drag({QPoint(70, 50), QPoint(80, 55)}, false);
     const QStringList afterEdit = files();
     QVERIFY(afterEdit != afterStroke);

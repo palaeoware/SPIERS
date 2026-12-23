@@ -1135,7 +1135,7 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, const 
             {
                 ThreeDStroke::paintPoint(point.x(), point.y(), button, &LCE_sample, &sliceLocks);
             }
-            record.after = ThreeDStroke::pack(record);
+            ThreeDStroke::recordChanges(&record);
             painted.append(record);
         }
         progressBar->setValue(count++);
@@ -1193,7 +1193,7 @@ past:
         for (const ThreeDStrokeSlice &record : std::as_const(painted))
         {
             ThreeDStroke::loadSlice(record);
-            ThreeDStroke::unpack(record, record.before);
+            ThreeDStroke::restore(record, false);
             WriteAllData(record.slice);
         }
     }

@@ -27,9 +27,16 @@
 /**
  *
  * The part of one slice a 3D stroke changes: the rectangle around the path
- * (grown by the brush size) of each buffer the brush mode writes, before and
- * after the stroke. Cancelling a stroke puts back @c before; the undo step of
- * a stroke holds one for each slice other than the current one.
+ * (grown by the brush size) of each buffer the brush mode writes. Only the
+ * pixels the stroke changed are kept, compressed: @c changes holds, for each
+ * stored byte, before XOR after (zero where nothing changed), and
+ * @c oldValues the byte before the stroke where it changed (zero elsewhere).
+ * Both are mostly zeros, so they compress to about the size of what the
+ * stroke changed, not of the rectangle. Undo writes back the old values,
+ * Redo old XOR change, at the changed bytes only. Cancelling a stroke and
+ * the undo step of a stroke both use them; @c before (the stored part
+ * uncompressed) is kept only while the record is being made, and for the
+ * whole current slice while a drag is drawn.
  *
  **/
 struct ThreeDStrokeSlice
@@ -39,8 +46,9 @@ struct ThreeDStrokeSlice
     bool masks = false;     /// The masks are stored
     bool locks = false;     /// The locks are stored
     QList<int> segments;    /// The segments whose grey data is stored
-    QByteArray before;      /// The stored part before the stroke (masks, locks, then each segment's grey)
-    QByteArray after;       /// The stored part after the stroke, in the same order
+    QByteArray before;      /// The stored part before the stroke, uncompressed (masks, locks, then each segment's grey); see above
+    QByteArray changes;     /// qCompress()ed: each stored byte's before XOR after
+    QByteArray oldValues;   /// qCompress()ed: each stored byte before the stroke where it changed, zero elsewhere
 };
 
 /**
@@ -96,16 +104,37 @@ public:
     /// The record's buffers, within its area, as they are in the editor's buffers now
     static QByteArray pack(const ThreeDStrokeSlice &record);
 
-    /// Puts @p data (the record's @c before or @c after) back into the editor's buffers and marks them changed
+    /// Puts @p data (a whole stored part, as pack() gives it) into the editor's buffers and marks them changed
     static void unpack(const ThreeDStrokeSlice &record, const QByteArray &data);
+
+    /**
+     *
+     * Keeps what the stroke changed in the slice in the editor's buffers:
+     * compares them with the record's @c before, fills @c changes and
+     * @c oldValues, and drops @c before.
+     *
+     **/
+    static void recordChanges(ThreeDStrokeSlice *record);
+
+    /**
+     *
+     * Writes the record's slice, in the editor's buffers, as it was before
+     * the stroke (@p after false) or after it, at the bytes the stroke
+     * changed.
+     *
+     **/
+    static void restore(const ThreeDStrokeSlice &record, bool after);
+
+    /// Bytes the record keeps (what the undo history counts)
+    static qint64 storedSize(const ThreeDStrokeSlice &record);
 
     /// Loads into the editor's buffers what the record holds, for its slice
     static void loadSlice(const ThreeDStrokeSlice &record);
 
     /**
      *
-     * Puts the records' @c before (Undo) or @c after (Redo) into their slices'
-     * files. The current slice's buffers are saved first and reloaded after.
+     * Puts the records' slices as they were before the stroke (Undo) or after
+     * it (Redo) into their files. The current slice's buffers are saved first and reloaded after.
      *
      **/
     static void applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after);
