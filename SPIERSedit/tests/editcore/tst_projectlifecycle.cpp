@@ -130,6 +130,24 @@ void TestProjectLifecycle::dialogsShowTheProgramIcon()
     QCOMPARE(spacing.windowIcon().cacheKey(), programIcon.cacheKey());
 }
 
+/**
+ *
+ * The Test menu (Test Crash Handler) is for developers: it is in the menu
+ * bar of debug builds only.
+ *
+ **/
+void TestProjectLifecycle::testMenuOnlyInDebugBuilds()
+{
+    MainWindow *window = Harness::window();
+#ifdef QT_DEBUG
+    QVERIFY(window->menuTest->menuAction()->isVisible());
+    QVERIFY(window->actionTestCrashHandler->isEnabled());
+#else
+    QVERIFY(!window->menuTest->menuAction()->isVisible());
+    QVERIFY(!window->actionTestCrashHandler->isEnabled());
+#endif
+}
+
 void TestProjectLifecycle::cleanup()
 {
     // Every pixel buffer access, in the program and the test, held the lock

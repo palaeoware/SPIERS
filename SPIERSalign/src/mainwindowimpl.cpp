@@ -79,9 +79,14 @@ MainWindowImpl::MainWindowImpl(QWidget *parent, Qt::WindowFlags f)
     setupUi(this);
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION));
 
-    // Hide Test menu in Release builds
+    // The Test menu is for developers: hide it in release builds (hiding the QMenu itself
+    // leaves its title in the menu bar, so hide its menu action) and disable its actions
 #ifndef QT_DEBUG
-    menuTest->setVisible(false);
+    menuTest->menuAction()->setVisible(false);
+    for (QAction *action : menuTest->actions())
+    {
+        action->setEnabled(false);
+    }
 #endif
 
     showMaximized();

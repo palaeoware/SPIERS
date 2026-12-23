@@ -59,6 +59,7 @@ private slots:
     void fileNamedAtLaunchOpensOnTheFirstTick();
     void legacySettingsReadErrorsAreCounted();
     void dialogsShowTheProgramIcon();
+    void testMenuOnlyInDebugBuilds();
     void cleanup();
 };
 

@@ -82,9 +82,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // Disable window menu items by default (no project loaded yet)
     SetWindowMenuState(false);
 
-    // Hide Test menu in Release builds
+    // The Test menu is for developers: hide it in release builds (hiding the QMenu itself
+    // leaves its title in the menu bar, so hide its menu action) and disable its actions
 #ifndef QT_DEBUG
-    menuTest->setVisible(false);
+    menuTest->menuAction()->setVisible(false);
+    actionTestCrashHandler->setEnabled(false);
 #endif
 
     //Connect all the menu commands
