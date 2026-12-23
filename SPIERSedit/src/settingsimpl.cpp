@@ -68,7 +68,6 @@ void SettingsImpl::on_buttonBox_accepted()
     appSettings().setUndoTimerSeconds(SpinBoxUndoTimer->value());
     appSettings().setAutoSaveMinutes(AutoSave->value());
     appSettings().setPreviewPriority(PreviewPriorityCombo->currentIndex());
-    WriteSuperGlobals();
     appSettings().setBackgroundCacheFilling(BoxBackCache->isChecked());
 
     const bool rc = appSettings().renderCache();
@@ -84,6 +83,9 @@ void SettingsImpl::on_buttonBox_accepted()
     if (SliderCacheCompression->value() == 1) appSettings().setCacheCompressionLevel(1);
     if (SliderCacheCompression->value() == 2) appSettings().setCacheCompressionLevel(9);
     if (ccl != appSettings().cacheCompressionLevel()) ClearCache();
+
+    // Save once every value is set
+    WriteSuperGlobals();
 
     // Apply theme immediately and save preference
     m_themeSelector->applyTheme();
