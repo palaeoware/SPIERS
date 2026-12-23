@@ -1412,7 +1412,15 @@ void MainWindow::MakeDockScrollable(QDockWidget *dock)
     {
         // A panel with a fixed width in the form keeps it: its contents fit inside, beside the vertical scroll bar
         scrollArea->ensurePolished(); // the style sheet's border sets frameWidth()
-        const int roomForContents = dock->maximumWidth() - scrollArea->verticalScrollBar()->sizeHint().width() - 2 * scrollArea->frameWidth();
+        const int besideContents = scrollArea->verticalScrollBar()->sizeHint().width() + 2 * scrollArea->frameWidth();
+        // unless its controls need more: the theme's larger font on screens wider than 1920 px made spin boxes clip
+        const int needed = contents->minimumSizeHint().width() + besideContents;
+        if (needed > dock->maximumWidth())
+        {
+            dock->setMinimumWidth(needed);
+            dock->setMaximumWidth(needed);
+        }
+        const int roomForContents = dock->maximumWidth() - besideContents;
         contents->setMinimumWidth(qMin(contents->minimumWidth(), roomForContents));
     }
     else
