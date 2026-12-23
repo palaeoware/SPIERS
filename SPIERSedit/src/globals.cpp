@@ -38,7 +38,6 @@ MLInterface *mlInterface;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-bool bodgeflag = false;
 
 // ============================================================================
 // PROJECT FILE MANAGEMENT

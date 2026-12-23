@@ -1341,7 +1341,6 @@ void ApplyDefaultSettings()
     {
         display.showSlicePosition = false;
     });
-    bodgeflag = false;
     requireProject()->undoHistory().setStoringSuppressed(false);
     qDeleteAll(requireProject()->takeSegments());
     qDeleteAll(requireProject()->takeMaskSettings());

@@ -229,7 +229,6 @@ extern MLInterface *mlInterface;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-extern bool bodgeflag;                      /// Temporary bodge/hack flag
 
 // ============================================================================
 // PROJECT FILE MANAGEMENT

@@ -111,7 +111,7 @@ void MainWindow::RefreshMasks()
     if (maxUsedMask < 0 || maskSettings.isEmpty())
         return;
 
-    bodgeflag = true;
+    m_rebuildingLists = true;
     QElapsedTimer t;
     t.start();
 
@@ -181,7 +181,7 @@ void MainWindow::RefreshMasks()
     }
     MasksTreeWidget->resizeColumnToContents(1); //resize text column
     MasksTreeWidget->setUpdatesEnabled(true);
-    bodgeflag = false;
+    m_rebuildingLists = false;
     on_MasksTreeWidget_itemSelectionChanged();
 
 }
@@ -245,7 +245,7 @@ void MainWindow::RefreshSegments()
         return;
 
     QList <bool> selflags;
-    bodgeflag = true;
+    m_rebuildingLists = true;
 
     /// Disable updates to prevent selection chaining event cascades
     SegmentsTreeWidget->setUpdatesEnabled(false);
@@ -317,7 +317,7 @@ void MainWindow::RefreshSegments()
     SegmentsTreeWidget->resizeColumnToContents(1);
     SegmentsTreeWidget->setUpdatesEnabled(true);
 
-    bodgeflag = false;
+    m_rebuildingLists = false;
     on_SegmentsTreeWidget_itemSelectionChanged();
 
     rangescene->Refresh();
@@ -506,7 +506,7 @@ void MainWindow::RefreshOO()
     while (flag == true);   //Restart loop if we found one!
 
 
-    bodgeflag = true;
+    m_rebuildingLists = true;
     QList <bool> selflags;
 
     OOTreeWidget->setUpdatesEnabled(false);
@@ -539,7 +539,7 @@ void MainWindow::RefreshOO()
 
     OOTreeWidget->resizeColumnToContents(0);
     OOTreeWidget->setUpdatesEnabled(true);
-    bodgeflag = false;
+    m_rebuildingLists = false;
     on_OOTreeWidget_itemSelectionChanged();
 
     /*
@@ -663,14 +663,14 @@ void MainWindow::RefreshCurves()
     /// removes the stale final row after the last curve is deleted.
     if (curveCount <= 0 || curves.empty())
     {
-        bodgeflag = true;
+        m_rebuildingLists = true;
         CurvesTreeWidget->clear();
         requireProject()->setSelectedCurve(-1);
-        bodgeflag = false;
+        m_rebuildingLists = false;
         return;
     }
 
-    bodgeflag = true;
+    m_rebuildingLists = true;
 
     QList <bool> selflags;
 
@@ -740,7 +740,7 @@ void MainWindow::RefreshCurves()
     //qDebug()<<"RC5c";
 
     //qDebug()<<"RC5d";
-    bodgeflag = false;
+    m_rebuildingLists = false;
     //qDebug()<<"RC5e";
     on_CurvesTreeWidget_itemSelectionChanged();
     //qDebug()<<"RC6f";
@@ -1446,7 +1446,7 @@ void MainWindow::on_CurvesTreeWidget_itemSelectionChanged()
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
     //qDebug()<<"ISC1";
-    if (bodgeflag) return;
+    if (m_rebuildingLists) return;
     //qDebug()<<"ISC2";
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems ();
     //qDebug()<<"ISC3";
@@ -2895,7 +2895,7 @@ void MainWindow::on_MasksTreeWidget_itemSelectionChanged()
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
-    if (bodgeflag) return;
+    if (m_rebuildingLists) return;
 
 
     //do the underlining trick
@@ -2930,7 +2930,7 @@ void MainWindow::on_SegmentsTreeWidget_itemSelectionChanged()
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
-    if (bodgeflag) return; //do the underlining trick
+    if (m_rebuildingLists) return; //do the underlining trick
     for (int i = 0; i < SegmentsTreeWidget->topLevelItemCount(); i++)
     {
         QTreeWidgetItem *t = SegmentsTreeWidget->topLevelItem(i);
@@ -2983,7 +2983,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
-    if (bodgeflag) return;
+    if (m_rebuildingLists) return;
     //are we in the odd select mode?
     if (m_outputRegroupMode)
     {

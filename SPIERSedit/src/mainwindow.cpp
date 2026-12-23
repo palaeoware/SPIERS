@@ -389,8 +389,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     actionUndo->setIcon(QIcon(":/icons/undo.bmp"));
     actionRedo->setIcon(QIcon(":/icons/redo.bmp"));
 
-    bodgeflag = false;
-
     //sort out mask headings issue
     MasksTreeWidget->headerItem()->setText(0, "Btn.");
     MasksTreeWidget->headerItem()->setText(1, "Mask Name");

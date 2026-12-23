@@ -655,6 +655,7 @@ private:
 
     QElapsedTimer DoubleClickTimer; /// Measures inter-click time to distinguish double-clicks in the slice view.
 
+    bool m_rebuildingLists = false;         /// True while RefreshMasks/Segments/OO/Curves rebuild their lists: the lists' selection handlers do nothing
     bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
     bool m_noSelectionUpdate = false;       /// True while an output object's parts are selected: the mask and segment lists keep the working ones
     bool m_outputRegroupMode = false;       /// Move to Group is waiting for a group to be selected
