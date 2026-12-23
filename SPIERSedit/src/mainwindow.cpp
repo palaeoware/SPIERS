@@ -26,6 +26,7 @@
 #include "guistate.h"
 #include "histogramview.h"
 #include "paintbrush.h"
+#include "panelscrollarea.h"
 #include "rangehistogramscene.h"
 #include "rangehistogramview.h"
 #include "settingsdialog.h"
@@ -41,7 +42,7 @@
 #include <QImageReader>
 #include <QImageWriter>
 #include <QSpinBox>
-#include <QScrollArea>
+#include <QScrollBar>
 #include <QStandardItemModel>
 #include <QTimer>
 
@@ -1315,25 +1316,35 @@ void MainWindow::SetUpDocks()
  * below what its controls need, so a crowded side squashed spin boxes and
  * buttons until they could not be read, and many open panels made the window
  * taller than the screen. Now the contents keep their own minimum size and
- * a short panel shows a scroll bar. The 3D preview is not wrapped: its view
- * resizes to fit instead.
+ * a short panel shows a scroll bar (vertical only: see PanelScrollArea). The
+ * 3D preview is not wrapped: its view resizes to fit instead.
  *
  **/
 void MainWindow::MakeDockScrollable(QDockWidget *dock)
 {
     QWidget *contents = dock->widget();
-    if (!contents || qobject_cast<QScrollArea *>(contents))
+    if (!contents || qobject_cast<PanelScrollArea *>(contents))
     {
         return;
     }
-    QScrollArea *scrollArea = new QScrollArea(dock);
+    PanelScrollArea *scrollArea = new PanelScrollArea(dock);
     scrollArea->setObjectName(dock->objectName() + QStringLiteral("ScrollArea"));
-    scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setWidgetResizable(true);
     dock->setWidget(scrollArea);
     // The contents' minimum height in the form can be less than their controls need; with none set,
     // the scroll area keeps them at the height their layout asks for
     contents->setMinimumHeight(0);
+    if (dock->minimumWidth() == dock->maximumWidth())
+    {
+        // A panel with a fixed width in the form keeps it: its contents fit inside, beside the vertical scroll bar
+        scrollArea->ensurePolished(); // the style sheet's border sets frameWidth()
+        const int roomForContents = dock->maximumWidth() - scrollArea->verticalScrollBar()->sizeHint().width() - 2 * scrollArea->frameWidth();
+        contents->setMinimumWidth(qMin(contents->minimumWidth(), roomForContents));
+    }
+    else
+    {
+        // Otherwise the panel is as wide as the scroll area needs (contents plus scroll bar), not the form's minimum
+        dock->setMinimumWidth(0);
+    }
     scrollArea->setWidget(contents);
     contents->show();
     // The panel itself may be smaller than in the form; its title bar is added to this

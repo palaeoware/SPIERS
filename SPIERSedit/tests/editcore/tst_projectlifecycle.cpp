@@ -173,8 +173,9 @@ void TestProjectLifecycle::settingsMemoryBoxesHaveSafeRanges()
  * With every panel open on both sides, the main window still fits the
  * screen, and no spin box, combo box, line edit or button in a panel is
  * squashed below the height it needs: a crowded panel scrolls instead.
- * Every panel but the 3D preview has its contents in a scroll area; the 3D
- * preview never scrolls.
+ * Every panel but the 3D preview has its contents in a scroll area that
+ * scrolls vertically only, and is wide enough that nothing is cut off; the
+ * 3D preview never scrolls.
  *
  **/
 void TestProjectLifecycle::dockPanelsScrollRatherThanSquash()
@@ -227,9 +228,24 @@ void TestProjectLifecycle::dockPanelsScrollRatherThanSquash()
         {
             continue;
         }
-        if (!qobject_cast<QScrollArea *>(dock->widget()))
+        QScrollArea *scrollArea = qobject_cast<QScrollArea *>(dock->widget());
+        if (!scrollArea)
         {
             problems << dock->objectName() + QStringLiteral(": contents not in a scroll area");
+        }
+        else if (dock->isVisible())
+        {
+            // Only vertical scrolling: no horizontal bar, and the panel is wide enough that nothing is cut off
+            if (scrollArea->horizontalScrollBarPolicy() != Qt::ScrollBarAlwaysOff)
+            {
+                problems << dock->objectName() + QStringLiteral(": can scroll horizontally");
+            }
+            QWidget *contents = scrollArea->widget();
+            if (contents->width() > scrollArea->viewport()->width())
+            {
+                problems << QStringLiteral("%1: contents %2 px wide in a %3 px view").arg(dock->objectName())
+                         .arg(contents->width()).arg(scrollArea->viewport()->width());
+            }
         }
         const QList<QWidget *> children = dock->findChildren<QWidget *>();
         for (QWidget *child : children)
@@ -243,6 +259,11 @@ void TestProjectLifecycle::dockPanelsScrollRatherThanSquash()
             {
                 problems << QStringLiteral("%1/%2: %3 px high, needs %4").arg(dock->objectName(), child->objectName())
                          .arg(child->height()).arg(child->minimumSizeHint().height());
+            }
+            if (control && child->isVisible() && child->width() < child->minimumSizeHint().width())
+            {
+                problems << QStringLiteral("%1/%2: %3 px wide, needs %4").arg(dock->objectName(), child->objectName())
+                         .arg(child->width()).arg(child->minimumSizeHint().width());
             }
         }
     }

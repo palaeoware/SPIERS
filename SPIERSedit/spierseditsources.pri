@@ -104,6 +104,7 @@ HEADERS += \
     $$PWD/src/resampledialog.h \
     $$PWD/src/aboutdialog.h \
     $$PWD/src/keysafespinbox.h \
+    $$PWD/src/panelscrollarea.h \
     $$PWD/src/sliceview.h \
     $$PWD/src/previewwidget.h \
     $$PWD/src/project.h \
@@ -195,6 +196,7 @@ SOURCES += \
     $$PWD/src/resampledialog.cpp \
     $$PWD/src/aboutdialog.cpp \
     $$PWD/src/keysafespinbox.cpp \
+    $$PWD/src/panelscrollarea.cpp \
     $$PWD/src/sliceview.cpp \
     $$PWD/src/previewwidget.cpp \
     $$PWD/src/project.cpp \
