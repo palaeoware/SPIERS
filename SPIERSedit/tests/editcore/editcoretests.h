@@ -54,6 +54,7 @@ private slots:
     void editingOptionsSurviveSaveAndReopen();
     void refusedNewKeepsTheOpenProjectName();
     void mlFeaturesSurviveSaveAndReopen();
+    void appSettingsSurviveTheDialogAndRestart();
     void cleanup();
 };
 

@@ -25,10 +25,13 @@
 #include "mlinterface.h"
 #include "newprojectdialog.h"
 #include "resampleimpl.h"
+#include "settingsimpl.h"
 #include "slicespacingdialogimpl.h"
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QCheckBox>
+#include <QComboBox>
 #include <QDataStream>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -39,6 +42,8 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QSettings>
+#include <QSlider>
 #include <QSpinBox>
 #include <QTest>
 
@@ -1150,4 +1155,147 @@ void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
     QVERIFY2(Harness::createProject(fresh, 1, &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_ml_features_fresh"),
                   QStringList() << QStringLiteral("Features = %1").arg(shortHash(mlInterface->DumpFeaturesToByteArray())));
+}
+
+/// The QSettings keys of the program-wide settings, as SPIERSedit stores them
+static const QStringList APP_SETTING_KEYS = {
+    QStringLiteral("Cache Memory (Mb)"), QStringLiteral("Undo Memory (Mb)"), QStringLiteral("Undo Timer (Secs)"),
+    QStringLiteral("Background Cacheing"), QStringLiteral("AutoSaveFrequency"), QStringLiteral("CacheCompressionLevel"),
+    QStringLiteral("FileCompressionLevel"), QStringLiteral("RenderCache"), QStringLiteral("CacheMemML(Gb)"),
+    QStringLiteral("PreviewPriority")};
+
+/**
+ *
+ * The program-wide settings as the program holds them, each followed by the
+ * value stored in QSettings under its key (empty when the key is missing).
+ *
+ **/
+static QStringList appSettingsLines(const QString &label)
+{
+    const QSettings stored(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
+    const QList<QVariant> held = {CacheMem, UndoMem, UndoTimerSetting, BackgroundCacheFilling, AutoSaveFrequency,
+                                  CacheCompressionLevel, FileCompressionLevel, RenderCache, CacheMemMLGb, PreviewPriority};
+    QStringList lines;
+    lines << QStringLiteral("[%1]").arg(label);
+    for (int i = 0; i < APP_SETTING_KEYS.count(); i++)
+    {
+        lines << QStringLiteral("%1 = %2 (stored %3)").arg(APP_SETTING_KEYS[i], held[i].toString(),
+                                                           stored.value(APP_SETTING_KEYS[i]).toString());
+    }
+    return lines;
+}
+
+/**
+ *
+ * Program-wide settings (Settings dialog, saved in QSettings, not in the
+ * .spe): the dialog shows the current values and OK stores the new ones, with
+ * the compression sliders mapping Off/Fast/Best to levels 0/1/9. They are
+ * saved, read back when the program starts, and take the read defaults when
+ * a key is missing. File > New turns background cacheing on (more than one
+ * thread here), and the undo timer runs at the set interval.
+ *
+ **/
+void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
+{
+    QSettings stored(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
+    QMap<QString, QVariant> storedBefore;
+    for (const QString &key : APP_SETTING_KEYS)
+    {
+        if (stored.contains(key))
+        {
+            storedBefore.insert(key, stored.value(key));
+        }
+    }
+    auto restore = qScopeGuard([&]
+    {
+        for (const QString &key : APP_SETTING_KEYS)
+        {
+            if (storedBefore.contains(key))
+            {
+                stored.setValue(key, storedBefore.value(key));
+            }
+            else
+            {
+                stored.remove(key);
+            }
+        }
+        stored.sync();
+        ReadSuperGlobals();
+        Harness::applyDeterministicPreferences();
+        if (mlInterface != nullptr)
+        {
+            mlInterface->ResizeCache();
+        }
+        ClearCache();
+        Harness::window()->SetUpGUIFromSettings();
+        Harness::stopBackgroundTimers();
+    });
+
+    // Earlier tests save the settings after File > New has turned background
+    // cacheing on, so the stored value depends on the order tests run in.
+    stored.setValue(QStringLiteral("Background Cacheing"), false);
+    stored.sync();
+
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_app_settings");
+    spec.slices = 3;
+    spec.seed = 67;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    QStringList lines = appSettingsLines(QStringLiteral("after New"));
+
+    {
+        SettingsImpl dialog;
+        lines << QStringLiteral("[dialog shows]");
+        lines << QStringLiteral("Cache %1, ML cache %2, Undo %3, Undo timer %4, Background %5, Render cache %6, Autosave %7, "
+                                "Cache compression %8, File compression %9, Preview %10")
+                 .arg(dialog.SpinBoxCache->value()).arg(dialog.spinBoxCacheMemMLGb->value()).arg(dialog.SpinBoxUndo->value())
+                 .arg(dialog.SpinBoxUndoTimer->value()).arg(dialog.BoxBackCache->isChecked()).arg(dialog.BoxRenderCache->isChecked())
+                 .arg(dialog.AutoSave->value()).arg(dialog.SliderCacheCompression->value()).arg(dialog.SliderFileCompression->value())
+                 .arg(dialog.PreviewPriorityCombo->currentIndex());
+
+        dialog.SpinBoxCache->setValue(300);
+        dialog.spinBoxCacheMemMLGb->setValue(3);
+        dialog.SpinBoxUndo->setValue(200);
+        dialog.SpinBoxUndoTimer->setValue(7);
+        dialog.BoxBackCache->setChecked(false);
+        dialog.BoxRenderCache->setChecked(true);
+        dialog.AutoSave->setValue(9);
+        dialog.SliderCacheCompression->setValue(2);
+        dialog.SliderFileCompression->setValue(1);
+        dialog.PreviewPriorityCombo->setCurrentIndex(1);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    lines << appSettingsLines(QStringLiteral("after OK"));
+
+    Harness::window()->SetUpGUIFromSettings();
+    lines << QStringLiteral("Undo timer interval = %1 ms").arg(Harness::window()->timer2->interval());
+    Harness::stopBackgroundTimers();
+
+    // Saved, then read back as at the next start
+    WriteSuperGlobals();
+    CacheMem = 1;
+    UndoMem = 1;
+    UndoTimerSetting = 1;
+    BackgroundCacheFilling = true;
+    AutoSaveFrequency = 1;
+    CacheCompressionLevel = 5;
+    FileCompressionLevel = 5;
+    RenderCache = false;
+    CacheMemMLGb = 1;
+    PreviewPriority = 2;
+    ReadSuperGlobals();
+    lines << appSettingsLines(QStringLiteral("saved and read back"));
+
+    // Every key missing: the values the program reads instead
+    for (const QString &key : APP_SETTING_KEYS)
+    {
+        stored.remove(key);
+    }
+    stored.sync();
+    ReadSuperGlobals();
+    lines << appSettingsLines(QStringLiteral("read with no stored settings"));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_app_settings"), lines);
 }
