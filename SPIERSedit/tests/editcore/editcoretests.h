@@ -80,6 +80,7 @@ private slots:
     void dirtyFlagsFollowEditsSavesAndUndo();
     void undoHistoryIsTrimmedToTheMemoryLimit();
     void curveCommandUndoAsksAndClearsRedo();
+    void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();
     void curvesRoundTripAndMaskFromCurve();

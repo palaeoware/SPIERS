@@ -526,6 +526,128 @@ void TestEditing::curveCommandUndoAsksAndClearsRedo()
  * resizing alone would keep the old marks and spoil the first stroke.
  *
  **/
+/**
+ *
+ * Main window interaction state. Rebuilding the mask and segment boxes keeps
+ * the current choices (their change handlers are held off while the boxes
+ * are refilled). Selecting one output object selects its parts in the other
+ * lists without changing the working mask. Move to Group waits for a group
+ * to be selected, then moves the object into it. Two presses on the same
+ * curve column within half a second count as a double click.
+ *
+ **/
+void TestEditing::mainWindowInteractionState()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_interaction"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    // New output objects advance the key box, which File > New does not reset
+    const int keyIndex = window->NextKey->currentIndex();
+    auto restoreKey = qScopeGuard([window, keyIndex]
+    {
+        window->NextKey->setCurrentIndex(keyIndex);
+    });
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+
+    QStringList lines;
+    auto record = [&](const QString &label)
+    {
+        lines << QStringLiteral("%1: masks %2/%3 (boxes %4/%5), segments %6/%7 (boxes %8/%9)")
+                 .arg(label).arg(requireProject()->selectedMask()).arg(requireProject()->selectedRightMask())
+                 .arg(window->MaskBoxLeft->currentData().toInt()).arg(window->MaskBoxRight->currentData().toInt())
+                 .arg(requireProject()->currentSegment()).arg(requireProject()->currentRightSegment())
+                 .arg(window->SegBoxLeft->currentData().toInt()).arg(window->SegBoxRight->currentData().toInt());
+    };
+    record(QStringLiteral("after adding"));
+
+    requireProject()->setSelectedMask(2);
+    requireProject()->setSelectedRightMask(1);
+    requireProject()->setCurrentSegment(1);
+    requireProject()->setCurrentRightSegment(2);
+    window->SetUpGUIFromSettings();
+    Harness::stopBackgroundTimers();
+    record(QStringLiteral("boxes rebuilt"));
+
+    window->MaskBoxLeft->setCurrentIndex(window->MaskBoxLeft->findData(1));
+    window->SegBoxRight->setCurrentIndex(window->SegBoxRight->findData(0));
+    record(QStringLiteral("boxes changed"));
+
+    // Output objects: A (mask 1, segment 0), then B (mask 2, segment 1) and
+    // C (mask 1, segment 2) grouped
+    const int objectsBefore = requireProject()->outputObjectsCount();
+    const int parts[][2] = {{1, 0}, {2, 1}, {1, 2}};
+    for (const auto &part : parts)
+    {
+        selectOnly(requireProject()->outputObjects(), {});
+        selectOnly(requireProject()->maskSettings(), {part[0]});
+        selectOnly(requireProject()->segments(), {part[1]});
+        invokeSlot("on_OONew_clicked");
+    }
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 3);
+    selectOnly(requireProject()->outputObjects(), {objectsBefore + 1, objectsBefore + 2});
+    invokeSlot("on_OOGroup_clicked");
+    const int group = requireProject()->outputObjectsCount() - 1;
+    QVERIFY(requireProject()->outputObjects()[group]->IsGroup);
+    auto recordObjects = [&](const QString &label)
+    {
+        QStringList parents;
+        for (int i = objectsBefore; i < requireProject()->outputObjectsCount(); i++)
+        {
+            parents << QString::number(requireProject()->outputObjects()[i]->Parent);
+        }
+        QStringList selectedMasks;
+        for (int i = 0; i <= requireProject()->maxUsedMask(); i++)
+        {
+            if (requireProject()->maskSettings()[i]->widgetitem->isSelected())
+            {
+                selectedMasks << QString::number(i);
+            }
+        }
+        lines << QStringLiteral("%1: parents %2, selected masks %3, working mask %4, cursor %5")
+                 .arg(label, parents.join(QLatin1Char(' ')), selectedMasks.join(QLatin1Char(' ')))
+                 .arg(requireProject()->selectedMask()).arg(window->OOTreeWidget->cursor().shape());
+    };
+    auto selectObject = [&](int index)
+    {
+        // One selection change, as a click gives
+        window->OOTreeWidget->setCurrentItem(requireProject()->outputObjects()[index]->widgetitem, 0,
+                                             QItemSelectionModel::ClearAndSelect);
+        Harness::processEvents();
+    };
+
+    requireProject()->setSelectedMask(2);
+    selectObject(objectsBefore);
+    recordObjects(QStringLiteral("object A selected"));
+
+    invokeSlot("on_actionMove_item_to_Group_triggered");
+    recordObjects(QStringLiteral("move to group"));
+    selectObject(group);
+    recordObjects(QStringLiteral("group selected"));
+
+    // Presses on the curve list's closed/filled column
+    invokeSlot("on_Curve_Add_pressed");
+    Curve *curve = requireProject()->curves()[0];
+    QTreeWidgetItem *curveItem = curve->widgetitem;
+    QVERIFY(curveItem != nullptr);
+    auto press = [&](int column, int waitMilliseconds, const QString &label)
+    {
+        QTest::qWait(waitMilliseconds);
+        emit window->CurvesTreeWidget->itemPressed(curveItem, column);
+        lines << QStringLiteral("%1: closed %2, filled %3").arg(label).arg(curve->Closed).arg(curve->Filled);
+    };
+    press(2, 150, QStringLiteral("first press"));
+    press(2, 150, QStringLiteral("second press"));
+    press(1, 150, QStringLiteral("other column"));
+    press(2, 150, QStringLiteral("back to the column"));
+    press(2, 700, QStringLiteral("late press"));
+    press(2, 150, QStringLiteral("quick press"));
+
+    VERIFY_GOLDEN(QStringLiteral("editing_interaction"), lines);
+}
+
 void TestEditing::newProjectClearsStrokeBuffer()
 {
     QString error;
