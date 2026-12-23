@@ -57,6 +57,7 @@ private slots:
     void appSettingsSurviveTheDialogAndRestart();
     void recentFilesFollowOpensAndSaves();
     void fileNamedAtLaunchOpensOnTheFirstTick();
+    void legacySettingsReadErrorsAreCounted();
     void cleanup();
 };
 

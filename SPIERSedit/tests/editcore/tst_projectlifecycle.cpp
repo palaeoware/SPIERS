@@ -61,6 +61,51 @@ void TestProjectLifecycle::initTestCase()
     QVERIFY(Harness::window() != nullptr);
 }
 
+/**
+ *
+ * The old Visual Basic SPIERS import reads settings.dat with helpers that
+ * count every read past the end of the file. A version -6 file cut short after
+ * a few fields must report how many reads failed. Records the warnings shown.
+ *
+ **/
+void TestProjectLifecycle::legacySettingsReadErrorsAreCounted()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_legacy_read_errors");
+    spec.slices = 3;
+    spec.seed = 71;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    const QString folder = Harness::workRoot() + QStringLiteral("/legacy_read_errors");
+    QDir(folder).removeRecursively();
+    QVERIFY(QDir().mkpath(folder));
+
+    QStringList lines;
+    auto importWith = [&](const QString &label, int extraShorts)
+    {
+        QFile file(folder + QStringLiteral("/settings.dat"));
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QDataStream out(&file);
+        out.setByteOrder(QDataStream::LittleEndian);
+        out << static_cast<qint16>(-6);
+        for (int i = 0; i < extraShorts; i++)
+        {
+            out << static_cast<qint16>(1);
+        }
+        file.close();
+
+        const int before = DialogResponder::instance()->messages().count();
+        GetSettings(QDir(folder));
+        const QStringList shown = DialogResponder::instance()->messages().mid(before);
+        lines << label + QStringLiteral(": ") + (shown.isEmpty() ? QStringLiteral("(no message)") : shown.join(QStringLiteral(" | ")));
+    };
+
+    importWith(QStringLiteral("cut short after 3 fields"), 3);
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_legacy_read_errors"), lines);
+}
+
 void TestProjectLifecycle::cleanup()
 {
     // Every pixel buffer access, in the program and the test, held the lock

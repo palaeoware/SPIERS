@@ -1,0 +1,1 @@
+cut short after 3 fields: Message: Warning - 469009 read errors encountered in settings file
