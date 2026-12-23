@@ -96,6 +96,7 @@ private slots:
     void mlFeatureListDefaultsAndReset();
     void dirtyFlagsDefaultsAndReset();
     void undoHistoryMovesStepsAndCountsMemory();
+    void undoHistoryRevisionCountsEveryChange();
     void appSettingsLoadAndSave();
     void appSettingsRecentFiles();
     void guiStateValues();
@@ -796,6 +797,49 @@ void TestProjectUnit::dirtyFlagsDefaultsAndReset()
  * when it is deleted) and the trim to a memory limit.
  *
  **/
+/**
+ *
+ * The undo history panel redraws when revision() changes: every change to
+ * the lists must change it, and reading must not.
+ *
+ **/
+void TestProjectUnit::undoHistoryRevisionCountsEveryChange()
+{
+    ProjectUndoHistory history;
+    quint64 revision = history.revision();
+    auto changed = [&history, &revision]()
+    {
+        const bool different = history.revision() != revision;
+        revision = history.revision();
+        return different;
+    };
+    history.addUndo(ProjectUndoHistory::Step(), 10);
+    QVERIFY(changed());
+    history.addUndo(ProjectUndoHistory::Step(), 10);
+    history.addUndo(ProjectUndoHistory::Step(), 10);
+    history.addUndo(ProjectUndoHistory::Step(), 10);
+    QVERIFY(changed());
+    history.moveNewestUndoToRedo();
+    QVERIFY(changed());
+    history.moveNewestRedoToUndo();
+    QVERIFY(changed());
+    history.deleteOldestUndo();
+    QVERIFY(changed());
+    history.trimToMemoryLimit(-1);
+    QVERIFY(changed());
+    history.trimToMemoryLimit(-1); // nothing left to drop
+    QVERIFY(!changed());
+    history.moveNewestUndoToRedo();
+    changed();
+    history.clearRedo();
+    QVERIFY(changed());
+    history.clear();
+    QVERIFY(changed());
+    (void)history.undoSteps();
+    (void)history.totalSize();
+    QVERIFY(!changed());
+}
+
 void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
 {
     Project project;

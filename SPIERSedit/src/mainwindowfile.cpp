@@ -253,7 +253,9 @@ void MainWindow::Start()
     requireProject()->setLocksUndoDirty(true);
     requireProject()->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
-    StoreUndoEvent(new UndoEvent(-1, -1));
+    UndoEvent *start = new UndoEvent(-1, -1);
+    start->Description = QStringLiteral("Start");
+    StoreUndoEvent(start);
     guiState().rangeScene()->Refresh();
 
     ResetFilesDirty();

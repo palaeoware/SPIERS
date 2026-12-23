@@ -20,6 +20,7 @@
 
 #include <QImage>
 #include <QByteArray>
+#include <QDateTime>
 #include <QList>
 
 #include "mainwindow.h"
@@ -68,6 +69,9 @@ public:
     int FileTo; //move To this (for redo)
     QList <class UndoDataObject *> DataObjects;
     QList<ThreeDStrokeSlice> OtherSlices; /// A 3D stroke's step: the part of each other slice it changed, before and after
+    QString Description;    /// What made the step, for the undo history panel ("Edited masks", "Go to slice 4", "3D stroke ...")
+    int Slice = -1;         /// The current slice (0-based) when the step was made
+    QDateTime Created;      /// When the step was made
 };
 
 /// Add a new step to the current project's undo history, which takes ownership

@@ -18,6 +18,8 @@
 #include "globals.h"
 #include "undo.h"
 
+#include <QStringList>
+
 //max amount of memory (roughly) for buffer
 
 
@@ -107,6 +109,25 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     Type = "";
     if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
     else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
+
+    // For the undo history panel: what changed since the last step (callers that know better replace it)
+    Slice = requireProject()->currentFile();
+    Created = QDateTime::currentDateTime();
+    QStringList changed;
+    if (requireProject()->masksUndoDirty()) changed << QStringLiteral("masks");
+    if (requireProject()->locksUndoDirty()) changed << QStringLiteral("locks");
+    if (requireProject()->curvesUndoDirty()) changed << QStringLiteral("curves");
+    for (int i = 0; i < segmentCount; i++)
+    {
+        if (segments[i]->UndoDirty)
+        {
+            changed << QStringLiteral("segments");
+            break;
+        }
+    }
+    if (FileNumber >= 0) Description = QStringLiteral("Leave slice %1").arg(FileNumber + 1);
+    else if (changed.isEmpty()) Description = QStringLiteral("No change");
+    else Description = QStringLiteral("Edited ") + changed.join(QStringLiteral(", "));
 
     //qDebug()<<"Making an undo"<<Dfrom<<","<<Dto<<" pointer is "<<this;
     //for now - stash all at every point

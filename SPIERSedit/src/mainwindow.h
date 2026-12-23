@@ -164,6 +164,20 @@ public:
     void SetGradientMaxDistValue(int v);   /// Sets the value mapped to the maximum gradient distance.
     /** @} */
 
+    /**
+     *
+     * Records the current slice state as a named undo step of the given @p type.
+     *
+     **/
+    void MakeUndo(QString type);
+
+    /**
+     *
+     * Clears the undo and redo stacks and resets the undo-state counter.
+     *
+     **/
+    void ResetUndo();
+
 public slots:
     /**
      *
@@ -460,12 +474,6 @@ private slots:
 
 
 private:
-    /**
-     *
-     * Records the current slice state as a named undo step of the given @p type.
-     *
-     **/
-    void MakeUndo(QString type);
 
     /**
      *
@@ -552,12 +560,6 @@ private:
      **/
     void CurveCopy(int fromfile);
 
-    /**
-     *
-     * Clears the undo and redo stacks and resets the undo-state counter.
-     *
-     **/
-    void ResetUndo();
 
     /**
      *

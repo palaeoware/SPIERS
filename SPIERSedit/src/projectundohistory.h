@@ -70,6 +70,8 @@ public:
 
     /// Approximate memory used by the undo and redo steps, in bytes: each step's data plus STEP_OVERHEAD
     qint64 totalSize() const;
+    /// Changes whenever the lists change (the undo history panel redraws when it does)
+    quint64 revision() const;
 
     /// Whether a slice move made by Undo or Redo is kept out of the history
     bool storingSuppressed() const;
@@ -86,6 +88,7 @@ private:
     QList<qint64> m_undoSizes;                      /// Stored data of each undo step, in the same order
     QList<Step> m_redoSteps;                     /// Newest first
     QList<qint64> m_redoSizes;                      /// Stored data of each redo step, in the same order
+    quint64 m_revision = 0;                      /// Incremented by every change to the lists
     qint64 m_totalSize;                          /// Approximate memory in use (was TotalUndoSize)
     bool m_storingSuppressed;                    /// Was HorribleBodgeFlagDontStoreUndo
 };

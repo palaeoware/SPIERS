@@ -1892,3 +1892,45 @@ void TestEditing::threeDStrokeAsksBeforeLargeUndo()
     }
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
 }
+
+/**
+ *
+ * Each undo step records what made it, the slice and the time, for the undo
+ * history panel.
+ *
+ **/
+void TestEditing::undoStepsAreLabelled()
+{
+    const QDateTime started = QDateTime::currentDateTime().addSecs(-1);
+    QString error;
+    QVERIFY2(threeDDragProject(QStringLiteral("editing_undo_labels"), &error), qPrintable(error));
+    auto newest = []()
+    {
+        return requireProject()->undoHistory().undoSteps().first();
+    };
+    QCOMPARE(requireProject()->undoHistory().undoSteps().last()->Description, QStringLiteral("Start"));
+
+    writeEverySlice(5);
+    invokeSlot("UndoTimer");
+    dragStroke({QPoint(70, 50), QPoint(80, 55)}, false);
+    QCOMPARE(newest()->Description, QStringLiteral("Edited masks"));
+    QCOMPARE(newest()->Slice, 5);
+    QVERIFY(newest()->Created >= started && newest()->Created <= QDateTime::currentDateTime());
+
+    Harness::gotoSlice(6);
+    QCOMPARE(newest()->Description, QStringLiteral("Go to slice 7"));
+    QCOMPARE(newest()->Slice, 6);
+    QVERIFY(requireProject()->undoHistory().undoSteps()[1]->FileNumber >= 0); // the move, folded into the row
+
+    dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
+    QVERIFY2(newest()->Description.startsWith(QStringLiteral("3D stroke (")), qPrintable(newest()->Description));
+    QVERIFY2(newest()->Description.contains(QString::number(newest()->OtherSlices.count())), qPrintable(newest()->Description));
+
+    g_mainWindow->MakeUndo(QStringLiteral("copy curves"));
+    QCOMPARE(newest()->Type, QStringLiteral("copy curves"));
+    QCOMPARE(newest()->Description, QStringLiteral("Before copy curves"));
+
+    g_mainWindow->ResetUndo();
+    QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
+    QCOMPARE(newest()->Description, QStringLiteral("Start"));
+}

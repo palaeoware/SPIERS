@@ -34,6 +34,9 @@ void MainWindow::MakeUndo(QString type)
     bool OK = false;
     if (guiState().active())
     {
+        // A curve operation's step is stored even with nothing changed: it is the state before the operation
+        bool changedBefore = requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty();
+        for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) changedBefore = true;
         if (allcurves) requireProject()->setCurvesUndoDirty(true);
         //anything dirty?
         if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
@@ -48,6 +51,7 @@ void MainWindow::MakeUndo(QString type)
             {
                 UndoEvent *u = new UndoEvent(-1, -2);
                 u->Type = type;
+                if (!changedBefore) u->Description = QStringLiteral("Before ") + type;
                 StoreUndoEvent(u);
             }
             else
@@ -73,6 +77,7 @@ void MainWindow::MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlice
     history.clearRedo();
     UndoEvent *event = new UndoEvent(-1, -1);
     event->OtherSlices = otherSlices;
+    event->Description = QStringLiteral("3D stroke (%1 other slices)").arg(otherSlices.count());
     StoreUndoEvent(event);
     history.trimToMemoryLimit(static_cast<qint64>(appSettings().undoMemoryMB()) * 1024 * 1024);
     actionUndo->setEnabled(history.undoSteps().count() > 1);
@@ -84,7 +89,9 @@ void MainWindow::ClearUndoHistory()
     if (!guiState().active()) return;
     requireProject()->undoHistory().clear();
     requireProject()->setMasksUndoDirty(true);
-    StoreUndoEvent(new UndoEvent(-1, -1));
+    UndoEvent *start = new UndoEvent(-1, -1);
+    start->Description = QStringLiteral("Start (history cleared: 3D stroke without undo)");
+    StoreUndoEvent(start);
     actionUndo->setEnabled(false);
     actionRedo->setEnabled(false);
 }
@@ -422,7 +429,9 @@ void MainWindow::ResetUndo()
     requireProject()->setLocksUndoDirty(true);
     requireProject()->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
-    StoreUndoEvent(new UndoEvent(-1, -1));
+    UndoEvent *start = new UndoEvent(-1, -1);
+    start->Description = QStringLiteral("Start");
+    StoreUndoEvent(start);
 
     actionRedo->setEnabled(false);
     actionUndo->setEnabled(false);

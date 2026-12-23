@@ -35,6 +35,7 @@ const QList<ProjectUndoHistory::Step> &ProjectUndoHistory::redoSteps() const
 
 void ProjectUndoHistory::addUndo(const Step &step, qint64 dataSize)
 {
+    m_revision++;
     m_undoSteps.prepend(step);
     m_undoSizes.prepend(dataSize);
     m_totalSize += dataSize + STEP_OVERHEAD;
@@ -42,18 +43,21 @@ void ProjectUndoHistory::addUndo(const Step &step, qint64 dataSize)
 
 void ProjectUndoHistory::moveNewestUndoToRedo()
 {
+    m_revision++;
     m_redoSteps.prepend(m_undoSteps.takeFirst());
     m_redoSizes.prepend(m_undoSizes.takeFirst());
 }
 
 void ProjectUndoHistory::moveNewestRedoToUndo()
 {
+    m_revision++;
     m_undoSteps.prepend(m_redoSteps.takeFirst());
     m_undoSizes.prepend(m_redoSizes.takeFirst());
 }
 
 void ProjectUndoHistory::deleteOldestUndo()
 {
+    m_revision++;
     m_undoSteps.removeLast();
     deleteStep(m_undoSizes.takeLast());
 }
@@ -68,6 +72,7 @@ void ProjectUndoHistory::trimToMemoryLimit(qint64 limitBytes)
 
 void ProjectUndoHistory::clearRedo()
 {
+    m_revision++;
     for (qint64 dataSize : std::as_const(m_redoSizes))
     {
         deleteStep(dataSize);
@@ -78,6 +83,7 @@ void ProjectUndoHistory::clearRedo()
 
 void ProjectUndoHistory::clear()
 {
+    m_revision++;
     for (qint64 dataSize : std::as_const(m_undoSizes))
     {
         deleteStep(dataSize);
@@ -86,6 +92,11 @@ void ProjectUndoHistory::clear()
     m_undoSizes.clear();
     clearRedo();
     m_totalSize = 0;
+}
+
+quint64 ProjectUndoHistory::revision() const
+{
+    return m_revision;
 }
 
 qint64 ProjectUndoHistory::totalSize() const

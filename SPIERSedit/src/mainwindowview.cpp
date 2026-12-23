@@ -302,7 +302,9 @@ void MainWindow::Moveimage(int imageno)
         requireProject()->setCurvesUndoDirty(true);
         for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
 
-        StoreUndoEvent(new UndoEvent(-1, -1));
+        UndoEvent *arrived = new UndoEvent(-1, -1);
+        arrived->Description = QStringLiteral("Go to slice %1").arg(imageno);
+        StoreUndoEvent(arrived);
         requireProject()->undoHistory().clearRedo(); //wipe the redo
         if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
         else actionRedo->setEnabled(false);
