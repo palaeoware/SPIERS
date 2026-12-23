@@ -14,7 +14,6 @@
 - **Licence:** GNU GPL v3
 - **Authors:** Mark D. Sutton, Russell J. Garwood, Alan R.T. Spencer
 - **Repo:** https://github.com/palaeoware/SPIERS
-- **Active branch:** `Qt6-and-AI`
 - **Current version:** 4.0.0 (defined in `version.pri`)
 
 ---
