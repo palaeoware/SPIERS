@@ -27,6 +27,7 @@
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QScopeGuard>
 #include <QTest>
 
 extern QImage GenerateThresh();
@@ -479,4 +480,87 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     window->CheckBoxRangeHardFill->setChecked(false);
     window->CheckBoxRangeSelectedOnly->setChecked(false);
     window->actionHidden_masks_locked_for_generation->trigger();
+}
+
+/**
+ *
+ * The gradient preview box: ticking it shows the gradient in the slice view;
+ * File > New turns the preview off (ApplyDefaultSettings) without unticking
+ * the box; generating a gradient unticks it.
+ *
+ **/
+void TestGeneration::gradientPreviewFollowsTheCheckBox()
+{
+    MainWindow *window = Harness::window();
+    auto untick = qScopeGuard([window]
+    {
+        window->chkGradientsPreview->setChecked(false);
+    });
+    auto makeProject = [window](const QString &name, QString *error)
+    {
+        if (!generationProject(name, error))
+        {
+            return false;
+        }
+        // Gradient values that change the view (the defaults add nothing). Set
+        // directly: the boxes keep their values between projects, so setting
+        // a box to the value it shows would not reach the new project.
+        requireProject()->updateGenerationSettings([](ProjectGenerationSettings &generation)
+        {
+            generation.gradientMinDistValue = 3;
+            generation.gradientMaxDistValue = 20;
+            generation.gradientMinDist = 5;
+            generation.gradientMaxDist = 40;
+            generation.gradientDensity = 2;
+        });
+        QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
+        Harness::fixRandomColours();
+        requireProject()->setSelectedCurve(0);
+        requireProject()->setCurrentMode(2);
+        Harness::gotoSlice(4);
+        const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
+        for (const auto &point : points)
+        {
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1]);
+            AddNode();
+        }
+        requireProject()->curves()[0]->Closed = true;
+        requireProject()->curves()[0]->Filled = true;
+        requireProject()->curves()[0]->widgetitem->setSelected(true);
+        requireProject()->setCurrentMode(0);
+        requireProject()->setCurrentSegment(0);
+        // The grey view shows the gradient directly
+        requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
+        {
+            display.showThreshold = false;
+        });
+        return true;
+    };
+
+    QString error;
+    QVERIFY2(makeProject(QStringLiteral("generation_gradient_preview"), &error), qPrintable(error));
+    QStringList lines;
+    auto record = [&](const QString &label)
+    {
+        lines << QStringLiteral("%1: box %2, preview %3, view %4")
+                 .arg(label).arg(window->chkGradientsPreview->isChecked()).arg(previewGradient)
+                 .arg(hashImage(GenerateThresh()));
+    };
+    record(QStringLiteral("start"));
+    window->chkGradientsPreview->setChecked(true);
+    Harness::processEvents();
+    record(QStringLiteral("box ticked"));
+
+    QVERIFY2(makeProject(QStringLiteral("generation_gradient_preview_new"), &error), qPrintable(error));
+    record(QStringLiteral("after File > New"));
+
+    window->chkGradientsPreview->setChecked(false);
+    window->chkGradientsPreview->setChecked(true);
+    Harness::processEvents();
+    record(QStringLiteral("box ticked again"));
+    Harness::pressGenerate(5);
+    record(QStringLiteral("after generating"));
+
+    VERIFY_GOLDEN(QStringLiteral("generation_gradient_preview"), lines);
 }

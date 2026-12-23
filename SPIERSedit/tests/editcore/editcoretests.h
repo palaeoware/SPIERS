@@ -122,6 +122,7 @@ private slots:
     void gradientSkipsSlicesWithoutTheCurve();
     void greyscaleSourceGeneration();
     void generationSettingsReachGenerationAndFile();
+    void gradientPreviewFollowsTheCheckBox();
     void cleanup();
 
 private:
