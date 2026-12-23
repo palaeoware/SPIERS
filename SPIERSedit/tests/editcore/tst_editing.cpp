@@ -969,13 +969,20 @@ void TestEditing::threeDBrushDepthFollowsCalibration_data()
     QTest::addColumn<double>("slicesPerMM");
     QTest::addColumn<int>("firstPainted");
     QTest::addColumn<int>("lastPainted");
+    QTest::addColumn<int>("startSlice");
 
     // A size 3 brush on slice 5 is a ball of radius 3 pixels. It reaches the
     // slices less than that distance away: 3 pixels at 1/mm or 10/mm is 3
     // slices at the same density (offsets 0-2), 1.5 slices at half the density.
-    QTest::newRow("uncalibrated") << 1.0 << 1.0 << 3 << 7;
-    QTest::newRow("cubic voxels, 10/mm") << 10.0 << 10.0 << 3 << 7;
-    QTest::newRow("slices twice as far apart") << 10.0 << 5.0 << 4 << 6;
+    QTest::newRow("uncalibrated") << 1.0 << 1.0 << 3 << 7 << 5;
+    QTest::newRow("cubic voxels, 10/mm") << 10.0 << 10.0 << 3 << 7 << 5;
+    QTest::newRow("slices twice as far apart") << 10.0 << 5.0 << 4 << 6 << 5;
+    // At either end of the stack (a stroke from the first slice used to turn
+    // back to slice -1 and crash), and from the first slice through the whole
+    // stack (slices ten times closer: 30 slices deep)
+    QTest::newRow("first slice") << 1.0 << 1.0 << 0 << 2 << 0;
+    QTest::newRow("last slice") << 1.0 << 1.0 << 7 << 9 << 9;
+    QTest::newRow("whole stack from the first slice") << 1.0 << 10.0 << 0 << 9 << 0;
 }
 
 /**
@@ -992,6 +999,7 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
     QFETCH(double, slicesPerMM);
     QFETCH(int, firstPainted);
     QFETCH(int, lastPainted);
+    QFETCH(int, startSlice);
 
     QString error;
     // One project per row: File > New refuses the name of the project it is replacing
@@ -1010,7 +1018,7 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
         before.append(Harness::currentSliceFingerprint());
     }
 
-    Harness::gotoSlice(5);
+    Harness::gotoSlice(startSlice);
     requireProject()->setCurrentMode(1);
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
     {
@@ -1401,7 +1409,7 @@ void TestEditing::progressDialogStopsOnEscapeOrClose()
         Harness::gotoSlice(slice);
         before.append(Harness::currentSliceFingerprint());
     }
-    Harness::gotoSlice(count / 2); // a stroke from the first slice crashes (a separate, older bug)
+    Harness::gotoSlice(count / 2);
 
     ProgressInterrupter interrupter(closeButton);
     if (generation)

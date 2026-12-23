@@ -1201,6 +1201,10 @@ void ProgressDialog::Apply3DBrush(int button)
             else done = true;
         }
 past:
+        if (wfile < 0) //turned back from the first slice: there is nothing behind it
+        {
+            done = true;
+        }
         if (done == false) //should be able to load next file
             loadForBrush(wfile);
     }
