@@ -16,6 +16,7 @@
  */
 
 #include "appsettings.h"
+#include "guistate.h"
 #include "testharness.h"
 
 #include "../../SPIERScommon/src/customstyletheme.h"
@@ -316,7 +317,7 @@ MainWindow *Harness::window()
     {
         mlInterface = new MLInterface();
     }
-    openfile = QString();
+    guiState().setLaunchFile(QString());
 
     // Deliberately never deleted: ~MainWindow() writes the settings file and
     // the global preferences, which the tests must not do behind their back.

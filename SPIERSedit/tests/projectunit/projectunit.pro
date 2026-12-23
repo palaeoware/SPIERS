@@ -33,6 +33,7 @@ INCLUDEPATH += $$PWD/../../src
 
 HEADERS += \
     ../../src/appsettings.h \
+    ../../src/guistate.h \
     ../../src/project.h \
     ../../src/projectmanager.h \
     ../../src/projectundohistory.h \
@@ -41,6 +42,7 @@ HEADERS += \
 
 SOURCES += \
     ../../src/appsettings.cpp \
+    ../../src/guistate.cpp \
     ../../src/project.cpp \
     ../../src/projectmanager.cpp \
     ../../src/projectundohistory.cpp \

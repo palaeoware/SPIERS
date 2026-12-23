@@ -16,6 +16,7 @@
  */
 #include "mainwindow.h"
 #include "appsettings.h"
+#include "guistate.h"
 
 #include <math.h>
 #include "dialogaboutimpl.h"
@@ -83,7 +84,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     });
     setupUi(this);
     setStatusBar(nullptr);
-    currentOpenFileName = "";
+    guiState().setCurrentOpenFileName("");
 
     showMaximized();
 
@@ -814,34 +815,34 @@ void MainWindow::ScreenUpdate()
     else
     {
         //this is the initial startup check - was a command line parameter passed?
-        if (openfile.length() >= 2)
+        QString launchFile = guiState().launchFile();
+        if (launchFile.length() >= 2)
         {
-            //qDebug()<<"Here"<<openfile;
-
-            QFile f(openfile);
+            QFile f(launchFile);
             if (f.exists() == false)
             {
-                Message("File " + openfile + " does not exist");
-                openfile = ""; //once only: this runs on every screen update tick
+                Message("File " + launchFile + " does not exist");
+                guiState().setLaunchFile(""); //once only: this runs on every screen update tick
                 return;
             }
-            if (!CheckSettingsFile(openfile))
+            if (!CheckSettingsFile(launchFile))
             {
-                openfile = "";
+                guiState().setLaunchFile("");
                 return;
             }
-            openfile.replace("\\", "/");
+            launchFile.replace("\\", "/");
+            guiState().setLaunchFile(launchFile);
             ReplaceWithFreshProject();
-            requireProject()->setFullSettingsFileName(openfile);
+            requireProject()->setFullSettingsFileName(launchFile);
             ReadSettings();
 
             SetUpGUIFromSettings();
-            RecentFile(openfile);
+            RecentFile(launchFile);
 
             Start();
 
-            currentOpenFileName = openfile;
-            openfile = "";
+            guiState().setCurrentOpenFileName(launchFile);
+            guiState().setLaunchFile("");
         }
     }
 }
@@ -1823,7 +1824,7 @@ void MainWindow::Menu_File_Import()
     });
 
     // Almostly certainly could be cleaned up here!
-    currentOpenFileName = requireProject()->fullSettingsFileName();
+    guiState().setCurrentOpenFileName(requireProject()->fullSettingsFileName());
 
     Start();
 

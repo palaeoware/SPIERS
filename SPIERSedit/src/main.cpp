@@ -32,6 +32,7 @@
 
 #include "mainwindow.h"
 #include "globals.h"
+#include "guistate.h"
 #include "mlinterface.h"
 #include "../../SPIERScommon/src/customstyletheme.h"
 #include "../../SPIERScommon/src/netmodule.h"
@@ -130,9 +131,9 @@ int main(int argc, char **argv)
 
     if (args.count() > 1)
     {
-        openfile = args[1];
+        guiState().setLaunchFile(args[1]);
     }
-    else openfile = "";
+    else guiState().setLaunchFile("");
 
     MainWindow mainWindow;
     mainWindow.show();
@@ -199,12 +200,12 @@ bool main::event(QEvent *event)
         QFileOpenEvent *openEvent = static_cast<QFileOpenEvent *>(event);
         receivedFileName = openEvent->file();
 
-        qDebug() << "File name passed is: " << receivedFileName << " Open File: " << openfile;
+        qDebug() << "File name passed is: " << receivedFileName << " Open File: " << guiState().launchFile();
 
         // Here we spin up a new SPIERSview application and pass the received file name as an argument
         // But we only do this if our current application already has a file open... otherwise we expect our
         // current applciation to open the file instead.
-        if (currentOpenFileName != "")
+        if (guiState().currentOpenFileName() != "")
         {
 
             // This should be the path to the apllication we will need to call
@@ -283,7 +284,7 @@ int main(int argc, char *argv[])
     if (argc != 2)
     {
         qDebug() << "fname = {blank}";
-        openfile = "";
+        guiState().setLaunchFile("");
     }
     else
     {
@@ -303,7 +304,7 @@ int main(int argc, char *argv[])
 
 
             // Set the global fname to the recived file name argument
-            openfile = argv[1];
+            guiState().setLaunchFile(argv[1]);
 
             // Make sure we don't handle file event at all
             //app.ignoreFileOpenEvent = true;
@@ -323,7 +324,7 @@ int main(int argc, char *argv[])
     if (app.hasReceivedFileName)
     {
         qDebug() << "Setting openfile from recieved file name by QEvent::FileOpen (we have no arguments passed nor a file already open)";
-        openfile = app.receivedFileName;
+        guiState().setLaunchFile(app.receivedFileName);
     }
 
 

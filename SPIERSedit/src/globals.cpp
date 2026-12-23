@@ -49,8 +49,6 @@ int Counter = 0;
 // PROJECT FILE MANAGEMENT
 // ============================================================================
 
-QString openfile;
-QString currentOpenFileName;
 
 // ============================================================================
 // PROJECT-SPECIFIC: FILE & IMAGE DATA

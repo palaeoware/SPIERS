@@ -112,6 +112,7 @@ HEADERS += \
     $$PWD/src/projectmanager.h \
     $$PWD/src/projectundohistory.h \
     $$PWD/src/appsettings.h \
+    $$PWD/src/guistate.h \
     $$PWD/../SPIERScommon/src/customstyletheme.h \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.h \
     $$PWD/../SPIERScommon/src/colourswatchlabel.h \
@@ -196,6 +197,7 @@ SOURCES += \
     $$PWD/src/projectmanager.cpp \
     $$PWD/src/projectundohistory.cpp \
     $$PWD/src/appsettings.cpp \
+    $$PWD/src/guistate.cpp \
     $$PWD/../SPIERScommon/src/customstyletheme.cpp \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.cpp \
     $$PWD/../SPIERScommon/src/colourswatchlabel.cpp \

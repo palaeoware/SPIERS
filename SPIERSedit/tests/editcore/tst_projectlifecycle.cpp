@@ -16,6 +16,7 @@
  */
 
 #include "appsettings.h"
+#include "guistate.h"
 #include "brush.h"
 #include "curves.h"
 #include "editcoretests.h"
@@ -1459,7 +1460,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
 
 /**
  *
- * A .spe named on the command line (openfile) is opened by the first screen
+ * A .spe named on the command line (the launch file) is opened by the first screen
  * update tick while no project is active: a missing or refused file gives a
  * message and is dropped, a good one is opened, with backslashes turned into
  * slashes, and becomes the current open file name (also set by File > Import).
@@ -1482,12 +1483,12 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
     };
 
     // Only a launch file or File > Import set it; start from none
-    currentOpenFileName = QString();
+    guiState().setCurrentOpenFileName(QString());
     QStringList lines;
     auto tick = [&](const QString &label, const QString &launchFile)
     {
         DialogResponder::instance()->reset();
-        openfile = launchFile;
+        guiState().setLaunchFile(launchFile);
         Active = false;
         QMetaObject::invokeMethod(window, "ScreenUpdate", Qt::DirectConnection);
         Harness::processEvents();
@@ -1499,7 +1500,7 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
             message.replace(Harness::workRoot(), QStringLiteral("<work>"));
         }
         lines << QStringLiteral("%1: active %2, launch file left \"%3\", current open file %4, open project %5, messages [%6]")
-                 .arg(label).arg(Active).arg(openfile, relative(currentOpenFileName), requireProject()->settingsFileName(),
+                 .arg(label).arg(Active).arg(guiState().launchFile(), relative(guiState().currentOpenFileName()), requireProject()->settingsFileName(),
                                              messages.join(QStringLiteral(" | ")));
     };
 

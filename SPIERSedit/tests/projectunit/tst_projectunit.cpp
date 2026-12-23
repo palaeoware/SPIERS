@@ -25,6 +25,7 @@
  **/
 
 #include "appsettings.h"
+#include "guistate.h"
 #include "project.h"
 #include "projectmanager.h"
 
@@ -97,6 +98,7 @@ private slots:
     void undoHistoryMovesStepsAndCountsMemory();
     void appSettingsLoadAndSave();
     void appSettingsRecentFiles();
+    void guiStateValues();
     void brushSettingsAreReadAsOneValue();
     void generationSettingsAreReadAsOneValue();
     void editingOptionsAreReadAsOneValue();
@@ -966,6 +968,24 @@ void TestProjectUnit::appSettingsRecentFiles()
     QCOMPARE(reloaded.recentFiles().count(), 1);
     reloaded.clearRecentFiles();
     QVERIFY(reloaded.recentFiles().isEmpty());
+}
+
+/**
+ *
+ * GuiState: one instance for the run, starting with no launch file and no
+ * open file name, holding what it is given.
+ *
+ **/
+void TestProjectUnit::guiStateValues()
+{
+    QCOMPARE(&guiState(), &GuiState::instance());
+    GuiState state;
+    QVERIFY(state.launchFile().isEmpty());
+    QVERIFY(state.currentOpenFileName().isEmpty());
+    state.setLaunchFile(QStringLiteral("C:\\data\\a.spe"));
+    state.setCurrentOpenFileName(QStringLiteral("C:/data/b.spe"));
+    QCOMPARE(state.launchFile(), QStringLiteral("C:\\data\\a.spe"));
+    QCOMPARE(state.currentOpenFileName(), QStringLiteral("C:/data/b.spe"));
 }
 
 void TestProjectUnit::brushSettingsAreReadAsOneValue()

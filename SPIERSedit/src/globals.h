@@ -241,8 +241,6 @@ extern int Counter;                         /// General-purpose counter
 // PROJECT FILE MANAGEMENT
 // ============================================================================
 
-extern QString openfile;                    /// Current working directory for file dialogs
-extern QString currentOpenFileName;         /// Full path to currently open project file
 
 // ============================================================================
 // PROJECT-SPECIFIC: FILE & IMAGE DATA

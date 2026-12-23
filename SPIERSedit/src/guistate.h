@@ -1,0 +1,56 @@
+/**
+ * @file
+ * Header: State of the editor window for the current run
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Russell J. Garwood, Mark D. Sutton,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#ifndef GUISTATE_H
+#define GUISTATE_H
+
+#include <QString>
+
+/**
+ *
+ * State of the editor's window and its interaction for the current run, used
+ * from several files: not saved, and not part of a project. One instance,
+ * from guiState(), lasts the whole run, and exists before the main window is
+ * built (main() sets the file to open at launch).
+ *
+ * GUI thread only, without a lock.
+ *
+ **/
+class GuiState
+{
+public:
+    GuiState();
+
+    /// The program's GUI state
+    static GuiState &instance();
+
+    /// .spe named at launch (command line or macOS file open event), opened by the first screen update; empty once handled
+    QString launchFile() const;
+    void setLaunchFile(const QString &file);
+    /// .spe opened from the launch file or by File > Import; macOS starts another instance for a file opened while it is set
+    QString currentOpenFileName() const;
+    void setCurrentOpenFileName(const QString &file);
+
+private:
+    QString m_launchFile;          /// .spe named at launch, until opened
+    QString m_currentOpenFileName; /// .spe opened at launch or by Import
+};
+
+/// The program's GUI state (GuiState::instance())
+GuiState &guiState();
+
+#endif // GUISTATE_H
