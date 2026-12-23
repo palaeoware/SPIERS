@@ -231,9 +231,7 @@ extern QSurfaceFormat surfaceFormat;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-extern bool temptestflag;                   /// Temporary test/debug flag
 extern bool bodgeflag;                      /// Temporary bodge/hack flag
-extern int Counter;                         /// General-purpose counter
 
 // ============================================================================
 // PROJECT FILE MANAGEMENT
@@ -286,7 +284,6 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 // UI INTERACTION STATE
 // ============================================================================
 
-extern double k;                            /// Temporary calculation variable
 extern double LastZoom;                     /// Last recorded zoom level
 
 

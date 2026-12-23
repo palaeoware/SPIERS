@@ -3364,8 +3364,6 @@ void MainWindow::on_actionExport_DXF_triggered()
 }
 
 
-extern bool temptestflag;
-
 void MainWindow::on_PosSpinBox_valueChanged(int val)
 {
     SliderPos->setValue(val);
@@ -3382,7 +3380,6 @@ void MainWindow::Moveimage(int imageno)
     if (requireProject()->currentFile() == imageno - 1) return; //can happen if moved by direct call to Moved_Image
 
     PosSpinBox->setValue(imageno);
-    temptestflag = true;
     WriteAllData(requireProject()->currentFile());  //store before we move
     UndoTimer(); //write if any changes
 
@@ -3418,7 +3415,6 @@ void MainWindow::Moveimage(int imageno)
     graphicsView->viewport()->repaint();
 
     if (this->actionGrey_out_curves_not_no_current_slice->isChecked()) RefreshCurves();
-    temptestflag = false;
 }
 
 void MainWindow::on_actionGrey_out_curves_not_no_current_slice_triggered()
@@ -3430,10 +3426,6 @@ bool MainWindow::event ( QEvent *event )
 {
     //new event handler
     bool b;
-    //if (temptestflag)
-    //{
-    //  if (event->type()==QEvent::Paint) {qDebug()<<"Paint event"<<((QPaintEvent*) event)->rect(); return false;}
-    //}
     b = QWidget::event(event);
     return b;
 };

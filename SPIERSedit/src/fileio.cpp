@@ -1520,7 +1520,6 @@ int GetShort(QDataStream *in)
 {
     qint16 val;
     * in >> val;
-    Counter += 2;
     if (in->status())
     {
         //qDebug() << "getshort" << in->status();
@@ -1533,7 +1532,6 @@ int GetInt(QDataStream *in)
 {
     qint32 val;
     *in >> val;           // extract int - hope endianness is correct!
-    Counter += 4;
     if (in->status())
     {
         //qDebug() << "getint" << in->status();
@@ -1546,7 +1544,6 @@ int GetBool(QDataStream *in)
 {
     qint16 val;
     *in >> val;           // extract int - hope endianness is correct!
-    Counter += 2;
     if (in->status())
     {
         //qDebug() << "getbool" << in->status();
@@ -1581,7 +1578,6 @@ double GetDouble(QDataStream *in)
 {
     double test;
     *in >> test;
-    Counter += 8;
     if (in->status())
     {
         //qDebug() << "getdouble" << in->status();
@@ -1593,7 +1589,6 @@ double GetDouble(QDataStream *in)
 void GetBytes(QDataStream *in, char *ptr, int bytes)
 {
     in->readRawData(ptr, bytes);
-    Counter += bytes;
     if (in->status())
     {
         //qDebug() << "getbytes" << in->status();
@@ -1612,12 +1607,10 @@ QString GetString(QDataStream *in)
     do
     {
         *in >> a;
-        Counter++;
         text.append(QChar::fromLatin1(char(a)));
     }
     while (a != 0);
     *in >> a;
-    Counter++;
     if (a == 0) //2nd 0 - lose first as well
     {
         text = text.left(text.size() - 1);
@@ -2131,7 +2124,6 @@ bool GetSettings(QDir srcdir)
 {
     //returns false if it can't find a settings file
     int tempint;
-    Counter = 0;
 
     ApplyDefaultSettings(); //will be overridden by anything we can read in
 

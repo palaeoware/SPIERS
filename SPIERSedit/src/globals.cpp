@@ -39,9 +39,7 @@ QSurfaceFormat surfaceFormat;
 // SYNCHRONIZATION & STATE
 // ============================================================================
 
-bool temptestflag = false;
 bool bodgeflag = false;
-int Counter = 0;
 
 // ============================================================================
 // PROJECT FILE MANAGEMENT
@@ -89,7 +87,6 @@ double CurrentPolyContrast = 0.0;
 // UI INTERACTION STATE
 // ============================================================================
 
-double k = 0.0;
 double LastZoom = 1.0;
 
 
