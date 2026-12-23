@@ -29,7 +29,6 @@
 
 extern void ShowImage(QGraphicsView *gv);
 extern void InitImage(QGraphicsView *gv);
-extern void DeleteDisplayObjects();
 extern QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage);
 extern void ClearImages();
 extern void MakeLinearGreyScale(int seg, int fnum, bool flag);

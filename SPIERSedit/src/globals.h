@@ -298,8 +298,6 @@ extern MLInterface *mlInterface;
 
 extern void Error(QString message);
 extern void Message(QString message);
-extern void Message1(char *message, int x);
-extern int randn(int n);
 
 extern void WriteSuperGlobals();            /// Save app settings to QSettings
 extern void ReadSuperGlobals();             /// Load app settings from QSettings

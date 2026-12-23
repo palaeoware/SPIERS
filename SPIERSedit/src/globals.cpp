@@ -320,23 +320,10 @@ void Message(QString message)
     QMessageBox::information(nullptr, "Message", message, QMessageBox::Ok);
 }
 
-void Message1(char *message, int x)
-{
-    QString temp = QString::asprintf(message, x);
-    QMessageBox::information(nullptr, "Message", message, QMessageBox::Ok);
-}
-
 void Error(QString message)
 {
     QMessageBox::critical(nullptr, "ERROR", message, QMessageBox::Ok);
     exit(EXIT_FAILURE); // a fatal error must not report success to the caller
-}
-
-int randn(int n)
-{
-    long r = static_cast<long>(rand());
-    r *= static_cast<long>(n);
-    return static_cast<int>(r / RAND_MAX);
 }
 
 void ResetFilesDirty()

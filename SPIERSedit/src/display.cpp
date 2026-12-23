@@ -870,17 +870,6 @@ void ShowImage(QGraphicsView *gv)
 }
 
 
-void DeleteDisplayObjects()
-//call from main window destructor
-{
-    PixelBuffersLocker pixelsLocker;
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    delete scene;
-    delete guiState().mainImage();
-    qDeleteAll(greyArrays); //delete segment arrays
-    greyArrays.clear();
-}
-
 QByteArray DoMaskLocking()
 {
     const ProjectGenerationSettings generation = requireProject()->generationSettings();

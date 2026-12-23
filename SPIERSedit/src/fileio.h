@@ -42,8 +42,6 @@ extern QByteArray ReadMasksForSlice(Project &project, const QString &workingFold
 extern void SaveMasks(int fnum);
 extern void LoadLocks(int fnum);
 extern void SaveLocks(int fnum);
-extern void LoadCurves(int fnum);
-extern void SaveCurves(int fnum);
 extern bool GetSettings(QDir srcdir);
 extern void WriteSettings();
 extern bool CheckSettingsFile(const QString &fullPath);
