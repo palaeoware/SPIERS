@@ -112,6 +112,9 @@ private slots:
     void undoHistoryPanelAsksOnceForCurveSteps();
     void undoHistoryPanelClearsHistory_data();
     void undoHistoryPanelClearsHistory();
+    void undoHistoryPanelStartsAtATrimmedSliceChange();
+    void undoHistoryPanelRestoreStoresEditsFirst();
+    void undoAndRedoWithUnstoredEdits();
     void progressDialogStopsOnEscapeOrClose_data();
     void progressDialogStopsOnEscapeOrClose();
     void undoTimerDuringThreeDBrush();

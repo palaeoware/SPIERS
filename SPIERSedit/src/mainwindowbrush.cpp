@@ -26,7 +26,9 @@
 #include "undo.h"
 #include "undohistorypanel.h"
 
+#include <QApplication>
 #include <QMessageBox>
+#include <QScopeGuard>
 #include <QStringList>
 
 void MainWindow::MakeUndo(QString type)
@@ -104,15 +106,26 @@ void MainWindow::ClearUndoHistory()
 bool MainWindow::RestoreUndoHistoryTo(const UndoEvent *target)
 {
     if (!guiState().active() || !target) return false;
-    if (guiState().threeDStrokeActive() && guiState().scene()) guiState().scene()->finishThreeDStroke();
-    UndoTimer(); //edits not stored yet become a step first (Redo would ignore them)
-
     ProjectUndoHistory &history = requireProject()->undoHistory();
     auto indexIn = [target](const QList<ProjectUndoHistory::Step> &steps)
     {
         for (int i = 0; i < steps.count(); i++) if (steps[i].data() == target) return i;
         return -1;
     };
+    const bool targetWasRedo = indexIn(history.redoSteps()) >= 0;
+    if (!targetWasRedo && indexIn(history.undoSteps()) < 0) return false;
+
+    if (guiState().threeDStrokeActive() && guiState().scene()) guiState().scene()->finishThreeDStroke();
+    const quint64 revisionBefore = history.revision();
+    UndoTimer(); //edits not stored yet become a step first (Redo would ignore them)
+    // Storing them clears the redo steps: the target is gone (and a new step may have its address)
+    if (targetWasRedo && history.revision() != revisionBefore) return false;
+
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    auto restoreCursor = qScopeGuard([]()
+    {
+        QApplication::restoreOverrideCursor();
+    });
     const int undoIndex = indexIn(history.undoSteps());
     if (undoIndex == 0) return true;
     if (undoIndex > 0)
@@ -127,7 +140,10 @@ bool MainWindow::RestoreUndoHistoryTo(const UndoEvent *target)
                 && QMessageBox::question(this, QStringLiteral("Restore"),
                                          QStringLiteral("Restoring undoes these curve operations: %1.\n\nCurve operations cannot be redone, "
                                                         "and the steps that could be redone will be lost. Continue?").arg(curveOperations.join(QStringLiteral(", "))),
-                                         QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) return false;
+                                         QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+        {
+            return false;
+        }
         m_restoringUndoHistory = true;
         while (history.undoSteps().count() > 1 && indexIn(history.undoSteps()) > 0)
         {

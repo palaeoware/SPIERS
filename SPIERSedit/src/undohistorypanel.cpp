@@ -111,6 +111,8 @@ QList<UndoHistoryPanel::Row> UndoHistoryPanel::rows(const ProjectUndoHistory &hi
     while (undoSteps.count() - index >= 2)
     {
         const int covered = undoSteps[index + 1]->FileNumber >= 0 ? 2 : 1; // a slice change goes with the step after it
+        // A trim can leave a slice change as the oldest step: the step after it is then the start
+        if (index + covered >= undoSteps.count()) break;
         const UndoEvent *newest = undoSteps[index].data();
         Row row;
         row.kind = Row::Kind::Undo;
@@ -119,7 +121,7 @@ QList<UndoHistoryPanel::Row> UndoHistoryPanel::rows(const ProjectUndoHistory &hi
         row.slice = newest->Slice;
         row.created = newest->Created;
         for (int step = index; step < index + covered; step++) row.bytes += undoSteps[step]->dataSize();
-        row.target = index + covered < undoSteps.count() ? undoSteps[index + covered].data() : nullptr;
+        row.target = undoSteps[index + covered].data();
         undoRows.append(row);
         index += covered;
     }
@@ -171,7 +173,7 @@ void UndoHistoryPanel::refreshIfChanged()
     if (!isVisible()) return;
     const ProjectPtr project = currentProject();
     const qint64 limit = static_cast<qint64>(appSettings().undoMemoryMB()) * 1024 * 1024;
-    if (project.data() == m_shownProject && limit == m_shownLimit && (!project || project->undoHistory().revision() == m_shownRevision)) return;
+    if (project == m_shownProject.toStrongRef() && limit == m_shownLimit && (!project || project->undoHistory().revision() == m_shownRevision)) return;
     rebuild();
 }
 
@@ -179,7 +181,7 @@ void UndoHistoryPanel::rebuild()
 {
     const ProjectPtr project = currentProject();
     const qint64 limit = static_cast<qint64>(appSettings().undoMemoryMB()) * 1024 * 1024;
-    m_shownProject = project.data();
+    m_shownProject = project;
     m_shownLimit = limit;
     m_shownRevision = project ? project->undoHistory().revision() : 0;
     m_rows = project ? rows(project->undoHistory()) : QList<Row>();
@@ -238,6 +240,13 @@ void UndoHistoryPanel::rebuild()
 
 bool UndoHistoryPanel::restoreRow(int index)
 {
+    // Rows drawn before the history changed may name steps that are gone (and whose address a new step reuses)
+    const ProjectPtr project = currentProject();
+    if (!project || project != m_shownProject.toStrongRef() || project->undoHistory().revision() != m_shownRevision)
+    {
+        rebuild();
+        return false;
+    }
     if (index < 0 || index >= m_rows.count() || !m_rows[index].target) return false;
     const bool restored = m_mainWindow->RestoreUndoHistoryTo(m_rows[index].target);
     rebuild();
@@ -281,6 +290,12 @@ void UndoHistoryPanel::updateRestoreButton()
     if (!restorable) m_restoreButton->setToolTip(QStringLiteral("Select a step to restore"));
     else if (m_rows[index].kind == Row::Kind::Redo) m_restoreButton->setToolTip(QStringLiteral("Redo every change up to and including the selected one"));
     else m_restoreButton->setToolTip(QStringLiteral("Undo the selected change and every later one"));
+}
+
+void UndoHistoryPanel::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange) rebuild(); // the redo rows' grey comes from the palette
 }
 
 QListWidget *UndoHistoryPanel::list() const

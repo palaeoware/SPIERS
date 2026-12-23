@@ -20,6 +20,7 @@
 
 #include <QDateTime>
 #include <QList>
+#include <QSharedPointer>
 #include <QString>
 #include <QTimer>
 #include <QWidget>
@@ -88,6 +89,9 @@ public:
     QPushButton *clearButton() const;   /// For the tests
     QString summaryText() const;        /// The step counts and memory lines, for the tests
 
+protected:
+    void changeEvent(QEvent *event) override;
+
 private slots:
     void refreshIfChanged();
     void restoreSelected();
@@ -107,7 +111,7 @@ private:
     QPushButton *m_clearButton;         /// Clear History
     QTimer m_refreshTimer;              /// Checks for changes to the history while the panel is shown
     QList<Row> m_rows;                  /// The rows shown, in list order
-    const Project *m_shownProject = nullptr; /// The project the rows were built from
+    QWeakPointer<Project> m_shownProject; /// The project the rows were built from (weak: a new project can reuse its address)
     quint64 m_shownRevision = 0;        /// Its history's revision then
     qint64 m_shownLimit = -1;           /// The undo memory limit then
 };

@@ -1618,8 +1618,8 @@ void writeEverySlice(int currentSlice)
     Harness::gotoSlice(currentSlice);
 }
 
-/// A stroke along @p path with the left button, 3D or not, then the undo timer
-void dragStroke(const QList<QPoint> &path, bool threeD)
+/// A stroke along @p path with the left button, 3D or not, then the undo timer (unless @p storeStep is false)
+void dragStroke(const QList<QPoint> &path, bool threeD, bool storeStep = true)
 {
     requireProject()->updateBrushSettings([threeD](ProjectBrushSettings &brushSettings)
     {
@@ -1636,7 +1636,7 @@ void dragStroke(const QList<QPoint> &path, bool threeD)
     {
         brushSettings.threeD = false;
     });
-    invokeSlot("UndoTimer");
+    if (storeStep) invokeSlot("UndoTimer");
 }
 
 QStringList allSliceFingerprints()
@@ -2147,4 +2147,119 @@ void TestEditing::undoHistoryPanelClearsHistory()
     {
         QCOMPARE(panelLabels(), labelsBefore);
     }
+}
+
+/**
+ *
+ * Trimming drops the oldest steps one at a time, so the oldest left can be
+ * a slice change on its own: the panel then starts at the slice it went to,
+ * with every other row restorable.
+ *
+ **/
+void TestEditing::undoHistoryPanelStartsAtATrimmedSliceChange()
+{
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_panel_trimmed"), &error), qPrintable(error));
+    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
+    Harness::gotoSlice(6);
+    dragStroke({QPoint(40, 70), QPoint(50, 72)}, false);
+    ProjectUndoHistory &history = requireProject()->undoHistory();
+    while (history.undoSteps().last()->FileNumber < 0) history.deleteOldestUndo();
+    QCOMPARE(history.undoSteps().count(), 3); // the edit on slice 7, its start, the slice change
+
+    QCOMPARE(panelLabels(), QStringList({QStringLiteral("Go to slice 7"), QStringLiteral("Edited masks *")}));
+    for (const UndoHistoryPanel::Row &row : UndoHistoryPanel::rows(history))
+    {
+        QVERIFY2(row.kind == UndoHistoryPanel::Row::Kind::Start || row.target, qPrintable(row.label));
+    }
+    QVERIFY(g_mainWindow->undoHistoryPanel()->summaryText().contains(QStringLiteral("Undo steps: 1\nRedo steps: 0")));
+}
+
+/**
+ *
+ * Restore stores edits not yet in a step first: restoring an undo row undoes
+ * them too (and they can be redone); after an Undo, new edits clear the redo
+ * steps, so restoring a redo row then does nothing and keeps the edits.
+ *
+ **/
+void TestEditing::undoHistoryPanelRestoreStoresEditsFirst()
+{
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_panel_unstored"), &error), qPrintable(error));
+    UndoHistoryPanel *panel = g_mainWindow->undoHistoryPanel();
+    const QStringList start = sliceFiles();
+    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
+    const QStringList afterA = sliceFiles();
+    panel->refresh();
+    dragStroke({QPoint(60, 60), QPoint(70, 62)}, false, false); // not stored yet
+    const QStringList afterE = sliceFiles();
+    QVERIFY(afterE != afterA);
+
+    QVERIFY(panel->restoreRow(1)); // A, from rows drawn before the unstored edit
+    QVERIFY2(sliceFiles() == start, "the unstored edit is undone with A");
+    QCOMPARE(panelLabels(), QStringList({QStringLiteral("Start *"), QStringLiteral("redo Edited masks"), QStringLiteral("redo Edited masks")}));
+    QVERIFY(panel->restoreRow(2));
+    QVERIFY2(sliceFiles() == afterE, "redoing the stored edit");
+
+    // Undo, edit without storing, then try to redo: the edit wins
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == afterA, "Undo");
+    panel->refresh();
+    QCOMPARE(panel->list()->count(), 3);
+    dragStroke({QPoint(40, 70), QPoint(50, 72)}, false, false);
+    const QStringList afterF = sliceFiles();
+    QVERIFY(!panel->restoreRow(2));
+    QVERIFY2(sliceFiles() == afterF, "the new edit stays");
+    QCOMPARE(panelLabels(), QStringList({QStringLiteral("Start"), QStringLiteral("Edited masks"), QStringLiteral("Edited masks *")}));
+
+    // Rows drawn before the history changed are not used: Restore redraws and does nothing.
+    // The step is stored without running the event loop, so the panel's own refresh cannot redraw first
+    dragStroke({QPoint(80, 20), QPoint(90, 22)}, false, false);
+    panel->refresh();
+    g_mainWindow->MakeUndo(QString());
+    const QStringList afterG = sliceFiles();
+    QVERIFY(!panel->restoreRow(1));
+    QVERIFY2(sliceFiles() == afterG, "a stale row restores nothing");
+    QCOMPARE(panel->list()->count(), 4);
+}
+
+/**
+ *
+ * What Undo and Redo do with edits not yet stored as a step (recorded on
+ * the copy-per-step undo, before it stored changes only):
+ * - Undo stores them as a step and undoes that step, keeping the redo steps
+ *   there were: a later Redo puts back the edits, then the older redo step
+ *   as it was stored (without the edits).
+ * - Redo drops them: the slice becomes the step redone.
+ *
+ **/
+void TestEditing::undoAndRedoWithUnstoredEdits()
+{
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_unstored"), &error), qPrintable(error));
+    const QStringList start = sliceFiles();
+    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
+    const QStringList afterE1 = sliceFiles();
+
+    // Undo with unstored edits
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == start, "Undo of E1");
+    dragStroke({QPoint(60, 60), QPoint(70, 62)}, false, false);
+    const QStringList afterP = sliceFiles();
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == start, "Undo stores the unstored edit and undoes it");
+    QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 2);
+    invokeSlot("Redo");
+    QVERIFY2(sliceFiles() == afterP, "first Redo: the edit");
+    invokeSlot("Redo");
+    QVERIFY2(sliceFiles() == afterE1, "second Redo: E1 as stored, without the edit");
+
+    // Redo with unstored edits
+    invokeSlot("Undo");
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == start, "back to the start");
+    dragStroke({QPoint(40, 70), QPoint(50, 72)}, false, false);
+    QVERIFY(sliceFiles() != start);
+    invokeSlot("Redo");
+    QVERIFY2(sliceFiles() == afterP, "Redo drops the unstored edit");
 }
