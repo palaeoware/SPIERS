@@ -342,8 +342,8 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     record(QStringLiteral("lock stroke"));
 
     requireProject()->setCurrentMode(2);
-    LastMouseX = 20;
-    LastMouseY = 20;
+    guiState().setLastMouseX(20);
+    guiState().setLastMouseY(20);
     AddNode();
     record(QStringLiteral("curve node"));
     invokeSlot("UndoTimer");
@@ -470,8 +470,8 @@ void TestEditing::curveCommandUndoAsksAndClearsRedo()
     const int points[][2] = {{20, 20}, {70, 22}, {72, 60}, {18, 55}};
     for (const auto &point : points)
     {
-        LastMouseX = point[0];
-        LastMouseY = point[1];
+        guiState().setLastMouseX(point[0]);
+        guiState().setLastMouseY(point[1]);
         AddNode();
     }
     invokeSlot("UndoTimer");
@@ -711,8 +711,8 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
         const int points[][2] = {{20, 20}, {70, 22}, {72, 60}, {45, 66}, {18, 55}};
         for (const auto &point : points)
         {
-            LastMouseX = point[0] + slice;
-            LastMouseY = point[1];
+            guiState().setLastMouseX(point[0] + slice);
+            guiState().setLastMouseY(point[1]);
             AddNode();
         }
     }
@@ -978,8 +978,8 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
     {
         brushSettings.size = 3;
     });
-    LastMouseX = 40;
-    LastMouseY = 30;
+    guiState().setLastMouseX(40);
+    guiState().setLastMouseY(30);
     {
         CopyingImpl brush3D;
         brush3D.Apply3DBrush(1);
@@ -1014,8 +1014,8 @@ void applyThreeDStroke(int mode, int x, int y, int button = 1)
     {
         brushSettings.threeD = true;
     });
-    LastMouseX = x;
-    LastMouseY = y;
+    guiState().setLastMouseX(x);
+    guiState().setLastMouseY(y);
     {
         CopyingImpl brush3D;
         brush3D.Apply3DBrush(button);
@@ -1139,15 +1139,15 @@ void TestEditing::pausedTimersDoNothing()
         invokeSlot("UndoTimer");
         const int undoAfter = requireProject()->undoHistory().undoSteps().count();
 
-        MoveFlag = true;
-        ChangeFlag = true;
-        LastMouseX = 30;
-        LastMouseY = 30;
+        guiState().setMouseMoved(true);
+        guiState().setRedrawNeeded(true);
+        guiState().setLastMouseX(30);
+        guiState().setLastMouseY(30);
         invokeSlot("ScreenUpdate");
-        const bool moveLeft = MoveFlag;
-        const bool changeLeft = ChangeFlag;
-        MoveFlag = false;
-        ChangeFlag = false;
+        const bool moveLeft = guiState().mouseMoved();
+        const bool changeLeft = guiState().redrawNeeded();
+        guiState().setMouseMoved(false);
+        guiState().setRedrawNeeded(false);
 
         QFile::remove(speFile);
         QVERIFY(!QFile::exists(speFile));

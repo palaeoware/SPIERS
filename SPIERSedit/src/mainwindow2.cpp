@@ -1634,7 +1634,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
             "must remain fixed");
         return;
     }
-    const int node = FindClosestNode(LastMouseX, LastMouseY);
+    const int node = FindClosestNode(guiState().lastMouseX(), guiState().lastMouseY());
     if (node < 0)
     {
         Message("There is no curve node under the cursor");

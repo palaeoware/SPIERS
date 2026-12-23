@@ -89,10 +89,6 @@ double CurrentPolyContrast = 0.0;
 // UI INTERACTION STATE
 // ============================================================================
 
-int LastMouseX = 0;
-int LastMouseY = 0;
-bool MoveFlag = false;
-bool ChangeFlag = false;
 bool previewGradient = false;
 double k = 0.0;
 double LastZoom = 1.0;

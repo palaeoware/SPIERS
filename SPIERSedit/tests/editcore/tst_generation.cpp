@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "guistate.h"
 #include "brush.h"
 #include "curves.h"
 #include "display.h"
@@ -354,8 +355,8 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
         const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
         for (const auto &point : points)
         {
-            LastMouseX = point[0];
-            LastMouseY = point[1];
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1]);
             AddNode();
         }
     }
@@ -443,8 +444,8 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
         const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
         for (const auto &point : points)
         {
-            LastMouseX = point[0];
-            LastMouseY = point[1];
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1]);
             AddNode();
         }
     }

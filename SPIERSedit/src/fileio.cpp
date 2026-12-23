@@ -1350,7 +1350,7 @@ void ApplyDefaultSettings()
     requireProject()->undoHistory().clear();
     requireProject()->undoHistory().resetTotalSize();
     requireProject()->setOutputObjectsCount(0);
-    LastMouseX = -1; //no cursor yet
+    guiState().setLastMouseX(-1); //no cursor yet
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.square = true;

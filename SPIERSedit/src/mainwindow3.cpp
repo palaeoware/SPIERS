@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "guistate.h"
 #include "mainwindow.h"
 #include "globals.h"
 #include "projectmanager.h"
@@ -184,13 +185,13 @@ void MainWindow::on_action3D_Brush_toggled(bool mode)
     {
         if (brushSettings.square) Brush.resize(brushSettings.size, 2, 0);
         else Brush.resize(brushSettings.size, 3, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
+        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
     else
     {
         if (brushSettings.square) Brush.resize(brushSettings.size, 0, 0);
         else Brush.resize(brushSettings.size, 1, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
+        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
 }
 

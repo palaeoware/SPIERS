@@ -52,7 +52,23 @@ public:
     bool timersPaused() const;
     void setTimersPaused(bool paused);
 
+    /// Cursor position over the slice in working image pixels; x is -1 until the cursor has been over a loaded project
+    int lastMouseX() const;
+    void setLastMouseX(int x);
+    int lastMouseY() const;
+    void setLastMouseY(int y);
+    /// The cursor moved since the last screen update tick, which then redraws the brush outline
+    bool mouseMoved() const;
+    void setMouseMoved(bool moved);
+    /// A stroke changed the slice since the last screen update tick, which then redraws it
+    bool redrawNeeded() const;
+    void setRedrawNeeded(bool needed);
+
 private:
+    int m_lastMouseX = 0;          /// Cursor x over the slice
+    int m_lastMouseY = 0;          /// Cursor y over the slice
+    bool m_mouseMoved = false;     /// The cursor moved since the last tick
+    bool m_redrawNeeded = false;   /// The slice changed since the last tick
     bool m_active = false;         /// A project is loaded and the editor is ready
     bool m_timersPaused = false;   /// The timers do nothing
     QString m_launchFile;          /// .spe named at launch, until opened

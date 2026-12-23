@@ -16,6 +16,7 @@
  */
 
 #include "previewwidget.h"
+#include "guistate.h"
 #include "appsettings.h"
 #include "globals.h"
 #include "fileio.h"
@@ -1053,12 +1054,14 @@ void PreviewWidget::drawPositionIndicator()
                       float(requireProject()->currentFile() - m_zMin) / float(physD - 1) - 0.5f,
                       0.5f);
 
-    // ---- Compute XY hover position (LastMouseX/Y are image-pixel coords) ----
+    // ---- Compute XY hover position (the cursor position is in image pixels) ----
+    const int mouseX = guiState().lastMouseX();
+    const int mouseY = guiState().lastMouseY();
     const bool hasHover = (geometry.fwidth > 0 && geometry.fheight > 0 &&
-                           LastMouseX >= 0 && LastMouseX < geometry.fwidth &&
-                           LastMouseY >= 0 && LastMouseY < geometry.fheight);
-    const float xObj = hasHover ? float(LastMouseX) / float(geometry.fwidth)  - 0.5f : 0.0f;
-    const float yObj = hasHover ? 0.5f - float(LastMouseY) / float(geometry.fheight) : 0.0f;
+                           mouseX >= 0 && mouseX < geometry.fwidth &&
+                           mouseY >= 0 && mouseY < geometry.fheight);
+    const float xObj = hasHover ? float(mouseX) / float(geometry.fwidth)  - 0.5f : 0.0f;
+    const float yObj = hasHover ? 0.5f - float(mouseY) / float(geometry.fheight) : 0.0f;
 
     // ---- Build vertex data ----
     // Rectangle: 4 edges × 2 endpoints = 8 vertices (verts 0–7)

@@ -802,11 +802,11 @@ void MainWindow::ScreenUpdate()
     if (guiState().timersPaused()) return;
     if (guiState().active())
     {
-        if (MoveFlag) Brush.draw(LastMouseX, LastMouseY);
-        if (ChangeFlag) ShowImage(graphicsView);
-        bool wasEdited = MoveFlag;
-        MoveFlag = false;
-        ChangeFlag = false; //reset flags
+        if (guiState().mouseMoved()) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
+        if (guiState().redrawNeeded()) ShowImage(graphicsView);
+        bool wasEdited = guiState().mouseMoved();
+        guiState().setMouseMoved(false);
+        guiState().setRedrawNeeded(false); //reset flags
 
         // Notify 3D preview that the current slice may have changed
         if (wasEdited)
@@ -971,13 +971,13 @@ void MainWindow::BrushChanged(int trans)
     {
         if (brushSettings.square) Brush.resize(brushSettings.size, 2, 0);
         else Brush.resize(brushSettings.size, 3, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
+        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
     else
     {
         if (brushSettings.square) Brush.resize(brushSettings.size, 0, 0);
         else Brush.resize(brushSettings.size, 1, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
+        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
 }
 
@@ -1179,13 +1179,13 @@ void MainWindow::SquareToggled()
     {
         if (brushSettings.square) Brush.resize(brushSettings.size, 2, 0);
         else Brush.resize(brushSettings.size, 3, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
+        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
     else
     {
         if (brushSettings.square) Brush.resize(brushSettings.size, 0, 0);
         else Brush.resize(brushSettings.size, 1, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
+        if (guiState().lastMouseX() > 0) Brush.draw(guiState().lastMouseX(), guiState().lastMouseY());
     }
 }
 

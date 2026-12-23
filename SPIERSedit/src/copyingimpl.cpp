@@ -1063,20 +1063,20 @@ void CopyingImpl::Apply3DBrush(int button)
         switch (requireProject()->currentMode())
         {
         case 0: //brighten
-            if (button == 1) Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
-            else Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
+            if (button == 1) Brush.brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
+            else Brush.brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
             break;
         case 1: //masks
-            if (button == 1) Brush.mask(LastMouseX, LastMouseY, requireProject()->selectedMask());
-            else Brush.mask(LastMouseX, LastMouseY, requireProject()->selectedRightMask());
+            if (button == 1) Brush.mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedMask());
+            else Brush.mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedRightMask());
             break;
         case 3: //lock
-            if (button == 1) Brush.lock(LastMouseX, LastMouseY, 255);
-            else Brush.lock(LastMouseX, LastMouseY,  0);
+            if (button == 1) Brush.lock(guiState().lastMouseX(), guiState().lastMouseY(), 255);
+            else Brush.lock(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case 4:
-            if (button == 1) Brush.segment(LastMouseX, LastMouseY, 255);
-            else Brush.segment(LastMouseX, LastMouseY,  0);
+            if (button == 1) Brush.segment(guiState().lastMouseX(), guiState().lastMouseY(), 255);
+            else Brush.segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case 5:
             if (tabwidget->currentIndex() < 2 || requireProject()->generationSettings().rangeSelectedOnly || tabwidget->currentIndex() > 2)
@@ -1095,7 +1095,7 @@ void CopyingImpl::Apply3DBrush(int button)
                 //recalc reads a lock entry for every brushed pixel, in every mode
                 NewLocks = DoMaskLocking();
 
-                Brush.recalc(LastMouseX, LastMouseY, requireProject()->currentSegment(), &LCE_sample, &NewLocks);
+                Brush.recalc(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), &LCE_sample, &NewLocks);
             }
             else
                 //all segs
@@ -1110,7 +1110,7 @@ void CopyingImpl::Apply3DBrush(int button)
                     memcpy(LCE_sample.data(), greyArrays[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
                 }
                 NewLocks = DoMaskLocking();
-                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &NewLocks);
+                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) Brush.recalc(guiState().lastMouseX(), guiState().lastMouseY(), i, &LCE_sample, &NewLocks);
             }
             break;
 

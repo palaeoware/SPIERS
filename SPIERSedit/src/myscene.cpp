@@ -76,20 +76,20 @@ void myscene::DoMouse(int x, int y, int PressedButton)
     if (requireProject()->currentMode() == 5 && guiState().active()) //recalc
         gen_locks = DoMaskLocking();
 
-    if (x != LastMouseX || y != LastMouseY) // an actual move
+    if (x != guiState().lastMouseX() || y != guiState().lastMouseY()) // an actual move
     {
 
-        LastMouseX = x;
-        LastMouseY = y;
+        guiState().setLastMouseX(x);
+        guiState().setLastMouseY(y);
 
         if (AppMainWindow && AppMainWindow->previewWidget3D->isShowingPositionIndicator())
             AppMainWindow->previewWidget3D->update();
 
-        MoveFlag = true;
+        guiState().setMouseMoved(true);
         if (button > 0)
         {
             Counter2++;    //else ChangeFlag=true;
-            DoAction(LastMouseX, LastMouseY);
+            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
         }
     }
     else
@@ -108,7 +108,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         {
             Counter2 = 0;
             button = 1;
-            DoAction(LastMouseX, LastMouseY);
+            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
 
@@ -116,7 +116,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         {
             Counter2 = 0;
             button = 2;
-            DoAction(LastMouseX, LastMouseY);
+            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
 
@@ -124,13 +124,13 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         {
             Counter2 = 0;
             button = 3;
-            dx = LastMouseX;
-            dy = LastMouseY;
+            dx = guiState().lastMouseX();
+            dy = guiState().lastMouseY();
 
             //mouseDownViewCenter = mainwin->graphicsView->mapFromScene(mainwin->graphicsView->viewport()->rect().center());
             //qDebug() << mouseDownViewCenter << mainwin->graphicsView->viewport()->rect().center();
 
-            DoAction(LastMouseX, LastMouseY);
+            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
 
@@ -139,14 +139,14 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         {
             MouseUp();
             button = 1;
-            DoAction(LastMouseX, LastMouseY);
+            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
         if (PressedButton == 2  && button == 1)
         {
             MouseUp();
             button = 2;
-            DoAction(LastMouseX, LastMouseY);
+            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
     }
@@ -182,7 +182,7 @@ void myscene::DoAction(int x, int y)
     {
         CopyingImpl cop;
         cop.Apply3DBrush(button);
-        ChangeFlag = true;
+        guiState().setRedrawNeeded(true);
         MouseUp();
     }
     //RJG - If middle mouse drag and viewport has scroll bars - scroll view
@@ -204,8 +204,8 @@ void myscene::DoAction(int x, int y)
         switch (requireProject()->currentMode())
         {
         case 0: //brighten
-            if (button == 1) Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
-            else Brush.brighten(LastMouseX, LastMouseY, requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
+            if (button == 1) Brush.brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
+            else Brush.brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
             break;
         case 1: //masks
             if (maskFloodFillStroke)
@@ -213,18 +213,18 @@ void myscene::DoAction(int x, int y)
                 if (Counter2 == 0)
                 {
                     mainwin->ApplyMaskFloodFill(
-                        LastMouseX,
-                        LastMouseY,
+                        guiState().lastMouseX(),
+                        guiState().lastMouseY(),
                         button == 1 ? requireProject()->selectedMask() : requireProject()->selectedRightMask());
                 }
             }
             else if (button == 1)
             {
-                Brush.mask(LastMouseX, LastMouseY, requireProject()->selectedMask());
+                Brush.mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedMask());
             }
             else
             {
-                Brush.mask(LastMouseX, LastMouseY, requireProject()->selectedRightMask());
+                Brush.mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedRightMask());
             }
             break;
         case 2:
@@ -279,23 +279,23 @@ void myscene::DoAction(int x, int y)
             }
             break;
         case 3: //lock
-            if (button == 1) Brush.lock(LastMouseX, LastMouseY, 255);
-            else Brush.lock(LastMouseX, LastMouseY,  0);
+            if (button == 1) Brush.lock(guiState().lastMouseX(), guiState().lastMouseY(), 255);
+            else Brush.lock(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case 4:
-            if (button == 1) Brush.segment(LastMouseX, LastMouseY, 255);
-            else Brush.segment(LastMouseX, LastMouseY,  0);
+            if (button == 1) Brush.segment(guiState().lastMouseX(), guiState().lastMouseY(), 255);
+            else Brush.segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case 5:
             if (tabwidget->currentIndex() != 3 || requireProject()->generationSettings().rangeSelectedOnly)
-                Brush.recalc(LastMouseX, LastMouseY, requireProject()->currentSegment(), &LCE_sample, &gen_locks);
+                Brush.recalc(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), &LCE_sample, &gen_locks);
             else
                 //all segs
-                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) Brush.recalc(LastMouseX, LastMouseY, i, &LCE_sample, &gen_locks);
+                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) Brush.recalc(guiState().lastMouseX(), guiState().lastMouseY(), i, &LCE_sample, &gen_locks);
             break;
         }
 
-        ChangeFlag = true;
+        guiState().setRedrawNeeded(true);
     }
 }
 

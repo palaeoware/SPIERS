@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "guistate.h"
 #include "brush.h"
 #include "curves.h"
 #include "editcoretests.h"
@@ -136,8 +137,8 @@ void TestExport::spvExportWithSegmentCurve()
         const int points[][2] = {{60, 15}, {95, 18}, {98, 50}, {70, 58}, {55, 40}};
         for (const auto &point : points)
         {
-            LastMouseX = point[0];
-            LastMouseY = point[1] + slice;
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1] + slice);
             AddNode();
         }
     }

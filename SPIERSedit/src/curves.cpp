@@ -16,6 +16,7 @@
  */
 
 #include "curves.h"
+#include "guistate.h"
 #include "globals.h"
 #include <math.h>
 
@@ -129,8 +130,8 @@ void AddNode()
     }
 
     requireProject()->setFileDirty(requireProject()->currentFile(), true);
-    mx = static_cast<double>(LastMouseX) / static_cast<double>(geometry.colMonoScale);
-    my = static_cast<double>(LastMouseY) / static_cast<double>(geometry.colMonoScale);
+    mx = static_cast<double>(guiState().lastMouseX()) / static_cast<double>(geometry.colMonoScale);
+    my = static_cast<double>(guiState().lastMouseY()) / static_cast<double>(geometry.colMonoScale);
 
     if (curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Count == 0)
     {
@@ -221,7 +222,7 @@ void KillNode(MainWindow *th)
     }
 
     //find node
-    int node = FindClosestNode(static_cast<double>(LastMouseX), static_cast<double>(LastMouseY));
+    int node = FindClosestNode(static_cast<double>(guiState().lastMouseX()), static_cast<double>(guiState().lastMouseY()));
     requireProject()->setFileDirty(requireProject()->currentFile(), true);
 
     if (node >= 0)   //selected curve must be 0 or more for this to be the case

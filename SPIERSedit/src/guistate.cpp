@@ -71,3 +71,43 @@ void GuiState::setTimersPaused(bool paused)
 {
     m_timersPaused = paused;
 }
+
+int GuiState::lastMouseX() const
+{
+    return m_lastMouseX;
+}
+
+void GuiState::setLastMouseX(int x)
+{
+    m_lastMouseX = x;
+}
+
+int GuiState::lastMouseY() const
+{
+    return m_lastMouseY;
+}
+
+void GuiState::setLastMouseY(int y)
+{
+    m_lastMouseY = y;
+}
+
+bool GuiState::mouseMoved() const
+{
+    return m_mouseMoved;
+}
+
+void GuiState::setMouseMoved(bool moved)
+{
+    m_mouseMoved = moved;
+}
+
+bool GuiState::redrawNeeded() const
+{
+    return m_redrawNeeded;
+}
+
+void GuiState::setRedrawNeeded(bool needed)
+{
+    m_redrawNeeded = needed;
+}
