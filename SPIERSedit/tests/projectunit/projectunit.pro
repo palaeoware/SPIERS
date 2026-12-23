@@ -32,6 +32,7 @@ OBJECTS_DIR += build
 INCLUDEPATH += $$PWD/../../src
 
 HEADERS += \
+    ../../src/appsettings.h \
     ../../src/project.h \
     ../../src/projectmanager.h \
     ../../src/projectundohistory.h \
@@ -39,6 +40,7 @@ HEADERS += \
     ../../src/slicewriter.h
 
 SOURCES += \
+    ../../src/appsettings.cpp \
     ../../src/project.cpp \
     ../../src/projectmanager.cpp \
     ../../src/projectundohistory.cpp \

@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "appsettings.h"
 #include "brush.h"
 #include "copyingimpl.h"
 #include "curves.h"
@@ -384,12 +385,12 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
 {
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_undo_limit"), &error), qPrintable(error));
-    const int savedUndoMem = UndoMem;
+    const int savedUndoMem = appSettings().undoMemoryMB();
     auto restore = qScopeGuard([savedUndoMem]()
     {
-        UndoMem = savedUndoMem;
+        appSettings().setUndoMemoryMB(savedUndoMem);
     });
-    UndoMem = 1;
+    appSettings().setUndoMemoryMB(1);
     invokeSlot("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(1);
     requireProject()->setCurrentMode(1);

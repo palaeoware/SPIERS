@@ -24,6 +24,7 @@
  *
  **/
 
+#include "appsettings.h"
 #include "project.h"
 #include "projectmanager.h"
 
@@ -32,7 +33,9 @@
 #include <QPointer>
 #include <QImage>
 #include <QList>
+#include <QSettings>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
 #include <QThreadPool>
@@ -92,6 +95,7 @@ private slots:
     void mlFeatureListDefaultsAndReset();
     void dirtyFlagsDefaultsAndReset();
     void undoHistoryMovesStepsAndCountsMemory();
+    void appSettingsLoadAndSave();
     void brushSettingsAreReadAsOneValue();
     void generationSettingsAreReadAsOneValue();
     void editingOptionsAreReadAsOneValue();
@@ -845,6 +849,82 @@ void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
     QCOMPARE(project.undoHistory().undoSteps().count(), 0);
     QCOMPARE(project.undoHistory().totalSize(), 0);
     QCOMPARE(project.undoHistory().storingSuppressed(), false);
+}
+
+/**
+ *
+ * AppSettings: the starting values, the defaults read when no key is stored,
+ * and a save and load through QSettings under the keys SPIERSedit has always
+ * used. A stored preview priority outside 0-2 is clamped.
+ *
+ **/
+void TestProjectUnit::appSettingsLoadAndSave()
+{
+    QCOMPARE(&appSettings(), &AppSettings::instance());
+
+    AppSettings fresh;
+    QCOMPARE(fresh.cacheMemoryMB(), 512);
+    QCOMPARE(fresh.mlCacheMemoryGB(), 2);
+    QCOMPARE(fresh.undoMemoryMB(), 512);
+    QCOMPARE(fresh.undoTimerSeconds(), 4);
+    QCOMPARE(fresh.autoSaveMinutes(), 5);
+    QCOMPARE(fresh.cacheCompressionLevel(), 1);
+    QCOMPARE(fresh.fileCompressionLevel(), 9);
+    QCOMPARE(fresh.previewPriority(), 0);
+    QCOMPARE(fresh.backgroundCacheFilling(), false);
+    QCOMPARE(fresh.renderCache(), false);
+
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    QSettings stored(folder.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
+
+    // No keys stored: the read defaults, which differ for the compression levels
+    fresh.load(stored);
+    QCOMPARE(fresh.cacheMemoryMB(), 512);
+    QCOMPARE(fresh.cacheCompressionLevel(), 0);
+    QCOMPARE(fresh.fileCompressionLevel(), 0);
+    QCOMPARE(fresh.renderCache(), false);
+
+    AppSettings changed;
+    changed.setCacheMemoryMB(300);
+    changed.setMlCacheMemoryGB(3);
+    changed.setUndoMemoryMB(200);
+    changed.setUndoTimerSeconds(7);
+    changed.setAutoSaveMinutes(9);
+    changed.setCacheCompressionLevel(9);
+    changed.setFileCompressionLevel(1);
+    changed.setPreviewPriority(1);
+    changed.setBackgroundCacheFilling(true);
+    changed.setRenderCache(true);
+    changed.save(stored);
+
+    QStringList keys = stored.allKeys();
+    keys.sort();
+    QCOMPARE(keys, QStringList({QStringLiteral("AutoSaveFrequency"), QStringLiteral("Background Cacheing"),
+                                QStringLiteral("Cache Memory (Mb)"), QStringLiteral("CacheCompressionLevel"),
+                                QStringLiteral("CacheMemML(Gb)"), QStringLiteral("FileCompressionLevel"),
+                                QStringLiteral("PreviewPriority"), QStringLiteral("RenderCache"),
+                                QStringLiteral("Undo Memory (Mb)"), QStringLiteral("Undo Timer (Secs)")}));
+
+    AppSettings reloaded;
+    reloaded.load(stored);
+    QCOMPARE(reloaded.cacheMemoryMB(), 300);
+    QCOMPARE(reloaded.mlCacheMemoryGB(), 3);
+    QCOMPARE(reloaded.undoMemoryMB(), 200);
+    QCOMPARE(reloaded.undoTimerSeconds(), 7);
+    QCOMPARE(reloaded.autoSaveMinutes(), 9);
+    QCOMPARE(reloaded.cacheCompressionLevel(), 9);
+    QCOMPARE(reloaded.fileCompressionLevel(), 1);
+    QCOMPARE(reloaded.previewPriority(), 1);
+    QCOMPARE(reloaded.backgroundCacheFilling(), true);
+    QCOMPARE(reloaded.renderCache(), true);
+
+    stored.setValue(QStringLiteral("PreviewPriority"), 7);
+    reloaded.load(stored);
+    QCOMPARE(reloaded.previewPriority(), 2);
+    stored.setValue(QStringLiteral("PreviewPriority"), -3);
+    reloaded.load(stored);
+    QCOMPARE(reloaded.previewPriority(), 0);
 }
 
 void TestProjectUnit::brushSettingsAreReadAsOneValue()

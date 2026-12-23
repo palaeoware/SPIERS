@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "mainwindow.h"
+#include "appsettings.h"
 
 #include <math.h>
 #include "dialogaboutimpl.h"
@@ -360,12 +361,12 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     timer2 = new QTimer(this);
     connect(timer2, SIGNAL(timeout()), this, SLOT(UndoTimer()));
-    timer2->start(UndoTimerSetting * 1000);
+    timer2->start(appSettings().undoTimerSeconds() * 1000);
 
     //and the autosave timer
     QTimer *timer3 = new QTimer(this); //Set up timer to do the screenupdates
     connect(timer3, SIGNAL(timeout()), this, SLOT(autosave()));
-    timer3->start(AutoSaveFrequency * 1000 * 60); //convert mins to ms
+    timer3->start(appSettings().autoSaveMinutes() * 1000 * 60); //convert mins to ms
 
     tabwidget = tabWidget;
     BuildRecentFiles();  //do the menus
@@ -597,7 +598,7 @@ void MainWindow::MakeUndo(QString type)
         }
 
         //cull undo list if it gets too long
-        while (history.totalSize() > (UndoMem * 1024 * 1024)) //as many times as necessary to free the memory
+        while (history.totalSize() > (appSettings().undoMemoryMB() * 1024 * 1024)) //as many times as necessary to free the memory
             history.deleteOldestUndo(); //remove last from list and delete
 
         if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);

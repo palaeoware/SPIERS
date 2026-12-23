@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "appsettings.h"
 #include "globals.h"
 #include "projectmanager.h"
 
@@ -114,16 +115,6 @@ int LastColumnClicked = 0;
 // PROGRAM SETTINGS (Persisted via QSettings)
 // ============================================================================
 
-int CacheCompressionLevel = 1;
-int FileCompressionLevel = 9;
-int CacheMem = 512;
-int CacheMemMLGb = 2;
-int UndoMem = 512;
-int UndoTimerSetting = 4;
-int AutoSaveFrequency = 5;
-int PreviewPriority = 0;
-bool BackgroundCacheFilling = false;
-bool RenderCache = false;
 
 // ============================================================================
 // UI MENU STATE (Persisted via QSettings)
@@ -419,16 +410,7 @@ void WriteSuperGlobals()
     }
     settings.endArray();
 
-    settings.setValue("Cache Memory (Mb)", CacheMem);
-    settings.setValue("Undo Memory (Mb)", UndoMem);
-    settings.setValue("Undo Timer (Secs)", UndoTimerSetting);
-    settings.setValue("Background Cacheing", BackgroundCacheFilling);
-    settings.setValue("AutoSaveFrequency", AutoSaveFrequency);
-    settings.setValue("CacheCompressionLevel", CacheCompressionLevel);
-    settings.setValue("FileCompressionLevel", FileCompressionLevel);
-    settings.setValue("RenderCache", RenderCache);
-    settings.setValue("CacheMemML(Gb)", CacheMemMLGb);
-    settings.setValue("PreviewPriority", PreviewPriority);
+    appSettings().save(settings);
 }
 
 void ReadSuperGlobals()
@@ -448,16 +430,5 @@ void ReadSuperGlobals()
     }
     settings.endArray();
 
-    CacheMem = settings.value("Cache Memory (Mb)", 512).toInt();
-    UndoMem = settings.value("Undo Memory (Mb)", 512).toInt();
-    UndoTimerSetting = settings.value("Undo Timer (Secs)", 4).toInt();
-    BackgroundCacheFilling = settings.value("Background Cacheing", false).toBool();
-    AutoSaveFrequency = settings.value("AutoSaveFrequency", 5).toInt();
-    CacheCompressionLevel = settings.value("CacheCompressionLevel", 0).toInt();
-    FileCompressionLevel = settings.value("FileCompressionLevel", 0).toInt();
-    RenderCache = settings.value("RenderCache", false).toBool();
-    CacheMemMLGb = settings.value("CacheMemML(Gb)", 2).toInt();
-    PreviewPriority = qBound(0, settings.value("PreviewPriority", 0).toInt(), 2);
-
-    qDebug() << "Read CacheMemMLGb" << CacheMemMLGb;
+    appSettings().load(settings);
 }

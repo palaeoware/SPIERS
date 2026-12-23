@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "appsettings.h"
 #include "testharness.h"
 
 #include "../../SPIERScommon/src/customstyletheme.h"
@@ -289,13 +290,13 @@ void Harness::cleanup()
 
 void Harness::applyDeterministicPreferences()
 {
-    CacheMem = cacheMemoryMB();
-    UndoMem = 512;
-    CacheCompressionLevel = cacheCompressionLevel();
-    FileCompressionLevel = 0;
-    RenderCache = false;
-    CacheMemMLGb = 2;
-    PreviewPriority = 0;
+    appSettings().setCacheMemoryMB(cacheMemoryMB());
+    appSettings().setUndoMemoryMB(512);
+    appSettings().setCacheCompressionLevel(cacheCompressionLevel());
+    appSettings().setFileCompressionLevel(0);
+    appSettings().setRenderCache(false);
+    appSettings().setMlCacheMemoryGB(2);
+    appSettings().setPreviewPriority(0);
     srand(1);
 }
 

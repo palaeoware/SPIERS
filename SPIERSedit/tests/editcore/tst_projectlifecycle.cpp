@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "appsettings.h"
 #include "brush.h"
 #include "curves.h"
 #include "editcoretests.h"
@@ -1173,8 +1174,10 @@ static const QStringList APP_SETTING_KEYS = {
 static QStringList appSettingsLines(const QString &label)
 {
     const QSettings stored(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
-    const QList<QVariant> held = {CacheMem, UndoMem, UndoTimerSetting, BackgroundCacheFilling, AutoSaveFrequency,
-                                  CacheCompressionLevel, FileCompressionLevel, RenderCache, CacheMemMLGb, PreviewPriority};
+    const AppSettings &app = appSettings();
+    const QList<QVariant> held = {app.cacheMemoryMB(), app.undoMemoryMB(), app.undoTimerSeconds(), app.backgroundCacheFilling(),
+                                  app.autoSaveMinutes(), app.cacheCompressionLevel(), app.fileCompressionLevel(), app.renderCache(),
+                                  app.mlCacheMemoryGB(), app.previewPriority()};
     QStringList lines;
     lines << QStringLiteral("[%1]").arg(label);
     for (int i = 0; i < APP_SETTING_KEYS.count(); i++)
@@ -1281,16 +1284,16 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
 
     // Saved, then read back as at the next start
     WriteSuperGlobals();
-    CacheMem = 1;
-    UndoMem = 1;
-    UndoTimerSetting = 1;
-    BackgroundCacheFilling = true;
-    AutoSaveFrequency = 1;
-    CacheCompressionLevel = 5;
-    FileCompressionLevel = 5;
-    RenderCache = false;
-    CacheMemMLGb = 1;
-    PreviewPriority = 2;
+    appSettings().setCacheMemoryMB(1);
+    appSettings().setUndoMemoryMB(1);
+    appSettings().setUndoTimerSeconds(1);
+    appSettings().setBackgroundCacheFilling(true);
+    appSettings().setAutoSaveMinutes(1);
+    appSettings().setCacheCompressionLevel(5);
+    appSettings().setFileCompressionLevel(5);
+    appSettings().setRenderCache(false);
+    appSettings().setMlCacheMemoryGB(1);
+    appSettings().setPreviewPriority(2);
     ReadSuperGlobals();
     lines << appSettingsLines(QStringLiteral("saved and read back"));
 

@@ -16,6 +16,7 @@
  */
 
 #include "previewwidget.h"
+#include "appsettings.h"
 #include "globals.h"
 #include "fileio.h"
 
@@ -110,7 +111,7 @@ void PreviewBuilderWorker::process()
 
 namespace
 {
-/// PreviewPriority as the build threads see it (the worker deletes itself when
+/// The preview priority setting as the build threads see it (the worker deletes itself when
 /// it finishes, so the widget cannot reach it safely to pass a change on)
 std::atomic<int> buildPriority {0};
 }
@@ -547,8 +548,8 @@ void PreviewWidget::rebuildAll()
             m_workerThread, &QObject::deleteLater);
 
     // Priority from Advanced prefs (applyBuildPriority() describes the levels)
-    buildPriority.store(PreviewPriority);
-    m_workerThread->start(PreviewPriority == 0 ? QThread::LowestPriority : QThread::NormalPriority);
+    buildPriority.store(appSettings().previewPriority());
+    m_workerThread->start(appSettings().previewPriority() == 0 ? QThread::LowestPriority : QThread::NormalPriority);
     update();
 }
 
@@ -575,17 +576,17 @@ void PreviewWidget::invalidate()
 
 /**
  *
- * PreviewPriority: 0 Low, the rebuild runs at the lowest thread priority and
+ * The preview priority setting: 0 Low, the rebuild runs at the lowest thread priority and
  * waits while the user paints; 1 Normal, normal thread priority, still waits;
  * 2 High, normal thread priority and keeps building while the user paints.
  *
  **/
 void PreviewWidget::applyBuildPriority()
 {
-    buildPriority.store(PreviewPriority);
+    buildPriority.store(appSettings().previewPriority());
     if (m_workerThread && m_workerThread->isRunning())
     {
-        m_workerThread->setPriority(PreviewPriority == 0 ? QThread::LowestPriority : QThread::NormalPriority);
+        m_workerThread->setPriority(appSettings().previewPriority() == 0 ? QThread::LowestPriority : QThread::NormalPriority);
     }
 }
 

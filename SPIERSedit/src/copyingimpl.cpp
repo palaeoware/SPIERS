@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "appsettings.h"
 #include "globals.h"
 #include "projectmanager.h"
 #include "slicewriter.h"
@@ -827,10 +828,10 @@ void CopyingImpl::CompressAllWorkingFiles(int level)
     requireProject()->sliceWriter().flush();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
-    int before = FileCompressionLevel;
+    const int before = appSettings().fileCompressionLevel();
 
     WriteAllData(requireProject()->currentFile());
-    FileCompressionLevel = level;
+    appSettings().setFileCompressionLevel(level);
 
     show();
     this->setWindowTitle("Recompressing Files...");
@@ -850,7 +851,7 @@ void CopyingImpl::CompressAllWorkingFiles(int level)
         progressBar->setValue(i);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
-    FileCompressionLevel = before;
+    appSettings().setFileCompressionLevel(before);
 
     LoadAllData(requireProject()->currentFile());
     copying = false;

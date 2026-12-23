@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "appsettings.h"
 #include "brush.h"
 #include "editcoretests.h"
 #include "fileio.h"
@@ -273,13 +274,13 @@ void TestConcurrency::previewPriorityHighKeepsBuilding()
     PreviewWidget *preview = Harness::window()->previewWidget3D;
     requireProject()->beginEditorWork();
 
-    PreviewPriority = 0;
+    appSettings().setPreviewPriority(0);
     preview->forceRebuild();
     QVERIFY2(previewBuilding(), "the 3D preview did not start a build thread, so this test checks nothing");
     QTest::qWait(500);
     const bool waitedAtLow = previewBuilding();
 
-    PreviewPriority = 2;
+    appSettings().setPreviewPriority(2);
     preview->applyBuildPriority();
     const bool finishedAtHigh = Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
 
@@ -287,7 +288,7 @@ void TestConcurrency::previewPriorityHighKeepsBuilding()
     const bool newBuildFinishedAtHigh = Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
 
     requireProject()->endEditorWork();
-    PreviewPriority = 0;
+    appSettings().setPreviewPriority(0);
     preview->applyBuildPriority();
     QVERIFY(waitedAtLow);
     QVERIFY2(finishedAtHigh, "raising the priority did not release a waiting rebuild");
@@ -302,7 +303,7 @@ void TestConcurrency::previewPriorityHighKeepsBuilding()
  **/
 void TestConcurrency::previewPrioritySetting()
 {
-    PreviewPriority = 0;
+    appSettings().setPreviewPriority(0);
     {
         SettingsImpl dialog;
         QCOMPARE(dialog.PreviewPriorityCombo->count(), 3);
@@ -310,15 +311,15 @@ void TestConcurrency::previewPrioritySetting()
         dialog.PreviewPriorityCombo->setCurrentIndex(1);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
-    QCOMPARE(PreviewPriority, 1);
+    QCOMPARE(appSettings().previewPriority(), 1);
 
-    PreviewPriority = 2;
+    appSettings().setPreviewPriority(2);
     WriteSuperGlobals();
-    PreviewPriority = 0;
+    appSettings().setPreviewPriority(0);
     ReadSuperGlobals();
-    const int reread = PreviewPriority;
+    const int reread = appSettings().previewPriority();
 
-    PreviewPriority = 0;
+    appSettings().setPreviewPriority(0);
     WriteSuperGlobals();
     Harness::applyDeterministicPreferences();
     QCOMPARE(reread, 2);
@@ -614,10 +615,10 @@ void TestConcurrency::readsSeeQueuedSliceWrites()
 {
     SliceWriter &writer = requireProject()->sliceWriter();
     writer.flush();
-    const int savedCacheMemory = CacheMem;
-    const bool savedRenderCache = RenderCache;
-    CacheMem = 0;
-    RenderCache = true;
+    const int savedCacheMemory = appSettings().cacheMemoryMB();
+    const bool savedRenderCache = appSettings().renderCache();
+    appSettings().setCacheMemoryMB(0);
+    appSettings().setRenderCache(true);
     ClearCache();
     writer.setWriteDelay(300);
 
@@ -644,8 +645,8 @@ void TestConcurrency::readsSeeQueuedSliceWrites()
         Harness::gotoSlice(3);
         return Harness::currentSliceFingerprint();
     }();
-    CacheMem = savedCacheMemory;
-    RenderCache = savedRenderCache;
+    appSettings().setCacheMemoryMB(savedCacheMemory);
+    appSettings().setRenderCache(savedRenderCache);
     ClearCache();
     Harness::gotoSlice(0);
 

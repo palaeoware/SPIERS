@@ -16,6 +16,7 @@
  */
 
 #include <math.h>
+#include "appsettings.h"
 #include "../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../SPIERScommon/src/customstyletheme.h"
 #include "keysafespinbox.h"
@@ -925,7 +926,7 @@ void MainWindow::SetUpGUIFromSettings()
     MinSlider->setValue(requireProject()->displaySettings().contrastMin);
     MaxSlider->setValue(requireProject()->displaySettings().contrastMax);
 
-    if (timer2) timer2->start(UndoTimerSetting * 1000);
+    if (timer2) timer2->start(appSettings().undoTimerSeconds() * 1000);
 
     //Set from mode
     //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc

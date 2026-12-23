@@ -16,6 +16,7 @@
  */
 
 #include "fileio.h"
+#include "appsettings.h"
 #include "globals.h"
 #include "mlinterface.h"
 #include "projectmanager.h"
@@ -143,7 +144,7 @@ static constexpr quint32 kCurveAutomationMagic =
 /// The slice cache memory limit from the Cache Memory setting
 static qint64 cacheMemoryLimit()
 {
-    return static_cast<qint64>(CacheMem) * 1024 * 1024;
+    return static_cast<qint64>(appSettings().cacheMemoryMB()) * 1024 * 1024;
 }
 
 void InvalidateAllGreyCaches() //use after deleting a segment!
@@ -248,13 +249,13 @@ void LoadColourData(int fnum)
     const ProjectGeometry geometry = requireProject()->geometry();
     //check cache
     int i;
-    if (RenderCache) goto past;
+    if (appSettings().renderCache()) goto past;
 
     i = CacheIndex(fnum);
     if (i >= 0)
     {
         //Use cache copy
-        if (CacheCompressionLevel > 0)
+        if (appSettings().cacheCompressionLevel() > 0)
         {
             if (Caches[i]->ColDataCompressed != nullptr)
             {
@@ -297,13 +298,13 @@ past:  //so can get here with a valid cache entry but no colour file
             colourBuffer = Data;
         }
 
-        if (!RenderCache)
+        if (!appSettings().renderCache())
         {
             //Store a copy in cache
 
             int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
             //store data
-            if (CacheCompressionLevel == 0) //no compression -stash data
+            if (appSettings().cacheCompressionLevel() == 0) //no compression -stash data
             {
                 if (Caches[newcache]->ColData == nullptr) Caches[newcache]->ColData = new QImage(Data); //if existing will be correct!
                 if (Caches[newcache]->ColDataCompressed) delete Caches[newcache]->ColDataCompressed;
@@ -316,7 +317,7 @@ past:  //so can get here with a valid cache entry but no colour file
                     Caches[newcache]->ColDataCompressed = new QByteArray;
                     QBuffer buffer(Caches[newcache]->ColDataCompressed);
                     buffer.open(QIODevice::WriteOnly);
-                    if (CacheCompressionLevel == 1)
+                    if (appSettings().cacheCompressionLevel() == 1)
                         colourBuffer.save(&buffer, "PNG", 99); // writes image into ba in PNG format
                     else
                         colourBuffer.save(&buffer, "JPG", 100); //store as jpeg if on high compression!
@@ -386,7 +387,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
 {
     QList<Cache *> &Caches = project.sliceCache().entries;
     // Read the setting once: the settings dialog can change it at any time.
-    const int compression = CacheCompressionLevel;
+    const int compression = appSettings().cacheCompressionLevel();
     const ProjectSlices slices = project.slices();
     const ProjectGeometry geometry = project.geometry();
     int i = project.sliceCache().indexOf(fnum);
@@ -652,7 +653,7 @@ void OldLoadGreyData(int fnum, int seg)
             int newcache=GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
             //add new entries for segments
 
-            if (CacheCompressionLevel==0)
+            if (appSettings().cacheCompressionLevel()==0)
             {
                 //delete any compressed data
                 if ( Caches[newcache]->GreyData[seg]->CompressedData) {qDebug()<<"Deleting some compressed data";delete Caches[newcache]->GreyData[seg]->CompressedData;}
@@ -727,7 +728,7 @@ void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
     QString sfnamepng = sfname + ".png";
 
     //now write the data - autoguesses format, so this should do it!
-    if (FileCompressionLevel == 0)
+    if (appSettings().fileCompressionLevel() == 0)
     {
         greydata.save(sfnamebmp);
         QFile(sfnamepng).remove();
@@ -763,14 +764,14 @@ void SaveGreyData(int fnum, int seg)
     sfname.append(temp);
 
     //the file is written in the background (.bmp uncompressed, .png compressed)
-    requireProject()->sliceWriter().writeImage(sfname, *greyArrays[seg], FileCompressionLevel);
+    requireProject()->sliceWriter().writeImage(sfname, *greyArrays[seg], appSettings().fileCompressionLevel());
 
     //and insert into cache
     //qDebug()<<"GCI3";
     int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
 
     //Caching
-    if (CacheCompressionLevel == 0)
+    if (appSettings().cacheCompressionLevel() == 0)
     {
         //the cache keeps its own (shallow) copy of the project's grey array
         while (Caches[newcache]->GreyData.count() <= seg) Caches[newcache]->GreyData.append(new CacheGreyData);
@@ -814,7 +815,7 @@ static void loadMasksInto(Project &project, const QString &workingFolder, bool i
         if (Caches[i]->Masks != nullptr) //i.e. if there is a cached maskre enough entries
         {
 
-            if (CacheCompressionLevel > 0)
+            if (appSettings().cacheCompressionLevel() > 0)
             {
                 maskBuffer = qUncompress(*(Caches[i]->Masks));
             }
@@ -888,7 +889,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
         //OK, compression scheme here - if I LOADED a compressed file, store in ram with this level (whatever it is)
         //Otherwise store the uncompressed version
-        if (CacheCompressionLevel == 0)
+        if (appSettings().cacheCompressionLevel() == 0)
         {
             Caches[newcache]->Masks = new QByteArray(maskBuffer);
             delete m;
@@ -903,7 +904,7 @@ past:  //so can get here with a valid cache entry but no grey file
             {
                 //use existing compression array
                 QByteArray *m2 = new QByteArray;
-                *m2 = qCompress(*m, CacheCompressionLevel);
+                *m2 = qCompress(*m, appSettings().cacheCompressionLevel());
                 Caches[newcache]->Masks = m2;
                 delete m;
             }
@@ -955,9 +956,9 @@ void SaveMasks(int fnum)
     //the file is written in the background
     QByteArray *OutData;
     OutData = new QByteArray;
-    if (FileCompressionLevel > 0)
+    if (appSettings().fileCompressionLevel() > 0)
     {
-        *OutData = qCompress(maskBuffer, FileCompressionLevel);
+        *OutData = qCompress(maskBuffer, appSettings().fileCompressionLevel());
         requireProject()->sliceWriter().writeBytes(sfname, *OutData);
     }
     else requireProject()->sliceWriter().writeBytes(sfname, maskBuffer);
@@ -968,15 +969,15 @@ void SaveMasks(int fnum)
     if (newcache != -1) if (Caches[newcache]->Masks != nullptr) delete  Caches[newcache]->Masks; //delete any old one
 
     //OK, work out what to do with compression
-    if (CacheCompressionLevel == 0)
+    if (appSettings().cacheCompressionLevel() == 0)
     {
         Caches[newcache]->Masks = new QByteArray(maskBuffer);
         delete OutData;
     }
-    else if (CacheCompressionLevel > 0 && CacheCompressionLevel != FileCompressionLevel)
+    else if (appSettings().cacheCompressionLevel() > 0 && appSettings().cacheCompressionLevel() != appSettings().fileCompressionLevel())
     {
         //have to do my own compression
-        Caches[newcache]->Masks = new QByteArray(qCompress(maskBuffer, CacheCompressionLevel));
+        Caches[newcache]->Masks = new QByteArray(qCompress(maskBuffer, appSettings().cacheCompressionLevel()));
         delete OutData;
     }
     else
@@ -1007,9 +1008,9 @@ void SimpleSaveLocks(int fnum, QByteArray array)
 
     QByteArray *OutData;
     OutData = new QByteArray;
-    if (FileCompressionLevel > 0)
+    if (appSettings().fileCompressionLevel() > 0)
     {
-        *OutData = qCompress(array, FileCompressionLevel);
+        *OutData = qCompress(array, appSettings().fileCompressionLevel());
         file.write(OutData->data(), static_cast<qint64>(OutData->size()));
     }
     else file.write(array.data(), static_cast<qint64>(array.size()));
@@ -1035,10 +1036,10 @@ void SimpleSaveMasks(int fnum, QByteArray array)
 
     QByteArray *OutData;
     OutData = new QByteArray;
-    if (FileCompressionLevel > 0)
+    if (appSettings().fileCompressionLevel() > 0)
     {
 
-        *OutData = qCompress(array, FileCompressionLevel);
+        *OutData = qCompress(array, appSettings().fileCompressionLevel());
 
         file.write(OutData->data(), static_cast<qint64>(OutData->size()));
     }
@@ -1134,14 +1135,14 @@ void LoadLocks(int fnum)
     //qDebug()<<"LL";
     //check cache
     int i;
-    if (RenderCache) goto past;
+    if (appSettings().renderCache()) goto past;
     i = CacheIndex(fnum);
     if (i >= 0)
     {
         //Use cache copy
         if (Caches[i]->Locks != nullptr) //i.e. if there is a cached maskre enough entries
         {
-            if (CacheCompressionLevel > 0)
+            if (appSettings().cacheCompressionLevel() > 0)
             {
                 lockBuffer = qUncompress(*(Caches[i]->Locks));
             }
@@ -1201,7 +1202,7 @@ past:  //so can get here with a valid cache entry but no grey file
             lockBuffer = qUncompress(*m);
         }
 
-        if (!RenderCache)
+        if (!appSettings().renderCache())
         {
             //qDebug()<<"H3-storing";
             //Store a copy in cache
@@ -1211,7 +1212,7 @@ past:  //so can get here with a valid cache entry but no grey file
 
             //OK, compression scheme here - if I LOADED a compressed file, store in ram with this level (whatever it is)
             //Otherwise store the uncompressed version
-            if (CacheCompressionLevel == 0)
+            if (appSettings().cacheCompressionLevel() == 0)
             {
                 //qDebug()<<"H4";
                 Caches[newcache]->Locks = new QByteArray(lockBuffer);
@@ -1229,7 +1230,7 @@ past:  //so can get here with a valid cache entry but no grey file
                 {
                     //use existing compression array
                     QByteArray *m2 = new QByteArray;
-                    *m2 = qCompress(*m, CacheCompressionLevel);
+                    *m2 = qCompress(*m, appSettings().cacheCompressionLevel());
                     Caches[newcache]->Locks = m2;
                     delete m;
                     //qDebug()<<"H7";
@@ -1273,30 +1274,30 @@ void SaveLocks(int fnum)
     //the file is written in the background
     QByteArray *OutData;
     OutData = new QByteArray;
-    if (FileCompressionLevel > 0)
+    if (appSettings().fileCompressionLevel() > 0)
     {
-        *OutData = qCompress(lockBuffer, FileCompressionLevel);
+        *OutData = qCompress(lockBuffer, appSettings().fileCompressionLevel());
         requireProject()->sliceWriter().writeBytes(sfname, *OutData);
     }
     else
         requireProject()->sliceWriter().writeBytes(sfname, lockBuffer);
 
-    if (!RenderCache)
+    if (!appSettings().renderCache())
     {
         //Store a copy in cache
         //qDebug()<<"GCI7";
         int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
         if (newcache != -1) if (Caches[newcache]->Locks != nullptr) delete  Caches[newcache]->Locks; //delete any old one
         //OK, work out what to do with compression
-        if (CacheCompressionLevel == 0)
+        if (appSettings().cacheCompressionLevel() == 0)
         {
             Caches[newcache]->Locks = new QByteArray(lockBuffer);
             delete OutData;
         }
-        else if (CacheCompressionLevel > 0 && CacheCompressionLevel != FileCompressionLevel)
+        else if (appSettings().cacheCompressionLevel() > 0 && appSettings().cacheCompressionLevel() != appSettings().fileCompressionLevel())
         {
             //have to do my own compression
-            Caches[newcache]->Locks = new QByteArray(qCompress(lockBuffer, CacheCompressionLevel));
+            Caches[newcache]->Locks = new QByteArray(qCompress(lockBuffer, appSettings().cacheCompressionLevel()));
             delete OutData;
         }
         else
@@ -1384,8 +1385,7 @@ void ApplyDefaultSettings()
         display.contrastMin = 0;
         display.transparency = 0;
     });
-    if (QThread::idealThreadCount () > 1) BackgroundCacheFilling = true;
-    else BackgroundCacheFilling = false;
+    appSettings().setBackgroundCacheFilling(QThread::idealThreadCount() > 1);
     requireProject()->setSegmentCount(1);
     requireProject()->addSegment(new Segment("Default"));
     requireProject()->segments()[0]->Colour[0] = 255;

@@ -319,16 +319,6 @@ extern int LastColumnClicked;               /// Last clicked column index
 // PROGRAM SETTINGS (Persisted via QSettings)
 // ============================================================================
 
-extern int CacheCompressionLevel;           /// Cache compression (0-9)
-extern int FileCompressionLevel;            /// File compression (0-9)
-extern int CacheMem;                        /// Cache memory limit (MB)
-extern int CacheMemMLGb;                    /// ML cache memory limit (GB)
-extern int UndoMem;                         /// Undo memory limit (MB)
-extern int UndoTimerSetting;                /// Auto-undo save timer (seconds)
-extern int AutoSaveFrequency;               /// Auto-save frequency (minutes)
-extern int PreviewPriority;                 /// 3D preview rebuild priority: 0 low, 1 normal (both wait while painting), 2 high
-extern bool BackgroundCacheFilling;         /// Enable background cache generation
-extern bool RenderCache;                    /// Enable render caching
 
 // ============================================================================
 // UI MENU STATE (Persisted via QSettings)

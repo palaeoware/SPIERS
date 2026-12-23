@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "mlcachedaccess.h"
+#include "appsettings.h"
 #include "mlcachedslice.h"
 #include "mlroislice.h"
 
@@ -127,7 +128,7 @@ void MLCachedAccess::ReleaseCacheMemoryForExclusiveOperation()
      *
      * Release all resident matrices while retaining the feature configuration
      * and disk cache, so that only one cache consumes the user-configured
-     * CacheMemMLGb allowance at a time.
+     * ML cache memory setting allowance at a time.
      *
      * WARNING: This is an exclusive, modal handover of the ML RAM budget. A
      * background operation must not use this mechanism. Supporting
@@ -455,7 +456,7 @@ uint64_t MLCachedAccess::GetMemorySizeOfSlice()
 
 void MLCachedAccess::ResizeCache()
 {
-    int newCacheLength = (int)(((uint64_t) CacheMemMLGb * 1024ull * 1024ull * 1024ull) / GetMemorySizeOfSlice());
+    int newCacheLength = (int)(((uint64_t) appSettings().mlCacheMemoryGB() * 1024ull * 1024ull * 1024ull) / GetMemorySizeOfSlice());
 
     if (newCacheLength > zSize) newCacheLength = zSize; //no need for more!
     if (newCacheLength < 1 && zSize > 0) newCacheLength = 1;

@@ -17,6 +17,7 @@
 
 #include "settingsimpl.h"
 #include "fileio.h"
+#include "appsettings.h"
 #include "globals.h"
 #include "copyingimpl.h"
 #include "../../SPIERScommon/src/themeselectorwidget.h"
@@ -29,16 +30,16 @@ SettingsImpl::SettingsImpl(QWidget *parent, Qt::WindowFlags f)
     setupUi(this);
     setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
-    SpinBoxCache->setValue(CacheMem);
-    spinBoxCacheMemMLGb->setValue(CacheMemMLGb);
-    SpinBoxUndo->setValue(UndoMem);
-    SpinBoxUndoTimer->setValue(UndoTimerSetting);
-    BoxBackCache->setChecked(BackgroundCacheFilling);
-    BoxRenderCache->setChecked(RenderCache);
-    AutoSave->setValue(AutoSaveFrequency);
-    SliderCacheCompression->setValue(CacheCompressionLevel);
-    SliderFileCompression->setValue(FileCompressionLevel);
-    PreviewPriorityCombo->setCurrentIndex(qBound(0, PreviewPriority, 2));
+    SpinBoxCache->setValue(appSettings().cacheMemoryMB());
+    spinBoxCacheMemMLGb->setValue(appSettings().mlCacheMemoryGB());
+    SpinBoxUndo->setValue(appSettings().undoMemoryMB());
+    SpinBoxUndoTimer->setValue(appSettings().undoTimerSeconds());
+    BoxBackCache->setChecked(appSettings().backgroundCacheFilling());
+    BoxRenderCache->setChecked(appSettings().renderCache());
+    AutoSave->setValue(appSettings().autoSaveMinutes());
+    SliderCacheCompression->setValue(appSettings().cacheCompressionLevel());
+    SliderFileCompression->setValue(appSettings().fileCompressionLevel());
+    PreviewPriorityCombo->setCurrentIndex(qBound(0, appSettings().previewPriority(), 2));
 
     BoxBackCache->setVisible(false);
 
@@ -60,29 +61,29 @@ void SettingsImpl::on_pushButton_clicked()
 
 void SettingsImpl::on_buttonBox_accepted()
 {
-    CacheMem = SpinBoxCache->value();
-    CacheMemMLGb = spinBoxCacheMemMLGb->value();
+    appSettings().setCacheMemoryMB(SpinBoxCache->value());
+    appSettings().setMlCacheMemoryGB(spinBoxCacheMemMLGb->value());
     mlInterface->ResizeCache();
-    UndoMem = SpinBoxUndo->value();
-    UndoTimerSetting = SpinBoxUndoTimer->value();
-    AutoSaveFrequency = AutoSave->value();
-    PreviewPriority = PreviewPriorityCombo->currentIndex();
+    appSettings().setUndoMemoryMB(SpinBoxUndo->value());
+    appSettings().setUndoTimerSeconds(SpinBoxUndoTimer->value());
+    appSettings().setAutoSaveMinutes(AutoSave->value());
+    appSettings().setPreviewPriority(PreviewPriorityCombo->currentIndex());
     WriteSuperGlobals();
-    BackgroundCacheFilling = BoxBackCache->isChecked();
+    appSettings().setBackgroundCacheFilling(BoxBackCache->isChecked());
 
-    bool rc = RenderCache;
-    RenderCache = BoxRenderCache->isChecked();
-    if (rc != RenderCache) ClearCache();
+    const bool rc = appSettings().renderCache();
+    appSettings().setRenderCache(BoxRenderCache->isChecked());
+    if (rc != appSettings().renderCache()) ClearCache();
 
-    if (SliderFileCompression->value() == 0) FileCompressionLevel = 0;
-    if (SliderFileCompression->value() == 1) FileCompressionLevel = 1;
-    if (SliderFileCompression->value() == 2) FileCompressionLevel = 9;
+    if (SliderFileCompression->value() == 0) appSettings().setFileCompressionLevel(0);
+    if (SliderFileCompression->value() == 1) appSettings().setFileCompressionLevel(1);
+    if (SliderFileCompression->value() == 2) appSettings().setFileCompressionLevel(9);
 
-    int ccl = CacheCompressionLevel;
-    if (SliderCacheCompression->value() == 0) CacheCompressionLevel = 0;
-    if (SliderCacheCompression->value() == 1) CacheCompressionLevel = 1;
-    if (SliderCacheCompression->value() == 2) CacheCompressionLevel = 9;
-    if (ccl != CacheCompressionLevel) ClearCache();
+    const int ccl = appSettings().cacheCompressionLevel();
+    if (SliderCacheCompression->value() == 0) appSettings().setCacheCompressionLevel(0);
+    if (SliderCacheCompression->value() == 1) appSettings().setCacheCompressionLevel(1);
+    if (SliderCacheCompression->value() == 2) appSettings().setCacheCompressionLevel(9);
+    if (ccl != appSettings().cacheCompressionLevel()) ClearCache();
 
     // Apply theme immediately and save preference
     m_themeSelector->applyTheme();
