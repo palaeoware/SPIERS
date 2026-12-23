@@ -42,6 +42,8 @@
 #include <QTest>
 #include <QTimer>
 #include <QTreeWidgetItem>
+#include <QWindow>
+#include <qpa/qwindowsysteminterface.h>
 
 namespace {
 
@@ -1044,6 +1046,53 @@ namespace
 
 /**
  *
+ * Interrupts the next progress dialog that is shown, the way a user does:
+ * once it is visible, an Escape key press or a close request (the title bar's
+ * close button) is queued through the window system, so it arrives only if
+ * the dialog's loop lets user input through.
+ *
+ **/
+class ProgressInterrupter : public QObject
+{
+public:
+    explicit ProgressInterrupter(bool closeButton)
+        : m_closeButton(closeButton)
+    {
+        connect(&m_timer, &QTimer::timeout, this, [this]()
+        {
+            QWidget *modal = QApplication::activeModalWidget();
+            if (m_sent || !modal || !modal->inherits("ProgressDialog") || !modal->isVisible() || !modal->windowHandle())
+            {
+                return;
+            }
+            QWindow *window = modal->windowHandle();
+            if (m_closeButton)
+            {
+                QWindowSystemInterface::handleCloseEvent<QWindowSystemInterface::AsynchronousDelivery>(window);
+            }
+            else
+            {
+                QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(window, QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+                QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(window, QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
+            }
+            m_sent = true;
+        });
+        m_timer.start(1);
+    }
+
+    bool sent() const
+    {
+        return m_sent;
+    }
+
+private:
+    QTimer m_timer;
+    bool m_closeButton;
+    bool m_sent = false;
+};
+
+/**
+ *
  * A 3D stroke as a click with the 3D brush does (SliceScene::DoAction).
  *
  **/
@@ -1312,4 +1361,87 @@ void TestEditing::undoTimerDuringThreeDBrush()
     invokeSlot("Undo");
     QCOMPARE(requireProject()->currentFile(), 5);
     QCOMPARE(Harness::currentSliceFingerprint(), before);
+}
+
+void TestEditing::progressDialogStopsOnEscapeOrClose_data()
+{
+    QTest::addColumn<bool>("generation");
+    QTest::addColumn<bool>("closeButton");
+    QTest::newRow("3D brush, Escape") << false << false;
+    QTest::newRow("3D brush, close button") << false << true;
+    QTest::newRow("generation, Escape") << true << false;
+    QTest::newRow("generation, close button") << true << true;
+}
+
+/**
+ *
+ * Escape, or the progress dialog's close button, stops a 3D brush stroke or
+ * a generation over many slices at the end of the slice in hand: some slices
+ * are done, not all, and the dialog is gone. Without it the work carried on
+ * to the end (the loops held back key presses, and the close button only hid
+ * the dialog).
+ *
+ **/
+void TestEditing::progressDialogStopsOnEscapeOrClose()
+{
+    QFETCH(bool, generation);
+    QFETCH(bool, closeButton);
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("editing_progress_stop_%1_%2").arg(generation).arg(closeButton);
+    spec.width = 800;
+    spec.height = 600;
+    spec.slices = 60;
+    spec.seed = 107;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const int count = requireProject()->slices().fileCount;
+    QStringList before;
+    for (int slice = 0; slice < count; slice++)
+    {
+        Harness::gotoSlice(slice);
+        before.append(Harness::currentSliceFingerprint());
+    }
+    Harness::gotoSlice(count / 2); // a stroke from the first slice crashes (a separate, older bug)
+
+    ProgressInterrupter interrupter(closeButton);
+    if (generation)
+    {
+        Harness::window()->LinearRedSpinBox->setValue(70);
+        Harness::pressGenerate(0);
+    }
+    else
+    {
+        invokeSlot("on_MaskAdd_pressed");
+        requireProject()->setSelectedMask(1);
+        requireProject()->setCurrentMode(1);
+        requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+        {
+            brushSettings.threeD = true;
+            brushSettings.size = 200;
+        });
+        guiState().setLastMouseX(400);
+        guiState().setLastMouseY(300);
+        {
+            ProgressDialog brush3D;
+            brush3D.Apply3DBrush(1);
+        }
+        Harness::endStroke();
+        requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+        {
+            brushSettings.threeD = false;
+        });
+    }
+    QVERIFY2(interrupter.sent(), "the progress dialog was never seen running");
+    QVERIFY(QApplication::activeModalWidget() == nullptr || !QApplication::activeModalWidget()->inherits("ProgressDialog"));
+
+    int changed = 0;
+    for (int slice = 0; slice < count; slice++)
+    {
+        Harness::gotoSlice(slice);
+        if (Harness::currentSliceFingerprint() != before.at(slice))
+        {
+            changed++;
+        }
+    }
+    QVERIFY2(changed > 0 && changed < count, qPrintable(QStringLiteral("%1 of %2 slices changed").arg(changed).arg(count)));
 }

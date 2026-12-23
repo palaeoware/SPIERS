@@ -62,16 +62,54 @@ ProgressDialog::ProgressDialog(QWidget *parent, Qt::WindowFlags f)
  */
 void ProgressDialog::closeEvent(QCloseEvent *event)
 {
-    // in case close button hit
+    // The close button stops cancellable work; the dialog stays until the work has stopped
     if (copying)
-        m_escapePressed = true;
+    {
+        escape();
+        event->ignore();
+    }
     else
+    {
         event->accept();
+    }
 }
 
+/**
+ *
+ * Escape (the shortcut, or QDialog's own Escape handling) asks cancellable
+ * work to stop; other work cannot be stopped part-way and carries on.
+ *
+ **/
 void ProgressDialog::escape()
 {
-    m_escapePressed = true;
+    if (m_cancellable)
+    {
+        m_escapePressed = true;
+    }
+}
+
+void ProgressDialog::reject()
+{
+    if (copying)
+    {
+        escape();
+        return;
+    }
+    QDialog::reject();
+}
+
+/**
+ *
+ * Keeps the dialog painted and lets the user's Escape or close button reach
+ * it, and says whether they asked to stop. Only the dialog takes input: it
+ * is application modal (copying.ui), so the main window cannot be used
+ * while the work runs.
+ *
+ **/
+bool ProgressDialog::stopRequested()
+{
+    qApp->processEvents();
+    return m_escapePressed;
 }
 
 /**
@@ -408,6 +446,8 @@ void ProgressDialog::GenerateLCE(QListWidget *SliceSelectorList)
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show(); //show progress dialog if multifile
     copying = true; //what does this do? Block GUI?
+    m_cancellable = true;
+    m_escapePressed = false;
 
     this->setWindowTitle("Perfoming Local Contrast Enhancement (LCE)...");
     WriteAllData(requireProject()->currentFile());
@@ -418,7 +458,7 @@ void ProgressDialog::GenerateLCE(QListWidget *SliceSelectorList)
         //for each file
         if ((SliceSelectorList->item(i))->isSelected()) ApplyLCE(requireProject()->currentSegment(), i, false);
         if (c > 1) progressBar->setValue(item_count++);
-        if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (c > 1 && stopRequested()) break;
     }
     //restore setup
     LoadAllData(requireProject()->currentFile());
@@ -445,6 +485,8 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show(); //show progress dialog if multifile
     copying = true; //what does this do? Block GUI?
+    m_cancellable = true;
+    m_escapePressed = false;
 
     this->setWindowTitle("Applying gradient corrections ...");
     WriteAllData(requireProject()->currentFile());
@@ -460,7 +502,7 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
             if (c > 1)
             {
                 progressBar->setValue(item_count);
-                qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+                if (stopRequested()) break;
             }
         }
     }
@@ -481,6 +523,8 @@ void ProgressDialog::GenerateRadial(QListWidget *SliceSelectorList, BeamHardenin
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show(); //show progress dialog if multifile
     copying = true; //what does this do? Block GUI?
+    m_cancellable = true;
+    m_escapePressed = false;
 
     this->setWindowTitle("Perfoming radial corrections ...");
     WriteAllData(requireProject()->currentFile());
@@ -491,7 +535,7 @@ void ProgressDialog::GenerateRadial(QListWidget *SliceSelectorList, BeamHardenin
         //for each file
         if ((SliceSelectorList->item(i))->isSelected()) ApplyRadial(requireProject()->currentSegment(), i, bh, false);
         if (c > 1) progressBar->setValue(item_count++);
-        if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (c > 1 && stopRequested()) break;
     }
     //restore setup
     LoadAllData(requireProject()->currentFile());
@@ -505,6 +549,8 @@ void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show();
     copying = true;
+    m_cancellable = true;
+    m_escapePressed = false;
     this->setWindowTitle("Generating linear segment files...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
@@ -514,7 +560,7 @@ void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
 
         if ((SliceSelectorList->item(i))->isSelected()) MakeLinearGreyScale(requireProject()->currentSegment(), i, false);
         if (c > 1) progressBar->setValue(item_count++);
-        if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (c > 1 && stopRequested()) break;
     }
     LoadAllData(requireProject()->currentFile());
     copying = false;
@@ -565,6 +611,8 @@ void ProgressDialog::GenerateRange(QListWidget *SliceSelectorList)
     int c = SliceSelectorList->selectedItems().count();
     if (c > 1) show();
     copying = true;
+    m_cancellable = true;
+    m_escapePressed = false;
     this->setWindowTitle("Generating range segment files...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
@@ -576,7 +624,7 @@ void ProgressDialog::GenerateRange(QListWidget *SliceSelectorList)
                 for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) MakeRangeGreyScale(j, i, false);
 
         if (c > 1) progressBar->setValue(item_count++);
-        if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (c > 1 && stopRequested()) break;
     }
     LoadAllData(requireProject()->currentFile());
     copying = false;
@@ -1029,6 +1077,8 @@ void ProgressDialog::Apply3DBrush(int button)
     show();
     this->setWindowTitle("Applying 3D brush...");
     copying = true;
+    m_cancellable = true;
+    m_escapePressed = false;
     int count = 0;
     double BaseOffset = slices.stretches[requireProject()->currentFile()];
     //the slices the loop below visits: forwards, then backwards, each up to and
@@ -1114,10 +1164,15 @@ void ProgressDialog::Apply3DBrush(int button)
         progressBar->setValue(count++);
         if (!sinceEvents.isValid() || sinceEvents.elapsed() >= 50) //keep the dialog painted without paying for it on every slice
         {
-            qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+            stopRequested();
             sinceEvents.restart();
         }
         WriteAllData(wfile);
+        if (m_escapePressed) //stop with this slice saved; the current slice is reloaded below
+        {
+            done = true;
+            goto past;
+        }
         //attempt to load next file in sequence
         if (guiState().brush().PixelCount == 0)
         {

@@ -54,11 +54,17 @@ public:
 
     void GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *bh);
 protected:
-    void closeEvent(QCloseEvent *event);
+    void closeEvent(QCloseEvent *event) override;
+
+public slots:
+    void reject() override;
 
 private:
+    bool stopRequested();
+
     QVector <uchar> LCE_sample;
-    bool m_escapePressed = false; /// Escape pressed or the dialog closed while copying (nothing checks it)
+    bool m_cancellable = false;   /// The work in hand can stop part-way (the 3D brush and generation)
+    bool m_escapePressed = false; /// Escape pressed or the dialog closed while cancellable work runs
 private slots:
     void escape();
 

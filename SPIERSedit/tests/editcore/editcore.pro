@@ -9,7 +9,7 @@ TARGET = tst_editcore
 
 TEMPLATE = app
 
-QT += testlib
+QT += testlib gui-private
 
 CONFIG += qt \
     console \

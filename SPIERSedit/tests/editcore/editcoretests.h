@@ -100,6 +100,8 @@ private slots:
     void threeDBrushDepthFollowsCalibration_data();
     void threeDBrushDepthFollowsCalibration();
     void threeDBrushEveryModeMatchesGolden();
+    void progressDialogStopsOnEscapeOrClose_data();
+    void progressDialogStopsOnEscapeOrClose();
     void undoTimerDuringThreeDBrush();
     void pausedTimersDoNothing();
     void sceneMouseFloodFillAndPan();
