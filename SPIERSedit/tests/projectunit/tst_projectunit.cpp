@@ -834,8 +834,9 @@ void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
     QCOMPARE(history.undoSteps().count(), 0);
     QCOMPARE(history.totalSize(), 0);
 
-    // Trimming drops the oldest steps until the total fits, and stops when
-    // no undo step is left, even if the limit cannot be met
+    // Trimming drops the oldest steps until the total fits, but keeps the two
+    // newest (the step Undo takes back and the one it restores), even if the
+    // limit cannot be met: a 3D stroke's step may be over the limit alone
     history.addUndo(ProjectUndoHistory::Step(), 1000);
     history.addUndo(ProjectUndoHistory::Step(), 2000);
     history.addUndo(ProjectUndoHistory::Step(), 3000);
@@ -843,10 +844,19 @@ void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
     QCOMPARE(history.undoSteps().count(), 2);
     QCOMPARE(history.totalSize(), 5000 + 2 * overhead);
     history.trimToMemoryLimit(-1);
-    QCOMPARE(history.undoSteps().count(), 0);
-    QCOMPARE(history.totalSize(), 0);
+    QCOMPARE(history.undoSteps().count(), 2);
+    QCOMPARE(history.totalSize(), 5000 + 2 * overhead);
+    history.clear();
+    history.addUndo(ProjectUndoHistory::Step(), 1000);
     history.trimToMemoryLimit(-1);
-    QCOMPARE(history.undoSteps().count(), 0);
+    QCOMPARE(history.undoSteps().count(), 1);
+    history.clear();
+    QCOMPARE(history.totalSize(), 0);
+
+    // A step's size is counted in 64 bits: a step over 2 GB adds up correctly
+    history.addUndo(ProjectUndoHistory::Step(), qint64(3000) * 1024 * 1024);
+    QCOMPARE(history.totalSize(), qint64(3000) * 1024 * 1024 + overhead);
+    history.clear();
 
     // A limit above 2 GB is not cut short
     history.addUndo(ProjectUndoHistory::Step(), 1000);

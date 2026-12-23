@@ -156,11 +156,11 @@ UndoEvent::~UndoEvent()
     qDeleteAll(DataObjects.begin(), DataObjects.end());
 }
 
-int UndoEvent::dataSize() const
+qint64 UndoEvent::dataSize() const
 {
-    int size = 0;
+    qint64 size = 0;
     for (const UndoDataObject *o : DataObjects) size += o->undosize;
-    for (const ThreeDStrokeSlice &slice : OtherSlices) size += static_cast<int>(ThreeDStroke::storedSize(slice));
+    for (const ThreeDStrokeSlice &slice : OtherSlices) size += ThreeDStroke::storedSize(slice);
     return size;
 }
 

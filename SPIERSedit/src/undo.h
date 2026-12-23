@@ -60,7 +60,7 @@ public:
     UndoEvent(int Dfrom, int Dto);
     ~UndoEvent();
     /// Bytes of data stored by this step (the undo history counts them)
-    int dataSize() const;
+    qint64 dataSize() const;
     void Undo(MainWindow *m);
     void Redo(MainWindow *m);
     QString Type;

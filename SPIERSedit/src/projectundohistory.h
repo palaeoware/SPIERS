@@ -53,14 +53,15 @@ public:
     const QList<Step> &redoSteps() const;
 
     /// Add a new undo step holding dataSize bytes of stored data
-    void addUndo(const Step &step, int dataSize);
+    void addUndo(const Step &step, qint64 dataSize);
     /// Move the newest undo step to the front of the redo list
     void moveNewestUndoToRedo();
     /// Move the newest redo step to the front of the undo list
     void moveNewestRedoToUndo();
     /// Delete the oldest undo step (the list must not be empty)
     void deleteOldestUndo();
-    /// Delete the oldest undo steps until the memory in use is within limitBytes, or no undo step is left
+    /// Delete the oldest undo steps until the memory in use is within limitBytes, but never the two newest
+    /// (the step Undo takes back and the one it restores): a 3D stroke's step may be over the limit alone
     void trimToMemoryLimit(qint64 limitBytes);
     /// Delete every redo step
     void clearRedo();
@@ -79,12 +80,12 @@ public:
     static constexpr int STEP_OVERHEAD = 100;
 
 private:
-    void deleteStep(int dataSize);
+    void deleteStep(qint64 dataSize);
 
     QList<Step> m_undoSteps;                     /// Newest first
-    QList<int> m_undoSizes;                      /// Stored data of each undo step, in the same order
+    QList<qint64> m_undoSizes;                      /// Stored data of each undo step, in the same order
     QList<Step> m_redoSteps;                     /// Newest first
-    QList<int> m_redoSizes;                      /// Stored data of each redo step, in the same order
+    QList<qint64> m_redoSizes;                      /// Stored data of each redo step, in the same order
     qint64 m_totalSize;                          /// Approximate memory in use (was TotalUndoSize)
     bool m_storingSuppressed;                    /// Was HorribleBodgeFlagDontStoreUndo
 };
