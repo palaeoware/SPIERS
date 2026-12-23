@@ -2225,11 +2225,11 @@ void TestEditing::undoHistoryPanelRestoreStoresEditsFirst()
 
 /**
  *
- * What Undo and Redo do with edits not yet stored as a step (recorded on
- * the copy-per-step undo, before it stored changes only):
- * - Undo stores them as a step and undoes that step, keeping the redo steps
- *   there were: a later Redo puts back the edits, then the older redo step
- *   as it was stored (without the edits).
+ * What Undo and Redo do with edits not yet stored as a step:
+ * - Undo stores them as a step and undoes that step. Like any edit, they
+ *   end the redo steps there were: Redo then puts back only the edits.
+ *   (Undo used to keep the old redo steps, and a second Redo put back the
+ *   older step as it was stored, silently dropping the edits.)
  * - Redo drops them: the slice becomes the step redone.
  *
  **/
@@ -2248,14 +2248,15 @@ void TestEditing::undoAndRedoWithUnstoredEdits()
     const QStringList afterP = sliceFiles();
     invokeSlot("Undo");
     QVERIFY2(sliceFiles() == start, "Undo stores the unstored edit and undoes it");
-    QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 2);
+    QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 1);
     invokeSlot("Redo");
-    QVERIFY2(sliceFiles() == afterP, "first Redo: the edit");
+    QVERIFY2(sliceFiles() == afterP, "Redo: the edit");
+    QVERIFY(!g_mainWindow->actionRedo->isEnabled());
     invokeSlot("Redo");
-    QVERIFY2(sliceFiles() == afterE1, "second Redo: E1 as stored, without the edit");
+    QVERIFY2(sliceFiles() == afterP, "nothing more to redo: E1 was dropped by the edit");
+    QVERIFY(afterP != afterE1);
 
     // Redo with unstored edits
-    invokeSlot("Undo");
     invokeSlot("Undo");
     QVERIFY2(sliceFiles() == start, "back to the start");
     dragStroke({QPoint(40, 70), QPoint(50, 72)}, false, false);

@@ -193,7 +193,11 @@ void MainWindow::Undo()
         else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
         ProjectUndoHistory &history = requireProject()->undoHistory();
-        if (OK) StoreUndoEvent(new UndoEvent(-1, -1)); //Store changes as an undo event
+        if (OK) //Store changes as an undo event; like any edit, they end the steps that could be redone
+        {
+            history.clearRedo();
+            StoreUndoEvent(new UndoEvent(-1, -1));
+        }
 
         // Undo restores the second newest step. Check only after unsaved changes have been
         // stored above: with one event plus edits there is something to undo. If
