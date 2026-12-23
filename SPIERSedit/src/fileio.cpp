@@ -1341,7 +1341,6 @@ void ApplyDefaultSettings()
     qDeleteAll(requireProject()->takeCurves());
     qDeleteAll(requireProject()->takeOutputObjects());
     requireProject()->undoHistory().clear();
-    requireProject()->undoHistory().resetTotalSize();
     requireProject()->setOutputObjectsCount(0);
     guiState().setLastMouseX(-1); //no cursor yet
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)

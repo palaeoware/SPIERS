@@ -150,7 +150,7 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     requireProject()->setCurvesUndoDirty(false);
 }
 
-// The undo history counts the memory: it takes off dataSize() and 100 bytes of overhead when it deletes a step
+// The undo history counts the memory: dataSize() and ProjectUndoHistory::STEP_OVERHEAD for each step
 UndoEvent::~UndoEvent()
 {
     qDeleteAll(DataObjects.begin(), DataObjects.end());
@@ -180,7 +180,6 @@ void UndoEvent::Undo(MainWindow *m)
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<"Doing an undo pointer is "<<this<<" object count is "<<DataObjects.count()<<" type is "<<Type;
-    requireProject()->undoHistory().addToTotalSize(100); // guess for overhead on one of these classes - those empty lists/images must take up something though!
     if (FileNumber != -1) //move event
     {
         requireProject()->undoHistory().setStoringSuppressed(true); //flag the move system not to store a new undo event

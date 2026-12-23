@@ -53,9 +53,8 @@ void MainWindow::MakeUndo(QString type)
                 StoreUndoEvent(new UndoEvent(-1, -1));
         }
 
-        //cull undo list if it gets too long
-        while (history.totalSize() > (appSettings().undoMemoryMB() * 1024 * 1024)) //as many times as necessary to free the memory
-            history.deleteOldestUndo(); //remove last from list and delete
+        // Drop the oldest steps while the history is over the memory limit (worked out in 64 bits: the setting can exceed 2047 MB)
+        history.trimToMemoryLimit(static_cast<qint64>(appSettings().undoMemoryMB()) * 1024 * 1024);
 
         if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
     }

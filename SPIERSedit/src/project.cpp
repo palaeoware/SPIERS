@@ -960,7 +960,6 @@ void Project::clear()
     m_sampleArraySize = 0;
     m_mlFeatureList.clear();
     m_undoHistory.clear();
-    m_undoHistory.resetTotalSize();
     m_undoHistory.setStoringSuppressed(false);
     m_settingsFileName.clear();
     m_fullSettingsFileName.clear();

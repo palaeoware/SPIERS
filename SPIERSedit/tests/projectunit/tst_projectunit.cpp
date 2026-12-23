@@ -791,8 +791,9 @@ void TestProjectUnit::dirtyFlagsDefaultsAndReset()
 /**
  *
  * The undo history without real steps (UndoEvent needs the whole program):
- * null steps still show the order, the moves between the lists and the
- * memory counting, which is that of the old global TotalUndoSize.
+ * null steps still show the order, the moves between the lists, the
+ * memory counting (each step's data plus STEP_OVERHEAD, given back exactly
+ * when it is deleted) and the trim to a memory limit.
  *
  **/
 void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
@@ -808,8 +809,9 @@ void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
     history.addUndo(ProjectUndoHistory::Step(), 1000);
     history.addUndo(ProjectUndoHistory::Step(), 2000);
     history.addUndo(ProjectUndoHistory::Step(), 3000);
+    const qint64 overhead = ProjectUndoHistory::STEP_OVERHEAD;
     QCOMPARE(history.undoSteps().count(), 3);
-    QCOMPARE(history.totalSize(), 6000);
+    QCOMPARE(history.totalSize(), 6000 + 3 * overhead);
 
     // Moving between the lists keeps the total
     history.moveNewestUndoToRedo();
@@ -819,35 +821,44 @@ void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
     history.moveNewestRedoToUndo();
     QCOMPARE(history.undoSteps().count(), 2);
     QCOMPARE(history.redoSteps().count(), 1);
-    QCOMPARE(history.totalSize(), 6000);
+    QCOMPARE(history.totalSize(), 6000 + 3 * overhead);
 
-    // A deleted step gives back its data and 100 bytes; the oldest goes first
+    // A deleted step gives back what it counted; the oldest goes first
     history.deleteOldestUndo();
     QCOMPARE(history.undoSteps().count(), 1);
-    QCOMPARE(history.totalSize(), 6000 - 1000 - 100);
+    QCOMPARE(history.totalSize(), 5000 + 2 * overhead);
     history.clearRedo();
     QCOMPARE(history.redoSteps().count(), 0);
-    QCOMPARE(history.totalSize(), 6000 - 1000 - 100 - 3000 - 100);
-
-    // Undo adds 100 bytes, but deleting a step takes off 100 more than it
-    // added: emptied, the history is left 100 below zero per step deleted
-    // after an Undo (the old counter drifted the same way)
-    history.addToTotalSize(100);
+    QCOMPARE(history.totalSize(), 2000 + overhead);
     history.clear();
     QCOMPARE(history.undoSteps().count(), 0);
-    QCOMPARE(history.totalSize(), 1800 + 100 - 2000 - 100);
-    const int emptied = history.totalSize();
-    history.addToTotalSize(100);
-    QCOMPARE(history.totalSize(), emptied + 100);
-    history.resetTotalSize();
     QCOMPARE(history.totalSize(), 0);
+
+    // Trimming drops the oldest steps until the total fits, and stops when
+    // no undo step is left, even if the limit cannot be met
+    history.addUndo(ProjectUndoHistory::Step(), 1000);
+    history.addUndo(ProjectUndoHistory::Step(), 2000);
+    history.addUndo(ProjectUndoHistory::Step(), 3000);
+    history.trimToMemoryLimit(5000 + 2 * overhead);
+    QCOMPARE(history.undoSteps().count(), 2);
+    QCOMPARE(history.totalSize(), 5000 + 2 * overhead);
+    history.trimToMemoryLimit(-1);
+    QCOMPARE(history.undoSteps().count(), 0);
+    QCOMPARE(history.totalSize(), 0);
+    history.trimToMemoryLimit(-1);
+    QCOMPARE(history.undoSteps().count(), 0);
+
+    // A limit above 2 GB is not cut short
+    history.addUndo(ProjectUndoHistory::Step(), 1000);
+    history.trimToMemoryLimit(qint64(3000) * 1024 * 1024);
+    QCOMPARE(history.undoSteps().count(), 1);
+    history.clear();
 
     history.setStoringSuppressed(true);
     QCOMPARE(history.storingSuppressed(), true);
 
     // A cleared project has an empty history
     history.addUndo(ProjectUndoHistory::Step(), 500);
-    history.addToTotalSize(100);
     project.clear();
     QCOMPARE(project.undoHistory().undoSteps().count(), 0);
     QCOMPARE(project.undoHistory().totalSize(), 0);

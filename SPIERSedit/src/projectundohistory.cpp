@@ -37,7 +37,7 @@ void ProjectUndoHistory::addUndo(const Step &step, int dataSize)
 {
     m_undoSteps.prepend(step);
     m_undoSizes.prepend(dataSize);
-    m_totalSize += dataSize;
+    m_totalSize += dataSize + STEP_OVERHEAD;
 }
 
 void ProjectUndoHistory::moveNewestUndoToRedo()
@@ -56,6 +56,14 @@ void ProjectUndoHistory::deleteOldestUndo()
 {
     m_undoSteps.removeLast();
     deleteStep(m_undoSizes.takeLast());
+}
+
+void ProjectUndoHistory::trimToMemoryLimit(qint64 limitBytes)
+{
+    while (m_totalSize > limitBytes && !m_undoSteps.isEmpty())
+    {
+        deleteOldestUndo();
+    }
 }
 
 void ProjectUndoHistory::clearRedo()
@@ -77,21 +85,12 @@ void ProjectUndoHistory::clear()
     m_undoSteps.clear();
     m_undoSizes.clear();
     clearRedo();
+    m_totalSize = 0;
 }
 
-int ProjectUndoHistory::totalSize() const
+qint64 ProjectUndoHistory::totalSize() const
 {
     return m_totalSize;
-}
-
-void ProjectUndoHistory::addToTotalSize(int bytes)
-{
-    m_totalSize += bytes;
-}
-
-void ProjectUndoHistory::resetTotalSize()
-{
-    m_totalSize = 0;
 }
 
 bool ProjectUndoHistory::storingSuppressed() const
@@ -106,11 +105,10 @@ void ProjectUndoHistory::setStoringSuppressed(bool suppressed)
 
 /**
  *
- * A deleted step gives back its stored data and 100 bytes of overhead, as
- * the old UndoEvent destructor did.
+ * A deleted step gives back exactly what addUndo() counted for it.
  *
  **/
 void ProjectUndoHistory::deleteStep(int dataSize)
 {
-    m_totalSize -= 100 + dataSize;
+    m_totalSize -= dataSize + STEP_OVERHEAD;
 }

@@ -84,6 +84,7 @@ private slots:
     void undoWithoutHistoryDoesNothing();
     void dirtyFlagsFollowEditsSavesAndUndo();
     void undoHistoryIsTrimmedToTheMemoryLimit();
+    void undoMemoryLimitAboveTwoGigabytes();
     void curveCommandUndoAsksAndClearsRedo();
     void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();

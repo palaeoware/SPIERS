@@ -33,10 +33,11 @@ class UndoEvent;
  * class and Project need only the forward declaration, and a project deletes
  * its own steps when it is destroyed.
  *
- * The memory total is counted here, not by the steps: a step adds its stored
- * data when it is added, and its data plus 100 bytes of overhead come off
- * when it is deleted; each Undo adds 100 (addToTotalSize). This is the
- * counting of the old global TotalUndoSize, its drift included.
+ * The memory total is counted here, not by the steps: a step counts its
+ * stored data plus STEP_OVERHEAD when it is added, and gives back exactly
+ * that when it is deleted, so the total is always that of the steps held.
+ * (The old global TotalUndoSize drifted: each Undo added 100 bytes that
+ * nothing took back, and each deletion took off 100 bytes never added.)
  *
  **/
 class ProjectUndoHistory
@@ -59,22 +60,23 @@ public:
     void moveNewestRedoToUndo();
     /// Delete the oldest undo step (the list must not be empty)
     void deleteOldestUndo();
+    /// Delete the oldest undo steps until the memory in use is within limitBytes, or no undo step is left
+    void trimToMemoryLimit(qint64 limitBytes);
     /// Delete every redo step
     void clearRedo();
     /// Delete every undo and redo step
     void clear();
 
-    /// Approximate memory used by the steps, in bytes
-    int totalSize() const;
-    /// Add to the memory total (Undo counts 100 bytes of overhead)
-    void addToTotalSize(int bytes);
-    /// Set the memory total back to zero
-    void resetTotalSize();
+    /// Approximate memory used by the undo and redo steps, in bytes: each step's data plus STEP_OVERHEAD
+    qint64 totalSize() const;
 
     /// Whether a slice move made by Undo or Redo is kept out of the history
     bool storingSuppressed() const;
     /// Keep slice moves out of the history while Undo or Redo moves the slice
     void setStoringSuppressed(bool suppressed);
+
+    /// Bytes counted for each step on top of its stored data (a guess for the step's own lists and images)
+    static constexpr int STEP_OVERHEAD = 100;
 
 private:
     void deleteStep(int dataSize);
@@ -83,7 +85,7 @@ private:
     QList<int> m_undoSizes;                      /// Stored data of each undo step, in the same order
     QList<Step> m_redoSteps;                     /// Newest first
     QList<int> m_redoSizes;                      /// Stored data of each redo step, in the same order
-    int m_totalSize;                             /// Approximate memory in use (was TotalUndoSize)
+    qint64 m_totalSize;                          /// Approximate memory in use (was TotalUndoSize)
     bool m_storingSuppressed;                    /// Was HorribleBodgeFlagDontStoreUndo
 };
 

@@ -458,6 +458,42 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
 
 /**
  *
+ * An undo memory limit of 2048 MB or more (the Settings box allows far
+ * more) must not overflow: every stored edit is kept and Undo still works.
+ * The limit used to be worked out in an int, so 3000 MB came out negative
+ * and the trim loop ran past the last step.
+ *
+ **/
+void TestEditing::undoMemoryLimitAboveTwoGigabytes()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_undo_big_limit"), &error), qPrintable(error));
+    const int savedUndoMem = appSettings().undoMemoryMB();
+    auto restore = qScopeGuard([savedUndoMem]()
+    {
+        appSettings().setUndoMemoryMB(savedUndoMem);
+    });
+    appSettings().setUndoMemoryMB(3000);
+    invokeSlot("on_MaskAdd_pressed");
+    requireProject()->setSelectedMask(1);
+    requireProject()->setCurrentMode(1);
+    guiState().brush().resize(5, 0, 0);
+
+    const int stepsBefore = requireProject()->undoHistory().undoSteps().count();
+    QString beforeLast;
+    for (int i = 1; i <= 5; i++)
+    {
+        beforeLast = Harness::currentSliceFingerprint();
+        guiState().brush().mask(10 + i * 5, 20, 1);
+        invokeSlot("UndoTimer");
+    }
+    QCOMPARE(requireProject()->undoHistory().undoSteps().count(), stepsBefore + 5);
+    invokeSlot("Undo");
+    QCOMPARE(Harness::currentSliceFingerprint(), beforeLast);
+}
+
+/**
+ *
  * Undo of a curve command (here removing a curve from a slice) asks first,
  * because it cannot be redone. Answered No, nothing changes. Answered Yes,
  * the curve comes back and the redo list is emptied.
