@@ -1453,3 +1453,63 @@ void TestEditing::progressDialogStopsOnEscapeOrClose()
     }
     QVERIFY2(changed > 0 && changed < count, qPrintable(QStringLiteral("%1 of %2 slices changed").arg(changed).arg(count)));
 }
+
+/**
+ *
+ * A 3D brighten or darken stroke reaches the same slices as a 3D mask
+ * stroke of the same size. It used to change only the slice it started on:
+ * the stroke's record of how much each pixel was already brightened was
+ * shared by all slices, so every other slice got nothing more.
+ *
+ **/
+void TestEditing::threeDBrightenReachesTheSameSlices()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_3d_brighten_reach"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    Harness::window()->tabWidget->setCurrentIndex(0);
+    invokeSlot("on_MaskAdd_pressed");
+    requireProject()->setSelectedMask(1);
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.size = 3;
+        brushSettings.brightenUp = 40;
+        brushSettings.brightenDown = 40;
+    });
+    Harness::endStroke();
+    const int count = requireProject()->slices().fileCount;
+    auto fingerprints = [count]()
+    {
+        QStringList result;
+        for (int slice = 0; slice < count; slice++)
+        {
+            Harness::gotoSlice(slice);
+            result.append(Harness::currentSliceFingerprint());
+        }
+        return result;
+    };
+    auto changedSlices = [count](const QStringList &before, const QStringList &after)
+    {
+        QList<int> changed;
+        for (int slice = 0; slice < count; slice++)
+        {
+            if (before.at(slice) != after.at(slice))
+            {
+                changed.append(slice);
+            }
+        }
+        return changed;
+    };
+
+    const QStringList start = fingerprints();
+    Harness::gotoSlice(5);
+    applyThreeDStroke(0, 40, 30, 2); // darken
+    const QStringList darkened = fingerprints();
+    Harness::gotoSlice(5);
+    applyThreeDStroke(1, 40, 30); // mask, on top
+    const QStringList masked = fingerprints();
+
+    const QList<int> maskReach = changedSlices(darkened, masked);
+    QVERIFY(maskReach.count() > 1);
+    QCOMPARE(changedSlices(start, darkened), maskReach);
+}

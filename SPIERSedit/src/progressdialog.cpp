@@ -1103,6 +1103,9 @@ void ProgressDialog::Apply3DBrush(int button)
     bool done = false;
     do
     {
+        // Each slice starts unpainted: brighten adds only what a pixel has not had yet in this stroke, so a
+        // record shared by all slices left every slice but the first unchanged
+        requireProject()->dirtyPixels().fill(0);
         guiState().brush().resize(requireProject()->brushSettings().size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
 
         //do the brushing
