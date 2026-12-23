@@ -31,6 +31,7 @@
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDataStream>
@@ -40,6 +41,8 @@
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QListWidget>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
 #include <QScopeGuard>
@@ -1307,4 +1310,142 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
     lines << appSettingsLines(QStringLiteral("read with no stored settings"));
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_app_settings"), lines);
+}
+
+/**
+ *
+ * The recent files list (File > Open Recent, saved in QSettings): New, Save
+ * and Open put the project first without duplicates; Open Recent on a file
+ * that no longer exists removes it; the menu shows nine and then "More...";
+ * the list is saved and read back; Clear in the Settings dialog empties it.
+ *
+ **/
+void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
+{
+    MainWindow *window = Harness::window();
+    const QList<RecentFiles> listBefore = RecentFileList;
+    auto restore = qScopeGuard([window, listBefore]
+    {
+        RecentFileList = listBefore;
+        WriteSuperGlobals();
+        QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
+    });
+    RecentFileList.clear();
+
+    QStringList lines;
+    auto recordList = [&](const QString &label)
+    {
+        QStringList entries;
+        for (const RecentFiles &recent : std::as_const(RecentFileList))
+        {
+            entries << QFileInfo(recent.File).fileName() + QStringLiteral(" (") + recent.Notes + QLatin1Char(')');
+        }
+        lines << label + QStringLiteral(": ") + entries.join(QStringLiteral(", "));
+    };
+    auto recordMenu = [&](const QString &label)
+    {
+        QStringList entries;
+        const QList<QAction *> actions = window->menuOpen_Recent->actions();
+        for (QAction *action : actions)
+        {
+            entries << action->text();
+        }
+        lines << label + QStringLiteral(" menu: ") + entries.join(QStringLiteral(", "));
+    };
+    auto answerMessage = [](const QString &text)
+    {
+        DialogResponder::instance()->pushHandler([text](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr || !box->text().contains(text))
+            {
+                return false;
+            }
+            box->button(QMessageBox::Ok)->click();
+            return true;
+        });
+    };
+
+    QString error;
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_recent_first");
+    first.slices = 3;
+    first.seed = 71;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    requireProject()->setFileNotes(QStringLiteral("first notes"));
+    recordList(QStringLiteral("after New first"));
+    Harness::saveProject();
+    const QString firstFile = Harness::settingsFile();
+    recordList(QStringLiteral("after Save first"));
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_recent_second");
+    second.slices = 3;
+    second.seed = 73;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    recordList(QStringLiteral("after New and Save second"));
+
+    QVERIFY2(Harness::openProject(firstFile, &error), qPrintable(error));
+    recordList(QStringLiteral("after Open first"));
+    recordMenu(QStringLiteral("after Open first"));
+
+    // A file that has gone: Open Recent says so and drops it
+    const QString missing = Harness::workRoot() + QStringLiteral("/gone/missing_project.spe");
+    RecentFileList.prepend(RecentFiles{missing, QStringLiteral("gone")});
+    QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
+    recordMenu(QStringLiteral("with a missing file"));
+    QAction *missingAction = nullptr;
+    const QList<QAction *> actions = window->menuOpen_Recent->actions();
+    for (QAction *action : actions)
+    {
+        if (action->statusTip() == missing)
+        {
+            missingAction = action;
+        }
+    }
+    QVERIFY(missingAction != nullptr);
+    answerMessage(QStringLiteral("not found"));
+    missingAction->trigger();
+    Harness::processEvents();
+    recordList(QStringLiteral("after Open Recent on the missing file"));
+    recordMenu(QStringLiteral("after Open Recent on the missing file"));
+    lines << QStringLiteral("open project = %1").arg(requireProject()->settingsFileName());
+
+    // More than nine
+    for (int i = 0; i < 10; i++)
+    {
+        RecentFileList.append(RecentFiles{Harness::workRoot() + QStringLiteral("/extra/extra_%1.spe").arg(i), QString()});
+    }
+    QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
+    recordMenu(QStringLiteral("with twelve files"));
+
+    // Saved and read back as at the next start
+    WriteSuperGlobals();
+    const QList<RecentFiles> written = RecentFileList;
+    RecentFileList.clear();
+    ReadSuperGlobals();
+    Harness::applyDeterministicPreferences();
+    bool same = RecentFileList.count() == written.count();
+    for (int i = 0; same && i < written.count(); i++)
+    {
+        same = RecentFileList[i].File == written[i].File && RecentFileList[i].Notes == written[i].Notes;
+    }
+    lines << QStringLiteral("read back %1 files, same as written = %2").arg(RecentFileList.count()).arg(same);
+
+    // Clear in the Settings dialog
+    {
+        SettingsImpl dialog;
+        answerMessage(QStringLiteral("List Cleared"));
+        QMetaObject::invokeMethod(&dialog, "on_pushButton_clicked", Qt::DirectConnection);
+        lines << QStringLiteral("Clear button enabled after clearing = %1").arg(dialog.pushButton->isEnabled());
+    }
+    recordList(QStringLiteral("after Clear"));
+    {
+        QSettings stored(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
+        lines << QStringLiteral("stored entries after Clear = %1").arg(stored.beginReadArray(QStringLiteral("RecentFiles")));
+        stored.endArray();
+    }
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_recent_files"), lines);
 }

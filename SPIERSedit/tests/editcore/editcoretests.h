@@ -55,6 +55,7 @@ private slots:
     void refusedNewKeepsTheOpenProjectName();
     void mlFeaturesSurviveSaveAndReopen();
     void appSettingsSurviveTheDialogAndRestart();
+    void recentFilesFollowOpensAndSaves();
     void cleanup();
 };
 

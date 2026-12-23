@@ -1,0 +1,14 @@
+after New first: lifecycle_recent_first.spe ()
+after Save first: lifecycle_recent_first.spe ()
+after New and Save second: lifecycle_recent_second.spe (), lifecycle_recent_first.spe ()
+after Open first: lifecycle_recent_first.spe (first notes), lifecycle_recent_second.spe ()
+after Open first menu: lifecycle_recent_first, lifecycle_recent_second
+with a missing file menu: missing_project, lifecycle_recent_first, lifecycle_recent_second
+after Open Recent on the missing file: lifecycle_recent_first.spe (first notes), lifecycle_recent_second.spe ()
+after Open Recent on the missing file menu: lifecycle_recent_first, lifecycle_recent_second
+open project = lifecycle_recent_first
+with twelve files menu: lifecycle_recent_first, lifecycle_recent_second, extra_0, extra_1, extra_2, extra_3, extra_4, extra_5, extra_6, More...
+read back 12 files, same as written = 1
+Clear button enabled after clearing = 0
+after Clear: 
+stored entries after Clear = 0
