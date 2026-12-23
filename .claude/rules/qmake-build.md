@@ -30,7 +30,8 @@ Edit `version.pri` only:
 ```qmake
 DEFINES += SOFTWARE_VERSION='\\"4.1.0\\"'
 ```
-All four apps include this file via `include(../version.pri)`.
+All four apps include this file via `include(../version.pri)`. Also update the installer and the manuals
+(`inno/SPIERSinstaller.iss`, the three `docs/conf.py` files).
 
 ## Adding a Qt Module
 

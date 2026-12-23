@@ -227,4 +227,6 @@ All releases follow **Semantic Versioning** (semver.org) compatible with **PEP 4
 - Version string is defined in `version.pri` only: `DEFINES += SOFTWARE_VERSION='\\"4.0.0\\"'`
 - Release branches are named `origin/vN.N.N` (e.g. `origin/v4.0.0`) — Read the Docs
   parses these automatically.
-- Do not hard-code the version string anywhere other than `version.pri`.
+- The program version comes from `version.pri` only; do not hard-code it in source code.
+- When bumping the version, also update `inno/SPIERSinstaller.iss` (`AppVersion`) and `version`/`release` in
+  `SPIERSalign/docs/conf.py`, `SPIERSedit/docs/conf.py` and `SPIERSview/docs/conf.py`.

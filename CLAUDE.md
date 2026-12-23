@@ -14,7 +14,7 @@
 - **Licence:** GNU GPL v3
 - **Authors:** Mark D. Sutton, Russell J. Garwood, Alan R.T. Spencer
 - **Repo:** https://github.com/palaeoware/SPIERS
-- **Current version:** 4.0.0 (defined in `version.pri`)
+- **Current version:** 4.1.0 (defined in `version.pri`)
 
 ---
 
@@ -243,7 +243,9 @@ Every `.h` and `.cpp` opens with the GPL boilerplate (see `.claude/rules/cpp-qt-
 Releases follow **Semantic Versioning** (semver.org) and **PEP 440**:
 - Version defined once in `version.pri`: `DEFINES += SOFTWARE_VERSION='\\"4.0.0\\"'`
 - Release branches named `origin/vN.N.N` (e.g. `origin/v4.0.0`) — Read the Docs parses these automatically.
-- Do not hard-code the version string anywhere other than `version.pri`.
+- The program version comes from `version.pri` only; do not hard-code it in source code.
+- When bumping the version, also update `inno/SPIERSinstaller.iss` (`AppVersion`) and `version`/`release` in
+  `SPIERSalign/docs/conf.py`, `SPIERSedit/docs/conf.py` and `SPIERSview/docs/conf.py`.
 
 ---
 
