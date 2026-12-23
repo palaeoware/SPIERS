@@ -107,6 +107,11 @@ private slots:
     void threeDStrokeAsksBeforeLargeUndo_data();
     void threeDStrokeAsksBeforeLargeUndo();
     void undoStepsAreLabelled();
+    void undoHistoryPanelRestoresSteps();
+    void undoHistoryPanelAsksOnceForCurveSteps_data();
+    void undoHistoryPanelAsksOnceForCurveSteps();
+    void undoHistoryPanelClearsHistory_data();
+    void undoHistoryPanelClearsHistory();
     void progressDialogStopsOnEscapeOrClose_data();
     void progressDialogStopsOnEscapeOrClose();
     void undoTimerDuringThreeDBrush();

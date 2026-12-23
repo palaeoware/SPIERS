@@ -413,8 +413,11 @@ of an area to an unedited state.
 
 *Undo:* the toolbar also incorporates undo controls; *Ctrl-Z* is the
 shortcut for undo, and *Ctrl-Y* is the shortcut for redo. Undo works for
-editing actions performed using the brush, but not for operations that
-affect entire slices or groups of slices (e.g. generation).
+editing actions performed using the brush, including whole
+:ref:`3D brush <3dbrush>` strokes, but not for operations that affect
+entire slices or groups of slices (e.g. generation). The
+:ref:`undohistory` panel lists the steps, and can undo or redo several at
+once.
 
 *Tips:* editing successfully using the segmentation and especially the
 brightness brush is an acquired skill, practice will considerably speed

@@ -351,6 +351,7 @@ void TestProjectLifecycle::panelCloseButtonUnticksItsMenuItem()
         {window->DockInfo, window->actionInfo, [](const ProjectPanelSettings &p) { return p.showInfo; }},
         {window->DockPreview3D, window->action3DPreview, [](const ProjectPanelSettings &p) { return p.show3DPreview; }},
         {window->DockGenerateTestData, window->actionGenerateTestData, nullptr},
+        {window->undoHistoryDock(), window->undoHistoryDock()->toggleViewAction(), nullptr},
     };
 
     QStringList problems;

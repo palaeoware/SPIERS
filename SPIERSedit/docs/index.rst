@@ -55,6 +55,7 @@ Table of Contents
    volumes
    exportingworkingimages
    3dbrush
+   undohistory
    curves
    lockselectionmode
    slicespacing

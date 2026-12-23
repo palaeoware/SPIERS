@@ -31,6 +31,7 @@
 #include "rangehistogramview.h"
 #include "settingsdialog.h"
 #include "slicewriter.h"
+#include "undohistorypanel.h"
 
 #include <QActionGroup>
 #include <QApplication>
@@ -1258,7 +1259,25 @@ void MainWindow::SetUpDocks()
     menuMasks->addSeparator();
     menuMasks->addAction(maskFloodFillAllClicksAction);
 
+    // Undo History: below the main toolbox and slice selector, as wide as they are
+    m_undoHistoryDock = new QDockWidget(QStringLiteral("Undo History"), this);
+    m_undoHistoryDock->setObjectName(QStringLiteral("DockUndoHistory")); // restoreState() finds it by name
+    m_undoHistoryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    m_undoHistoryDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetMovable);
+    m_undoHistoryDock->setMinimumWidth(dockWidget_Main->minimumWidth());
+    m_undoHistoryDock->setMaximumWidth(dockWidget_Main->maximumWidth());
+    m_undoHistoryPanel = new UndoHistoryPanel(this, m_undoHistoryDock);
+    m_undoHistoryDock->setWidget(m_undoHistoryPanel);
+    addDockWidget(Qt::LeftDockWidgetArea, m_undoHistoryDock);
+    QAction *undoHistoryAction = m_undoHistoryDock->toggleViewAction();
+    undoHistoryAction->setText(QStringLiteral("Undo History"));
+    const QList<QAction *> windowActions = menuWindow->actions();
+    const int sliceSelectorIndex = windowActions.indexOf(actionSlice_Selector);
+    menuWindow->insertAction(sliceSelectorIndex >= 0 && sliceSelectorIndex + 1 < windowActions.count() ? windowActions[sliceSelectorIndex + 1] : nullptr,
+                             undoHistoryAction);
+
     tabifyDockWidget(dockWidget_Main, SliceSelector);
+    splitDockWidget(dockWidget_Main, m_undoHistoryDock, Qt::Vertical);
 
     dockWidget_Main->setVisible(true);
     SliceSelector->setVisible(false);
@@ -1271,6 +1290,7 @@ void MainWindow::SetUpDocks()
     dockWidget_Generate->setVisible(true);
     DockGenerateTestData->setVisible(false);
     maskFloodFillDock->setVisible(false);
+    m_undoHistoryDock->setVisible(true);
 
     SliceSelector->setFloating(false);
     DockMasksSettings->setFloating(false);

@@ -96,6 +96,17 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - `ProjectUndoHistory::trimToMemoryLimit()` never drops the two newest steps, so a stroke over the limit stays
   undoable; step sizes are `qint64`.
 
+## The undo history and its panel
+
+- Each `UndoEvent` is a snapshot of the current slice (plus a 3D stroke's `OtherSlices`); `Undo()` puts back
+  `undoSteps()[1]`. A slice change stores a move step and the new slice's start step: `Undo()`/`Redo()` treat
+  the pair as one press.
+- Steps carry `Description`, `Slice` and `Created` for the Undo History panel (`UndoHistoryPanel`). Code that
+  stores a step and knows what it is (a slice change, a 3D stroke, a start) sets `Description`.
+- The panel keeps no `Step` (`QSharedPointer`) alive: it rebuilds its rows when `ProjectUndoHistory::revision()`
+  changes, and names a row's step by address. `MainWindow::RestoreUndoHistoryTo()` loops `Undo()`/`Redo()`
+  until that step is current; never jump through the lists by index.
+
 ## Slice files and the background writer
 
 `SliceWriter` (one per `Project`) writes working slice files on its own thread. Anything that reads, copies,

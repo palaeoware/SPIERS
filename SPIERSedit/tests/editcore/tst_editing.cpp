@@ -31,6 +31,7 @@
 #include "statedump.h"
 #include "testharness.h"
 #include "undo.h"
+#include "undohistorypanel.h"
 
 #include <QDialogButtonBox>
 #include <QGraphicsSceneMouseEvent>
@@ -1933,4 +1934,213 @@ void TestEditing::undoStepsAreLabelled()
     g_mainWindow->ResetUndo();
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
     QCOMPARE(newest()->Description, QStringLiteral("Start"));
+}
+
+namespace
+{
+/// The labels of the undo history panel's rows, top to bottom; the current row is marked with a *
+QStringList panelLabels()
+{
+    UndoHistoryPanel *panel = g_mainWindow->undoHistoryPanel();
+    panel->refresh();
+    QStringList labels;
+    for (const UndoHistoryPanel::Row &row : UndoHistoryPanel::rows(requireProject()->undoHistory()))
+    {
+        const QString kind = row.kind == UndoHistoryPanel::Row::Kind::Redo ? QStringLiteral("redo ") : QString();
+        labels << kind + row.label + (row.current ? QStringLiteral(" *") : QString());
+    }
+    return labels;
+}
+
+/// Selects row @p index of the panel's list and clicks Restore
+void clickRestore(int index)
+{
+    UndoHistoryPanel *panel = g_mainWindow->undoHistoryPanel();
+    panel->list()->setCurrentRow(index);
+    QVERIFY(panel->restoreButton()->isEnabled());
+    QTest::mouseClick(panel->restoreButton(), Qt::LeftButton);
+}
+
+/// A project on slice 5 whose undo history starts now
+bool undoPanelProject(const QString &name, QString *error)
+{
+    if (!threeDDragProject(name, error)) return false;
+    writeEverySlice(5);
+    invokeSlot("UndoTimer");
+    g_mainWindow->ResetUndo();
+    return true;
+}
+}
+
+/**
+ *
+ * The undo history panel lists one row per Undo press (a slice change shares
+ * the row of the step it starts) and restores any of them: an undo row is
+ * undone with every later change, a redo row redone with every earlier one.
+ * The slices then hold what as many Undo or Redo presses would give.
+ *
+ **/
+void TestEditing::undoHistoryPanelRestoresSteps()
+{
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_panel"), &error), qPrintable(error));
+    const QStringList start = sliceFiles();
+    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
+    const QStringList afterA = sliceFiles();
+    dragStroke({QPoint(60, 60), QPoint(70, 62)}, false);
+    const QStringList afterB = sliceFiles();
+    Harness::gotoSlice(6);
+    dragStroke({QPoint(40, 70), QPoint(50, 72)}, false);
+    const QStringList afterC = sliceFiles();
+    dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
+    const QStringList afterD = sliceFiles();
+    QVERIFY(afterD != afterC && afterC != afterB && afterB != afterA && afterA != start);
+
+    QStringList labels = panelLabels();
+    QCOMPARE(labels.count(), 6);
+    QCOMPARE(labels.mid(0, 5), QStringList({QStringLiteral("Start"), QStringLiteral("Edited masks"), QStringLiteral("Edited masks"),
+                                            QStringLiteral("Go to slice 7"), QStringLiteral("Edited masks")}));
+    QVERIFY2(labels[5].startsWith(QStringLiteral("3D stroke (")) && labels[5].endsWith(QStringLiteral(" *")), qPrintable(labels[5]));
+    QCOMPARE(g_mainWindow->undoHistoryPanel()->list()->count(), 6);
+    QVERIFY(g_mainWindow->undoHistoryPanel()->summaryText().contains(QStringLiteral("Undo steps: 5\nRedo steps: 0")));
+    QVERIFY(g_mainWindow->undoHistoryPanel()->summaryText().contains(
+                QStringLiteral("Memory used: ") + QLocale().formattedDataSize(requireProject()->undoHistory().totalSize())));
+
+    // The start cannot be restored
+    g_mainWindow->undoHistoryPanel()->list()->setCurrentRow(0);
+    QVERIFY(!g_mainWindow->undoHistoryPanel()->restoreButton()->isEnabled());
+
+    // Restore B: B, the slice change, C and D are undone
+    clickRestore(2);
+    QVERIFY2(sliceFiles() == afterA, "restoring B gives the files after A");
+    QCOMPARE(requireProject()->currentFile(), 5);
+    labels = panelLabels();
+    QCOMPARE(labels.mid(0, 2), QStringList({QStringLiteral("Start"), QStringLiteral("Edited masks *")}));
+    QCOMPARE(labels.count(), 6);
+    QCOMPARE(labels[2], QStringLiteral("redo Edited masks"));
+    QVERIFY(g_mainWindow->undoHistoryPanel()->summaryText().contains(QStringLiteral("Undo steps: 1\nRedo steps: 4")));
+
+    // Redo up to and including C
+    clickRestore(4);
+    QVERIFY2(sliceFiles() == afterC, "restoring the redo row of C");
+    QCOMPARE(requireProject()->currentFile(), 6);
+    // And D, the last
+    clickRestore(5);
+    QVERIFY2(sliceFiles() == afterD, "restoring the redo row of D");
+    QVERIFY(panelLabels().last().endsWith(QStringLiteral(" *")));
+
+    // Back to the start: restore A
+    clickRestore(1);
+    QVERIFY2(sliceFiles() == start, "restoring A gives the start");
+    QCOMPARE(panelLabels().first(), QStringLiteral("Start *"));
+    // Double-clicking a redo row restores it too
+    QListWidget *list = g_mainWindow->undoHistoryPanel()->list();
+    list->scrollToItem(list->item(list->count() - 1));
+    const QRect lastRow = list->visualItemRect(list->item(list->count() - 1));
+    QVERIFY(list->viewport()->rect().contains(lastRow.center()));
+    // A real double-click presses first: the view reports a double-click only on the row pressed
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, lastRow.center());
+    QTest::mouseDClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, lastRow.center());
+    QVERIFY2(sliceFiles() == afterD, "double-clicking the last redo row");
+}
+
+void TestEditing::undoHistoryPanelAsksOnceForCurveSteps_data()
+{
+    QTest::addColumn<bool>("accept");
+    QTest::newRow("accept") << true;
+    QTest::newRow("cancel") << false;
+}
+
+/**
+ *
+ * Curve operations cannot be redone: restoring past them asks once, naming
+ * them all, rather than once for each (what Undo does on its own).
+ *
+ **/
+void TestEditing::undoHistoryPanelAsksOnceForCurveSteps()
+{
+    QFETCH(bool, accept);
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_panel_curves_%1").arg(accept), &error), qPrintable(error));
+    const QStringList start = sliceFiles();
+    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
+    g_mainWindow->MakeUndo(QStringLiteral("op one"));
+    dragStroke({QPoint(60, 60), QPoint(70, 62)}, false);
+    g_mainWindow->MakeUndo(QStringLiteral("op two"));
+    dragStroke({QPoint(40, 70), QPoint(50, 72)}, false);
+    const QStringList end = sliceFiles();
+    const QStringList labels = panelLabels();
+    QCOMPARE(labels, QStringList({QStringLiteral("Start"), QStringLiteral("Edited masks"), QStringLiteral("Before op one"),
+                                  QStringLiteral("Curve: op one"), QStringLiteral("Before op two"), QStringLiteral("Curve: op two *")}));
+    const int stepsBefore = requireProject()->undoHistory().undoSteps().count();
+
+    int asked = 0;
+    QString question;
+    DialogResponder::instance()->pushHandler([&asked, &question, accept](QWidget *widget)
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (!box) return false;
+        asked++;
+        question = box->text();
+        box->button(accept ? QMessageBox::Yes : QMessageBox::No)->click();
+        return true;
+    });
+    clickRestore(1);
+    QCOMPARE(asked, 1);
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QVERIFY2(question.contains(QStringLiteral("op one")) && question.contains(QStringLiteral("op two")), qPrintable(question));
+    if (accept)
+    {
+        QVERIFY2(sliceFiles() == start, "restored to the start");
+    }
+    else
+    {
+        QVERIFY2(sliceFiles() == end, "cancelled: nothing changed");
+        QCOMPARE(requireProject()->undoHistory().undoSteps().count(), stepsBefore);
+    }
+}
+
+void TestEditing::undoHistoryPanelClearsHistory_data()
+{
+    QTest::addColumn<bool>("accept");
+    QTest::newRow("accept") << true;
+    QTest::newRow("cancel") << false;
+}
+
+/// Clear History asks first, then leaves only the current state as the start
+void TestEditing::undoHistoryPanelClearsHistory()
+{
+    QFETCH(bool, accept);
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_panel_clear_%1").arg(accept), &error), qPrintable(error));
+    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
+    dragStroke({QPoint(60, 60), QPoint(70, 62)}, false);
+    invokeSlot("Undo");
+    const QStringList files = sliceFiles();
+    const QStringList labelsBefore = panelLabels();
+    QCOMPARE(labelsBefore.count(), 3);
+
+    int asked = 0;
+    DialogResponder::instance()->pushHandler([&asked, accept](QWidget *widget)
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (!box) return false;
+        asked++;
+        box->button(accept ? QMessageBox::Yes : QMessageBox::No)->click();
+        return true;
+    });
+    QTest::mouseClick(g_mainWindow->undoHistoryPanel()->clearButton(), Qt::LeftButton);
+    QCOMPARE(asked, 1);
+    QVERIFY2(sliceFiles() == files, "clearing the history changes no slice");
+    if (accept)
+    {
+        QCOMPARE(panelLabels(), QStringList({QStringLiteral("Start *")}));
+        QVERIFY(g_mainWindow->undoHistoryPanel()->summaryText().contains(QStringLiteral("Undo steps: 0\nRedo steps: 0")));
+        QVERIFY(!g_mainWindow->actionUndo->isEnabled());
+        QVERIFY(!g_mainWindow->actionRedo->isEnabled());
+    }
+    else
+    {
+        QCOMPARE(panelLabels(), labelsBefore);
+    }
 }

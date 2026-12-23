@@ -21,8 +21,13 @@
 #include "guistate.h"
 #include "paintbrush.h"
 #include "rangehistogramscene.h"
+#include "slicescene.h"
 #include "threedstroke.h"
 #include "undo.h"
+#include "undohistorypanel.h"
+
+#include <QMessageBox>
+#include <QStringList>
 
 void MainWindow::MakeUndo(QString type)
 //type is type of curve operation. If its empty, not a curve undo
@@ -96,6 +101,63 @@ void MainWindow::ClearUndoHistory()
     actionRedo->setEnabled(false);
 }
 
+bool MainWindow::RestoreUndoHistoryTo(const UndoEvent *target)
+{
+    if (!guiState().active() || !target) return false;
+    if (guiState().threeDStrokeActive() && guiState().scene()) guiState().scene()->finishThreeDStroke();
+    UndoTimer(); //edits not stored yet become a step first (Redo would ignore them)
+
+    ProjectUndoHistory &history = requireProject()->undoHistory();
+    auto indexIn = [target](const QList<ProjectUndoHistory::Step> &steps)
+    {
+        for (int i = 0; i < steps.count(); i++) if (steps[i].data() == target) return i;
+        return -1;
+    };
+    const int undoIndex = indexIn(history.undoSteps());
+    if (undoIndex == 0) return true;
+    if (undoIndex > 0)
+    {
+        // Undo asks before putting back the state before a curve operation (there is no Redo after it): ask once for all
+        QStringList curveOperations;
+        for (int i = 1; i <= undoIndex; i++)
+        {
+            if (!history.undoSteps()[i]->Type.isEmpty()) curveOperations << history.undoSteps()[i]->Type;
+        }
+        if (!curveOperations.isEmpty()
+                && QMessageBox::question(this, QStringLiteral("Restore"),
+                                         QStringLiteral("Restoring undoes these curve operations: %1.\n\nCurve operations cannot be redone, "
+                                                        "and the steps that could be redone will be lost. Continue?").arg(curveOperations.join(QStringLiteral(", "))),
+                                         QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) return false;
+        m_restoringUndoHistory = true;
+        while (history.undoSteps().count() > 1 && indexIn(history.undoSteps()) > 0)
+        {
+            const int undoCount = history.undoSteps().count();
+            Undo();
+            if (history.undoSteps().count() == undoCount) break; //no progress: stop rather than loop
+        }
+        m_restoringUndoHistory = false;
+        return indexIn(history.undoSteps()) == 0;
+    }
+    if (indexIn(history.redoSteps()) < 0) return false; //no longer there (storing new edits above clears the redo steps)
+    while (indexIn(history.undoSteps()) != 0 && !history.redoSteps().isEmpty())
+    {
+        const int redoCount = history.redoSteps().count();
+        Redo();
+        if (history.redoSteps().count() == redoCount) break;
+    }
+    return indexIn(history.undoSteps()) == 0;
+}
+
+UndoHistoryPanel *MainWindow::undoHistoryPanel() const
+{
+    return m_undoHistoryPanel;
+}
+
+QDockWidget *MainWindow::undoHistoryDock() const
+{
+    return m_undoHistoryDock;
+}
+
 void MainWindow::UndoTimer()
 {
     //The Undo timer has fired. It waits while a 3D stroke is drawn, so the stroke is one step
@@ -132,7 +194,7 @@ void MainWindow::Undo()
         // Keep the step alive while it restores (restoring can move the slice)
         const ProjectUndoHistory::Step restoring = history.undoSteps()[1];
         bool proceed = false;
-        if (restoring->Type.length() == 0) proceed = true;
+        if (restoring->Type.length() == 0 || m_restoringUndoHistory) proceed = true; //a restore from the panel asked already
         if (proceed == false) if (QMessageBox::question(this, "Undo", "Undo curve command operation (" + restoring->Type + ")? There is no Redo!",
                                                             QMessageBox::Yes | QMessageBox::No)
                                       == QMessageBox::Yes) proceed = true;

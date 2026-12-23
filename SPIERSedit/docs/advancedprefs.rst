@@ -16,7 +16,8 @@ thus the default of 512 Mb is ample. For computers with limited RAM this
 can safely be reduced, although of course this means that fewer Undo's
 will be possible. A :ref:`3D brush <3dbrush>` stroke's undo step also
 holds the pixels it changed on the other slices; the newest steps are
-always kept, even when one alone is larger than this limit.
+always kept, even when one alone is larger than this limit. The
+:ref:`undohistory` panel shows how much of the limit is in use.
 
 *Undo Timer Interval*: Determines how many seconds' worth of actions are
 clumped into a single undo event. If the amount of memory for the undo

@@ -36,6 +36,8 @@
 #include <memory>
 
 class MLInterface;
+class UndoEvent;
+class UndoHistoryPanel;
 struct ThreeDStrokeSlice;
 
 /**
@@ -177,6 +179,20 @@ public:
      *
      **/
     void ResetUndo();
+
+    /**
+     *
+     * Undoes or redoes, as many steps as it takes, until @p target is the
+     * current undo step (what the undo history panel's Restore does). Edits
+     * not yet stored become a step first. If the way back passes curve
+     * operations, which cannot be redone, asks once for all of them.
+     * Returns whether @p target was reached.
+     *
+     **/
+    bool RestoreUndoHistoryTo(const UndoEvent *target);
+
+    UndoHistoryPanel *undoHistoryPanel() const; /// The Undo History panel's contents
+    QDockWidget *undoHistoryDock() const;       /// The Undo History panel
 
 public slots:
     /**
@@ -694,6 +710,9 @@ private:
     QElapsedTimer DoubleClickTimer; /// Measures inter-click time to distinguish double-clicks in the slice view.
 
     QHash<QDockWidget *, QAction *> m_panelMenuActions; /// Each panel and its Window menu item (for the close buttons)
+    QDockWidget *m_undoHistoryDock = nullptr;           /// The Undo History panel (its Window menu item is its toggleViewAction)
+    UndoHistoryPanel *m_undoHistoryPanel = nullptr;     /// Its contents
+    bool m_restoringUndoHistory = false;    /// RestoreUndoHistoryTo() is undoing: it asked about curve operations already
     bool m_rebuildingLists = false;         /// True while RefreshMasks/Segments/OO/Curves rebuild their lists: the lists' selection handlers do nothing
     bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
     bool m_noSelectionUpdate = false;       /// True while an output object's parts are selected: the mask and segment lists keep the working ones
