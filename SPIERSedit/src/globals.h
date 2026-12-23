@@ -289,7 +289,6 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 extern double k;                            /// Temporary calculation variable
 extern double LastZoom;                     /// Last recorded zoom level
 
-extern QGraphicsPixmapItem *MainImage;      /// Main canvas image item
 
 // ============================================================================
 // PROGRAM SETTINGS (Persisted via QSettings)

@@ -20,6 +20,8 @@
 
 #include <QString>
 
+class QGraphicsPixmapItem;
+
 /**
  *
  * State of the editor's window and its interaction for the current run, used
@@ -68,7 +70,12 @@ public:
     bool gradientPreview() const;
     void setGradientPreview(bool preview);
 
+    /// The slice image in the main view's scene, made by InitImage() and deleted by ClearImages(); not owned here
+    QGraphicsPixmapItem *mainImage() const;
+    void setMainImage(QGraphicsPixmapItem *image);
+
 private:
+    QGraphicsPixmapItem *m_mainImage = nullptr; /// The slice image in the main view
     bool m_gradientPreview = false; /// Show the gradient in the slice view
     int m_lastMouseX = 0;          /// Cursor x over the slice
     int m_lastMouseY = 0;          /// Cursor y over the slice

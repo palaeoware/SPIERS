@@ -41,7 +41,7 @@
 
 void SaveMainImage(QString fname)
 {
-    MainImage->pixmap().save(fname);
+    guiState().mainImage()->pixmap().save(fname);
 }
 
 
@@ -583,7 +583,7 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
 void ClearImages()
 {
     //called to reset on a reload
-    delete MainImage;
+    delete guiState().mainImage();
     delete scene;
 }
 
@@ -598,7 +598,8 @@ void InitImage(QGraphicsView *gv)
 
 //  if (Active==false) return;
 
-    MainImage = new QGraphicsPixmapItem(slices.files.at(0));
+    QGraphicsPixmapItem *mainImage = new QGraphicsPixmapItem(slices.files.at(0));
+    guiState().setMainImage(mainImage);
     scene = new myscene;
 
     //the project owns its grey array images (the cache keeps copies of its own)
@@ -608,12 +609,12 @@ void InitImage(QGraphicsView *gv)
     if (guiState().active()) ClearCache();
     for (i = 0; i < segmentCount; i++) greyArrays.append(nullptr); //sets up segment arrays
 
-    // The source image size (MainImage's pixmap) is stored by the caller,
+    // The source image size (the main image's pixmap) is stored by the caller,
     // MainWindow::Start(), together with the working size in one step.
 
-    MainImage->setCursor(Qt::BlankCursor);
-    MainImage->setZValue(0);
-    scene->addItem(MainImage);
+    mainImage->setCursor(Qt::BlankCursor);
+    mainImage->setZValue(0);
+    scene->addItem(mainImage);
 
     gv->setScene(scene);
     gv->show();
@@ -834,7 +835,7 @@ void ShowImage(QGraphicsView *gv)
     //qDebug()<<cheight;
 
     AlterImage(&myimage); //Preprocess original image (contrast, transparency), add new one
-    MainImage->setPixmap(QPixmap::fromImage(myimage));
+    guiState().mainImage()->setPixmap(QPixmap::fromImage(myimage));
 
     gv->setSceneRect(myimage.rect()); //keep scene size to this image - in case of curve markers for instance dragging it out
     const double zoom = requireProject()->displaySettings().zoom;
@@ -875,7 +876,7 @@ void DeleteDisplayObjects()
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     delete scene;
-    delete MainImage;
+    delete guiState().mainImage();
     qDeleteAll(greyArrays); //delete segment arrays
     greyArrays.clear();
 }

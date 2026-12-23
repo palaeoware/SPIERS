@@ -92,7 +92,6 @@ double CurrentPolyContrast = 0.0;
 double k = 0.0;
 double LastZoom = 1.0;
 
-QGraphicsPixmapItem *MainImage = nullptr;
 
 // ============================================================================
 // PROGRAM SETTINGS (Persisted via QSettings)

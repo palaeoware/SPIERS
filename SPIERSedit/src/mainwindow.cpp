@@ -1481,8 +1481,8 @@ void MainWindow::Start()
 
     InitImage(graphicsView);
 
-    const int sourceWidth = MainImage->pixmap().width();
-    const int sourceHeight = MainImage->pixmap().height();
+    const int sourceWidth = guiState().mainImage()->pixmap().width();
+    const int sourceHeight = guiState().mainImage()->pixmap().height();
     requireProject()->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
     {
         geometry.cwidth = sourceWidth;

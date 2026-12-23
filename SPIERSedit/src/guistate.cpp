@@ -121,3 +121,13 @@ void GuiState::setGradientPreview(bool preview)
 {
     m_gradientPreview = preview;
 }
+
+QGraphicsPixmapItem *GuiState::mainImage() const
+{
+    return m_mainImage;
+}
+
+void GuiState::setMainImage(QGraphicsPixmapItem *image)
+{
+    m_mainImage = image;
+}
