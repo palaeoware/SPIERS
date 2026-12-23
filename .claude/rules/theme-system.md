@@ -89,4 +89,4 @@ void MainWindow::on_actionAdvancedPrefs_triggered() {
     dlg.exec();
 }
 ```
-SPIERSedit integrates the theme combo directly into `settings.ui` / `settingsimpl.cpp`.
+SPIERSedit integrates the theme combo directly into `settings.ui` / `settingsdialog.cpp`.

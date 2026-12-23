@@ -80,7 +80,7 @@ All cross-app functionality lives here. Key files:
 | `semanticversion.h/.cpp` | SemVer parser |
 | `prereleasecomponent.h/.cpp` | Pre-release tag comparator |
 
-SPIERSedit has its own settings dialog (`SPIERSedit/ui/settings.ui` + `settingsimpl.cpp`) that embeds the theme combo directly rather than using `AdvancedPreferencesDialog`.
+SPIERSedit has its own settings dialog (`SPIERSedit/ui/settings.ui` + `settingsdialog.cpp`) that embeds the theme combo directly rather than using `AdvancedPreferencesDialog`.
 
 ---
 
@@ -117,12 +117,41 @@ enum class ThemeMode { Dark, Light, System };
 - **No `QToolButton` global rules** — scope to `QToolBar QToolButton` only.
 - `QMainWindow::separator` needs `padding: 2px` to be grabbable.
 
+## SPIERSedit Structure (summary)
+
+Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
+
+- **No global variables** apart from `g_mainWindow`. State lives in:
+  - `Project` (`project.h`): everything about the open project; reached with `requireProject()` / `currentProject()`.
+    Thread safe through four group locks and the pixel buffers lock. If in doubt, `Project` owns it.
+  - `ProjectManager`: holds the open project as a `ProjectPtr` (`QSharedPointer`). New, Open and Import make a fresh `Project`.
+  - `AppSettings` (`appSettings()`): program preferences in `QSettings("Palaeoware", "SPIERSedit")` and the recent files.
+  - `GuiState` (`guiState()`): run-time GUI state shared by several files; GUI thread only.
+  - `ProjectUndoHistory`: the undo steps of a project.
+  - `SliceWriter`: writes working slice files on a background thread; call `flush()` before touching the files.
+- Threads: the 3D preview builder (priority setting in Advanced settings), ML work and the SPV export run off the GUI thread.
+  Worker threads never show dialogs.
+- `MainWindow` is split by topic: `mainwindow.cpp`, `mainwindowfile.cpp`, `mainwindowview.cpp`, `mainwindowbrush.cpp`,
+  `mainwindowmasks.cpp`, `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
+- Class and file names match (`PaintBrush` in `paintbrush.h`, `SettingsDialog` in `settingsdialog.h`); dialogs end in `Dialog`, not `Impl`.
+- SPIERSedit sources are listed in `SPIERSedit/spierseditsources.pri`, shared by the application and the tests.
+- Regression tests: `SPIERSedit/tests/` (`tst_projectunit`, `tst_editcore` with golden files). See `.claude/rules/qmake-build.md`.
+- Every window takes the program icon from the application (`qApp->setWindowIcon()` in the `MainWindow` constructor); dialogs need no icon of their own.
+
 ---
 
 ## Coding Conventions
 
 Full specification: https://github.com/palaeoware/repoconventions
-Detailed rules for Codex sessions: `.Codex/rules/cpp-qt-conventions.md`
+Rules files for AI agents (read the ones that match your task):
+
+| File | Covers |
+|------|--------|
+| `.claude/rules/cpp-qt-conventions.md` | Palaeoware coding conventions (naming, braces, includes, comments, file header) |
+| `.claude/rules/qmake-build.md` | qmake, adding files, the SPIERSedit test programs and the manual smoke checklist |
+| `.claude/rules/theme-system.md` | `CustomStyleTheme` and the QSS hard rules |
+| `.claude/rules/spiersedit-architecture.md` | Where SPIERSedit state lives, threads, locks and lock order, the slice writer, `MainWindow` file layout, known quirks |
+| `.claude/rules/spiersedit-testing.md` | How to change SPIERSedit safely: baseline test first, golden files, the full check, test pitfalls |
 
 ### Naming
 
@@ -186,7 +215,7 @@ int segmentCount; /// Inline variable comment
 
 ### File Header
 
-Every `.h` and `.cpp` opens with the GPL boilerplate (see `.Codex/rules/cpp-qt-conventions.md` for the exact text).
+Every `.h` and `.cpp` opens with the GPL boilerplate (see `.claude/rules/cpp-qt-conventions.md` for the exact text).
 
 ### Header Guards
 
@@ -240,7 +269,7 @@ Practical guidance for implementation:
 
 - Uses Qt's `QOpenGLWidget` / `QOpenGLFunctions` wrappers.
 - `SPIERSview` embeds zlib source directly (`adler32.c`, `compress.c`, etc.) — do not replace with system zlib.
-- OpenCV is optional (SPIERSedit ML features only); guarded by `#ifdef` in the `.pro`.
+- SPIERSedit needs OpenCV (machine-learning generation); a build without it is not supported.
 
 ---
 
@@ -249,7 +278,9 @@ Practical guidance for implementation:
 - Each app has a `docs/` subdirectory with reStructuredText (`.rst`) files.
 - Built via Sphinx multiproject; config in root `conf.py`.
 - Hosted on Read the Docs: https://spiers-software.org/
-- **Do not auto-generate Markdown documentation** — the project uses `.rst` only.
+- The end-user manual under `docs/` is `.rst` only: do not add Markdown pages to it.
+- Notes for AI agents and developers live in `.claude/rules/*.md` (listed under Coding Conventions). Keep them up to date when
+  a change makes them wrong, and add a new rules file when you learn something a later session needs.
 
 ---
 
@@ -260,5 +291,4 @@ Practical guidance for implementation:
 - Do not add VTK dependencies — removed in the Qt6 branch.
 - Do not replace `QProxyStyle`/Fusion theming with a third-party style library.
 - Do not use `QApplication::setStyleSheet()` (static call fails in Qt6) — use `qApp->setStyleSheet()`.
-- Do not create new `.md` documentation files unless explicitly asked.
 - Do not add emoji to source code or comments.

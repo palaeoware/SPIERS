@@ -1,0 +1,102 @@
+# SPIERSedit Architecture: State, Threads and Ownership
+
+How SPIERSedit holds its state after the globals clean-up (branch `foundation-cleanup`, 2026).
+Read this before adding state, a thread, or a background task.
+
+---
+
+## Where state lives
+
+| State | Home | Reached with | Threads |
+|-------|------|--------------|---------|
+| Data of the open project (files, segments, masks, curves, output objects, geometry, pixel buffers, settings saved in the `.spe`) | `Project` (`project.h`) | `requireProject()` / `currentProject()` (`projectmanager.h`) | any, through its locks (below) |
+| Program preferences saved with `QSettings("Palaeoware", "SPIERSedit")`, recent files | `AppSettings` (`appsettings.h`) | `appSettings()` | any value getter (atomic per field); recent files GUI thread only |
+| Run-time GUI state shared by several files (launch file, `active`, paused timers, cursor position, slice image item, scenes, histogram view, curve markers, the paint brush) | `GuiState` (`guistate.h`) | `guiState()` | GUI thread only, no lock |
+| State used by one class | that class, as an `m_camelCase` member | | |
+| The main window | `g_mainWindow` (`mainwindow.h`) | | GUI thread |
+| Machine-learning generation | `MainWindow::mlInterface()` (owned by `MainWindow`) | `g_mainWindow->mlInterface()` | GUI thread |
+
+Rules:
+- **No new global variables.** Put state in one of the homes above. If a global is truly unavoidable, name it `g_camelCase`.
+- **Per-project data goes in `Project`; if in doubt, `Project` owns it** (user rule).
+- A new saved preference goes in `AppSettings` with its getter, setter and its key in `load()`/`save()`.
+  Keep the original `QSettings` key and default when moving an existing value.
+- `GuiState` holds pointers it does not own (scenes, views, the slice image); whoever creates them deletes them.
+  It must stay free of widget headers: the unit test program (`tests/projectunit`) builds `guistate.cpp` without Qt Widgets.
+  That is why `GuiState::brush()` is defined in `paintbrush.cpp`.
+
+## Project lifetime
+
+- `ProjectManager` holds the open project in a `QSharedPointer` (`ProjectPtr`).
+- File > New, Open and Import each replace it with a fresh `Project` (`MainWindow::ReplaceWithFreshProject()`).
+  Resample keeps its project. The segments, masks, curves and output objects are not owned by `Project`:
+  `ReplaceWithFreshProject()` deletes them.
+- A thread that holds a `ProjectPtr` keeps that project alive after it is replaced. A worker must check
+  `ProjectManager::current() != m_project` and stop when its project is no longer current.
+
+## Locks and lock order
+
+`Project` splits its data into four groups (files, objects, pixels, view), each with a `QReadWriteLock`.
+Getters return copies; compound edits use the `update...()` / `with...()` functions. See the class comment in
+`project.h` for the full rules. In short:
+
+1. **Pixel buffers lock** (`PixelBuffersLocker` as the first statement of any function that uses
+   `masks()`, `locks()`, `dirtyPixels()`, `colourArray()`, `segmentMap()`, `greyArrays()`).
+   Accessors called without it are counted by `Project::unguardedPixelAccesses()`; the tests require zero.
+2. **Slice cache mutex** (`sliceCache().mutex()`).
+3. **Project group locks** (leaf locks: never call back into `Project`, emit a signal or take another lock inside `update...()`).
+4. **SliceWriter queue lock** (last).
+
+Never take them in the other order.
+
+## Threads
+
+| Thread | What it may touch |
+|--------|-------------------|
+| GUI thread | everything; the only writer of the view group, `GuiState`, widgets and `AppSettings` recent files |
+| 3D preview builder (`PreviewBuilderWorker`) | its own `ProjectPtr`, snapshots copied when the build starts, the slice cache under its mutex, `appSettings()` values |
+| ML feature/forest work (`QtConcurrent`) | data passed in; no widgets |
+| SPV export (`QtConcurrent::blockingMap`) | per-object buffers; grey arrays and masks are read-only during the parallel phase |
+| `SliceWriter` thread | its queue only |
+
+Rules:
+- **Worker threads never show dialogs** (`QMessageBox`, `Error()`, `Message()`): return a failure instead.
+- A worker receives its `ProjectPtr` (or a geometry copy) from the thread that starts it; it does not call
+  `requireProject()` itself, because during New/Open there is briefly no current project.
+- **Per-pixel and pool code takes values as parameters** (or reads them once into a local before the loop),
+  never calling `requireProject()` / `guiState()` / `appSettings()` per pixel.
+- Painting comes first: the preview build waits while `Project::editorBusy()` unless the preview priority
+  (Advanced settings) is High.
+
+## Slice files and the background writer
+
+`SliceWriter` (one per `Project`) writes working slice files on its own thread. Anything that reads, copies,
+renames or rewrites working files (export, Save As, resample, segment changes, compression, closing a project)
+calls `requireProject()->sliceWriter().flush()` first. A reader that misses the slice cache asks
+`pendingImage()` / `pendingBytes()` before reading the file.
+
+## Source layout of MainWindow
+
+`MainWindow` is one class split by topic: `mainwindow.cpp` (construction, docks, menus, timers, help),
+`mainwindowfile.cpp`, `mainwindowview.cpp`, `mainwindowbrush.cpp`, `mainwindowmasks.cpp`,
+`mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
+Put a new handler in the file for its panel or menu.
+
+## SPE file format
+
+See the "SPE File Format Compatibility Policy" in `CLAUDE.md` / `AGENTS.md`: append-only, never reorder,
+guard trailing reads with `!in.atEnd()`.
+
+## Known pre-existing quirks (do not fix silently)
+
+These are left unfixed on purpose. Fixing one changes behaviour (and, where a test is named, a golden file),
+so agree it with the user first and fix it in its own commit:
+- File > New with z sampling above 1 sets `LastOutputFile` from the full slice count (test `zSamplingFollowsTheProject`).
+- File > New turns the gradient preview off but leaves its box ticked (golden `generation_gradient_preview`).
+- File > New resets the project's gradient values but not the five gradient spin boxes.
+- Escape in `ProgressDialog` does nothing; the legacy SPV exporter ignores Escape (golden `export_spv_escape`).
+- The polynomial colour code (`CalcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.
+- Gradient generation reads `SplinePoints[currentFile]` rather than `[currentFile * zsparsity]`.
+- The undo trim loop in `MainWindow::MakeUndo` does not stop when the list is empty, and its size count drifts.
+- The "Segment brush applies locks" tick is not set when an old `.spe` lacks the value.
+- The main window can grow taller than the screen (3D preview dock height).
