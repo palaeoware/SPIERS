@@ -97,7 +97,8 @@ int main(int argc, char **argv)
     /// Install crash handlers early
     //CrashDetector::installCrashHandlers(QStringLiteral("SPIERSedit"));
 
-    // Set OpenGL surface format as global
+    // Set the default OpenGL surface format
+    QSurfaceFormat surfaceFormat;
     surfaceFormat.setMajorVersion(GL_MAJOR);
     surfaceFormat.setMinorVersion(GL_MINOR);
     surfaceFormat.setRenderableType(QSurfaceFormat::OpenGL);
@@ -261,8 +262,9 @@ int main(int argc, char *argv[])
     }
 
 
-    // Set OpenGL surface format as global
+    // Set the default OpenGL surface format
     {
+        QSurfaceFormat surfaceFormat;
         surfaceFormat.setDepthBufferSize(24);
         surfaceFormat.setMajorVersion(GL_MAJOR_MAC);
         surfaceFormat.setMinorVersion(GL_MINOR_MAC);

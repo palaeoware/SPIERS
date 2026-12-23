@@ -76,6 +76,7 @@ int main(int argc, char **argv)
 {
     // Mirrors SPIERSedit's main() so the code under test runs in the same environment.
     QImageReader::setAllocationLimit(2048);
+    QSurfaceFormat surfaceFormat;
     surfaceFormat.setMajorVersion(GL_MAJOR);
     surfaceFormat.setMinorVersion(GL_MINOR);
     surfaceFormat.setRenderableType(QSurfaceFormat::OpenGL);

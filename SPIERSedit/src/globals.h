@@ -32,7 +32,6 @@
 #include <QMutex>
 #include <QGraphicsRectItem>
 #include <QGraphicsTextItem>
-#include <QSurfaceFormat>
 #include <QTime>
 #include "mlinterface.h"
 #include "mainwindow.h"
@@ -225,7 +224,6 @@ public:
 extern MainWindow *mainwin;
 extern QTabWidget *tabwidget;
 extern MLInterface *mlInterface;
-extern QSurfaceFormat surfaceFormat;
 
 // ============================================================================
 // SYNCHRONIZATION & STATE

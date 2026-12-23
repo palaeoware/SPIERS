@@ -33,7 +33,6 @@
 MainWindow *mainwin;
 QTabWidget *tabwidget;
 MLInterface *mlInterface;
-QSurfaceFormat surfaceFormat;
 
 // ============================================================================
 // SYNCHRONIZATION & STATE
