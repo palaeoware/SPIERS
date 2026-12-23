@@ -131,3 +131,13 @@ void GuiState::setMainImage(QGraphicsPixmapItem *image)
 {
     m_mainImage = image;
 }
+
+double GuiState::viewZoom() const
+{
+    return m_viewZoom;
+}
+
+void GuiState::setViewZoom(double zoom)
+{
+    m_viewZoom = zoom;
+}

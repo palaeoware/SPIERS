@@ -281,7 +281,6 @@ extern bool bodgeflag;                      /// Temporary bodge/hack flag
 // UI INTERACTION STATE
 // ============================================================================
 
-extern double LastZoom;                     /// Last recorded zoom level
 
 
 // ============================================================================

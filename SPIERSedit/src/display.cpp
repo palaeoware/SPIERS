@@ -839,11 +839,11 @@ void ShowImage(QGraphicsView *gv)
 
     gv->setSceneRect(myimage.rect()); //keep scene size to this image - in case of curve markers for instance dragging it out
     const double zoom = requireProject()->displaySettings().zoom;
-    if (LastZoom != zoom)
+    if (guiState().viewZoom() != zoom)
     {
         gv->setTransform(identity);
         gv->scale(zoom, zoom);
-        LastZoom = zoom;
+        guiState().setViewZoom(zoom);
     }
 
 

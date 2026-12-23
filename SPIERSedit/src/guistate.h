@@ -74,7 +74,12 @@ public:
     QGraphicsPixmapItem *mainImage() const;
     void setMainImage(QGraphicsPixmapItem *image);
 
+    /// Zoom the main view is scaled to; ShowImage() rescales the view only when the project's zoom differs
+    double viewZoom() const;
+    void setViewZoom(double zoom);
+
 private:
+    double m_viewZoom = 1.0;       /// Zoom the main view is scaled to
     QGraphicsPixmapItem *m_mainImage = nullptr; /// The slice image in the main view
     bool m_gradientPreview = false; /// Show the gradient in the slice view
     int m_lastMouseX = 0;          /// Cursor x over the slice
