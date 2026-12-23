@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: ResizeDialog
+ * Header: Contrast Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,25 +15,27 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "resizedialogimpl.h"
+#ifndef CONTRASTDIALOG_H
+#define CONTRASTDIALOG_H
 
-ResizeDialogImpl::ResizeDialogImpl( QWidget *parent, Qt::WindowFlags f)
-    : QDialog(parent, f)
+#include <QDialog>
+#include "ui_contrast.h"
+
+/**
+ * @brief The ContrastDialog class
+ */
+class ContrastDialog : public QDialog, public Ui::ContrastDialog
 {
-    setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
+    Q_OBJECT
+public:
+    ContrastDialog( int MaskNo, QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    bool Cancelled;
+    int MaskNumber;
+private slots:
+    void on_ContrastSlider_valueChanged(int value);
+    void on_buttonBox_accepted();
+    void on_buttonBox_rejected();
+    void RedrawColour();
+};
 
-}
-
-void ResizeDialogImpl::on_buttonBox_accepted()
-{
-    Cancelled = false;
-    close();
-}
-
-void ResizeDialogImpl::on_buttonBox_rejected()
-{
-    Cancelled = true;
-    close();
-}
-
+#endif // CONTRASTDIALOG_H

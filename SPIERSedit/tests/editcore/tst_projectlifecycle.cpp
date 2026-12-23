@@ -27,7 +27,7 @@
 #include "mlinterface.h"
 #include "newprojectdialog.h"
 #include "resampledialog.h"
-#include "settingsimpl.h"
+#include "settingsdialog.h"
 #include "slicespacingdialog.h"
 #include "statedump.h"
 #include "testharness.h"
@@ -1305,7 +1305,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
     QStringList lines = appSettingsLines(QStringLiteral("after New"));
 
     {
-        SettingsImpl dialog;
+        SettingsDialog dialog;
         lines << QStringLiteral("[dialog shows]");
         lines << QStringLiteral("Cache %1, ML cache %2, Undo %3, Undo timer %4, Background %5, Render cache %6, Autosave %7, "
                                 "Cache compression %8, File compression %9, Preview %10")
@@ -1488,7 +1488,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
 
     // Clear in the Settings dialog
     {
-        SettingsImpl dialog;
+        SettingsDialog dialog;
         answerMessage(QStringLiteral("List Cleared"));
         QMetaObject::invokeMethod(&dialog, "on_pushButton_clicked", Qt::DirectConnection);
         lines << QStringLiteral("Clear button enabled after clearing = %1").arg(dialog.pushButton->isEnabled());

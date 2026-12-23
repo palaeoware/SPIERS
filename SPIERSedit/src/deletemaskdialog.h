@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Resize Dialog Impl.
+ * Header: Delete Mask Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,25 +15,32 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef RESIZEDIALOGIMPL_H
-#define RESIZEDIALOGIMPL_H
+#ifndef DELETEMASKDIALOG_H
+#define DELETEMASKDIALOG_H
 
 #include <QDialog>
-#include <QIcon>
+#include <QTimer>
 
-#include "ui_curveresize.h"
+#include "ui_deletemask.h"
 
 /**
- * @brief The ResizeDialogImpl class
+ * @brief The DeleteMaskDialog class
  */
-class ResizeDialogImpl : public QDialog, public Ui::ResizeDialog
+class DeleteMaskDialog : public QDialog, public Ui::DeleteMaskDialog
 {
     Q_OBJECT
 public:
-    ResizeDialogImpl( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     bool Cancelled;
+    int MaskToDeleteIndex;
+    QList <int> MasksToDeleteList;
+    bool tflag;
+    QTimer *timer;
+
 private slots:
+    void on_ListTargetMasks_itemSelectionChanged();
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
+    void Timer();
 };
-#endif
+#endif // DELETEMASKDIALOG_H

@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Select Segment
+ * Header: Curve Resize Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,28 +15,25 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef SELECTSEGMENTIMPL_H
-#define SELECTSEGMENTIMPL_H
+#ifndef CURVERESIZEDIALOG_H
+#define CURVERESIZEDIALOG_H
 
 #include <QDialog>
+#include <QIcon>
 
-#include "ui_selectsegment.h"
+#include "ui_curveresize.h"
 
-class SelectSegmentImpl : public QDialog, public Ui::SelectSegment
+/**
+ * @brief The CurveResizeDialog class
+ */
+class CurveResizeDialog : public QDialog, public Ui::ResizeDialog
 {
     Q_OBJECT
 public:
-    SelectSegmentImpl(int seg,  QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    CurveResizeDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     bool Cancelled;
-    int RetValue;
-
 private slots:
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
 };
-#endif
-
-
-
-
-
+#endif // CURVERESIZEDIALOG_H

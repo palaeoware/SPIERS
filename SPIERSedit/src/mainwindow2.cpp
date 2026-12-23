@@ -21,19 +21,19 @@
 #include "../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../SPIERScommon/src/customstyletheme.h"
 #include "keysafespinbox.h"
-#include "distributedialogimpl.h"
+#include "distributesegmentsdialog.h"
 #include "exportdxf.h"
 #include "mainwindow.h"
-#include "copyingimpl.h"
+#include "progressdialog.h"
 #include "exportspv.h"
-#include "selectsegmentimpl.h"
+#include "selectsegmentdialog.h"
 #include "globals.h"
 #include "projectmanager.h"
 #include "slicewriter.h"
 #include "display.h"
 #include "fileio.h"
 #include "slicespacingdialog.h"
-#include "resizedialogimpl.h"
+#include "curveresizedialog.h"
 #include "curves.h"
 #include "undo.h"
 #include "rangehistogramscene.h"
@@ -1188,7 +1188,7 @@ void MainWindow::on_SegmentAdd_pressed()
     item->setFlags(Qt::ItemIsSelectable |  Qt::ItemIsEnabled);
     SegmentsTreeWidget->addTopLevelItem(item);
 
-    CopyingImpl cop;
+    ProgressDialog cop;
     cop.MakeNewSegFiles(requireProject()->segmentCount());
 
     greyArrays.append(nullptr);
@@ -1244,7 +1244,7 @@ void MainWindow::on_SegmentDelete_pressed()
             // renamed: the 3D preview build reads the cache, and the files, under it.
             QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
             ClearCache();
-            CopyingImpl dialog;
+            ProgressDialog dialog;
             dialog.DeleteSegments(list);
 
             CleanseOO();
@@ -1297,7 +1297,7 @@ void MainWindow::on_GenerateButton_clicked()
     if (slices.fileCount == 0) return;
 
     //save all my data
-    CopyingImpl dialog;
+    ProgressDialog dialog;
     if (tabWidget->currentIndex() == 0) dialog.GenerateLinear(SliceSelectorList);
     if (tabWidget->currentIndex() == 1) m_mlInterface->Generate(SliceSelectorList);
     if (tabWidget->currentIndex() == 2) dialog.GenerateRange(SliceSelectorList);
@@ -1400,7 +1400,7 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
 
             if (column == 3)   //segment
             {
-                SelectSegmentImpl dialog(curves[i]->Segment);
+                SelectSegmentDialog dialog(curves[i]->Segment);
                 dialog.exec();
                 if (dialog.Cancelled == false)
                 {
@@ -2213,7 +2213,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
                 return;
             }
         }
-        ResizeDialogImpl dialog;
+        CurveResizeDialog dialog;
         dialog.exec();
         if (dialog.Cancelled == false)
         {
@@ -3212,7 +3212,7 @@ void MainWindow::on_actionView_in_SPIERSview_triggered()
 void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
 {
     const ProjectSlices slices = requireProject()->slices();
-    CopyingImpl cop;
+    ProgressDialog cop;
     if (requireProject()->currentFile() == 0) Message("This is the first slice image in the dataset");
     else
     {
@@ -3235,7 +3235,7 @@ void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
 void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current actually
 {
     const ProjectSlices slices = requireProject()->slices();
-    CopyingImpl cop;
+    ProgressDialog cop;
     cop.MaskCopy(requireProject()->currentFile(), this);
     ResetUndo();
     //do advance/back
@@ -3254,7 +3254,7 @@ void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current 
 void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next actually
 {
     const ProjectSlices slices = requireProject()->slices();
-    CopyingImpl cop;
+    ProgressDialog cop;
     if (requireProject()->currentFile() == slices.fileCount - 1) Message("This is the last slice image in the dataset");
     else
     {
@@ -3279,7 +3279,7 @@ void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next ac
 void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy from selected to current
 {
     const ProjectSlices slices = requireProject()->slices();
-    CopyingImpl cop;
+    ProgressDialog cop;
     if (SliceSelectorList->selectedItems().count() == 0 || SliceSelectorList->selectedItems().count() > 1 || (SliceSelectorList->selectedItems().count() == 1
                                                                                                               && SliceSelectorList->item(requireProject()->currentFile())->isSelected()))
         Message("Select ONE other slice to copy from");
@@ -3349,7 +3349,7 @@ void MainWindow::on_actionMaskGo_back_one_slice_after_copy_toggled(bool )
 
 void MainWindow::on_actionCreate_mask_from_curve_triggered()
 {
-    CopyingImpl cop;
+    ProgressDialog cop;
     cop.CurvesToMasks(this);
 }
 
@@ -3648,7 +3648,7 @@ void MainWindow::on_actionDistribute_over_range_triggered()
     if (count < 2) Message("Select as least two segments to distribute");
     else
     {
-        DistributeDialogImpl dialog;
+        DistributeSegmentsDialog dialog;
         dialog.exec();
         guiState().rangeScene()->Refresh();
     }

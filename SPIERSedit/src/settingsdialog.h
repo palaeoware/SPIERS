@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Distribute Dialog Impl.
+ * Header: Settings Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,30 +15,34 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef DISTRIBUTEDIALOGIMPL_H
-#define DISTRIBUTEDIALOGIMPL_H
+#ifndef SETTINGSDIALOG_H
+#define SETTINGSDIALOG_H
 
 #include <QDialog>
 
-#include "ui_distribute.h"
+#include "ui_settings.h"
+
+class ThemeSelectorWidget;
 
 /**
- * @brief The DistributeDialogImpl class
+ * @brief The SettingsDialog class
  */
-class DistributeDialogImpl : public QDialog, public Ui::DistributeDialog
+class SettingsDialog : public QDialog, public Ui::Settings
 {
     Q_OBJECT
 public:
-    DistributeDialogImpl( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    SettingsDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
 private slots:
-    void on_SpinBoxFrom_valueChanged(int );
-    void on_SpinBoxTo_valueChanged(int );
+    void on_RecompressSourceFiles_pressed();
+    void on_RecompressFiles_pressed();
+    void on_SliderFileCompression_valueChanged(int value);
+    void on_SliderCacheCompression_valueChanged(int value);
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
+    void on_pushButton_clicked();
+
+private:
+    ThemeSelectorWidget *m_themeSelector; /// Embedded shared theme selector
 };
-#endif
 
-
-
-
-
+#endif // SETTINGSDIALOG_H

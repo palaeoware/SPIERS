@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Constrast Impl
+ * Header: Distribute Segments Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,27 +15,25 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef CONTRASTIMPL_H
-#define CONTRASTIMPL_H
+#ifndef DISTRIBUTESEGMENTSDIALOG_H
+#define DISTRIBUTESEGMENTSDIALOG_H
 
 #include <QDialog>
-#include "ui_contrast.h"
+
+#include "ui_distribute.h"
 
 /**
- * @brief The ContrastImpl class
+ * @brief The DistributeSegmentsDialog class
  */
-class ContrastImpl : public QDialog, public Ui::ContrastDialog
+class DistributeSegmentsDialog : public QDialog, public Ui::DistributeDialog
 {
     Q_OBJECT
 public:
-    ContrastImpl( int MaskNo, QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-    bool Cancelled;
-    int MaskNumber;
+    DistributeSegmentsDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
 private slots:
-    void on_ContrastSlider_valueChanged(int value);
+    void on_SpinBoxFrom_valueChanged(int );
+    void on_SpinBoxTo_valueChanged(int );
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
-    void RedrawColour();
 };
-
-#endif
+#endif // DISTRIBUTESEGMENTSDIALOG_H

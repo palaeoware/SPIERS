@@ -24,7 +24,7 @@
 #include "mainwindow.h"
 #include "previewwidget.h"
 #include "projectmanager.h"
-#include "settingsimpl.h"
+#include "settingsdialog.h"
 #include "slicewriter.h"
 #include "statedump.h"
 #include "testharness.h"
@@ -306,7 +306,7 @@ void TestConcurrency::previewPrioritySetting()
 {
     appSettings().setPreviewPriority(0);
     {
-        SettingsImpl dialog;
+        SettingsDialog dialog;
         QCOMPARE(dialog.PreviewPriorityCombo->count(), 3);
         QCOMPARE(dialog.PreviewPriorityCombo->currentIndex(), 0);
         dialog.PreviewPriorityCombo->setCurrentIndex(1);

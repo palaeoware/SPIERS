@@ -84,25 +84,25 @@ HEADERS += \
     $$PWD/src/mlsegmentvalues.h \
     $$PWD/src/mlupdateblockingdialog.h \
     $$PWD/src/slicescene.h \
-    $$PWD/src/copyingimpl.h \
+    $$PWD/src/progressdialog.h \
     $$PWD/src/exportspv.h \
     $$PWD/src/moredialog.h \
     $$PWD/src/undo.h \
-    $$PWD/src/contrastimpl.h \
-    $$PWD/src/deletemaskdialogimpl.h \
-    $$PWD/src/settingsimpl.h \
+    $$PWD/src/contrastdialog.h \
+    $$PWD/src/deletemaskdialog.h \
+    $$PWD/src/settingsdialog.h \
     $$PWD/src/histogramview.h \
-    $$PWD/src/selectsegmentimpl.h \
-    $$PWD/src/resizedialogimpl.h \
+    $$PWD/src/selectsegmentdialog.h \
+    $$PWD/src/curveresizedialog.h \
     $$PWD/src/output.h \
     $$PWD/src/exportdxf.h \
     $$PWD/src/info.h \
     $$PWD/src/slicespacingdialog.h \
     $$PWD/src/rangehistogramscene.h \
     $$PWD/src/rangehistogramview.h \
-    $$PWD/src/distributedialogimpl.h \
+    $$PWD/src/distributesegmentsdialog.h \
     $$PWD/src/resampledialog.h \
-    $$PWD/src/dialogaboutimpl.h \
+    $$PWD/src/aboutdialog.h \
     $$PWD/src/keysafespinbox.h \
     $$PWD/src/sliceview.h \
     $$PWD/src/previewwidget.h \
@@ -167,26 +167,26 @@ SOURCES += \
     $$PWD/src/mlsegmentvalues.cpp \
     $$PWD/src/mlupdateblockingdialog.cpp \
     $$PWD/src/slicescene.cpp \
-    $$PWD/src/copyingimpl.cpp \
+    $$PWD/src/progressdialog.cpp \
     $$PWD/src/exportspv.cpp \
     $$PWD/src/moredialog.cpp \
     $$PWD/src/undo.cpp \
-    $$PWD/src/contrastimpl.cpp \
+    $$PWD/src/contrastdialog.cpp \
     $$PWD/src/mainwindow2.cpp \
-    $$PWD/src/deletemaskdialogimpl.cpp \
-    $$PWD/src/settingsimpl.cpp \
+    $$PWD/src/deletemaskdialog.cpp \
+    $$PWD/src/settingsdialog.cpp \
     $$PWD/src/histogramview.cpp \
-    $$PWD/src/selectsegmentimpl.cpp \
-    $$PWD/src/resizedialogimpl.cpp \
+    $$PWD/src/selectsegmentdialog.cpp \
+    $$PWD/src/curveresizedialog.cpp \
     $$PWD/src/output.cpp \
     $$PWD/src/exportdxf.cpp \
     $$PWD/src/info.cpp \
     $$PWD/src/slicespacingdialog.cpp \
     $$PWD/src/rangehistogramscene.cpp \
     $$PWD/src/rangehistogramview.cpp \
-    $$PWD/src/distributedialogimpl.cpp \
+    $$PWD/src/distributesegmentsdialog.cpp \
     $$PWD/src/resampledialog.cpp \
-    $$PWD/src/dialogaboutimpl.cpp \
+    $$PWD/src/aboutdialog.cpp \
     $$PWD/src/mainwindow3.cpp \
     $$PWD/src/keysafespinbox.cpp \
     $$PWD/src/sliceview.cpp \

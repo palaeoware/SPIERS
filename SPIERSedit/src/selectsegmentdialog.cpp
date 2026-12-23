@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: SelectSegementImpl
+ * Source: Select Segment Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,10 +15,10 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "selectsegmentimpl.h"
+#include "selectsegmentdialog.h"
 #include "globals.h"
 
-SelectSegmentImpl::SelectSegmentImpl( int seg, QWidget *parent, Qt::WindowFlags f)
+SelectSegmentDialog::SelectSegmentDialog( int seg, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     const QList<Segment *> segments = requireProject()->segments();
@@ -58,14 +58,14 @@ SelectSegmentImpl::SelectSegmentImpl( int seg, QWidget *parent, Qt::WindowFlags 
 
 
 
-void SelectSegmentImpl::on_buttonBox_accepted()
+void SelectSegmentDialog::on_buttonBox_accepted()
 {
     Cancelled = false;
     RetValue = comboBox->itemData(comboBox->currentIndex()).toInt();
     close();
 }
 
-void SelectSegmentImpl::on_buttonBox_rejected()
+void SelectSegmentDialog::on_buttonBox_rejected()
 {
     Cancelled = true;
     close();

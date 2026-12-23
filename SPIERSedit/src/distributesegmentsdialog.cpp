@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: DistributedDialogImpl
+ * Source: Distribute Segments Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,10 +15,10 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "distributedialogimpl.h"
+#include "distributesegmentsdialog.h"
 #include "globals.h"
 
-DistributeDialogImpl::DistributeDialogImpl( QWidget *parent, Qt::WindowFlags f)
+DistributeSegmentsDialog::DistributeSegmentsDialog( QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
@@ -27,17 +27,17 @@ DistributeDialogImpl::DistributeDialogImpl( QWidget *parent, Qt::WindowFlags f)
 }
 
 
-void DistributeDialogImpl::on_SpinBoxFrom_valueChanged(int v)
+void DistributeSegmentsDialog::on_SpinBoxFrom_valueChanged(int v)
 {
     SpinBoxTo->setMinimum(v + 1);
 }
 
-void DistributeDialogImpl::on_SpinBoxTo_valueChanged(int v)
+void DistributeSegmentsDialog::on_SpinBoxTo_valueChanged(int v)
 {
     SpinBoxFrom->setMaximum(v - 1);
 }
 
-void DistributeDialogImpl::on_buttonBox_accepted()
+void DistributeSegmentsDialog::on_buttonBox_accepted()
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -83,7 +83,7 @@ void DistributeDialogImpl::on_buttonBox_accepted()
     close();
 }
 
-void DistributeDialogImpl::on_buttonBox_rejected()
+void DistributeSegmentsDialog::on_buttonBox_rejected()
 {
     close();
 }

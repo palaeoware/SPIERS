@@ -10,7 +10,7 @@
    </rect>
   </property>
   <property name="windowTitle" >
-   <string>Distrribute Segments</string>
+   <string>Distribute Segments</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout" >
    <item>

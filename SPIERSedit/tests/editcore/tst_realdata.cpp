@@ -15,9 +15,9 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "copyingimpl.h"
+#include "progressdialog.h"
 #include "curves.h"
-#include "deletemaskdialogimpl.h"
+#include "deletemaskdialog.h"
 #include "guistate.h"
 #include "editcoretests.h"
 #include "globals.h"
@@ -647,7 +647,7 @@ void TestRealData::objectsAndCurves()
     }
     DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
     {
-        DeleteMaskDialogImpl *dialog = qobject_cast<DeleteMaskDialogImpl *>(widget);
+        DeleteMaskDialog *dialog = qobject_cast<DeleteMaskDialog *>(widget);
         if (dialog == nullptr)
         {
             return false;

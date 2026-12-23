@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: SettingsImpl
+ * Source: Settings Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,17 +15,17 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "settingsimpl.h"
+#include "settingsdialog.h"
 #include "guistate.h"
 #include "fileio.h"
 #include "appsettings.h"
 #include "globals.h"
-#include "copyingimpl.h"
+#include "progressdialog.h"
 #include "../../SPIERScommon/src/themeselectorwidget.h"
 
 #include <QVBoxLayout>
 
-SettingsImpl::SettingsImpl(QWidget *parent, Qt::WindowFlags f)
+SettingsDialog::SettingsDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
@@ -51,7 +51,7 @@ SettingsImpl::SettingsImpl(QWidget *parent, Qt::WindowFlags f)
     placeholderLayout->addWidget(m_themeSelector);
 }
 
-void SettingsImpl::on_pushButton_clicked()
+void SettingsDialog::on_pushButton_clicked()
 {
     //clear RUF list
     appSettings().clearRecentFiles();
@@ -60,7 +60,7 @@ void SettingsImpl::on_pushButton_clicked()
     pushButton->setEnabled(false);
 }
 
-void SettingsImpl::on_buttonBox_accepted()
+void SettingsDialog::on_buttonBox_accepted()
 {
     appSettings().setCacheMemoryMB(SpinBoxCache->value());
     appSettings().setMlCacheMemoryGB(spinBoxCacheMemMLGb->value());
@@ -94,26 +94,26 @@ void SettingsImpl::on_buttonBox_accepted()
     close();
 }
 
-void SettingsImpl::on_buttonBox_rejected()
+void SettingsDialog::on_buttonBox_rejected()
 {
     close();
 }
 
-void SettingsImpl::on_SliderFileCompression_valueChanged(int value)
+void SettingsDialog::on_SliderFileCompression_valueChanged(int value)
 {
     if (value == 0) LabelFileCompression->setText("Off");
     if (value == 1) LabelFileCompression->setText("Low");
     if (value == 2) LabelFileCompression->setText("High");
 }
 
-void SettingsImpl::on_SliderCacheCompression_valueChanged(int value)
+void SettingsDialog::on_SliderCacheCompression_valueChanged(int value)
 {
     if (value == 0) LabelCacheCompression->setText("Off");;
     if (value == 1) LabelCacheCompression->setText("Low");
     if (value == 2) LabelCacheCompression->setText("High");
 }
 
-void SettingsImpl::on_RecompressFiles_pressed()
+void SettingsDialog::on_RecompressFiles_pressed()
 {
     if (!guiState().active()) return;
     QString mess;
@@ -126,12 +126,12 @@ void SettingsImpl::on_RecompressFiles_pressed()
     if (QMessageBox::question(this, "Recompress Files", mess, QMessageBox::Ok | QMessageBox::Cancel)
             == QMessageBox::Ok)
     {
-        CopyingImpl cop;
+        ProgressDialog cop;
         cop.CompressAllWorkingFiles(SliderFileCompression->value());
     }//Do it!
 }
 
-void SettingsImpl::on_RecompressSourceFiles_pressed()
+void SettingsDialog::on_RecompressSourceFiles_pressed()
 {
     if (!guiState().active()) return;
     QString mess;
@@ -144,7 +144,7 @@ void SettingsImpl::on_RecompressSourceFiles_pressed()
     if (QMessageBox::question(this, "Recompress Files", mess, QMessageBox::Ok | QMessageBox::Cancel)
             == QMessageBox::Ok)
     {
-        CopyingImpl cop;
+        ProgressDialog cop;
         cop.CompressAllSourceFiles(SliderFileCompression->value());
     }
 }

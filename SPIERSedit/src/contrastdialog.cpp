@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: ContrastImpl
+ * Source: Contrast Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,12 +15,12 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "contrastimpl.h"
+#include "contrastdialog.h"
 #include "globals.h"
 #include <QPainter>
 #include <QPicture>
 
-ContrastImpl::ContrastImpl(int MaskNo, QWidget *parent, Qt::WindowFlags f)
+ContrastDialog::ContrastDialog(int MaskNo, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -33,13 +33,13 @@ ContrastImpl::ContrastImpl(int MaskNo, QWidget *parent, Qt::WindowFlags f)
 }
 
 
-void ContrastImpl::on_ContrastSlider_valueChanged(int value)
+void ContrastDialog::on_ContrastSlider_valueChanged(int value)
 {
     Q_UNUSED(value);
     RedrawColour();
 }
 
-void ContrastImpl::RedrawColour()
+void ContrastDialog::RedrawColour()
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     QPicture picture;
@@ -56,7 +56,7 @@ void ContrastImpl::RedrawColour()
     SampleLabel->setPicture(picture);
 }
 
-void ContrastImpl::on_buttonBox_accepted()
+void ContrastDialog::on_buttonBox_accepted()
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     int c = ContrastSlider->value() + 1;
@@ -70,7 +70,7 @@ void ContrastImpl::on_buttonBox_accepted()
     // TODO
 }
 
-void ContrastImpl::on_buttonBox_rejected()
+void ContrastDialog::on_buttonBox_rejected()
 {
     Cancelled = true;
     close();

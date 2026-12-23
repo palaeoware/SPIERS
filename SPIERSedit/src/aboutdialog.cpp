@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: DialogAboutImpl
+ * Source: About Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,7 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "dialogaboutimpl.h"
+#include "aboutdialog.h"
 #include "mainwindow.h"
 #include "globals.h"
 
@@ -23,11 +23,11 @@
 #include <QString>
 
 /**
- * @brief DialogAboutImpl::DialogAboutImpl
+ * @brief AboutDialog::AboutDialog
  * @param parent
  * @param f
  */
-DialogAboutImpl::DialogAboutImpl(QWidget *parent, Qt::WindowFlags f)
+AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
@@ -70,10 +70,10 @@ DialogAboutImpl::DialogAboutImpl(QWidget *parent, Qt::WindowFlags f)
 }
 
 /**
- * @brief DialogAboutImpl::returnLicense
+ * @brief AboutDialog::returnLicense
  * @return
  */
-QString DialogAboutImpl::returnLicense()
+QString AboutDialog::returnLicense()
 {
     QFile file(":/license/license");
 

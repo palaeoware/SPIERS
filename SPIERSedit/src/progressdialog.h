@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Copying Impl.
+ * Header: Progress Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,8 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef COPYINGIMPL_H
-#define COPYINGIMPL_H
+#ifndef PROGRESSDIALOG_H
+#define PROGRESSDIALOG_H
 
 #include <QDir>
 #include <QList>
@@ -27,13 +27,13 @@
 #include "beamhardening.h"
 
 /**
- * @brief The CopyingImpl class
+ * @brief The ProgressDialog class
  */
-class CopyingImpl : public QDialog, public Ui::Copying
+class ProgressDialog : public QDialog, public Ui::Copying
 {
     Q_OBJECT
 public:
-    CopyingImpl( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    ProgressDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     void Copy(QDir source, QDir dest);
     void MakeNewSegFiles(int snum);
     void DeleteSegments(QList <int> list);
@@ -64,4 +64,4 @@ private slots:
 
 };
 
-#endif
+#endif // PROGRESSDIALOG_H

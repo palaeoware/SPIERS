@@ -22,7 +22,7 @@
 #include "paintbrush.h"
 #include "display.h"
 #include "curves.h"
-#include "copyingimpl.h"
+#include "progressdialog.h"
 #include "info.h"
 #include "fileio.h"
 #include <QPointF>
@@ -173,7 +173,7 @@ void SliceScene::DoAction(int x, int y)
     const ProjectGeometry geometry = requireProject()->geometry();
     if (requireProject()->brushSettings().threeD && requireProject()->currentMode() != 2) //curve manipulation not applicable to 3D brush
     {
-        CopyingImpl cop;
+        ProgressDialog cop;
         cop.Apply3DBrush(button);
         guiState().setRedrawNeeded(true);
         MouseUp();

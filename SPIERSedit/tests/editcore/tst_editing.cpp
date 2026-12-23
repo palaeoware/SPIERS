@@ -18,9 +18,9 @@
 #include "guistate.h"
 #include "appsettings.h"
 #include "paintbrush.h"
-#include "copyingimpl.h"
+#include "progressdialog.h"
 #include "curves.h"
-#include "deletemaskdialogimpl.h"
+#include "deletemaskdialog.h"
 #include "display.h"
 #include "editcoretests.h"
 #include "fileio.h"
@@ -794,7 +794,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     selectOnly(requireProject()->maskSettings(), {1});
     DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
     {
-        DeleteMaskDialogImpl *dialog = qobject_cast<DeleteMaskDialogImpl *>(widget);
+        DeleteMaskDialog *dialog = qobject_cast<DeleteMaskDialog *>(widget);
         if (dialog == nullptr)
         {
             return false;
@@ -985,7 +985,7 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
     guiState().setLastMouseX(40);
     guiState().setLastMouseY(30);
     {
-        CopyingImpl brush3D;
+        ProgressDialog brush3D;
         brush3D.Apply3DBrush(1);
     }
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
@@ -1021,7 +1021,7 @@ void applyThreeDStroke(int mode, int x, int y, int button = 1)
     guiState().setLastMouseX(x);
     guiState().setLastMouseY(y);
     {
-        CopyingImpl brush3D;
+        ProgressDialog brush3D;
         brush3D.Apply3DBrush(button);
     }
     Harness::endStroke();

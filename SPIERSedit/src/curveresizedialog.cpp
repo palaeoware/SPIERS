@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Dialog About Impl.
+ * Source: Curve Resize Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,24 +15,25 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef DIALOGABOUTIMPL_H
-#define DIALOGABOUTIMPL_H
+#include "curveresizedialog.h"
 
-#include <QDialog>
-#include "../ui/ui_about.h"
-
-/**
- * @brief The DialogAboutImpl class
- */
-class DialogAboutImpl : public QDialog, public Ui::About
+CurveResizeDialog::CurveResizeDialog( QWidget *parent, Qt::WindowFlags f)
+    : QDialog(parent, f)
 {
-    Q_OBJECT
+    setupUi(this);
+    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
-public:
-    DialogAboutImpl( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+}
 
-private:
-    QString returnLicense();
-};
+void CurveResizeDialog::on_buttonBox_accepted()
+{
+    Cancelled = false;
+    close();
+}
 
-#endif // ABOUT_H
+void CurveResizeDialog::on_buttonBox_rejected()
+{
+    Cancelled = true;
+    close();
+}
+

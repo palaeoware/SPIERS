@@ -19,12 +19,12 @@
 #include "guistate.h"
 
 #include <math.h>
-#include "dialogaboutimpl.h"
+#include "aboutdialog.h"
 #include "newprojectdialog.h"
 #include "curves.h"
 #include "qactiongroup.h"
 #include "resampledialog.h"
-#include "copyingimpl.h"
+#include "progressdialog.h"
 #include "globals.h"
 #include "display.h"
 #include "rangehistogramscene.h"
@@ -34,9 +34,9 @@
 #include "fileio.h"
 #include "moredialog.h"
 #include "undo.h"
-#include "contrastimpl.h"
-#include "deletemaskdialogimpl.h"
-#include "settingsimpl.h"
+#include "contrastdialog.h"
+#include "deletemaskdialog.h"
+#include "settingsdialog.h"
 #include "slicewriter.h"
 #include "../../SPIERScommon/src/netmodule.h"
 #include "../../SPIERScommon/src/crashdetector.h"
@@ -1689,7 +1689,7 @@ void MainWindow::SaveAs()
         return;
     }
 
-    CopyingImpl cop;
+    ProgressDialog cop;
     cop.Copy(fromdir, todir);
     RefreshCurves(); //Copy may have reset the curves
 
@@ -1812,7 +1812,7 @@ void MainWindow::Menu_File_Import()
     GetSettings(fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
 
 
-    CopyingImpl cop;
+    ProgressDialog cop;
     cop.Copy(fromdir, todir); //move files, import the curves
 
 
@@ -1990,7 +1990,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     RefreshOO();
 
     //set up greyscale files - use progress bar window
-    CopyingImpl cop;
+    ProgressDialog cop;
     cop.GenerateAllBlank();
 
     RecentFile(requireProject()->fullSettingsFileName());
@@ -2127,7 +2127,7 @@ void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
 
             if (column == 2)   //background - custom dialog
             {
-                ContrastImpl cdialog(i);
+                ContrastDialog cdialog(i);
                 cdialog.exec();
             }
             RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
@@ -2394,7 +2394,7 @@ void MainWindow::on_MaskDelete_pressed()
     }
     if (list.count() > 0)
     {
-        DeleteMaskDialogImpl dialog(list);
+        DeleteMaskDialog dialog(list);
         dialog.exec();
 
         CleanseOO();
@@ -2601,7 +2601,7 @@ void MainWindow::on_actionDelete_selected_segments_triggered()
 
 void MainWindow::on_actionSettings_triggered()
 {
-    SettingsImpl Dialog;
+    SettingsDialog Dialog;
     Dialog.exec();
     BuildRecentFiles();
     previewWidget3D->applyBuildPriority();
@@ -2751,7 +2751,7 @@ void MainWindow::on_actionChange_downsampling_triggered()
 
 void MainWindow::on_actionAb_out_triggered()
 {
-    DialogAboutImpl d;
+    AboutDialog d;
     d.exec();
 }
 

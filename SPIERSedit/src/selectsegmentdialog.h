@@ -1,6 +1,6 @@
 /**
  * @file
- * Header: Delete Mask Dialog Impl.
+ * Header: Select Segment Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,37 +15,23 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#ifndef DELETEMASKDIALOGIMPL_H
-#define DELETEMASKDIALOGIMPL_H
+#ifndef SELECTSEGMENTDIALOG_H
+#define SELECTSEGMENTDIALOG_H
 
 #include <QDialog>
-#include <QTimer>
 
-#include "ui_deletemask.h"
+#include "ui_selectsegment.h"
 
-/**
- * @brief The DeleteMaskDialogImpl class
- */
-class DeleteMaskDialogImpl : public QDialog, public Ui::DeleteMaskDialog
+class SelectSegmentDialog : public QDialog, public Ui::SelectSegment
 {
     Q_OBJECT
 public:
-    DeleteMaskDialogImpl(QList <int> MasksToDelete, QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    SelectSegmentDialog(int seg,  QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     bool Cancelled;
-    int MaskToDeleteIndex;
-    QList <int> MasksToDeleteList;
-    bool tflag;
-    QTimer *timer;
+    int RetValue;
 
 private slots:
-    void on_ListTargetMasks_itemSelectionChanged();
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
-    void Timer();
 };
-#endif
-
-
-
-
-
+#endif // SELECTSEGMENTDIALOG_H

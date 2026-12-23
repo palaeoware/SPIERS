@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: CopyImpl
+ * Source: Progress Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -20,7 +20,7 @@
 #include "globals.h"
 #include "projectmanager.h"
 #include "slicewriter.h"
-#include "copyingimpl.h"
+#include "progressdialog.h"
 #include "fileio.h"
 #include "display.h"
 #include "output.h"
@@ -42,11 +42,11 @@
 #include <QShortcut>
 
 /**
- * @brief CopyingImpl::CopyingImpl
+ * @brief ProgressDialog::ProgressDialog
  * @param parent
  * @param f
  */
-CopyingImpl::CopyingImpl(QWidget *parent, Qt::WindowFlags f)
+ProgressDialog::ProgressDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     setupUi(this);
@@ -58,10 +58,10 @@ CopyingImpl::CopyingImpl(QWidget *parent, Qt::WindowFlags f)
 }
 
 /**
- * @brief CopyingImpl::closeEvent
+ * @brief ProgressDialog::closeEvent
  * @param event
  */
-void CopyingImpl::closeEvent(QCloseEvent *event)
+void ProgressDialog::closeEvent(QCloseEvent *event)
 {
     // in case close button hit
     if (copying)
@@ -70,17 +70,17 @@ void CopyingImpl::closeEvent(QCloseEvent *event)
         event->accept();
 }
 
-void CopyingImpl::escape()
+void ProgressDialog::escape()
 {
     m_escapePressed = true;
 }
 
 /**
- * @brief CopyingImpl::Copy
+ * @brief ProgressDialog::Copy
  * @param source
  * @param dest
  */
-void CopyingImpl::Copy(QDir source, QDir dest)
+void ProgressDialog::Copy(QDir source, QDir dest)
 {
     const int curveCount = requireProject()->curveCount();
     //this does file copying
@@ -199,10 +199,10 @@ void CopyingImpl::Copy(QDir source, QDir dest)
 }
 
 /**
- * @brief CopyingImpl::MakeNewSegFiles create new files - snum is the new segment index (add 1 for filename index)
+ * @brief ProgressDialog::MakeNewSegFiles create new files - snum is the new segment index (add 1 for filename index)
  * @param snum
  */
-void CopyingImpl::MakeNewSegFiles(int snum)
+void ProgressDialog::MakeNewSegFiles(int snum)
 {
     // Writes working files directly: queued writes first
     requireProject()->sliceWriter().flush();
@@ -247,10 +247,10 @@ void CopyingImpl::MakeNewSegFiles(int snum)
 }
 
 /**
- * @brief CopyingImpl::DeleteSegments
+ * @brief ProgressDialog::DeleteSegments
  * @param list
  */
-void CopyingImpl::DeleteSegments(QList <int> list)
+void ProgressDialog::DeleteSegments(QList <int> list)
 {
     // Renames and removes working files: queued writes first
     requireProject()->sliceWriter().flush();
@@ -397,13 +397,13 @@ void CopyingImpl::DeleteSegments(QList <int> list)
 }
 
 /**
- * @brief CopyingImpl::GenerateLinear
+ * @brief ProgressDialog::GenerateLinear
  * @param SliceSelectorList
  */
 
 //New generate for local contrast enhancement
 //Base is copy of generateLinear
-void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
+void ProgressDialog::GenerateLCE(QListWidget *SliceSelectorList)
 {
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
@@ -427,7 +427,7 @@ void CopyingImpl::GenerateLCE(QListWidget *SliceSelectorList)
     if (c > 1) close(); //close dialog
 }
 
-void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
+void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
 {
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Segment *> segments = requireProject()->segments();
@@ -471,7 +471,7 @@ void CopyingImpl::GenerateGradient(QListWidget *SliceSelectorList)
     if (c > 1) close(); //close dialog
 }
 
-void CopyingImpl::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *bh)
+void ProgressDialog::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *bh)
 {
     const ProjectSlices slices = requireProject()->slices();
     //qDebug()<<"Here";
@@ -500,7 +500,7 @@ void CopyingImpl::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *
     if (c > 1) close(); //close dialog
 }
 
-void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
+void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
 {
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
@@ -524,7 +524,7 @@ void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
 
 
 /**
- * @brief CopyingImpl::GeneratePoly
+ * @brief ProgressDialog::GeneratePoly
  * @param SliceSelectorList
  *
  * Despite its name this runs the legacy polynomial generation, not machine
@@ -532,7 +532,7 @@ void CopyingImpl::GenerateLinear(QListWidget *SliceSelectorList)
  * kept until the polynomial code is retired. MakePolyGreyScale() does nothing
  * for segments without a polynomial from an older project.
  */
-void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
+void ProgressDialog::GenerateML(QListWidget *SliceSelectorList)
 {
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
@@ -555,10 +555,10 @@ void CopyingImpl::GenerateML(QListWidget *SliceSelectorList)
 
 
 /**
- * @brief CopyingImpl::GenerateRange
+ * @brief ProgressDialog::GenerateRange
  * @param SliceSelectorList
  */
-void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
+void ProgressDialog::GenerateRange(QListWidget *SliceSelectorList)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -585,9 +585,9 @@ void CopyingImpl::GenerateRange(QListWidget *SliceSelectorList)
 }
 
 /**
- * @brief CopyingImpl::GenerateAllLinear
+ * @brief ProgressDialog::GenerateAllLinear
  */
-void CopyingImpl::GenerateAllLinear()
+void ProgressDialog::GenerateAllLinear()
 {
 
     const ProjectSlices slices = requireProject()->slices();
@@ -609,9 +609,9 @@ void CopyingImpl::GenerateAllLinear()
 }
 
 /**
- * @brief CopyingImpl::GenerateAllBlank
+ * @brief ProgressDialog::GenerateAllBlank
  */
-void CopyingImpl::GenerateAllBlank()
+void ProgressDialog::GenerateAllBlank()
 {
 
     const ProjectSlices slices = requireProject()->slices();
@@ -633,11 +633,11 @@ void CopyingImpl::GenerateAllBlank()
 }
 
 /**
- * @brief CopyingImpl::MaskCopy
+ * @brief ProgressDialog::MaskCopy
  * @param fromfile
  * @param mw
  */
-void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
+void ProgressDialog::MaskCopy(int fromfile, MainWindow *mw)
 {
     PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
@@ -703,11 +703,11 @@ void CopyingImpl::MaskCopy(int fromfile, MainWindow *mw)
 }
 
 /**
- * @brief CopyingImpl::MaskCopy2
+ * @brief ProgressDialog::MaskCopy2
  * @param fromfile
  * @param mw
  */
-void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from selected TO currentfile
+void ProgressDialog::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from selected TO currentfile
 {
     PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
@@ -739,10 +739,10 @@ void CopyingImpl::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from se
 }
 
 /**
- * @brief CopyingImpl::CurvesToMasks
+ * @brief ProgressDialog::CurvesToMasks
  * @param mw
  */
-void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
+void ProgressDialog::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 {
     PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
@@ -820,10 +820,10 @@ void CopyingImpl::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 }
 
 /**
- * @brief CopyingImpl::CompressAllWorkingFiles
+ * @brief ProgressDialog::CompressAllWorkingFiles
  * @param level
  */
-void CopyingImpl::CompressAllWorkingFiles(int level)
+void ProgressDialog::CompressAllWorkingFiles(int level)
 {
     // Rewrites every working file: queued writes first
     requireProject()->sliceWriter().flush();
@@ -858,10 +858,10 @@ void CopyingImpl::CompressAllWorkingFiles(int level)
 }
 
 /**
- * @brief CopyingImpl::CompressAllSourceFiles
+ * @brief ProgressDialog::CompressAllSourceFiles
  * @param level
  */
-void CopyingImpl::CompressAllSourceFiles(int level)
+void ProgressDialog::CompressAllSourceFiles(int level)
 {
     show();
     this->setWindowTitle("Recompressing Files...");
@@ -974,10 +974,10 @@ void CopyingImpl::CompressAllSourceFiles(int level)
 }
 
 /**
- * @brief CopyingImpl::Apply3DBrush
+ * @brief ProgressDialog::Apply3DBrush
  * @param button
  */
-void CopyingImpl::Apply3DBrush(int button)
+void ProgressDialog::Apply3DBrush(int button)
 {
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();

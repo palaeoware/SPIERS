@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: DeleteMaskDialog
+ * Source: Delete Mask Dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -17,9 +17,9 @@
 
 #include "globals.h"
 #include "fileio.h"
-#include "deletemaskdialogimpl.h"
+#include "deletemaskdialog.h"
 
-DeleteMaskDialogImpl::DeleteMaskDialogImpl(QList <int> MasksToDelete, QWidget *parent, Qt::WindowFlags f)
+DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -75,13 +75,13 @@ DeleteMaskDialogImpl::DeleteMaskDialogImpl(QList <int> MasksToDelete, QWidget *p
     }
 }
 
-void DeleteMaskDialogImpl::Timer()
+void DeleteMaskDialog::Timer()
 {
     if (tflag) close();
 }
 //
 
-void DeleteMaskDialogImpl::on_buttonBox_accepted()
+void DeleteMaskDialog::on_buttonBox_accepted()
 {
     PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
@@ -160,14 +160,14 @@ void DeleteMaskDialogImpl::on_buttonBox_accepted()
     close();
 }
 
-void DeleteMaskDialogImpl::on_buttonBox_rejected()
+void DeleteMaskDialog::on_buttonBox_rejected()
 {
     Cancelled = true;
     close();
 }
 
 
-void DeleteMaskDialogImpl::on_ListTargetMasks_itemSelectionChanged()
+void DeleteMaskDialog::on_ListTargetMasks_itemSelectionChanged()
 {
     //By definition there must now be a selected item
     //no longer used
