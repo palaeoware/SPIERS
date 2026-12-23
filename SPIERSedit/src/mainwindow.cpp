@@ -41,8 +41,11 @@
 #include <QImageReader>
 #include <QImageWriter>
 #include <QSpinBox>
+#include <QScrollArea>
 #include <QStandardItemModel>
 #include <QTimer>
+
+static constexpr int PANEL_MINIMUM_HEIGHT = 30; /// Smallest height of a panel's scrolling contents (below its title bar)
 
 MainWindow *g_mainWindow = nullptr;
 
@@ -1292,6 +1295,50 @@ void MainWindow::SetUpDocks()
     BrushSize->setMaximum(2000);
     BrushSize->setValue(1);
     toolBar->addWidget(BrushSize);
+
+    // Every panel but the 3D preview scrolls rather than squashing its controls
+    const QList<QDockWidget *> docks = findChildren<QDockWidget *>();
+    for (QDockWidget *dock : docks)
+    {
+        if (dock != DockPreview3D)
+        {
+            MakeDockScrollable(dock);
+        }
+    }
+}
+
+/**
+ *
+ * Puts a panel's contents in a scroll area and lets the panel shrink to its
+ * title bar and PANEL_MINIMUM_HEIGHT. Qt fits every open panel of a side into the window
+ * at its minimum height, and a panel's minimum (set in the form) could be
+ * below what its controls need, so a crowded side squashed spin boxes and
+ * buttons until they could not be read, and many open panels made the window
+ * taller than the screen. Now the contents keep their own minimum size and
+ * a short panel shows a scroll bar. The 3D preview is not wrapped: its view
+ * resizes to fit instead.
+ *
+ **/
+void MainWindow::MakeDockScrollable(QDockWidget *dock)
+{
+    QWidget *contents = dock->widget();
+    if (!contents || qobject_cast<QScrollArea *>(contents))
+    {
+        return;
+    }
+    QScrollArea *scrollArea = new QScrollArea(dock);
+    scrollArea->setObjectName(dock->objectName() + QStringLiteral("ScrollArea"));
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    scrollArea->setWidgetResizable(true);
+    dock->setWidget(scrollArea);
+    // The contents' minimum height in the form can be less than their controls need; with none set,
+    // the scroll area keeps them at the height their layout asks for
+    contents->setMinimumHeight(0);
+    scrollArea->setWidget(contents);
+    contents->show();
+    // The panel itself may be smaller than in the form; its title bar is added to this
+    scrollArea->setMinimumHeight(PANEL_MINIMUM_HEIGHT);
+    dock->setMinimumHeight(0);
 }
 
 /**

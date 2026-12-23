@@ -623,6 +623,7 @@ private:
      *
      **/
     void SetUpDocks();
+    void MakeDockScrollable(QDockWidget *dock);
 
     /**
      *

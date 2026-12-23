@@ -37,16 +37,20 @@
 #include <QComboBox>
 #include <QDataStream>
 #include <QDialogButtonBox>
+#include <QDockWidget>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QInputDialog>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPointer>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
 #include <QScopeGuard>
 #include <QSettings>
 #include <QSlider>
@@ -162,6 +166,87 @@ void TestProjectLifecycle::settingsMemoryBoxesHaveSafeRanges()
     QCOMPARE(dialog.SpinBoxUndo->maximum(), 65536);
     QCOMPARE(dialog.SpinBoxCache->minimum(), 64);
     QCOMPARE(dialog.SpinBoxCache->maximum(), 65536);
+}
+
+/**
+ *
+ * With every panel open on both sides, the main window still fits the
+ * screen, and no spin box, combo box, line edit or button in a panel is
+ * squashed below the height it needs: a crowded panel scrolls instead.
+ * Every panel but the 3D preview has its contents in a scroll area; the 3D
+ * preview never scrolls.
+ *
+ **/
+void TestProjectLifecycle::dockPanelsScrollRatherThanSquash()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_dock_panels");
+    spec.slices = 3;
+    spec.seed = 71;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    QList<QDockWidget *> docks;
+    QList<bool> wasVisible;
+    for (QDockWidget *dock : window->findChildren<QDockWidget *>())
+    {
+        if (!dock->isFloating())
+        {
+            docks << dock;
+            wasVisible << dock->isVisible();
+        }
+    }
+    auto restore = qScopeGuard([&docks, &wasVisible]()
+    {
+        for (int i = 0; i < docks.count(); i++)
+        {
+            docks[i]->setVisible(wasVisible[i]);
+        }
+        QCoreApplication::processEvents();
+    });
+    for (QDockWidget *dock : std::as_const(docks))
+    {
+        dock->setVisible(true);
+    }
+    for (int i = 0; i < 5; i++)
+    {
+        QCoreApplication::processEvents();
+    }
+
+    QVERIFY(qobject_cast<QScrollArea *>(window->DockPreview3D->widget()) == nullptr);
+    QStringList problems;
+    const int screenHeight = window->screen()->availableGeometry().height();
+    if (window->minimumSizeHint().height() > screenHeight)
+    {
+        problems << QStringLiteral("main window needs %1 px, screen has %2").arg(window->minimumSizeHint().height()).arg(screenHeight);
+    }
+    for (QDockWidget *dock : std::as_const(docks))
+    {
+        if (dock == window->DockPreview3D)
+        {
+            continue;
+        }
+        if (!qobject_cast<QScrollArea *>(dock->widget()))
+        {
+            problems << dock->objectName() + QStringLiteral(": contents not in a scroll area");
+        }
+        const QList<QWidget *> children = dock->findChildren<QWidget *>();
+        for (QWidget *child : children)
+        {
+            // The line edit inside a spin box or combo box is sized by its owner, which is checked itself
+            const bool innerEdit = qobject_cast<QLineEdit *>(child)
+                                   && (qobject_cast<QAbstractSpinBox *>(child->parentWidget()) || qobject_cast<QComboBox *>(child->parentWidget()));
+            const bool control = !innerEdit && (qobject_cast<QAbstractSpinBox *>(child) || qobject_cast<QComboBox *>(child)
+                                                || qobject_cast<QLineEdit *>(child) || qobject_cast<QPushButton *>(child));
+            if (control && child->isVisible() && child->height() < child->minimumSizeHint().height())
+            {
+                problems << QStringLiteral("%1/%2: %3 px high, needs %4").arg(dock->objectName(), child->objectName())
+                         .arg(child->height()).arg(child->minimumSizeHint().height());
+            }
+        }
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
 }
 
 void TestProjectLifecycle::cleanup()

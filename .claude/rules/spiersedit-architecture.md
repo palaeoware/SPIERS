@@ -82,6 +82,10 @@ calls `requireProject()->sliceWriter().flush()` first. A reader that misses the 
 `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
 Put a new handler in the file for its panel or menu.
 
+Panels (dock widgets): `SetUpDocks()` puts every panel's contents except the 3D preview in a scroll area
+(`MakeDockScrollable()`), so a crowded side scrolls inside each panel rather than squashing controls or growing
+the window. A new panel created in code must be made before that loop runs, or be passed to `MakeDockScrollable()`.
+
 ## SPE file format
 
 See the "SPE File Format Compatibility Policy" in `CLAUDE.md` / `AGENTS.md`: append-only, never reorder,
@@ -98,4 +102,3 @@ so agree it with the user first and fix it in its own commit:
 - The polynomial colour code (`CalcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.
 - Gradient generation reads `SplinePoints[currentFile]` rather than `[currentFile * zsparsity]`.
 - The "Segment brush applies locks" tick is not set when an old `.spe` lacks the value.
-- The main window can grow taller than the screen (3D preview dock height).

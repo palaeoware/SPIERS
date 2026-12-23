@@ -61,6 +61,7 @@ private slots:
     void dialogsShowTheProgramIcon();
     void testMenuOnlyInDebugBuilds();
     void settingsMemoryBoxesHaveSafeRanges();
+    void dockPanelsScrollRatherThanSquash();
     void cleanup();
 };
 
