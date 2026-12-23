@@ -1376,7 +1376,7 @@ void ApplyDefaultSettings()
         generation.gradientMaxDistValue = 10;
     });
     //qDebug()<<"Done defaults";
-    previewGradient = false;
+    guiState().setGradientPreview(false);
     requireProject()->setCurrentFile(0);
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {

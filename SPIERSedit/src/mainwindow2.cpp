@@ -3869,7 +3869,7 @@ void MainWindow::on_spinGradientsPointDensity_valueChanged(int arg1)
 
 void MainWindow::on_chkGradientsPreview_toggled(bool checked)
 {
-    previewGradient = checked;
+    guiState().setGradientPreview(checked);
     DoGradientsUpdate();
 }
 

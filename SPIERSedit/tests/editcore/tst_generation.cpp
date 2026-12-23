@@ -544,7 +544,7 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
     auto record = [&](const QString &label)
     {
         lines << QStringLiteral("%1: box %2, preview %3, view %4")
-                 .arg(label).arg(window->chkGradientsPreview->isChecked()).arg(previewGradient)
+                 .arg(label).arg(window->chkGradientsPreview->isChecked()).arg(guiState().gradientPreview())
                  .arg(hashImage(GenerateThresh()));
     };
     record(QStringLiteral("start"));

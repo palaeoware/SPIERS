@@ -224,6 +224,8 @@ QImage GenerateThresh()
     const int segmentCount = requireProject()->segmentCount();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
+    // Read once: the per-pixel loop below uses it
+    const bool previewGradient = guiState().gradientPreview();
 
 //        qDebug()<<"In GT";
 //        qDebug()<<GA[0]->size();

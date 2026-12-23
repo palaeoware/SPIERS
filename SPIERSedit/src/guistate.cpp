@@ -111,3 +111,13 @@ void GuiState::setRedrawNeeded(bool needed)
 {
     m_redrawNeeded = needed;
 }
+
+bool GuiState::gradientPreview() const
+{
+    return m_gradientPreview;
+}
+
+void GuiState::setGradientPreview(bool preview)
+{
+    m_gradientPreview = preview;
+}

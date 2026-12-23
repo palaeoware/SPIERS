@@ -89,7 +89,6 @@ double CurrentPolyContrast = 0.0;
 // UI INTERACTION STATE
 // ============================================================================
 
-bool previewGradient = false;
 double k = 0.0;
 double LastZoom = 1.0;
 

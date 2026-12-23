@@ -64,7 +64,12 @@ public:
     bool redrawNeeded() const;
     void setRedrawNeeded(bool needed);
 
+    /// The gradient generation preview box is ticked: the slice view shows the gradient (File > New turns it off, leaving the box ticked)
+    bool gradientPreview() const;
+    void setGradientPreview(bool preview);
+
 private:
+    bool m_gradientPreview = false; /// Show the gradient in the slice view
     int m_lastMouseX = 0;          /// Cursor x over the slice
     int m_lastMouseY = 0;          /// Cursor y over the slice
     bool m_mouseMoved = false;     /// The cursor moved since the last tick

@@ -286,7 +286,6 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 // UI INTERACTION STATE
 // ============================================================================
 
-extern bool previewGradient;                /// Preview gradient before apply
 extern double k;                            /// Temporary calculation variable
 extern double LastZoom;                     /// Last recorded zoom level
 
