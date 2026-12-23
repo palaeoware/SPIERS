@@ -21,7 +21,27 @@
 #include <QByteArray>
 #include <QList>
 #include <QPoint>
+#include <QRect>
 #include <QVector>
+
+/**
+ *
+ * The part of one slice a 3D stroke changes: the rectangle around the path
+ * (grown by the brush size) of each buffer the brush mode writes, before and
+ * after the stroke. Cancelling a stroke puts back @c before; the undo step of
+ * a stroke holds one for each slice other than the current one.
+ *
+ **/
+struct ThreeDStrokeSlice
+{
+    int slice = -1;         /// Working slice number
+    QRect area;             /// The part stored, in working image pixels
+    bool masks = false;     /// The masks are stored
+    bool locks = false;     /// The locks are stored
+    QList<int> segments;    /// The segments whose grey data is stored
+    QByteArray before;      /// The stored part before the stroke (masks, locks, then each segment's grey)
+    QByteArray after;       /// The stored part after the stroke, in the same order
+};
 
 /**
  *
@@ -59,6 +79,29 @@ public:
     /// Ends the stroke and clears its path
     void end();
 
+    /// The whole current slice as it was when the stroke began, for cancelling it
+    const ThreeDStrokeSlice &currentSliceBefore() const;
+
+    /// The path's bounding rectangle in working image pixels, grown by the brush size and clipped to the slice
+    static QRect pathArea(const QList<QPoint> &path);
+
+    /**
+     *
+     * Records the buffers the current brush mode writes, within @p area, of
+     * the slice in the editor's buffers (@p slice): the record's @c before.
+     *
+     **/
+    static ThreeDStrokeSlice capture(int slice, const QRect &area);
+
+    /// The record's buffers, within its area, as they are in the editor's buffers now
+    static QByteArray pack(const ThreeDStrokeSlice &record);
+
+    /// Puts @p data (the record's @c before or @c after) back into the editor's buffers and marks them changed
+    static void unpack(const ThreeDStrokeSlice &record, const QByteArray &data);
+
+    /// Loads into the editor's buffers what the record holds, for its slice
+    static void loadSlice(const ThreeDStrokeSlice &record);
+
     /**
      *
      * What a recalc stroke reads on the slice in the editor's buffers: the
@@ -77,6 +120,7 @@ private:
     QList<QPoint> m_path;       /// Points of the path, in working image pixels
     QVector<uchar> m_lceSample; /// Recalc in LCE generation: the current slice's grey sample
     QByteArray m_locks;         /// Recalc: the current slice's locks from its masks
+    ThreeDStrokeSlice m_currentSliceBefore; /// The whole current slice when the stroke began
 };
 
 #endif // THREEDSTROKE_H

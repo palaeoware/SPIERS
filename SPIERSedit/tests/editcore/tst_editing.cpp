@@ -1374,30 +1374,34 @@ void TestEditing::undoTimerDuringThreeDBrush()
 
 void TestEditing::progressDialogStopsOnEscapeOrClose_data()
 {
-    QTest::addColumn<bool>("generation");
+    QTest::addColumn<int>("work");
     QTest::addColumn<bool>("closeButton");
-    QTest::newRow("3D brush, Escape") << false << false;
-    QTest::newRow("3D brush, close button") << false << true;
-    QTest::newRow("generation, Escape") << true << false;
-    QTest::newRow("generation, close button") << true << true;
+    // work: 0 a 3D click, 1 a 3D drag, 2 generation
+    QTest::newRow("3D brush, Escape") << 0 << false;
+    QTest::newRow("3D brush, close button") << 0 << true;
+    QTest::newRow("3D drag, Escape") << 1 << false;
+    QTest::newRow("generation, Escape") << 2 << false;
+    QTest::newRow("generation, close button") << 2 << true;
 }
 
 /**
  *
  * Escape, or the progress dialog's close button, stops a 3D brush stroke or
- * a generation over many slices at the end of the slice in hand: some slices
- * are done, not all, and the dialog is gone. Without it the work carried on
- * to the end (the loops held back key presses, and the close button only hid
- * the dialog).
+ * a generation over many slices at the end of the slice in hand, and the
+ * dialog is gone. A stopped generation keeps the slices it did (some, not
+ * all); a stopped 3D stroke is removed from every slice, the current one
+ * included. Without it the work carried on to the end (the loops held back
+ * key presses, and the close button only hid the dialog).
  *
  **/
 void TestEditing::progressDialogStopsOnEscapeOrClose()
 {
-    QFETCH(bool, generation);
+    QFETCH(int, work);
     QFETCH(bool, closeButton);
+    const bool generation = work == 2;
     QString error;
     DatasetSpec spec;
-    spec.name = QStringLiteral("editing_progress_stop_%1_%2").arg(generation).arg(closeButton);
+    spec.name = QStringLiteral("editing_progress_stop_%1_%2").arg(work).arg(closeButton);
     spec.width = 800;
     spec.height = 600;
     spec.slices = 60;
@@ -1428,13 +1432,32 @@ void TestEditing::progressDialogStopsOnEscapeOrClose()
             brushSettings.threeD = true;
             brushSettings.size = 200;
         });
-        guiState().setLastMouseX(400);
-        guiState().setLastMouseY(300);
+        if (work == 1)
         {
-            ProgressDialog brush3D;
-            brush3D.Apply3DBrush(1);
+            auto send = [](QEvent::Type type, int x)
+            {
+                QGraphicsSceneMouseEvent event(type);
+                event.setScenePos(QPointF(x, 300));
+                event.setButton(Qt::LeftButton);
+                event.setButtons(type == QEvent::GraphicsSceneMouseRelease ? Qt::NoButton : Qt::MouseButtons(Qt::LeftButton));
+                QCoreApplication::sendEvent(guiState().scene(), &event);
+            };
+            send(QEvent::GraphicsSceneMouseMove, 380);
+            send(QEvent::GraphicsSceneMousePress, 380);
+            send(QEvent::GraphicsSceneMouseMove, 400);
+            send(QEvent::GraphicsSceneMouseMove, 420);
+            send(QEvent::GraphicsSceneMouseRelease, 420);
         }
-        Harness::endStroke();
+        else
+        {
+            guiState().setLastMouseX(400);
+            guiState().setLastMouseY(300);
+            {
+                ProgressDialog brush3D;
+                brush3D.Apply3DBrush(1);
+            }
+            Harness::endStroke();
+        }
         requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
         {
             brushSettings.threeD = false;
@@ -1452,7 +1475,14 @@ void TestEditing::progressDialogStopsOnEscapeOrClose()
             changed++;
         }
     }
-    QVERIFY2(changed > 0 && changed < count, qPrintable(QStringLiteral("%1 of %2 slices changed").arg(changed).arg(count)));
+    if (generation)
+    {
+        QVERIFY2(changed > 0 && changed < count, qPrintable(QStringLiteral("%1 of %2 slices changed").arg(changed).arg(count)));
+    }
+    else
+    {
+        QVERIFY2(changed == 0, qPrintable(QStringLiteral("%1 of %2 slices still changed").arg(changed).arg(count)));
+    }
 }
 
 /**

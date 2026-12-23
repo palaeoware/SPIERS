@@ -18,6 +18,7 @@
 #include "threedstroke.h"
 
 #include "display.h"
+#include "fileio.h"
 #include "guistate.h"
 #include "mainwindow.h"
 #include "paintbrush.h"
@@ -50,6 +51,8 @@ void ThreeDStroke::begin(int button)
     requireProject()->dirtyPixels().fill(0);
     guiState().brush().resize(requireProject()->brushSettings().size, 2, 0);
     prepareSlice(&m_lceSample, &m_locks);
+    const ProjectGeometry geometry = requireProject()->geometry();
+    m_currentSliceBefore = capture(requireProject()->currentFile(), QRect(0, 0, geometry.fwidth, geometry.fheight));
 }
 
 bool ThreeDStroke::addPoint(int x, int y)
@@ -71,6 +74,123 @@ void ThreeDStroke::end()
     m_path.clear();
     m_lceSample.clear();
     m_locks.clear();
+    m_currentSliceBefore = ThreeDStrokeSlice();
+}
+
+const ThreeDStrokeSlice &ThreeDStroke::currentSliceBefore() const
+{
+    return m_currentSliceBefore;
+}
+
+QRect ThreeDStroke::pathArea(const QList<QPoint> &path)
+{
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const int reach = requireProject()->brushSettings().size + 1;
+    QRect area;
+    for (const QPoint &point : path)
+    {
+        // The brushes work in working pixels: the cursor position divided by the colour scale
+        const QPoint pixel(point.x() / geometry.colMonoScale, point.y() / geometry.colMonoScale);
+        area |= QRect(pixel.x() - reach, pixel.y() - reach, 2 * reach + 1, 2 * reach + 1);
+    }
+    return area.intersected(QRect(0, 0, geometry.fwidth, geometry.fheight));
+}
+
+ThreeDStrokeSlice ThreeDStroke::capture(int slice, const QRect &area)
+{
+    ThreeDStrokeSlice record;
+    record.slice = slice;
+    record.area = area;
+    // The buffers each mode writes
+    switch (requireProject()->currentMode())
+    {
+    case 0: //brighten: the current segment
+        record.segments.append(requireProject()->currentSegment());
+        break;
+    case 1: //masks
+        record.masks = true;
+        break;
+    case 3: //lock
+        record.locks = true;
+        break;
+    case 4: //segment: every segment, and the masks and locks when it applies them
+        record.masks = true;
+        record.locks = true;
+        for (int i = 0; i < requireProject()->segmentCount(); i++) record.segments.append(i);
+        break;
+    case 5: //recalc: the current segment, or every activated one
+        for (int i = 0; i < requireProject()->segmentCount(); i++) record.segments.append(i);
+        break;
+    default:
+        break;
+    }
+    record.before = pack(record);
+    return record;
+}
+
+QByteArray ThreeDStroke::pack(const ThreeDStrokeSlice &record)
+{
+    PixelBuffersLocker pixelsLocker;
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const QRect &area = record.area;
+    QByteArray data;
+    if (area.isEmpty()) return data;
+    auto appendRows = [&data, &area](const uchar *buffer, int stride)
+    {
+        for (int y = area.top(); y <= area.bottom(); y++)
+        {
+            data.append(reinterpret_cast<const char *>(buffer + y * stride + area.left()), area.width());
+        }
+    };
+    if (record.masks) appendRows(reinterpret_cast<const uchar *>(requireProject()->masks().constData()), geometry.fwidth);
+    if (record.locks) appendRows(reinterpret_cast<const uchar *>(requireProject()->locks().constData()), geometry.fwidth);
+    for (int segment : record.segments)
+    {
+        const QImage *grey = requireProject()->greyArrays()[segment];
+        appendRows(grey->constBits(), static_cast<int>(grey->bytesPerLine()));
+    }
+    return data;
+}
+
+void ThreeDStroke::unpack(const ThreeDStrokeSlice &record, const QByteArray &data)
+{
+    PixelBuffersLocker pixelsLocker;
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const QRect &area = record.area;
+    if (area.isEmpty()) return;
+    int position = 0;
+    auto takeRows = [&data, &area, &position](uchar *buffer, int stride)
+    {
+        for (int y = area.top(); y <= area.bottom(); y++)
+        {
+            std::memcpy(buffer + y * stride + area.left(), data.constData() + position, area.width());
+            position += area.width();
+        }
+    };
+    if (record.masks)
+    {
+        takeRows(reinterpret_cast<uchar *>(requireProject()->masks().data()), geometry.fwidth);
+        requireProject()->setMasksDirty(true);
+    }
+    if (record.locks)
+    {
+        takeRows(reinterpret_cast<uchar *>(requireProject()->locks().data()), geometry.fwidth);
+        requireProject()->setLocksDirty(true);
+    }
+    const QList<Segment *> segments = requireProject()->segments();
+    for (int segment : record.segments)
+    {
+        QImage *grey = requireProject()->greyArrays()[segment];
+        takeRows(grey->bits(), static_cast<int>(grey->bytesPerLine()));
+        segments[segment]->Dirty = true;
+    }
+}
+
+void ThreeDStroke::loadSlice(const ThreeDStrokeSlice &record)
+{
+    if (record.masks) LoadMasks(record.slice);
+    if (record.locks) LoadLocks(record.slice);
+    for (int segment : record.segments) LoadGreyData(record.slice, segment);
 }
 
 void ThreeDStroke::prepareSlice(QVector<uchar> *lceSample, QByteArray *locks)

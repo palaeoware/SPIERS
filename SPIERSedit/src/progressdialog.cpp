@@ -1035,21 +1035,27 @@ void ProgressDialog::Apply3DBrush(int button)
         Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
         return;
     }
-    Apply3DStroke({QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, button, false);
+    Apply3DStroke({QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, button, nullptr);
 }
 
 /**
  *
  * Applies a 3D brush stroke along @p path to every slice the brush reaches:
  * forwards from the current slice, then backwards, each slice with the
- * brush's cross-section at its distance. With @p currentSlicePainted the
- * current slice was painted during the drag and is only saved here.
+ * brush's cross-section at its distance. With @p currentSliceBefore the
+ * current slice was painted during the drag (this is how it was before) and
+ * is only saved here. Escape or the close button cancels the whole stroke:
+ * every slice it changed is put back, the current one included, and this
+ * returns false. Otherwise @p changes, if given, receives the part of each
+ * other slice the stroke changed, before and after.
  *
  **/
-void ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, bool currentSlicePainted)
+bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes)
 {
     PixelBuffersLocker pixelsLocker;
     const ProjectSlices slices = requireProject()->slices();
+    const QRect area = ThreeDStroke::pathArea(path);
+    QList<ThreeDStrokeSlice> painted; //each slice painted here, before and after
 
     // While the loop below runs, the editor's buffers hold other slices: the
     // undo, autosave and screen update timers must not read them
@@ -1120,14 +1126,17 @@ void ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, bool c
         requireProject()->dirtyPixels().fill(0);
         guiState().brush().resize(requireProject()->brushSettings().size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
 
-        if (wfile != requireProject()->currentFile() || !currentSlicePainted)
+        if (wfile != requireProject()->currentFile() || !currentSliceBefore)
         {
+            ThreeDStrokeSlice record = ThreeDStroke::capture(wfile, area);
             QByteArray sliceLocks;
             ThreeDStroke::prepareSlice(&LCE_sample, &sliceLocks);
             for (const QPoint &point : path)
             {
                 ThreeDStroke::paintPoint(point.x(), point.y(), button, &LCE_sample, &sliceLocks);
             }
+            record.after = ThreeDStroke::pack(record);
+            painted.append(record);
         }
         progressBar->setValue(count++);
         if (!sinceEvents.isValid() || sinceEvents.elapsed() >= 50) //keep the dialog painted without paying for it on every slice
@@ -1178,8 +1187,31 @@ past:
     }
     while (done == false);
 
+    const bool cancelled = m_escapePressed;
+    if (cancelled) //put back every slice the stroke changed
+    {
+        for (const ThreeDStrokeSlice &record : std::as_const(painted))
+        {
+            ThreeDStroke::loadSlice(record);
+            ThreeDStroke::unpack(record, record.before);
+            WriteAllData(record.slice);
+        }
+    }
     copying = false;
     LoadAllData(requireProject()->currentFile());
+    if (cancelled && currentSliceBefore) //and the current slice as it was before the drag
+    {
+        ThreeDStroke::unpack(*currentSliceBefore, currentSliceBefore->before);
+        WriteAllData(requireProject()->currentFile());
+    }
     guiState().brush().resize(requireProject()->brushSettings().size, 2, 0);
     guiState().setTimersPaused(timersWerePaused);
+    if (changes && !cancelled)
+    {
+        for (const ThreeDStrokeSlice &record : std::as_const(painted))
+        {
+            if (record.slice != requireProject()->currentFile()) changes->append(record);
+        }
+    }
+    return !cancelled;
 }

@@ -337,10 +337,11 @@ void SliceScene::finishThreeDStroke()
     // Ended first: the work below processes events, and a nested release must not run it again
     const QList<QPoint> path = m_threeDStroke.path();
     const int strokeButton = m_threeDStroke.button();
+    const ThreeDStrokeSlice currentSliceBefore = m_threeDStroke.currentSliceBefore();
     m_threeDStroke.end();
     {
         ProgressDialog dialog;
-        dialog.Apply3DStroke(path, strokeButton, true);
+        dialog.Apply3DStroke(path, strokeButton, &currentSliceBefore);
     }
     guiState().setThreeDStrokeActive(false);
     guiState().setRedrawNeeded(true);
