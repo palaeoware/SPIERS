@@ -53,7 +53,7 @@ SettingsImpl::SettingsImpl(QWidget *parent, Qt::WindowFlags f)
 void SettingsImpl::on_pushButton_clicked()
 {
     //clear RUF list
-    RecentFileList.clear();
+    appSettings().clearRecentFiles();
     WriteSuperGlobals();
     Message("List Cleared");
     pushButton->setEnabled(false);

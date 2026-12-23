@@ -59,8 +59,20 @@ AppSettings &appSettings()
  * value users have stored.
  *
  **/
-void AppSettings::load(const QSettings &settings)
+void AppSettings::load(QSettings &settings)
 {
+    m_recentFiles.clear();
+    const int size = settings.beginReadArray("RecentFiles");
+    for (int i = 0; i < size; ++i)
+    {
+        settings.setArrayIndex(i);
+        RecentFiles recent;
+        recent.File = settings.value("FileName").toString();
+        recent.Notes = settings.value("FileNotes").toString();
+        m_recentFiles.append(recent);
+    }
+    settings.endArray();
+
     setCacheMemoryMB(settings.value("Cache Memory (Mb)", 512).toInt());
     setUndoMemoryMB(settings.value("Undo Memory (Mb)", 512).toInt());
     setUndoTimerSeconds(settings.value("Undo Timer (Secs)", 4).toInt());
@@ -77,6 +89,15 @@ void AppSettings::load(const QSettings &settings)
 
 void AppSettings::save(QSettings &settings) const
 {
+    settings.beginWriteArray("RecentFiles");
+    for (int i = 0; i < m_recentFiles.size(); ++i)
+    {
+        settings.setArrayIndex(i);
+        settings.setValue("FileName", m_recentFiles.at(i).File);
+        settings.setValue("FileNotes", m_recentFiles.at(i).Notes);
+    }
+    settings.endArray();
+
     settings.setValue("Cache Memory (Mb)", cacheMemoryMB());
     settings.setValue("Undo Memory (Mb)", undoMemoryMB());
     settings.setValue("Undo Timer (Secs)", undoTimerSeconds());
@@ -187,4 +208,41 @@ bool AppSettings::renderCache() const
 void AppSettings::setRenderCache(bool enabled)
 {
     m_renderCache.storeRelaxed(enabled ? 1 : 0);
+}
+
+QList<RecentFiles> AppSettings::recentFiles() const
+{
+    return m_recentFiles;
+}
+
+void AppSettings::addRecentFile(const QString &file, const QString &notes)
+{
+    removeRecentFile(file);
+    RecentFiles recent;
+    recent.File = file;
+    recent.Notes = notes;
+    m_recentFiles.prepend(recent);
+}
+
+bool AppSettings::removeRecentFile(const QString &file)
+{
+    for (int i = 0; i < m_recentFiles.count(); i++)
+    {
+        if (m_recentFiles[i].File == file)
+        {
+            m_recentFiles.removeAt(i);
+            return true;
+        }
+    }
+    return false;
+}
+
+void AppSettings::clearRecentFiles()
+{
+    m_recentFiles.clear();
+}
+
+void AppSettings::setRecentFiles(const QList<RecentFiles> &files)
+{
+    m_recentFiles = files;
 }

@@ -16,6 +16,7 @@
  */
 
 #include "moreimpl.h"
+#include "appsettings.h"
 #include "globals.h"
 
 moreimpl::moreimpl(QWidget *parent, Qt::WindowFlags f)
@@ -28,7 +29,8 @@ moreimpl::moreimpl(QWidget *parent, Qt::WindowFlags f)
     QObject::connect(buttonBox, SIGNAL(rejected()), this, SLOT(Cancel_Click()));
 
     //now set up the list
-    foreach (RecentFiles rf, RecentFileList)
+    const QList<RecentFiles> recentFiles = appSettings().recentFiles();
+    for (const RecentFiles &rf : recentFiles)
         listWidget->addItem(rf.File);
 }
 

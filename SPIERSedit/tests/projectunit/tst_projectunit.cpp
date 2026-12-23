@@ -96,6 +96,7 @@ private slots:
     void dirtyFlagsDefaultsAndReset();
     void undoHistoryMovesStepsAndCountsMemory();
     void appSettingsLoadAndSave();
+    void appSettingsRecentFiles();
     void brushSettingsAreReadAsOneValue();
     void generationSettingsAreReadAsOneValue();
     void editingOptionsAreReadAsOneValue();
@@ -903,7 +904,7 @@ void TestProjectUnit::appSettingsLoadAndSave()
     QCOMPARE(keys, QStringList({QStringLiteral("AutoSaveFrequency"), QStringLiteral("Background Cacheing"),
                                 QStringLiteral("Cache Memory (Mb)"), QStringLiteral("CacheCompressionLevel"),
                                 QStringLiteral("CacheMemML(Gb)"), QStringLiteral("FileCompressionLevel"),
-                                QStringLiteral("PreviewPriority"), QStringLiteral("RenderCache"),
+                                QStringLiteral("PreviewPriority"), QStringLiteral("RecentFiles/size"), QStringLiteral("RenderCache"),
                                 QStringLiteral("Undo Memory (Mb)"), QStringLiteral("Undo Timer (Secs)")}));
 
     AppSettings reloaded;
@@ -925,6 +926,46 @@ void TestProjectUnit::appSettingsLoadAndSave()
     stored.setValue(QStringLiteral("PreviewPriority"), -3);
     reloaded.load(stored);
     QCOMPARE(reloaded.previewPriority(), 0);
+}
+
+/**
+ *
+ * The recent files list: newest first, one entry per file, removed and
+ * cleared on request, and saved and read back under "RecentFiles".
+ *
+ **/
+void TestProjectUnit::appSettingsRecentFiles()
+{
+    AppSettings settings;
+    QVERIFY(settings.recentFiles().isEmpty());
+    settings.addRecentFile(QStringLiteral("a.spe"), QStringLiteral("notes a"));
+    settings.addRecentFile(QStringLiteral("b.spe"), QStringLiteral("notes b"));
+    settings.addRecentFile(QStringLiteral("a.spe"), QStringLiteral("new notes a"));
+    QList<RecentFiles> recent = settings.recentFiles();
+    QCOMPARE(recent.count(), 2);
+    QCOMPARE(recent[0].File, QStringLiteral("a.spe"));
+    QCOMPARE(recent[0].Notes, QStringLiteral("new notes a"));
+    QCOMPARE(recent[1].File, QStringLiteral("b.spe"));
+
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    QSettings stored(folder.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
+    settings.save(stored);
+    AppSettings reloaded;
+    reloaded.addRecentFile(QStringLiteral("old.spe"), QString());
+    reloaded.load(stored);
+    recent = reloaded.recentFiles();
+    QCOMPARE(recent.count(), 2);
+    QCOMPARE(recent[0].File, QStringLiteral("a.spe"));
+    QCOMPARE(recent[0].Notes, QStringLiteral("new notes a"));
+    QCOMPARE(recent[1].File, QStringLiteral("b.spe"));
+    QCOMPARE(recent[1].Notes, QStringLiteral("notes b"));
+
+    QVERIFY(reloaded.removeRecentFile(QStringLiteral("a.spe")));
+    QVERIFY(!reloaded.removeRecentFile(QStringLiteral("a.spe")));
+    QCOMPARE(reloaded.recentFiles().count(), 1);
+    reloaded.clearRecentFiles();
+    QVERIFY(reloaded.recentFiles().isEmpty());
 }
 
 void TestProjectUnit::brushSettingsAreReadAsOneValue()

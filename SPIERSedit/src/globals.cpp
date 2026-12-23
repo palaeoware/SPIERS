@@ -51,7 +51,6 @@ int Counter = 0;
 
 QString openfile;
 QString currentOpenFileName;
-QList<RecentFiles> RecentFileList;
 
 // ============================================================================
 // PROJECT-SPECIFIC: FILE & IMAGE DATA
@@ -370,20 +369,7 @@ bool IsDatasetLoaded()
 
 void RecentFile(QString fname)
 {
-    int n;
-    for (n = 0; n < RecentFileList.count(); n++)
-    {
-        if (RecentFileList[n].File == fname)
-        {
-            RecentFileList.removeAt(n);
-            break;
-        }
-    }
-
-    RecentFiles rf;
-    rf.File = fname;
-    rf.Notes = requireProject()->fileNotes();
-    RecentFileList.prepend(rf);
+    appSettings().addRecentFile(fname, requireProject()->fileNotes());
 }
 
 // ============================================================================
@@ -393,35 +379,11 @@ void RecentFile(QString fname)
 void WriteSuperGlobals()
 {
     QSettings settings("Palaeoware", "SPIERSedit");
-
-    settings.beginWriteArray("RecentFiles");
-    for (int i = 0; i < RecentFileList.size(); ++i)
-    {
-        settings.setArrayIndex(i);
-        settings.setValue("FileName", RecentFileList.at(i).File);
-        settings.setValue("FileNotes", RecentFileList.at(i).Notes);
-    }
-    settings.endArray();
-
     appSettings().save(settings);
 }
 
 void ReadSuperGlobals()
 {
-    RecentFileList.clear();
-
     QSettings settings("Palaeoware", "SPIERSedit");
-
-    int size = settings.beginReadArray("RecentFiles");
-    for (int i = 0; i < size; ++i)
-    {
-        settings.setArrayIndex(i);
-        RecentFiles rf;
-        rf.File = settings.value("FileName").toString();
-        rf.Notes = settings.value("FileNotes").toString();
-        RecentFileList.append(rf);
-    }
-    settings.endArray();
-
     appSettings().load(settings);
 }

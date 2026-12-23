@@ -218,15 +218,6 @@ public:
     void SetUpForRender();
 };
 
-/**
- * @brief The RecentFiles struct — entry in recent files list
- */
-struct RecentFiles
-{
-    QString File;                           /// File path
-    QString Notes;                          /// Associated notes
-};
-
 // ============================================================================
 // GLOBAL POINTERS & CORE SERVICES
 // ============================================================================
@@ -252,7 +243,6 @@ extern int Counter;                         /// General-purpose counter
 
 extern QString openfile;                    /// Current working directory for file dialogs
 extern QString currentOpenFileName;         /// Full path to currently open project file
-extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
 
 // ============================================================================
 // PROJECT-SPECIFIC: FILE & IMAGE DATA

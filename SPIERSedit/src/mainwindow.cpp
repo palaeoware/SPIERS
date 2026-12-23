@@ -1403,15 +1403,7 @@ void MainWindow::openRecentFile()
     else
     {
         Message("File " + fname + " not found");
-        for (int i = 0; i < RecentFileList.count(); i++)
-        {
-            if (RecentFileList[i].File == fname)
-            {
-                RecentFileList.removeAt(i);
-                BuildRecentFiles();
-                break;
-            }
-        }
+        if (appSettings().removeRecentFile(fname)) BuildRecentFiles();
     }
 }
 
@@ -1603,7 +1595,8 @@ void MainWindow::BuildRecentFiles()
 
 
     //now add all
-    foreach (RecentFiles rf, RecentFileList)
+    const QList<RecentFiles> recentFiles = appSettings().recentFiles();
+    for (const RecentFiles &rf : recentFiles)
     {
         count++;
         if (count > 9)

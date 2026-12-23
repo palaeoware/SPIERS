@@ -19,8 +19,19 @@
 #define APPSETTINGS_H
 
 #include <QAtomicInt>
+#include <QList>
+#include <QString>
 
 class QSettings;
+
+/**
+ * @brief The RecentFiles struct — entry in recent files list
+ */
+struct RecentFiles
+{
+    QString File;                           /// File path
+    QString Notes;                          /// Associated notes
+};
 
 /**
  *
@@ -32,7 +43,8 @@ class QSettings;
  * One instance, from appSettings(), lasts the whole run. Each value is atomic,
  * so worker threads (slice loading, SPV export, the 3D preview) may read it
  * while the Settings dialog changes it; no lock is taken. A function that
- * uses a value more than once should read it once.
+ * uses a value more than once should read it once. The recent files list is
+ * not atomic: use it on the GUI thread only.
  *
  **/
 class AppSettings
@@ -43,9 +55,9 @@ public:
     /// The program's settings
     static AppSettings &instance();
 
-    /// Read every value from settings; a missing key gives the default
-    void load(const QSettings &settings);
-    /// Write every value to settings
+    /// Read every value and the recent files from settings; a missing key gives the default
+    void load(QSettings &settings);
+    /// Write every value and the recent files to settings
     void save(QSettings &settings) const;
 
     /// Slice cache memory limit (MB)
@@ -79,7 +91,17 @@ public:
     bool renderCache() const;
     void setRenderCache(bool enabled);
 
+    /// Recently opened projects, newest first (GUI thread only)
+    QList<RecentFiles> recentFiles() const;
+    /// Put a project first in the recent files, removing an earlier entry for it
+    void addRecentFile(const QString &file, const QString &notes);
+    /// Remove a project from the recent files; false if it was not there
+    bool removeRecentFile(const QString &file);
+    void clearRecentFiles();
+    void setRecentFiles(const QList<RecentFiles> &files);
+
 private:
+    QList<RecentFiles> m_recentFiles;    /// Recently opened projects, newest first
     QAtomicInt m_cacheMemoryMB;          /// Slice cache memory limit (MB)
     QAtomicInt m_mlCacheMemoryGB;        /// ML cache memory limit (GB)
     QAtomicInt m_undoMemoryMB;           /// Undo memory limit (MB)

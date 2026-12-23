@@ -261,8 +261,9 @@ void TestProjectLifecycle::fileNotesFollowTheProject()
     auto fileNotesState = [](const QString &when) -> QStringList
     {
         QString stored = requireProject()->fileNotes();
-        QString recent = RecentFileList.isEmpty() ? QStringLiteral("<none>") : RecentFileList.first().Notes;
-        QString recentFile = RecentFileList.isEmpty() ? QString() : QFileInfo(RecentFileList.first().File).fileName();
+        const QList<RecentFiles> recentFiles = appSettings().recentFiles();
+        QString recent = recentFiles.isEmpty() ? QStringLiteral("<none>") : recentFiles.first().Notes;
+        QString recentFile = recentFiles.isEmpty() ? QString() : QFileInfo(recentFiles.first().File).fileName();
         return {
             when + QStringLiteral(" FileNotes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
             when + QStringLiteral(" recent[0] = ") + recentFile + QStringLiteral(" : ") + recent.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
@@ -1323,20 +1324,21 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
 void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
 {
     MainWindow *window = Harness::window();
-    const QList<RecentFiles> listBefore = RecentFileList;
+    const QList<RecentFiles> listBefore = appSettings().recentFiles();
     auto restore = qScopeGuard([window, listBefore]
     {
-        RecentFileList = listBefore;
+        appSettings().setRecentFiles(listBefore);
         WriteSuperGlobals();
         QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
     });
-    RecentFileList.clear();
+    appSettings().clearRecentFiles();
 
     QStringList lines;
     auto recordList = [&](const QString &label)
     {
         QStringList entries;
-        for (const RecentFiles &recent : std::as_const(RecentFileList))
+        const QList<RecentFiles> recentFiles = appSettings().recentFiles();
+        for (const RecentFiles &recent : recentFiles)
         {
             entries << QFileInfo(recent.File).fileName() + QStringLiteral(" (") + recent.Notes + QLatin1Char(')');
         }
@@ -1392,7 +1394,9 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
 
     // A file that has gone: Open Recent says so and drops it
     const QString missing = Harness::workRoot() + QStringLiteral("/gone/missing_project.spe");
-    RecentFileList.prepend(RecentFiles{missing, QStringLiteral("gone")});
+    QList<RecentFiles> withMissing = appSettings().recentFiles();
+    withMissing.prepend(RecentFiles{missing, QStringLiteral("gone")});
+    appSettings().setRecentFiles(withMissing);
     QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
     recordMenu(QStringLiteral("with a missing file"));
     QAction *missingAction = nullptr;
@@ -1413,25 +1417,28 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     lines << QStringLiteral("open project = %1").arg(requireProject()->settingsFileName());
 
     // More than nine
+    QList<RecentFiles> twelve = appSettings().recentFiles();
     for (int i = 0; i < 10; i++)
     {
-        RecentFileList.append(RecentFiles{Harness::workRoot() + QStringLiteral("/extra/extra_%1.spe").arg(i), QString()});
+        twelve.append(RecentFiles{Harness::workRoot() + QStringLiteral("/extra/extra_%1.spe").arg(i), QString()});
     }
+    appSettings().setRecentFiles(twelve);
     QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
     recordMenu(QStringLiteral("with twelve files"));
 
     // Saved and read back as at the next start
     WriteSuperGlobals();
-    const QList<RecentFiles> written = RecentFileList;
-    RecentFileList.clear();
+    const QList<RecentFiles> written = appSettings().recentFiles();
+    appSettings().clearRecentFiles();
     ReadSuperGlobals();
     Harness::applyDeterministicPreferences();
-    bool same = RecentFileList.count() == written.count();
+    const QList<RecentFiles> readBack = appSettings().recentFiles();
+    bool same = readBack.count() == written.count();
     for (int i = 0; same && i < written.count(); i++)
     {
-        same = RecentFileList[i].File == written[i].File && RecentFileList[i].Notes == written[i].Notes;
+        same = readBack[i].File == written[i].File && readBack[i].Notes == written[i].Notes;
     }
-    lines << QStringLiteral("read back %1 files, same as written = %2").arg(RecentFileList.count()).arg(same);
+    lines << QStringLiteral("read back %1 files, same as written = %2").arg(readBack.count()).arg(same);
 
     // Clear in the Settings dialog
     {
