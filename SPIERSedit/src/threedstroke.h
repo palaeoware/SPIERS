@@ -95,11 +95,32 @@ public:
 
     /**
      *
+     * A record for @p slice and @p area that names the buffers the current
+     * brush mode writes, with no data yet.
+     *
+     **/
+    static ThreeDStrokeSlice describe(int slice, const QRect &area);
+
+    /**
+     *
      * Records the buffers the current brush mode writes, within @p area, of
      * the slice in the editor's buffers (@p slice): the record's @c before.
      *
      **/
     static ThreeDStrokeSlice capture(int slice, const QRect &area);
+
+    /**
+     *
+     * The most memory the undo records of a stroke along @p path can need
+     * before compression: for each other slice the brush reaches, the
+     * rectangle around the path in each buffer the mode writes, twice (the
+     * changes and the old values). What is stored is usually far less.
+     *
+     **/
+    static qint64 estimateUndoBytes(const QList<QPoint> &path);
+
+    /// The number of slices other than the current one that the 3D brush reaches
+    static int otherSlicesReached();
 
     /// The record's buffers, within its area, as they are in the editor's buffers now
     static QByteArray pack(const ThreeDStrokeSlice &record);
@@ -111,10 +132,12 @@ public:
      *
      * Keeps what the stroke changed in the slice in the editor's buffers:
      * compares them with the record's @c before, fills @c changes and
-     * @c oldValues, and drops @c before.
+     * @c oldValues, and drops @c before. Returns false if the stroke changed
+     * nothing there (the slice past the brush's reach, which the stroke
+     * visits to find its end): such a record need not be kept.
      *
      **/
-    static void recordChanges(ThreeDStrokeSlice *record);
+    static bool recordChanges(ThreeDStrokeSlice *record);
 
     /**
      *

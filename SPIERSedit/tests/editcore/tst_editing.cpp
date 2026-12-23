@@ -37,6 +37,7 @@
 #include <QScrollBar>
 #include <QFile>
 #include <QListWidget>
+#include <QCheckBox>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScopeGuard>
@@ -1585,6 +1586,54 @@ bool threeDDragProject(const QString &name, QString *error)
     return true;
 }
 
+/**
+ *
+ * The working files of every slice, with the current slice's buffers saved
+ * first (comparing files does not move between slices, which would add undo
+ * steps).
+ *
+ **/
+QStringList sliceFiles()
+{
+    WriteAllData(requireProject()->currentFile());
+    requireProject()->sliceWriter().flush();
+    return dumpWorkingFiles(Harness::projectRoot());
+}
+
+/// Writes every slice's files, so that none appears part-way through a test (Undo writes the buffers it restores)
+void writeEverySlice(int currentSlice)
+{
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        requireProject()->setMasksDirty(true);
+        requireProject()->setLocksDirty(true);
+        WriteAllData(slice);
+    }
+    Harness::gotoSlice(currentSlice);
+}
+
+/// A stroke along @p path with the left button, 3D or not, then the undo timer
+void dragStroke(const QList<QPoint> &path, bool threeD)
+{
+    requireProject()->updateBrushSettings([threeD](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.threeD = threeD;
+    });
+    sendSceneMouse(QEvent::GraphicsSceneMouseMove, path.first().x(), path.first().y(), Qt::NoButton);
+    sendSceneMouse(QEvent::GraphicsSceneMousePress, path.first().x(), path.first().y(), Qt::LeftButton);
+    for (int i = 1; i < path.count(); i++)
+    {
+        sendSceneMouse(QEvent::GraphicsSceneMouseMove, path.at(i).x(), path.at(i).y(), Qt::LeftButton);
+    }
+    sendSceneMouse(QEvent::GraphicsSceneMouseRelease, path.last().x(), path.last().y(), Qt::LeftButton);
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.threeD = false;
+    });
+    invokeSlot("UndoTimer");
+}
+
 QStringList allSliceFingerprints()
 {
     QStringList result;
@@ -1692,50 +1741,17 @@ void TestEditing::threeDDragIsOneUndoStep()
     {
         brushSettings.brightenUp = 40;
     });
-    auto files = []()
-    {
-        WriteAllData(requireProject()->currentFile());
-        requireProject()->sliceWriter().flush();
-        return dumpWorkingFiles(Harness::projectRoot());
-    };
     auto steps = []()
     {
         return requireProject()->undoHistory().undoSteps().count();
     };
-    auto drag = [](const QList<QPoint> &path, bool threeD)
-    {
-        requireProject()->updateBrushSettings([threeD](ProjectBrushSettings &brushSettings)
-        {
-            brushSettings.threeD = threeD;
-        });
-        sendSceneMouse(QEvent::GraphicsSceneMouseMove, path.first().x(), path.first().y(), Qt::NoButton);
-        sendSceneMouse(QEvent::GraphicsSceneMousePress, path.first().x(), path.first().y(), Qt::LeftButton);
-        for (int i = 1; i < path.count(); i++)
-        {
-            sendSceneMouse(QEvent::GraphicsSceneMouseMove, path.at(i).x(), path.at(i).y(), Qt::LeftButton);
-        }
-        sendSceneMouse(QEvent::GraphicsSceneMouseRelease, path.last().x(), path.last().y(), Qt::LeftButton);
-        requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
-        {
-            brushSettings.threeD = false;
-        });
-        invokeSlot("UndoTimer");
-    };
 
-    // Write every slice's files, so that none appears part-way (Undo writes the buffers it restores)
-    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
-    {
-        Harness::gotoSlice(slice);
-        requireProject()->setMasksDirty(true);
-        requireProject()->setLocksDirty(true);
-        WriteAllData(slice);
-    }
-    Harness::gotoSlice(5);
+    writeEverySlice(5);
     invokeSlot("UndoTimer");
-    const QStringList before = files();
+    const QStringList before = sliceFiles();
     const int stepsBefore = steps();
-    drag({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
-    const QStringList afterStroke = files();
+    dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
+    const QStringList afterStroke = sliceFiles();
     QVERIFY(afterStroke != before);
     QCOMPARE(steps(), stepsBefore + 1);
     {
@@ -1749,19 +1765,130 @@ void TestEditing::threeDDragIsOneUndoStep()
             raw += 2 * static_cast<qint64>(slice.area.width()) * slice.area.height() * bytesPerPixel;
         }
         QVERIFY(raw > 0);
+        QCOMPARE(requireProject()->undoHistory().undoSteps()[0]->OtherSlices.count(), ThreeDStroke::otherSlicesReached());
         QVERIFY2(stored * 2 < raw, qPrintable(QStringLiteral("%1 bytes stored for %2 raw").arg(stored).arg(raw)));
         qInfo("3D stroke undo data: %lld bytes stored for %lld raw", stored, raw);
     }
-    drag({QPoint(70, 50), QPoint(80, 55)}, false);
-    const QStringList afterEdit = files();
+    dragStroke({QPoint(70, 50), QPoint(80, 55)}, false);
+    const QStringList afterEdit = sliceFiles();
     QVERIFY(afterEdit != afterStroke);
 
     invokeSlot("Undo");
-    QVERIFY2(files() == afterStroke, "Undo of the 2D stroke");
+    QVERIFY2(sliceFiles() == afterStroke, "Undo of the 2D stroke");
     invokeSlot("Undo");
-    QVERIFY2(files() == before, "Undo of the 3D stroke left slices painted");
+    QVERIFY2(sliceFiles() == before, "Undo of the 3D stroke left slices painted");
     invokeSlot("Redo");
-    QVERIFY2(files() == afterStroke, "Redo of the 3D stroke");
+    QVERIFY2(sliceFiles() == afterStroke, "Redo of the 3D stroke");
     invokeSlot("Redo");
-    QVERIFY2(files() == afterEdit, "Redo of the 2D stroke");
+    QVERIFY2(sliceFiles() == afterEdit, "Redo of the 2D stroke");
+}
+
+void TestEditing::threeDStrokeAsksBeforeLargeUndo_data()
+{
+    QTest::addColumn<bool>("keep");
+    QTest::addColumn<bool>("dontAskAgain");
+    QTest::addColumn<bool>("escape");
+    QTest::newRow("keep undo") << true << false << false;
+    QTest::newRow("no undo") << false << false << false;
+    QTest::newRow("keep undo, don't ask again") << true << true << false;
+    QTest::newRow("no undo, don't ask again") << false << true << false;
+    QTest::newRow("escape keeps undo") << true << false << true;
+}
+
+/**
+ *
+ * Before a 3D stroke is applied to the other slices, the memory its undo
+ * data may need is estimated; above the threshold (1 GB, lowered here) the
+ * user is asked. Keep undo: the stroke is one undo step as usual. No undo:
+ * nothing is recorded, the stroke stays, and the undo history is cleared
+ * (undoing past the stroke would restore only the slice it was drawn on).
+ * "Don't ask again" keeps the answer for the session.
+ *
+ **/
+void TestEditing::threeDStrokeAsksBeforeLargeUndo()
+{
+    QFETCH(bool, keep);
+    QFETCH(bool, dontAskAgain);
+    QFETCH(bool, escape);
+    QString error;
+    QVERIFY2(threeDDragProject(QStringLiteral("editing_3d_undo_ask_%1_%2_%3").arg(keep).arg(dontAskAgain).arg(escape), &error), qPrintable(error));
+    guiState().setThreeDUndoAskBytes(1);
+    guiState().setThreeDUndoChoice(GuiState::ThreeDUndoChoice::Ask);
+    auto restore = qScopeGuard([]()
+    {
+        guiState().setThreeDUndoAskBytes(GuiState::THREE_D_UNDO_ASK_BYTES);
+        guiState().setThreeDUndoChoice(GuiState::ThreeDUndoChoice::Ask);
+    });
+    writeEverySlice(5);
+    invokeSlot("UndoTimer");
+    const QStringList before = sliceFiles();
+
+    int asked = 0;
+    QString question;
+    DialogResponder::instance()->pushHandler([&asked, &question, keep, dontAskAgain, escape](QWidget *widget)
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (!box) return false;
+        asked++;
+        question = box->text();
+        if (dontAskAgain && box->checkBox()) box->checkBox()->setChecked(true);
+        if (escape)
+        {
+            QTest::keyClick(box, Qt::Key_Escape);
+            return true;
+        }
+        for (QAbstractButton *button : box->buttons())
+        {
+            if (box->buttonRole(button) == (keep ? QMessageBox::AcceptRole : QMessageBox::RejectRole))
+            {
+                button->click();
+                return true;
+            }
+        }
+        return false;
+    });
+    dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
+    QCOMPARE(asked, 1);
+    QVERIFY2(question.contains(QStringLiteral("undo"), Qt::CaseInsensitive), qPrintable(question));
+    const QStringList afterStroke = sliceFiles();
+    QVERIFY(afterStroke != before);
+
+    if (keep)
+    {
+        invokeSlot("Undo");
+        QVERIFY2(sliceFiles() == before, "Undo of the kept stroke");
+        invokeSlot("Redo");
+        QVERIFY2(sliceFiles() == afterStroke, "Redo of the kept stroke");
+    }
+    else
+    {
+        QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
+        invokeSlot("Undo");
+        QVERIFY2(sliceFiles() == afterStroke, "the stroke without undo was undone");
+        // Later edits undo back to the slices as the stroke left them
+        dragStroke({QPoint(70, 50), QPoint(80, 55)}, false);
+        QVERIFY(sliceFiles() != afterStroke);
+        invokeSlot("Undo");
+        QVERIFY2(sliceFiles() == afterStroke, "Undo of an edit after the stroke without undo");
+    }
+
+    if (dontAskAgain)
+    {
+        const QStringList beforeSecond = sliceFiles();
+        dragStroke({QPoint(60, 50), QPoint(70, 52)}, true);
+        QCOMPARE(asked, 1);
+        const QStringList afterSecond = sliceFiles();
+        QVERIFY(afterSecond != beforeSecond);
+        invokeSlot("Undo");
+        if (keep)
+        {
+            QVERIFY2(sliceFiles() == beforeSecond, "the remembered answer kept undo");
+        }
+        else
+        {
+            QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
+            QVERIFY2(sliceFiles() == afterSecond, "the remembered answer kept no undo");
+        }
+    }
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
 }

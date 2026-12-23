@@ -79,6 +79,16 @@ void MainWindow::MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlice
     actionRedo->setEnabled(false);
 }
 
+void MainWindow::ClearUndoHistory()
+{
+    if (!guiState().active()) return;
+    requireProject()->undoHistory().clear();
+    requireProject()->setMasksUndoDirty(true);
+    StoreUndoEvent(new UndoEvent(-1, -1));
+    actionUndo->setEnabled(false);
+    actionRedo->setEnabled(false);
+}
+
 void MainWindow::UndoTimer()
 {
     //The Undo timer has fired. It waits while a 3D stroke is drawn, so the stroke is one step

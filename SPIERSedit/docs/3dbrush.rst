@@ -11,8 +11,31 @@ is toggled on using the *3D Brush* button on the toolbar, or the *3D
 Brush* command on the *Brush* menu.
 
 The 3D brush works in the same way as the normal brush, and can be used
-in any mode. The only difference is that it affects multiple slices, and
-that the Undo system will not work on 3D brush operations.
+in any mode. The only difference is that it affects multiple slices.
+
+While the mouse button is held down, the brush paints the current slice
+only, so it follows the mouse as quickly as the normal brush. When the
+button is released, SPIERSedit applies the same path to every other
+slice the sphere reaches, showing a progress dialog. Pressing *Escape*,
+or closing the dialog, cancels the stroke: the whole stroke is removed,
+from the current slice as well as from the slices already done.
+
+A whole 3D stroke is a single undo step: *Undo* removes it from every
+slice it reached, and *Redo* puts it back. SPIERSedit keeps only the
+pixels the stroke changed. If a very large brush, dragged a long way
+over a large dataset, could need more than 1 GB of memory for its undo
+data, SPIERSedit asks before applying it:
+
+- *Keep undo*: the stroke can be undone as usual. If its undo data is
+  larger than the *Maximum memory for undo* setting, older undo steps
+  are dropped to make room, but this one is kept.
+- *No undo*: nothing is stored, so the stroke cannot be undone, and
+  *Escape* stops it without removing what is already done. The undo
+  history is cleared, because undoing earlier steps would no longer
+  give a consistent dataset.
+
+Tick *Don't ask again this session* to keep the answer until SPIERSedit
+is closed. Pressing *Escape* in this question keeps undo.
 
 The 3D brush provides another quick means of rapidly masking large areas
 over many slices, deleting objects in 3D, and has many other

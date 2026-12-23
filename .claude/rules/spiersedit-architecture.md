@@ -83,6 +83,19 @@ The current slice's buffers in `Project` do not share one layout (x, y in workin
 Code that copies a rectangle of these buffers (the 3D stroke's undo records, `ThreeDStroke::pack()`/`unpack()`)
 must follow each layout; a test that paints masks only would not notice a wrong row order in locks or grey.
 
+## The 3D brush stroke
+
+- During a drag only the current slice is painted (`SliceScene::m_threeDStroke` records the path); on release
+  `ProgressDialog::Apply3DStroke()` replays the path on every other slice the brush reaches.
+- Each other slice changed gets a `ThreeDStrokeSlice` record: the rectangle around the path, only the buffers
+  the mode writes, kept as compressed XOR changes plus old values (`ThreeDStroke::recordChanges()`/`restore()`).
+  Escape uses them to remove the whole stroke; the stroke's single undo step holds them (`UndoEvent::OtherSlices`).
+- `ThreeDStroke::estimateUndoBytes()` is an upper bound taken before any record is made. Above
+  `GuiState::threeDUndoAskBytes()` (1 GB) the user chooses keep undo or no undo (session answer in `GuiState`).
+  No undo records nothing and calls `MainWindow::ClearUndoHistory()`.
+- `ProjectUndoHistory::trimToMemoryLimit()` never drops the two newest steps, so a stroke over the limit stays
+  undoable; step sizes are `qint64`.
+
 ## Slice files and the background writer
 
 `SliceWriter` (one per `Project`) writes working slice files on its own thread. Anything that reads, copies,

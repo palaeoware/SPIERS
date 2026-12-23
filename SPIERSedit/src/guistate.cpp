@@ -72,6 +72,26 @@ void GuiState::setThreeDStrokeActive(bool active)
     m_threeDStrokeActive = active;
 }
 
+GuiState::ThreeDUndoChoice GuiState::threeDUndoChoice() const
+{
+    return m_threeDUndoChoice;
+}
+
+void GuiState::setThreeDUndoChoice(ThreeDUndoChoice choice)
+{
+    m_threeDUndoChoice = choice;
+}
+
+qint64 GuiState::threeDUndoAskBytes() const
+{
+    return m_threeDUndoAskBytes;
+}
+
+void GuiState::setThreeDUndoAskBytes(qint64 bytes)
+{
+    m_threeDUndoAskBytes = bytes;
+}
+
 bool GuiState::timersPaused() const
 {
     return m_timersPaused;

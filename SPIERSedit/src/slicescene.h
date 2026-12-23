@@ -49,6 +49,7 @@ private:
     int button; //current button state - 0 = no, 1 = left down, 2 = right down
     void DoAction(int x, int y);
     void MouseUp();
+    bool keepThreeDStrokeUndo(const QList<QPoint> &path);
     void DoMouse(int x, int y, int PressedButton);
     QElapsedTimer mousetimer;
     int CurrentClosestNode;

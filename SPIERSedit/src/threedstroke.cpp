@@ -98,6 +98,36 @@ QRect ThreeDStroke::pathArea(const QList<QPoint> &path)
 
 ThreeDStrokeSlice ThreeDStroke::capture(int slice, const QRect &area)
 {
+    ThreeDStrokeSlice record = describe(slice, area);
+    record.before = pack(record);
+    return record;
+}
+
+int ThreeDStroke::otherSlicesReached()
+{
+    const ProjectSlices slices = requireProject()->slices();
+    const int current = requireProject()->currentFile();
+    int reached = 0;
+    for (int direction : {1, -1})
+    {
+        for (int file = current + direction; file >= 0 && file < slices.files.count(); file += direction) //as Apply3DStroke()
+        {
+            if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - slices.stretches[current]))) break;
+            reached++;
+        }
+    }
+    return reached;
+}
+
+qint64 ThreeDStroke::estimateUndoBytes(const QList<QPoint> &path)
+{
+    const ThreeDStrokeSlice record = describe(requireProject()->currentFile(), pathArea(path));
+    const qint64 bytesPerPixel = (record.masks ? 1 : 0) + (record.locks ? 2 : 0) + record.segments.count();
+    return 2 * static_cast<qint64>(otherSlicesReached()) * record.area.width() * record.area.height() * bytesPerPixel;
+}
+
+ThreeDStrokeSlice ThreeDStroke::describe(int slice, const QRect &area)
+{
     ThreeDStrokeSlice record;
     record.slice = slice;
     record.area = area;
@@ -124,7 +154,6 @@ ThreeDStrokeSlice ThreeDStroke::capture(int slice, const QRect &area)
     default:
         break;
     }
-    record.before = pack(record);
     return record;
 }
 
@@ -209,8 +238,9 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
     guiState().setTimersPaused(timersWerePaused);
 }
 
-void ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
+bool ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
 {
+    bool changed = false;
     const QByteArray now = pack(*record);
     const QByteArray &before = record->before;
     QByteArray changes(now.size(), '\0');
@@ -220,6 +250,7 @@ void ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
         const char change = static_cast<char>(before[i] ^ now[i]);
         if (change != 0)
         {
+            changed = true;
             changes[i] = change;
             oldValues[i] = before[i];
         }
@@ -227,6 +258,7 @@ void ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
     record->changes = qCompress(changes);
     record->oldValues = qCompress(oldValues);
     record->before.clear();
+    return changed;
 }
 
 void ThreeDStroke::restore(const ThreeDStrokeSlice &record, bool after)

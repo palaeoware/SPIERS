@@ -478,6 +478,15 @@ private:
 
     /**
      *
+     * Empties the undo and redo history, keeping the slice as it is now as
+     * its start: after a 3D stroke stored without undo, undoing past it would
+     * restore only the slice it was drawn on.
+     *
+     **/
+    void ClearUndoHistory();
+
+    /**
+     *
      * Fully rebuilds the masks tree widget from the current MasksSettings array.
      *
      **/

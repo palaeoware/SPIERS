@@ -68,6 +68,20 @@ public:
     /// A 3D brush stroke is being drawn (button held): the undo timer waits, so the stroke stays one step
     bool threeDStrokeActive() const;
     void setThreeDStrokeActive(bool active);
+
+    /// What to do when a 3D stroke's undo data may need more than threeDUndoAskBytes()
+    enum class ThreeDUndoChoice
+    {
+        Ask,        /// Ask the user
+        Keep,       /// Keep undo (the user ticked "Don't ask again this session")
+        Discard     /// No undo for the stroke (likewise)
+    };
+    static constexpr qint64 THREE_D_UNDO_ASK_BYTES = qint64(1024) * 1024 * 1024; /// 1 GB
+    ThreeDUndoChoice threeDUndoChoice() const;
+    void setThreeDUndoChoice(ThreeDUndoChoice choice);
+    /// Estimated undo data above which a 3D stroke asks first (THREE_D_UNDO_ASK_BYTES; tests lower it)
+    qint64 threeDUndoAskBytes() const;
+    void setThreeDUndoAskBytes(qint64 bytes);
     /// The cursor moved since the last screen update tick, which then redraws the brush outline
     bool mouseMoved() const;
     void setMouseMoved(bool moved);
@@ -112,6 +126,8 @@ private:
     QGraphicsPixmapItem *m_mainImage = nullptr; /// The slice image in the main view
     bool m_gradientPreview = false; /// Show the gradient in the slice view
     bool m_threeDStrokeActive = false; /// A 3D brush stroke is being drawn
+    ThreeDUndoChoice m_threeDUndoChoice = ThreeDUndoChoice::Ask; /// The answer to keep for this session
+    qint64 m_threeDUndoAskBytes = THREE_D_UNDO_ASK_BYTES;        /// Ask above this much undo data
     int m_lastMouseX = 0;          /// Cursor x over the slice
     int m_lastMouseY = 0;          /// Cursor y over the slice
     bool m_mouseMoved = false;     /// The cursor moved since the last tick

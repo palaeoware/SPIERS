@@ -1040,6 +1040,9 @@ void ProgressDialog::Apply3DBrush(int button)
 
 /**
  *
+ * With @p keepRecords false (the user chose no undo for a large stroke)
+ * nothing is recorded: Escape then stops the stroke but cannot remove it.
+ *
  * Applies a 3D brush stroke along @p path to every slice the brush reaches:
  * forwards from the current slice, then backwards, each slice with the
  * brush's cross-section at its distance. With @p currentSliceBefore the
@@ -1050,7 +1053,8 @@ void ProgressDialog::Apply3DBrush(int button)
  * other slice the stroke changed, before and after.
  *
  **/
-bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes)
+bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes,
+                                   bool keepRecords)
 {
     PixelBuffersLocker pixelsLocker;
     const ProjectSlices slices = requireProject()->slices();
@@ -1128,15 +1132,18 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, const 
 
         if (wfile != requireProject()->currentFile() || !currentSliceBefore)
         {
-            ThreeDStrokeSlice record = ThreeDStroke::capture(wfile, area);
+            ThreeDStrokeSlice record;
+            if (keepRecords) record = ThreeDStroke::capture(wfile, area);
             QByteArray sliceLocks;
             ThreeDStroke::prepareSlice(&LCE_sample, &sliceLocks);
             for (const QPoint &point : path)
             {
                 ThreeDStroke::paintPoint(point.x(), point.y(), button, &LCE_sample, &sliceLocks);
             }
-            ThreeDStroke::recordChanges(&record);
-            painted.append(record);
+            if (keepRecords && ThreeDStroke::recordChanges(&record))
+            {
+                painted.append(record);
+            }
         }
         progressBar->setValue(count++);
         if (!sinceEvents.isValid() || sinceEvents.elapsed() >= 50) //keep the dialog painted without paying for it on every slice
@@ -1199,7 +1206,7 @@ past:
     }
     copying = false;
     LoadAllData(requireProject()->currentFile());
-    if (cancelled && currentSliceBefore) //and the current slice as it was before the drag
+    if (cancelled && currentSliceBefore && keepRecords) //and the current slice as it was before the drag
     {
         ThreeDStroke::unpack(*currentSliceBefore, currentSliceBefore->before);
         WriteAllData(requireProject()->currentFile());

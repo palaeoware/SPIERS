@@ -25,8 +25,13 @@
 #include "progressdialog.h"
 #include "info.h"
 #include "fileio.h"
-#include <QPointF>
+
+#include <QCheckBox>
 #include <QGraphicsView>
+#include <QLocale>
+#include <QMessageBox>
+#include <QPointF>
+#include <QPushButton>
 
 
 
@@ -332,6 +337,43 @@ void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     return;
 }
 
+/**
+ *
+ * Whether to record a 3D stroke for undo. Its records are usually small, but
+ * a large brush dragged far on a large dataset can need gigabytes: when the
+ * estimate is over GuiState::threeDUndoAskBytes() (1 GB), the user is asked
+ * before anything is recorded, unless they ticked "Don't ask again" earlier
+ * in the session.
+ *
+ **/
+bool SliceScene::keepThreeDStrokeUndo(const QList<QPoint> &path)
+{
+    const qint64 estimate = ThreeDStroke::estimateUndoBytes(path);
+    if (estimate <= guiState().threeDUndoAskBytes()) return true;
+    if (guiState().threeDUndoChoice() == GuiState::ThreeDUndoChoice::Keep) return true;
+    if (guiState().threeDUndoChoice() == GuiState::ThreeDUndoChoice::Discard) return false;
+
+    QMessageBox box(QMessageBox::Question, QStringLiteral("3D Brush Undo"),
+                    QStringLiteral("Making this 3D stroke undoable may need up to %1 of memory (it reaches %2 other slices).\n\n"
+                                   "Keep undo: the stroke can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
+                                   "No undo: nothing is stored. The stroke cannot be undone, Escape stops it without removing what is done, "
+                                   "and the undo history is cleared.")
+                    .arg(QLocale().formattedDataSize(estimate)).arg(ThreeDStroke::otherSlicesReached()),
+                    QMessageBox::NoButton, g_mainWindow);
+    QPushButton *keepButton = box.addButton(QStringLiteral("Keep undo"), QMessageBox::AcceptRole);
+    box.addButton(QStringLiteral("No undo"), QMessageBox::RejectRole);
+    box.setDefaultButton(keepButton);
+    box.setEscapeButton(keepButton); //Escape or closing the box must not throw the undo history away
+    box.setCheckBox(new QCheckBox(QStringLiteral("Don't ask again this session")));
+    box.exec();
+    const bool keep = box.clickedButton() == keepButton;
+    if (box.checkBox()->isChecked())
+    {
+        guiState().setThreeDUndoChoice(keep ? GuiState::ThreeDUndoChoice::Keep : GuiState::ThreeDUndoChoice::Discard);
+    }
+    return keep;
+}
+
 void SliceScene::finishThreeDStroke()
 {
     if (!m_threeDStroke.active()) return;
@@ -340,13 +382,18 @@ void SliceScene::finishThreeDStroke()
     const int strokeButton = m_threeDStroke.button();
     const ThreeDStrokeSlice currentSliceBefore = m_threeDStroke.currentSliceBefore();
     m_threeDStroke.end();
+    const bool keepUndo = keepThreeDStrokeUndo(path);
     QList<ThreeDStrokeSlice> otherSlices;
     bool applied = false;
     {
         ProgressDialog dialog;
-        applied = dialog.Apply3DStroke(path, strokeButton, &currentSliceBefore, &otherSlices);
+        applied = dialog.Apply3DStroke(path, strokeButton, &currentSliceBefore, &otherSlices, keepUndo);
     }
-    if (applied)
+    if (!keepUndo)
+    {
+        g_mainWindow->ClearUndoHistory(); //nothing recorded: undoing past the stroke would restore only this slice
+    }
+    else if (applied)
     {
         g_mainWindow->MakeThreeDStrokeUndo(otherSlices); //the whole stroke is one undo step
     }

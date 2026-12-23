@@ -104,6 +104,8 @@ private slots:
     void threeDDragPaintsTheSliceThenTheRestOnRelease();
     void threeDDragIsOneUndoStep_data();
     void threeDDragIsOneUndoStep();
+    void threeDStrokeAsksBeforeLargeUndo_data();
+    void threeDStrokeAsksBeforeLargeUndo();
     void progressDialogStopsOnEscapeOrClose_data();
     void progressDialogStopsOnEscapeOrClose();
     void undoTimerDuringThreeDBrush();

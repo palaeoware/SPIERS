@@ -54,7 +54,8 @@ public:
     void CompressAllWorkingFiles(int level);
     void CompressAllSourceFiles(int level);
     void Apply3DBrush(int button);
-    bool Apply3DStroke(const QList<QPoint> &path, int button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes = nullptr);
+    bool Apply3DStroke(const QList<QPoint> &path, int button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes = nullptr,
+                       bool keepRecords = true);
     bool copying;
 
     void GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *bh);
