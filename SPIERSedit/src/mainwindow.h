@@ -668,6 +668,6 @@ private:
     ProjectManager *m_projectManager;    /// Project manager singleton — owns current project data.
 };
 
-extern MainWindow *mainAppWindow; /// The program's single main window, set in its constructor
+extern MainWindow *g_mainWindow; /// The program's single main window, set in its constructor
 
 #endif

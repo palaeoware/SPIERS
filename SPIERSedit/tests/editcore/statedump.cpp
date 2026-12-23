@@ -325,12 +325,12 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("GradientMaxDistValue"), requireProject()->generationSettings().gradientMaxDistValue);
     dump.add(QStringLiteral("GradientMinDist"), requireProject()->generationSettings().gradientMinDist);
     dump.add(QStringLiteral("GradientMinDistValue"), requireProject()->generationSettings().gradientMinDistValue);
-    if (mainAppWindow != nullptr)
+    if (g_mainWindow != nullptr)
     {
-        dump.add(QStringLiteral("RadialCentreX"), mainAppWindow->GetRadialCentreX());
-        dump.add(QStringLiteral("RadialCentreY"), mainAppWindow->GetRadialCentreY());
-        dump.add(QStringLiteral("RadialRadius"), mainAppWindow->GetRadialRadius());
-        dump.add(QStringLiteral("RadialAdjust"), mainAppWindow->GetRadialAdjust());
+        dump.add(QStringLiteral("RadialCentreX"), g_mainWindow->GetRadialCentreX());
+        dump.add(QStringLiteral("RadialCentreY"), g_mainWindow->GetRadialCentreY());
+        dump.add(QStringLiteral("RadialRadius"), g_mainWindow->GetRadialRadius());
+        dump.add(QStringLiteral("RadialAdjust"), g_mainWindow->GetRadialAdjust());
     }
     if (mlInterface != nullptr)
     {

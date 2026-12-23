@@ -56,7 +56,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
 
     //if I'm in LCE mode and don't have a sample - grab one
     //MIGHT have swapped into this mode mid mouse-action - so not always on mousedown
-    if (!got_LCE_sample && mainAppWindow->tabWidget->currentIndex() == 3 && requireProject()->currentMode() == 5 && mouse_down)
+    if (!got_LCE_sample && g_mainWindow->tabWidget->currentIndex() == 3 && requireProject()->currentMode() == 5 && mouse_down)
     {
         //ensure correct size
         if (LCE_sample.size() != geometry.fwidth4 * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
@@ -79,8 +79,8 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         guiState().setLastMouseX(x);
         guiState().setLastMouseY(y);
 
-        if (mainAppWindow && mainAppWindow->previewWidget3D->isShowingPositionIndicator())
-            mainAppWindow->previewWidget3D->update();
+        if (g_mainWindow && g_mainWindow->previewWidget3D->isShowingPositionIndicator())
+            g_mainWindow->previewWidget3D->update();
 
         guiState().setMouseMoved(true);
         if (button > 0)
@@ -183,11 +183,11 @@ void myscene::DoAction(int x, int y)
     else if (button == 3)
     {
 
-        int newX = mainAppWindow->graphicsView->horizontalScrollBar()->value() - (x - m_panLastX);
-        mainAppWindow->graphicsView->horizontalScrollBar()->setValue(newX);
+        int newX = g_mainWindow->graphicsView->horizontalScrollBar()->value() - (x - m_panLastX);
+        g_mainWindow->graphicsView->horizontalScrollBar()->setValue(newX);
 
-        int newY =  mainAppWindow->graphicsView->verticalScrollBar()->value() - (y - m_panLastY);
-        mainAppWindow->graphicsView->verticalScrollBar()->setValue(newY);
+        int newY =  g_mainWindow->graphicsView->verticalScrollBar()->value() - (y - m_panLastY);
+        g_mainWindow->graphicsView->verticalScrollBar()->setValue(newY);
 
         m_panLastX = x;
         m_panLastY = y;
@@ -206,7 +206,7 @@ void myscene::DoAction(int x, int y)
             {
                 if (m_dragMoves == 0)
                 {
-                    mainAppWindow->ApplyMaskFloodFill(
+                    g_mainWindow->ApplyMaskFloodFill(
                         guiState().lastMouseX(),
                         guiState().lastMouseY(),
                         button == 1 ? requireProject()->selectedMask() : requireProject()->selectedRightMask());
@@ -241,7 +241,7 @@ void myscene::DoAction(int x, int y)
                         {
                             break;
                         }
-                        mainAppWindow->MakeUndo(
+                        g_mainWindow->MakeUndo(
                             "automatic curve node edit");
                         automaticCurveDrag = true;
                         automaticCurveDragCurve =
@@ -281,7 +281,7 @@ void myscene::DoAction(int x, int y)
             else Brush.segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case 5:
-            if (mainAppWindow->tabWidget->currentIndex() != 3 || requireProject()->generationSettings().rangeSelectedOnly)
+            if (g_mainWindow->tabWidget->currentIndex() != 3 || requireProject()->generationSettings().rangeSelectedOnly)
                 Brush.recalc(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), &LCE_sample, &gen_locks);
             else
                 //all segs
@@ -316,7 +316,7 @@ void myscene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     maskFloodFillStroke =
         requireProject()->currentMode() == 1
         && (event->modifiers().testFlag(Qt::ControlModifier)
-            || mainAppWindow->MaskFloodFillForAllClicks());
+            || g_mainWindow->MaskFloodFillForAllClicks());
 
     DoMouse(x, y, but);
     return;
@@ -341,8 +341,8 @@ void myscene::MouseUp()
                 "Automatic curve interpolation failed because "
                 "the curve data is inconsistent.");
         }
-        mainAppWindow->RefreshCurves();
-        ShowImage(mainAppWindow->graphicsView);
+        g_mainWindow->RefreshCurves();
+        ShowImage(g_mainWindow->graphicsView);
     }
     automaticCurveDrag = false;
     automaticCurveDragCurve = -1;

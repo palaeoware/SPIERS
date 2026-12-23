@@ -491,7 +491,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
             while (r == false || slot->isNull())
             {
                 //qDebug()<<"In warning";
-                QMessageBox::warning(mainAppWindow, "Problem opening file", "Couldn't load segment image, oh dear!  " + sfname + "\nWill try again - perhaps you can fix the file?");
+                QMessageBox::warning(g_mainWindow, "Problem opening file", "Couldn't load segment image, oh dear!  " + sfname + "\nWill try again - perhaps you can fix the file?");
                 r = slot->load(sfname);
                 //qDebug()<<"Tried again, now OK. tbuff is "<<tbuff;
             }
@@ -2287,7 +2287,7 @@ void WriteSettings()
     const ProjectGeometry geometry = requireProject()->geometry();
     //DumpSettings();
 
-    requireProject()->setNotes(mainAppWindow->plainTextEdit->toPlainText());
+    requireProject()->setNotes(g_mainWindow->plainTextEdit->toPlainText());
     int n;
     QString Fname = slices.files.at(0);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
@@ -2408,7 +2408,7 @@ void WriteSettings()
         out << o->Merge;
     }
 
-    QByteArray b =  mainAppWindow->saveState(SPEFILEVERSION);
+    QByteArray b =  g_mainWindow->saveState(SPEFILEVERSION);
     out << b;
 
     out << panels.showGeneration;
@@ -2444,10 +2444,10 @@ void WriteSettings()
     out << generation.lceRadius;
     out << generation.lceAdjust;
 
-    out << mainAppWindow->GetRadialCentreX();
-    out << mainAppWindow->GetRadialCentreY();
-    out << mainAppWindow->GetRadialRadius();
-    out << mainAppWindow->GetRadialAdjust();
+    out << g_mainWindow->GetRadialCentreX();
+    out << g_mainWindow->GetRadialCentreY();
+    out << g_mainWindow->GetRadialRadius();
+    out << g_mainWindow->GetRadialAdjust();
 
     out << generation.gradientDensity;
     out << generation.gradientMaxDist;
@@ -2457,11 +2457,11 @@ void WriteSettings()
 
     //ML stuff
     out << brushSettings.segmentAppliesLocks;
-    out << mainAppWindow->actionIncremental_sampling->isChecked();
-    out << mainAppWindow->spinBoxMLSampling->value();
-    out << mainAppWindow->spinBoxMLDepth->value();
-    out << mainAppWindow->spinBoxMLTrees->value();
-    out << mainAppWindow->spinBoxMinSampleCount->value();
+    out << g_mainWindow->actionIncremental_sampling->isChecked();
+    out << g_mainWindow->spinBoxMLSampling->value();
+    out << g_mainWindow->spinBoxMLDepth->value();
+    out << g_mainWindow->spinBoxMLTrees->value();
+    out << g_mainWindow->spinBoxMinSampleCount->value();
 
     out << mlInterface->DumpFeaturesToByteArray();
 
@@ -2849,7 +2849,7 @@ void ReadSettings()
 
     QByteArray b;
     in >> b;
-    mainAppWindow->restoreState(b, SPEFILEVERSION);
+    g_mainWindow->restoreState(b, SPEFILEVERSION);
 
     requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
     {
@@ -2960,10 +2960,10 @@ void ReadSettings()
 
     if (tempX != -1)
     {
-        mainAppWindow->SetRadialCentreX(tempX);
-        mainAppWindow->SetRadialCentreY(tempY);
-        mainAppWindow->SetRadialRadius(tempRad);
-        mainAppWindow->SetRadialAdjust(tempAdjust);
+        g_mainWindow->SetRadialCentreX(tempX);
+        g_mainWindow->SetRadialCentreY(tempY);
+        g_mainWindow->SetRadialRadius(tempRad);
+        g_mainWindow->SetRadialAdjust(tempAdjust);
     }
 
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
@@ -2976,11 +2976,11 @@ void ReadSettings()
     });
 
     // Setting a box runs its slot, which writes the settings, so each value is read just before
-    mainAppWindow->SetGradientDensity(requireProject()->generationSettings().gradientDensity);
-    mainAppWindow->SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
-    mainAppWindow->SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
-    mainAppWindow->SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
-    mainAppWindow->SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
+    g_mainWindow->SetGradientDensity(requireProject()->generationSettings().gradientDensity);
+    g_mainWindow->SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
+    g_mainWindow->SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
+    g_mainWindow->SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
+    g_mainWindow->SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
 
     //now doctor Files array using zsparsity, if necessary
     requireProject()->updateSlices([](ProjectSlices &slices)
@@ -3020,36 +3020,36 @@ void ReadSettings()
         {
             in >> brushSettings.segmentAppliesLocks;
         });
-        mainAppWindow->actionSegment_brush_applies_locks->setChecked(requireProject()->brushSettings().segmentAppliesLocks);
+        g_mainWindow->actionSegment_brush_applies_locks->setChecked(requireProject()->brushSettings().segmentAppliesLocks);
     }
     if (!in.atEnd())
     {
         in >> tempBool;
-        mainAppWindow->actionIncremental_sampling->setChecked(tempBool);
+        g_mainWindow->actionIncremental_sampling->setChecked(tempBool);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        mainAppWindow->spinBoxMLSampling->setValue(tempInt);
+        g_mainWindow->spinBoxMLSampling->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        mainAppWindow->spinBoxMLDepth->setValue(tempInt);
+        g_mainWindow->spinBoxMLDepth->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        mainAppWindow->spinBoxMLTrees->setValue(tempInt);
+        g_mainWindow->spinBoxMLTrees->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        mainAppWindow->spinBoxMinSampleCount->setValue(tempInt);
+        g_mainWindow->spinBoxMinSampleCount->setValue(tempInt);
     }
 
     if (!in.atEnd())

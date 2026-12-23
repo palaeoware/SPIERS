@@ -38,7 +38,7 @@ mainview::mainview(QObject *parent) : QGraphicsView()
 void mainview::wheelEvent(QWheelEvent *event)
 {
     //event->ignore();
-    mainAppWindow->MouseZoom(event->angleDelta().y());
+    g_mainWindow->MouseZoom(event->angleDelta().y());
 
 }
 
@@ -52,7 +52,7 @@ bool mainview::eventFilter(QObject *obj, QEvent *event)
 {
     if (event->type() == QEvent::Wheel && underMouse())
     {
-        mainAppWindow->MouseZoom((static_cast<QWheelEvent *>(event))->angleDelta().y());
+        g_mainWindow->MouseZoom((static_cast<QWheelEvent *>(event))->angleDelta().y());
         return true; //stop further wheel processing
     }
     // standard event processing

@@ -986,7 +986,7 @@ void CopyingImpl::Apply3DBrush(int button)
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     //ML recalc only predicts for the current slice, so would write wrong data to other slices
-    if (requireProject()->currentMode() == 5 && mainAppWindow->tabWidget->currentIndex() == 1)
+    if (requireProject()->currentMode() == 5 && g_mainWindow->tabWidget->currentIndex() == 1)
     {
         Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
         return;
@@ -1076,12 +1076,12 @@ void CopyingImpl::Apply3DBrush(int button)
             else Brush.segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case 5:
-            if (mainAppWindow->tabWidget->currentIndex() < 2 || requireProject()->generationSettings().rangeSelectedOnly || mainAppWindow->tabWidget->currentIndex() > 2)
+            if (g_mainWindow->tabWidget->currentIndex() < 2 || requireProject()->generationSettings().rangeSelectedOnly || g_mainWindow->tabWidget->currentIndex() > 2)
             {
 
                 QByteArray NewLocks;
 
-                if (mainAppWindow->tabWidget->currentIndex() == 3) //LCE mode
+                if (g_mainWindow->tabWidget->currentIndex() == 3) //LCE mode
                 {
                     if (LCE_sample.size() != geometry.fwidth * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
                     // get data from the grey array
@@ -1099,7 +1099,7 @@ void CopyingImpl::Apply3DBrush(int button)
             {
                 QByteArray NewLocks;
 
-                if (mainAppWindow->tabWidget->currentIndex() == 3) //LCE mode
+                if (g_mainWindow->tabWidget->currentIndex() == 3) //LCE mode
                 {
                     if (LCE_sample.size() != geometry.fwidth * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
                     // get data from the grey array

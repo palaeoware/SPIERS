@@ -59,7 +59,7 @@
 #include <QStandardPaths>
 #include "mlfeaturepresets.h"
 
-MainWindow *mainAppWindow = nullptr;
+MainWindow *g_mainWindow = nullptr;
 //Contains all main window manipulation code - e.g. dock handling
 
 MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
@@ -67,7 +67,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 {
     bh = new BeamHardening();
     DontRedoZoom = false;
-    mainAppWindow = this;
+    g_mainWindow = this;
     m_projectManager = new ProjectManager(this);  // Owns the project data
     // An empty Project (no files) until the first New, Open or Import, each of
     // which replaces it with a fresh one (see ReplaceWithFreshProject()).
@@ -444,8 +444,8 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     RangeGraphicsView->fitInView(0, 0, 255, 255);
 
     // Makes sure you can see tab labels when docked with decent size font
-    mainAppWindow->setTabPosition(Qt::LeftDockWidgetArea, QTabWidget::West);
-    mainAppWindow->setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - No files loaded");
+    g_mainWindow->setTabPosition(Qt::LeftDockWidgetArea, QTabWidget::West);
+    g_mainWindow->setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - No files loaded");
 
     guiState().setTimersPaused(false);
 
@@ -1962,7 +1962,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 
     SetUpGUIFromSettings();
     //Raise the slice selector so it is clear this is tabbed but present
-    mainAppWindow->SliceSelector->raise();
+    g_mainWindow->SliceSelector->raise();
     DockOutputSettings->setVisible(true);
 
     //Set up a single output object

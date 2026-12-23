@@ -652,7 +652,7 @@ void Brush_class::brighten(int x, int y, int segment, int effect)
     const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<x<<y<<segment<<effect;
     int n;
-    int soft_effect = 10 - mainAppWindow->SpinSoft->value();
+    int soft_effect = 10 - g_mainWindow->SpinSoft->value();
     //work out real values for this
     int soft_start = static_cast<int>((static_cast<double>(soft_effect)   * static_cast<double>(Radius) / 10.0));
     //soft_start is distance out if pixels for softing to start
@@ -822,7 +822,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
     int xoff, yoff;
     int ax, ay;
 
-    if (mainAppWindow->tabWidget->currentIndex() == 1) //Special case - recalc for ML - affects all segments
+    if (g_mainWindow->tabWidget->currentIndex() == 1) //Special case - recalc for ML - affects all segments
     {
         recalcForML(x, y, locks);
         return;
