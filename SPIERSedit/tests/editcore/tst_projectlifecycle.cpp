@@ -270,6 +270,52 @@ void TestProjectLifecycle::dockPanelsScrollRatherThanSquash()
     QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
 }
 
+/**
+ *
+ * Closing a panel gives its height to the others on that side; showing it
+ * again gives it back, so the 3D preview (or any panel) returns to the
+ * height it had rather than keeping the space it was lent.
+ *
+ **/
+void TestProjectLifecycle::panelGetsItsHeightBackWhenShownAgain()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_panel_heights");
+    spec.slices = 3;
+    spec.seed = 73;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    auto settle = []()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            QCoreApplication::processEvents();
+        }
+    };
+    window->DockPreview3D->setVisible(true);
+    window->DockMasksSettings->setVisible(true);
+    window->dockWidget_Generate->setVisible(true);
+    settle();
+    const int previewHeight = window->DockPreview3D->height();
+    const int masksHeight = window->DockMasksSettings->height();
+    const int generateHeight = window->dockWidget_Generate->height();
+
+    for (QDockWidget *panel : {window->DockMasksSettings, window->dockWidget_Generate})
+    {
+        panel->setVisible(false);
+        settle();
+        panel->setVisible(true);
+        settle();
+    }
+    const QString heights = QStringLiteral("preview %1 -> %2, masks %3 -> %4, generate %5 -> %6")
+                            .arg(previewHeight).arg(window->DockPreview3D->height()).arg(masksHeight)
+                            .arg(window->DockMasksSettings->height()).arg(generateHeight).arg(window->dockWidget_Generate->height());
+    QVERIFY2(qAbs(window->DockPreview3D->height() - previewHeight) <= 2, qPrintable(heights));
+    QVERIFY2(qAbs(window->DockMasksSettings->height() - masksHeight) <= 2, qPrintable(heights));
+    QVERIFY2(qAbs(window->dockWidget_Generate->height() - generateHeight) <= 2, qPrintable(heights));
+}
+
 void TestProjectLifecycle::cleanup()
 {
     // Every pixel buffer access, in the program and the test, held the lock
