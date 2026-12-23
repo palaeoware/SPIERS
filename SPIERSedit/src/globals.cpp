@@ -58,7 +58,6 @@ bool bodgeflag = false;
 // PROJECT-SPECIFIC: DISPLAY & RENDERING STATE
 // ============================================================================
 
-double CurrentPolyContrast = 0.0;
 
 
 // ============================================================================

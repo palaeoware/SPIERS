@@ -43,7 +43,7 @@ extern uchar RadialPixel(int w, int h, uchar *original_data, QByteArray *new_loc
 extern bool HasLegacyPolynomial(const Segment *segment);
 extern void MakePolyGreyScale(int seg, int fnum, bool flag);
 extern void MakeRangeGreyScale(int seg, int fnum, bool flag);
-extern uchar PolyPixel(int w, int h, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage);
+extern uchar PolyPixel(int w, int h, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, double polyContrast);
 extern uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation);
 extern uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation);
 extern double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg);

@@ -1215,7 +1215,7 @@ double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg)
     return result;
 }
 
-uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage)
+uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, double polyContrast)
 {
     w *= geometry.colMonoScale;
     h *= geometry.colMonoScale;
@@ -1250,7 +1250,7 @@ uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QLis
     }
 
     //have my average RGB values  - work out function!
-    int temp = static_cast<int>(128 + CalcPoly(static_cast<uchar>(rtot), static_cast<uchar>(gtot), static_cast<uchar>(btot), seg) * CurrentPolyContrast);
+    int temp = static_cast<int>(128 + CalcPoly(static_cast<uchar>(rtot), static_cast<uchar>(gtot), static_cast<uchar>(btot), seg) * polyContrast);
 
     if (temp < 0) return 0;
     if (temp > 255) return 255;
@@ -1328,7 +1328,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
     QImage &colourImage = requireProject()->colourArray();
     if (!HasLegacyPolynomial(segments[seg])) return;
 
-    CurrentPolyContrast = pow(static_cast<double>(2), segments[seg]->PolyContrast) / segments[seg]->PolyScale;
+    const double polyContrast = pow(static_cast<double>(2), segments[seg]->PolyContrast) / segments[seg]->PolyScale;
 
     //load data for file - can and should assume existing data is safe
     if (!flag) LoadAllData(fnum);
@@ -1347,7 +1347,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - PolyPixel(w, h, seg, geometry, segments, colourImage);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - PolyPixel(w, h, seg, geometry, segments, colourImage, polyContrast);
             }
     }
     else
@@ -1355,7 +1355,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = PolyPixel(w, h, seg, geometry, segments, colourImage);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = PolyPixel(w, h, seg, geometry, segments, colourImage, polyContrast);
             }
     }
     if (!flag) SaveGreyData(fnum, seg);

@@ -251,7 +251,6 @@ extern bool bodgeflag;                      /// Temporary bodge/hack flag
 // (Should eventually migrate to Project class)
 // ============================================================================
 
-extern double CurrentPolyContrast;          /// Current polynomial contrast rendering param
 
 
 // ============================================================================
