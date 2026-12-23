@@ -753,7 +753,7 @@ void MainWindow::RefreshSegmentsBoxes()
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
 
-    clearing = true; //flag to control maskbox change event and stop it triggering
+    m_refillingBoxes = true; //flag to control maskbox change event and stop it triggering
     SegBoxLeft->clear();
     SegBoxRight->clear();
     SegBoxRight->addItem("[Delete All]", -2);
@@ -788,7 +788,7 @@ void MainWindow::RefreshSegmentsBoxes()
     if (found == -1) SegBoxRight->setCurrentIndex(0);
     else SegBoxRight->setCurrentIndex(found);
 
-    clearing = false;
+    m_refillingBoxes = false;
 
 }
 
@@ -796,7 +796,7 @@ void MainWindow::RefreshMasksBoxes()
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
-    clearing = true; //flag to control maskbox change event and stop it triggering
+    m_refillingBoxes = true; //flag to control maskbox change event and stop it triggering
     MaskBoxLeft->clear();
     MaskBoxRight->clear();
     QList <bool> usedflags;
@@ -829,7 +829,7 @@ void MainWindow::RefreshMasksBoxes()
     found = MaskBoxLeft->findData(requireProject()->selectedRightMask());
     if (found == -1) MaskBoxRight->setCurrentIndex(0);
     else MaskBoxRight->setCurrentIndex(found);
-    clearing = false;
+    m_refillingBoxes = false;
 }
 
 QString MainWindow::TextForSliceSelectorBox(int i)
@@ -2281,36 +2281,36 @@ void MainWindow::ResetUndo()
 void MainWindow::on_OOTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
     QTime now = QTime::currentTime();
-    if (LastColumnClicked == column && LastItemClicked == item)
+    if (m_lastColumnClicked == column && m_lastItemClicked == item)
     {
-        if (LastTimeClicked.msecsTo(now) < 500)   //double click
+        if (m_lastTimeClicked.msecsTo(now) < 500)   //double click
         {
             on_OOTreeWidget_itemDoubleClicked(item, column);
             return;
         }
     }
 
-    LastItemClicked = item;
-    LastTimeClicked = now;
-    LastColumnClicked = column;
+    m_lastItemClicked = item;
+    m_lastTimeClicked = now;
+    m_lastColumnClicked = column;
 
 }
 
 void MainWindow::on_CurvesTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
     QTime now = QTime::currentTime();
-    if (LastColumnClicked == column && LastItemClicked == item)
+    if (m_lastColumnClicked == column && m_lastItemClicked == item)
     {
-        if (LastTimeClicked.msecsTo(now) < 500)   //double click
+        if (m_lastTimeClicked.msecsTo(now) < 500)   //double click
         {
             on_CurvesTreeWidget_itemDoubleClicked(item, column);
             return;
         }
     }
 
-    LastItemClicked = item;
-    LastTimeClicked = now;
-    LastColumnClicked = column;
+    m_lastItemClicked = item;
+    m_lastTimeClicked = now;
+    m_lastColumnClicked = column;
 
 }
 
@@ -2320,18 +2320,18 @@ void MainWindow::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
     const int maxUsedMask = requireProject()->maxUsedMask();
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
     QTime now = QTime::currentTime();
-    if (LastColumnClicked == column && LastItemClicked == item)
+    if (m_lastColumnClicked == column && m_lastItemClicked == item)
     {
-        if (LastTimeClicked.msecsTo(now) < 500)   //double click
+        if (m_lastTimeClicked.msecsTo(now) < 500)   //double click
         {
             on_MasksTreeWidget_itemDoubleClicked(item, column);
             return;
         }
     }
 
-    LastItemClicked = item;
-    LastTimeClicked = now;
-    LastColumnClicked = column;
+    m_lastItemClicked = item;
+    m_lastTimeClicked = now;
+    m_lastColumnClicked = column;
 
     if (column > 0) return;
     {
@@ -2374,18 +2374,18 @@ void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int co
 
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
     QTime now = QTime::currentTime();
-    if (LastColumnClicked == column && LastItemClicked == item)
+    if (m_lastColumnClicked == column && m_lastItemClicked == item)
     {
-        if (LastTimeClicked.msecsTo(now) < 500)   //double click
+        if (m_lastTimeClicked.msecsTo(now) < 500)   //double click
         {
             on_SegmentsTreeWidget_itemDoubleClicked(item, column);
             return;
         }
     }
 
-    LastItemClicked = item;
-    LastTimeClicked = now;
-    LastColumnClicked = column;
+    m_lastItemClicked = item;
+    m_lastTimeClicked = now;
+    m_lastColumnClicked = column;
 
     if (column != 0) return;
     {
@@ -2907,7 +2907,7 @@ void MainWindow::on_MasksTreeWidget_itemSelectionChanged()
         t->setFont(1, f);
     }
 
-    if (MasksTreeWidget->selectedItems().count() == 1 && NoUpdateSelectionFlag == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
+    if (MasksTreeWidget->selectedItems().count() == 1 && m_noSelectionUpdate == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
     {
         for (int i = 0;  i <= maxUsedMask; i++)
         {
@@ -2941,7 +2941,7 @@ void MainWindow::on_SegmentsTreeWidget_itemSelectionChanged()
 
     //if only one item selected, change the primary selection!
 
-    if (SegmentsTreeWidget->selectedItems().count() == 1 && NoUpdateSelectionFlag == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
+    if (SegmentsTreeWidget->selectedItems().count() == 1 && m_noSelectionUpdate == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
     {
         for (int i = 0;  i < segmentCount; i++)
         {
@@ -2984,7 +2984,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
     const int segmentCount = requireProject()->segmentCount();
     if (bodgeflag) return;
     //are we in the odd select mode?
-    if (OutputRegroupMode)
+    if (m_outputRegroupMode)
     {
         int count = 0;
         for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
@@ -3005,7 +3005,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
         }
         if (count > 0)
         {
-            OutputRegroupMode = false;
+            m_outputRegroupMode = false;
             OOTreeWidget->setCursor(Qt::ArrowCursor);
             RefreshOO();
         }
@@ -3014,7 +3014,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
             if (QMessageBox::question(this, "Move Object to Group", "Select a group to move selected objects to, or click Cancel to abort", QMessageBox::Ok | QMessageBox::Cancel)
                     == QMessageBox::Cancel)
             {
-                OutputRegroupMode = false;
+                m_outputRegroupMode = false;
                 OOTreeWidget->setCursor(Qt::ArrowCursor);
             }
         }
@@ -3039,7 +3039,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
             if (requireProject()->outputObjects()[i]->widgetitem == t[0])
             {
                 //single selection - alter selections of other stuff
-                NoUpdateSelectionFlag = true; //stops selections changing the working mask
+                m_noSelectionUpdate = true; //stops selections changing the working mask
 
                 for (int j = 0; j <= maxUsedMask; j++) if (maskSettings[j]->widgetitem) maskSettings[j]->widgetitem->setSelected(false);
                 for (int j = 0; j < requireProject()->outputObjects()[i]->ComponentMasks.count(); j++)
@@ -3057,7 +3057,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
                 for (int j = 0; j < requireProject()->outputObjects()[i]->CurveComponents.count(); j++)
                     curves[requireProject()->outputObjects()[i]->CurveComponents[j]]->widgetitem->setSelected(true);
 
-                NoUpdateSelectionFlag = false;
+                m_noSelectionUpdate = false;
 
             }
     }
@@ -3112,7 +3112,7 @@ void MainWindow::on_actionMove_item_to_Group_triggered()
         else  requireProject()->outputObjects()[i]->TempSelected = false;
         if (count != 0)
         {
-            OutputRegroupMode = true;
+            m_outputRegroupMode = true;
             OOTreeWidget->setCursor(Qt::PointingHandCursor);
         }
     }

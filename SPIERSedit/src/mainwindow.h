@@ -655,6 +655,13 @@ private:
 
     QElapsedTimer DoubleClickTimer; /// Measures inter-click time to distinguish double-clicks in the slice view.
 
+    bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
+    bool m_noSelectionUpdate = false;       /// True while an output object's parts are selected: the mask and segment lists keep the working ones
+    bool m_outputRegroupMode = false;       /// Move to Group is waiting for a group to be selected
+    QTreeWidgetItem *m_lastItemClicked = nullptr; /// Last list item pressed (manual double-click detection; compared, never dereferenced)
+    QTime m_lastTimeClicked;                /// When that item was pressed
+    int m_lastColumnClicked = 0;            /// Column of that press
+
     BeamHardeningCenterIcon *centerIcon; /// Overlay icon marking the beam-hardening correction centre on the slice view.
     BeamHardening *bh;                   /// Beam-hardening correction processing object.
     ProjectManager *m_projectManager;    /// Project manager singleton — owns current project data.

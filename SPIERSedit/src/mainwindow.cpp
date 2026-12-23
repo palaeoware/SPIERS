@@ -381,9 +381,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     NextKey->addItems(items);
     NextKey->setCurrentIndex(1);
 
-    OutputRegroupMode = false;
-    NoUpdateSelectionFlag = false;
-
     actionBright->setIcon(QIcon(":/icons/bulb.bmp"));
     actionSegment->setIcon(QIcon(":/icons/segment.bmp"));
     actionRecalc->setIcon(QIcon(":/icons/Recalc.bmp"));
@@ -715,7 +712,7 @@ void MainWindow::SaveSettings()
 void MainWindow::LeftMaskChanged(int index)
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    if (clearing == false)
+    if (m_refillingBoxes == false)
     {
         int old = requireProject()->selectedMask();
         requireProject()->setSelectedMask((MaskBoxLeft->itemData(index)).toInt());
@@ -729,7 +726,7 @@ void MainWindow::LeftMaskChanged(int index)
 void MainWindow::RightMaskChanged(int index)
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    if (clearing == false)
+    if (m_refillingBoxes == false)
     {
         int old = requireProject()->selectedRightMask();
         requireProject()->setSelectedRightMask((MaskBoxRight->itemData(index)).toInt());
@@ -776,7 +773,7 @@ bool MainWindow::MaskFloodFillForAllClicks() const
 void MainWindow::LeftSegChanged(int index)
 {
     const QList<Segment *> segments = requireProject()->segments();
-    if (clearing == false)
+    if (m_refillingBoxes == false)
     {
         int old = requireProject()->currentSegment();
         requireProject()->setCurrentSegment((SegBoxLeft->itemData(index)).toInt());
@@ -791,7 +788,7 @@ void MainWindow::RightSegChanged(int index)
 {
     const QList<Segment *> segments = requireProject()->segments();
 
-    if (clearing == false)
+    if (m_refillingBoxes == false)
     {
         int old = requireProject()->currentRightSegment();
         requireProject()->setCurrentRightSegment((SegBoxRight->itemData(index)).toInt());
@@ -1166,7 +1163,7 @@ void MainWindow::InitStates()
 {
     actionMain_Toolbox->setChecked(true);
     actionGeneration->setChecked(true);
-    clearing = false;
+    m_refillingBoxes = false;
     //Do other inits
 }
 

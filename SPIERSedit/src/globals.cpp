@@ -40,7 +40,6 @@ QSurfaceFormat surfaceFormat;
 // ============================================================================
 
 bool Active = false;
-bool clearing = false;
 bool pausetimers = false;
 bool temptestflag = false;
 bool bodgeflag = false;
@@ -99,17 +98,12 @@ int LastMouseX = 0;
 int LastMouseY = 0;
 bool MoveFlag = false;
 bool ChangeFlag = false;
-bool NoUpdateSelectionFlag = false;
 bool escapeFlag = false;
 bool previewGradient = false;
-bool OutputRegroupMode = false;
 double k = 0.0;
 double LastZoom = 1.0;
 
 QGraphicsPixmapItem *MainImage = nullptr;
-QTreeWidgetItem *LastItemClicked = nullptr;
-QTime LastTimeClicked;
-int LastColumnClicked = 0;
 
 // ============================================================================
 // PROGRAM SETTINGS (Persisted via QSettings)

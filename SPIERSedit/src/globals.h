@@ -241,7 +241,6 @@ extern QSurfaceFormat surfaceFormat;
 // ============================================================================
 
 extern bool Active;                         /// Overall program active state
-extern bool clearing;                       /// Currently clearing project data
 extern bool pausetimers;                    /// Pause timer-based operations
 extern bool temptestflag;                   /// Temporary test/debug flag
 extern bool bodgeflag;                      /// Temporary bodge/hack flag
@@ -303,17 +302,12 @@ extern double CurrentPolyContrast;          /// Current polynomial contrast rend
 
 extern int LastMouseX, LastMouseY;          /// Last mouse position
 extern bool MoveFlag, ChangeFlag;           /// Interaction state flags
-extern bool NoUpdateSelectionFlag;          /// Suppress selection updates
 extern bool escapeFlag;                     /// Escape key pressed
 extern bool previewGradient;                /// Preview gradient before apply
-extern bool OutputRegroupMode;              /// Output object regroup mode
 extern double k;                            /// Temporary calculation variable
 extern double LastZoom;                     /// Last recorded zoom level
 
 extern QGraphicsPixmapItem *MainImage;      /// Main canvas image item
-extern QTreeWidgetItem *LastItemClicked;    /// Last clicked tree widget item
-extern QTime LastTimeClicked;               /// Time of last click
-extern int LastColumnClicked;               /// Last clicked column index
 
 // ============================================================================
 // PROGRAM SETTINGS (Persisted via QSettings)
