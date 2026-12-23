@@ -1298,12 +1298,12 @@ void MainWindow::on_GenerateButton_clicked()
 
     //save all my data
     CopyingImpl dialog;
-    if (tabwidget->currentIndex() == 0) dialog.GenerateLinear(SliceSelectorList);
-    if (tabwidget->currentIndex() == 1) mlInterface->Generate(SliceSelectorList);
-    if (tabwidget->currentIndex() == 2) dialog.GenerateRange(SliceSelectorList);
-    if (tabwidget->currentIndex() == 3) dialog.GenerateLCE(SliceSelectorList);
-    if (tabwidget->currentIndex() == 4) dialog.GenerateRadial(SliceSelectorList, bh);
-    if (tabwidget->currentIndex() == 5)
+    if (tabWidget->currentIndex() == 0) dialog.GenerateLinear(SliceSelectorList);
+    if (tabWidget->currentIndex() == 1) mlInterface->Generate(SliceSelectorList);
+    if (tabWidget->currentIndex() == 2) dialog.GenerateRange(SliceSelectorList);
+    if (tabWidget->currentIndex() == 3) dialog.GenerateLCE(SliceSelectorList);
+    if (tabWidget->currentIndex() == 4) dialog.GenerateRadial(SliceSelectorList, bh);
+    if (tabWidget->currentIndex() == 5)
     {
         dialog.GenerateGradient(SliceSelectorList);
         chkGradientsPreview->setChecked(false); //always turn off preview after a generate

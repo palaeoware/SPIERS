@@ -822,7 +822,7 @@ void Brush_class::recalc(int x, int y, int segment, QVector<uchar> *sample, QByt
     int xoff, yoff;
     int ax, ay;
 
-    if (tabwidget->currentIndex() == 1) //Special case - recalc for ML - affects all segments
+    if (mainAppWindow->tabWidget->currentIndex() == 1) //Special case - recalc for ML - affects all segments
     {
         recalcForML(x, y, locks);
         return;

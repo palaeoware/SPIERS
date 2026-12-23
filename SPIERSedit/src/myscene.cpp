@@ -56,7 +56,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
 
     //if I'm in LCE mode and don't have a sample - grab one
     //MIGHT have swapped into this mode mid mouse-action - so not always on mousedown
-    if (!got_LCE_sample && tabwidget->currentIndex() == 3 && requireProject()->currentMode() == 5 && mouse_down)
+    if (!got_LCE_sample && mainAppWindow->tabWidget->currentIndex() == 3 && requireProject()->currentMode() == 5 && mouse_down)
     {
         //ensure correct size
         if (LCE_sample.size() != geometry.fwidth4 * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
@@ -281,7 +281,7 @@ void myscene::DoAction(int x, int y)
             else Brush.segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case 5:
-            if (tabwidget->currentIndex() != 3 || requireProject()->generationSettings().rangeSelectedOnly)
+            if (mainAppWindow->tabWidget->currentIndex() != 3 || requireProject()->generationSettings().rangeSelectedOnly)
                 Brush.recalc(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), &LCE_sample, &gen_locks);
             else
                 //all segs

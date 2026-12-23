@@ -363,7 +363,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     connect(timer3, SIGNAL(timeout()), this, SLOT(autosave()));
     timer3->start(appSettings().autoSaveMinutes() * 1000 * 60); //convert mins to ms
 
-    tabwidget = tabWidget;
     BuildRecentFiles();  //do the menus
     InitStates();
 

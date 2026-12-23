@@ -221,7 +221,6 @@ public:
 // GLOBAL POINTERS
 // ============================================================================
 
-extern QTabWidget *tabwidget;               /// The main window's tab widget
 extern MLInterface *mlInterface;            /// Machine-learning generation interface
 
 // ============================================================================
