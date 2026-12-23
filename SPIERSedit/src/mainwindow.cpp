@@ -1014,6 +1014,13 @@ void MainWindow::SetUpGUIFromSettings()
     PixelSensitivity->setValue(requireProject()->outputSettings().pixelSensitivity);
     DownsampleZ->setValue(requireProject()->outputSettings().zDownsample);
     DownsampleXY->setValue(requireProject()->outputSettings().xyDownsample);
+    // The gradient boxes and preview tick follow the project (File > New resets them; Open reads them)
+    SetGradientDensity(requireProject()->generationSettings().gradientDensity);
+    SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
+    SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
+    SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
+    SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
+    chkGradientsPreview->setChecked(guiState().gradientPreview());
 
     //Enable Everything
     CheckMirror->setChecked(requireProject()->outputSettings().mirroring);

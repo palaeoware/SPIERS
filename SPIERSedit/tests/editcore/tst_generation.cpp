@@ -564,3 +564,56 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
 
     VERIFY_GOLDEN(QStringLiteral("generation_gradient_preview"), lines);
 }
+
+/**
+ *
+ * File > New resets the project's gradient values; the five gradient boxes
+ * must show them, not the values the previous project left in the boxes
+ * (generation uses the project's values).
+ *
+ **/
+void TestGeneration::newProjectGradientBoxesShowItsValues()
+{
+    MainWindow *window = Harness::window();
+    QString error;
+    DatasetSpec first;
+    first.name = QStringLiteral("generation_gradient_boxes_first");
+    first.slices = 3;
+    first.seed = 83;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+
+    struct Box
+    {
+        QSpinBox *box;
+        int (*value)(const ProjectGenerationSettings &); /// The project's value the box shows
+    };
+    const QList<Box> boxes = {
+        {window->spinGradientsPointDensity, [](const ProjectGenerationSettings &g) { return g.gradientDensity; }},
+        {window->spinGradientsDistMin, [](const ProjectGenerationSettings &g) { return g.gradientMinDist; }},
+        {window->spinGradientsDistMax, [](const ProjectGenerationSettings &g) { return g.gradientMaxDist; }},
+        {window->spinGradientsDistMinEffect, [](const ProjectGenerationSettings &g) { return g.gradientMinDistValue; }},
+        {window->spinGradientsDistMaxEffect, [](const ProjectGenerationSettings &g) { return g.gradientMaxDistValue; }},
+    };
+    for (const Box &box : boxes)
+    {
+        const int changed = box.box->value() == box.box->maximum() ? box.box->value() - 1 : box.box->value() + 1;
+        box.box->setValue(changed);
+        QCOMPARE(box.value(requireProject()->generationSettings()), changed);
+    }
+
+    DatasetSpec second;
+    second.name = QStringLiteral("generation_gradient_boxes_second");
+    second.slices = 3;
+    second.seed = 89;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    QStringList problems;
+    for (const Box &box : boxes)
+    {
+        const int projectValue = box.value(requireProject()->generationSettings());
+        if (box.box->value() != projectValue)
+        {
+            problems << QStringLiteral("%1 shows %2, the project has %3").arg(box.box->objectName()).arg(box.box->value()).arg(projectValue);
+        }
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}

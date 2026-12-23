@@ -688,9 +688,8 @@ void TestProjectLifecycle::sampleArrayFollowsTheProject()
  * its count and the sampling must follow each step.
  *
  * A 4-slice project is created first so the state carried over from earlier
- * tests is always the same: File > New sets LastOutputFile from the full slice
- * count, and the output range spin box only clamps it when its value changes,
- * so the previous project's spin box value shows up in LastOutputFile.
+ * tests is always the same (it once fixed LastOutputFile, which File > New
+ * took from the full slice count until 1d7558d).
  *
  **/
 void TestProjectLifecycle::zSamplingFollowsTheProject()
@@ -736,8 +735,7 @@ void TestProjectLifecycle::zSamplingFollowsTheProject()
  * Change slice spacing on two working slices, then Set slice position on a
  * third, through the real dialogs. FullStretches holds a position for every
  * source slice and Stretches the sampled ones; both must survive save and
- * reopen. A 4-slice project is created first to fix the carried-over
- * LastOutputFile (see zSamplingFollowsTheProject).
+ * reopen. A 4-slice project is created first, as in zSamplingFollowsTheProject.
  *
  **/
 /**

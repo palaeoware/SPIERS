@@ -134,6 +134,7 @@ private slots:
     void greyscaleSourceGeneration();
     void generationSettingsReachGenerationAndFile();
     void gradientPreviewFollowsTheCheckBox();
+    void newProjectGradientBoxesShowItsValues();
     void cleanup();
 
 private:
