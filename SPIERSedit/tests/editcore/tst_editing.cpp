@@ -1321,7 +1321,11 @@ void TestEditing::sceneMouseFloodFillAndPan()
     QScrollBar *vertical = Harness::window()->graphicsView->verticalScrollBar();
     horizontal->setValue(200);
     vertical->setValue(200);
-    lines << QStringLiteral("scroll before pan: %1, %2 (max %3, %4)").arg(horizontal->value()).arg(vertical->value()).arg(horizontal->maximum()).arg(vertical->maximum());
+    // The scroll range follows the view's size (the window and the panels open beside it), so it is
+    // checked rather than recorded: the view must be able to scroll well past the pan
+    QVERIFY2(horizontal->maximum() > 1000 && vertical->maximum() > 1000,
+             qPrintable(QStringLiteral("scroll range %1, %2").arg(horizontal->maximum()).arg(vertical->maximum())));
+    lines << QStringLiteral("scroll before pan: %1, %2").arg(horizontal->value()).arg(vertical->value());
     send(QEvent::GraphicsSceneMouseMove, 40, 40, Qt::NoButton, Qt::NoModifier);
     send(QEvent::GraphicsSceneMousePress, 40, 40, Qt::MiddleButton, Qt::NoModifier);
     send(QEvent::GraphicsSceneMouseMove, 35, 37, Qt::MiddleButton, Qt::NoModifier);

@@ -41,10 +41,13 @@
 #include <QGraphicsSceneMouseEvent>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
 #include <QThread>
 
+static constexpr int TEST_WINDOW_MARGIN = 20;              /// Gap between the screen corner and the test window
+static constexpr QSize TEST_WINDOW_SIZE = QSize(1840, 1000); /// The test window's size on every screen
 static MainWindow *s_window = nullptr;
 static QString s_workRoot;
 
@@ -318,6 +321,11 @@ MainWindow *Harness::window()
     // Deliberately never deleted: ~MainWindow() writes the settings file and
     // the global preferences, which the tests must not do behind their back.
     s_window = new MainWindow();
+    // The window opens maximized, so its size would follow the screen the tests run on (layout and
+    // scroll results with it): give it the same size everywhere, small enough for a 1920 x 1080 screen
+    s_window->setWindowState(Qt::WindowNoState);
+    const QRect screen = s_window->screen()->availableGeometry();
+    s_window->setGeometry(QRect(screen.topLeft() + QPoint(TEST_WINDOW_MARGIN, TEST_WINDOW_MARGIN), TEST_WINDOW_SIZE));
     applyDeterministicPreferences();
     stopBackgroundTimers();
     processEvents(50);
