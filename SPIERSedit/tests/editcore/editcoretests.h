@@ -93,6 +93,7 @@ private slots:
     void threeDBrushDepthFollowsCalibration();
     void threeDBrushEveryModeMatchesGolden();
     void undoTimerDuringThreeDBrush();
+    void pausedTimersDoNothing();
     void cleanup();
 
 private:

@@ -29,6 +29,7 @@
 #include "undo.h"
 
 #include <QDialogButtonBox>
+#include <QFile>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -1110,6 +1111,59 @@ void TestEditing::threeDBrushEveryModeMatchesGolden()
  * back exactly the slice as it was before the stroke.
  *
  **/
+/**
+ *
+ * While the timers are paused (3D brush, resample), the undo timer stores no
+ * step, the screen update tick leaves its flags set, and autosave writes no
+ * settings file. Unpaused, each does its work.
+ *
+ **/
+void TestEditing::pausedTimersDoNothing()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_paused_timers"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    requireProject()->setSelectedMask(1);
+    Harness::saveProject();
+    invokeSlot("UndoTimer");
+    const QString speFile = requireProject()->fullSettingsFileName();
+
+    QStringList lines;
+    auto runTimers = [&](const QString &label)
+    {
+        Brush.resize(3, 1, 0);
+        Brush.mask(30, 30, 1);
+        Harness::endStroke();
+        const int undoBefore = requireProject()->undoHistory().undoSteps().count();
+        invokeSlot("UndoTimer");
+        const int undoAfter = requireProject()->undoHistory().undoSteps().count();
+
+        MoveFlag = true;
+        ChangeFlag = true;
+        LastMouseX = 30;
+        LastMouseY = 30;
+        invokeSlot("ScreenUpdate");
+        const bool moveLeft = MoveFlag;
+        const bool changeLeft = ChangeFlag;
+        MoveFlag = false;
+        ChangeFlag = false;
+
+        QFile::remove(speFile);
+        QVERIFY(!QFile::exists(speFile));
+        invokeSlot("autosave");
+        lines << QStringLiteral("%1: undo steps %2 -> %3, screen update flags left %4/%5, autosave wrote %6")
+                 .arg(label).arg(undoBefore).arg(undoAfter).arg(moveLeft).arg(changeLeft).arg(QFile::exists(speFile));
+    };
+
+    pausetimers = true;
+    runTimers(QStringLiteral("paused"));
+    pausetimers = false;
+    runTimers(QStringLiteral("running"));
+    Harness::saveProject();
+
+    VERIFY_GOLDEN(QStringLiteral("editing_paused_timers"), lines);
+}
+
 void TestEditing::undoTimerDuringThreeDBrush()
 {
     QString error;
