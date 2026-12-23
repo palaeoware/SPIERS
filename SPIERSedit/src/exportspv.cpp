@@ -707,11 +707,12 @@ void ExportSPV::RunLegacy(int flag)
 //     redundant full grid scan per slice per object.
 //
 //  2. Per-object pixel processing is parallelised with
-//     QtConcurrent::blockingMap after each slice load.  GA[]/Masks[] are
-//     loaded sequentially (they write to shared globals), then become
-//     read-only while all objects process their pixels concurrently.
+//     QtConcurrent::blockingMap after each slice load.  The grey arrays
+//     and masks are loaded sequentially (into the project's shared slice
+//     buffers), then become read-only while all objects process their
+//     pixels concurrently.
 //     Each object writes only to its own Outputarray / temparray.
-//     DrawCurveOutput reads Curves[] data (read-only during export) and
+//     DrawCurveOutput reads the curves (read-only during export) and
 //     writes to the per-object output buffer — no shared mutable state.
 //
 //  3. Per-object post-processing (resample, pad, grid, compress) is also
@@ -948,11 +949,11 @@ void ExportSPV::Run(int flag)
                 int usefile = f + i;
                 if (usefile >= slices.fileCount) usefile = slices.fileCount - 1;
 
-                // Sequential: writes to global GA[] and Masks[]
+                // Sequential: writes to the project's grey arrays and masks
                 for (int j = 0; j < segmentCount; j++) LoadGreyData(usefile, j);
                 LoadMasks(usefile);
 
-                // Parallel: GA[] / Masks[] / Segments[] / Curves[] are now
+                // Parallel: the grey arrays, masks, segments and curves are now
                 // read-only; each object writes only to its own arrays.
                 QtConcurrent::blockingMap(outlist, [&](OutputObject * Object)
                 {

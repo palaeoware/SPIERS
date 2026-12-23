@@ -228,7 +228,6 @@ QImage GenerateThresh()
     const bool previewGradient = guiState().gradientPreview();
 
 //        qDebug()<<"In GT";
-//        qDebug()<<GA[0]->size();
     QImage RetThresh;
     uchar *data;
     int temp;
@@ -332,7 +331,7 @@ QImage GenerateThresh()
     else
     {
         //OK, algorithm is as follows
-        //for each point, go through all GA arrays
+        //for each point, go through all grey arrays
         //find highest value > 128 (if nothing >= 128 its background)
 
         //First - set up Thresh to correct size
@@ -825,8 +824,6 @@ void ShowImage(QGraphicsView *gv)
 {
     const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<"Here in Graphics View2";
-    //qDebug()<<GA.count();
-//        for (int i=0; i<GA.count(); i++) qDebug()<<GA[i];
     QTransform identity; //will default to this
     if (guiState().active() == false) return;
     QImage myimage(geometry.cwidth, geometry.cheight, QImage::Format_RGB32);
@@ -946,7 +943,7 @@ void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
     if (!flag) LoadAllData(fnum);
 
     if (segments[seg]->Locked) return;
-    uchar *data = greyArrays[seg]->bits(); // get data from GA array
+    uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
     QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
@@ -977,7 +974,7 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
     if (!flag) LoadAllData(fnum);
 
     if (segments[seg]->Locked) return;
-    uchar *data = greyArrays[seg]->bits(); // get data from GA array
+    uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
     QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
@@ -1014,7 +1011,7 @@ void ApplyGradient(int seg, int fnum)
 
     // A slice where the selected curve has no nodes gets no gradient (indexed as GetPointsOnSpline does)
     if (requireProject()->curves()[requireProject()->selectedCurve()]->SplinePoints[fnum]->Count == 0) return;
-    uchar *data = greyArrays[seg]->bits(); // get data from GA array
+    uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
     QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);

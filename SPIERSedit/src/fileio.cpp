@@ -523,7 +523,6 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
         delete Caches[newcache]->GreyData[seg]->Data;
         Caches[newcache]->GreyData[seg]->Data = new QImage(*slot); //the cache's own (shallow) copy
 //                qDebug()<<"Stashed OK";
-//                qDebug()<<"Stashed OK"<<GA[seg]->size();
     }
     else
     {
@@ -645,9 +644,6 @@ void OldLoadGreyData(int fnum, int seg)
             }
 
             if (Data->isNull()) Error("Couldn't load segment image, oh dear!  " + sfname);
-            //if (GAdelete[seg]) delete GA[seg];
-            //temp code
-            //if (GA[seg]) delete GA[seg];
             greyArrays[seg] = Data; //assign to seg array
 
             //Store in cache
@@ -667,7 +663,7 @@ void OldLoadGreyData(int fnum, int seg)
             }
             else
             {
-                //delete any uncompressed data - unless it's also pointer to by a GA? A sanity check!
+                //delete any uncompressed data - unless a grey array also points to it? A sanity check!
                 if ( Caches[newcache]->GreyData[seg]->Data)
                 {
                     for (int j=0; j<segmentCount; j++) if (greyArrays[j]==Caches[j]->GreyData[seg]->Data) goto past2;

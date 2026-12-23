@@ -69,12 +69,10 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     DontRedoZoom = false;
     mainwin = this;
     AppMainWindow = this;
-    m_projectManager = new ProjectManager(this);  // Owns the project data being moved out of the globals
-    // While the globals are migrated one at a time, a single Project lives for
-    // the whole session, just as the globals do: values carry over between
-    // projects exactly as before. Anything not yet migrated still lives in the
-    // globals (so the project is created with no files). Replacing the project
-    // on File > New / Open comes once every field has moved.
+    m_projectManager = new ProjectManager(this);  // Owns the project data
+    // A single Project lives for the whole session: File > New and Open reset
+    // it rather than replace it, so values carry over between projects as they
+    // did when they were globals. It is created with no files.
     m_projectManager->newProject(QStringList());
     ReadSuperGlobals();
     // A working file the background writer could not write is reported like other file errors
@@ -907,7 +905,7 @@ void MainWindow::SetSegsFlag()
 }
 
 void MainWindow::BrightUpChanged(int trans)
-//Transparency setting changed - set global, redraw
+//Brush setting changed - store it in the project
 {
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
@@ -916,7 +914,7 @@ void MainWindow::BrightUpChanged(int trans)
 }
 
 void MainWindow::BrightDownChanged(int trans)
-//Transparency setting changed - set global, redraw
+//Brush setting changed - store it in the project
 {
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
@@ -924,7 +922,7 @@ void MainWindow::BrightDownChanged(int trans)
     });
 }
 void MainWindow::SoftChanged(int trans)
-//Transparency setting changed - set global, redraw
+//Brush setting changed - store it in the project
 {
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
@@ -958,7 +956,7 @@ void MainWindow::BoostAdjustSpinBoxChanged(int v)
 
 
 void MainWindow::BrushChanged(int trans)
-//Transparency setting changed - set global, redraw
+//Brush setting changed - store it in the project
 {
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
@@ -1013,7 +1011,6 @@ MainWindow::~MainWindow()
 //  qDebug()<<"In destructor8";
     qDeleteAll(requireProject()->takeOutputObjects());
 //  qDebug()<<"In destructor9";
-    //qDeleteAll(GA.begin(), GA.end());
     requireProject()->undoHistory().clear();
 
 //  qDebug()<<"Exited successfully";
@@ -1115,7 +1112,7 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
 }
 
 void MainWindow::Trans_Changed(int trans)
-//Transparency setting changed - set global, redraw
+//Transparency setting changed - store it in the project
 {
     requireProject()->updateDisplaySettings([trans](ProjectDisplaySettings &display)
     {

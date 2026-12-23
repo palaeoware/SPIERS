@@ -88,7 +88,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         guiState().setMouseMoved(true);
         if (button > 0)
         {
-            Counter2++;    //else ChangeFlag=true;
+            Counter2++;
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
         }
     }

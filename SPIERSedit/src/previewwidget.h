@@ -282,7 +282,7 @@ private:
     // Single-slice upload — caller must hold GL context (makeCurrent)
     void uploadSlice(int z, const QByteArray &rgba);
 
-    // Builds RGBA for the currently-loaded GA/Masks globals (main thread only)
+    // Builds RGBA from the project's currently loaded grey arrays and masks (main thread only)
     QByteArray buildSliceRGBA() const;
 
     // Camera

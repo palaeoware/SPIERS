@@ -282,7 +282,7 @@ int main(int argc, char *argv[])
 
     app.setQuitOnLastWindowClosed(true);
 
-    // Set the fname global from argument if the argc value is === 2, also check for -x to quit the application, anything else we ignore and set the global fname to "".
+    // Set the launch file from the argument if argc is 2, also check for -x to quit the application; anything else leaves the launch file empty.
     if (argc != 2)
     {
         qDebug() << "fname = {blank}";
@@ -305,7 +305,7 @@ int main(int argc, char *argv[])
             qDebug() << "Setting fname to argv[1]";
 
 
-            // Set the global fname to the recived file name argument
+            // Set the launch file to the received file name argument
             guiState().setLaunchFile(argv[1]);
 
             // Make sure we don't handle file event at all

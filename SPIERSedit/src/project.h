@@ -218,8 +218,8 @@ struct ProjectEditingOptions
 
 /**
  *
- * Project holds the per-project data that is still being moved out of
- * SPIERSedit's global variables.
+ * Project holds the per-project data that used to be SPIERSedit's global
+ * variables.
  *
  * Thread safety
  * -------------
@@ -265,8 +265,7 @@ struct ProjectEditingOptions
  * Ownership: Project owns the grey array images and the slice cache (which
  * keeps copies of its own, never the grey array images themselves), and
  * deletes them in clear() and the destructor. It owns none of the Segment,
- * Mask, Curve or OutputObject objects; whoever creates them deletes them, as
- * the global code does today.
+ * Mask, Curve or OutputObject objects; whoever creates them deletes them.
  *
  * ProjectManager holds the open project in a QSharedPointer (see ProjectPtr),
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
