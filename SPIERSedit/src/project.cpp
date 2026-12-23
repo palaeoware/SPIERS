@@ -663,12 +663,7 @@ void Project::setCurvesUndoDirty(bool dirty)
 
 // ---- Pixel Buffers (by reference; hold pixelBuffersLock()) ----
 
-namespace
-{
-
-std::atomic<int> unguardedAccesses {0}; /// See Project::unguardedPixelAccesses()
-
-}
+std::atomic<int> Project::s_unguardedAccesses {0};
 
 void PixelBuffersLock::lock()
 {
@@ -694,12 +689,12 @@ PixelBuffersLock &Project::pixelBuffersLock()
 
 int Project::unguardedPixelAccesses()
 {
-    return unguardedAccesses.load();
+    return s_unguardedAccesses.load();
 }
 
 void Project::resetUnguardedPixelAccesses()
 {
-    unguardedAccesses.store(0);
+    s_unguardedAccesses.store(0);
 }
 
 bool Project::editorBusy() const
@@ -729,7 +724,7 @@ void Project::endEditorWork()
  **/
 void Project::notePixelAccess() const
 {
-    if (!m_pixelBuffersLock.isHeldByCurrentThread()) unguardedAccesses++;
+    if (!m_pixelBuffersLock.isHeldByCurrentThread()) s_unguardedAccesses++;
 }
 
 QByteArray &Project::masks()

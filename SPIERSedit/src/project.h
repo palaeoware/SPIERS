@@ -716,6 +716,7 @@ private:
     ProjectUndoHistory m_undoHistory;             /// GUI thread only; deletes its steps with the project
     SliceWriter *m_sliceWriter;                   /// Owned; flushed by clear() and the destructor
     /// Guards the pixel buffers (see the class notes)
+    static std::atomic<int> s_unguardedAccesses; /// Pixel buffer accessor calls, in any project, made without the lock held
     PixelBuffersLock m_pixelBuffersLock;
     std::atomic<bool> m_mouseStroke {false};      /// See setMouseStrokeActive()
     std::atomic<int> m_editorWork {0};            /// Depth of beginEditorWork() calls
