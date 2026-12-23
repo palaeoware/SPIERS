@@ -939,6 +939,18 @@ void TestProjectUnit::appSettingsLoadAndSave()
     stored.setValue(QStringLiteral("PreviewPriority"), -3);
     reloaded.load(stored);
     QCOMPARE(reloaded.previewPriority(), 0);
+
+    // Stored memory limits outside the Settings boxes' ranges are brought within them
+    stored.setValue(QStringLiteral("Undo Memory (Mb)"), 100000000);
+    stored.setValue(QStringLiteral("Cache Memory (Mb)"), 100000000);
+    reloaded.load(stored);
+    QCOMPARE(reloaded.undoMemoryMB(), 65536);
+    QCOMPARE(reloaded.cacheMemoryMB(), 65536);
+    stored.setValue(QStringLiteral("Undo Memory (Mb)"), 0);
+    stored.setValue(QStringLiteral("Cache Memory (Mb)"), 0);
+    reloaded.load(stored);
+    QCOMPARE(reloaded.undoMemoryMB(), 16);
+    QCOMPARE(reloaded.cacheMemoryMB(), 64);
 }
 
 /**

@@ -148,6 +148,22 @@ void TestProjectLifecycle::testMenuOnlyInDebugBuilds()
 #endif
 }
 
+/**
+ *
+ * The Settings dialog keeps the undo memory to 16-65536 MB and the slice
+ * cache to 64-65536 MB: both are held in memory, so a huge value can use up
+ * the computer's memory, and an undo limit of 0 keeps no undo steps.
+ *
+ **/
+void TestProjectLifecycle::settingsMemoryBoxesHaveSafeRanges()
+{
+    SettingsDialog dialog;
+    QCOMPARE(dialog.SpinBoxUndo->minimum(), 16);
+    QCOMPARE(dialog.SpinBoxUndo->maximum(), 65536);
+    QCOMPARE(dialog.SpinBoxCache->minimum(), 64);
+    QCOMPARE(dialog.SpinBoxCache->maximum(), 65536);
+}
+
 void TestProjectLifecycle::cleanup()
 {
     // Every pixel buffer access, in the program and the test, held the lock

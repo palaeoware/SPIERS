@@ -30,6 +30,8 @@ SettingsDialog::SettingsDialog(QWidget *parent, Qt::WindowFlags f)
 {
     setupUi(this);
 
+    SpinBoxCache->setRange(AppSettings::CACHE_MEMORY_MIN_MB, AppSettings::CACHE_MEMORY_MAX_MB);
+    SpinBoxUndo->setRange(AppSettings::UNDO_MEMORY_MIN_MB, AppSettings::UNDO_MEMORY_MAX_MB);
     SpinBoxCache->setValue(appSettings().cacheMemoryMB());
     spinBoxCacheMemMLGb->setValue(appSettings().mlCacheMemoryGB());
     SpinBoxUndo->setValue(appSettings().undoMemoryMB());

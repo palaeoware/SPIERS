@@ -73,8 +73,8 @@ void AppSettings::load(QSettings &settings)
     }
     settings.endArray();
 
-    setCacheMemoryMB(settings.value("Cache Memory (Mb)", 512).toInt());
-    setUndoMemoryMB(settings.value("Undo Memory (Mb)", 512).toInt());
+    setCacheMemoryMB(qBound(CACHE_MEMORY_MIN_MB, settings.value("Cache Memory (Mb)", 512).toInt(), CACHE_MEMORY_MAX_MB));
+    setUndoMemoryMB(qBound(UNDO_MEMORY_MIN_MB, settings.value("Undo Memory (Mb)", 512).toInt(), UNDO_MEMORY_MAX_MB));
     setUndoTimerSeconds(settings.value("Undo Timer (Secs)", 4).toInt());
     setBackgroundCacheFilling(settings.value("Background Cacheing", false).toBool());
     setAutoSaveMinutes(settings.value("AutoSaveFrequency", 5).toInt());

@@ -60,6 +60,7 @@ private slots:
     void legacySettingsReadErrorsAreCounted();
     void dialogsShowTheProgramIcon();
     void testMenuOnlyInDebugBuilds();
+    void settingsMemoryBoxesHaveSafeRanges();
     void cleanup();
 };
 

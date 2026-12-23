@@ -55,6 +55,13 @@ public:
     /// The program's settings
     static AppSettings &instance();
 
+    // Ranges of the memory limits in the Settings dialog; load() keeps stored values within them.
+    // Undo steps and the slice cache are held in memory, so the maximum stops one using up the computer's memory.
+    static constexpr int UNDO_MEMORY_MIN_MB = 16;      /// Below this too few undo steps are kept to be useful
+    static constexpr int UNDO_MEMORY_MAX_MB = 65536;   /// 64 GB
+    static constexpr int CACHE_MEMORY_MIN_MB = 64;     /// Smallest slice cache
+    static constexpr int CACHE_MEMORY_MAX_MB = 65536;  /// 64 GB, as the ML cache maximum
+
     /// Read every value and the recent files from settings; a missing key gives the default
     void load(QSettings &settings);
     /// Write every value and the recent files to settings
