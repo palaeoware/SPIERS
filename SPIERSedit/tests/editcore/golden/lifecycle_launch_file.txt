@@ -1,0 +1,5 @@
+missing file: active 0, launch file left "", current open file , open project lifecycle_launch_file, messages [Message: File <work>/missing_launch.spe does not exist]
+refused file: active 0, launch file left "", current open file , open project lifecycle_launch_file, messages [Message: Warning - settings file not_spiers_launch.spe is not a valid SPIERSedit file]
+good file with backslashes: active 1, launch file left "", current open file lifecycle_launch_file/lifecycle_launch_file.spe, open project lifecycle_launch_file, messages []
+full settings file name = lifecycle_launch_file/lifecycle_launch_file.spe
+recent[0] = lifecycle_launch_file/lifecycle_launch_file.spe

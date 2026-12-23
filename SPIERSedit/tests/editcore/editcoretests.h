@@ -56,6 +56,7 @@ private slots:
     void mlFeaturesSurviveSaveAndReopen();
     void appSettingsSurviveTheDialogAndRestart();
     void recentFilesFollowOpensAndSaves();
+    void fileNamedAtLaunchOpensOnTheFirstTick();
     void cleanup();
 };
 

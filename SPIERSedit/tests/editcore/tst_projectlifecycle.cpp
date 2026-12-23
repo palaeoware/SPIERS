@@ -1456,3 +1456,67 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_recent_files"), lines);
 }
+
+/**
+ *
+ * A .spe named on the command line (openfile) is opened by the first screen
+ * update tick while no project is active: a missing or refused file gives a
+ * message and is dropped, a good one is opened, with backslashes turned into
+ * slashes, and becomes the current open file name (also set by File > Import).
+ *
+ **/
+void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
+{
+    MainWindow *window = Harness::window();
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_launch_file");
+    spec.slices = 3;
+    spec.seed = 79;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString speFile = requireProject()->fullSettingsFileName();
+    auto relative = [](const QString &path)
+    {
+        return QDir(Harness::workRoot()).relativeFilePath(path);
+    };
+
+    // Only a launch file or File > Import set it; start from none
+    currentOpenFileName = QString();
+    QStringList lines;
+    auto tick = [&](const QString &label, const QString &launchFile)
+    {
+        DialogResponder::instance()->reset();
+        openfile = launchFile;
+        Active = false;
+        QMetaObject::invokeMethod(window, "ScreenUpdate", Qt::DirectConnection);
+        Harness::processEvents();
+        Harness::stopBackgroundTimers();
+        QStringList messages = DialogResponder::instance()->messages();
+        for (QString &message : messages)
+        {
+            message.replace(QDir::toNativeSeparators(Harness::workRoot()), QStringLiteral("<work>"));
+            message.replace(Harness::workRoot(), QStringLiteral("<work>"));
+        }
+        lines << QStringLiteral("%1: active %2, launch file left \"%3\", current open file %4, open project %5, messages [%6]")
+                 .arg(label).arg(Active).arg(openfile, relative(currentOpenFileName), requireProject()->settingsFileName(),
+                                             messages.join(QStringLiteral(" | ")));
+    };
+
+    tick(QStringLiteral("missing file"), Harness::workRoot() + QStringLiteral("/missing_launch.spe"));
+
+    const QString refusedPath = QDir(Harness::workRoot()).absoluteFilePath(QStringLiteral("not_spiers_launch.spe"));
+    {
+        QFile refused(refusedPath);
+        QVERIFY(refused.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        refused.write("This is not a SPIERSedit settings file");
+    }
+    tick(QStringLiteral("refused file"), refusedPath);
+
+    tick(QStringLiteral("good file with backslashes"), QDir::toNativeSeparators(speFile).replace(QLatin1Char('/'), QLatin1Char('\\')));
+    lines << QStringLiteral("full settings file name = %1").arg(relative(requireProject()->fullSettingsFileName()));
+    lines << QStringLiteral("recent[0] = %1").arg(relative(appSettings().recentFiles().value(0).File));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_launch_file"), lines);
+    QVERIFY(Active);
+}
