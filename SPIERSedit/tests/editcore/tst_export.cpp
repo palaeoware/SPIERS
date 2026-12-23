@@ -28,6 +28,8 @@
 #include <QFile>
 #include <QTest>
 #include <QTimer>
+#include <QWindow>
+#include <qpa/qwindowsysteminterface.h>
 
 void TestExport::initTestCase()
 {
@@ -207,16 +209,17 @@ void TestExport::outputSettingsReachExportAndFile()
 
 /**
  *
- * Escape (or closing the dialog) while the current exporter runs stops it and
- * deletes the part-written file; the next export runs in full. The legacy
- * exporter does not check for Escape and writes the whole file.
+ * Escape while either exporter runs stops it and deletes the part-written
+ * file; the next export runs in full. The key press goes through the window
+ * system, so it arrives only if the export lets user input through (before
+ * the fix the legacy exporter held it back and wrote the whole file).
  *
  **/
 void TestExport::spvExportStopsOnEscape()
 {
     auto exportPressingEscape = [this](const QString &fileName, bool legacy, bool *pressed)
     {
-        // Press Escape in the export dialog as soon as it is running
+        // Press Escape in the export dialog as soon as it is running, as the user does
         QTimer presser;
         presser.setInterval(0);
         connect(&presser, &QTimer::timeout, [&presser, pressed]
@@ -224,9 +227,12 @@ void TestExport::spvExportStopsOnEscape()
             const QWidgetList widgets = QApplication::topLevelWidgets();
             for (QWidget *widget : widgets)
             {
-                if (widget->inherits("ExportSPV") && widget->isVisible())
+                if (widget->inherits("ExportSPV") && widget->isVisible() && widget->windowHandle())
                 {
-                    QMetaObject::invokeMethod(widget, "escape", Qt::DirectConnection);
+                    QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(widget->windowHandle(), QEvent::KeyPress, Qt::Key_Escape,
+                            Qt::NoModifier);
+                    QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(widget->windowHandle(), QEvent::KeyRelease, Qt::Key_Escape,
+                            Qt::NoModifier);
                     *pressed = true;
                     presser.stop();
                     return;
@@ -257,6 +263,7 @@ void TestExport::spvExportStopsOnEscape()
     const QString legacy = exportPressingEscape(QStringLiteral("escaped_legacy.spv"), true, &pressed);
     QVERIFY2(pressed, "the legacy export dialog was never seen running, so Escape was not pressed");
     lines << QStringLiteral("Escaped legacy export written = %1").arg(QFile::exists(legacy));
+    lines << QStringLiteral("Next legacy export written = %1").arg(QFile::exists(exportTo(QStringLiteral("after_escape_legacy.spv"), true)));
 
     VERIFY_GOLDEN(QStringLiteral("export_spv_escape"), lines);
 }

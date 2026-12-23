@@ -58,10 +58,16 @@ ExportSPV::ExportSPV(QWidget *parent)
 
 void ExportSPV::closeEvent(QCloseEvent *event)
 {
+    // The close button stops the export; the dialog stays until it has stopped
     if (copying)
+    {
         m_escapePressed = true;
+        event->ignore();
+    }
     else
+    {
         event->accept();
+    }
 }
 
 void ExportSPV::escape()
@@ -296,7 +302,15 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
         usedflags[i] = true;
 
         progressBar->setValue((*nexttransentry) + 1);
-        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (out != nullptr) //an export (not Measure volumes): let Escape and the close button reach the dialog, which is application modal
+        {
+            qApp->processEvents();
+            if (m_escapePressed) return;
+        }
+        else
+        {
+            qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        }
 
         if (outputObjects[i]->Show)
         {
@@ -622,6 +636,7 @@ void ExportSPV::RunLegacy(int flag)
     show();
     this->setWindowTitle("Creating SPIERSview file...");
     copying = true;
+    m_escapePressed = false;
 
     WriteAllData(requireProject()->currentFile());
     WriteSettings();
@@ -635,6 +650,17 @@ void ExportSPV::RunLegacy(int flag)
 
     DoOutputRecursive(&translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1,
                       asize, filesused, awidth, aheight, &out, &stretches2);
+    // Escape stops the legacy export between output objects; the unfinished file is deleted
+    qApp->processEvents();
+    if (m_escapePressed)
+    {
+        File.close();
+        File.remove();
+        LoadAllData(requireProject()->currentFile());
+        copying = false;
+        close();
+        return;
+    }
 
     out << static_cast<int>(10000);
     out << nexttransentry;

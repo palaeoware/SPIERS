@@ -98,7 +98,7 @@ so agree it with the user first and fix it in its own commit:
 - File > New with z sampling above 1 sets `LastOutputFile` from the full slice count (test `zSamplingFollowsTheProject`).
 - File > New turns the gradient preview off but leaves its box ticked (golden `generation_gradient_preview`).
 - File > New resets the project's gradient values but not the five gradient spin boxes.
-- Escape in `ProgressDialog` does nothing; the legacy SPV exporter ignores Escape (golden `export_spv_escape`).
+- A 3D brush stroke that starts on the first slice crashes once the brush stops reaching (it turns back to slice -1).
 - The polynomial colour code (`CalcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.
 - Gradient generation reads `SplinePoints[currentFile]` rather than `[currentFile * zsparsity]`.
 - The "Segment brush applies locks" tick is not set when an old `.spe` lacks the value.
