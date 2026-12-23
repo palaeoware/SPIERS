@@ -29,9 +29,6 @@
 #include <QGraphicsView>
 
 myscene *scene;
-int Counter2;
-int dx, dy;
-QPointF mouseDownViewCenter;
 
 
 myscene::myscene() : QGraphicsScene()
@@ -88,7 +85,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         guiState().setMouseMoved(true);
         if (button > 0)
         {
-            Counter2++;
+            m_dragMoves++;
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
         }
     }
@@ -106,7 +103,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
         //catch new button presses
         if (PressedButton == 1 && button == 0)
         {
-            Counter2 = 0;
+            m_dragMoves = 0;
             button = 1;
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
@@ -114,7 +111,7 @@ void myscene::DoMouse(int x, int y, int PressedButton)
 
         if (PressedButton == 2 && button == 0)
         {
-            Counter2 = 0;
+            m_dragMoves = 0;
             button = 2;
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
@@ -122,13 +119,10 @@ void myscene::DoMouse(int x, int y, int PressedButton)
 
         if (PressedButton == 3 && button == 0)
         {
-            Counter2 = 0;
+            m_dragMoves = 0;
             button = 3;
-            dx = guiState().lastMouseX();
-            dy = guiState().lastMouseY();
-
-            //mouseDownViewCenter = mainwin->graphicsView->mapFromScene(mainwin->graphicsView->viewport()->rect().center());
-            //qDebug() << mouseDownViewCenter << mainwin->graphicsView->viewport()->rect().center();
+            m_panLastX = guiState().lastMouseX();
+            m_panLastY = guiState().lastMouseY();
 
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
@@ -189,14 +183,14 @@ void myscene::DoAction(int x, int y)
     else if (button == 3)
     {
 
-        int newX = mainwin->graphicsView->horizontalScrollBar()->value() - (x - dx);
+        int newX = mainwin->graphicsView->horizontalScrollBar()->value() - (x - m_panLastX);
         mainwin->graphicsView->horizontalScrollBar()->setValue(newX);
 
-        int newY =  mainwin->graphicsView->verticalScrollBar()->value() - (y - dy);
+        int newY =  mainwin->graphicsView->verticalScrollBar()->value() - (y - m_panLastY);
         mainwin->graphicsView->verticalScrollBar()->setValue(newY);
 
-        dx = x;
-        dy = y;
+        m_panLastX = x;
+        m_panLastY = y;
     }
     else
     {
@@ -210,7 +204,7 @@ void myscene::DoAction(int x, int y)
         case 1: //masks
             if (maskFloodFillStroke)
             {
-                if (Counter2 == 0)
+                if (m_dragMoves == 0)
                 {
                     mainwin->ApplyMaskFloodFill(
                         guiState().lastMouseX(),

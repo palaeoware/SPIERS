@@ -36,6 +36,8 @@ private slots:
     void on_Absolute_valueChanged(double );
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
+private:
+    bool m_updatingBoxes = false; /// True while one spacing box sets the other, so the other's change handler does nothing
 };
 
 #endif

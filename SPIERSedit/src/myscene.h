@@ -51,6 +51,9 @@ private:
     bool got_LCE_sample;
     QVector<uchar> LCE_sample;
     QByteArray gen_locks;
+    int m_dragMoves = 0;   /// Moves with a button held since the last press: a mask flood fill runs only at the press (0)
+    int m_panLastX = 0;    /// Cursor position of the last middle-button pan step, x
+    int m_panLastY = 0;    /// Cursor position of the last middle-button pan step, y
 private slots:
     void ScreenUpdate();
 };

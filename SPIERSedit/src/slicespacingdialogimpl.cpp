@@ -19,8 +19,6 @@
 #include "globals.h"
 #include "projectmanager.h"
 
-bool stoploopflag;
-
 slicespacingdialogImpl::slicespacingdialogImpl( QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
@@ -28,26 +26,25 @@ slicespacingdialogImpl::slicespacingdialogImpl( QWidget *parent, Qt::WindowFlags
     setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     Absolute->setValue(1.0 / requireProject()->slicePerMM());
-    stoploopflag = false;
 }
 
 void slicespacingdialogImpl::on_Relative_valueChanged(double )
 {
-    if (stoploopflag == false)
+    if (!m_updatingBoxes)
     {
-        stoploopflag = true;
+        m_updatingBoxes = true;
         Absolute->setValue((Relative->value() / 100) / requireProject()->slicePerMM());
-        stoploopflag = false;
+        m_updatingBoxes = false;
     }
 }
 
 void slicespacingdialogImpl::on_Absolute_valueChanged(double )
 {
-    if (stoploopflag == false)
+    if (!m_updatingBoxes)
     {
-        stoploopflag = true;
+        m_updatingBoxes = true;
         Relative->setValue(100 * (Absolute->value()*requireProject()->slicePerMM()));
-        stoploopflag = false;
+        m_updatingBoxes = false;
     }
 }
 
