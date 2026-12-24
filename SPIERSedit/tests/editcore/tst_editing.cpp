@@ -1757,7 +1757,10 @@ void TestEditing::segmentStrokeRecordsWhatItPaints_data()
  * ("Segment brush applies masks/locks"). It used to record both whatever the
  * settings, which cost time and memory on large datasets. Undo and Redo must
  * still put every slice back and paint it again, with a second segment the
- * stroke changes only where the first was full.
+ * stroke changes only where the first was full. When the brush does not
+ * apply them, no slice's masks or locks may change (the release then does not
+ * load them, so the editor's buffers hold another slice's masks and locks
+ * meanwhile: they must not be written).
  *
  **/
 void TestEditing::segmentStrokeRecordsWhatItPaints()
@@ -1779,6 +1782,19 @@ void TestEditing::segmentStrokeRecordsWhatItPaints()
     dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
     const QStringList afterStroke = sliceFiles();
     QVERIFY(afterStroke != before);
+    auto masksAndLocks = [](const QStringList &files)
+    {
+        return files.filter(QRegularExpression(QStringLiteral("\\.(Masks|Locks) = ")));
+    };
+    QVERIFY(!masksAndLocks(before).isEmpty());
+    if (applies)
+    {
+        QVERIFY2(masksAndLocks(afterStroke) != masksAndLocks(before), "the stroke applied no masks or locks");
+    }
+    else
+    {
+        QVERIFY2(masksAndLocks(afterStroke) == masksAndLocks(before), "masks or locks changed, though the brush does not apply them");
+    }
     const QList<ThreeDStrokeSlice> records = requireProject()->undoHistory().undoSteps()[0]->OtherSlices;
     QVERIFY(!records.isEmpty());
     for (const ThreeDStrokeSlice &record : records)

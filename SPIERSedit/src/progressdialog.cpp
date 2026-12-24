@@ -1088,10 +1088,15 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, StrokeButton butto
             LoadLocks(file);
             break;
         case EditMode::Segment:
+        {
+            // The segment brush reads and writes the masks and locks only when it applies them;
+            // when it does not, the buffers keep another slice's, unchanged, and are not saved
+            const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
             for (int n = 0; n < segmentCount; n++) LoadGreyData(file, n);
-            LoadMasks(file);
-            LoadLocks(file);
+            if (brushSettings.segmentAppliesMasks) LoadMasks(file);
+            if (brushSettings.segmentAppliesLocks) LoadLocks(file);
             break;
+        }
         default: //recalc reads the colour data too
             LoadAllData(file);
             break;
