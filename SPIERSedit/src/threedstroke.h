@@ -68,6 +68,17 @@ struct ThreeDStrokeSlice
 
 /**
  *
+ * A ThreeDStrokeSlice's changes and old values, uncompressed (see ThreeDStroke::decompress()).
+ *
+ **/
+struct ThreeDStrokeChanges
+{
+    QByteArray changes;   /// Each stored byte's before XOR after
+    QByteArray oldValues; /// Each stored byte before the stroke where it changed, zero elsewhere
+};
+
+/**
+ *
  * A stroke of the 3D brush. While the button is held, each point of the path
  * is painted on the current slice only, and recorded; on release the whole
  * path is applied to the other slices the brush reaches
@@ -163,11 +174,20 @@ public:
      **/
     static void restore(const ThreeDStrokeSlice &record, bool after);
 
+    /// As restore(), with the record's changes already decompressed; with @p parts, only the buffers whose entry is true
+    static void restore(const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes, bool after, const QList<bool> *parts);
+
+    /// The record's changes and old values, uncompressed. Touches no project data: safe on any thread
+    static ThreeDStrokeChanges decompress(const ThreeDStrokeSlice &record);
+
+    /// For each buffer the record stores (masks, locks, then each segment), whether the stroke changed any byte of it
+    static QList<bool> changedParts(const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes);
+
     /// Bytes the record keeps (what the undo history counts)
     static qint64 storedSize(const ThreeDStrokeSlice &record);
 
-    /// Loads into the editor's buffers what the record holds, for its slice
-    static void loadSlice(const ThreeDStrokeSlice &record);
+    /// Loads into the editor's buffers what the record holds, for its slice (with @p parts, only the buffers whose entry is true)
+    static void loadSlice(const ThreeDStrokeSlice &record, const QList<bool> *parts = nullptr);
 
     /**
      *

@@ -105,6 +105,8 @@ private slots:
     void threeDDragPaintsTheSliceThenTheRestOnRelease();
     void threeDDragIsOneUndoStep_data();
     void threeDDragIsOneUndoStep();
+    void segmentStrokeRecordsWhatItPaints_data();
+    void segmentStrokeRecordsWhatItPaints();
     void brushShapesPaintTheirFootprint();
     void slowUndoShowsProgress();
     void actionIconsContrastWithTheme();

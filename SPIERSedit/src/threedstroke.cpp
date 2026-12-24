@@ -146,8 +146,8 @@ ThreeDStrokeSlice ThreeDStroke::describe(int slice, const QRect &area)
         record.locks = true;
         break;
     case EditMode::Segment: //segment: every segment, and the masks and locks when it applies them
-        record.masks = true;
-        record.locks = true;
+        record.masks = requireProject()->brushSettings().segmentAppliesMasks;
+        record.locks = requireProject()->brushSettings().segmentAppliesLocks;
         for (int i = 0; i < requireProject()->segmentCount(); i++) record.segments.append(i);
         break;
     case EditMode::Recalc: //recalc: the current segment, or every activated one
@@ -166,19 +166,31 @@ ThreeDStrokeSlice ThreeDStroke::describe(int slice, const QRect &area)
  * the row's offset in the stored data. Masks (1 byte a pixel) and locks (2) are stored
  * bottom row first, as the brushes write them; grey rows top first. With @p writing the
  * buffers are made writable (a grey image is detached from the cache's copy) and marked
- * changed. Call with the pixel buffers lock held.
+ * changed. With @p parts (one entry for each buffer, in the stored order) a buffer whose
+ * entry is false is skipped. Call with the pixel buffers lock held.
  *
  **/
 template <typename RowFunction>
-static void forEachStoredRow(const ThreeDStrokeSlice &record, bool writing, RowFunction function)
+static void forEachStoredRow(const ThreeDStrokeSlice &record, bool writing, RowFunction function, const QList<bool> *parts = nullptr)
 {
     const ProjectGeometry geometry = requireProject()->geometry();
     const QRect &area = record.area;
     if (area.isEmpty()) return;
     qsizetype position = 0;
-    auto rows = [&function, &area, &geometry, &position](uchar *buffer, qsizetype stride, int bytesPerPixel, bool bottomUp)
+    int part = 0;
+    // A part left out (see ThreeDStroke::changedParts()) is skipped: its buffer is not touched
+    auto included = [parts, &part]()
+    {
+        return parts == nullptr || parts->value(part++, true);
+    };
+    auto rows = [&function, &area, &geometry, &position](uchar *buffer, qsizetype stride, int bytesPerPixel, bool bottomUp, bool use)
     {
         const qsizetype length = static_cast<qsizetype>(area.width()) * bytesPerPixel;
+        if (!use)
+        {
+            position += length * area.height();
+            return;
+        }
         for (int y = area.top(); y <= area.bottom(); y++)
         {
             const qsizetype row = bottomUp ? geometry.fheight - 1 - y : y;
@@ -188,22 +200,25 @@ static void forEachStoredRow(const ThreeDStrokeSlice &record, bool writing, RowF
     };
     if (record.masks)
     {
+        const bool use = included();
         QByteArray &masks = requireProject()->masks();
-        rows(writing ? reinterpret_cast<uchar *>(masks.data()) : const_cast<uchar *>(reinterpret_cast<const uchar *>(masks.constData())), geometry.fwidth, 1, true);
-        if (writing) requireProject()->setMasksDirty(true);
+        rows(writing && use ? reinterpret_cast<uchar *>(masks.data()) : const_cast<uchar *>(reinterpret_cast<const uchar *>(masks.constData())), geometry.fwidth, 1, true, use);
+        if (writing && use) requireProject()->setMasksDirty(true);
     }
     if (record.locks)
     {
+        const bool use = included();
         QByteArray &locks = requireProject()->locks();
-        rows(writing ? reinterpret_cast<uchar *>(locks.data()) : const_cast<uchar *>(reinterpret_cast<const uchar *>(locks.constData())), geometry.fwidth * 2, 2, true);
-        if (writing) requireProject()->setLocksDirty(true);
+        rows(writing && use ? reinterpret_cast<uchar *>(locks.data()) : const_cast<uchar *>(reinterpret_cast<const uchar *>(locks.constData())), geometry.fwidth * 2, 2, true, use);
+        if (writing && use) requireProject()->setLocksDirty(true);
     }
     const QList<Segment *> segments = requireProject()->segments();
     for (int segment : record.segments)
     {
+        const bool use = included();
         QImage *grey = requireProject()->greyArrays()[segment];
-        rows(writing ? grey->bits() : const_cast<uchar *>(grey->constBits()), grey->bytesPerLine(), 1, false);
-        if (writing) segments[segment]->Dirty = true;
+        rows(writing && use ? grey->bits() : const_cast<uchar *>(grey->constBits()), grey->bytesPerLine(), 1, false, use);
+        if (writing && use) segments[segment]->Dirty = true;
     }
 }
 
@@ -244,8 +259,13 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
     {
         const ThreeDStrokeSlice &record = records[i];
         progress.setProgress(i);
-        loadSlice(record);
-        restore(record, after);
+        // Only the buffers the stroke changed on this slice are loaded, restored and saved: the
+        // others keep another slice's data meanwhile, but are not marked changed, so nothing
+        // writes them, and the current slice is loaded again below
+        const ThreeDStrokeChanges changes = decompress(record);
+        const QList<bool> parts = changedParts(record, changes);
+        loadSlice(record, &parts);
+        restore(record, changes, after, &parts);
         WriteAllData(record.slice);
     }
     progress.setProgress(static_cast<int>(records.count()));
@@ -282,14 +302,50 @@ bool ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
     return changed;
 }
 
+ThreeDStrokeChanges ThreeDStroke::decompress(const ThreeDStrokeSlice &record)
+{
+    ThreeDStrokeChanges result;
+    result.changes = qUncompress(record.changes);
+    result.oldValues = qUncompress(record.oldValues);
+    return result;
+}
+
+QList<bool> ThreeDStroke::changedParts(const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes)
+{
+    QList<bool> parts;
+    const qsizetype pixels = static_cast<qsizetype>(record.area.width()) * record.area.height();
+    QList<qsizetype> sizes;
+    if (record.masks) sizes.append(pixels);
+    if (record.locks) sizes.append(2 * pixels);
+    for (qsizetype i = 0; i < record.segments.count(); i++) sizes.append(pixels);
+    const char *change = changes.changes.constData();
+    const qsizetype stored = changes.changes.size();
+    qsizetype position = 0;
+    for (qsizetype size : std::as_const(sizes))
+    {
+        bool changed = false;
+        for (qsizetype i = position; i < qMin(position + size, stored) && !changed; i++)
+        {
+            changed = change[i] != 0;
+        }
+        parts.append(changed);
+        position += size;
+    }
+    return parts;
+}
+
 void ThreeDStroke::restore(const ThreeDStrokeSlice &record, bool after)
 {
+    const ThreeDStrokeChanges changes = decompress(record);
+    restore(record, changes, after, nullptr);
+}
+
+void ThreeDStroke::restore(const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes, bool after, const QList<bool> *parts)
+{
     PixelBuffersLocker pixelsLocker;
-    const QByteArray changes = qUncompress(record.changes);
-    const QByteArray oldValues = qUncompress(record.oldValues);
-    const char *change = changes.constData();
-    const char *old = oldValues.constData();
-    const qsizetype stored = qMin(changes.size(), oldValues.size());
+    const char *change = changes.changes.constData();
+    const char *old = changes.oldValues.constData();
+    const qsizetype stored = qMin(changes.changes.size(), changes.oldValues.size());
     // Straight into the editor's buffers, row by row, with plain pointers (no copy of the stored part)
     forEachStoredRow(record, true, [change, old, stored, after](uchar *row, qsizetype length, qsizetype position)
     {
@@ -301,7 +357,7 @@ void ThreeDStroke::restore(const ThreeDStrokeSlice &record, bool after)
                 row[i - position] = static_cast<uchar>(after ? old[i] ^ change[i] : old[i]);
             }
         }
-    });
+    }, parts);
 }
 
 qint64 ThreeDStroke::storedSize(const ThreeDStrokeSlice &record)
@@ -309,11 +365,19 @@ qint64 ThreeDStroke::storedSize(const ThreeDStrokeSlice &record)
     return record.before.size() + record.changes.size() + record.oldValues.size();
 }
 
-void ThreeDStroke::loadSlice(const ThreeDStrokeSlice &record)
+void ThreeDStroke::loadSlice(const ThreeDStrokeSlice &record, const QList<bool> *parts)
 {
-    if (record.masks) LoadMasks(record.slice);
-    if (record.locks) LoadLocks(record.slice);
-    for (int segment : record.segments) LoadGreyData(record.slice, segment);
+    int part = 0;
+    auto included = [parts, &part]()
+    {
+        return parts == nullptr || parts->value(part++, true);
+    };
+    if (record.masks && included()) LoadMasks(record.slice);
+    if (record.locks && included()) LoadLocks(record.slice);
+    for (int segment : record.segments)
+    {
+        if (included()) LoadGreyData(record.slice, segment);
+    }
 }
 
 void ThreeDStroke::prepareSlice(QVector<uchar> *lceSample, QByteArray *locks)
