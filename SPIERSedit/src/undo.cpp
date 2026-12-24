@@ -153,11 +153,16 @@ void CaptureUndoBaseline()
     for (const QImage *grey : requireProject()->greyArrays()) baseline.greys.append(grey ? *grey : QImage());
 }
 
-void ResetToUndoBaseline()
+bool ResetToUndoBaseline()
 {
     PixelBuffersLocker pixelsLocker;
     const ProjectUndoHistory::PixelBaseline &baseline = requireProject()->undoHistory().pixelBaseline();
-    if (!baseline.valid || baseline.slice != requireProject()->currentFile()) return;
+    if (!baseline.valid || baseline.slice != requireProject()->currentFile())
+    {
+        qWarning("Undo: no pixel baseline for slice %d (it is of slice %d); the step's pixel change is not applied",
+                 requireProject()->currentFile(), baseline.valid ? baseline.slice : -1);
+        return false;
+    }
     QByteArray &masks = requireProject()->masks();
     QByteArray &locks = requireProject()->locks();
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
@@ -168,6 +173,7 @@ void ResetToUndoBaseline()
         QImage *grey = greyArrays[segment];
         if (grey && grey->sizeInBytes() == baseline.greys[segment].sizeInBytes() && *grey != baseline.greys[segment]) *grey = baseline.greys[segment];
     }
+    return true;
 }
 
 void ApplyUndoPixelChanges(const UndoEvent &event)

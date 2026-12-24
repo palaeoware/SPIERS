@@ -112,10 +112,12 @@ void CaptureUndoBaseline();
  * Puts the editor's pixel buffers back to the undo history's pixel baseline
  * if they differ from it: before a step's changes are applied, the buffers
  * must be the state of the newest step. (Changes not stored in a step are
- * dropped, as the old full copies overwrote them.)
+ * dropped, as the old full copies overwrote them.) Returns false, with a
+ * warning, if there is no baseline of the current slice: a change applied
+ * then would turn the slice into garbage, so the caller must not apply it.
  *
  **/
-void ResetToUndoBaseline();
+bool ResetToUndoBaseline();
 
 /// Applies @p event's pixel changes to the editor's buffers (either direction: before XOR change gives after)
 void ApplyUndoPixelChanges(const UndoEvent &event);

@@ -80,9 +80,11 @@ public:
      * The current slice's pixel buffers as the newest undo step left them.
      * A step keeps only how the buffers differ from this (see UndoEvent);
      * Undo and Redo apply those differences to the editor's buffers. The
-     * copies are implicitly shared with the editor's buffers, so they cost
-     * memory only for what has been painted since. clear() empties it: the
-     * next step is a start, with nothing to keep.
+     * copies are implicitly shared with the editor's buffers until the next
+     * edit writes a buffer, which then gets a copy of its own: while painting,
+     * the baseline costs about one slice of memory (not counted in
+     * totalSize()). clear() empties it: the next step is a start, with
+     * nothing to keep.
      *
      **/
     struct PixelBaseline

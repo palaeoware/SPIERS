@@ -42,6 +42,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QScopeGuard>
 #include <QTest>
 #include <QTimer>
@@ -2322,4 +2323,24 @@ void TestEditing::undoStepsStoreOnlyChanges()
     invokeSlot("Undo");
     QCOMPARE(requireProject()->currentFile(), 5);
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
+}
+
+/**
+ *
+ * A step's pixel change is applied only to the state it was made from: if
+ * the undo history's pixel baseline is not of the current slice (a path that
+ * changed the slice without recording it), Undo leaves the pixels alone and
+ * warns, rather than turning the slice into garbage that would be saved.
+ *
+ **/
+void TestEditing::undoSkipsChangesWithoutAPixelBaseline()
+{
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_no_baseline"), &error), qPrintable(error));
+    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
+    const QStringList afterA = sliceFiles();
+    requireProject()->undoHistory().pixelBaseline().slice = 3;
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Undo: no pixel baseline for slice")));
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == afterA, "the pixels are left as they were");
 }
