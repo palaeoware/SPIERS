@@ -31,6 +31,7 @@
 #include <QSignalBlocker>
 #include <QTextStream>
 #include <QTime>
+#include <QTimer>
 
 void MainWindow::on_Slices_Per_MM_valueChanged(double value)
 {
@@ -943,7 +944,9 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
         {
             m_outputRegroupMode = false;
             OOTreeWidget->setCursor(Qt::ArrowCursor);
-            RefreshOO();
+            // Not now: rebuilding the tree inside its own selection change deletes the items (and their cell widgets)
+            // Qt is still working on, which crashed now and then
+            QTimer::singleShot(0, this, &MainWindow::RefreshOO);
         }
         else
         {

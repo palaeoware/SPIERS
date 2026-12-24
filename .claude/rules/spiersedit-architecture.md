@@ -153,6 +153,9 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - "Move item to group" waits for a group to be picked (`m_outputRegroupMode`, objects marked `TempSelected`).
   `EndOutputRegroupMode()` ends the wait in Undo, Redo, `Start()` and `ReplaceWithFreshProject()`: anything that can
   replace the output objects must end it, or the next selection moves the wrong objects.
+- Never rebuild a tree or list (`RefreshOO()`, `RefreshCurves()`, ...) inside that widget's own selection-change
+  signal: it deletes the items and cell widgets Qt is still handling (the move to group crash, about one run in three).
+  Defer it with `QTimer::singleShot(0, this, ...)`.
 - The Output panel's settings (`UndoOutputSettings`: slices and pixels per mm, edges, mirror, first and last output
   slice, downsampling, pixel sensitivity) are recorded by every `CommandStep`. Their handlers use
   `CommandStep(this, label, true)` (merge runs): a change that only changes settings, right after a step of the same
