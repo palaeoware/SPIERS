@@ -52,7 +52,9 @@ Run all of these after each change; a refactor passes only if all pass with no g
 ## Editing files
 
 - Source files use LF line ends. A Python edit on Windows must open files with `newline=''`, or it writes CRLF.
-  Check before committing: `grep -l $'\r' $(git diff --cached --name-only)` should find nothing.
+  Check before committing: `git diff --cached --name-only | xargs git ls-files --eol | grep -v "i/lf "` should list
+  nothing but golden files that were already CRLF (many are; keep each file's line ends as they were). Do not use
+  `grep $'\r'`: Git Bash's grep does not see the CR at a line end, so it never finds anything.
 - AStyle is not run during a series of refactor commits (it would bury the real changes); format in one
   separate commit at the end.
 - Code changes that only affect macOS (`#ifdef Q_OS_MAC`, `macx:` in `.pro` files) cannot be built on Windows:
