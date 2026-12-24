@@ -95,6 +95,14 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - Each other slice changed gets a `ThreeDStrokeSlice` record: the rectangle around the path, only the buffers
   the mode writes, kept as compressed XOR changes plus old values (`ThreeDStroke::recordChanges()`/`restore()`).
   Escape uses them to remove the whole stroke; the stroke's single undo step holds them (`UndoEvent::OtherSlices`).
+  The segment brush's records hold masks and locks only when it applies them. Undo and Redo
+  (`ThreeDStroke::applyToSlices()`) load, restore and save only the buffers with changes (`changedParts()`); the
+  others keep another slice's data meanwhile but are not marked changed, so nothing writes them.
+  `forEachStoredRow()` walks the stored layout; restore with plain pointers (QByteArray's non-const `operator[]`
+  checks for sharing on every byte).
+- The release (`Apply3DStroke()`) loads only what the mode's brush reads (segment mode: masks and locks only when
+  applied), never loads a slice the brush does not reach (it sizes the brush for the next slice first), and
+  compresses each record on the pool threads (`ThreeDStroke::compress()`), waiting for them after the loop.
 - `ThreeDStroke::estimateUndoBytes()` is an upper bound taken before any record is made. Above
   `GuiState::threeDUndoAskBytes()` (1 GB) the user chooses keep undo or no undo (session answer in `GuiState`).
   No undo records nothing and calls `MainWindow::ClearUndoHistory()`.

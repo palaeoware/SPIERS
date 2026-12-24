@@ -1743,6 +1743,80 @@ void TestEditing::threeDDragPaintsTheSliceThenTheRestOnRelease()
     QVERIFY2(changed > 1, qPrintable(QStringLiteral("%1 slices painted").arg(changed)));
 }
 
+void TestEditing::segmentStrokeRecordsWhatItPaints_data()
+{
+    QTest::addColumn<bool>("applies");
+    QTest::newRow("segment only") << false;
+    QTest::newRow("applies masks and locks") << true;
+}
+
+/**
+ *
+ * A 3D segment stroke records, and its Undo and Redo load and write, the masks
+ * and locks of the other slices only when the segment brush applies them
+ * ("Segment brush applies masks/locks"). It used to record both whatever the
+ * settings, which cost time and memory on large datasets. Undo and Redo must
+ * still put every slice back and paint it again, with a second segment the
+ * stroke changes only where the first was full. When the brush does not
+ * apply them, no slice's masks or locks may change (the release then does not
+ * load them, so the editor's buffers hold another slice's masks and locks
+ * meanwhile: they must not be written).
+ *
+ **/
+void TestEditing::segmentStrokeRecordsWhatItPaints()
+{
+    QFETCH(bool, applies);
+    QString error;
+    QVERIFY2(threeDDragProject(QStringLiteral("editing_segment_stroke_%1").arg(applies ? 1 : 0), &error), qPrintable(error));
+    invokeSlot("on_SegmentAdd_pressed");
+    requireProject()->setCurrentSegment(0);
+    requireProject()->setCurrentMode(EditMode::Segment);
+    requireProject()->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.segmentAppliesMasks = applies;
+        brushSettings.segmentAppliesLocks = applies;
+    });
+    writeEverySlice(5);
+    invokeSlot("UndoTimer");
+    const QStringList before = sliceFiles();
+    dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
+    const QStringList afterStroke = sliceFiles();
+    QVERIFY(afterStroke != before);
+    auto masksAndLocks = [](const QStringList &files)
+    {
+        return files.filter(QRegularExpression(QStringLiteral("\\.(Masks|Locks) = ")));
+    };
+    QVERIFY(!masksAndLocks(before).isEmpty());
+    if (applies)
+    {
+        QVERIFY2(masksAndLocks(afterStroke) != masksAndLocks(before), "the stroke applied no masks or locks");
+    }
+    else
+    {
+        QVERIFY2(masksAndLocks(afterStroke) == masksAndLocks(before), "masks or locks changed, though the brush does not apply them");
+    }
+    const QList<ThreeDStrokeSlice> records = requireProject()->undoHistory().undoSteps()[0]->OtherSlices;
+    QVERIFY(!records.isEmpty());
+    for (const ThreeDStrokeSlice &record : records)
+    {
+        QCOMPARE(record.masks, applies);
+        QCOMPARE(record.locks, applies);
+        QCOMPARE(record.segments.count(), requireProject()->segmentCount());
+    }
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.segmentAppliesMasks = false;
+        brushSettings.segmentAppliesLocks = false;
+    });
+
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == before, "Undo of the 3D segment stroke");
+    invokeSlot("Redo");
+    QVERIFY2(sliceFiles() == afterStroke, "Redo of the 3D segment stroke");
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == before, "second Undo of the 3D segment stroke");
+}
+
 void TestEditing::threeDDragIsOneUndoStep_data()
 {
     // Masks (1 byte a pixel), locks (2) and grey data (brighten) are each stored their own way

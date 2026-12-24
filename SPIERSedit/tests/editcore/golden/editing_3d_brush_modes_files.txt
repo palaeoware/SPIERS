@@ -1,6 +1,6 @@
 Slice[0].Grey[0] = 9cfdb6699bc349c8 (98x75)
 Slice[0].Grey[1] = 14b42a05cada2e28 (98x75)
-Slice[0].Masks = a1f16e5c3b9a7d15 (7350 bytes)
+Slice[0].Masks = missing
 Slice[0].Locks = a8699619d8b386d6 (14700 bytes)
 Slice[1].Grey[0] = 19d9b7903e8b908e (98x75)
 Slice[1].Grey[1] = c0f3befe429e2a11 (98x75)

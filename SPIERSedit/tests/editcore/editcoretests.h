@@ -48,6 +48,7 @@ private slots:
     void olderFileWithoutZSamplingOpensUnsampled();
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
+    void panelsStartDockedInTheForm();
     void panelVisibilitySurvivesSaveAndReopen();
     void selectionSurvivesSaveAndReopen();
     void brushSettingsSurviveSaveAndReopen();
@@ -104,6 +105,8 @@ private slots:
     void threeDDragPaintsTheSliceThenTheRestOnRelease();
     void threeDDragIsOneUndoStep_data();
     void threeDDragIsOneUndoStep();
+    void segmentStrokeRecordsWhatItPaints_data();
+    void segmentStrokeRecordsWhatItPaints();
     void brushShapesPaintTheirFootprint();
     void slowUndoShowsProgress();
     void actionIconsContrastWithTheme();

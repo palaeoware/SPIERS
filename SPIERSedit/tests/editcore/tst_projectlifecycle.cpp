@@ -44,6 +44,7 @@
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMainWindow>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPointer>
@@ -1851,4 +1852,29 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_launch_file"), lines);
     QVERIFY(guiState().active());
+}
+
+/**
+ *
+ * No panel starts floating in the main window's form. MainWindow shows itself
+ * (showMaximized()) before SetUpDocks() docks and hides the panels, and a
+ * floating panel is a window of its own, which the system shows at once: the
+ * Masks and Curves panels flashed up as loose windows at start-up, and Curves
+ * vanished again. The form is built on a plain window that is never shown.
+ *
+ **/
+void TestProjectLifecycle::panelsStartDockedInTheForm()
+{
+    QMainWindow window;
+    Ui::MainWindow form;
+    form.setupUi(&window);
+    QStringList floating;
+    for (QDockWidget *dock : window.findChildren<QDockWidget *>())
+    {
+        if (dock->isFloating())
+        {
+            floating.append(dock->objectName());
+        }
+    }
+    QVERIFY2(floating.isEmpty(), qPrintable(QStringLiteral("floating in the form: ") + floating.join(QStringLiteral(", "))));
 }
