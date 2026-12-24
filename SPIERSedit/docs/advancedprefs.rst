@@ -10,9 +10,9 @@ effect when datasets are opened (e.g. maximum memory for undo and
 cache).
 
 *Maximum memory for undo*: Controls the maximum size of the undo stack.
-As the stack is wiped every time a multi-slice operation is executed,
-this is normally limited to the changes to a single slice anyway, and
-thus the default of 512 Mb is ample. For computers with limited RAM this
+Each undo step keeps only the pixels that changed (compressed), not a
+copy of the slice, and the stack is wiped every time a multi-slice
+operation is executed, so the default of 512 Mb is ample. For computers with limited RAM this
 can safely be reduced, although of course this means that fewer Undo's
 will be possible. A :ref:`3D brush <3dbrush>` stroke's undo step also
 holds the pixels it changed on the other slices; the newest steps are

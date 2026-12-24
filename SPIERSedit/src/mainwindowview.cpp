@@ -291,6 +291,7 @@ void MainWindow::Moveimage(int imageno)
         StoreUndoEvent(new UndoEvent(requireProject()->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
     requireProject()->setCurrentFile(imageno - 1);
     LoadAllData(-10000 + requireProject()->currentFile());
+    CaptureUndoBaseline(); //the new slice as loaded: the undo steps made here keep their changes from it
     if (previewWidget3D->isShowingPositionIndicator())
         previewWidget3D->update();
 

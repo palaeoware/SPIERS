@@ -41,6 +41,7 @@
 #include <QCheckBox>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QScopeGuard>
 #include <QTest>
 #include <QTimer>
@@ -390,6 +391,8 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
  * new ones are stored. Record how many steps are kept as edits are stored,
  * after several Undos (which move steps to the redo list), and after new
  * edits that clear the redo list; Undo still restores the last stored step.
+ * A step keeps only what changed, so each edit also fills segment 1's grey
+ * data with noise (which does not compress): about 7.5 kB a step.
  *
  **/
 void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
@@ -415,12 +418,23 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
               .arg(requireProject()->undoHistory().undoSteps().count())
               .arg(requireProject()->undoHistory().redoSteps().count());
     };
-    record(QStringLiteral("start"));
-    for (int i = 1; i <= 80; i++)
+    auto noise = [](quint32 seed)
     {
-        guiState().brush().mask(5 + i, 10 + (i % 50), 1);
+        PixelBuffersLocker pixelsLocker;
+        QImage *grey = requireProject()->greyArrays()[0];
+        QRandomGenerator random(seed);
+        uchar *bits = grey->bits();
+        for (qsizetype i = 0; i < grey->sizeInBytes(); i++) bits[i] = static_cast<uchar>(random.bounded(256));
+        requireProject()->segments()[0]->UndoDirty = true;
+        requireProject()->segments()[0]->Dirty = true;
+    };
+    record(QStringLiteral("start"));
+    for (int i = 1; i <= 200; i++)
+    {
+        guiState().brush().mask(5 + (i % 80), 10 + (i % 50), 1);
+        noise(static_cast<quint32>(i));
         invokeSlot("UndoTimer");
-        if (i % 10 == 0)
+        if (i % 20 == 0)
         {
             record(QStringLiteral("after %1 stored edits").arg(i));
         }
@@ -447,6 +461,7 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
     for (int i = 1; i <= 20; i++)
     {
         guiState().brush().mask(60, 5 + i, 1);
+        noise(static_cast<quint32>(1000 + i));
         invokeSlot("UndoTimer");
     }
     record(QStringLiteral("after 5 undos and 20 new stored edits"));
@@ -2263,4 +2278,48 @@ void TestEditing::undoAndRedoWithUnstoredEdits()
     QVERIFY(sliceFiles() != start);
     invokeSlot("Redo");
     QVERIFY2(sliceFiles() == afterP, "Redo drops the unstored edit");
+}
+
+/**
+ *
+ * An undo step keeps only what changed since the step before, not a copy of
+ * the slice: the start of the history and a slice change cost next to
+ * nothing, a small brush stroke a small part of a slice. (Each step used to
+ * copy the masks, locks and every segment's grey data: 14.6 MiB a step on a
+ * large dataset, whatever it held.)
+ *
+ **/
+void TestEditing::undoStepsStoreOnlyChanges()
+{
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_changes_only"), &error), qPrintable(error));
+    qint64 sliceBytes = 0;
+    {
+        PixelBuffersLocker pixelsLocker;
+        sliceBytes = requireProject()->masks().size() + requireProject()->locks().size();
+        for (const QImage *grey : requireProject()->greyArrays()) sliceBytes += grey->sizeInBytes();
+    }
+    const QList<ProjectUndoHistory::Step> &steps = requireProject()->undoHistory().undoSteps();
+    auto report = [sliceBytes](const QString &what, qint64 bytes)
+    {
+        qInfo("%s: %lld bytes (a slice is %lld)", qPrintable(what), bytes, sliceBytes);
+        return bytes * 10 < sliceBytes;
+    };
+    QVERIFY(report(QStringLiteral("start"), steps.first()->dataSize()));
+
+    dragStroke({QPoint(20, 20), QPoint(24, 22)}, false);
+    QCOMPARE(steps.first()->Description, QStringLiteral("Edited masks"));
+    QVERIFY(report(QStringLiteral("small stroke"), steps.first()->dataSize()));
+
+    Harness::gotoSlice(6);
+    QVERIFY(report(QStringLiteral("arriving on slice 7"), steps[0]->dataSize()));
+    QVERIFY(report(QStringLiteral("the slice change"), steps[1]->dataSize()));
+
+    // And Undo still goes all the way back
+    const QStringList files = sliceFiles();
+    QVERIFY(!files.isEmpty());
+    invokeSlot("Undo");
+    invokeSlot("Undo");
+    QCOMPARE(requireProject()->currentFile(), 5);
+    QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
 }

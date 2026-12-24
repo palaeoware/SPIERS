@@ -26,7 +26,9 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
   state stored just before it.
 
 The second line gives the slice the step was made on, the time, and the
-memory the step uses.
+memory the step uses. A step keeps only the pixels that changed, so a
+slice change or a small brush stroke uses very little memory, and a
+large edit more.
 
 The oldest step is at the top. The current state is shown in **bold**.
 Steps that have been undone, and can be redone, are listed below it in

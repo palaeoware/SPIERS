@@ -18,6 +18,8 @@
 #ifndef PROJECTUNDOHISTORY_H
 #define PROJECTUNDOHISTORY_H
 
+#include <QByteArray>
+#include <QImage>
 #include <QList>
 #include <QSharedPointer>
 
@@ -73,6 +75,26 @@ public:
     /// Changes whenever the lists change (the undo history panel redraws when it does)
     quint64 revision() const;
 
+    /**
+     *
+     * The current slice's pixel buffers as the newest undo step left them.
+     * A step keeps only how the buffers differ from this (see UndoEvent);
+     * Undo and Redo apply those differences to the editor's buffers. The
+     * copies are implicitly shared with the editor's buffers, so they cost
+     * memory only for what has been painted since. clear() empties it: the
+     * next step is a start, with nothing to keep.
+     *
+     **/
+    struct PixelBaseline
+    {
+        bool valid = false;     /// False until a step records it (after clear(), or in a new project)
+        int slice = -1;         /// The slice the buffers belong to
+        QByteArray masks;       /// Project::masks() then
+        QByteArray locks;       /// Project::locks() then
+        QList<QImage> greys;    /// Each segment's grey image then
+    };
+    PixelBaseline &pixelBaseline();
+
     /// Whether a slice move made by Undo or Redo is kept out of the history
     bool storingSuppressed() const;
     /// Keep slice moves out of the history while Undo or Redo moves the slice
@@ -88,6 +110,7 @@ private:
     QList<qint64> m_undoSizes;                      /// Stored data of each undo step, in the same order
     QList<Step> m_redoSteps;                     /// Newest first
     QList<qint64> m_redoSizes;                      /// Stored data of each redo step, in the same order
+    PixelBaseline m_pixelBaseline;               /// The pixel buffers as the newest step left them
     quint64 m_revision = 0;                      /// Incremented by every change to the lists
     qint64 m_totalSize;                          /// Approximate memory in use (was TotalUndoSize)
     bool m_storingSuppressed;                    /// Was HorribleBodgeFlagDontStoreUndo

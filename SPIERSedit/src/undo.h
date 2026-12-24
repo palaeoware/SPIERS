@@ -29,8 +29,11 @@
 #include "threedstroke.h"
 
 /**
- * @brief The UndoDataObject class
- */
+ *
+ * One curve as an undo step stored it (the pixel buffers are kept as
+ * changes instead: UndoPixelChange).
+ *
+ **/
 class UndoDataObject
 {
 public:
@@ -38,9 +41,7 @@ public:
         int type,
         const int curve_index = -1,
         int storedCurveSlice = -1);
-    int Type; //-3=masks, -2=locks, -1=curves, 0+ = segments (seg number)
-    QByteArray StoredData;
-    QImage StoredImage;
+    int Type; //-1 = curves (the only type stored)
     PointList CurvePoints;
     int CurveNumber;
     int FileNumber;
@@ -53,8 +54,31 @@ public:
 };
 
 /**
- * @brief The UndoEvent class
- */
+ *
+ * How one pixel buffer of the current slice changed in an undo step: the
+ * buffer before XOR after, compressed. Mostly zeros, it compresses to about
+ * the size of what was painted; applying it again turns either state into
+ * the other.
+ *
+ **/
+struct UndoPixelChange
+{
+    int Type = 0;           /// -3 masks, -2 locks, 0 and up the segment's grey image
+    QByteArray Change;      /// qCompress()ed before XOR after
+};
+
+/**
+ *
+ * One step of the undo history: the state of the current slice when it was
+ * made. A step does not copy the slice: it keeps how the pixel buffers
+ * changed since the step before (PixelChanges, against the history's pixel
+ * baseline) and the curves of the slice. Undo applies the newest step's
+ * changes to the editor's buffers, which gives the state of the step under
+ * it; Redo applies the redone step's changes. A start step (and the step
+ * after a slice change) changes nothing: its state is the slice as loaded.
+ * A slice change itself (FileNumber not -1) only moves the slice.
+ *
+ **/
 class UndoEvent
 {
 public:
@@ -67,7 +91,10 @@ public:
     QString Type;
     int FileNumber; //if this ISN'T -1 then it's index of file moved to - a move event in fact
     int FileTo; //move To this (for redo)
-    QList <class UndoDataObject *> DataObjects;
+    QList <class UndoDataObject *> DataObjects; /// The slice's curves (or every curve on every slice, for a curve operation)
+    QList<UndoPixelChange> PixelChanges;    /// How the pixel buffers changed since the step before
+    bool StoredPixels = false;  /// The step recorded the pixel buffers (every step but a slice change): Undo and Redo mark them changed
+    int SegmentsStored = 0;     /// The number of segments then
     QList<ThreeDStrokeSlice> OtherSlices; /// A 3D stroke's step: the part of each other slice it changed, before and after
     QString Description;    /// What made the step, for the undo history panel ("Edited masks", "Go to slice 4", "3D stroke ...")
     int Slice = -1;         /// The current slice (0-based) when the step was made
@@ -76,5 +103,21 @@ public:
 
 /// Add a new step to the current project's undo history, which takes ownership
 void StoreUndoEvent(UndoEvent *event);
+
+/// Makes the editor's pixel buffers the undo history's pixel baseline (after a step, Undo, Redo or loading another slice)
+void CaptureUndoBaseline();
+
+/**
+ *
+ * Puts the editor's pixel buffers back to the undo history's pixel baseline
+ * if they differ from it: before a step's changes are applied, the buffers
+ * must be the state of the newest step. (Changes not stored in a step are
+ * dropped, as the old full copies overwrote them.)
+ *
+ **/
+void ResetToUndoBaseline();
+
+/// Applies @p event's pixel changes to the editor's buffers (either direction: before XOR change gives after)
+void ApplyUndoPixelChanges(const UndoEvent &event);
 
 #endif // __UNDO_H__

@@ -115,6 +115,7 @@ private slots:
     void undoHistoryPanelStartsAtATrimmedSliceChange();
     void undoHistoryPanelRestoreStoresEditsFirst();
     void undoAndRedoWithUnstoredEdits();
+    void undoStepsStoreOnlyChanges();
     void progressDialogStopsOnEscapeOrClose_data();
     void progressDialogStopsOnEscapeOrClose();
     void undoTimerDuringThreeDBrush();

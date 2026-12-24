@@ -84,6 +84,7 @@ void ProjectUndoHistory::clearRedo()
 void ProjectUndoHistory::clear()
 {
     m_revision++;
+    m_pixelBaseline = PixelBaseline();
     for (qint64 dataSize : std::as_const(m_undoSizes))
     {
         deleteStep(dataSize);
@@ -92,6 +93,11 @@ void ProjectUndoHistory::clear()
     m_undoSizes.clear();
     clearRedo();
     m_totalSize = 0;
+}
+
+ProjectUndoHistory::PixelBaseline &ProjectUndoHistory::pixelBaseline()
+{
+    return m_pixelBaseline;
 }
 
 quint64 ProjectUndoHistory::revision() const

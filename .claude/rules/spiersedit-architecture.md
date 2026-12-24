@@ -98,9 +98,17 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 
 ## The undo history and its panel
 
-- Each `UndoEvent` is a snapshot of the current slice (plus a 3D stroke's `OtherSlices`); `Undo()` puts back
-  `undoSteps()[1]`. A slice change stores a move step and the new slice's start step: `Undo()`/`Redo()` treat
-  the pair as one press.
+- Each `UndoEvent` is a state of the current slice, but it keeps only how the pixel buffers changed since the step
+  before (`PixelChanges`: before XOR after, compressed), plus the slice's curves (copies; small) and a 3D stroke's
+  `OtherSlices`. `ProjectUndoHistory::pixelBaseline()` holds the buffers as the newest step left them; a new step is
+  the editor's buffers XOR that baseline. `Undo()` applies `undoSteps()[0]`'s changes (state of `[0]` to `[1]`) and
+  puts back `[1]`'s curves; `Redo()` applies `redoSteps()[0]`'s changes. Before applying, the buffers are reset to the
+  baseline (unsaved edits are dropped, as the old full copies overwrote them).
+- Keep the baseline equal to the newest step's state: `CaptureUndoBaseline()` after a step, Undo, Redo and loading
+  another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
+  capture it inside `LoadAllData()`: the 3D stroke loads other slices into the editor's buffers.
+- A slice change stores a move step and the new slice's start step (no pixel data: its state is the slice as
+  loaded). `Undo()`/`Redo()` treat the pair as one press.
 - Steps carry `Description`, `Slice` and `Created` for the Undo History panel (`UndoHistoryPanel`). Code that
   stores a step and knows what it is (a slice change, a 3D stroke, a start) sets `Description`.
 - The panel keeps no `Step` (`QSharedPointer`) alive: it rebuilds its rows when `ProjectUndoHistory::revision()`

@@ -222,8 +222,14 @@ void MainWindow::Undo()
         {
             // The step being undone; a 3D stroke's step also puts back the other slices it changed
             const ProjectUndoHistory::Step undone = history.undoSteps()[0];
-            restoring->Undo(this);
+            if (restoring->FileNumber < 0) //the step under it is on this slice: take back the undone step's changes
+            {
+                ResetToUndoBaseline();
+                ApplyUndoPixelChanges(*undone);
+            }
+            restoring->Undo(this); //its curves and flags, or the slice change
             ThreeDStroke::applyToSlices(undone->OtherSlices, false);
+            CaptureUndoBaseline();
 
             bool flag = false;
             if (history.undoSteps()[1]->Type.length() > 0) flag = true;
@@ -260,6 +266,11 @@ void MainWindow::Redo()
 
         // Keep each step alive while it restores (restoring can move the slice)
         ProjectUndoHistory::Step restoring = history.redoSteps()[0];
+        if (restoring->FileNumber < 0) //a step on this slice: apply its changes (dropping edits not stored, as before)
+        {
+            ResetToUndoBaseline();
+            ApplyUndoPixelChanges(*restoring);
+        }
         restoring->Redo(this);
         ThreeDStroke::applyToSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
         history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
@@ -267,9 +278,11 @@ void MainWindow::Redo()
             //second condition is just a sanity check
         {
             restoring = history.redoSteps()[0];
+            ApplyUndoPixelChanges(*restoring); //the step after a slice change: normally no changes
             restoring->Redo(this);
             history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         }
+        CaptureUndoBaseline();
 
         ShowImage(graphicsView);
         if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
