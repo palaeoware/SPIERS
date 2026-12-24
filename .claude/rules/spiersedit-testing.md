@@ -40,8 +40,8 @@ Run all of these after each change; a refactor passes only if all pass with no g
 - Mouse panning in a test does nothing at the default zoom: zoom in first so the view can scroll.
 - `DialogResponder` answers dialogs automatically and records their text in `messages()`; use it for any
   path that can show a message box, or the test hangs.
-- `SPIERS_UPDATE_GOLDEN=1` rewrites every golden file the run touches, with CRLF line ends. Keep only the
-  new golden, convert it to LF, and restore the others with `git checkout`.
+- `SPIERS_UPDATE_GOLDEN=1` rewrites every golden file the run touches (with LF line ends). Keep only the new
+  golden and restore the others with `git checkout`.
 - `tests/projectunit` builds `project.cpp`, `guistate.cpp` and friends without Qt Widgets: keep widget headers out
   of those files.
 - An out-of-line destructor is needed when a class holds a `std::unique_ptr` to a type that is only
@@ -53,7 +53,7 @@ Run all of these after each change; a refactor passes only if all pass with no g
 
 - Source files use LF line ends. A Python edit on Windows must open files with `newline=''`, or it writes CRLF.
   Check before committing: `git diff --cached --name-only | xargs git ls-files --eol | grep -v "i/lf "` should list
-  nothing but golden files that were already CRLF (many are; keep each file's line ends as they were). Do not use
+  nothing. Every source, document and golden file is LF (the goldens since 2026-12-24). Do not use
   `grep $'\r'`: Git Bash's grep does not see the CR at a line end, so it never finds anything.
 - AStyle is not run during a series of refactor commits (it would bury the real changes); format in one
   separate commit at the end.

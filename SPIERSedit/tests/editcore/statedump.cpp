@@ -523,7 +523,7 @@ bool matchesGolden(const QString &name, const QStringList &actual, QString *repo
     {
         QDir().mkpath(QStringLiteral(SPIERS_GOLDEN_DIR));
         QFile file(goldenPath);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) //not Text: golden files keep LF line ends on Windows too
         {
             *report = QStringLiteral("cannot write golden file ") + goldenPath;
             return false;
@@ -556,7 +556,7 @@ bool matchesGolden(const QString &name, const QStringList &actual, QString *repo
 
     const QString actualPath = QCoreApplication::applicationDirPath() + QLatin1Char('/') + name + QStringLiteral(".actual.txt");
     QFile actualFile(actualPath);
-    if (actualFile.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+    if (actualFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) //LF, like the golden files
     {
         QTextStream out(&actualFile);
         for (const QString &line : actual)
