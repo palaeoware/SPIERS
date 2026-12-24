@@ -93,6 +93,7 @@ private slots:
     void curveCommandUndoAsksAndClearsRedo();
     void curveUndoRestoresEveryCurveCommand_data();
     void curveUndoRestoresEveryCurveCommand();
+    void curveUndoAfterDeletingACurve();
     void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();

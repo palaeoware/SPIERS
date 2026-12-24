@@ -850,6 +850,63 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
 
 /**
  *
+ * Deleting a curve renumbers the curves after it. Undo past the delete (the
+ * delete itself is not an undo step) must still put back the right curve:
+ * curve 1 becomes curve 0, and each Undo gives it the points it had at that
+ * step, on every slice; the deleted curve is gone and stays gone.
+ *
+ **/
+void TestEditing::curveUndoAfterDeletingACurve()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_curve_undo_delete"), &error), qPrintable(error));
+    invokeSlot("on_Curve_Add_pressed");
+    invokeSlot("on_Curve_Add_pressed");
+    // Curve 1's points on every slice, without its index (it is renumbered)
+    auto pointsOf = [](int curve)
+    {
+        QStringList lines = curveState();
+        const QString header = QStringLiteral("Curve[%1] ").arg(curve);
+        const qsizetype start = lines.indexOf(QRegularExpression(QStringLiteral("^") + QRegularExpression::escape(header) + QStringLiteral(".*")));
+        QStringList points;
+        for (qsizetype i = start + 1; start >= 0 && i < lines.count() && lines.at(i).startsWith(QLatin1Char(' ')); i++) points << lines.at(i);
+        return points;
+    };
+    drawNodes(0, {QPoint(20, 20), QPoint(70, 22), QPoint(72, 60)});
+    const QStringList empty = pointsOf(1);
+    drawNodes(1, {QPoint(30, 30), QPoint(60, 32), QPoint(50, 60)});
+    Harness::gotoSlice(4);
+    drawNodes(1, {QPoint(35, 35), QPoint(65, 37), QPoint(55, 65)});
+    const QStringList drawnOnTwoSlices = pointsOf(1);
+    drawNodes(1, {QPoint(40, 70)});
+    const QStringList extended = pointsOf(1);
+    QVERIFY(empty.isEmpty() && drawnOnTwoSlices.count() == 2 && extended != drawnOnTwoSlices);
+
+    selectOnly(requireProject()->curves(), {0});
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr || !box->text().startsWith(QStringLiteral("This will remove"))) return false;
+        box->button(QMessageBox::Ok)->click();
+        return true;
+    });
+    invokeSlot("on_CurveDelete_pressed");
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(requireProject()->curveCount(), 1);
+    QCOMPARE(pointsOf(0), extended);
+
+    invokeSlot("Undo");
+    QCOMPARE(requireProject()->curveCount(), 1);
+    QCOMPARE(pointsOf(0), drawnOnTwoSlices);
+    // Back past the slice change and the drawing on slice 0: curve 1 had no points then
+    for (int press = 0; press < 3 && pointsOf(0) != empty; press++) invokeSlot("Undo");
+    QCOMPARE(pointsOf(0), empty);
+    QCOMPARE(requireProject()->curveCount(), 1);
+    DialogResponder::instance()->reset();
+}
+
+/**
+ *
  * A new project must start with a zeroed stroke buffer. Leave a stroke
  * unfinished so the buffer holds marks, then start a project of the same size:
  * resizing alone would keep the old marks and spoil the first stroke.
