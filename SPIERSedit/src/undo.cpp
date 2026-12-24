@@ -18,6 +18,7 @@
 #include "globals.h"
 #include "undo.h"
 
+#include <QHash>
 #include <QStringList>
 
 namespace
@@ -79,19 +80,21 @@ bool compareCurvesWithBaseline(QList<UndoCurveChange> *changes)
     const ProjectUndoHistory::CurveBaseline &baseline = requireProject()->undoHistory().curveBaseline();
     const QList<Curve *> curves = requireProject()->curves();
     static const PointList NO_POINTS;
+    QHash<int, int> baselineIndex; //Curve::Id to its place in the baseline
+    for (int i = 0; i < baseline.ids.count() && i < baseline.points.count() && i < baseline.automation.count(); i++) baselineIndex.insert(baseline.ids.at(i), i);
     bool differs = false;
-    for (int curve = 0; curve < curves.count(); curve++)
+    for (const Curve *item : curves)
     {
-        const Curve *item = curves.at(curve);
-        const bool known = curve < baseline.points.count() && curve < baseline.automation.count();
-        const CurveAutomation automationBefore = known ? baseline.automation.at(curve) : CurveAutomation();
+        const int base = baselineIndex.value(item->Id, -1);
+        const bool known = base >= 0;
+        const CurveAutomation automationBefore = known ? baseline.automation.at(base) : CurveAutomation();
         const CurveAutomation automationNow = automationOf(item);
         if (automationNow != automationBefore)
         {
             differs = true;
             if (!changes) return true;
             UndoCurveChange change;
-            change.Curve = curve;
+            change.CurveId = item->Id;
             change.AutomationBefore = automationBefore;
             change.AutomationAfter = automationNow;
             changes->append(change);
@@ -99,12 +102,12 @@ bool compareCurvesWithBaseline(QList<UndoCurveChange> *changes)
         for (int slice = 0; slice < item->SplinePoints.count(); slice++)
         {
             const PointList &now = *item->SplinePoints.at(slice);
-            const PointList &before = known && slice < baseline.points.at(curve).count() ? baseline.points.at(curve).at(slice) : NO_POINTS;
+            const PointList &before = known && slice < baseline.points.at(base).count() ? baseline.points.at(base).at(slice) : NO_POINTS;
             if (now == before) continue;
             differs = true;
             if (!changes) return true;
             UndoCurveChange change;
-            change.Curve = curve;
+            change.CurveId = item->Id;
             change.StoredSlice = slice;
             change.Before = before;
             change.After = now;
@@ -195,10 +198,12 @@ void CaptureCurveUndoBaseline()
 {
     ProjectUndoHistory::CurveBaseline &baseline = requireProject()->undoHistory().curveBaseline();
     baseline.valid = true;
+    baseline.ids.clear();
     baseline.automation.clear();
     baseline.points.clear();
     for (const Curve *curve : requireProject()->curves())
     {
+        baseline.ids.append(curve->Id);
         baseline.automation.append(automationOf(curve));
         QList<PointList> points;
         points.reserve(curve->SplinePoints.count());
@@ -215,12 +220,13 @@ bool CurvesDifferFromUndoBaseline()
 
 void ApplyUndoCurveChanges(const UndoEvent &event, bool after)
 {
-    const QList<Curve *> curves = requireProject()->curves();
+    QHash<int, Curve *> curveWithId;
+    for (Curve *curve : requireProject()->curves()) curveWithId.insert(curve->Id, curve);
     bool applied = false;
     for (const UndoCurveChange &change : event.CurveChanges)
     {
-        if (change.Curve < 0 || change.Curve >= curves.count()) continue;
-        Curve *curve = curves.at(change.Curve);
+        Curve *curve = curveWithId.value(change.CurveId, nullptr);
+        if (!curve) continue; //the curve has been deleted
         if (change.StoredSlice < 0)
         {
             const CurveAutomation &automation = after ? change.AutomationAfter : change.AutomationBefore;
@@ -237,37 +243,6 @@ void ApplyUndoCurveChanges(const UndoEvent &event, bool after)
     }
     // Saved with the project (as before, the slices of a curve linked to a segment are not marked changed)
     if (applied) requireProject()->setCurvesDirty(true);
-}
-
-void RenumberUndoCurves(const QList<int> &newIndex)
-{
-    auto renumber = [&newIndex](UndoEvent *event)
-    {
-        QList<UndoCurveChange> kept;
-        for (UndoCurveChange change : std::as_const(event->CurveChanges))
-        {
-            if (change.Curve < 0 || change.Curve >= newIndex.count() || newIndex.at(change.Curve) < 0) continue; //a deleted curve
-            change.Curve = newIndex.at(change.Curve);
-            kept.append(change);
-        }
-        event->CurveChanges = kept;
-    };
-    ProjectUndoHistory &history = requireProject()->undoHistory();
-    for (const ProjectUndoHistory::Step &step : history.undoSteps()) renumber(step.data());
-    for (const ProjectUndoHistory::Step &step : history.redoSteps()) renumber(step.data());
-
-    // The baseline keeps the curves that remain, in their new order
-    ProjectUndoHistory::CurveBaseline &baseline = history.curveBaseline();
-    QList<CurveAutomation> automation;
-    QList<QList<PointList>> points;
-    for (int curve = 0; curve < newIndex.count() && curve < baseline.points.count() && curve < baseline.automation.count(); curve++)
-    {
-        if (newIndex.at(curve) < 0) continue;
-        automation.append(baseline.automation.at(curve));
-        points.append(baseline.points.at(curve));
-    }
-    baseline.automation = automation;
-    baseline.points = points;
 }
 
 CurveCommandStep::CurveCommandStep(MainWindow *window, const QString &description)

@@ -676,8 +676,7 @@ void MainWindow::on_CurveDelete_pressed()
 
             requireProject()->adjustCurveCount(-list.count());
 
-            //the undo steps follow the curves' new numbers (the deleted curves' changes go)
-            RenumberUndoCurves(ToCurves);
+            //the undo steps find curves by Curve::Id: the deleted curves' changes are skipped
             ShowImage(graphicsView);
             RefreshCurves();
 

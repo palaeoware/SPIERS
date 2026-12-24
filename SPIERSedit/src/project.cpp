@@ -359,6 +359,12 @@ void Project::adjustCurveCount(int delta)
     m_curveCount += delta;
 }
 
+int Project::newCurveId()
+{
+    QWriteLocker locker(&m_objectsLock);
+    return m_nextCurveId++;
+}
+
 int Project::maxUsedMask() const
 {
     QReadLocker locker(&m_objectsLock);

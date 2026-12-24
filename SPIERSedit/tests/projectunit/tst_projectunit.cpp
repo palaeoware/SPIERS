@@ -34,6 +34,7 @@
 #include <QPointer>
 #include <QImage>
 #include <QList>
+#include <QSet>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -77,6 +78,7 @@ private slots:
     void scalarSettersRoundTrip();
     void listGettersReturnSnapshots();
     void addAndRemoveObjects();
+    void curveIdsAreNeverReused();
     void takeEmptiesTheList();
     void nullObjectsAreIgnored();
     void fileListsRoundTrip();
@@ -235,6 +237,15 @@ void TestProjectUnit::listGettersReturnSnapshots()
     project.addSegment(fakePointer<Segment>(2));
     QCOMPARE(snapshot.count(), 1);
     QCOMPARE(project.segments().count(), 2);
+}
+
+/// Each new curve identity differs from every one given before in the project
+void TestProjectUnit::curveIdsAreNeverReused()
+{
+    Project project;
+    QSet<int> ids;
+    for (int i = 0; i < 100; i++) ids.insert(project.newCurveId());
+    QCOMPARE(ids.count(), 100);
 }
 
 void TestProjectUnit::addAndRemoveObjects()

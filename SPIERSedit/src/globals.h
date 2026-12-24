@@ -151,6 +151,7 @@ public:
     Curve(QString name);
     ~Curve();
 
+    int Id;                                 /// Run-time identity (Project::newCurveId()), not saved: the undo history finds the curve by it
     QString Name;
     int Colour[3];                          /// RGB color
     bool Closed;                            /// Closed curve

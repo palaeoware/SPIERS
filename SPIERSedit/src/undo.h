@@ -55,7 +55,7 @@ struct UndoPixelChange
  **/
 struct UndoCurveChange
 {
-    int Curve = -1;                     /// Index of the curve in Project::curves()
+    int CurveId = -1;                   /// The curve's Curve::Id (its index changes when a curve before it is deleted)
     int StoredSlice = -1;               /// Index into the curve's SplinePoints; -1: the automatic range changed
     PointList Before;                   /// The points before the step
     PointList After;                    /// The points after it
@@ -125,15 +125,6 @@ bool CurvesDifferFromUndoBaseline();
 
 /// Puts the curves @p event changed back to their state before it (@p after false) or after it (@p after true)
 void ApplyUndoCurveChanges(const UndoEvent &event, bool after);
-
-/**
- *
- * After curves are deleted: @p newIndex gives each old curve's new index
- * (-1 for a deleted curve). Renumbers the curve changes of every undo and
- * redo step and the curve baseline, and drops those of deleted curves.
- *
- **/
-void RenumberUndoCurves(const QList<int> &newIndex);
 
 /**
  *

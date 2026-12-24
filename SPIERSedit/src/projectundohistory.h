@@ -123,13 +123,15 @@ public:
      * PointList per SplinePoints entry, so every source slice with z
      * sampling). A step keeps only the points that differ from this
      * (UndoEvent::CurveChanges), on any slice. The copies share their data
-     * with the curves until a curve is edited. clear() empties it: the next
-     * step is a start.
+     * with the curves until a curve is edited. Curves are matched by their
+     * Curve::Id, so deleting or adding curves does not shift them. clear()
+     * empties it: the next step is a start.
      *
      **/
     struct CurveBaseline
     {
         bool valid = false;                 /// False until a step records it
+        QList<int> ids;                     /// Each curve's Curve::Id, in the curves' order
         QList<CurveAutomation> automation;  /// One for each curve
         QList<QList<PointList>> points;     /// One list for each curve: its points on each stored slice
     };
