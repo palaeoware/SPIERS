@@ -692,7 +692,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     requireProject()->addOutputObject(o);
     requireProject()->adjustOutputObjectsCount(1);
 
-    RefreshOO();
+    RefreshOutputObjects();
 
     //set up greyscale files - use progress bar window
     ProgressDialog cop;

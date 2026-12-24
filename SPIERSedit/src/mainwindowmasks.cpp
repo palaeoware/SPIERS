@@ -88,7 +88,7 @@ void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
                     QInputDialog::getText (this, "", "", QLineEdit::Normal, maskSettings[i]->Name);
 
                 if (temp != "") maskSettings[i]->Name = temp;
-                RefreshOO();
+                RefreshOutputObjects();
             }
 
             if (column == 3)   //foreground
@@ -390,7 +390,7 @@ void MainWindow::on_MaskDelete_pressed()
         DeleteMaskDialog dialog(list);
         dialog.exec();
 
-        CleanseOO();
+        CleanseOutputObjects();
         ShowImage(graphicsView);
         RefreshMasks();
         RefreshMasksBoxes();
@@ -474,7 +474,7 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
         ResetFilesDirty();
         guiState().rangeScene()->Refresh();
     }
-    RefreshOO(); //output object names come from masks and segments
+    RefreshOutputObjects(); //output object names come from masks and segments
     ShowImage(graphicsView);
     if (previewChanged) previewWidget3D->rebuildAll();
 }

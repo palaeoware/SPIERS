@@ -491,7 +491,7 @@ void MainWindow::on_SegmentDelete_pressed()
             ProgressDialog dialog;
             dialog.DeleteSegments(list);
 
-            CleanseOO();
+            CleanseOutputObjects();
             RefreshSegments();
             RefreshCurves();
             RefreshSegmentsBoxes();
@@ -588,7 +588,7 @@ void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, 
                     QInputDialog::getText (this, "", "", QLineEdit::Normal, segments[i]->Name);
 
                 if (temp != "") segments[i]->Name = temp;
-                RefreshOO();
+                RefreshOutputObjects();
                 RefreshCurves();
             }
 

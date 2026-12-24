@@ -933,7 +933,7 @@ void newCurveOutputObject(const QList<int> &rows)
     selectOnly(requireProject()->segments(), {});
     selectOnly(requireProject()->outputObjects(), {});
     selectOnly(requireProject()->curves(), rows);
-    invokeSlot("on_OONew_clicked");
+    invokeSlot("on_OutputObjectNew_clicked");
 }
 }
 
@@ -1167,7 +1167,7 @@ QStringList outputObjectLines()
 void doubleClickOutputObject(int object, int column)
 {
     Harness::processEvents(150);
-    QTreeWidget *tree = Harness::window()->OOTreeWidget;
+    QTreeWidget *tree = Harness::window()->OutputObjectsTreeWidget;
     emit tree->itemDoubleClicked(requireProject()->outputObjects()[object]->widgetitem, column);
     Harness::processEvents();
 }
@@ -1228,7 +1228,7 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
         selectOnly(requireProject()->maskSettings(), masks);
         selectOnly(requireProject()->segments(), segments);
         selectOnly(requireProject()->outputObjects(), {});
-        invokeSlot("on_OONew_clicked");
+        invokeSlot("on_OutputObjectNew_clicked");
     };
     newObject({1}, {0});
     newObject({2}, {0});
@@ -1237,7 +1237,7 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
     const int objectB = first + 1;
     const int objectC = first + 2;
     selectOnly(requireProject()->outputObjects(), {objectA, objectB});
-    invokeSlot("on_OOGroup_clicked");
+    invokeSlot("on_OutputObjectGroup_clicked");
     const int groupG = first + 3;
     QCOMPARE(requireProject()->outputObjectsCount(), first + 4);
     QVERIFY(requireProject()->outputObjects()[groupG]->IsGroup);
@@ -1249,22 +1249,22 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
     else if (command == QStringLiteral("group"))
     {
         selectOnly(requireProject()->outputObjects(), {objectC});
-        invokeSlot("on_OOGroup_clicked");
+        invokeSlot("on_OutputObjectGroup_clicked");
     }
     else if (command == QStringLiteral("delete"))
     {
         selectOnly(requireProject()->outputObjects(), {objectC});
-        invokeSlot("on_OODelete_clicked");
+        invokeSlot("on_OutputObjectDelete_clicked");
     }
     else if (command == QStringLiteral("move up"))
     {
         selectOnly(requireProject()->outputObjects(), {objectB});
-        invokeSlot("on_OOUp_clicked");
+        invokeSlot("on_OutputObjectUp_clicked");
     }
     else if (command == QStringLiteral("move down"))
     {
         selectOnly(requireProject()->outputObjects(), {objectA});
-        invokeSlot("on_OODown_clicked");
+        invokeSlot("on_OutputObjectDown_clicked");
     }
     else if (command == QStringLiteral("ungroup"))
     {
@@ -1512,7 +1512,7 @@ void TestEditing::moveToGroupModeEndsOnUndoAndNewProject()
         selectOnly(requireProject()->maskSettings(), masks);
         selectOnly(requireProject()->segments(), {0});
         selectOnly(requireProject()->outputObjects(), {});
-        invokeSlot("on_OONew_clicked");
+        invokeSlot("on_OutputObjectNew_clicked");
     };
     const int first = requireProject()->outputObjectsCount();
     newObject({1});
@@ -1520,7 +1520,7 @@ void TestEditing::moveToGroupModeEndsOnUndoAndNewProject()
     newObject({0});
     for (const OutputObject *object : requireProject()->outputObjects()) QVERIFY(!object->TempSelected);
     selectOnly(requireProject()->outputObjects(), {first, first + 1});
-    invokeSlot("on_OOGroup_clicked");
+    invokeSlot("on_OutputObjectGroup_clicked");
     const int objectC = first + 2;
     const int groupG = first + 3;
     QVERIFY(requireProject()->outputObjects()[groupG]->IsGroup);
@@ -1770,11 +1770,11 @@ void TestEditing::mainWindowInteractionState()
         selectOnly(requireProject()->outputObjects(), {});
         selectOnly(requireProject()->maskSettings(), {part[0]});
         selectOnly(requireProject()->segments(), {part[1]});
-        invokeSlot("on_OONew_clicked");
+        invokeSlot("on_OutputObjectNew_clicked");
     }
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 3);
     selectOnly(requireProject()->outputObjects(), {objectsBefore + 1, objectsBefore + 2});
-    invokeSlot("on_OOGroup_clicked");
+    invokeSlot("on_OutputObjectGroup_clicked");
     const int group = requireProject()->outputObjectsCount() - 1;
     QVERIFY(requireProject()->outputObjects()[group]->IsGroup);
     auto recordObjects = [&](const QString &label)
@@ -1794,12 +1794,12 @@ void TestEditing::mainWindowInteractionState()
         }
         lines << QStringLiteral("%1: parents %2, selected masks %3, working mask %4, cursor %5")
                  .arg(label, parents.join(QLatin1Char(' ')), selectedMasks.join(QLatin1Char(' ')))
-                 .arg(requireProject()->selectedMask()).arg(window->OOTreeWidget->cursor().shape());
+                 .arg(requireProject()->selectedMask()).arg(window->OutputObjectsTreeWidget->cursor().shape());
     };
     auto selectObject = [&](int index)
     {
         // One selection change, as a click gives
-        window->OOTreeWidget->setCurrentItem(requireProject()->outputObjects()[index]->widgetitem, 0,
+        window->OutputObjectsTreeWidget->setCurrentItem(requireProject()->outputObjects()[index]->widgetitem, 0,
                                              QItemSelectionModel::ClearAndSelect);
         Harness::processEvents();
     };
@@ -1937,7 +1937,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
  *
  * Deleting masks, segments and curves shrinks each list and renumbers what
  * is left: the mask bytes in every slice file, the segment files, the curve
- * list, and any output object that loses its segment (CleanseOO removes it).
+ * list, and any output object that loses its segment (CleanseOutputObjects removes it).
  *
  **/
 void TestEditing::deleteMaskSegmentAndCurve()
@@ -1967,7 +1967,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     selectOnly(requireProject()->segments(), {2});
     selectOnly(requireProject()->curves(), {});
     const int objectsBefore = requireProject()->outputObjectsCount();
-    invokeSlot("on_OONew_clicked");
+    invokeSlot("on_OutputObjectNew_clicked");
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 1);
 
     // Delete mask 1, merging its pixels into mask 2 (the second target listed).
@@ -2023,21 +2023,21 @@ void TestEditing::outputObjectsNewGroupDelete()
     selectOnly(requireProject()->maskSettings(), {1});
     selectOnly(requireProject()->segments(), {0, 1});
     selectOnly(requireProject()->outputObjects(), {});
-    invokeSlot("on_OONew_clicked");
+    invokeSlot("on_OutputObjectNew_clicked");
     selectOnly(requireProject()->maskSettings(), {2});
     selectOnly(requireProject()->segments(), {1});
     selectOnly(requireProject()->outputObjects(), {});
-    invokeSlot("on_OONew_clicked");
+    invokeSlot("on_OutputObjectNew_clicked");
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 2);
     QCOMPARE(requireProject()->outputObjects().count(), requireProject()->outputObjectsCount());
 
     selectOnly(requireProject()->outputObjects(), {objectsBefore, objectsBefore + 1});
-    invokeSlot("on_OOGroup_clicked");
+    invokeSlot("on_OutputObjectGroup_clicked");
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 3);
     QCOMPARE(requireProject()->outputObjects().count(), requireProject()->outputObjectsCount());
 
     selectOnly(requireProject()->outputObjects(), {objectsBefore});
-    invokeSlot("on_OODelete_clicked");
+    invokeSlot("on_OutputObjectDelete_clicked");
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 2);
     QCOMPARE(requireProject()->outputObjects().count(), requireProject()->outputObjectsCount());
 

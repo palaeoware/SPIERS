@@ -284,7 +284,7 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
                     QInputDialog::getText (this, "", "", QLineEdit::Normal, curves[i]->Name);
 
                 if (temp != "") curves[i]->Name = temp;
-                RefreshOO();
+                RefreshOutputObjects();
             }
 
             if (column == 1)   //colour
@@ -685,10 +685,10 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
                 component = component >= 0 && component < idsBefore.count() ? indexNow.value(idsBefore.at(component), -1) : -1;
             }
         }
-        CleanseOO();
+        CleanseOutputObjects();
     }
     RefreshCurves();
-    RefreshOO();
+    RefreshOutputObjects();
     return true;
 }
 
@@ -769,7 +769,7 @@ void MainWindow::on_CurveDelete_pressed()
                 for (int j = 0; j < outputObjects[i]->CurveComponents.count(); j++)
                     outputObjects[i]->CurveComponents[j] = ToCurves[outputObjects[i]->CurveComponents[j]];
 
-            CleanseOO();
+            CleanseOutputObjects();
         }
     }
 }

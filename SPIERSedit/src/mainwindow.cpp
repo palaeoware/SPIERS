@@ -395,12 +395,12 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     SegmentsTreeWidget->headerItem()->setText(3, "");
     SegmentsTreeWidget->headerItem()->setText(4, "");
 
-    OOTreeWidget->headerItem()->setText(0, "Object Name");
-    OOTreeWidget->headerItem()->setText(1, "Col");
-    OOTreeWidget->headerItem()->setText(2, "Key");
-    OOTreeWidget->headerItem()->setText(3, "Fidelity");
-    OOTreeWidget->headerItem()->setText(4, "");
-    OOTreeWidget->headerItem()->setText(5, "Merge");
+    OutputObjectsTreeWidget->headerItem()->setText(0, "Object Name");
+    OutputObjectsTreeWidget->headerItem()->setText(1, "Col");
+    OutputObjectsTreeWidget->headerItem()->setText(2, "Key");
+    OutputObjectsTreeWidget->headerItem()->setText(3, "Fidelity");
+    OutputObjectsTreeWidget->headerItem()->setText(4, "");
+    OutputObjectsTreeWidget->headerItem()->setText(5, "Merge");
 
     CurvesTreeWidget->headerItem()->setText(0, "Curve Name");
     CurvesTreeWidget->headerItem()->setText(1, "Col.");
@@ -412,12 +412,12 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     MasksTreeWidget->header()->setSectionsMovable(false);
     CurvesTreeWidget->header()->setSectionsMovable(false);
-    OOTreeWidget->header()->setSectionsMovable(false);
+    OutputObjectsTreeWidget->header()->setSectionsMovable(false);
     SegmentsTreeWidget->header()->setSectionsMovable(false);
 
     MasksTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
     CurvesTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
-    OOTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
+    OutputObjectsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
     SegmentsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
 
     //now set up the range graphics scene
@@ -855,7 +855,7 @@ void MainWindow::on_actionTEST_triggered()
     {
         o->ComponentSegments.append(1);
     }
-    RefreshOO();
+    RefreshOutputObjects();
 }
 
 void MainWindow::SetUpGUIFromSettings()
@@ -987,14 +987,14 @@ void MainWindow::SetUpGUIFromSettings()
     CurvesTreeWidget->setColumnWidth(5, 30);
 
 
-    RefreshOO();
-    OOTreeWidget->setColumnWidth(1, 28);
-    OOTreeWidget->resizeColumnToContents(0);
-    OOTreeWidget->setColumnWidth(2, 32);
-    OOTreeWidget->setColumnWidth(3, 56);
-    OOTreeWidget->setColumnWidth(4, 20);
-    OOTreeWidget->setColumnWidth(5, 64);
-    OOTreeWidget->setUniformRowHeights(true);
+    RefreshOutputObjects();
+    OutputObjectsTreeWidget->setColumnWidth(1, 28);
+    OutputObjectsTreeWidget->resizeColumnToContents(0);
+    OutputObjectsTreeWidget->setColumnWidth(2, 32);
+    OutputObjectsTreeWidget->setColumnWidth(3, 56);
+    OutputObjectsTreeWidget->setColumnWidth(4, 20);
+    OutputObjectsTreeWidget->setColumnWidth(5, 64);
+    OutputObjectsTreeWidget->setUniformRowHeights(true);
 
     //GUI elements for generation toolbox
     Slices_Per_MM->setValue(requireProject()->slicePerMM());
@@ -1202,7 +1202,7 @@ void MainWindow::changeEvent(QEvent *event)
     {
         RefreshMasks();
         RefreshSegments();
-        RefreshOO();
+        RefreshOutputObjects();
     }
     QMainWindow::changeEvent(event);
 }

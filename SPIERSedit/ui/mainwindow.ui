@@ -2783,7 +2783,7 @@
         </attribute>
         <layout class="QVBoxLayout">
          <item>
-          <widget class="QTreeWidget" name="OOTreeWidget">
+          <widget class="QTreeWidget" name="OutputObjectsTreeWidget">
            <property name="mouseTracking">
             <bool>true</bool>
            </property>
@@ -2847,7 +2847,7 @@
             </widget>
            </item>
            <item>
-            <widget class="KeysafeSpinBox" name="OOResample">
+            <widget class="KeysafeSpinBox" name="OutputObjectResample">
              <property name="sizePolicy">
               <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
                <horstretch>0</horstretch>
@@ -2944,7 +2944,7 @@
          <item>
           <layout class="QHBoxLayout">
            <item>
-            <widget class="QPushButton" name="OONew">
+            <widget class="QPushButton" name="OutputObjectNew">
              <property name="minimumSize">
               <size>
                <width>50</width>
@@ -2957,14 +2957,14 @@
             </widget>
            </item>
            <item>
-            <widget class="QPushButton" name="OOGroup">
+            <widget class="QPushButton" name="OutputObjectGroup">
              <property name="text">
               <string>Group</string>
              </property>
             </widget>
            </item>
            <item>
-            <widget class="QPushButton" name="OODelete">
+            <widget class="QPushButton" name="OutputObjectDelete">
              <property name="minimumSize">
               <size>
                <width>50</width>
@@ -2977,7 +2977,7 @@
             </widget>
            </item>
            <item>
-            <widget class="QPushButton" name="OOUp">
+            <widget class="QPushButton" name="OutputObjectUp">
              <property name="minimumSize">
               <size>
                <width>50</width>
@@ -2990,7 +2990,7 @@
             </widget>
            </item>
            <item>
-            <widget class="QPushButton" name="OODown">
+            <widget class="QPushButton" name="OutputObjectDown">
              <property name="minimumSize">
               <size>
                <width>50</width>

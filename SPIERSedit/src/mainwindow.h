@@ -50,7 +50,7 @@ struct ThreeDStrokeSlice;
  * Responsibilities:
  *  - Loading, saving, and managing image-stack datasets.
  *  - Painting and managing segment masks on individual slices.
- *  - Creating and editing output objects (OOs) and curve annotations.
+ *  - Creating and editing output objects and curve annotations.
  *  - Driving the generation toolbox (threshold, linear, gradient, ML modes).
  *  - Hosting dock widgets for the slice selector, masks, segments, curves,
  *    and output-object panels.
@@ -385,15 +385,15 @@ private slots:
     void on_actionDelete_Output_Object_triggered();                           /// Deletes the selected output object(s).
     void on_actionMove_item_to_Group_triggered();                             /// Moves the selected output object into a group.
     void on_actionUngroup_triggered();                                        /// Removes the selected output object from its group.
-    void on_OONew_clicked();                                                  /// Toolbar button: creates a new output object.
-    void on_OOGroup_clicked();                                                /// Toolbar button: creates a new output object group.
-    void on_OODelete_clicked();                                               /// Toolbar button: deletes the selected output object.
-    void on_OOUp_clicked();                                                   /// Toolbar button: moves the selected output object up.
-    void on_OODown_clicked();                                                 /// Toolbar button: moves the selected output object down.
-    void on_OOTreeWidget_itemPressed(QTreeWidgetItem *item, int column);      /// Handles a press on an output object tree item.
-    void on_OOTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column); /// Opens output object properties on double-click.
-    void on_OOTreeWidget_expanded(QModelIndex index);                         /// Responds to a group node being expanded in the OO tree.
-    void on_OOTreeWidget_itemSelectionChanged();                              /// Updates the active output object when the tree selection changes.
+    void on_OutputObjectNew_clicked();                                                  /// Toolbar button: creates a new output object.
+    void on_OutputObjectGroup_clicked();                                                /// Toolbar button: creates a new output object group.
+    void on_OutputObjectDelete_clicked();                                               /// Toolbar button: deletes the selected output object.
+    void on_OutputObjectUp_clicked();                                                   /// Toolbar button: moves the selected output object up.
+    void on_OutputObjectDown_clicked();                                                 /// Toolbar button: moves the selected output object down.
+    void on_OutputObjectsTreeWidget_itemPressed(QTreeWidgetItem *item, int column);      /// Handles a press on an output object tree item.
+    void on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column); /// Opens output object properties on double-click.
+    void on_OutputObjectsTreeWidget_expanded(QModelIndex index);                         /// Responds to a group node being expanded in the output objects tree.
+    void on_OutputObjectsTreeWidget_itemSelectionChanged();                              /// Updates the active output object when the tree selection changes.
 
     // ── Curve management ──────────────────────────────────────────────────
     void on_Curve_Add_pressed();                                               /// Adds a new curve annotation to the current slice.
@@ -531,7 +531,7 @@ private:
      * Fully rebuilds the output objects tree widget from the current OutputObjects array.
      *
      **/
-    void RefreshOO();
+    void RefreshOutputObjects();
 
     /**
      *
@@ -592,7 +592,7 @@ private:
      * swatch, key label, and merge icon.
      *
      **/
-    void RefreshOneOOItem(QTreeWidgetItem *item, int i);
+    void RefreshOneOutputObjectItem(QTreeWidgetItem *item, int i);
 
     /**
      *
@@ -612,19 +612,19 @@ private:
 
     /**
      *
-     * Recursively draws child output objects under @p parent into the OO tree
+     * Recursively draws child output objects under @p parent into the output objects tree
      * according to @p selflags.
      *
      **/
-    void OODrawChildren(QList<bool> selflags, int parent);
+    void DrawOutputObjectChildren(QList<bool> selflags, int parent);
 
     /**
      *
      * Recursively underlines the names of all child items under @p par in the
-     * OO tree to indicate merged state.
+     * output objects tree to indicate merged state.
      *
      **/
-    void OOunderlineChildren(QTreeWidgetItem *par);
+    void UnderlineOutputObjectChildren(QTreeWidgetItem *par);
 
     /**
      *
@@ -638,7 +638,7 @@ private:
      * Removes output objects that no longer have any associated segment data.
      *
      **/
-    void CleanseOO();
+    void CleanseOutputObjects();
 
     /**
      *
@@ -748,7 +748,7 @@ private:
     QHash<QDockWidget *, QAction *> m_panelMenuActions; /// Each panel and its Window menu item (for the close buttons)
     QDockWidget *m_undoHistoryDock = nullptr;           /// The Undo History panel (its Window menu item is its toggleViewAction)
     UndoHistoryPanel *m_undoHistoryPanel = nullptr;     /// Its contents
-    bool m_rebuildingLists = false;         /// True while RefreshMasks/Segments/OO/Curves rebuild their lists: the lists' selection handlers do nothing
+    bool m_rebuildingLists = false;         /// True while RefreshMasks/Segments/OutputObjects/Curves rebuild their lists: the lists' selection handlers do nothing
     bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
     bool m_noSelectionUpdate = false;       /// True while an output object's parts are selected: the mask and segment lists keep the working ones
     bool m_outputRegroupMode = false;       /// Move to Group is waiting for a group to be selected
