@@ -113,6 +113,66 @@ struct UndoOutputObjectRecord
 
 /**
  *
+ * A mask's settings shown in the Masks panel (Mask's fields of the same names).
+ *
+ **/
+struct UndoMaskProperties
+{
+    QString Name;                   /// Mask::Name
+    int ForeColour[3] = {0, 0, 0};  /// Mask::ForeColour
+    int BackColour[3] = {0, 0, 0};  /// Mask::BackColour
+    bool Show = true;               /// Mask::Show
+    bool Write = true;              /// Mask::Write
+    int Contrast = 0;               /// Mask::Contrast
+    bool Lock = false;              /// Mask::Lock
+    int ListOrder = 0;              /// Mask::ListOrder
+
+    bool operator==(const UndoMaskProperties &other) const;
+    bool operator!=(const UndoMaskProperties &other) const
+    {
+        return !(*this == other);
+    }
+};
+
+/**
+ *
+ * A segment's settings shown in the Segments panel (Segment's fields of the
+ * same names; not its generation settings).
+ *
+ **/
+struct UndoSegmentProperties
+{
+    QString Name;                   /// Segment::Name
+    int Colour[3] = {0, 0, 0};      /// Segment::Colour
+    bool Locked = false;            /// Segment::Locked
+    bool Activated = true;          /// Segment::Activated
+    int ListOrder = 0;              /// Segment::ListOrder
+
+    bool operator==(const UndoSegmentProperties &other) const;
+    bool operator!=(const UndoSegmentProperties &other) const
+    {
+        return !(*this == other);
+    }
+};
+
+/// How one mask's settings changed in an undo step. Masks keep their index (a new one is added at the end; deleting one clears the history)
+struct UndoMaskChange
+{
+    int Index = -1;                 /// Its index in Project::maskSettings()
+    UndoMaskProperties Before;      /// Its settings before the step
+    UndoMaskProperties After;       /// Its settings after it
+};
+
+/// How one segment's settings changed in an undo step. Segments keep their index, as masks do
+struct UndoSegmentChange
+{
+    int Index = -1;                 /// Its index in Project::segments()
+    UndoSegmentProperties Before;   /// Its settings before the step
+    UndoSegmentProperties After;    /// Its settings after it
+};
+
+/**
+ *
  * The Output panel's settings, as an undo step keeps them.
  *
  **/
@@ -165,6 +225,8 @@ public:
     bool StoredOutputObjects = false;       /// The step changed the output objects: both lists below are kept
     QList<UndoOutputObjectRecord> OutputObjectsBefore; /// Every output object before the step
     QList<UndoOutputObjectRecord> OutputObjectsAfter;  /// Every output object after it
+    QList<UndoMaskChange> MaskChanges;      /// Masks whose settings the step changed
+    QList<UndoSegmentChange> SegmentChanges;    /// Segments whose settings the step changed
     bool StoredOutputSettings = false;      /// The step changed the output settings: both below are kept
     UndoOutputSettings OutputSettingsBefore;    /// The output settings before the step
     UndoOutputSettings OutputSettingsAfter;     /// The output settings after it
@@ -229,13 +291,20 @@ OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record);
 /// The Output panel's settings as they are now
 UndoOutputSettings CurrentOutputSettings();
 
+/// Every mask's panel settings, by index
+QList<UndoMaskProperties> CurrentMaskProperties();
+
+/// Every segment's panel settings, by index
+QList<UndoSegmentProperties> CurrentSegmentProperties();
+
 /**
  *
  * A command (on curves or output objects) as one undo step. Made before the command changes
  * anything, it stores edits not yet stored as their own step and notes the
  * curves and output objects; when it goes out of scope, it stores what the
  * command changed (points on every slice, curves added or deleted, the output
- * objects, the output settings) as a step labelled @p description (no step
+ * objects, the output settings, mask and segment settings) as a step
+ * labelled @p description (no step
  * if nothing changed). Undo and Redo then work as for any edit.
  *
  * With @p mergeRuns (a setting changed by a spin box), a change that only
@@ -261,6 +330,8 @@ private:
     bool m_mergeRuns;       /// A run of changes with this label is one step
     bool m_recording;       /// False inside another step, or for a merging step while the program is not active
     UndoOutputSettings m_settingsBefore;                    /// The output settings before the command
+    QList<UndoMaskProperties> m_masksBefore;                /// The masks' settings before the command
+    QList<UndoSegmentProperties> m_segmentsBefore;          /// The segments' settings before the command
     QList<UndoCurveRecord> m_curvesBefore;                  /// The curves before the command
     QList<UndoOutputObjectRecord> m_outputObjectsBefore;    /// The output objects before the command
 };

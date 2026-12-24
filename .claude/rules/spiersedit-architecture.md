@@ -150,6 +150,12 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   resample, show and merge by double-click) are `CommandStep`s too: their steps carry only the output objects.
   Restoring output objects marks every slice for redrawing (`ResetFilesDirty()`) and rebuilds the 3D preview in
   output mode, as the commands do. A new output object command needs a `CommandStep` at its start.
+- Mask and segment panel settings (`UndoMaskProperties`, `UndoSegmentProperties`: names, colours, flags, contrast,
+  list order; not a segment's generation settings) are recorded by every `CommandStep`, as changes by index
+  (`MaskChanges`, `SegmentChanges`): adding appends and deleting resets the history, so an index stays valid.
+  `MainWindow::ApplyUndoMaskSegmentChanges()` sets them and does what the panels do (rebuild the panels, curves and
+  output objects, redraw; activation also `ResetFilesDirty()` and the range histogram; activation or colour rebuild
+  the 3D preview). Choosing the current mask or segment is tool state, not a step.
 - "Move item to group" waits for a group to be picked (`m_outputRegroupMode`, objects marked `TempSelected`).
   `EndOutputRegroupMode()` ends the wait in Undo, Redo, `Start()` and `ReplaceWithFreshProject()`: anything that can
   replace the output objects must end it, or the next selection moves the wrong objects.

@@ -23,6 +23,7 @@
 #include "guistate.h"
 #include "progressdialog.h"
 #include "rangehistogramscene.h"
+#include "undo.h"
 
 #include <QApplication>
 #include <QColorDialog>
@@ -45,6 +46,7 @@ void MainWindow::on_SegmentsTreeWidget_doubleClicked(QModelIndex index)
 
 void MainWindow::on_actionLock_selected_segments_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Lock segments"));
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     for (int i = 0;  i < segmentCount; i++)
@@ -60,6 +62,7 @@ void MainWindow::on_actionLock_selected_segments_triggered()
 
 void MainWindow::on_actionUnlock_selected_segments_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Unlock segments"));
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     for (int i = 0;  i < segmentCount; i++)
@@ -74,6 +77,7 @@ void MainWindow::on_actionUnlock_selected_segments_triggered()
 
 void MainWindow::on_actionActivate_selected_segments_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Activate segments"));
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     for (int i = 0;  i < segmentCount; i++)
@@ -90,6 +94,7 @@ void MainWindow::on_actionActivate_selected_segments_triggered()
 
 void MainWindow::on_actionDeactivate_selected_segments_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Deactivate segments"));
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     for (int i = 0;  i < segmentCount; i++)
@@ -106,6 +111,7 @@ void MainWindow::on_actionDeactivate_selected_segments_triggered()
 
 void MainWindow::on_SegmentMoveUp_pressed()
 {
+    CommandStep undoStep(this, QStringLiteral("Move segment up"));
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     //Move selected segment up list - code from masks equivalent
@@ -155,6 +161,7 @@ void MainWindow::on_SegmentMoveUp_pressed()
 
 void MainWindow::on_SegmentMoveDown_pressed()
 {
+    CommandStep undoStep(this, QStringLiteral("Move segment down"));
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     //Move selected segment down list - code from masks equivalent
@@ -562,6 +569,11 @@ void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, 
     for (int i = 0; i < segmentCount; i++)
         if (item == segments[i]->widgetitem)   //found it
         {
+            // One undo step (none if the dialog is cancelled or nothing changes)
+            static const QStringList STEP_LABELS = {QStringLiteral("Change segment"), QStringLiteral("Rename segment"), QStringLiteral("Recolour segment"),
+                                                    QStringLiteral("Activate or deactivate segment"), QStringLiteral("Lock or unlock segment")
+                                                   };
+            CommandStep undoStep(this, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change segment"));
             if (column == 4)  segments[i]->Locked = !(segments[i]->Locked);
             if (column == 3)
             {

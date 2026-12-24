@@ -47,6 +47,14 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
   one after another, such as holding a spin box arrow or typing a number,
   make one step; changing another setting, or any other edit, starts a
   new one. Each click of *Mirror* is its own step.
+- *Rename mask*, *Recolour mask*, *Set mask contrast*, *Show or hide mask*,
+  *Lock or unlock mask*, *Show masks*, *Hide masks*, *Lock masks*, *Unlock
+  masks*, *Allow writing to masks*, *Stop writing to masks*, *Move mask up*
+  or *down*: changes made in the Masks panel and its menu, one step each.
+- *Rename segment*, *Recolour segment*, *Activate or deactivate segment*,
+  *Lock or unlock segment*, *Activate segments*, *Deactivate segments*,
+  *Lock segments*, *Unlock segments*, *Move segment up* or *down*: the same
+  for segments. Choosing the current mask or segment is not a step.
 
 The second line gives the slice the step was made on, the time, and the
 memory the step uses. A step keeps only the pixels that changed, so a

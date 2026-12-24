@@ -204,6 +204,7 @@ void MainWindow::Undo()
         restoring->Undo(this); //its flags, or the slice change
         ApplyUndoCurveListChanges(*undone, false); //curves it added or deleted, and the output objects
         ApplyUndoOutputSettings(*undone, false);
+        ApplyUndoMaskSegmentChanges(*undone, false);
         if (ApplyUndoCurveChanges(*undone, false)) //curves on any slice, as they were before the undone step
         {
             RefreshCurves(); //a curve's name, colour, shape or place changed
@@ -258,6 +259,7 @@ void MainWindow::Redo()
         restoring->Redo(this);
         ApplyUndoCurveListChanges(*restoring, true); //curves it added or deleted, and the output objects
         ApplyUndoOutputSettings(*restoring, true);
+        ApplyUndoMaskSegmentChanges(*restoring, true);
         bool curvePropertiesChanged = ApplyUndoCurveChanges(*restoring, true); //curves on any slice, as the step left them
         ThreeDStroke::applyToSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
         history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
@@ -269,6 +271,7 @@ void MainWindow::Redo()
             restoring->Redo(this);
             ApplyUndoCurveListChanges(*restoring, true);
             ApplyUndoOutputSettings(*restoring, true);
+            ApplyUndoMaskSegmentChanges(*restoring, true);
             if (ApplyUndoCurveChanges(*restoring, true)) curvePropertiesChanged = true;
             history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         }

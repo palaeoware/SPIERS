@@ -386,6 +386,60 @@ bool UndoOutputSettings::operator==(const UndoOutputSettings &other) const
            && xyDownsample == other.xyDownsample && zDownsample == other.zDownsample && pixelSensitivity == other.pixelSensitivity;
 }
 
+bool UndoMaskProperties::operator==(const UndoMaskProperties &other) const
+{
+    for (int c = 0; c < 3; c++)
+    {
+        if (ForeColour[c] != other.ForeColour[c] || BackColour[c] != other.BackColour[c]) return false;
+    }
+    return Name == other.Name && Show == other.Show && Write == other.Write && Contrast == other.Contrast && Lock == other.Lock
+           && ListOrder == other.ListOrder;
+}
+
+bool UndoSegmentProperties::operator==(const UndoSegmentProperties &other) const
+{
+    return Name == other.Name && Colour[0] == other.Colour[0] && Colour[1] == other.Colour[1] && Colour[2] == other.Colour[2]
+           && Locked == other.Locked && Activated == other.Activated && ListOrder == other.ListOrder;
+}
+
+QList<UndoMaskProperties> CurrentMaskProperties()
+{
+    QList<UndoMaskProperties> list;
+    for (const Mask *mask : requireProject()->maskSettings())
+    {
+        UndoMaskProperties properties;
+        properties.Name = mask->Name;
+        for (int c = 0; c < 3; c++)
+        {
+            properties.ForeColour[c] = mask->ForeColour[c];
+            properties.BackColour[c] = mask->BackColour[c];
+        }
+        properties.Show = mask->Show;
+        properties.Write = mask->Write;
+        properties.Contrast = mask->Contrast;
+        properties.Lock = mask->Lock;
+        properties.ListOrder = mask->ListOrder;
+        list.append(properties);
+    }
+    return list;
+}
+
+QList<UndoSegmentProperties> CurrentSegmentProperties()
+{
+    QList<UndoSegmentProperties> list;
+    for (const Segment *segment : requireProject()->segments())
+    {
+        UndoSegmentProperties properties;
+        properties.Name = segment->Name;
+        for (int c = 0; c < 3; c++) properties.Colour[c] = segment->Colour[c];
+        properties.Locked = segment->Locked;
+        properties.Activated = segment->Activated;
+        properties.ListOrder = segment->ListOrder;
+        list.append(properties);
+    }
+    return list;
+}
+
 UndoOutputSettings CurrentOutputSettings()
 {
     UndoOutputSettings settings;
@@ -414,6 +468,8 @@ CommandStep::CommandStep(MainWindow *window, const QString &description, bool me
     m_curvesBefore = CurrentCurveRecords();
     m_outputObjectsBefore = CurrentOutputObjectRecords();
     m_settingsBefore = CurrentOutputSettings();
+    m_masksBefore = CurrentMaskProperties();
+    m_segmentsBefore = CurrentSegmentProperties();
 }
 
 CommandStep::~CommandStep()
@@ -435,12 +491,26 @@ CommandStep::~CommandStep()
     const UndoOutputSettings settingsNow = CurrentOutputSettings();
     const bool settingsChanged = settingsNow != m_settingsBefore;
     const bool curvesChanged = !removed.isEmpty() || !added.isEmpty() || CurvesDifferFromUndoBaseline();
-    if (!curvesChanged && !objectsChanged && !settingsChanged) return; //the command changed nothing
+    // Masks and segments by index (a command does not add or remove them)
+    QList<UndoMaskChange> maskChanges;
+    const QList<UndoMaskProperties> masksNow = CurrentMaskProperties();
+    for (int i = 0; i < masksNow.count() && i < m_masksBefore.count(); i++)
+    {
+        if (masksNow.at(i) != m_masksBefore.at(i)) maskChanges.append({i, m_masksBefore.at(i), masksNow.at(i)});
+    }
+    QList<UndoSegmentChange> segmentChanges;
+    const QList<UndoSegmentProperties> segmentsNow = CurrentSegmentProperties();
+    for (int i = 0; i < segmentsNow.count() && i < m_segmentsBefore.count(); i++)
+    {
+        if (segmentsNow.at(i) != m_segmentsBefore.at(i)) segmentChanges.append({i, m_segmentsBefore.at(i), segmentsNow.at(i)});
+    }
+    const bool masksOrSegmentsChanged = !maskChanges.isEmpty() || !segmentChanges.isEmpty();
+    if (!curvesChanged && !objectsChanged && !settingsChanged && !masksOrSegmentsChanged) return; //the command changed nothing
 
     // A run of changes to one setting: extend the newest step if it is this setting's and nothing (no other step,
     // Undo or Redo: each changes the history's revision) came after it
     ProjectUndoHistory &history = requireProject()->undoHistory();
-    const bool onlySettings = settingsChanged && !curvesChanged && !objectsChanged;
+    const bool onlySettings = settingsChanged && !curvesChanged && !objectsChanged && !masksOrSegmentsChanged;
     if (m_mergeRuns && onlySettings && history.redoSteps().isEmpty() && !history.undoSteps().isEmpty())
     {
         UndoEvent *newest = history.undoSteps().first().data();
@@ -457,6 +527,8 @@ CommandStep::~CommandStep()
     requireProject()->setCurvesUndoDirty(true);
     m_window->MakeUndo(m_description, [&](UndoEvent &event)
     {
+        event.MaskChanges = maskChanges;
+        event.SegmentChanges = segmentChanges;
         if (settingsChanged)
         {
             event.StoredOutputSettings = true;
@@ -565,6 +637,8 @@ qint64 UndoEvent::dataSize() const
         }
     }
     if (StoredOutputSettings) size += 2 * static_cast<qint64>(sizeof(UndoOutputSettings));
+    size += MaskChanges.count() * (CURVE_CHANGE_OVERHEAD + 2 * static_cast<qint64>(sizeof(UndoMaskProperties)));
+    size += SegmentChanges.count() * (CURVE_CHANGE_OVERHEAD + 2 * static_cast<qint64>(sizeof(UndoSegmentProperties)));
     for (const QList<UndoOutputObjectRecord> *records : {&OutputObjectsBefore, &OutputObjectsAfter})
     {
         for (const UndoOutputObjectRecord &record : *records)

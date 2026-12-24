@@ -558,6 +558,15 @@ private:
      *
      **/
     void ApplyUndoOutputSettings(const UndoEvent &event, bool after);
+    /**
+     *
+     * Puts back the mask and segment settings @p event changed, as they were
+     * before it (@p after false) or after it (@p after true), and does what
+     * changing them in the panels does (panels rebuilt, display redrawn;
+     * activating a segment or changing its colour rebuilds the 3D preview).
+     *
+     **/
+    void ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after);
     /// Stops "Move item to group" waiting for a group to be picked (Undo, Redo, another project)
     void EndOutputRegroupMode();
 

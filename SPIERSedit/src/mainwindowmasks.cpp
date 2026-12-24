@@ -21,7 +21,10 @@
 #include "contrastdialog.h"
 #include "deletemaskdialog.h"
 #include "display.h"
+#include "guistate.h"
 #include "progressdialog.h"
+#include "rangehistogramscene.h"
+#include "undo.h"
 
 #include <QApplication>
 #include <QColorDialog>
@@ -71,6 +74,11 @@ void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
     for (int i = 0; i <= maxUsedMask; i++)
         if (item == maskSettings[i]->widgetitem)   //found it
         {
+            // One undo step (none if the dialog is cancelled or nothing changes)
+            static const QStringList STEP_LABELS = {QStringLiteral("Change mask"), QStringLiteral("Rename mask"), QStringLiteral("Set mask contrast"),
+                                                    QStringLiteral("Recolour mask"), QStringLiteral("Show or hide mask"), QStringLiteral("Lock or unlock mask")
+                                                   };
+            CommandStep undoStep(this, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change mask"));
             //if (column==4)    MasksSettings[i]->Write=!(MasksSettings[i]->Write);
             if (column == 4)  maskSettings[i]->Show = !(maskSettings[i]->Show);
             if (column == 5)  maskSettings[i]->Lock = !(maskSettings[i]->Lock);
@@ -124,6 +132,7 @@ void MainWindow::on_MasksTreeWidget_itemChanged(QTreeWidgetItem *item, int colum
 
 void MainWindow::on_actionLock_Selected_Masks_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Lock masks"));
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
@@ -139,6 +148,7 @@ void MainWindow::on_actionLock_Selected_Masks_triggered()
 
 void MainWindow::on_actionUnlock_Selected_Masks_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Unlock masks"));
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
@@ -154,6 +164,7 @@ void MainWindow::on_actionUnlock_Selected_Masks_triggered()
 
 void MainWindow::on_actionShow_Selected_Masks_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Show masks"));
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
@@ -170,6 +181,7 @@ void MainWindow::on_actionShow_Selected_Masks_triggered()
 
 void MainWindow::on_actionUnShow_Selected_Masks_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Hide masks"));
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
@@ -186,6 +198,7 @@ void MainWindow::on_actionUnShow_Selected_Masks_triggered()
 
 void MainWindow::on_actionWrite_Selected_Masks_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Allow writing to masks"));
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
@@ -201,6 +214,7 @@ void MainWindow::on_actionWrite_Selected_Masks_triggered()
 
 void MainWindow::on_actionUnWrite_Selected_Masks_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Stop writing to masks"));
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     for (int i = 0;  i <= maxUsedMask; i++)
@@ -216,6 +230,7 @@ void MainWindow::on_actionUnWrite_Selected_Masks_triggered()
 
 void MainWindow::on_MaskMoveUp_pressed()
 {
+    CommandStep undoStep(this, QStringLiteral("Move mask up"));
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     //Move selected mask up
@@ -269,6 +284,7 @@ void MainWindow::on_MaskMoveUp_pressed()
 
 void MainWindow::on_MaskMoveDown_pressed()
 {
+    CommandStep undoStep(this, QStringLiteral("Move mask down"));
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     //Move selected mask down
@@ -400,6 +416,69 @@ void MainWindow::on_actionDelete_selected_mask_s_triggered()
  * @param item  The QTreeWidgetItem to refresh
  * @param i     Index of the mask in the MasksSettings array
  */
+void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
+{
+    if (event.MaskChanges.isEmpty() && event.SegmentChanges.isEmpty()) return;
+    const QList<Mask *> masks = requireProject()->maskSettings();
+    for (const UndoMaskChange &change : event.MaskChanges)
+    {
+        if (change.Index < 0 || change.Index >= masks.count()) continue;
+        const UndoMaskProperties &properties = after ? change.After : change.Before;
+        Mask *mask = masks.at(change.Index);
+        mask->Name = properties.Name;
+        for (int c = 0; c < 3; c++)
+        {
+            mask->ForeColour[c] = properties.ForeColour[c];
+            mask->BackColour[c] = properties.BackColour[c];
+        }
+        mask->Show = properties.Show;
+        mask->Write = properties.Write;
+        mask->Contrast = properties.Contrast;
+        mask->Lock = properties.Lock;
+        mask->ListOrder = properties.ListOrder;
+    }
+    const QList<Segment *> segments = requireProject()->segments();
+    bool activationChanged = false;
+    bool previewChanged = false;
+    for (const UndoSegmentChange &change : event.SegmentChanges)
+    {
+        if (change.Index < 0 || change.Index >= segments.count()) continue;
+        const UndoSegmentProperties &properties = after ? change.After : change.Before;
+        Segment *segment = segments.at(change.Index);
+        if (segment->Activated != properties.Activated) activationChanged = true;
+        if (segment->Activated != properties.Activated || segment->Colour[0] != properties.Colour[0] || segment->Colour[1] != properties.Colour[1]
+                || segment->Colour[2] != properties.Colour[2])
+        {
+            previewChanged = true;
+        }
+        segment->Name = properties.Name;
+        for (int c = 0; c < 3; c++) segment->Colour[c] = properties.Colour[c];
+        segment->Locked = properties.Locked;
+        segment->Activated = properties.Activated;
+        segment->ListOrder = properties.ListOrder;
+    }
+    // What the panels' own commands do
+    if (!event.MaskChanges.isEmpty())
+    {
+        RefreshMasks();
+        RefreshMasksBoxes();
+    }
+    if (!event.SegmentChanges.isEmpty())
+    {
+        RefreshSegments();
+        RefreshSegmentsBoxes();
+        RefreshCurves(); //curve rows name their segment
+    }
+    if (activationChanged)
+    {
+        ResetFilesDirty();
+        guiState().rangeScene()->Refresh();
+    }
+    RefreshOO(); //output object names come from masks and segments
+    ShowImage(graphicsView);
+    if (previewChanged) previewWidget3D->rebuildAll();
+}
+
 void MainWindow::RefreshOneMaskItem(QTreeWidgetItem *item, int i)
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();

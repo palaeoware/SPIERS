@@ -22,6 +22,7 @@
 #include "progressdialog.h"
 #include "curveresizedialog.h"
 #include "curves.h"
+#include "contrastdialog.h"
 #include "deletemaskdialog.h"
 #include "selectsegmentdialog.h"
 #include "display.h"
@@ -1550,6 +1551,157 @@ void TestEditing::moveToGroupModeEndsOnUndoAndNewProject()
     selectOnly(requireProject()->outputObjects(), {requireProject()->outputObjectsCount() - 1});
     const QStringList messages = DialogResponder::instance()->messages().mid(messagesBefore);
     QVERIFY2(messages.filter(QStringLiteral("Select a group to move")).isEmpty(), qPrintable(messages.join(QStringLiteral(" | "))));
+    DialogResponder::instance()->reset();
+}
+
+void TestEditing::maskAndSegmentChangesAreUndoSteps_data()
+{
+    QTest::addColumn<QString>("command");
+    for (const char *command : {"mask show", "mask lock", "mask rename", "mask colour", "mask contrast", "mask lock selected", "mask unlock selected",
+                                "mask hide selected", "mask show selected", "mask write off selected", "mask write on selected", "mask move up", "mask move down",
+                                "segment lock", "segment activate", "segment rename", "segment colour", "segment lock selected", "segment unlock selected",
+                                "segment deactivate selected", "segment activate selected", "segment move up", "segment move down"
+                               })
+    {
+        QTest::newRow(command) << QString::fromLatin1(command);
+    }
+}
+
+/**
+ *
+ * Changing a mask's or a segment's settings in their panels is an undo step:
+ * show, lock, write, name, colour, contrast (masks), locked, activated, name,
+ * colour (segments), by double-click or by the menu commands on the
+ * selection, and moving one up or down the list. Undo must put back every
+ * mask and segment field and the panel must show it; Redo makes the change
+ * again.
+ *
+ **/
+void TestEditing::maskAndSegmentChangesAreUndoSteps()
+{
+    QFETCH(QString, command);
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_mask_segment_undo_") + QString(command).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+    MainWindow *window = Harness::window();
+    auto state = []()
+    {
+        return dumpProjectState(Harness::projectRoot()).filter(QRegularExpression(QStringLiteral("^(Mask|Segment)\\[")));
+    };
+    auto doubleClick = [](QTreeWidget *tree, QTreeWidgetItem *item, int column)
+    {
+        Harness::processEvents(150);
+        emit tree->itemDoubleClicked(item, column);
+        Harness::processEvents();
+    };
+    auto answerText = [](const QString &text)
+    {
+        DialogResponder::instance()->pushHandler([text](QWidget *widget) -> bool
+        {
+            QInputDialog *dialog = qobject_cast<QInputDialog *>(widget);
+            if (dialog == nullptr) return false;
+            dialog->setTextValue(text);
+            dialog->accept();
+            return true;
+        });
+    };
+    auto answerColour = []()
+    {
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            QColorDialog *dialog = qobject_cast<QColorDialog *>(widget);
+            if (dialog == nullptr) return false;
+            dialog->setCurrentColor(QColor(10, 20, 30));
+            dialog->accept();
+            return true;
+        });
+    };
+    // invokeSlot() would reset the colours to the test's fixed ones: commands and Undo/Redo are invoked directly
+    auto press = [window](const char *slot)
+    {
+        QMetaObject::invokeMethod(window, slot, Qt::DirectConnection);
+        Harness::processEvents();
+    };
+    QTreeWidgetItem *mask = requireProject()->maskSettings()[1]->widgetitem;
+    QTreeWidgetItem *segment = requireProject()->segments()[1]->widgetitem;
+    selectOnly(requireProject()->maskSettings(), {1});
+    selectOnly(requireProject()->segments(), {1});
+    // Rows that turn a flag on start with it off, and the reverse
+    if (command == QStringLiteral("mask unlock selected")) requireProject()->maskSettings()[1]->Lock = true;
+    if (command == QStringLiteral("mask show selected")) requireProject()->maskSettings()[1]->Show = false;
+    if (command == QStringLiteral("mask write on selected")) requireProject()->maskSettings()[1]->Write = false;
+    if (command == QStringLiteral("segment unlock selected")) requireProject()->segments()[1]->Locked = true;
+    if (command == QStringLiteral("segment activate selected")) requireProject()->segments()[1]->Activated = false;
+    if (command == QStringLiteral("segment move down")) selectOnly(requireProject()->segments(), {0});
+    invokeSlot("UndoTimer");
+    const QStringList before = state();
+
+    if (command == QStringLiteral("mask show")) doubleClick(window->MasksTreeWidget, mask, 4);
+    else if (command == QStringLiteral("mask lock")) doubleClick(window->MasksTreeWidget, mask, 5);
+    else if (command == QStringLiteral("mask rename"))
+    {
+        answerText(QStringLiteral("Renamed"));
+        doubleClick(window->MasksTreeWidget, mask, 1);
+    }
+    else if (command == QStringLiteral("mask colour"))
+    {
+        answerColour();
+        doubleClick(window->MasksTreeWidget, mask, 3);
+    }
+    else if (command == QStringLiteral("mask contrast"))
+    {
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            ContrastDialog *dialog = qobject_cast<ContrastDialog *>(widget);
+            if (dialog == nullptr) return false;
+            dialog->ContrastSlider->setValue(dialog->ContrastSlider->value() == 1 ? 3 : 1);
+            dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+            return true;
+        });
+        doubleClick(window->MasksTreeWidget, mask, 2);
+    }
+    else if (command == QStringLiteral("mask lock selected")) press("on_actionLock_Selected_Masks_triggered");
+    else if (command == QStringLiteral("mask unlock selected")) press("on_actionUnlock_Selected_Masks_triggered");
+    else if (command == QStringLiteral("mask hide selected")) press("on_actionUnShow_Selected_Masks_triggered");
+    else if (command == QStringLiteral("mask show selected")) press("on_actionShow_Selected_Masks_triggered");
+    else if (command == QStringLiteral("mask write off selected")) press("on_actionUnWrite_Selected_Masks_triggered");
+    else if (command == QStringLiteral("mask write on selected")) press("on_actionWrite_Selected_Masks_triggered");
+    else if (command == QStringLiteral("mask move up")) press("on_MaskMoveUp_pressed");
+    else if (command == QStringLiteral("mask move down")) press("on_MaskMoveDown_pressed");
+    else if (command == QStringLiteral("segment lock")) doubleClick(window->SegmentsTreeWidget, segment, 4);
+    else if (command == QStringLiteral("segment activate")) doubleClick(window->SegmentsTreeWidget, segment, 3);
+    else if (command == QStringLiteral("segment rename"))
+    {
+        answerText(QStringLiteral("Renamed"));
+        doubleClick(window->SegmentsTreeWidget, segment, 1);
+    }
+    else if (command == QStringLiteral("segment colour"))
+    {
+        answerColour();
+        doubleClick(window->SegmentsTreeWidget, segment, 2);
+    }
+    else if (command == QStringLiteral("segment lock selected")) press("on_actionLock_selected_segments_triggered");
+    else if (command == QStringLiteral("segment unlock selected")) press("on_actionUnlock_selected_segments_triggered");
+    else if (command == QStringLiteral("segment deactivate selected")) press("on_actionDeactivate_selected_segments_triggered");
+    else if (command == QStringLiteral("segment activate selected")) press("on_actionActivate_selected_segments_triggered");
+    else if (command == QStringLiteral("segment move up")) press("on_SegmentMoveUp_pressed");
+    else if (command == QStringLiteral("segment move down")) press("on_SegmentMoveDown_pressed");
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    const QStringList after = state();
+    QVERIFY2(after != before, "the command changed nothing");
+
+    press("Undo");
+    QCOMPARE(state(), before);
+    for (const Mask *item : requireProject()->maskSettings()) if (item->widgetitem) QCOMPARE(item->widgetitem->text(1), item->Name); //the panels show it
+    for (const Segment *item : requireProject()->segments()) if (item->widgetitem) QCOMPARE(item->widgetitem->text(1), item->Name);
+    press("Redo");
+    QCOMPARE(state(), after);
+    press("Undo");
+    QCOMPARE(state(), before);
+    QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
     DialogResponder::instance()->reset();
 }
 
