@@ -235,6 +235,9 @@ Every `.h` and `.cpp` opens with the GPL boilerplate (see `.claude/rules/cpp-qt-
 - New-style connect: `connect(src, &Src::sig, dst, &Dst::slot)`.
 - `QStringLiteral("...")` for compile-time string literals.
 - Const-correct: mark methods `const` where they don't mutate state.
+- Named values, not bare numbers: a value that picks one of a few states (a mode, a shape, a button) is an
+  `enum class`, never an int code. Use Qt's enum where one fits (`Qt::MouseButton`). Details:
+  `.claude/rules/cpp-qt-conventions.md` (Enums).
 
 ### Formatting
 - 4-space indentation, no tabs.

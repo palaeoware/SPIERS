@@ -130,12 +130,15 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 
 ## Named values, not bare numbers
 
-These were plain ints; use the enums, and add one rather than a new int code:
+These were plain ints; use the enums, and add one rather than a new int code (rules: `cpp-qt-conventions.md`, Enums):
 - `EditMode` (`project.h`): the editing mode, `Project::currentMode()`. Its values are saved in the `.spe`
   (as an int): never change or reorder them.
 - `StrokeButton` (`threedstroke.h`): the mouse button a stroke paints with (left, right, middle pans).
 - `PaintBrush::Shape`: square, round, cube, ball; `PaintBrush::shapeFor(square, threeD)` picks it.
 - `CurveColours` (`curves.h`): how `DrawCurve()` colours a curve.
+- `PreviewRenderMode` (`previewwidget.h`, also `PreviewWidget::RenderMode`): what the 3D preview shows; the
+  builder worker takes it too.
+- `Qt::MouseButton`: the button held in the range histogram (`RangeHistogramScene`).
 
 ## Slice files and the background writer
 
