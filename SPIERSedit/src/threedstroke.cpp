@@ -159,65 +159,72 @@ ThreeDStrokeSlice ThreeDStroke::describe(int slice, const QRect &area)
     return record;
 }
 
+/**
+ *
+ * Calls @p function(row, length, position) for each row of the record's buffers within its
+ * area, in the stored order (masks, locks, then each segment's grey), where @p position is
+ * the row's offset in the stored data. Masks (1 byte a pixel) and locks (2) are stored
+ * bottom row first, as the brushes write them; grey rows top first. With @p writing the
+ * buffers are made writable (a grey image is detached from the cache's copy) and marked
+ * changed. Call with the pixel buffers lock held.
+ *
+ **/
+template <typename RowFunction>
+static void forEachStoredRow(const ThreeDStrokeSlice &record, bool writing, RowFunction function)
+{
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const QRect &area = record.area;
+    if (area.isEmpty()) return;
+    qsizetype position = 0;
+    auto rows = [&function, &area, &geometry, &position](uchar *buffer, qsizetype stride, int bytesPerPixel, bool bottomUp)
+    {
+        const qsizetype length = static_cast<qsizetype>(area.width()) * bytesPerPixel;
+        for (int y = area.top(); y <= area.bottom(); y++)
+        {
+            const qsizetype row = bottomUp ? geometry.fheight - 1 - y : y;
+            function(buffer + row * stride + static_cast<qsizetype>(area.left()) * bytesPerPixel, length, position);
+            position += length;
+        }
+    };
+    if (record.masks)
+    {
+        QByteArray &masks = requireProject()->masks();
+        rows(writing ? reinterpret_cast<uchar *>(masks.data()) : const_cast<uchar *>(reinterpret_cast<const uchar *>(masks.constData())), geometry.fwidth, 1, true);
+        if (writing) requireProject()->setMasksDirty(true);
+    }
+    if (record.locks)
+    {
+        QByteArray &locks = requireProject()->locks();
+        rows(writing ? reinterpret_cast<uchar *>(locks.data()) : const_cast<uchar *>(reinterpret_cast<const uchar *>(locks.constData())), geometry.fwidth * 2, 2, true);
+        if (writing) requireProject()->setLocksDirty(true);
+    }
+    const QList<Segment *> segments = requireProject()->segments();
+    for (int segment : record.segments)
+    {
+        QImage *grey = requireProject()->greyArrays()[segment];
+        rows(writing ? grey->bits() : const_cast<uchar *>(grey->constBits()), grey->bytesPerLine(), 1, false);
+        if (writing) segments[segment]->Dirty = true;
+    }
+}
+
 QByteArray ThreeDStroke::pack(const ThreeDStrokeSlice &record)
 {
     PixelBuffersLocker pixelsLocker;
-    const ProjectGeometry geometry = requireProject()->geometry();
-    const QRect &area = record.area;
     QByteArray data;
-    if (area.isEmpty()) return data;
-    // Masks (1 byte a pixel) and locks (2) are stored bottom row first, as the brushes write them; grey rows top first
-    auto appendRows = [&data, &area, &geometry](const uchar *buffer, int stride, int bytesPerPixel, bool bottomUp)
+    forEachStoredRow(record, false, [&data](const uchar *row, qsizetype length, qsizetype)
     {
-        for (int y = area.top(); y <= area.bottom(); y++)
-        {
-            const int row = bottomUp ? geometry.fheight - 1 - y : y;
-            data.append(reinterpret_cast<const char *>(buffer + row * stride + area.left() * bytesPerPixel), area.width() * bytesPerPixel);
-        }
-    };
-    if (record.masks) appendRows(reinterpret_cast<const uchar *>(requireProject()->masks().constData()), geometry.fwidth, 1, true);
-    if (record.locks) appendRows(reinterpret_cast<const uchar *>(requireProject()->locks().constData()), geometry.fwidth * 2, 2, true);
-    for (int segment : record.segments)
-    {
-        const QImage *grey = requireProject()->greyArrays()[segment];
-        appendRows(grey->constBits(), static_cast<int>(grey->bytesPerLine()), 1, false);
-    }
+        data.append(reinterpret_cast<const char *>(row), length);
+    });
     return data;
 }
 
 void ThreeDStroke::unpack(const ThreeDStrokeSlice &record, const QByteArray &data)
 {
     PixelBuffersLocker pixelsLocker;
-    const ProjectGeometry geometry = requireProject()->geometry();
-    const QRect &area = record.area;
-    if (area.isEmpty()) return;
-    int position = 0;
-    auto takeRows = [&data, &area, &geometry, &position](uchar *buffer, int stride, int bytesPerPixel, bool bottomUp)
+    forEachStoredRow(record, true, [&data](uchar *row, qsizetype length, qsizetype position)
     {
-        for (int y = area.top(); y <= area.bottom(); y++)
-        {
-            const int row = bottomUp ? geometry.fheight - 1 - y : y;
-            std::memcpy(buffer + row * stride + area.left() * bytesPerPixel, data.constData() + position, area.width() * bytesPerPixel);
-            position += area.width() * bytesPerPixel;
-        }
-    };
-    if (record.masks)
-    {
-        takeRows(reinterpret_cast<uchar *>(requireProject()->masks().data()), geometry.fwidth, 1, true);
-        requireProject()->setMasksDirty(true);
-    }
-    if (record.locks)
-    {
-        takeRows(reinterpret_cast<uchar *>(requireProject()->locks().data()), geometry.fwidth * 2, 2, true);
-        requireProject()->setLocksDirty(true);
-    }
-    const QList<Segment *> segments = requireProject()->segments();
-    for (int segment : record.segments)
-    {
-        QImage *grey = requireProject()->greyArrays()[segment];
-        takeRows(grey->bits(), static_cast<int>(grey->bytesPerLine()), 1, false);
-        segments[segment]->Dirty = true;
-    }
+        std::memcpy(row, data.constData() + position, length);
+    });
 }
 
 void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after)
@@ -251,16 +258,22 @@ bool ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
     bool changed = false;
     const QByteArray now = pack(*record);
     const QByteArray &before = record->before;
+    const qsizetype size = qMin(now.size(), before.size());
     QByteArray changes(now.size(), '\0');
     QByteArray oldValues(now.size(), '\0');
-    for (qsizetype i = 0; i < now.size() && i < before.size(); i++)
+    // Plain pointers: QByteArray's non-const operator[] checks for sharing on every byte
+    const char *nowData = now.constData();
+    const char *beforeData = before.constData();
+    char *changeData = changes.data();
+    char *oldData = oldValues.data();
+    for (qsizetype i = 0; i < size; i++)
     {
-        const char change = static_cast<char>(before[i] ^ now[i]);
+        const char change = static_cast<char>(beforeData[i] ^ nowData[i]);
         if (change != 0)
         {
             changed = true;
-            changes[i] = change;
-            oldValues[i] = before[i];
+            changeData[i] = change;
+            oldData[i] = beforeData[i];
         }
     }
     record->changes = qCompress(changes);
@@ -271,17 +284,24 @@ bool ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
 
 void ThreeDStroke::restore(const ThreeDStrokeSlice &record, bool after)
 {
+    PixelBuffersLocker pixelsLocker;
     const QByteArray changes = qUncompress(record.changes);
     const QByteArray oldValues = qUncompress(record.oldValues);
-    QByteArray data = pack(record);
-    for (qsizetype i = 0; i < data.size() && i < changes.size(); i++)
+    const char *change = changes.constData();
+    const char *old = oldValues.constData();
+    const qsizetype stored = qMin(changes.size(), oldValues.size());
+    // Straight into the editor's buffers, row by row, with plain pointers (no copy of the stored part)
+    forEachStoredRow(record, true, [change, old, stored, after](uchar *row, qsizetype length, qsizetype position)
     {
-        if (changes[i] != 0)
+        const qsizetype end = qMin(position + length, stored);
+        for (qsizetype i = position; i < end; i++)
         {
-            data[i] = after ? static_cast<char>(oldValues[i] ^ changes[i]) : oldValues[i];
+            if (change[i] != 0)
+            {
+                row[i - position] = static_cast<uchar>(after ? old[i] ^ change[i] : old[i]);
+            }
         }
-    }
-    unpack(record, data);
+    });
 }
 
 qint64 ThreeDStroke::storedSize(const ThreeDStrokeSlice &record)
