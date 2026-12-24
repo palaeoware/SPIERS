@@ -89,7 +89,7 @@ public:
     bool redrawNeeded() const;
     void setRedrawNeeded(bool needed);
 
-    /// The gradient generation preview box is ticked: the slice view shows the gradient (File > New turns it off, leaving the box ticked)
+    /// The gradient generation preview box is ticked: the slice view shows the gradient (File > New turns it off and unticks the box)
     bool gradientPreview() const;
     void setGradientPreview(bool preview);
 
