@@ -171,7 +171,7 @@ public:
      * Stores the edits not yet stored (anything undo-dirty) as an undo step,
      * labelled @p description if one is given. Nothing is stored if nothing
      * is undo-dirty. @p addToStep, if given, adds to the step before it is
-     * stored. Curve commands use CurveCommandStep (undo.h).
+     * stored. Curve and output object commands use CommandStep (undo.h).
      *
      **/
     void MakeUndo(const QString &description = QString(), const std::function<void(UndoEvent &)> &addToStep = nullptr);

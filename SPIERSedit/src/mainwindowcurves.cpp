@@ -258,7 +258,7 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
             static const QStringList STEP_LABELS = {QStringLiteral("Rename curve"), QStringLiteral("Recolour curve"),
                                                     QStringLiteral("Change curve shape"), QStringLiteral("Link curve to segment")
                                                    };
-            CurveCommandStep undoStep(this, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change curve"));
+            CommandStep undoStep(this, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change curve"));
             if (column == 2)   //widget
             {
                 if (curves[i]->Closed == false)
@@ -456,7 +456,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
         }
     }
 
-    CurveCommandStep undoStep(this, QStringLiteral("Automate curve"));
+    CommandStep undoStep(this, QStringLiteral("Automate curve"));
     QString errorMessage;
     if (!AutomateCurve(
                 curveIndex,
@@ -492,7 +492,7 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
         return;
     }
 
-    CurveCommandStep undoStep(this, QStringLiteral("Stop curve automation"));
+    CommandStep undoStep(this, QStringLiteral("Stop curve automation"));
     for (int curveIndex : curveIndices)
         DeautomateCurve(curveIndex);
     RefreshCurves();
@@ -526,7 +526,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
         return;
     }
 
-    CurveCommandStep undoStep(this, QStringLiteral("Make curve node calculated"));
+    CommandStep undoStep(this, QStringLiteral("Make curve node calculated"));
     QString errorMessage;
     if (!ReleaseAutomatedCurveNode(
                 requireProject()->selectedCurve(),
@@ -563,7 +563,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
         return;
     }
 
-    CurveCommandStep undoStep(this, QStringLiteral("Make slice's curve nodes calculated"));
+    CommandStep undoStep(this, QStringLiteral("Make slice's curve nodes calculated"));
     QString errorMessage;
     if (!ReleaseAutomatedCurveNode(
                 requireProject()->selectedCurve(),
@@ -585,7 +585,7 @@ void MainWindow::on_Curve_Add_pressed()
     //Creates a new curve and adds it to the list
     //Will need to (a) Create  structure and add it to list
     //(b) redraw docker
-    CurveCommandStep undoStep(this, QStringLiteral("Add curve"));
+    CommandStep undoStep(this, QStringLiteral("Add curve"));
 
     QString s;
     QTextStream(&s) << "Curve " << requireProject()->curveCount() + 1;
@@ -713,7 +713,7 @@ void MainWindow::on_CurveDelete_pressed()
                 == QMessageBox::Ok)
         {
             // One undo step: the curves, their points and the output objects (which may lose objects left empty)
-            CurveCommandStep undoStep(this, list.count() == 1 ? QStringLiteral("Delete curve") : QStringLiteral("Delete curves"));
+            CommandStep undoStep(this, list.count() == 1 ? QStringLiteral("Delete curve") : QStringLiteral("Delete curves"));
             //now do actual removal. Complex as need to keep indices working properly
 
             //First - work out a  conversion table.
@@ -775,7 +775,7 @@ void MainWindow::on_CurveMoveUp_pressed()
 {
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
-    CurveCommandStep undoStep(this, QStringLiteral("Move curve up"));
+    CommandStep undoStep(this, QStringLiteral("Move curve up"));
     //Move selected curve up
     CurvesTreeWidget->setUpdatesEnabled(false);
     if ((CurvesTreeWidget->selectedItems()).count() != 1)
@@ -824,7 +824,7 @@ void MainWindow::on_CurveMoveDown_pressed()
 {
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
-    CurveCommandStep undoStep(this, QStringLiteral("Move curve down"));
+    CommandStep undoStep(this, QStringLiteral("Move curve down"));
     CurvesTreeWidget->setUpdatesEnabled(false);
 
     if ((CurvesTreeWidget->selectedItems()).count() != 1)
@@ -916,7 +916,7 @@ void MainWindow::CurveCopy(int fromfile)
                 }
             }
         }
-        CurveCommandStep undoStep(this, QStringLiteral("Copy curves to selected slices"));
+        CommandStep undoStep(this, QStringLiteral("Copy curves to selected slices"));
         for (int i = 0; i < selitems.count(); i++)
         {
             for (int j = 0;  j < curveCount; j++)
@@ -1029,7 +1029,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             }
         }
 
-        CurveCommandStep undoStep(this, QStringLiteral("Copy curves to this slice"));
+        CommandStep undoStep(this, QStringLiteral("Copy curves to this slice"));
         for (int i = 0; i < selitems.count(); i++)
         {
             for (int j = 0;  j < curveCount; j++)
@@ -1103,7 +1103,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
         }
     }
     QList <QListWidgetItem *> selslices = SliceSelectorList->selectedItems();
-    CurveCommandStep undoStep(this, QStringLiteral("Remove curves from selected slices"));
+    CommandStep undoStep(this, QStringLiteral("Remove curves from selected slices"));
     for (int i = 0; i < selitems.count(); i++)
     {
         for (int j = 0;  j < curveCount; j++)
@@ -1154,7 +1154,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
         if (dialog.Cancelled == false)
         {
             double percentsize = dialog.doubleSpinBox->value();
-            CurveCommandStep undoStep(this, QStringLiteral("Resize curves"));
+            CommandStep undoStep(this, QStringLiteral("Resize curves"));
             for (int i = 0; i < selitems.count(); i++)
             {
                 for (int j = 0;  j < curveCount; j++)
@@ -1275,7 +1275,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                     //OK, do the interpolation
 
                     //One undo step: edits before it, then the interpolation
-                    CurveCommandStep undoStep(this, QStringLiteral("Interpolate curve"));
+                    CommandStep undoStep(this, QStringLiteral("Interpolate curve"));
 
                     //remove all intervening curves
                     for (int i = FirstFile + 1; i < LastFile; i++)

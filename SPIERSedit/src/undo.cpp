@@ -377,7 +377,7 @@ OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record)
     return object;
 }
 
-CurveCommandStep::CurveCommandStep(MainWindow *window, const QString &description)
+CommandStep::CommandStep(MainWindow *window, const QString &description)
     : m_window(window), m_description(description)
 {
     m_window->MakeUndo(); //edits not yet stored are a step of their own
@@ -385,7 +385,7 @@ CurveCommandStep::CurveCommandStep(MainWindow *window, const QString &descriptio
     m_outputObjectsBefore = CurrentOutputObjectRecords();
 }
 
-CurveCommandStep::~CurveCommandStep()
+CommandStep::~CommandStep()
 {
     // Curves added or deleted (the point comparison sees neither: a new curve is empty, a deleted one is gone)
     const QList<UndoCurveRecord> curvesNow = CurrentCurveRecords();

@@ -199,7 +199,7 @@ OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record);
 
 /**
  *
- * A curve command as one undo step. Made before the command changes
+ * A command (on curves or output objects) as one undo step. Made before the command changes
  * anything, it stores edits not yet stored as their own step and notes the
  * curves and output objects; when it goes out of scope, it stores what the
  * command changed (points on every slice, curves added or deleted, the output
@@ -207,14 +207,14 @@ OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record);
  * Undo and Redo then work as for any edit.
  *
  **/
-class CurveCommandStep
+class CommandStep
 {
 public:
-    CurveCommandStep(MainWindow *window, const QString &description);
-    ~CurveCommandStep();
+    CommandStep(MainWindow *window, const QString &description);
+    ~CommandStep();
 
 private:
-    Q_DISABLE_COPY(CurveCommandStep)
+    Q_DISABLE_COPY(CommandStep)
     MainWindow *m_window;   /// Stores the steps
     QString m_description;  /// The command's step label
     QList<UndoCurveRecord> m_curvesBefore;                  /// The curves before the command

@@ -129,7 +129,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   a project), not by its index, which changes when a curve before it is deleted;
   Undo puts back `Before`, Redo `After` (`ApplyUndoCurveChanges()`), then `CaptureCurveUndoBaseline()`. The copies
   share their lists with the curves, so the baseline costs little and unchanged curves compare at once.
-- A curve command is one step: `CurveCommandStep step(this, QStringLiteral("Interpolate curve"));` before it changes
+- A curve command is one step: `CommandStep step(this, QStringLiteral("Interpolate curve"));` before it changes
   anything stores edits not yet stored; when `step` goes out of scope, what the command changed is stored as a step
   of that name (nothing if no curve changed). There is no "cannot be redone" curve step any more.
 - A curve's panel settings (name, colour, closed, filled, segment, list order: `CurveProperties`) are in the curve
@@ -138,7 +138,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   whether properties changed, so Undo and Redo rebuild the Curves and Output panels, and marks a segment-linked
   curve's slices changed when its shape or segment changes, as the panel does. The Editing tests' `invokeSlot()`
   resets curve colours to fixed ones after every slot: press Undo and Redo directly where a colour is checked.
-- Adding and deleting curves are `CurveCommandStep`s too. The point comparison cannot see them (a new curve is empty,
+- Adding and deleting curves are `CommandStep`s too. The point comparison cannot see them (a new curve is empty,
   a deleted one is gone), so the step compares the curve Ids before and after and keeps each added or deleted curve
   whole (`UndoCurveRecord`: place, Id, every saved field, points) in `CurvesAdded` / `CurvesRemoved`, plus every
   output object's saved fields before and after (`UndoOutputObjectRecord`) when they changed.
