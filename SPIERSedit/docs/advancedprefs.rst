@@ -10,11 +10,14 @@ effect when datasets are opened (e.g. maximum memory for undo and
 cache).
 
 *Maximum memory for undo*: Controls the maximum size of the undo stack.
-As the stack is wiped every time a multi-slice operation is executed,
-this is normally limited to the changes to a single slice anyway, and
-thus the default of 512 Mb is ample. For computers with limited RAM this
+Each undo step keeps only the pixels that changed (compressed), not a
+copy of the slice, and the stack is wiped every time a multi-slice
+operation is executed, so the default of 512 Mb is ample. For computers with limited RAM this
 can safely be reduced, although of course this means that fewer Undo's
-will be possible.
+will be possible. A :ref:`3D brush <3dbrush>` stroke's undo step also
+holds the pixels it changed on the other slices; the newest steps are
+always kept, even when one alone is larger than this limit. The
+:ref:`undohistory` panel shows how much of the limit is in use.
 
 *Undo Timer Interval*: Determines how many seconds' worth of actions are
 clumped into a single undo event. If the amount of memory for the undo
@@ -88,18 +91,32 @@ interval gives both more frequent saves and a finer-grained set of
 recovery points. The default of 5 minutes is normally more than
 sufficient.
 
+*3D preview priority*: Controls how the rebuild of the 3D preview shares
+the computer with painting. *Low* (the default) runs the rebuild at the
+lowest priority and pauses it while you paint - from pressing the mouse
+button to releasing it, and while a 3D brush stroke is being applied - so
+painting stays smooth. *Normal* also pauses while you paint, but otherwise
+lets the rebuild compete equally with the rest of the program. *High*
+keeps the rebuild going while you paint, so the preview is up to date
+sooner but painting may be less smooth on large datasets. The change
+takes effect straight away, including on a rebuild already in progress.
+
 *Clear Recent Files List*: This button removes everything from the *Open
 Recent* list on the *File* menu.
 
 *Theme*: The *Appearance* group at the bottom of the *Global Settings*
 dialog selects the application colour theme - *Follow system*, *Dark* or
 *Light*. Unlike the other settings on this dialog, the theme setting is
-shared across all four SPIERS applications (SPIERSedit, SPIERSview,
-SPIERSalign and SPIERSversion): changing it here also changes it for the
+shared across the SPIERS applications (SPIERSedit, SPIERSview and
+SPIERSalign): changing it here also changes it for the
 others, so all the SPIERS applications on a machine can be kept in a
 consistent, matching theme. The change takes effect in SPIERSedit
 immediately on clicking *OK* - no restart required; other SPIERS
 applications will pick up the new theme the next time they are started.
-Each of the other three applications also provides the same Theme option
+Each of the other two applications also provides the same Theme option
 in its own preferences dialog if you would prefer to set it from there
-instead.
+instead. In both themes the menu and toolbar icons are coloured to stand
+out clearly (a contrast of at least 4.5:1, the WCAG AA level) against the
+menus, the toolbar and the highlighted item. In the *Light* theme the
+highlighted menu item and the selected mode button on the toolbar are shown
+in pale blue with a blue border.

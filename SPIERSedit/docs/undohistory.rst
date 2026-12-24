@@ -1,0 +1,80 @@
+.. _undohistory:
+
+Undo History
+============
+
+The *Undo History* panel lists the changes that can be undone and redone,
+and lets you go back, or forward, several steps at once. It sits on the
+left of the main window, below the *Main Toolbox* and *Slice Selector*
+panels, and is shown or hidden with *Undo History* on the *Window* menu
+(or the panel's close button).
+
+The list
+--------
+
+Each row is one step of the undo history: one press of *Undo* (*Ctrl-Z*)
+or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
+
+- *Start*: the oldest state kept. It cannot be undone.
+- *Edited masks, segments*: brush editing on one slice. Edits are grouped
+  into one step every few seconds (the *Undo Timer Interval* in
+  :ref:`advancedprefs`).
+- *Go to slice 7*: moving to another slice.
+- *3D stroke (14 other slices)*: a whole :ref:`3D brush <3dbrush>` stroke,
+  on every slice it reached.
+- *Curve: copy curves*: a curve operation. *Before copy curves* is the
+  state stored just before it.
+
+The second line gives the slice the step was made on, the time, and the
+memory the step uses. A step keeps only the pixels that changed, so a
+slice change or a small brush stroke uses very little memory, and a
+large edit more.
+
+The oldest step is at the top. The current state is shown in **bold**.
+Steps that have been undone, and can be redone, are listed below it in
+grey italics.
+
+Edits not yet stored
+--------------------
+
+Brush edits become a step only when the undo timer next fires, every few
+seconds. If you press *Undo* or *Redo* before then, the edits are stored
+as a step first, so they are never lost without a step to undo:
+
+- *Undo* stores them and then undoes them: the slice goes back to how it
+  was before them, and *Redo* puts them back.
+- *Redo* stores them and keeps them. As with any new edit, the steps that
+  could be redone are then lost, so there is nothing left to redo.
+
+Restoring a step
+----------------
+
+Select a row and click *Restore*, double-click the row, or right-click it
+and choose *Restore*:
+
+- On a step that can be undone, *Restore* undoes that step and every
+  later one, just as if *Undo* were pressed that many times. The steps
+  undone can then be redone.
+- On a greyed step, *Restore* redoes every step up to and including it.
+
+If restoring takes more than a second (for example, several large 3D
+strokes), a progress dialog shows until it is done.
+
+Edits made since the last step are stored as a step first. If the steps
+being undone include curve operations, SPIERSedit asks once before
+starting, naming them: curve operations cannot be redone, and the steps
+that could be redone are lost.
+
+Memory and clearing the history
+-------------------------------
+
+Below the list the panel shows the number of steps that can be undone and
+redone, the memory they use, the limit (*Maximum memory for undo* in
+:ref:`advancedprefs`) and the memory remaining, with a bar showing how
+much of the limit is used. When the history is over the limit the oldest
+steps are dropped, but the newest steps are always kept, so a large step
+such as a big 3D stroke can take the history over the limit for a while.
+
+*Clear History* deletes every undo and redo step, after asking; the
+current state becomes the start of the history. This frees the memory
+the steps used, and changes nothing in the dataset.

@@ -15,6 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "appsettings.h"
+#include "guistate.h"
 #include "testharness.h"
 
 #include "../../SPIERScommon/src/customstyletheme.h"
@@ -22,7 +24,7 @@
 #include "globals.h"
 #include "mainwindow.h"
 #include "mlinterface.h"
-#include "myscene.h"
+#include "slicescene.h"
 #include "newprojectdialog.h"
 #include "previewwidget.h"
 #include "statedump.h"
@@ -39,10 +41,13 @@
 #include <QGraphicsSceneMouseEvent>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
 #include <QThread>
 
+static constexpr int TEST_WINDOW_MARGIN = 20;              /// Gap between the screen corner and the test window
+static constexpr QSize TEST_WINDOW_SIZE = QSize(1840, 1000); /// The test window's size on every screen
 static MainWindow *s_window = nullptr;
 static QString s_workRoot;
 
@@ -115,7 +120,7 @@ void DialogResponder::poll()
 
     // SPIERSedit's progress windows (copying.ui) are window-modal while they
     // work; closing one would cancel the operation under test.
-    if (modal->inherits("CopyingImpl") || modal->inherits("ExportSPV") || modal->inherits("QProgressDialog")
+    if (modal->inherits("ProgressDialog") || modal->inherits("ExportSPV") || modal->inherits("QProgressDialog")
             || modal->inherits("MLUpdateBlockingDialog"))
     {
         return;
@@ -188,6 +193,26 @@ void SettingsGuard::restoreFrom(const QString &path)
     live.sync();
 }
 
+int cacheMemoryMB()
+{
+    bool set = false;
+    const int value = qEnvironmentVariableIntValue("SPIERS_TEST_CACHE_MB", &set);
+    return set ? qMax(0, value) : 512;
+}
+
+/**
+ *
+ * The slice cache compression level for the run: 0 (none) unless
+ * SPIERS_CACHE_COMPRESSION asks for another. Levels 0 and 1 are lossless (PNG
+ * and qCompress), so the golden files must match at both. Above 1 the cache
+ * keeps the colour images as JPEG, so goldens that depend on colour differ.
+ *
+ **/
+int cacheCompressionLevel()
+{
+    return qBound(0, qEnvironmentVariableIntValue("SPIERS_CACHE_COMPRESSION"), 9);
+}
+
 SettingsGuard::SettingsGuard()
 {
     // A backup left behind means an earlier run died before restoring.
@@ -211,15 +236,16 @@ SettingsGuard::SettingsGuard()
     // Fixed values, read by ReadSuperGlobals() when the MainWindow is built.
     QSettings live(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
     live.clear();
-    live.setValue(QStringLiteral("Cache Memory (Mb)"), 512);
+    live.setValue(QStringLiteral("Cache Memory (Mb)"), cacheMemoryMB());
     live.setValue(QStringLiteral("Undo Memory (Mb)"), 512);
     live.setValue(QStringLiteral("Undo Timer (Secs)"), 4);
     live.setValue(QStringLiteral("Background Cacheing"), false);
     live.setValue(QStringLiteral("AutoSaveFrequency"), 5);
-    live.setValue(QStringLiteral("CacheCompressionLevel"), 0);
+    live.setValue(QStringLiteral("CacheCompressionLevel"), cacheCompressionLevel());
     live.setValue(QStringLiteral("FileCompressionLevel"), 0);
     live.setValue(QStringLiteral("RenderCache"), false);
     live.setValue(QStringLiteral("CacheMemML(Gb)"), 2);
+    live.setValue(QStringLiteral("PreviewPriority"), 0);
     live.sync();
 }
 
@@ -268,12 +294,13 @@ void Harness::cleanup()
 
 void Harness::applyDeterministicPreferences()
 {
-    CacheMem = 512;
-    UndoMem = 512;
-    CacheCompressionLevel = 0;
-    FileCompressionLevel = 0;
-    RenderCache = false;
-    CacheMemMLGb = 2;
+    appSettings().setCacheMemoryMB(cacheMemoryMB());
+    appSettings().setUndoMemoryMB(512);
+    appSettings().setCacheCompressionLevel(cacheCompressionLevel());
+    appSettings().setFileCompressionLevel(0);
+    appSettings().setRenderCache(false);
+    appSettings().setMlCacheMemoryGB(2);
+    appSettings().setPreviewPriority(0);
     srand(1);
 }
 
@@ -289,15 +316,16 @@ MainWindow *Harness::window()
     // Mirrors main(): theme, ML start-up, then the window itself.
     QApplication::setStyle(new CustomStyleTheme(CustomStyleTheme::readThemeSetting()));
     MLInterface::TestML();
-    if (MLInterface::enabled)
-    {
-        mlInterface = new MLInterface();
-    }
-    openfile = QString();
+    guiState().setLaunchFile(QString());
 
     // Deliberately never deleted: ~MainWindow() writes the settings file and
     // the global preferences, which the tests must not do behind their back.
     s_window = new MainWindow();
+    // The window opens maximized, so its size would follow the screen the tests run on (layout and
+    // scroll results with it): give it the same size everywhere, small enough for a 1920 x 1080 screen
+    s_window->setWindowState(Qt::WindowNoState);
+    const QRect screen = s_window->screen()->availableGeometry();
+    s_window->setGeometry(QRect(screen.topLeft() + QPoint(TEST_WINDOW_MARGIN, TEST_WINDOW_MARGIN), TEST_WINDOW_SIZE));
     applyDeterministicPreferences();
     stopBackgroundTimers();
     processEvents(50);
@@ -355,7 +383,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
 
     DialogResponder::instance()->pushHandler([files, spec, colMonoScale](QWidget *widget) -> bool
     {
-        NewProjectDialogImpl *dialog = qobject_cast<NewProjectDialogImpl *>(widget);
+        NewProjectDialog *dialog = qobject_cast<NewProjectDialog *>(widget);
         if (dialog == nullptr)
         {
             return false;
@@ -377,7 +405,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
     stopBackgroundTimers();
     processEvents();
 
-    // Active alone is not enough: if File > New is refused, the previous
+    // The active flag alone is not enough: if File > New is refused, the previous
     // project is still open and active.
     bool refused = false;
     const QStringList messages = DialogResponder::instance()->messages();
@@ -388,7 +416,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
             refused = true;
         }
     }
-    if (refused || !Active || FullSettingsFileName.isEmpty() || SettingsFileName != spec.name)
+    if (refused || !guiState().active() || requireProject()->fullSettingsFileName().isEmpty() || requireProject()->settingsFileName() != spec.name)
     {
         if (errorMessage != nullptr)
         {
@@ -409,7 +437,7 @@ bool Harness::openProject(const QString &speFile, QString *errorMessage)
     stopBackgroundTimers();
     processEvents();
 
-    if (!Active || QDir::fromNativeSeparators(FullSettingsFileName) != QDir::fromNativeSeparators(speFile))
+    if (!guiState().active() || QDir::fromNativeSeparators(requireProject()->fullSettingsFileName()) != QDir::fromNativeSeparators(speFile))
     {
         if (errorMessage != nullptr)
         {
@@ -434,11 +462,11 @@ void Harness::gotoSlice(int slice)
 
 void Harness::endStroke()
 {
-    // The stroke buffer (global "dirty") is only zeroed in myscene::MouseUp(); after
+    // The stroke buffer (global "dirty") is only zeroed in SliceScene::MouseUp(); after
     // Start() it holds whatever memory resize() left, so a test must end a stroke
     // before brightening, exactly as a user's earlier click would have.
     QGraphicsSceneMouseEvent release(QEvent::GraphicsSceneMouseRelease);
-    QCoreApplication::sendEvent(scene, &release);
+    QCoreApplication::sendEvent(guiState().scene(), &release);
 }
 
 void Harness::fixRandomColours()
@@ -484,6 +512,7 @@ void Harness::pressGenerate(int tab)
 
 QString Harness::currentSliceFingerprint()
 {
+    PixelBuffersLocker pixelsLocker;
     QStringList parts;
     for (int i = 0; i < requireProject()->segmentCount() && i < requireProject()->greyArrays().count(); i++)
     {
@@ -531,7 +560,7 @@ QString Harness::unexpectedDialogReport()
 
 QString Harness::settingsFile()
 {
-    return QDir::fromNativeSeparators(FullSettingsFileName);
+    return QDir::fromNativeSeparators(requireProject()->fullSettingsFileName());
 }
 
 QString Harness::projectRoot()

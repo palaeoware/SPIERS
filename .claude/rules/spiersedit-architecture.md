@@ -1,0 +1,172 @@
+# SPIERSedit Architecture: State, Threads and Ownership
+
+How SPIERSedit holds its state after the globals clean-up (branch `foundation-cleanup`, 2026).
+Read this before adding state, a thread, or a background task.
+
+---
+
+## Where state lives
+
+| State | Home | Reached with | Threads |
+|-------|------|--------------|---------|
+| Data of the open project (files, segments, masks, curves, output objects, geometry, pixel buffers, settings saved in the `.spe`) | `Project` (`project.h`) | `requireProject()` / `currentProject()` (`projectmanager.h`) | any, through its locks (below) |
+| Program preferences saved with `QSettings("Palaeoware", "SPIERSedit")`, recent files | `AppSettings` (`appsettings.h`) | `appSettings()` | any value getter (atomic per field); recent files GUI thread only |
+| Run-time GUI state shared by several files (launch file, `active`, paused timers, cursor position, slice image item, scenes, histogram view, curve markers, the paint brush) | `GuiState` (`guistate.h`) | `guiState()` | GUI thread only, no lock |
+| State used by one class | that class, as an `m_camelCase` member | | |
+| The main window | `g_mainWindow` (`mainwindow.h`) | | GUI thread |
+| Machine-learning generation | `MainWindow::mlInterface()` (owned by `MainWindow`) | `g_mainWindow->mlInterface()` | GUI thread |
+
+Rules:
+- **No new global variables.** Put state in one of the homes above. If a global is truly unavoidable, name it `g_camelCase`.
+- **Per-project data goes in `Project`; if in doubt, `Project` owns it** (user rule).
+- A new saved preference goes in `AppSettings` with its getter, setter and its key in `load()`/`save()`.
+  Keep the original `QSettings` key and default when moving an existing value.
+- `GuiState` holds pointers it does not own (scenes, views, the slice image); whoever creates them deletes them.
+  It must stay free of widget headers: the unit test program (`tests/projectunit`) builds `guistate.cpp` without Qt Widgets.
+  That is why `GuiState::brush()` is defined in `paintbrush.cpp`.
+
+## Project lifetime
+
+- `ProjectManager` holds the open project in a `QSharedPointer` (`ProjectPtr`).
+- File > New, Open and Import each replace it with a fresh `Project` (`MainWindow::ReplaceWithFreshProject()`).
+  Resample keeps its project. The segments, masks, curves and output objects are not owned by `Project`:
+  `ReplaceWithFreshProject()` deletes them.
+- A thread that holds a `ProjectPtr` keeps that project alive after it is replaced. A worker must check
+  `ProjectManager::current() != m_project` and stop when its project is no longer current.
+
+## Locks and lock order
+
+`Project` splits its data into four groups (files, objects, pixels, view), each with a `QReadWriteLock`.
+Getters return copies; compound edits use the `update...()` / `with...()` functions. See the class comment in
+`project.h` for the full rules. In short:
+
+1. **Pixel buffers lock** (`PixelBuffersLocker` as the first statement of any function that uses
+   `masks()`, `locks()`, `dirtyPixels()`, `colourArray()`, `segmentMap()`, `greyArrays()`).
+   Accessors called without it are counted by `Project::unguardedPixelAccesses()`; the tests require zero.
+2. **Slice cache mutex** (`sliceCache().mutex()`).
+3. **Project group locks** (leaf locks: never call back into `Project`, emit a signal or take another lock inside `update...()`).
+4. **SliceWriter queue lock** (last).
+
+Never take them in the other order.
+
+## Threads
+
+| Thread | What it may touch |
+|--------|-------------------|
+| GUI thread | everything; the only writer of the view group, `GuiState`, widgets and `AppSettings` recent files |
+| 3D preview builder (`PreviewBuilderWorker`) | its own `ProjectPtr`, snapshots copied when the build starts, the slice cache under its mutex, `appSettings()` values |
+| ML feature/forest work (`QtConcurrent`) | data passed in; no widgets |
+| SPV export (`QtConcurrent::blockingMap`) | per-object buffers; grey arrays and masks are read-only during the parallel phase |
+| `SliceWriter` thread | its queue only |
+
+Rules:
+- **Worker threads never show dialogs** (`QMessageBox`, `Error()`, `Message()`): return a failure instead.
+- A worker receives its `ProjectPtr` (or a geometry copy) from the thread that starts it; it does not call
+  `requireProject()` itself, because during New/Open there is briefly no current project.
+- **Per-pixel and pool code takes values as parameters** (or reads them once into a local before the loop),
+  never calling `requireProject()` / `guiState()` / `appSettings()` per pixel.
+- Painting comes first: the preview build waits while `Project::editorBusy()` unless the preview priority
+  (Advanced settings) is High.
+
+## Pixel buffer layouts
+
+The current slice's buffers in `Project` do not share one layout (x, y in working pixels, y = 0 the top row):
+
+| Buffer | Bytes a pixel | Row order | Index |
+|--------|---------------|-----------|-------|
+| `masks()` | 1 | bottom row first | `(fheight - 1 - y) * fwidth + x` |
+| `locks()` | 2 (the lock brush writes the first) | bottom row first | `((fheight - 1 - y) * fwidth + x) * 2` |
+| `greyArrays()[segment]` (8-bit `QImage`) | 1 | top row first | `y * fwidth4 + x` (`fwidth4`: `fwidth` rounded up to a multiple of 4) |
+| `dirtyPixels()`, `segmentMap()` | 1 entry | top row first | `y * fwidth + x` |
+| `DoMaskLocking()` result | 1 | top row first | `y * fwidth + x` |
+
+Code that copies a rectangle of these buffers (the 3D stroke's undo records, `ThreeDStroke::pack()`/`unpack()`)
+must follow each layout; a test that paints masks only would not notice a wrong row order in locks or grey.
+
+## The 3D brush stroke
+
+- The 3D brush is a ball (`PaintBrush::Shape::Ball`, radius = brush size) or a cube (`Shape::Cube`, half-width
+  size - 0.5, as deep as wide), centred on the clicked pixel's centre; depth is converted through pixPerMM and
+  slicePerMM. A pixel is painted when half or more of it lies inside the slice's section
+  (`PaintBrush::threeDBrushSection()`), so the clicked slice matches the 2D brush of the same shape. Golden
+  `editing_brush_shapes` pins every footprint.
+- During a drag only the current slice is painted (`SliceScene::m_threeDStroke` records the path); on release
+  `ProgressDialog::Apply3DStroke()` replays the path on every other slice the brush reaches.
+- Each other slice changed gets a `ThreeDStrokeSlice` record: the rectangle around the path, only the buffers
+  the mode writes, kept as compressed XOR changes plus old values (`ThreeDStroke::recordChanges()`/`restore()`).
+  Escape uses them to remove the whole stroke; the stroke's single undo step holds them (`UndoEvent::OtherSlices`).
+- `ThreeDStroke::estimateUndoBytes()` is an upper bound taken before any record is made. Above
+  `GuiState::threeDUndoAskBytes()` (1 GB) the user chooses keep undo or no undo (session answer in `GuiState`).
+  No undo records nothing and calls `MainWindow::ClearUndoHistory()`.
+- Undo and Redo of a stroke (`applyToSlices()`) and the panel's Restore use `SlowWorkProgress`: a progress dialog
+  that appears only after `GuiState::slowWorkShowAfterMs()` (1 s; tests lower it). It processes events other than
+  user input while shown (input waits until the work is done), so the timers must be paused around the work. Keep
+  it non-modal: `QProgressDialog::setValue()` on a modal dialog processes user input too. One inside another keeps the outer dialog
+  painted instead of showing its own. Use it for other GUI-thread work that is usually quick but can be slow.
+- `ProjectUndoHistory::trimToMemoryLimit()` never drops the two newest steps, so a stroke over the limit stays
+  undoable; step sizes are `qint64`.
+
+## The undo history and its panel
+
+- Each `UndoEvent` is a state of the current slice, but it keeps only how the pixel buffers changed since the step
+  before (`PixelChanges`: before XOR after, compressed), plus the slice's curves (copies; small) and a 3D stroke's
+  `OtherSlices`. `ProjectUndoHistory::pixelBaseline()` holds the buffers as the newest step left them; a new step is
+  the editor's buffers XOR that baseline. `Undo()` applies `undoSteps()[0]`'s changes (state of `[0]` to `[1]`) and
+  puts back `[1]`'s curves; `Redo()` applies `redoSteps()[0]`'s changes. Before applying, the buffers are reset to the
+  baseline (unsaved edits are dropped, as the old full copies overwrote them).
+- Keep the baseline equal to the newest step's state: `CaptureUndoBaseline()` after a step, Undo, Redo and loading
+  another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
+  capture it inside `LoadAllData()`: the 3D stroke loads other slices into the editor's buffers.
+- Undo, Redo and the panel's Restore all store edits not yet stored (anything undo-dirty) as a step first, which
+  clears the redo steps: Undo then undoes those edits, Redo has nothing left to redo. Never let a slice change
+  store them while Redo is taking steps (its `UndoTimer()` empties the redo list).
+- A slice change stores a move step and the new slice's start step (no pixel data: its state is the slice as
+  loaded). `Undo()`/`Redo()` treat the pair as one press.
+- Steps carry `Description`, `Slice` and `Created` for the Undo History panel (`UndoHistoryPanel`). Code that
+  stores a step and knows what it is (a slice change, a 3D stroke, a start) sets `Description`.
+- The panel keeps no `Step` (`QSharedPointer`) alive: it rebuilds its rows when `ProjectUndoHistory::revision()`
+  changes, and names a row's step by address. `MainWindow::RestoreUndoHistoryTo()` loops `Undo()`/`Redo()`
+  until that step is current; never jump through the lists by index.
+
+## Named values, not bare numbers
+
+These were plain ints; use the enums, and add one rather than a new int code (rules: `cpp-qt-conventions.md`, Enums):
+- `EditMode` (`project.h`): the editing mode, `Project::currentMode()`. Its values are saved in the `.spe`
+  (as an int): never change or reorder them.
+- `StrokeButton` (`threedstroke.h`): the mouse button a stroke paints with (left, right, middle pans).
+- `PaintBrush::Shape`: square, round, cube, ball; `PaintBrush::shapeFor(square, threeD)` picks it.
+- `CurveColours` (`curves.h`): how `DrawCurve()` colours a curve.
+- `PreviewRenderMode` (`previewwidget.h`, also `PreviewWidget::RenderMode`): what the 3D preview shows; the
+  builder worker takes it too.
+- `Qt::MouseButton`: the button held in the range histogram (`RangeHistogramScene`).
+
+## Slice files and the background writer
+
+`SliceWriter` (one per `Project`) writes working slice files on its own thread. Anything that reads, copies,
+renames or rewrites working files (export, Save As, resample, segment changes, compression, closing a project)
+calls `requireProject()->sliceWriter().flush()` first. A reader that misses the slice cache asks
+`pendingImage()` / `pendingBytes()` before reading the file.
+
+## Source layout of MainWindow
+
+`MainWindow` is one class split by topic: `mainwindow.cpp` (construction, docks, menus, timers, help),
+`mainwindowfile.cpp`, `mainwindowview.cpp`, `mainwindowbrush.cpp`, `mainwindowmasks.cpp`,
+`mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
+Put a new handler in the file for its panel or menu.
+
+Panels (dock widgets): `SetUpDocks()` puts every panel's contents except the 3D preview in a scroll area
+(`MakeDockScrollable()`), so a crowded side scrolls inside each panel rather than squashing controls or growing
+the window. A new panel created in code must be made before that loop runs, or be passed to `MakeDockScrollable()`.
+
+## SPE file format
+
+See the "SPE File Format Compatibility Policy" in `CLAUDE.md` / `AGENTS.md`: append-only, never reorder,
+guard trailing reads with `!in.atEnd()`.
+
+## Known pre-existing quirks (do not fix silently)
+
+These are left unfixed on purpose. Fixing one changes behaviour (and, where a test is named, a golden file),
+so agree it with the user first and fix it in its own commit:
+- The polynomial colour code (`CalcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.
+- Gradient generation reads `SplinePoints[currentFile]` rather than `[currentFile * zsparsity]`.
+- The "Segment brush applies locks" tick is not set when an old `.spe` lacks the value.

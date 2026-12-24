@@ -25,6 +25,6 @@
 
 extern void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight,  QLabel *pb);
 extern bool freached(int f, int to, int from);
-extern uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry);
+extern uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry, const ProjectOutputSettings &output);
 
 #endif // __OUTPUT_H__

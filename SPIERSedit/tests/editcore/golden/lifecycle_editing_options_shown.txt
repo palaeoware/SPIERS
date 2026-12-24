@@ -1,0 +1,4 @@
+Crosses ticked = 1
+Shape locked ticked = 1
+Advance ticked = 1
+Go back ticked = 0

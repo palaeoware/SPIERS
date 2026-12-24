@@ -32,10 +32,20 @@ OBJECTS_DIR += build
 INCLUDEPATH += $$PWD/../../src
 
 HEADERS += \
+    ../../src/appsettings.h \
+    ../../src/guistate.h \
     ../../src/project.h \
-    ../../src/projectmanager.h
+    ../../src/projectmanager.h \
+    ../../src/projectundohistory.h \
+    ../../src/slicecache.h \
+    ../../src/slicewriter.h
 
 SOURCES += \
+    ../../src/appsettings.cpp \
+    ../../src/guistate.cpp \
     ../../src/project.cpp \
     ../../src/projectmanager.cpp \
+    ../../src/projectundohistory.cpp \
+    ../../src/slicecache.cpp \
+    ../../src/slicewriter.cpp \
     tst_projectunit.cpp

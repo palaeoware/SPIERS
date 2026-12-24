@@ -16,11 +16,14 @@
  */
 
 #include "statedump.h"
+#include "guistate.h"
 
 #include "curves.h"
 #include "globals.h"
 #include "mainwindow.h"
 #include "mlinterface.h"
+#include "projectmanager.h"
+#include "slicewriter.h"
 #include "undo.h"
 
 #include <QCoreApplication>
@@ -134,8 +137,8 @@ private:
  **/
 void addPersistent(Dump &dump)
 {
-    dump.add(QStringLiteral("SettingsFileName"), SettingsFileName);
-    dump.add(QStringLiteral("FullSettingsFileName"), FullSettingsFileName);
+    dump.add(QStringLiteral("SettingsFileName"), requireProject()->settingsFileName());
+    dump.add(QStringLiteral("FullSettingsFileName"), requireProject()->fullSettingsFileName());
     dump.add(QStringLiteral("FileNotes"), requireProject()->fileNotes());
     dump.add(QStringLiteral("FileCount"), requireProject()->slices().fileCount);
     dump.add(QStringLiteral("FullFiles.count"), static_cast<int>(requireProject()->slices().fullFiles.count()));
@@ -144,51 +147,52 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("cheight"), requireProject()->geometry().cheight);
     dump.add(QStringLiteral("fwidth"), requireProject()->geometry().fwidth);
     dump.add(QStringLiteral("fheight"), requireProject()->geometry().fheight);
-    dump.add(QStringLiteral("CurrentZoom"), CurrentZoom);
+    dump.add(QStringLiteral("CurrentZoom"), requireProject()->displaySettings().zoom);
     dump.add(QStringLiteral("ColMonoScale"), requireProject()->geometry().colMonoScale);
-    dump.add(QStringLiteral("Trans"), Trans);
-    dump.add(QStringLiteral("CMin"), CMin);
-    dump.add(QStringLiteral("CMax"), CMax);
-    dump.add(QStringLiteral("HiddenMasksLockedForGeneration"), HiddenMasksLockedForGeneration);
-    dump.add(QStringLiteral("SegmentBrushAppliesMasks"), SegmentBrushAppliesMasks);
-    dump.add(QStringLiteral("SegmentBrushAppliesLocks"), SegmentBrushAppliesLocks);
-    dump.add(QStringLiteral("SegmentsLocked"), SegmentsLocked);
-    dump.add(QStringLiteral("CurveMarkersAsCrosses"), CurveMarkersAsCrosses);
-    dump.add(QStringLiteral("CurveShapeLocked"), CurveShapeLocked);
-    dump.add(QStringLiteral("CurrentMode"), CurrentMode);
-    dump.add(QStringLiteral("CurrentSegment"), CurrentSegment);
-    dump.add(QStringLiteral("CurrentRSegment"), CurrentRSegment);
-    dump.add(QStringLiteral("Brush_Size"), Brush_Size);
-    dump.add(QStringLiteral("BrushY"), BrushY);
-    dump.add(QStringLiteral("BrushZ"), BrushZ);
-    dump.add(QStringLiteral("SquareBrush"), SquareBrush);
-    dump.add(QStringLiteral("BrightUp"), BrightUp);
-    dump.add(QStringLiteral("BrightDown"), BrightDown);
-    dump.add(QStringLiteral("BrightSoft"), BrightSoft);
-    dump.add(QStringLiteral("LastTrans"), LastTrans);
-    dump.add(QStringLiteral("ThreshFlag"), ThreshFlag);
-    dump.add(QStringLiteral("MasksFlag"), MasksFlag);
-    dump.add(QStringLiteral("SegsFlag"), SegsFlag);
+    dump.add(QStringLiteral("Trans"), requireProject()->displaySettings().transparency);
+    dump.add(QStringLiteral("CMin"), requireProject()->displaySettings().contrastMin);
+    dump.add(QStringLiteral("CMax"), requireProject()->displaySettings().contrastMax);
+    dump.add(QStringLiteral("HiddenMasksLockedForGeneration"), requireProject()->generationSettings().hiddenMasksLocked);
+    dump.add(QStringLiteral("SegmentBrushAppliesMasks"), requireProject()->brushSettings().segmentAppliesMasks);
+    dump.add(QStringLiteral("SegmentBrushAppliesLocks"), requireProject()->brushSettings().segmentAppliesLocks);
+    dump.add(QStringLiteral("SegmentsLocked"), requireProject()->editingOptions().segmentsLocked);
+    dump.add(QStringLiteral("CurveMarkersAsCrosses"), requireProject()->editingOptions().curveMarkersAsCrosses);
+    dump.add(QStringLiteral("CurveShapeLocked"), requireProject()->editingOptions().curveShapeLocked);
+    dump.add(QStringLiteral("CurrentMode"), static_cast<int>(requireProject()->currentMode()));
+    dump.add(QStringLiteral("CurrentSegment"), requireProject()->currentSegment());
+    dump.add(QStringLiteral("CurrentRSegment"), requireProject()->currentRightSegment());
+    dump.add(QStringLiteral("Brush_Size"), requireProject()->brushSettings().size);
+    dump.add(QStringLiteral("BrushY"), requireProject()->brushSettings().sizeY);
+    dump.add(QStringLiteral("BrushZ"), requireProject()->brushSettings().sizeZ);
+    dump.add(QStringLiteral("SquareBrush"), requireProject()->brushSettings().square);
+    dump.add(QStringLiteral("BrightUp"), requireProject()->brushSettings().brightenUp);
+    dump.add(QStringLiteral("BrightDown"), requireProject()->brushSettings().brightenDown);
+    dump.add(QStringLiteral("BrightSoft"), requireProject()->brushSettings().brightenSoft);
+    dump.add(QStringLiteral("LastTrans"), requireProject()->displaySettings().lastTransparency);
+    dump.add(QStringLiteral("ThreshFlag"), requireProject()->displaySettings().showThreshold);
+    dump.add(QStringLiteral("MasksFlag"), requireProject()->displaySettings().showMasks);
+    dump.add(QStringLiteral("SegsFlag"), requireProject()->displaySettings().showSegments);
     dump.add(QStringLiteral("SampleArraySize"), requireProject()->sampleArraySize());
     dump.add(QStringLiteral("MaxUsedMask"), requireProject()->maxUsedMask());
-    dump.add(QStringLiteral("SelectedMask"), SelectedMask);
-    dump.add(QStringLiteral("SelectedRMask"), SelectedRMask);
-    dump.add(QStringLiteral("SelectedCurve"), SelectedCurve);
+    dump.add(QStringLiteral("SelectedMask"), requireProject()->selectedMask());
+    dump.add(QStringLiteral("SelectedRMask"), requireProject()->selectedRightMask());
+    dump.add(QStringLiteral("SelectedCurve"), requireProject()->selectedCurve());
     dump.add(QStringLiteral("CurveCount"), requireProject()->curveCount());
     dump.add(QStringLiteral("OutputObjectsCount"), requireProject()->outputObjectsCount());
     dump.add(QStringLiteral("PixPerMM"), requireProject()->pixPerMM());
     dump.add(QStringLiteral("SlicePerMM"), requireProject()->slicePerMM());
-    dump.add(QStringLiteral("SkewDown"), SkewDown);
-    dump.add(QStringLiteral("SkewLeft"), SkewLeft);
-    dump.add(QStringLiteral("FirstOutputFile"), FirstOutputFile);
-    dump.add(QStringLiteral("LastOutputFile"), LastOutputFile);
-    dump.add(QStringLiteral("MaxTriangles"), MaxTriangles);
-    dump.add(QStringLiteral("RangeHardFill"), RangeHardFill);
-    dump.add(QStringLiteral("RangeSelectedOnly"), RangeSelectedOnly);
-    dump.add(QStringLiteral("OutputMirroring"), OutputMirroring);
-    dump.add(QStringLiteral("PixSens"), PixSens);
-    dump.add(QStringLiteral("XYDownsample"), XYDownsample);
-    dump.add(QStringLiteral("ZDownsample"), ZDownsample);
+    dump.add(QStringLiteral("SkewDown"), requireProject()->displaySettings().skewDown);
+    dump.add(QStringLiteral("SkewLeft"), requireProject()->displaySettings().skewLeft);
+    const ProjectOutputSettings output = requireProject()->outputSettings();
+    dump.add(QStringLiteral("FirstOutputFile"), output.firstOutputFile);
+    dump.add(QStringLiteral("LastOutputFile"), output.lastOutputFile);
+    dump.add(QStringLiteral("MaxTriangles"), output.maxTriangles);
+    dump.add(QStringLiteral("RangeHardFill"), requireProject()->generationSettings().rangeHardFill);
+    dump.add(QStringLiteral("RangeSelectedOnly"), requireProject()->generationSettings().rangeSelectedOnly);
+    dump.add(QStringLiteral("OutputMirroring"), output.mirroring);
+    dump.add(QStringLiteral("PixSens"), output.pixelSensitivity);
+    dump.add(QStringLiteral("XYDownsample"), output.xyDownsample);
+    dump.add(QStringLiteral("ZDownsample"), output.zDownsample);
     dump.add(QStringLiteral("SegmentCount"), requireProject()->segmentCount());
 
     for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
@@ -292,45 +296,45 @@ void addPersistent(Dump &dump)
     }
 
     dump.add(QStringLiteral("SampleArray"), shortHash(requireProject()->sampleArray()));
-    dump.add(QStringLiteral("MenuGenChecked"), MenuGenChecked);
-    dump.add(QStringLiteral("MenuMasksChecked"), MenuMasksChecked);
-    dump.add(QStringLiteral("MenuSegsChecked"), MenuSegsChecked);
-    dump.add(QStringLiteral("MenuCurvesChecked"), MenuCurvesChecked);
-    dump.add(QStringLiteral("MenuOutputChecked"), MenuOutputChecked);
-    dump.add(QStringLiteral("MenuToolboxChecked"), MenuToolboxChecked);
-    dump.add(QStringLiteral("MenuSliceSelectorChecked"), MenuSliceSelectorChecked);
-    dump.add(QStringLiteral("MenuHistChecked"), MenuHistChecked);
-    dump.add(QStringLiteral("MenuHistSelectedOnly"), MenuHistSelectedOnly);
-    dump.add(QStringLiteral("MenuInfoChecked"), MenuInfoChecked);
-    dump.add(QStringLiteral("Menu3DPreviewChecked"), Menu3DPreviewChecked);
-    dump.add(QStringLiteral("MasksMoveBack"), MasksMoveBack);
-    dump.add(QStringLiteral("MasksMoveForward"), MasksMoveForward);
-    dump.add(QStringLiteral("ShowSlicePosition"), ShowSlicePosition);
+    dump.add(QStringLiteral("MenuGenChecked"), requireProject()->panelSettings().showGeneration);
+    dump.add(QStringLiteral("MenuMasksChecked"), requireProject()->panelSettings().showMasks);
+    dump.add(QStringLiteral("MenuSegsChecked"), requireProject()->panelSettings().showSegments);
+    dump.add(QStringLiteral("MenuCurvesChecked"), requireProject()->panelSettings().showCurves);
+    dump.add(QStringLiteral("MenuOutputChecked"), requireProject()->panelSettings().showOutput);
+    dump.add(QStringLiteral("MenuToolboxChecked"), requireProject()->panelSettings().showToolbox);
+    dump.add(QStringLiteral("MenuSliceSelectorChecked"), requireProject()->panelSettings().showSliceSelector);
+    dump.add(QStringLiteral("MenuHistChecked"), requireProject()->panelSettings().showHistogram);
+    dump.add(QStringLiteral("MenuHistSelectedOnly"), requireProject()->panelSettings().histogramSelectedOnly);
+    dump.add(QStringLiteral("MenuInfoChecked"), requireProject()->panelSettings().showInfo);
+    dump.add(QStringLiteral("Menu3DPreviewChecked"), requireProject()->panelSettings().show3DPreview);
+    dump.add(QStringLiteral("MasksMoveBack"), requireProject()->editingOptions().masksMoveBack);
+    dump.add(QStringLiteral("MasksMoveForward"), requireProject()->editingOptions().masksMoveForward);
+    dump.add(QStringLiteral("ShowSlicePosition"), requireProject()->displaySettings().showSlicePosition);
     dump.addDoubleList(QStringLiteral("FullStretches"), requireProject()->slices().fullStretches);
     dump.add(QStringLiteral("zsparsity"), requireProject()->slices().zsparsity);
-    dump.add(QStringLiteral("ThreeDmode"), ThreeDmode);
-    dump.add(QStringLiteral("yaw"), yaw);
-    dump.add(QStringLiteral("pitch"), pitch);
-    dump.add(QStringLiteral("roll"), roll);
+    dump.add(QStringLiteral("ThreeDmode"), requireProject()->brushSettings().threeD);
+    dump.add(QStringLiteral("yaw"), requireProject()->displaySettings().yaw);
+    dump.add(QStringLiteral("pitch"), requireProject()->displaySettings().pitch);
+    dump.add(QStringLiteral("roll"), requireProject()->displaySettings().roll);
     dump.add(QStringLiteral("Notes"), requireProject()->notes());
-    dump.add(QStringLiteral("LCE_Boost"), LCE_Boost);
-    dump.add(QStringLiteral("LCE_Radius"), LCE_Radius);
-    dump.add(QStringLiteral("LCE_Adjust"), LCE_Adjust);
-    dump.add(QStringLiteral("GradientDensity"), GradientDensity);
-    dump.add(QStringLiteral("GradientMaxDist"), GradientMaxDist);
-    dump.add(QStringLiteral("GradientMaxDistValue"), GradientMaxDistValue);
-    dump.add(QStringLiteral("GradientMinDist"), GradientMinDist);
-    dump.add(QStringLiteral("GradientMinDistValue"), GradientMinDistValue);
-    if (mainwin != nullptr)
+    dump.add(QStringLiteral("LCE_Boost"), requireProject()->generationSettings().lceBoost);
+    dump.add(QStringLiteral("LCE_Radius"), requireProject()->generationSettings().lceRadius);
+    dump.add(QStringLiteral("LCE_Adjust"), requireProject()->generationSettings().lceAdjust);
+    dump.add(QStringLiteral("GradientDensity"), requireProject()->generationSettings().gradientDensity);
+    dump.add(QStringLiteral("GradientMaxDist"), requireProject()->generationSettings().gradientMaxDist);
+    dump.add(QStringLiteral("GradientMaxDistValue"), requireProject()->generationSettings().gradientMaxDistValue);
+    dump.add(QStringLiteral("GradientMinDist"), requireProject()->generationSettings().gradientMinDist);
+    dump.add(QStringLiteral("GradientMinDistValue"), requireProject()->generationSettings().gradientMinDistValue);
+    if (g_mainWindow != nullptr)
     {
-        dump.add(QStringLiteral("RadialCentreX"), mainwin->GetRadialCentreX());
-        dump.add(QStringLiteral("RadialCentreY"), mainwin->GetRadialCentreY());
-        dump.add(QStringLiteral("RadialRadius"), mainwin->GetRadialRadius());
-        dump.add(QStringLiteral("RadialAdjust"), mainwin->GetRadialAdjust());
+        dump.add(QStringLiteral("RadialCentreX"), g_mainWindow->GetRadialCentreX());
+        dump.add(QStringLiteral("RadialCentreY"), g_mainWindow->GetRadialCentreY());
+        dump.add(QStringLiteral("RadialRadius"), g_mainWindow->GetRadialRadius());
+        dump.add(QStringLiteral("RadialAdjust"), g_mainWindow->GetRadialAdjust());
     }
-    if (mlInterface != nullptr)
+    if (g_mainWindow != nullptr && g_mainWindow->mlInterface() != nullptr)
     {
-        dump.add(QStringLiteral("MLFeatures"), shortHash(mlInterface->DumpFeaturesToByteArray()));
+        dump.add(QStringLiteral("MLFeatures"), shortHash(g_mainWindow->mlInterface()->DumpFeaturesToByteArray()));
     }
 }
 
@@ -405,7 +409,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     Dump dump(projectRoot);
     addPersistent(dump);
 
-    dump.add(QStringLiteral("Active"), Active);
+    dump.add(QStringLiteral("Active"), guiState().active());
     dump.add(QStringLiteral("GreyImage"), requireProject()->geometry().greyImage);
     dump.add(QStringLiteral("fwidth4"), requireProject()->geometry().fwidth4);
     dump.add(QStringLiteral("cwidth4"), requireProject()->geometry().cwidth4);
@@ -422,9 +426,9 @@ QStringList dumpProjectState(const QString &projectRoot)
         dirtyFlags.append(flag ? QStringLiteral("1") : QStringLiteral("0"));
     }
     dump.add(QStringLiteral("FilesDirty"), dirtyFlags.join(QString()));
-    dump.add(QStringLiteral("MasksDirty"), MasksDirty);
-    dump.add(QStringLiteral("LocksDirty"), LocksDirty);
-    dump.add(QStringLiteral("CurvesDirty"), CurvesDirty);
+    dump.add(QStringLiteral("MasksDirty"), requireProject()->masksDirty());
+    dump.add(QStringLiteral("LocksDirty"), requireProject()->locksDirty());
+    dump.add(QStringLiteral("CurvesDirty"), requireProject()->curvesDirty());
 
     QStringList segmentDirty;
     for (const Segment *segment : requireProject()->segments())
@@ -433,10 +437,11 @@ QStringList dumpProjectState(const QString &projectRoot)
     }
     dump.add(QStringLiteral("Segments.Dirty/UndoDirty"), segmentDirty.join(QLatin1Char(',')));
 
-    dump.add(QStringLiteral("UndoEvents.count"), static_cast<int>(UndoEvents.count()));
-    dump.add(QStringLiteral("RedoEvents.count"), static_cast<int>(RedoEvents.count()));
+    dump.add(QStringLiteral("UndoEvents.count"), static_cast<int>(requireProject()->undoHistory().undoSteps().count()));
+    dump.add(QStringLiteral("RedoEvents.count"), static_cast<int>(requireProject()->undoHistory().redoSteps().count()));
 
     // Buffers of the slice currently in memory
+    PixelBuffersLocker pixelsLocker;
     dump.add(QStringLiteral("GA.count"), static_cast<int>(requireProject()->greyArrays().count()));
     for (int i = 0; i < requireProject()->greyArrays().count(); i++)
     {
@@ -446,7 +451,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.add(QStringLiteral("Locks"), shortHash(requireProject()->locks()));
     dump.add(QStringLiteral("dirty.size"), static_cast<int>(requireProject()->dirtyPixels().size()));
     dump.add(QStringLiteral("ColArray"), hashImage(requireProject()->colourArray()));
-    dump.add(QStringLiteral("FeaturesByteArray"), shortHash(FeaturesByteArray));
+    dump.add(QStringLiteral("FeaturesByteArray"), shortHash(requireProject()->mlFeatureList()));
 
     QStringList segmentMap;
     for (int value : std::as_const(requireProject()->segmentMap()))
@@ -459,8 +464,10 @@ QStringList dumpProjectState(const QString &projectRoot)
 
 QStringList dumpWorkingFiles(const QString &projectRoot)
 {
+    // The files on disk, so every queued write first
+    requireProject()->sliceWriter().flush();
     Dump dump(projectRoot);
-    const QString workingDirectory = QDir::fromNativeSeparators(projectRoot) + QLatin1Char('/') + SettingsFileName;
+    const QString workingDirectory = QDir::fromNativeSeparators(projectRoot) + QLatin1Char('/') + requireProject()->settingsFileName();
     const int maskBytes = requireProject()->geometry().fwidth * requireProject()->geometry().fheight;
 
     for (int slice = 0; slice < requireProject()->slices().fullFiles.count(); slice++)

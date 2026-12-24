@@ -44,7 +44,7 @@ HEADERS += \
     $$PWD/src/display.h \
     $$PWD/src/beamhardening.h \
     $$PWD/src/beamhardeningcentericon.h \
-    $$PWD/src/brush.h \
+    $$PWD/src/paintbrush.h \
     $$PWD/src/bytearray2d.h \
     $$PWD/src/curves.h \
     $$PWD/src/fileio.h \
@@ -83,31 +83,41 @@ HEADERS += \
     $$PWD/src/mlroislice.h \
     $$PWD/src/mlsegmentvalues.h \
     $$PWD/src/mlupdateblockingdialog.h \
-    $$PWD/src/myscene.h \
-    $$PWD/src/copyingimpl.h \
+    $$PWD/src/slicescene.h \
+    $$PWD/src/progressdialog.h \
     $$PWD/src/exportspv.h \
-    $$PWD/src/moreimpl.h \
+    $$PWD/src/moredialog.h \
     $$PWD/src/undo.h \
-    $$PWD/src/contrastimpl.h \
-    $$PWD/src/deletemaskdialogimpl.h \
-    $$PWD/src/settingsimpl.h \
-    $$PWD/src/histogram.h \
-    $$PWD/src/selectsegmentimpl.h \
-    $$PWD/src/resizedialogimpl.h \
+    $$PWD/src/contrastdialog.h \
+    $$PWD/src/deletemaskdialog.h \
+    $$PWD/src/settingsdialog.h \
+    $$PWD/src/histogramview.h \
+    $$PWD/src/selectsegmentdialog.h \
+    $$PWD/src/curveresizedialog.h \
     $$PWD/src/output.h \
     $$PWD/src/exportdxf.h \
     $$PWD/src/info.h \
-    $$PWD/src/slicespacingdialogimpl.h \
-    $$PWD/src/myrangescene.h \
-    $$PWD/src/mygraphicsview.h \
-    $$PWD/src/distributedialogimpl.h \
-    $$PWD/src/resampleimpl.h \
-    $$PWD/src/dialogaboutimpl.h \
+    $$PWD/src/slicespacingdialog.h \
+    $$PWD/src/rangehistogramscene.h \
+    $$PWD/src/rangehistogramview.h \
+    $$PWD/src/distributesegmentsdialog.h \
+    $$PWD/src/resampledialog.h \
+    $$PWD/src/aboutdialog.h \
     $$PWD/src/keysafespinbox.h \
-    $$PWD/src/mainview.h \
+    $$PWD/src/panelscrollarea.h \
+    $$PWD/src/slowworkprogress.h \
+    $$PWD/src/actionicons.h \
+    $$PWD/src/threedstroke.h \
+    $$PWD/src/undohistorypanel.h \
+    $$PWD/src/sliceview.h \
     $$PWD/src/previewwidget.h \
     $$PWD/src/project.h \
+    $$PWD/src/slicecache.h \
+    $$PWD/src/slicewriter.h \
     $$PWD/src/projectmanager.h \
+    $$PWD/src/projectundohistory.h \
+    $$PWD/src/appsettings.h \
+    $$PWD/src/guistate.h \
     $$PWD/../SPIERScommon/src/customstyletheme.h \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.h \
     $$PWD/../SPIERScommon/src/colourswatchlabel.h \
@@ -123,7 +133,7 @@ SOURCES += \
     $$PWD/src/display.cpp \
     $$PWD/src/beamhardening.cpp \
     $$PWD/src/beamhardeningcentericon.cpp \
-    $$PWD/src/brush.cpp \
+    $$PWD/src/paintbrush.cpp \
     $$PWD/src/bytearray2d.cpp \
     $$PWD/src/curves.cpp \
     $$PWD/src/fileio.cpp \
@@ -161,33 +171,49 @@ SOURCES += \
     $$PWD/src/mlroislice.cpp \
     $$PWD/src/mlsegmentvalues.cpp \
     $$PWD/src/mlupdateblockingdialog.cpp \
-    $$PWD/src/myscene.cpp \
-    $$PWD/src/copyingimpl.cpp \
+    $$PWD/src/slicescene.cpp \
+    $$PWD/src/progressdialog.cpp \
     $$PWD/src/exportspv.cpp \
-    $$PWD/src/moreimpl.cpp \
+    $$PWD/src/moredialog.cpp \
     $$PWD/src/undo.cpp \
-    $$PWD/src/contrastimpl.cpp \
-    $$PWD/src/mainwindow2.cpp \
-    $$PWD/src/deletemaskdialogimpl.cpp \
-    $$PWD/src/settingsimpl.cpp \
-    $$PWD/src/histogram.cpp \
-    $$PWD/src/selectsegmentimpl.cpp \
-    $$PWD/src/resizedialogimpl.cpp \
+    $$PWD/src/contrastdialog.cpp \
+    $$PWD/src/mainwindowbrush.cpp \
+    $$PWD/src/mainwindowcurves.cpp \
+    $$PWD/src/mainwindowfile.cpp \
+    $$PWD/src/mainwindowgeneration.cpp \
+    $$PWD/src/mainwindowmasks.cpp \
+    $$PWD/src/mainwindowoutput.cpp \
+    $$PWD/src/mainwindowsegments.cpp \
+    $$PWD/src/mainwindowview.cpp \
+    $$PWD/src/deletemaskdialog.cpp \
+    $$PWD/src/settingsdialog.cpp \
+    $$PWD/src/histogramview.cpp \
+    $$PWD/src/selectsegmentdialog.cpp \
+    $$PWD/src/curveresizedialog.cpp \
     $$PWD/src/output.cpp \
     $$PWD/src/exportdxf.cpp \
     $$PWD/src/info.cpp \
-    $$PWD/src/slicespacingdialogimpl.cpp \
-    $$PWD/src/myrangescene.cpp \
-    $$PWD/src/mygraphicsvew.cpp \
-    $$PWD/src/distributedialogimpl.cpp \
-    $$PWD/src/resampleimpl.cpp \
-    $$PWD/src/dialogaboutimpl.cpp \
-    $$PWD/src/mainwindow3.cpp \
+    $$PWD/src/slicespacingdialog.cpp \
+    $$PWD/src/rangehistogramscene.cpp \
+    $$PWD/src/rangehistogramview.cpp \
+    $$PWD/src/distributesegmentsdialog.cpp \
+    $$PWD/src/resampledialog.cpp \
+    $$PWD/src/aboutdialog.cpp \
     $$PWD/src/keysafespinbox.cpp \
-    $$PWD/src/mainview.cpp \
+    $$PWD/src/panelscrollarea.cpp \
+    $$PWD/src/slowworkprogress.cpp \
+    $$PWD/src/actionicons.cpp \
+    $$PWD/src/threedstroke.cpp \
+    $$PWD/src/undohistorypanel.cpp \
+    $$PWD/src/sliceview.cpp \
     $$PWD/src/previewwidget.cpp \
     $$PWD/src/project.cpp \
+    $$PWD/src/slicecache.cpp \
+    $$PWD/src/slicewriter.cpp \
     $$PWD/src/projectmanager.cpp \
+    $$PWD/src/projectundohistory.cpp \
+    $$PWD/src/appsettings.cpp \
+    $$PWD/src/guistate.cpp \
     $$PWD/../SPIERScommon/src/customstyletheme.cpp \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.cpp \
     $$PWD/../SPIERScommon/src/colourswatchlabel.cpp \
@@ -249,7 +275,22 @@ macx {
     QMAKE_MACOSX_DEPLOYMENT_TARGET = 13.0
     QMAKE_APPLE_DEVICE_ARCHS = arm64 x86_64
 
-    OPENCV_DIR = /Users/alanspencer/Documents/Programing/OpenCV
+    # OpenCV location: pass it to qmake (qmake OPENCV_DIR=/path/to/OpenCV), or put it in one of these folders.
+    # It must be a universal (arm64 + x86_64) build with the opencv_world library.
+    isEmpty(OPENCV_DIR) {
+        OPENCV_CANDIDATE_DIRS = \
+            $$(HOME)/Documents/Programing/OpenCV \
+            $$(HOME)/Documents/OpenCV \
+            $$(HOME)/opencv \
+            /usr/local/opencv \
+            /opt/opencv
+        for(dir, OPENCV_CANDIDATE_DIRS) {
+            exists($$dir/include/opencv4) {
+                isEmpty(OPENCV_DIR): OPENCV_DIR = $$dir
+            }
+        }
+    }
+    isEmpty(OPENCV_DIR): error("OpenCV not found. Install it or set OPENCV_DIR (e.g. qmake OPENCV_DIR=/my/OpenCV).")
 
     INCLUDEPATH += $$OPENCV_DIR/include/opencv4
     LIBS += -L$$OPENCV_DIR/lib \

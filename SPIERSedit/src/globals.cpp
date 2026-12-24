@@ -15,6 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "appsettings.h"
+#include "guistate.h"
 #include "globals.h"
 #include "projectmanager.h"
 
@@ -23,185 +25,7 @@
 #include <QRandomGenerator>
 #include <QSettings>
 
-#include "myrangescene.h"
-
-// ============================================================================
-// GLOBAL POINTERS & CORE SERVICES
-// ============================================================================
-
-MainWindow *mainwin;
-QTabWidget *tabwidget;
-MLInterface *mlInterface;
-QSurfaceFormat surfaceFormat;
-
-// ============================================================================
-// SYNCHRONIZATION & STATE
-// ============================================================================
-
-bool Active = false;
-bool clearing = false;
-bool pausetimers = false;
-bool temptestflag = false;
-bool bodgeflag = false;
-int Counter = 0;
-
-// ============================================================================
-// PROJECT FILE MANAGEMENT
-// ============================================================================
-
-QString openfile;
-QString currentOpenFileName;
-QString SettingsFileName;
-QString FullSettingsFileName;
-QList<RecentFiles> RecentFileList;
-
-// ============================================================================
-// PROJECT-SPECIFIC: FILE & IMAGE DATA
-// ============================================================================
-
-
-QByteArray FeaturesByteArray;
-
-
-double SkewDown = 0.0;
-double SkewLeft = 0.0;
-
-
-// ============================================================================
-// PROJECT-SPECIFIC: DISPLAY & RENDERING STATE
-// ============================================================================
-
-double CurrentZoom = 1.0;
-int CurrentMode = 0;                        /// 0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
-int CurrentSegment = -1;
-int CurrentRSegment = 0;
-int Trans = 255;
-int CMin = 0;
-int CMax = 255;
-int LastTrans = 255;
-double CurrentPolyContrast = 0.0;
-
-
-// ============================================================================
-// PROJECT-SPECIFIC: SEGMENT/MASK/CURVE/OUTPUT DATA
-// ============================================================================
-
-int SelectedMask = 0;
-int SelectedRMask = 0;
-int SelectedCurve = 0;
-
-
-// ============================================================================
-// PROJECT-SPECIFIC: DIRTY/UNDO TRACKING
-// ============================================================================
-
-bool MasksDirty = false;
-bool LocksDirty = false;
-bool CurvesDirty = false;
-bool MasksUndoDirty = false;
-bool LocksUndoDirty = false;
-bool CurvesUndoDirty = false;
-bool HorribleBodgeFlagDontStoreUndo = false;
-
-// ============================================================================
-// PROJECT-SPECIFIC: OUTPUT GENERATION SETTINGS
-// ============================================================================
-
-bool RangeHardFill = false;
-bool RangeSelectedOnly = false;
-bool OutputMirroring = false;
-int FirstOutputFile = 0;
-int LastOutputFile = 0;
-int PixSens = 0;
-int XYDownsample = 0;
-int ZDownsample = 0;
-int MaxTriangles = 0;
-
-// ============================================================================
-// EDITOR TOOL STATE
-// ============================================================================
-
-int Brush_Size = 0;
-int BrushY = 0;
-int BrushZ = 0;
-bool SquareBrush = false;
-int BrightUp = 0;
-int BrightDown = 0;
-int BrightSoft = 0;
-int LCE_Boost = 0;
-int LCE_Radius = 0;
-int LCE_Adjust = 0;
-bool HiddenMasksLockedForGeneration = false;
-bool SegmentBrushAppliesMasks = false;
-bool SegmentBrushAppliesLocks = false;
-bool SegmentsLocked = false;
-bool CurveMarkersAsCrosses = false;
-bool CurveShapeLocked = false;
-bool MasksMoveBack = false;
-bool MasksMoveForward = false;
-
-// ============================================================================
-// UI INTERACTION STATE
-// ============================================================================
-
-int LastMouseX = 0;
-int LastMouseY = 0;
-bool ThreshFlag = false;
-bool MasksFlag = false;
-bool SegsFlag = false;
-bool MoveFlag = false;
-bool ChangeFlag = false;
-bool NoUpdateSelectionFlag = false;
-bool escapeFlag = false;
-bool previewGradient = false;
-int GradientDensity = 0;
-int GradientMinDist = 0;
-int GradientMinDistValue = 0;
-int GradientMaxDist = 0;
-int GradientMaxDistValue = 0;
-bool OutputRegroupMode = false;
-bool ShowSlicePosition = false;
-bool ThreeDmode = false;
-double yaw = 0.0;
-double pitch = 0.0;
-double roll = 0.0;
-double k = 0.0;
-double LastZoom = 1.0;
-
-QGraphicsPixmapItem *MainImage = nullptr;
-QTreeWidgetItem *LastItemClicked = nullptr;
-QTime LastTimeClicked;
-int LastColumnClicked = 0;
-
-// ============================================================================
-// PROGRAM SETTINGS (Persisted via QSettings)
-// ============================================================================
-
-int CacheCompressionLevel = 1;
-int FileCompressionLevel = 9;
-int CacheMem = 512;
-int CacheMemMLGb = 2;
-int UndoMem = 512;
-int UndoTimerSetting = 4;
-int AutoSaveFrequency = 5;
-bool BackgroundCacheFilling = false;
-bool RenderCache = false;
-
-// ============================================================================
-// UI MENU STATE (Persisted via QSettings)
-// ============================================================================
-
-bool MenuHistSelectedOnly = false;
-bool MenuHistChecked = false;
-bool MenuInfoChecked = false;
-bool MenuGenChecked = false;
-bool MenuMasksChecked = false;
-bool MenuSegsChecked = false;
-bool MenuCurvesChecked = false;
-bool MenuOutputChecked = false;
-bool MenuToolboxChecked = false;
-bool MenuSliceSelectorChecked = false;
-bool Menu3DPreviewChecked = false;
+#include "rangehistogramscene.h"
 
 // ============================================================================
 // CLASS CONSTRUCTORS & DESTRUCTORS
@@ -282,20 +106,20 @@ Segment::Segment(QString name)
     textitem = new QGraphicsTextItem;
     rectitem->setVisible(false);
     textitem->setVisible(false);
-    rangescene->addItem(rectitem);
-    rangescene->addItem(textitem);
+    guiState().rangeScene()->addItem(rectitem);
+    guiState().rangeScene()->addItem(textitem);
 }
 
 Segment::~Segment()
 {
-    QList<QGraphicsItem *> list = rangescene->items();
+    QList<QGraphicsItem *> list = guiState().rangeScene()->items();
     if (list.indexOf(rectitem) != -1)
     {
-        rangescene->removeItem(rectitem);
+        guiState().rangeScene()->removeItem(rectitem);
     }
     if (list.indexOf(textitem) != -1)
     {
-        rangescene->removeItem(textitem);
+        guiState().rangeScene()->removeItem(textitem);
     }
     delete rectitem;
     delete textitem;
@@ -427,23 +251,10 @@ void Message(QString message)
     QMessageBox::information(nullptr, "Message", message, QMessageBox::Ok);
 }
 
-void Message1(char *message, int x)
-{
-    QString temp = QString::asprintf(message, x);
-    QMessageBox::information(nullptr, "Message", message, QMessageBox::Ok);
-}
-
 void Error(QString message)
 {
     QMessageBox::critical(nullptr, "ERROR", message, QMessageBox::Ok);
     exit(EXIT_FAILURE); // a fatal error must not report success to the caller
-}
-
-int randn(int n)
-{
-    long r = static_cast<long>(rand());
-    r *= static_cast<long>(n);
-    return static_cast<int>(r / RAND_MAX);
 }
 
 void ResetFilesDirty()
@@ -459,20 +270,7 @@ bool IsDatasetLoaded()
 
 void RecentFile(QString fname)
 {
-    int n;
-    for (n = 0; n < RecentFileList.count(); n++)
-    {
-        if (RecentFileList[n].File == fname)
-        {
-            RecentFileList.removeAt(n);
-            break;
-        }
-    }
-
-    RecentFiles rf;
-    rf.File = fname;
-    rf.Notes = requireProject()->fileNotes();
-    RecentFileList.prepend(rf);
+    appSettings().addRecentFile(fname, requireProject()->fileNotes());
 }
 
 // ============================================================================
@@ -482,53 +280,11 @@ void RecentFile(QString fname)
 void WriteSuperGlobals()
 {
     QSettings settings("Palaeoware", "SPIERSedit");
-
-    settings.beginWriteArray("RecentFiles");
-    for (int i = 0; i < RecentFileList.size(); ++i)
-    {
-        settings.setArrayIndex(i);
-        settings.setValue("FileName", RecentFileList.at(i).File);
-        settings.setValue("FileNotes", RecentFileList.at(i).Notes);
-    }
-    settings.endArray();
-
-    settings.setValue("Cache Memory (Mb)", CacheMem);
-    settings.setValue("Undo Memory (Mb)", UndoMem);
-    settings.setValue("Undo Timer (Secs)", UndoTimerSetting);
-    settings.setValue("Background Cacheing", BackgroundCacheFilling);
-    settings.setValue("AutoSaveFrequency", AutoSaveFrequency);
-    settings.setValue("CacheCompressionLevel", CacheCompressionLevel);
-    settings.setValue("FileCompressionLevel", FileCompressionLevel);
-    settings.setValue("RenderCache", RenderCache);
-    settings.setValue("CacheMemML(Gb)", CacheMemMLGb);
+    appSettings().save(settings);
 }
 
 void ReadSuperGlobals()
 {
-    RecentFileList.clear();
-
     QSettings settings("Palaeoware", "SPIERSedit");
-
-    int size = settings.beginReadArray("RecentFiles");
-    for (int i = 0; i < size; ++i)
-    {
-        settings.setArrayIndex(i);
-        RecentFiles rf;
-        rf.File = settings.value("FileName").toString();
-        rf.Notes = settings.value("FileNotes").toString();
-        RecentFileList.append(rf);
-    }
-    settings.endArray();
-
-    CacheMem = settings.value("Cache Memory (Mb)", 512).toInt();
-    UndoMem = settings.value("Undo Memory (Mb)", 512).toInt();
-    UndoTimerSetting = settings.value("Undo Timer (Secs)", 4).toInt();
-    BackgroundCacheFilling = settings.value("Background Cacheing", false).toBool();
-    AutoSaveFrequency = settings.value("AutoSaveFrequency", 5).toInt();
-    CacheCompressionLevel = settings.value("CacheCompressionLevel", 0).toInt();
-    FileCompressionLevel = settings.value("FileCompressionLevel", 0).toInt();
-    RenderCache = settings.value("RenderCache", false).toBool();
-    CacheMemMLGb = settings.value("CacheMemML(Gb)", 2).toInt();
-
-    qDebug() << "Read CacheMemMLGb" << CacheMemMLGb;
+    appSettings().load(settings);
 }

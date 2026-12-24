@@ -15,16 +15,19 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "brush.h"
+#include "guistate.h"
+#include "paintbrush.h"
+#include "curves.h"
 #include "display.h"
 #include "editcoretests.h"
 #include "globals.h"
 #include "mlfeaturepresets.h"
 #include "mlinterface.h"
-#include "resampleimpl.h"
+#include "resampledialog.h"
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QScopeGuard>
 #include <QTest>
 
 extern QImage GenerateThresh();
@@ -49,6 +52,10 @@ void TestGeneration::initTestCase()
 
 void TestGeneration::cleanup()
 {
+    // Every pixel buffer access, in the program and the test, held the lock
+    const int unguarded = Project::unguardedPixelAccesses();
+    Project::resetUnguardedPixelAccesses();
+    QCOMPARE(unguarded, 0);
     QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
     DialogResponder::instance()->reset();
 }
@@ -144,23 +151,25 @@ void TestGeneration::displayComposite()
     Harness::pressGenerate(0);
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
-    SelectedMask = 1;
-    Brush.resize(8, 0, 0);
-    Brush.mask(40, 30, 1);
-    Brush.lock(20, 50, 255);
+    requireProject()->setSelectedMask(1);
+    guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
+    guiState().brush().mask(40, 30, 1);
+    guiState().brush().lock(20, 50, 255);
 
     QStringList lines;
-    const bool savedThresh = ThreshFlag;
-    const bool savedMasks = MasksFlag;
-    const bool savedSegs = SegsFlag;
+    const ProjectDisplaySettings savedDisplay = requireProject()->displaySettings();
     for (int combination = 0; combination < 8; combination++)
     {
-        ThreshFlag = (combination & 1) != 0;
-        MasksFlag = (combination & 2) != 0;
-        SegsFlag = (combination & 4) != 0;
+        requireProject()->updateDisplaySettings([combination](ProjectDisplaySettings &display)
+        {
+            display.showThreshold = (combination & 1) != 0;
+            display.showMasks = (combination & 2) != 0;
+            display.showSegments = (combination & 4) != 0;
+        });
+        const ProjectDisplaySettings display = requireProject()->displaySettings();
         const QImage composite = GenerateThresh();
         lines.append(QStringLiteral("thresh=%1 masks=%2 segs=%3 -> %4")
-                     .arg(ThreshFlag).arg(MasksFlag).arg(SegsFlag)
+                     .arg(display.showThreshold).arg(display.showMasks).arg(display.showSegments)
                      .arg(hashImage(composite)));
 
         // Format_RGB32 requires every pixel's fourth byte to be 0xFF.
@@ -179,9 +188,7 @@ void TestGeneration::displayComposite()
         }
         QVERIFY2(badAlpha == 0, qPrintable(QStringLiteral("combination %1: %2 pixels without alpha 0xFF").arg(combination).arg(badAlpha)));
     }
-    ThreshFlag = savedThresh;
-    MasksFlag = savedMasks;
-    SegsFlag = savedSegs;
+    requireProject()->setDisplaySettings(savedDisplay);
 
     VERIFY_GOLDEN(QStringLiteral("generation_display_composite"), lines);
 }
@@ -196,7 +203,7 @@ void TestGeneration::displayComposite()
  **/
 void TestGeneration::machineLearningTrainAndGenerate()
 {
-    if (mlInterface == nullptr)
+    if (Harness::window()->mlInterface() == nullptr)
     {
         QSKIP("SPIERSedit was built without OpenCV machine learning support");
     }
@@ -209,27 +216,27 @@ void TestGeneration::machineLearningTrainAndGenerate()
     QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     QCOMPARE(requireProject()->segmentCount(), 2);
-    CurrentSegment = 1;
+    requireProject()->setCurrentSegment(1);
     requireProject()->segments()[1]->RangeBase = 0;
     requireProject()->segments()[1]->RangeTop = 90;
     Harness::pressGenerate(2);
-    CurrentSegment = 0;
+    requireProject()->setCurrentSegment(0);
 
     // Locked pixels are the training labels.
-    CurrentMode = 3;
-    Brush.resize(6, 0, 0);
+    requireProject()->setCurrentMode(EditMode::Lock);
+    guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
     const int slices[] = {2, 6, 9};
     for (int slice : slices)
     {
         Harness::gotoSlice(slice);
-        Brush.lock(40, 40, 255);    // inside the sphere
-        Brush.lock(8, 8, 255);      // background corner
-        Brush.lock(90, 68, 255);    // other background corner
+        guiState().brush().lock(40, 40, 255);    // inside the sphere
+        guiState().brush().lock(8, 8, 255);      // background corner
+        guiState().brush().lock(90, 68, 255);    // other background corner
     }
     Harness::gotoSlice(0);
 
     // A new project has no ML features; use the Colour (simple) preset from the ML menu.
-    mlInterface->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
     Harness::processEvents(200);
 
     DialogResponder::instance()->reset();
@@ -263,6 +270,7 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
     Harness::pressGenerate(0);
     Segment *segment = requireProject()->segments()[0];
 
+    PixelBuffersLocker pixelsLocker;
     // Current-program segment: no polynomial, nothing changes.
     QVERIFY(!HasLegacyPolynomial(segment));
     const QString linear = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
@@ -306,15 +314,15 @@ void TestGeneration::resampleChangesBinning()
     Harness::pressGenerate(0);
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
-    SelectedMask = 1;
-    Brush.resize(8, 0, 0);
-    Brush.mask(40, 30, 1);
-    Brush.lock(20, 50, 255);
+    requireProject()->setSelectedMask(1);
+    guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
+    guiState().brush().mask(40, 30, 1);
+    guiState().brush().lock(20, 50, 255);
     Harness::endStroke();
     Harness::saveProject();
 
     {
-        resampleImpl dialog;
+        ResampleDialog dialog;
         dialog.spinBox->setValue(2);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
@@ -322,4 +330,290 @@ void TestGeneration::resampleChangesBinning()
 
     VERIFY_GOLDEN(QStringLiteral("generation_resample_state"), dumpProjectState(Harness::projectRoot()));
     VERIFY_GOLDEN(QStringLiteral("generation_resample_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Gradient generation over a selection wider than the selected curve: slices
+ * where the curve has nodes get the gradient, the others are left as they
+ * were. It used to read before the start of the curve's empty point list on
+ * those slices, and crash.
+ *
+ **/
+void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_gradient"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    QCOMPARE(requireProject()->curveCount(), 1);
+    requireProject()->setSelectedCurve(0);
+    requireProject()->setCurrentMode(EditMode::Curve);
+    const int drawn[] = {4, 5};
+    for (int slice : drawn)
+    {
+        Harness::gotoSlice(slice);
+        const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
+        for (const auto &point : points)
+        {
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1]);
+            AddNode();
+        }
+    }
+    requireProject()->curves()[0]->Closed = true;
+    requireProject()->curves()[0]->Filled = true;
+    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    requireProject()->setCurrentMode(EditMode::Brighten);
+    requireProject()->setCurrentSegment(0);
+
+    QStringList before;
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        before.append(Harness::currentSliceFingerprint());
+    }
+    Harness::gotoSlice(0);
+    Harness::pressGenerate(5);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(), qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        const bool hasCurve = slice == 4 || slice == 5;
+        if (hasCurve)
+        {
+            QVERIFY2(Harness::currentSliceFingerprint() != before.at(slice), qPrintable(QStringLiteral("slice %1 has the curve but did not change").arg(slice)));
+        }
+        else
+        {
+            QVERIFY2(Harness::currentSliceFingerprint() == before.at(slice), qPrintable(QStringLiteral("slice %1 has no curve but changed").arg(slice)));
+        }
+    }
+}
+
+/**
+ *
+ * The generation settings at values other than their defaults, set through the
+ * window as a user would: local contrast (radius, boost, adjust), range (hard
+ * fill, selected slices only), hidden masks locked for generation, and the
+ * gradient distances, values and point density. LCE, range and gradient
+ * generation use them; the .spe saves them and reopening restores the values
+ * and the controls.
+ *
+ **/
+void TestGeneration::generationSettingsReachGenerationAndFile()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_settings"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    window->BoostRadiusSpinBox->setValue(3);
+    window->BoostSpinBox->setValue(14);
+    window->BoostAdjustSpinBox->setValue(2);
+    window->CheckBoxRangeHardFill->setChecked(true);
+    window->CheckBoxRangeSelectedOnly->setChecked(true);
+    window->actionHidden_masks_locked_for_generation->trigger();
+    window->spinGradientsDistMinEffect->setValue(3);
+    window->spinGradientsDistMaxEffect->setValue(20);
+    window->spinGradientsDistMin->setValue(5);
+    window->spinGradientsDistMax->setValue(40);
+    window->spinGradientsPointDensity->setValue(2);
+    Harness::processEvents();
+
+    // Local contrast over the linear result
+    Harness::pressGenerate(0);
+    Harness::pressGenerate(3);
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_lce_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    // Range with hard fill, on the selected slices only
+    requireProject()->segments()[0]->RangeBase = 60;
+    requireProject()->segments()[0]->RangeTop = 170;
+    Harness::gotoSlice(2);
+    Harness::pressGenerate(2);
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_range_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    // Gradient from a closed curve on two slices
+    QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
+    Harness::fixRandomColours();
+    requireProject()->setSelectedCurve(0);
+    requireProject()->setCurrentMode(EditMode::Curve);
+    const int drawn[] = {4, 5};
+    for (int slice : drawn)
+    {
+        Harness::gotoSlice(slice);
+        const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
+        for (const auto &point : points)
+        {
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1]);
+            AddNode();
+        }
+    }
+    requireProject()->curves()[0]->Closed = true;
+    requireProject()->curves()[0]->Filled = true;
+    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    requireProject()->setCurrentMode(EditMode::Brighten);
+    requireProject()->setCurrentSegment(0);
+    Harness::gotoSlice(0);
+    Harness::pressGenerate(5);
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_gradient_files"), dumpWorkingFiles(Harness::projectRoot()));
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    Harness::fixRandomColours();
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    QCOMPARE(window->BoostRadiusSpinBox->value(), 3);
+    QCOMPARE(window->BoostSpinBox->value(), 14);
+    QCOMPARE(window->BoostAdjustSpinBox->value(), 2);
+    QVERIFY(window->CheckBoxRangeHardFill->isChecked());
+    QVERIFY(window->CheckBoxRangeSelectedOnly->isChecked());
+    QVERIFY(window->actionHidden_masks_locked_for_generation->isChecked());
+    QStringList gradientBoxes;
+    gradientBoxes << QStringLiteral("Gradient boxes = %1 %2 %3 %4 %5")
+                  .arg(window->spinGradientsDistMinEffect->value()).arg(window->spinGradientsDistMaxEffect->value())
+                  .arg(window->spinGradientsDistMin->value()).arg(window->spinGradientsDistMax->value())
+                  .arg(window->spinGradientsPointDensity->value());
+    VERIFY_GOLDEN(QStringLiteral("generation_settings_reopened_boxes"), gradientBoxes);
+
+    // Back to the defaults for the tests that follow
+    window->CheckBoxRangeHardFill->setChecked(false);
+    window->CheckBoxRangeSelectedOnly->setChecked(false);
+    window->actionHidden_masks_locked_for_generation->trigger();
+}
+
+/**
+ *
+ * The gradient preview box: ticking it shows the gradient in the slice view;
+ * File > New turns the preview off (ApplyDefaultSettings) without unticking
+ * the box; generating a gradient unticks it.
+ *
+ **/
+void TestGeneration::gradientPreviewFollowsTheCheckBox()
+{
+    MainWindow *window = Harness::window();
+    auto untick = qScopeGuard([window]
+    {
+        window->chkGradientsPreview->setChecked(false);
+    });
+    auto makeProject = [window](const QString &name, QString *error)
+    {
+        if (!generationProject(name, error))
+        {
+            return false;
+        }
+        // Gradient values that change the view (the defaults add nothing). Set
+        // directly: the boxes keep their values between projects, so setting
+        // a box to the value it shows would not reach the new project.
+        requireProject()->updateGenerationSettings([](ProjectGenerationSettings &generation)
+        {
+            generation.gradientMinDistValue = 3;
+            generation.gradientMaxDistValue = 20;
+            generation.gradientMinDist = 5;
+            generation.gradientMaxDist = 40;
+            generation.gradientDensity = 2;
+        });
+        QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
+        Harness::fixRandomColours();
+        requireProject()->setSelectedCurve(0);
+        requireProject()->setCurrentMode(EditMode::Curve);
+        Harness::gotoSlice(4);
+        const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
+        for (const auto &point : points)
+        {
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1]);
+            AddNode();
+        }
+        requireProject()->curves()[0]->Closed = true;
+        requireProject()->curves()[0]->Filled = true;
+        requireProject()->curves()[0]->widgetitem->setSelected(true);
+        requireProject()->setCurrentMode(EditMode::Brighten);
+        requireProject()->setCurrentSegment(0);
+        // The grey view shows the gradient directly
+        requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
+        {
+            display.showThreshold = false;
+        });
+        return true;
+    };
+
+    QString error;
+    QVERIFY2(makeProject(QStringLiteral("generation_gradient_preview"), &error), qPrintable(error));
+    QStringList lines;
+    auto record = [&](const QString &label)
+    {
+        lines << QStringLiteral("%1: box %2, preview %3, view %4")
+                 .arg(label).arg(window->chkGradientsPreview->isChecked()).arg(guiState().gradientPreview())
+                 .arg(hashImage(GenerateThresh()));
+    };
+    record(QStringLiteral("start"));
+    window->chkGradientsPreview->setChecked(true);
+    Harness::processEvents();
+    record(QStringLiteral("box ticked"));
+
+    QVERIFY2(makeProject(QStringLiteral("generation_gradient_preview_new"), &error), qPrintable(error));
+    record(QStringLiteral("after File > New"));
+
+    window->chkGradientsPreview->setChecked(false);
+    window->chkGradientsPreview->setChecked(true);
+    Harness::processEvents();
+    record(QStringLiteral("box ticked again"));
+    Harness::pressGenerate(5);
+    record(QStringLiteral("after generating"));
+
+    VERIFY_GOLDEN(QStringLiteral("generation_gradient_preview"), lines);
+}
+
+/**
+ *
+ * File > New resets the project's gradient values; the five gradient boxes
+ * must show them, not the values the previous project left in the boxes
+ * (generation uses the project's values).
+ *
+ **/
+void TestGeneration::newProjectGradientBoxesShowItsValues()
+{
+    MainWindow *window = Harness::window();
+    QString error;
+    DatasetSpec first;
+    first.name = QStringLiteral("generation_gradient_boxes_first");
+    first.slices = 3;
+    first.seed = 83;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+
+    struct Box
+    {
+        QSpinBox *box;
+        int (*value)(const ProjectGenerationSettings &); /// The project's value the box shows
+    };
+    const QList<Box> boxes = {
+        {window->spinGradientsPointDensity, [](const ProjectGenerationSettings &g) { return g.gradientDensity; }},
+        {window->spinGradientsDistMin, [](const ProjectGenerationSettings &g) { return g.gradientMinDist; }},
+        {window->spinGradientsDistMax, [](const ProjectGenerationSettings &g) { return g.gradientMaxDist; }},
+        {window->spinGradientsDistMinEffect, [](const ProjectGenerationSettings &g) { return g.gradientMinDistValue; }},
+        {window->spinGradientsDistMaxEffect, [](const ProjectGenerationSettings &g) { return g.gradientMaxDistValue; }},
+    };
+    for (const Box &box : boxes)
+    {
+        const int changed = box.box->value() == box.box->maximum() ? box.box->value() - 1 : box.box->value() + 1;
+        box.box->setValue(changed);
+        QCOMPARE(box.value(requireProject()->generationSettings()), changed);
+    }
+
+    DatasetSpec second;
+    second.name = QStringLiteral("generation_gradient_boxes_second");
+    second.slices = 3;
+    second.seed = 89;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    QStringList problems;
+    for (const Box &box : boxes)
+    {
+        const int projectValue = box.value(requireProject()->generationSettings());
+        if (box.box->value() != projectValue)
+        {
+            problems << QStringLiteral("%1 shows %2, the project has %3").arg(box.box->objectName()).arg(box.box->value()).arg(projectValue);
+        }
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
 }

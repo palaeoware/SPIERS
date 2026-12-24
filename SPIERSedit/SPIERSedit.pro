@@ -33,7 +33,7 @@ OBJECTS_DIR += build
 
 include(spierseditsources.pri)
 
-macx: HEADERS += src/main.h
+macx: HEADERS += src/spierseditapplication.h
 
 SOURCES += src/main.cpp
 

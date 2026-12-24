@@ -16,8 +16,12 @@
  */
 
 #include "project.h"
+#include "slicecache.h"
+#include "slicewriter.h"
 
+#include <QMutexLocker>
 #include <QReadLocker>
+#include <QThread>
 #include <QWriteLocker>
 
 /**
@@ -32,27 +36,37 @@ Project::Project(QObject *parent)
       m_curveCount(0),
       m_maxUsedMask(-1),
       m_outputObjectsCount(0),
-      m_currentZoom(1.0),
-      m_currentMode(0),
+      m_currentMode(EditMode::Brighten),
       m_currentSegment(-1),
-      m_trans(255),
-      m_cmin(0),
-      m_cmax(255),
+      m_currentRightSegment(0),
+      m_selectedMask(0),
+      m_selectedRightMask(0),
+      m_selectedCurve(0),
+      m_masksDirty(false),
+      m_locksDirty(false),
+      m_curvesDirty(false),
+      m_masksUndoDirty(false),
+      m_locksUndoDirty(false),
+      m_curvesUndoDirty(false),
       m_pixPerMM(1.0),
       m_slicePerMM(1.0),
-      m_sampleArraySize(0)
+      m_sampleArraySize(0),
+      m_sliceCache(new SliceCache),
+      m_sliceWriter(new SliceWriter)
 {
 }
 
 /**
  *
- * Destructor: owns none of the segments, masks, curves, output objects or
- * grey array images, so it deletes none of them.
+ * Destructor: deletes the grey array images and the slice cache (through
+ * clear()); owns none of the segments, masks, curves or output objects.
  *
  **/
 Project::~Project()
 {
     clear();
+    delete m_sliceWriter; // writes whatever is still queued
+    delete m_sliceCache;
 }
 
 // ---- Image Geometry (pixels group) ----
@@ -381,27 +395,135 @@ void Project::adjustOutputObjectsCount(int delta)
     m_outputObjectsCount += delta;
 }
 
-// ---- Rendering/Display Accessors (view group) ----
+// ---- Output Settings (view group) ----
 
-double Project::currentZoom() const
+ProjectOutputSettings Project::outputSettings() const
 {
     QReadLocker locker(&m_viewLock);
-    return m_currentZoom;
+    return m_outputSettings;
 }
 
-void Project::setCurrentZoom(double zoom)
+void Project::setOutputSettings(const ProjectOutputSettings &settings)
 {
     QWriteLocker locker(&m_viewLock);
-    m_currentZoom = zoom;
+    m_outputSettings = settings;
 }
 
-int Project::currentMode() const
+void Project::updateOutputSettings(const std::function<void(ProjectOutputSettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_outputSettings);
+}
+
+// ---- Display Settings (view group) ----
+
+ProjectDisplaySettings Project::displaySettings() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_displaySettings;
+}
+
+void Project::setDisplaySettings(const ProjectDisplaySettings &settings)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_displaySettings = settings;
+}
+
+void Project::updateDisplaySettings(const std::function<void(ProjectDisplaySettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_displaySettings);
+}
+
+// ---- Panel Settings (view group) ----
+
+ProjectPanelSettings Project::panelSettings() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_panelSettings;
+}
+
+void Project::setPanelSettings(const ProjectPanelSettings &settings)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_panelSettings = settings;
+}
+
+void Project::updatePanelSettings(const std::function<void(ProjectPanelSettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_panelSettings);
+}
+
+// ---- Brush Settings (view group) ----
+
+ProjectBrushSettings Project::brushSettings() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_brushSettings;
+}
+
+void Project::setBrushSettings(const ProjectBrushSettings &settings)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_brushSettings = settings;
+}
+
+void Project::updateBrushSettings(const std::function<void(ProjectBrushSettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_brushSettings);
+}
+
+// ---- Generation Settings (view group) ----
+
+ProjectGenerationSettings Project::generationSettings() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_generationSettings;
+}
+
+void Project::setGenerationSettings(const ProjectGenerationSettings &settings)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_generationSettings = settings;
+}
+
+void Project::updateGenerationSettings(const std::function<void(ProjectGenerationSettings &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_generationSettings);
+}
+
+// ---- Editing Options (view group) ----
+
+ProjectEditingOptions Project::editingOptions() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_editingOptions;
+}
+
+void Project::setEditingOptions(const ProjectEditingOptions &options)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_editingOptions = options;
+}
+
+void Project::updateEditingOptions(const std::function<void(ProjectEditingOptions &)> &function)
+{
+    QWriteLocker locker(&m_viewLock);
+    function(m_editingOptions);
+}
+
+// ---- Selection (view group) ----
+
+EditMode Project::currentMode() const
 {
     QReadLocker locker(&m_viewLock);
     return m_currentMode;
 }
 
-void Project::setCurrentMode(int mode)
+void Project::setCurrentMode(EditMode mode)
 {
     QWriteLocker locker(&m_viewLock);
     m_currentMode = mode;
@@ -419,72 +541,241 @@ void Project::setCurrentSegment(int index)
     m_currentSegment = index;
 }
 
-int Project::transparency() const
+int Project::currentRightSegment() const
 {
     QReadLocker locker(&m_viewLock);
-    return m_trans;
+    return m_currentRightSegment;
 }
 
-void Project::setTransparency(int trans)
+void Project::setCurrentRightSegment(int index)
 {
     QWriteLocker locker(&m_viewLock);
-    m_trans = trans;
+    m_currentRightSegment = index;
 }
 
-int Project::contrastMin() const
+int Project::selectedMask() const
 {
     QReadLocker locker(&m_viewLock);
-    return m_cmin;
+    return m_selectedMask;
 }
 
-void Project::setContrastMin(int cmin)
+void Project::setSelectedMask(int index)
 {
     QWriteLocker locker(&m_viewLock);
-    m_cmin = cmin;
+    m_selectedMask = index;
 }
 
-int Project::contrastMax() const
+int Project::selectedRightMask() const
 {
     QReadLocker locker(&m_viewLock);
-    return m_cmax;
+    return m_selectedRightMask;
 }
 
-void Project::setContrastMax(int cmax)
+void Project::setSelectedRightMask(int index)
 {
     QWriteLocker locker(&m_viewLock);
-    m_cmax = cmax;
+    m_selectedRightMask = index;
 }
 
-// ---- Pixel Buffers (by reference; guarded by the legacy mutex) ----
+int Project::selectedCurve() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_selectedCurve;
+}
+
+void Project::setSelectedCurve(int index)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_selectedCurve = index;
+}
+
+bool Project::masksDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_masksDirty;
+}
+
+void Project::setMasksDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_masksDirty = dirty;
+}
+
+bool Project::locksDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_locksDirty;
+}
+
+void Project::setLocksDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_locksDirty = dirty;
+}
+
+bool Project::curvesDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_curvesDirty;
+}
+
+void Project::setCurvesDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_curvesDirty = dirty;
+}
+
+bool Project::masksUndoDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_masksUndoDirty;
+}
+
+void Project::setMasksUndoDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_masksUndoDirty = dirty;
+}
+
+bool Project::locksUndoDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_locksUndoDirty;
+}
+
+void Project::setLocksUndoDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_locksUndoDirty = dirty;
+}
+
+bool Project::curvesUndoDirty() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_curvesUndoDirty;
+}
+
+void Project::setCurvesUndoDirty(bool dirty)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_curvesUndoDirty = dirty;
+}
+
+// ---- Pixel Buffers (by reference; hold pixelBuffersLock()) ----
+
+std::atomic<int> Project::s_unguardedAccesses {0};
+
+void PixelBuffersLock::lock()
+{
+    m_mutex.lock();
+    if (m_depth++ == 0) m_owner.store(QThread::currentThreadId());
+}
+
+void PixelBuffersLock::unlock()
+{
+    if (--m_depth == 0) m_owner.store(nullptr);
+    m_mutex.unlock();
+}
+
+bool PixelBuffersLock::isHeldByCurrentThread() const
+{
+    return m_owner.load() == QThread::currentThreadId();
+}
+
+PixelBuffersLock &Project::pixelBuffersLock()
+{
+    return m_pixelBuffersLock;
+}
+
+int Project::unguardedPixelAccesses()
+{
+    return s_unguardedAccesses.load();
+}
+
+void Project::resetUnguardedPixelAccesses()
+{
+    s_unguardedAccesses.store(0);
+}
+
+bool Project::editorBusy() const
+{
+    return m_mouseStroke.load() || m_editorWork.load() > 0;
+}
+
+void Project::setMouseStrokeActive(bool active)
+{
+    m_mouseStroke.store(active);
+}
+
+void Project::beginEditorWork()
+{
+    m_editorWork.fetch_add(1);
+}
+
+void Project::endEditorWork()
+{
+    m_editorWork.fetch_sub(1);
+}
+
+/**
+ *
+ * Count an accessor call made without the pixel buffers lock held.
+ *
+ **/
+void Project::notePixelAccess() const
+{
+    if (!m_pixelBuffersLock.isHeldByCurrentThread()) s_unguardedAccesses++;
+}
 
 QByteArray &Project::masks()
 {
+    notePixelAccess();
     return m_masks;
 }
 
 QByteArray &Project::locks()
 {
+    notePixelAccess();
     return m_locks;
 }
 
 QByteArray &Project::dirtyPixels()
 {
+    notePixelAccess();
     return m_dirtyPixels;
 }
 
 QImage &Project::colourArray()
 {
+    notePixelAccess();
     return m_colourArray;
 }
 
 QVector<int> &Project::segmentMap()
 {
+    notePixelAccess();
     return m_segmentMap;
 }
 
 QList<QImage *> &Project::greyArrays()
 {
+    notePixelAccess();
     return m_greyArrays;
+}
+
+SliceCache &Project::sliceCache()
+{
+    return *m_sliceCache;
+}
+
+SliceWriter &Project::sliceWriter()
+{
+    return *m_sliceWriter;
+}
+
+ProjectUndoHistory &Project::undoHistory()
+{
+    return m_undoHistory;
 }
 
 // ---- Calibration Accessors (view group) ----
@@ -563,6 +854,18 @@ void Project::setSampleArraySize(int size)
     m_sampleArraySize = size;
 }
 
+QByteArray Project::mlFeatureList() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_mlFeatureList;
+}
+
+void Project::setMlFeatureList(const QByteArray &features)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_mlFeatureList = features;
+}
+
 QString Project::settingsFileName() const
 {
     QReadLocker locker(&m_viewLock);
@@ -592,12 +895,17 @@ void Project::setFullSettingsFileName(const QString &filename)
 /**
  *
  * Reset everything to the constructor defaults. Takes all four locks in the
- * documented order. Deletes the GA images; segments, masks, curves and output
+ * documented order. Deletes the grey array images; segments, masks, curves and output
  * objects are only removed from the lists, since Project does not own them.
  *
  **/
 void Project::clear()
 {
+    // Queued slice writes belong to the files being let go of: finish them first
+    m_sliceWriter->flush();
+    // In the documented order: pixel buffers, slice cache, then Project's own
+    QMutexLocker<PixelBuffersLock> pixelBuffersLocker(&m_pixelBuffersLock);
+    QMutexLocker<QRecursiveMutex> cacheLocker(&m_sliceCache->mutex());
     QWriteLocker filesLocker(&m_filesLock);
     QWriteLocker objectsLocker(&m_objectsLock);
     QWriteLocker pixelsLocker(&m_pixelsLock);
@@ -616,33 +924,50 @@ void Project::clear()
     m_maxUsedMask = -1;
     m_outputObjectsCount = 0;
 
+    qDeleteAll(m_greyArrays);
     m_greyArrays.clear();
+    m_sliceCache->clear();
     m_geometry = ProjectGeometry();
+    m_outputSettings = ProjectOutputSettings();
+    m_displaySettings = ProjectDisplaySettings();
+    m_panelSettings = ProjectPanelSettings();
+    m_brushSettings = ProjectBrushSettings();
+    m_generationSettings = ProjectGenerationSettings();
+    m_editingOptions = ProjectEditingOptions();
     m_masks.clear();
     m_locks.clear();
     m_dirtyPixels.clear();
     m_colourArray = QImage();
     m_segmentMap.clear();
 
-    m_currentZoom = 1.0;
-    m_currentMode = 0;
+    m_currentMode = EditMode::Brighten;
     m_currentSegment = -1;
-    m_trans = 255;
-    m_cmin = 0;
-    m_cmax = 255;
+    m_currentRightSegment = 0;
+    m_selectedMask = 0;
+    m_selectedRightMask = 0;
+    m_selectedCurve = 0;
+    m_masksDirty = false;
+    m_locksDirty = false;
+    m_curvesDirty = false;
+    m_masksUndoDirty = false;
+    m_locksUndoDirty = false;
+    m_curvesUndoDirty = false;
     m_pixPerMM = 1.0;
     m_slicePerMM = 1.0;
     m_notes.clear();
     m_fileNotes.clear();
     m_sampleArray.clear();
     m_sampleArraySize = 0;
+    m_mlFeatureList.clear();
+    m_undoHistory.clear();
+    m_undoHistory.setStoringSuppressed(false);
     m_settingsFileName.clear();
     m_fullSettingsFileName.clear();
 }
 
 /**
  *
- * True when there are no files, segments or GA images. Takes the read locks
+ * True when there are no files, segments or grey array images. Takes the read locks
  * in the documented order.
  *
  **/

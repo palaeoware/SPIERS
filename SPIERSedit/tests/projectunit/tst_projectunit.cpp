@@ -24,6 +24,8 @@
  *
  **/
 
+#include "appsettings.h"
+#include "guistate.h"
 #include "project.h"
 #include "projectmanager.h"
 
@@ -32,7 +34,9 @@
 #include <QPointer>
 #include <QImage>
 #include <QList>
+#include <QSettings>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
 #include <QThreadPool>
@@ -77,13 +81,28 @@ private slots:
     void nullObjectsAreIgnored();
     void fileListsRoundTrip();
     void filesDirtyFollowsFileList();
-    void greyArraysAreNotOwned();
+    void greyArraysAreOwned();
     void pixelBuffersAreLiveReferences();
+    void pixelBufferAccessWithoutTheLockIsCounted();
     void clearRestoresDefaults();
     void concurrentAddsAreAllKept();
     void concurrentScalarAccessIsConsistent();
     void withSegmentsEditsAreAtomic();
     void geometryIsReadAsOneValue();
+    void outputSettingsAreReadAsOneValue();
+    void displaySettingsAreReadAsOneValue();
+    void panelSettingsAreReadAsOneValue();
+    void selectionDefaultsAndReset();
+    void mlFeatureListDefaultsAndReset();
+    void dirtyFlagsDefaultsAndReset();
+    void undoHistoryMovesStepsAndCountsMemory();
+    void undoHistoryRevisionCountsEveryChange();
+    void appSettingsLoadAndSave();
+    void appSettingsRecentFiles();
+    void guiStateValues();
+    void brushSettingsAreReadAsOneValue();
+    void generationSettingsAreReadAsOneValue();
+    void editingOptionsAreReadAsOneValue();
     void lockGroupsWorkTogetherUnderLoad();
 
     // ProjectManager
@@ -124,12 +143,12 @@ void TestProjectUnit::projectDefaults()
     QCOMPARE(project.curveCount(), 0);
     QCOMPARE(project.maxUsedMask(), -1);
     QCOMPARE(project.outputObjectsCount(), 0);
-    QCOMPARE(project.currentZoom(), 1.0);
-    QCOMPARE(project.currentMode(), 0);
+    QCOMPARE(project.displaySettings().zoom, 1.0);
+    QCOMPARE(project.currentMode(), EditMode::Brighten);
     QCOMPARE(project.currentSegment(), -1);
-    QCOMPARE(project.transparency(), 255);
-    QCOMPARE(project.contrastMin(), 0);
-    QCOMPARE(project.contrastMax(), 255);
+    QCOMPARE(project.displaySettings().transparency, 255);
+    QCOMPARE(project.displaySettings().contrastMin, 0);
+    QCOMPARE(project.displaySettings().contrastMax, 255);
     QCOMPARE(project.pixPerMM(), 1.0);
     QCOMPARE(project.slicePerMM(), 1.0);
     QVERIFY(project.notes().isEmpty());
@@ -149,12 +168,15 @@ void TestProjectUnit::scalarSettersRoundTrip()
     project.setCurveCount(4);
     project.setMaxUsedMask(5);
     project.setOutputObjectsCount(6);
-    project.setCurrentZoom(2.5);
-    project.setCurrentMode(4);
+    project.updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.zoom = 2.5;
+        display.transparency = 128;
+        display.contrastMin = 10;
+        display.contrastMax = 200;
+    });
+    project.setCurrentMode(EditMode::Segment);
     project.setCurrentSegment(2);
-    project.setTransparency(128);
-    project.setContrastMin(10);
-    project.setContrastMax(200);
     project.setPixPerMM(12.5);
     project.setSlicePerMM(3.25);
     project.setNotes(QStringLiteral("notes"));
@@ -186,12 +208,12 @@ void TestProjectUnit::scalarSettersRoundTrip()
     QCOMPARE(project.outputObjectsCount(), 6);
     project.adjustOutputObjectsCount(-2);
     QCOMPARE(project.outputObjectsCount(), 4);
-    QCOMPARE(project.currentZoom(), 2.5);
-    QCOMPARE(project.currentMode(), 4);
+    QCOMPARE(project.displaySettings().zoom, 2.5);
+    QCOMPARE(project.currentMode(), EditMode::Segment);
     QCOMPARE(project.currentSegment(), 2);
-    QCOMPARE(project.transparency(), 128);
-    QCOMPARE(project.contrastMin(), 10);
-    QCOMPARE(project.contrastMax(), 200);
+    QCOMPARE(project.displaySettings().transparency, 128);
+    QCOMPARE(project.displaySettings().contrastMin, 10);
+    QCOMPARE(project.displaySettings().contrastMax, 200);
     QCOMPARE(project.pixPerMM(), 12.5);
     QCOMPARE(project.slicePerMM(), 3.25);
     QCOMPARE(project.notes(), QStringLiteral("notes"));
@@ -324,28 +346,48 @@ void TestProjectUnit::filesDirtyFollowsFileList()
     QCOMPARE(project.filesDirty(), QList<bool>({true}));
 }
 
-void TestProjectUnit::greyArraysAreNotOwned()
+namespace
 {
-    // The loaders share grey array images with the slice cache, so Project must
-    // never delete them: clear() and the destructor only drop the pointers
-    // (ASan reports a double free otherwise).
-    QImage first(4, 4, QImage::Format_Grayscale8);
-    QImage second(2, 2, QImage::Format_Grayscale8);
+
+/// Grey images whose pixel buffers have been released, counted by releaseCounted()
+int releasedImages = 0;
+
+void releaseCounted(void *buffer)
+{
+    delete[] static_cast<uchar *>(buffer);
+    releasedImages++;
+}
+
+/// A heap image whose release releaseCounted() counts
+QImage *countedImage(int size)
+{
+    uchar *buffer = new uchar[size * size]();
+    return new QImage(buffer, size, size, size, QImage::Format_Grayscale8, releaseCounted, buffer);
+}
+
+}
+
+void TestProjectUnit::greyArraysAreOwned()
+{
+    // Project owns its grey array images (the slice cache keeps copies of its
+    // own): clear() and the destructor delete them.
+    releasedImages = 0;
     {
         Project project;
         QList<QImage *> &greyArrays = project.greyArrays();
-        greyArrays.append(&first);
+        greyArrays.append(countedImage(4));
         greyArrays.append(nullptr);
-        project.greyArrays()[1] = &second;
+        project.greyArrays()[1] = countedImage(2);
         QCOMPARE(greyArrays.count(), 2);
-        QCOMPARE(greyArrays.at(1), &second);
+        QCOMPARE(greyArrays.at(1)->width(), 2);
         QVERIFY(!project.isEmpty());
         project.clear();
         QVERIFY(greyArrays.isEmpty());
-        greyArrays.append(&first);
+        QCOMPARE(releasedImages, 2);
+        greyArrays.append(countedImage(3));
+        greyArrays.append(nullptr);
     }
-    QCOMPARE(first.width(), 4);
-    QCOMPARE(second.width(), 2);
+    QCOMPARE(releasedImages, 3);
 }
 
 /**
@@ -354,6 +396,46 @@ void TestProjectUnit::greyArraysAreNotOwned()
  * writes made through another reference, and clear() must empty them.
  *
  **/
+void TestProjectUnit::pixelBufferAccessWithoutTheLockIsCounted()
+{
+    Project project;
+    Project::resetUnguardedPixelAccesses();
+
+    project.masks();
+    project.greyArrays();
+    QCOMPARE(Project::unguardedPixelAccesses(), 2);
+
+    {
+        QMutexLocker<PixelBuffersLock> locker(&project.pixelBuffersLock());
+        QVERIFY(project.pixelBuffersLock().isHeldByCurrentThread());
+        {
+            // Recursive: a nested holder on the same thread, then released
+            QMutexLocker<PixelBuffersLock> nested(&project.pixelBuffersLock());
+            project.locks();
+        }
+        QVERIFY(project.pixelBuffersLock().isHeldByCurrentThread());
+        project.dirtyPixels();
+        project.colourArray();
+        project.segmentMap();
+        QCOMPARE(Project::unguardedPixelAccesses(), 2);
+
+        // Another thread does not hold it just because this one does
+        bool heldThere = true;
+        QThread *other = QThread::create([&project, &heldThere]()
+        {
+            heldThere = project.pixelBuffersLock().isHeldByCurrentThread();
+            project.masks();
+        });
+        other->start();
+        QVERIFY(other->wait(5000));
+        delete other;
+        QVERIFY(!heldThere);
+        QCOMPARE(Project::unguardedPixelAccesses(), 3);
+    }
+    QVERIFY(!project.pixelBuffersLock().isHeldByCurrentThread());
+    Project::resetUnguardedPixelAccesses();
+}
+
 void TestProjectUnit::pixelBuffersAreLiveReferences()
 {
     Project project;
@@ -383,7 +465,10 @@ void TestProjectUnit::clearRestoresDefaults()
     project.setSegmentCount(2);
     project.setMaxUsedMask(4);
     project.setOutputObjectsCount(3);
-    project.setTransparency(10);
+    project.updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.transparency = 10;
+    });
     project.setFileNotes(QStringLiteral("file notes"));
     project.setSampleArray(QByteArray("samples!"));
     project.setSampleArraySize(2);
@@ -396,7 +481,7 @@ void TestProjectUnit::clearRestoresDefaults()
     QCOMPARE(project.segmentCount(), 0);
     QCOMPARE(project.maxUsedMask(), -1);
     QCOMPARE(project.outputObjectsCount(), 0);
-    QCOMPARE(project.transparency(), 255);
+    QCOMPARE(project.displaySettings().transparency, 255);
 }
 
 void TestProjectUnit::concurrentAddsAreAllKept()
@@ -491,6 +576,620 @@ void TestProjectUnit::withSegmentsEditsAreAtomic()
     QVERIFY(reads.loadRelaxed() > 0);
     QCOMPARE(oddCounts.loadRelaxed(), 0);
     QCOMPARE(project.segments().count(), 4 * 2000 * 2);
+}
+
+void TestProjectUnit::outputSettingsAreReadAsOneValue()
+{
+    Project project;
+    QCOMPARE(project.outputSettings().firstOutputFile, 0);
+    QCOMPARE(project.outputSettings().lastOutputFile, 0);
+    QCOMPARE(project.outputSettings().xyDownsample, 0);
+    QCOMPARE(project.outputSettings().mirroring, false);
+
+    ProjectOutputSettings settings;
+    settings.firstOutputFile = 2;
+    settings.lastOutputFile = 9;
+    settings.maxTriangles = 4000;
+    settings.mirroring = true;
+    settings.pixelSensitivity = 3;
+    settings.xyDownsample = 2;
+    settings.zDownsample = 4;
+    project.setOutputSettings(settings);
+    project.updateOutputSettings([](ProjectOutputSettings &output)
+    {
+        output.lastOutputFile = 10;
+    });
+    const ProjectOutputSettings read = project.outputSettings();
+    QCOMPARE(read.firstOutputFile, 2);
+    QCOMPARE(read.lastOutputFile, 10);
+    QCOMPARE(read.maxTriangles, 4000);
+    QCOMPARE(read.mirroring, true);
+    QCOMPARE(read.pixelSensitivity, 3);
+    QCOMPARE(read.xyDownsample, 2);
+    QCOMPARE(read.zDownsample, 4);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.outputSettings().lastOutputFile, 0);
+    QCOMPARE(project.outputSettings().mirroring, false);
+}
+
+void TestProjectUnit::displaySettingsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectDisplaySettings defaults = project.displaySettings();
+    QCOMPARE(defaults.zoom, 1.0);
+    QCOMPARE(defaults.transparency, 255);
+    QCOMPARE(defaults.lastTransparency, 255);
+    QCOMPARE(defaults.contrastMin, 0);
+    QCOMPARE(defaults.contrastMax, 255);
+    QCOMPARE(defaults.showThreshold, false);
+    QCOMPARE(defaults.showSlicePosition, false);
+    QCOMPARE(defaults.skewDown, 0.0);
+
+    ProjectDisplaySettings settings;
+    settings.zoom = 2.5;
+    settings.transparency = 7;
+    settings.lastTransparency = 3;
+    settings.contrastMin = 20;
+    settings.contrastMax = 200;
+    settings.showThreshold = true;
+    settings.showMasks = true;
+    settings.showSegments = true;
+    settings.showSlicePosition = true;
+    settings.skewDown = 1.5;
+    settings.skewLeft = -2.25;
+    settings.yaw = 12.5;
+    settings.pitch = -3.25;
+    settings.roll = 7.75;
+    project.setDisplaySettings(settings);
+    project.updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.transparency = 15;
+    });
+    const ProjectDisplaySettings read = project.displaySettings();
+    QCOMPARE(read.zoom, 2.5);
+    QCOMPARE(read.transparency, 15);
+    QCOMPARE(read.lastTransparency, 3);
+    QCOMPARE(read.contrastMin, 20);
+    QCOMPARE(read.contrastMax, 200);
+    QCOMPARE(read.showThreshold, true);
+    QCOMPARE(read.showMasks, true);
+    QCOMPARE(read.showSegments, true);
+    QCOMPARE(read.showSlicePosition, true);
+    QCOMPARE(read.skewDown, 1.5);
+    QCOMPARE(read.skewLeft, -2.25);
+    QCOMPARE(read.yaw, 12.5);
+    QCOMPARE(read.pitch, -3.25);
+    QCOMPARE(read.roll, 7.75);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.displaySettings().zoom, 1.0);
+    QCOMPARE(project.displaySettings().showMasks, false);
+    QCOMPARE(project.displaySettings().yaw, 0.0);
+}
+
+void TestProjectUnit::panelSettingsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectPanelSettings defaults = project.panelSettings();
+    QCOMPARE(defaults.showToolbox, false);
+    QCOMPARE(defaults.show3DPreview, false);
+    QCOMPARE(defaults.histogramSelectedOnly, false);
+
+    ProjectPanelSettings settings;
+    settings.showToolbox = true;
+    settings.showSliceSelector = true;
+    settings.showGeneration = true;
+    settings.showMasks = true;
+    settings.showSegments = true;
+    settings.showCurves = true;
+    settings.showOutput = true;
+    settings.showHistogram = true;
+    settings.histogramSelectedOnly = true;
+    settings.showInfo = true;
+    settings.show3DPreview = true;
+    project.setPanelSettings(settings);
+    project.updatePanelSettings([](ProjectPanelSettings &panels)
+    {
+        panels.showCurves = false;
+    });
+    const ProjectPanelSettings read = project.panelSettings();
+    QCOMPARE(read.showToolbox, true);
+    QCOMPARE(read.showSliceSelector, true);
+    QCOMPARE(read.showGeneration, true);
+    QCOMPARE(read.showMasks, true);
+    QCOMPARE(read.showSegments, true);
+    QCOMPARE(read.showCurves, false);
+    QCOMPARE(read.showOutput, true);
+    QCOMPARE(read.showHistogram, true);
+    QCOMPARE(read.histogramSelectedOnly, true);
+    QCOMPARE(read.showInfo, true);
+    QCOMPARE(read.show3DPreview, true);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.panelSettings().showToolbox, false);
+    QCOMPARE(project.panelSettings().show3DPreview, false);
+}
+
+void TestProjectUnit::selectionDefaultsAndReset()
+{
+    Project project;
+    QCOMPARE(project.currentMode(), EditMode::Brighten);
+    QCOMPARE(project.currentSegment(), -1);
+    QCOMPARE(project.currentRightSegment(), 0);
+    QCOMPARE(project.selectedMask(), 0);
+    QCOMPARE(project.selectedRightMask(), 0);
+    QCOMPARE(project.selectedCurve(), 0);
+
+    project.setCurrentMode(EditMode::Lock);
+    project.setCurrentSegment(1);
+    project.setCurrentRightSegment(2);
+    project.setSelectedMask(4);
+    project.setSelectedRightMask(5);
+    project.setSelectedCurve(6);
+    QCOMPARE(project.currentMode(), EditMode::Lock);
+    QCOMPARE(project.currentSegment(), 1);
+    QCOMPARE(project.currentRightSegment(), 2);
+    QCOMPARE(project.selectedMask(), 4);
+    QCOMPARE(project.selectedRightMask(), 5);
+    QCOMPARE(project.selectedCurve(), 6);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.currentMode(), EditMode::Brighten);
+    QCOMPARE(project.currentSegment(), -1);
+    QCOMPARE(project.currentRightSegment(), 0);
+    QCOMPARE(project.selectedMask(), 0);
+    QCOMPARE(project.selectedRightMask(), 0);
+    QCOMPARE(project.selectedCurve(), 0);
+}
+
+void TestProjectUnit::mlFeatureListDefaultsAndReset()
+{
+    Project project;
+    QVERIFY(project.mlFeatureList().isEmpty());
+
+    const QByteArray features("two features");
+    project.setMlFeatureList(features);
+    QCOMPARE(project.mlFeatureList(), features);
+
+    // A cleared project has no feature list
+    project.clear();
+    QVERIFY(project.mlFeatureList().isEmpty());
+}
+
+void TestProjectUnit::dirtyFlagsDefaultsAndReset()
+{
+    Project project;
+    auto flags = [&project]()
+    {
+        return QList<bool>() << project.masksDirty() << project.locksDirty() << project.curvesDirty()
+               << project.masksUndoDirty() << project.locksUndoDirty() << project.curvesUndoDirty();
+    };
+    QCOMPARE(flags(), QList<bool>({false, false, false, false, false, false}));
+
+    // Each flag is set on its own
+    project.setMasksDirty(true);
+    QCOMPARE(flags(), QList<bool>({true, false, false, false, false, false}));
+    project.setLocksUndoDirty(true);
+    QCOMPARE(flags(), QList<bool>({true, false, false, false, true, false}));
+    project.setLocksDirty(true);
+    project.setCurvesDirty(true);
+    project.setMasksUndoDirty(true);
+    project.setCurvesUndoDirty(true);
+    QCOMPARE(flags(), QList<bool>({true, true, true, true, true, true}));
+    project.setMasksDirty(false);
+    QCOMPARE(flags(), QList<bool>({false, true, true, true, true, true}));
+
+    // A cleared project has nothing to save or store for undo
+    project.clear();
+    QCOMPARE(flags(), QList<bool>({false, false, false, false, false, false}));
+}
+
+/**
+ *
+ * The undo history without real steps (UndoEvent needs the whole program):
+ * null steps still show the order, the moves between the lists, the
+ * memory counting (each step's data plus STEP_OVERHEAD, given back exactly
+ * when it is deleted) and the trim to a memory limit.
+ *
+ **/
+/**
+ *
+ * The undo history panel redraws when revision() changes: every change to
+ * the lists must change it, and reading must not.
+ *
+ **/
+void TestProjectUnit::undoHistoryRevisionCountsEveryChange()
+{
+    ProjectUndoHistory history;
+    quint64 revision = history.revision();
+    auto changed = [&history, &revision]()
+    {
+        const bool different = history.revision() != revision;
+        revision = history.revision();
+        return different;
+    };
+    history.addUndo(ProjectUndoHistory::Step(), 10);
+    QVERIFY(changed());
+    history.addUndo(ProjectUndoHistory::Step(), 10);
+    history.addUndo(ProjectUndoHistory::Step(), 10);
+    history.addUndo(ProjectUndoHistory::Step(), 10);
+    QVERIFY(changed());
+    history.moveNewestUndoToRedo();
+    QVERIFY(changed());
+    history.moveNewestRedoToUndo();
+    QVERIFY(changed());
+    history.deleteOldestUndo();
+    QVERIFY(changed());
+    history.trimToMemoryLimit(-1);
+    QVERIFY(changed());
+    history.trimToMemoryLimit(-1); // nothing left to drop
+    QVERIFY(!changed());
+    history.moveNewestUndoToRedo();
+    changed();
+    history.clearRedo();
+    QVERIFY(changed());
+    history.clear();
+    QVERIFY(changed());
+    (void)history.undoSteps();
+    (void)history.totalSize();
+    QVERIFY(!changed());
+}
+
+void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
+{
+    Project project;
+    ProjectUndoHistory &history = project.undoHistory();
+    QCOMPARE(history.undoSteps().count(), 0);
+    QCOMPARE(history.redoSteps().count(), 0);
+    QCOMPARE(history.totalSize(), 0);
+    QCOMPARE(history.storingSuppressed(), false);
+
+    // Added steps count their data
+    history.addUndo(ProjectUndoHistory::Step(), 1000);
+    history.addUndo(ProjectUndoHistory::Step(), 2000);
+    history.addUndo(ProjectUndoHistory::Step(), 3000);
+    const qint64 overhead = ProjectUndoHistory::STEP_OVERHEAD;
+    QCOMPARE(history.undoSteps().count(), 3);
+    QCOMPARE(history.totalSize(), 6000 + 3 * overhead);
+
+    // Moving between the lists keeps the total
+    history.moveNewestUndoToRedo();
+    history.moveNewestUndoToRedo();
+    QCOMPARE(history.undoSteps().count(), 1);
+    QCOMPARE(history.redoSteps().count(), 2);
+    history.moveNewestRedoToUndo();
+    QCOMPARE(history.undoSteps().count(), 2);
+    QCOMPARE(history.redoSteps().count(), 1);
+    QCOMPARE(history.totalSize(), 6000 + 3 * overhead);
+
+    // A deleted step gives back what it counted; the oldest goes first
+    history.deleteOldestUndo();
+    QCOMPARE(history.undoSteps().count(), 1);
+    QCOMPARE(history.totalSize(), 5000 + 2 * overhead);
+    history.clearRedo();
+    QCOMPARE(history.redoSteps().count(), 0);
+    QCOMPARE(history.totalSize(), 2000 + overhead);
+    history.clear();
+    QCOMPARE(history.undoSteps().count(), 0);
+    QCOMPARE(history.totalSize(), 0);
+
+    // Trimming drops the oldest steps until the total fits, but keeps the two
+    // newest (the step Undo takes back and the one it restores), even if the
+    // limit cannot be met: a 3D stroke's step may be over the limit alone
+    history.addUndo(ProjectUndoHistory::Step(), 1000);
+    history.addUndo(ProjectUndoHistory::Step(), 2000);
+    history.addUndo(ProjectUndoHistory::Step(), 3000);
+    history.trimToMemoryLimit(5000 + 2 * overhead);
+    QCOMPARE(history.undoSteps().count(), 2);
+    QCOMPARE(history.totalSize(), 5000 + 2 * overhead);
+    history.trimToMemoryLimit(-1);
+    QCOMPARE(history.undoSteps().count(), 2);
+    QCOMPARE(history.totalSize(), 5000 + 2 * overhead);
+    history.clear();
+    history.addUndo(ProjectUndoHistory::Step(), 1000);
+    history.trimToMemoryLimit(-1);
+    QCOMPARE(history.undoSteps().count(), 1);
+    history.clear();
+    QCOMPARE(history.totalSize(), 0);
+
+    // A step's size is counted in 64 bits: a step over 2 GB adds up correctly
+    history.addUndo(ProjectUndoHistory::Step(), qint64(3000) * 1024 * 1024);
+    QCOMPARE(history.totalSize(), qint64(3000) * 1024 * 1024 + overhead);
+    history.clear();
+
+    // A limit above 2 GB is not cut short
+    history.addUndo(ProjectUndoHistory::Step(), 1000);
+    history.trimToMemoryLimit(qint64(3000) * 1024 * 1024);
+    QCOMPARE(history.undoSteps().count(), 1);
+    history.clear();
+
+    history.setStoringSuppressed(true);
+    QCOMPARE(history.storingSuppressed(), true);
+
+    // A cleared project has an empty history
+    history.addUndo(ProjectUndoHistory::Step(), 500);
+    project.clear();
+    QCOMPARE(project.undoHistory().undoSteps().count(), 0);
+    QCOMPARE(project.undoHistory().totalSize(), 0);
+    QCOMPARE(project.undoHistory().storingSuppressed(), false);
+}
+
+/**
+ *
+ * AppSettings: the starting values, the defaults read when no key is stored,
+ * and a save and load through QSettings under the keys SPIERSedit has always
+ * used. A stored preview priority outside 0-2 is clamped.
+ *
+ **/
+void TestProjectUnit::appSettingsLoadAndSave()
+{
+    QCOMPARE(&appSettings(), &AppSettings::instance());
+
+    AppSettings fresh;
+    QCOMPARE(fresh.cacheMemoryMB(), 512);
+    QCOMPARE(fresh.mlCacheMemoryGB(), 2);
+    QCOMPARE(fresh.undoMemoryMB(), 512);
+    QCOMPARE(fresh.undoTimerSeconds(), 4);
+    QCOMPARE(fresh.autoSaveMinutes(), 5);
+    QCOMPARE(fresh.cacheCompressionLevel(), 1);
+    QCOMPARE(fresh.fileCompressionLevel(), 9);
+    QCOMPARE(fresh.previewPriority(), 0);
+    QCOMPARE(fresh.backgroundCacheFilling(), false);
+    QCOMPARE(fresh.renderCache(), false);
+
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    QSettings stored(folder.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
+
+    // No keys stored: the read defaults, which differ for the compression levels
+    fresh.load(stored);
+    QCOMPARE(fresh.cacheMemoryMB(), 512);
+    QCOMPARE(fresh.cacheCompressionLevel(), 0);
+    QCOMPARE(fresh.fileCompressionLevel(), 0);
+    QCOMPARE(fresh.renderCache(), false);
+
+    AppSettings changed;
+    changed.setCacheMemoryMB(300);
+    changed.setMlCacheMemoryGB(3);
+    changed.setUndoMemoryMB(200);
+    changed.setUndoTimerSeconds(7);
+    changed.setAutoSaveMinutes(9);
+    changed.setCacheCompressionLevel(9);
+    changed.setFileCompressionLevel(1);
+    changed.setPreviewPriority(1);
+    changed.setBackgroundCacheFilling(true);
+    changed.setRenderCache(true);
+    changed.save(stored);
+
+    QStringList keys = stored.allKeys();
+    keys.sort();
+    QCOMPARE(keys, QStringList({QStringLiteral("AutoSaveFrequency"), QStringLiteral("Background Cacheing"),
+                                QStringLiteral("Cache Memory (Mb)"), QStringLiteral("CacheCompressionLevel"),
+                                QStringLiteral("CacheMemML(Gb)"), QStringLiteral("FileCompressionLevel"),
+                                QStringLiteral("PreviewPriority"), QStringLiteral("RecentFiles/size"), QStringLiteral("RenderCache"),
+                                QStringLiteral("Undo Memory (Mb)"), QStringLiteral("Undo Timer (Secs)")}));
+
+    AppSettings reloaded;
+    reloaded.load(stored);
+    QCOMPARE(reloaded.cacheMemoryMB(), 300);
+    QCOMPARE(reloaded.mlCacheMemoryGB(), 3);
+    QCOMPARE(reloaded.undoMemoryMB(), 200);
+    QCOMPARE(reloaded.undoTimerSeconds(), 7);
+    QCOMPARE(reloaded.autoSaveMinutes(), 9);
+    QCOMPARE(reloaded.cacheCompressionLevel(), 9);
+    QCOMPARE(reloaded.fileCompressionLevel(), 1);
+    QCOMPARE(reloaded.previewPriority(), 1);
+    QCOMPARE(reloaded.backgroundCacheFilling(), true);
+    QCOMPARE(reloaded.renderCache(), true);
+
+    stored.setValue(QStringLiteral("PreviewPriority"), 7);
+    reloaded.load(stored);
+    QCOMPARE(reloaded.previewPriority(), 2);
+    stored.setValue(QStringLiteral("PreviewPriority"), -3);
+    reloaded.load(stored);
+    QCOMPARE(reloaded.previewPriority(), 0);
+
+    // Stored memory limits outside the Settings boxes' ranges are brought within them
+    stored.setValue(QStringLiteral("Undo Memory (Mb)"), 100000000);
+    stored.setValue(QStringLiteral("Cache Memory (Mb)"), 100000000);
+    reloaded.load(stored);
+    QCOMPARE(reloaded.undoMemoryMB(), 65536);
+    QCOMPARE(reloaded.cacheMemoryMB(), 65536);
+    stored.setValue(QStringLiteral("Undo Memory (Mb)"), 0);
+    stored.setValue(QStringLiteral("Cache Memory (Mb)"), 0);
+    reloaded.load(stored);
+    QCOMPARE(reloaded.undoMemoryMB(), 16);
+    QCOMPARE(reloaded.cacheMemoryMB(), 64);
+}
+
+/**
+ *
+ * The recent files list: newest first, one entry per file, removed and
+ * cleared on request, and saved and read back under "RecentFiles".
+ *
+ **/
+void TestProjectUnit::appSettingsRecentFiles()
+{
+    AppSettings settings;
+    QVERIFY(settings.recentFiles().isEmpty());
+    settings.addRecentFile(QStringLiteral("a.spe"), QStringLiteral("notes a"));
+    settings.addRecentFile(QStringLiteral("b.spe"), QStringLiteral("notes b"));
+    settings.addRecentFile(QStringLiteral("a.spe"), QStringLiteral("new notes a"));
+    QList<RecentFiles> recent = settings.recentFiles();
+    QCOMPARE(recent.count(), 2);
+    QCOMPARE(recent[0].File, QStringLiteral("a.spe"));
+    QCOMPARE(recent[0].Notes, QStringLiteral("new notes a"));
+    QCOMPARE(recent[1].File, QStringLiteral("b.spe"));
+
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    QSettings stored(folder.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
+    settings.save(stored);
+    AppSettings reloaded;
+    reloaded.addRecentFile(QStringLiteral("old.spe"), QString());
+    reloaded.load(stored);
+    recent = reloaded.recentFiles();
+    QCOMPARE(recent.count(), 2);
+    QCOMPARE(recent[0].File, QStringLiteral("a.spe"));
+    QCOMPARE(recent[0].Notes, QStringLiteral("new notes a"));
+    QCOMPARE(recent[1].File, QStringLiteral("b.spe"));
+    QCOMPARE(recent[1].Notes, QStringLiteral("notes b"));
+
+    QVERIFY(reloaded.removeRecentFile(QStringLiteral("a.spe")));
+    QVERIFY(!reloaded.removeRecentFile(QStringLiteral("a.spe")));
+    QCOMPARE(reloaded.recentFiles().count(), 1);
+    reloaded.clearRecentFiles();
+    QVERIFY(reloaded.recentFiles().isEmpty());
+}
+
+/**
+ *
+ * GuiState: one instance for the run, starting with no launch file and no
+ * open file name, holding what it is given.
+ *
+ **/
+void TestProjectUnit::guiStateValues()
+{
+    QCOMPARE(&guiState(), &GuiState::instance());
+    GuiState state;
+    QVERIFY(state.launchFile().isEmpty());
+    QVERIFY(state.currentOpenFileName().isEmpty());
+    QVERIFY(!state.active());
+    QVERIFY(!state.timersPaused());
+    state.setActive(true);
+    state.setTimersPaused(true);
+    QVERIFY(state.active());
+    QVERIFY(state.timersPaused());
+    state.setLaunchFile(QStringLiteral("C:\\data\\a.spe"));
+    state.setCurrentOpenFileName(QStringLiteral("C:/data/b.spe"));
+    QCOMPARE(state.launchFile(), QStringLiteral("C:\\data\\a.spe"));
+    QCOMPARE(state.currentOpenFileName(), QStringLiteral("C:/data/b.spe"));
+}
+
+void TestProjectUnit::brushSettingsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectBrushSettings defaults = project.brushSettings();
+    QCOMPARE(defaults.size, 0);
+    QCOMPARE(defaults.square, false);
+    QCOMPARE(defaults.threeD, false);
+    QCOMPARE(defaults.segmentAppliesLocks, false);
+
+    ProjectBrushSettings settings;
+    settings.size = 9;
+    settings.sizeY = 7;
+    settings.sizeZ = 3;
+    settings.square = true;
+    settings.threeD = true;
+    settings.brightenUp = 23;
+    settings.brightenDown = 17;
+    settings.brightenSoft = 4;
+    settings.segmentAppliesMasks = true;
+    settings.segmentAppliesLocks = true;
+    project.setBrushSettings(settings);
+    project.updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.size = 11;
+    });
+    const ProjectBrushSettings read = project.brushSettings();
+    QCOMPARE(read.size, 11);
+    QCOMPARE(read.sizeY, 7);
+    QCOMPARE(read.sizeZ, 3);
+    QCOMPARE(read.square, true);
+    QCOMPARE(read.threeD, true);
+    QCOMPARE(read.brightenUp, 23);
+    QCOMPARE(read.brightenDown, 17);
+    QCOMPARE(read.brightenSoft, 4);
+    QCOMPARE(read.segmentAppliesMasks, true);
+    QCOMPARE(read.segmentAppliesLocks, true);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.brushSettings().size, 0);
+    QCOMPARE(project.brushSettings().threeD, false);
+}
+
+void TestProjectUnit::generationSettingsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectGenerationSettings defaults = project.generationSettings();
+    QCOMPARE(defaults.lceRadius, 0);
+    QCOMPARE(defaults.rangeHardFill, false);
+    QCOMPARE(defaults.gradientMaxDist, 0);
+
+    ProjectGenerationSettings settings;
+    settings.lceBoost = 14;
+    settings.lceRadius = 3;
+    settings.lceAdjust = 2;
+    settings.rangeHardFill = true;
+    settings.rangeSelectedOnly = true;
+    settings.hiddenMasksLocked = true;
+    settings.gradientDensity = 2;
+    settings.gradientMinDist = 5;
+    settings.gradientMinDistValue = 3;
+    settings.gradientMaxDist = 40;
+    settings.gradientMaxDistValue = 20;
+    project.setGenerationSettings(settings);
+    project.updateGenerationSettings([](ProjectGenerationSettings &generation)
+    {
+        generation.lceRadius = 4;
+    });
+    const ProjectGenerationSettings read = project.generationSettings();
+    QCOMPARE(read.lceBoost, 14);
+    QCOMPARE(read.lceRadius, 4);
+    QCOMPARE(read.lceAdjust, 2);
+    QCOMPARE(read.rangeHardFill, true);
+    QCOMPARE(read.rangeSelectedOnly, true);
+    QCOMPARE(read.hiddenMasksLocked, true);
+    QCOMPARE(read.gradientDensity, 2);
+    QCOMPARE(read.gradientMinDist, 5);
+    QCOMPARE(read.gradientMinDistValue, 3);
+    QCOMPARE(read.gradientMaxDist, 40);
+    QCOMPARE(read.gradientMaxDistValue, 20);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.generationSettings().lceRadius, 0);
+    QCOMPARE(project.generationSettings().hiddenMasksLocked, false);
+}
+
+void TestProjectUnit::editingOptionsAreReadAsOneValue()
+{
+    Project project;
+    const ProjectEditingOptions defaults = project.editingOptions();
+    QCOMPARE(defaults.curveMarkersAsCrosses, false);
+    QCOMPARE(defaults.curveShapeLocked, false);
+    QCOMPARE(defaults.masksMoveForward, false);
+    QCOMPARE(defaults.masksMoveBack, false);
+    QCOMPARE(defaults.segmentsLocked, false);
+
+    ProjectEditingOptions options;
+    options.curveMarkersAsCrosses = true;
+    options.curveShapeLocked = true;
+    options.masksMoveForward = true;
+    options.segmentsLocked = true;
+    project.setEditingOptions(options);
+    project.updateEditingOptions([](ProjectEditingOptions &editing)
+    {
+        editing.masksMoveForward = false;
+        editing.masksMoveBack = true;
+    });
+    const ProjectEditingOptions read = project.editingOptions();
+    QCOMPARE(read.curveMarkersAsCrosses, true);
+    QCOMPARE(read.curveShapeLocked, true);
+    QCOMPARE(read.masksMoveForward, false);
+    QCOMPARE(read.masksMoveBack, true);
+    QCOMPARE(read.segmentsLocked, true);
+
+    // A cleared project starts again from the defaults
+    project.clear();
+    QCOMPARE(project.editingOptions().curveShapeLocked, false);
+    QCOMPARE(project.editingOptions().masksMoveBack, false);
 }
 
 void TestProjectUnit::geometryIsReadAsOneValue()
@@ -603,7 +1302,10 @@ void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
                 break;
             case 3:
                 project.setNotes(QStringLiteral("n"));
-                project.setCurrentZoom(2.0);
+                project.updateDisplaySettings([](ProjectDisplaySettings &display)
+                {
+                    display.zoom = 2.0;
+                });
                 project.notes();
                 break;
             case 4:

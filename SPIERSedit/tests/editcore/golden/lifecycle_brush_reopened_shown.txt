@@ -1,0 +1,7 @@
+Size box = 9
+Bright boxes = 23 17 4
+Square ticked = 0
+3D brush ticked = 1
+Applies masks ticked = 1
+Applies locks ticked = 1
+Brush pixels = 249

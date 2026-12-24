@@ -46,6 +46,7 @@
 QString CrashDetector::s_appName;
 QString CrashDetector::s_appVersion;
 int CrashDetector::s_crashHandlerInstalled = 0;
+QtMessageHandler CrashDetector::s_previousMessageHandler = nullptr;
 
 void CrashDetector::installCrashHandlers(const QString &appName)
 {
@@ -291,11 +292,28 @@ static void qtCrashHandler(QtMsgType type, const QMessageLogContext &context, co
 
         inHandler = false;
     }
+
+    // Pass every message on, so the program's own log (or Qt's default output) still gets it
+    CrashDetector::forwardMessage(type, context, msg);
+}
+
+/**
+ *
+ * Passes a message to the handler that was installed before the crash
+ * detector's (Qt 6 returns its default handler when there was none).
+ *
+ **/
+void CrashDetector::forwardMessage(QtMsgType type, const QMessageLogContext &context, const QString &msg)
+{
+    if (s_previousMessageHandler)
+    {
+        s_previousMessageHandler(type, context, msg);
+    }
 }
 
 void CrashDetector::installQtMessageHandler()
 {
-    qInstallMessageHandler(qtCrashHandler);
+    s_previousMessageHandler = qInstallMessageHandler(qtCrashHandler);
     qDebug() << "CrashDetector: Qt message handler installed";
 }
 

@@ -31,10 +31,6 @@
   <property name="windowTitle">
    <string>Contrast / background colour for mask</string>
   </property>
-  <property name="windowIcon">
-   <iconset>
-    <normaloff>.</normaloff>.</iconset>
-  </property>
   <property name="modal">
    <bool>true</bool>
   </property>

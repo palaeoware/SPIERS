@@ -46,6 +46,24 @@ private slots:
     void refusedSettingsFileKeepsTheOpenProject();
     void eachNewAndOpenStartsAFreshProject();
     void olderFileWithoutZSamplingOpensUnsampled();
+    void displaySettingsSurviveSaveAndReopen();
+    void zoomBoxAcceptsAnyPercentage();
+    void panelVisibilitySurvivesSaveAndReopen();
+    void selectionSurvivesSaveAndReopen();
+    void brushSettingsSurviveSaveAndReopen();
+    void editingOptionsSurviveSaveAndReopen();
+    void refusedNewKeepsTheOpenProjectName();
+    void mlFeaturesSurviveSaveAndReopen();
+    void appSettingsSurviveTheDialogAndRestart();
+    void recentFilesFollowOpensAndSaves();
+    void fileNamedAtLaunchOpensOnTheFirstTick();
+    void legacySettingsReadErrorsAreCounted();
+    void dialogsShowTheProgramIcon();
+    void testMenuOnlyInDebugBuilds();
+    void settingsMemoryBoxesHaveSafeRanges();
+    void dockPanelsScrollRatherThanSquash();
+    void panelGetsItsHeightBackWhenShownAgain();
+    void panelCloseButtonUnticksItsMenuItem();
     void cleanup();
 };
 
@@ -68,11 +86,46 @@ private slots:
     void editsPersistAcrossSliceChanges();
     void undoRedoRestoresBuffers();
     void undoWithoutHistoryDoesNothing();
+    void dirtyFlagsFollowEditsSavesAndUndo();
+    void undoHistoryIsTrimmedToTheMemoryLimit();
+    void undoMemoryLimitAboveTwoGigabytes();
+    void curveCommandUndoAsksAndClearsRedo();
+    void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();
     void curvesRoundTripAndMaskFromCurve();
     void deleteMaskSegmentAndCurve();
     void outputObjectsNewGroupDelete();
+    void unsavedPaintingSurvivesReloads();
+    void threeDBrushDepthFollowsCalibration_data();
+    void threeDBrushDepthFollowsCalibration();
+    void threeDBrushEveryModeMatchesGolden();
+    void threeDBrightenReachesTheSameSlices();
+    void threeDDragPaintsTheSliceThenTheRestOnRelease();
+    void threeDDragIsOneUndoStep_data();
+    void threeDDragIsOneUndoStep();
+    void brushShapesPaintTheirFootprint();
+    void slowUndoShowsProgress();
+    void actionIconsContrastWithTheme();
+    void threeDStrokeAsksBeforeLargeUndo_data();
+    void threeDStrokeAsksBeforeLargeUndo();
+    void undoStepsAreLabelled();
+    void undoHistoryPanelRestoresSteps();
+    void undoHistoryPanelAsksOnceForCurveSteps_data();
+    void undoHistoryPanelAsksOnceForCurveSteps();
+    void undoHistoryPanelClearsHistory_data();
+    void undoHistoryPanelClearsHistory();
+    void undoHistoryPanelStartsAtATrimmedSliceChange();
+    void undoHistoryPanelRestoreStoresEditsFirst();
+    void undoAndRedoWithUnstoredEdits();
+    void redoAcrossASliceChangeWithUnstoredEdits();
+    void undoStepsStoreOnlyChanges();
+    void undoSkipsChangesWithoutAPixelBaseline();
+    void progressDialogStopsOnEscapeOrClose_data();
+    void progressDialogStopsOnEscapeOrClose();
+    void undoTimerDuringThreeDBrush();
+    void pausedTimersDoNothing();
+    void sceneMouseFloodFillAndPan();
     void cleanup();
 
 private:
@@ -98,7 +151,11 @@ private slots:
     void machineLearningTrainAndGenerate();
     void legacyPolynomialOnlyForOlderProjects();
     void resampleChangesBinning();
+    void gradientSkipsSlicesWithoutTheCurve();
     void greyscaleSourceGeneration();
+    void generationSettingsReachGenerationAndFile();
+    void gradientPreviewFollowsTheCheckBox();
+    void newProjectGradientBoxesShowItsValues();
     void cleanup();
 
 private:
@@ -120,6 +177,9 @@ private slots:
     void spvExportMatchesGolden();
     void legacySpvExportMatchesGolden();
     void measureVolumes();
+    void spvExportWithSegmentCurve();
+    void outputSettingsReachExportAndFile();
+    void spvExportStopsOnEscape();
     void cleanup();
 
 private:
@@ -145,11 +205,56 @@ private slots:
     void editingDuringPreviewBuilds();
     void projectSwitchDuringPreviewBuild();
     void segmentDeleteDuringPreviewBuild();
+    void paintingDuringPreviewBuilds();
+    void previewWorkerSlices();
+    void previewRebuildWaitsWhileEditing();
+    void previewPriorityHighKeepsBuilding();
+    void previewPrioritySetting();
+    void sliceSavesDoNotWaitForTheDisk();
+    void readsSeeQueuedSliceWrites();
     void cleanup();
 
 private:
     QStringList m_sliceBaseline; /// Per-slice in-memory buffer hashes with no background work
     QString m_root;              /// Project folder for this suite
+};
+
+/**
+ *
+ * Opt-in tests on large real datasets (SPIERS_REALDATA_DIR), covering the
+ * manual GUI smoke checklist: navigation, every brush, objects and curves,
+ * every generation tab, ML, painting during 3D preview builds, every export,
+ * save and reopen, and the idle timers. Run with --suite RealData.
+ *
+ **/
+class TestRealData : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void openAndNavigate();
+    void brushModesUndoRedo();
+    void objectsAndCurves();
+    void generationEveryTab();
+    void machineLearning();
+    void threeDBrushOnCalibratedData();
+    void longThreeDDragOnLargeData_data();
+    void longThreeDDragOnLargeData();
+    void previewWhilePainting();
+    void exportEverything();
+    void saveCloseReopen();
+    void idleTimers();
+    void cleanup();
+
+private:
+    /// Open the main dataset and wait for its preview build
+    bool openMain(QString *errorMessage);
+
+    QStringList m_projects; /// The mirrored datasets' .spe files
+    QString m_main;         /// Dataset with the most segments (most tests use it)
+    QString m_large;        /// Dataset with the most slices
+    QString m_exportRoot;   /// Folder for exported files
 };
 
 /**

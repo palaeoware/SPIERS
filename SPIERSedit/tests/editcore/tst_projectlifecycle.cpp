@@ -15,33 +15,391 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "appsettings.h"
+#include "guistate.h"
+#include "paintbrush.h"
+#include "curves.h"
 #include "editcoretests.h"
 #include "fileio.h"
 #include "globals.h"
 #include "mainwindow.h"
-#include "resampleimpl.h"
-#include "slicespacingdialogimpl.h"
+#include "mlfeaturepresets.h"
+#include "mlinterface.h"
+#include "newprojectdialog.h"
+#include "resampledialog.h"
+#include "settingsdialog.h"
+#include "slicespacingdialog.h"
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QAction>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QDataStream>
+#include <QDialogButtonBox>
+#include <QDockWidget>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QInputDialog>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPointer>
+#include <QProgressDialog>
 #include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
 #include <QScopeGuard>
+#include <QSettings>
+#include <QSlider>
+#include <QSpinBox>
 #include <QTest>
+
+#include <cmath>
+
+extern QImage GenerateThresh();
 
 void TestProjectLifecycle::initTestCase()
 {
     QVERIFY(Harness::window() != nullptr);
 }
 
+/**
+ *
+ * The old Visual Basic SPIERS import reads settings.dat with helpers that
+ * count every read past the end of the file. A version -6 file cut short after
+ * a few fields must report how many reads failed. Records the warnings shown.
+ *
+ **/
+void TestProjectLifecycle::legacySettingsReadErrorsAreCounted()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_legacy_read_errors");
+    spec.slices = 3;
+    spec.seed = 71;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    const QString folder = Harness::workRoot() + QStringLiteral("/legacy_read_errors");
+    QDir(folder).removeRecursively();
+    QVERIFY(QDir().mkpath(folder));
+
+    QStringList lines;
+    auto importWith = [&](const QString &label, int extraShorts)
+    {
+        QFile file(folder + QStringLiteral("/settings.dat"));
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QDataStream out(&file);
+        out.setByteOrder(QDataStream::LittleEndian);
+        out << static_cast<qint16>(-6);
+        for (int i = 0; i < extraShorts; i++)
+        {
+            out << static_cast<qint16>(1);
+        }
+        file.close();
+
+        const int before = DialogResponder::instance()->messages().count();
+        GetSettings(QDir(folder));
+        const QStringList shown = DialogResponder::instance()->messages().mid(before);
+        lines << label + QStringLiteral(": ") + (shown.isEmpty() ? QStringLiteral("(no message)") : shown.join(QStringLiteral(" | ")));
+    };
+
+    importWith(QStringLiteral("cut short after 3 fields"), 3);
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_legacy_read_errors"), lines);
+}
+
+/**
+ *
+ * Every window shows the SPIERSedit logo in its title bar: the main window
+ * gives its icon to the application, and dialogs, message boxes and progress
+ * boxes take it from there.
+ *
+ **/
+void TestProjectLifecycle::dialogsShowTheProgramIcon()
+{
+    const QIcon programIcon = Harness::window()->windowIcon();
+    QVERIFY2(!programIcon.isNull(), "the main window has no icon");
+    QCOMPARE(qApp->windowIcon().cacheKey(), programIcon.cacheKey());
+
+    QMessageBox messageBox;
+    QCOMPARE(messageBox.windowIcon().cacheKey(), programIcon.cacheKey());
+    QProgressDialog progress;
+    QCOMPARE(progress.windowIcon().cacheKey(), programIcon.cacheKey());
+    SettingsDialog settings;
+    QCOMPARE(settings.windowIcon().cacheKey(), programIcon.cacheKey());
+    SliceSpacingDialog spacing;
+    QCOMPARE(spacing.windowIcon().cacheKey(), programIcon.cacheKey());
+}
+
+/**
+ *
+ * The Test menu (Test Crash Handler) is for developers: it is in the menu
+ * bar of debug builds only.
+ *
+ **/
+void TestProjectLifecycle::testMenuOnlyInDebugBuilds()
+{
+    MainWindow *window = Harness::window();
+#ifdef QT_DEBUG
+    QVERIFY(window->menuTest->menuAction()->isVisible());
+    QVERIFY(window->actionTestCrashHandler->isEnabled());
+#else
+    QVERIFY(!window->menuTest->menuAction()->isVisible());
+    QVERIFY(!window->actionTestCrashHandler->isEnabled());
+#endif
+}
+
+/**
+ *
+ * The Settings dialog keeps the undo memory to 16-65536 MB and the slice
+ * cache to 64-65536 MB: both are held in memory, so a huge value can use up
+ * the computer's memory, and an undo limit of 0 keeps no undo steps.
+ *
+ **/
+void TestProjectLifecycle::settingsMemoryBoxesHaveSafeRanges()
+{
+    SettingsDialog dialog;
+    QCOMPARE(dialog.SpinBoxUndo->minimum(), 16);
+    QCOMPARE(dialog.SpinBoxUndo->maximum(), 65536);
+    QCOMPARE(dialog.SpinBoxCache->minimum(), 64);
+    QCOMPARE(dialog.SpinBoxCache->maximum(), 65536);
+}
+
+/**
+ *
+ * With every panel open on both sides, the main window still fits the
+ * screen, and no spin box, combo box, line edit or button in a panel is
+ * squashed below the height it needs: a crowded panel scrolls instead.
+ * Every panel but the 3D preview has its contents in a scroll area that
+ * scrolls vertically only, and is wide enough that nothing is cut off; the
+ * 3D preview never scrolls.
+ *
+ **/
+void TestProjectLifecycle::dockPanelsScrollRatherThanSquash()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_dock_panels");
+    spec.slices = 3;
+    spec.seed = 71;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    QList<QDockWidget *> docks;
+    QList<bool> wasVisible;
+    for (QDockWidget *dock : window->findChildren<QDockWidget *>())
+    {
+        if (!dock->isFloating())
+        {
+            docks << dock;
+            wasVisible << dock->isVisible();
+        }
+    }
+    auto restore = qScopeGuard([&docks, &wasVisible]()
+    {
+        for (int i = 0; i < docks.count(); i++)
+        {
+            docks[i]->setVisible(wasVisible[i]);
+        }
+        QCoreApplication::processEvents();
+    });
+    for (QDockWidget *dock : std::as_const(docks))
+    {
+        dock->setVisible(true);
+    }
+    for (int i = 0; i < 5; i++)
+    {
+        QCoreApplication::processEvents();
+    }
+
+    QVERIFY(qobject_cast<QScrollArea *>(window->DockPreview3D->widget()) == nullptr);
+    QStringList problems;
+    const int screenHeight = window->screen()->availableGeometry().height();
+    if (window->minimumSizeHint().height() > screenHeight)
+    {
+        problems << QStringLiteral("main window needs %1 px, screen has %2").arg(window->minimumSizeHint().height()).arg(screenHeight);
+    }
+    for (QDockWidget *dock : std::as_const(docks))
+    {
+        if (dock == window->DockPreview3D)
+        {
+            continue;
+        }
+        QScrollArea *scrollArea = qobject_cast<QScrollArea *>(dock->widget());
+        if (!scrollArea)
+        {
+            problems << dock->objectName() + QStringLiteral(": contents not in a scroll area");
+        }
+        else if (dock->isVisible())
+        {
+            // Only vertical scrolling: no horizontal bar, and the panel is wide enough that nothing is cut off
+            if (scrollArea->horizontalScrollBarPolicy() != Qt::ScrollBarAlwaysOff)
+            {
+                problems << dock->objectName() + QStringLiteral(": can scroll horizontally");
+            }
+            QWidget *contents = scrollArea->widget();
+            if (contents->width() > scrollArea->viewport()->width())
+            {
+                problems << QStringLiteral("%1: contents %2 px wide in a %3 px view").arg(dock->objectName())
+                         .arg(contents->width()).arg(scrollArea->viewport()->width());
+            }
+        }
+        const QList<QWidget *> children = dock->findChildren<QWidget *>();
+        for (QWidget *child : children)
+        {
+            // The line edit inside a spin box or combo box is sized by its owner, which is checked itself
+            const bool innerEdit = qobject_cast<QLineEdit *>(child)
+                                   && (qobject_cast<QAbstractSpinBox *>(child->parentWidget()) || qobject_cast<QComboBox *>(child->parentWidget()));
+            const bool control = !innerEdit && (qobject_cast<QAbstractSpinBox *>(child) || qobject_cast<QComboBox *>(child)
+                                                || qobject_cast<QLineEdit *>(child) || qobject_cast<QPushButton *>(child));
+            if (control && child->isVisible() && child->height() < child->minimumSizeHint().height())
+            {
+                problems << QStringLiteral("%1/%2: %3 px high, needs %4").arg(dock->objectName(), child->objectName())
+                         .arg(child->height()).arg(child->minimumSizeHint().height());
+            }
+            if (control && child->isVisible() && child->width() < child->minimumSizeHint().width())
+            {
+                problems << QStringLiteral("%1/%2: %3 px wide, needs %4").arg(dock->objectName(), child->objectName())
+                         .arg(child->width()).arg(child->minimumSizeHint().width());
+            }
+        }
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
+/**
+ *
+ * Closing a panel gives its height to the others on that side; showing it
+ * again gives it back, so the 3D preview (or any panel) returns to the
+ * height it had rather than keeping the space it was lent.
+ *
+ **/
+void TestProjectLifecycle::panelGetsItsHeightBackWhenShownAgain()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_panel_heights");
+    spec.slices = 3;
+    spec.seed = 73;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    auto settle = []()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            QCoreApplication::processEvents();
+        }
+    };
+    window->DockPreview3D->setVisible(true);
+    window->DockMasksSettings->setVisible(true);
+    window->dockWidget_Generate->setVisible(true);
+    settle();
+    const int previewHeight = window->DockPreview3D->height();
+    const int masksHeight = window->DockMasksSettings->height();
+    const int generateHeight = window->dockWidget_Generate->height();
+
+    for (QDockWidget *panel : {window->DockMasksSettings, window->dockWidget_Generate})
+    {
+        panel->setVisible(false);
+        settle();
+        panel->setVisible(true);
+        settle();
+    }
+    const QString heights = QStringLiteral("preview %1 -> %2, masks %3 -> %4, generate %5 -> %6")
+                            .arg(previewHeight).arg(window->DockPreview3D->height()).arg(masksHeight)
+                            .arg(window->DockMasksSettings->height()).arg(generateHeight).arg(window->dockWidget_Generate->height());
+    QVERIFY2(qAbs(window->DockPreview3D->height() - previewHeight) <= 2, qPrintable(heights));
+    QVERIFY2(qAbs(window->DockMasksSettings->height() - masksHeight) <= 2, qPrintable(heights));
+    QVERIFY2(qAbs(window->dockWidget_Generate->height() - generateHeight) <= 2, qPrintable(heights));
+}
+
+/**
+ *
+ * Every panel has a close button. Closing a panel with it hides the panel,
+ * unticks its Window menu item and records it as hidden in the project, as
+ * unticking the menu item does; ticking the item shows it again.
+ *
+ **/
+void TestProjectLifecycle::panelCloseButtonUnticksItsMenuItem()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_panel_close");
+    spec.slices = 3;
+    spec.seed = 79;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    struct Panel
+    {
+        QDockWidget *dock;
+        QAction *action;
+        bool (*shown)(const ProjectPanelSettings &); /// The project's setting for the panel, or null if it has none
+    };
+    const QList<Panel> panels = {
+        {window->dockWidget_Main, window->actionMain_Toolbox, [](const ProjectPanelSettings &p) { return p.showToolbox; }},
+        {window->SliceSelector, window->actionSlice_Selector, [](const ProjectPanelSettings &p) { return p.showSliceSelector; }},
+        {window->dockWidget_Generate, window->actionGeneration, [](const ProjectPanelSettings &p) { return p.showGeneration; }},
+        {window->DockMasksSettings, window->actionMasks, [](const ProjectPanelSettings &p) { return p.showMasks; }},
+        {window->DockSegmentsSettings, window->actionSegments, [](const ProjectPanelSettings &p) { return p.showSegments; }},
+        {window->DockCurvesSettings, window->actionCurves, [](const ProjectPanelSettings &p) { return p.showCurves; }},
+        {window->DockOutputSettings, window->actionOutput, [](const ProjectPanelSettings &p) { return p.showOutput; }},
+        {window->DockHist, window->actionHistorgram, [](const ProjectPanelSettings &p) { return p.showHistogram; }},
+        {window->DockInfo, window->actionInfo, [](const ProjectPanelSettings &p) { return p.showInfo; }},
+        {window->DockPreview3D, window->action3DPreview, [](const ProjectPanelSettings &p) { return p.show3DPreview; }},
+        {window->DockGenerateTestData, window->actionGenerateTestData, nullptr},
+        {window->undoHistoryDock(), window->undoHistoryDock()->toggleViewAction(), nullptr},
+    };
+
+    QStringList problems;
+    for (const Panel &panel : panels)
+    {
+        const QString name = panel.dock->objectName();
+        const bool wasVisible = panel.dock->isVisible();
+        const bool wasChecked = panel.action->isChecked();
+        if (!panel.dock->features().testFlag(QDockWidget::DockWidgetClosable))
+        {
+            problems << name + QStringLiteral(": no close button");
+            continue;
+        }
+        if (!panel.action->isChecked())
+        {
+            panel.action->trigger();
+        }
+        QCoreApplication::processEvents();
+        panel.dock->close(); // what the close button does
+        QCoreApplication::processEvents();
+        if (panel.dock->isVisible() || panel.action->isChecked()
+                || (panel.shown && panel.shown(requireProject()->panelSettings())))
+        {
+            problems << QStringLiteral("%1 after close: visible %2, ticked %3").arg(name).arg(panel.dock->isVisible())
+                     .arg(panel.action->isChecked());
+        }
+        panel.action->trigger();
+        QCoreApplication::processEvents();
+        if (!panel.dock->isVisible() || !panel.action->isChecked() || (panel.shown && !panel.shown(requireProject()->panelSettings())))
+        {
+            problems << name + QStringLiteral(": not shown again by its menu item");
+        }
+        if (panel.action->isChecked() != wasChecked)
+        {
+            panel.action->trigger();
+        }
+        panel.dock->setVisible(wasVisible);
+        QCoreApplication::processEvents();
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
 void TestProjectLifecycle::cleanup()
 {
+    // Every pixel buffer access, in the program and the test, held the lock
+    const int unguarded = Project::unguardedPixelAccesses();
+    Project::resetUnguardedPixelAccesses();
+    QCOMPARE(unguarded, 0);
     QVERIFY2(Harness::unexpectedDialogReport().isEmpty(), qPrintable(Harness::unexpectedDialogReport()));
     DialogResponder::instance()->reset();
 }
@@ -121,7 +479,10 @@ void TestProjectLifecycle::saveAndReopenRoundTrip()
     requireProject()->segments()[0]->RangeTop = 180;
     requireProject()->setPixPerMM(12.5);
     requireProject()->setSlicePerMM(4.25);
-    MaxTriangles = 2500;
+    requireProject()->updateOutputSettings([](ProjectOutputSettings &output)
+    {
+        output.maxTriangles = 2500;
+    });
     Harness::gotoSlice(5);
     Harness::gotoSlice(2);
 
@@ -234,8 +595,9 @@ void TestProjectLifecycle::fileNotesFollowTheProject()
     auto fileNotesState = [](const QString &when) -> QStringList
     {
         QString stored = requireProject()->fileNotes();
-        QString recent = RecentFileList.isEmpty() ? QStringLiteral("<none>") : RecentFileList.first().Notes;
-        QString recentFile = RecentFileList.isEmpty() ? QString() : QFileInfo(RecentFileList.first().File).fileName();
+        const QList<RecentFiles> recentFiles = appSettings().recentFiles();
+        QString recent = recentFiles.isEmpty() ? QStringLiteral("<none>") : recentFiles.first().Notes;
+        QString recentFile = recentFiles.isEmpty() ? QString() : QFileInfo(recentFiles.first().File).fileName();
         return {
             when + QStringLiteral(" FileNotes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
             when + QStringLiteral(" recent[0] = ") + recentFile + QStringLiteral(" : ") + recent.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
@@ -327,9 +689,8 @@ void TestProjectLifecycle::sampleArrayFollowsTheProject()
  * its count and the sampling must follow each step.
  *
  * A 4-slice project is created first so the state carried over from earlier
- * tests is always the same: File > New sets LastOutputFile from the full slice
- * count, and the output range spin box only clamps it when its value changes,
- * so the previous project's spin box value shows up in LastOutputFile.
+ * tests is always the same (it once fixed LastOutputFile, which File > New
+ * took from the full slice count until 1d7558d).
  *
  **/
 void TestProjectLifecycle::zSamplingFollowsTheProject()
@@ -360,7 +721,7 @@ void TestProjectLifecycle::zSamplingFollowsTheProject()
     VERIFY_GOLDEN(QStringLiteral("lifecycle_zsampling_reopened_state"), dumpProjectState(Harness::projectRoot()));
 
     {
-        resampleImpl dialog;
+        ResampleDialog dialog;
         dialog.SpinBoxZ->setValue(2);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
@@ -375,8 +736,7 @@ void TestProjectLifecycle::zSamplingFollowsTheProject()
  * Change slice spacing on two working slices, then Set slice position on a
  * third, through the real dialogs. FullStretches holds a position for every
  * source slice and Stretches the sampled ones; both must survive save and
- * reopen. A 4-slice project is created first to fix the carried-over
- * LastOutputFile (see zSamplingFollowsTheProject).
+ * reopen. A 4-slice project is created first, as in zSamplingFollowsTheProject.
  *
  **/
 /**
@@ -411,6 +771,7 @@ void TestProjectLifecycle::openingAnotherProjectReloadsItsSlices()
         for (int slice = 0; slice < first.slices; slice++)
         {
             Harness::gotoSlice(slice);
+            PixelBuffersLocker pixelsLocker;
             result.append(Harness::currentSliceFingerprint() + QStringLiteral(" | ") + hashImage(requireProject()->colourArray()));
         }
         Harness::gotoSlice(0);
@@ -444,7 +805,7 @@ void TestProjectLifecycle::refusedSettingsFileKeepsTheOpenProject()
     spec.seed = 21;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     Harness::saveProject();
-    const QString openFile = FullSettingsFileName;
+    const QString openFile = requireProject()->fullSettingsFileName();
     const QStringList stateBefore = dumpProjectState(Harness::projectRoot());
 
     const QString refusedPath = QDir(Harness::workRoot()).absoluteFilePath(QStringLiteral("not_spiers.spe"));
@@ -459,8 +820,8 @@ void TestProjectLifecycle::refusedSettingsFileKeepsTheOpenProject()
     QVERIFY(!Harness::openProject(refusedPath, &error));
     QVERIFY2(DialogResponder::instance()->messages().join(QStringLiteral("\n")).contains(QStringLiteral("is not a valid SPIERSedit file")),
              qPrintable(DialogResponder::instance()->messages().join(QStringLiteral("\n"))));
-    QVERIFY(Active);
-    QCOMPARE(FullSettingsFileName, openFile);
+    QVERIFY(guiState().active());
+    QCOMPARE(requireProject()->fullSettingsFileName(), openFile);
     QCOMPARE(dumpProjectState(Harness::projectRoot()), stateBefore);
 
     Harness::saveProject();
@@ -488,18 +849,22 @@ void TestProjectLifecycle::olderFileWithoutZSamplingOpensUnsampled()
     QCOMPARE(requireProject()->slices().zsparsity, 1);
 
     // Distinctive values, so the fields written after zsparsity can be found in the file.
-    yaw = 12.5;
-    pitch = -3.25;
-    roll = 7.75;
+    requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.yaw = 12.5;
+        display.pitch = -3.25;
+        display.roll = 7.75;
+    });
     Harness::saveProject();
-    const QString speFile = FullSettingsFileName;
+    const QString speFile = requireProject()->fullSettingsFileName();
 
     QByteArray marker;
     {
         QDataStream stream(&marker, QIODevice::WriteOnly);
         stream.setVersion(QDataStream::Qt_4_3);
         stream.setByteOrder(QDataStream::LittleEndian); // as WriteSettings
-        stream << requireProject()->slices().zsparsity << ThreeDmode << BrushY << BrushZ << yaw << pitch << roll;
+        stream << requireProject()->slices().zsparsity << requireProject()->brushSettings().threeD << requireProject()->brushSettings().sizeY << requireProject()->brushSettings().sizeZ
+               << requireProject()->displaySettings().yaw << requireProject()->displaySettings().pitch << requireProject()->displaySettings().roll;
     }
 
     // New and Open save the open project first, so switch to another project
@@ -598,7 +963,7 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
     selectOnly({2, 3});
     DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
     {
-        slicespacingdialogImpl *dialog = qobject_cast<slicespacingdialogImpl *>(widget);
+        SliceSpacingDialog *dialog = qobject_cast<SliceSpacingDialog *>(widget);
         if (dialog == nullptr)
         {
             return false;
@@ -636,4 +1001,854 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
     QVERIFY2(Harness::openProject(otherSpeFile, &error), qPrintable(error));
     QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_slicespacing_reopened_state"), dumpProjectState(Harness::projectRoot()));
+}
+
+/**
+ *
+ * The display settings at values other than their defaults, set through the
+ * window as a user would: zoom, transparency (and its toggle), contrast, the
+ * threshold, masks and segments overlays, the slice position, and the skew.
+ * The slice shown on screen uses them, and they are saved to and read back
+ * from the .spe. The 3D angles have no controls, so they are set directly.
+ *
+ **/
+void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_display");
+    spec.slices = 5;
+    spec.seed = 31;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    Harness::gotoSlice(2);
+
+    window->ZoomSpinBox->setValue(250);
+    window->TransSlider->setValue(7);
+    window->actionToggle_Source->trigger();   // remembers 7, shows the source fully
+    window->MinSlider->setValue(20);
+    window->MaxSlider->setValue(200);
+    window->actionThreshold->trigger();
+    window->actionShowMasks->trigger();
+    window->actionShowSegs->trigger();
+    window->actionShow_position_slice_selector->trigger();
+    window->Edge_Down_MM->setValue(1.5);
+    window->Edge_Left_MM->setValue(-2.25);
+    requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
+    {
+        display.yaw = 12.5;
+        display.pitch = -3.25;
+        display.roll = 7.75;
+    });
+    Harness::processEvents();
+
+    QStringList shown;
+    shown << QStringLiteral("Composite = ") + hashImage(GenerateThresh());
+    shown << QStringLiteral("Scale = ") + QString::number(window->graphicsView->transform().m11());
+    shown << QStringLiteral("Title = ") + window->windowTitle().section(QLatin1Char('/'), -1);
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_display_shown"), shown);
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_display_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    QCOMPARE(window->ZoomSpinBox->value(), 250);
+    QCOMPARE(window->TransSlider->value(), 15);
+    QCOMPARE(window->MinSlider->value(), 20);
+    QCOMPARE(window->MaxSlider->value(), 200);
+    QCOMPARE(window->Edge_Down_MM->value(), 1.5);
+    QCOMPARE(window->Edge_Left_MM->value(), -2.25);
+}
+
+/**
+ *
+ * A zoom typed into the zoom box is used as typed. It used to be divided by
+ * 100 in whole numbers: 10-99% gave zoom 0 (the image vanished) and 250%
+ * gave 200%, with the slider left at the typed value.
+ *
+ **/
+void TestProjectLifecycle::zoomBoxAcceptsAnyPercentage()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_zoom");
+    spec.slices = 3;
+    spec.seed = 37;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    for (int percent : {50, 250, 100})
+    {
+        window->ZoomSpinBox->setValue(percent);
+        Harness::processEvents();
+        const QString row = QStringLiteral("typed %1%: ").arg(percent);
+        QVERIFY2(qFuzzyCompare(window->graphicsView->transform().m11(), percent / 100.0),
+                 qPrintable(row + QStringLiteral("view scale %1").arg(window->graphicsView->transform().m11())));
+        QVERIFY2(window->ZoomSpinBox->value() == percent, qPrintable(row + QStringLiteral("box shows %1").arg(window->ZoomSpinBox->value())));
+        const int slider = static_cast<int>((log10(static_cast<double>(percent)) - 1.0) * 500.0);
+        QVERIFY2(window->ZoomSlider->value() == slider, qPrintable(row + QStringLiteral("slider at %1, not %2").arg(window->ZoomSlider->value()).arg(slider)));
+    }
+}
+
+/**
+ *
+ * Every panel in the Window menu switched from its default through the menu,
+ * as a user would, and the histogram set to the selected masks only. The .spe
+ * saves which panels are shown; reopening shows and ticks the same panels.
+ *
+ **/
+void TestProjectLifecycle::panelVisibilitySurvivesSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_panels");
+    spec.slices = 3;
+    spec.seed = 41;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    struct Panel
+    {
+        QAction *action;
+        QWidget *widget;
+    };
+    const QList<Panel> panels = {
+        {window->actionMain_Toolbox, window->dockWidget_Main},
+        {window->actionSlice_Selector, window->SliceSelector},
+        {window->actionGeneration, window->dockWidget_Generate},
+        {window->actionMasks, window->DockMasksSettings},
+        {window->actionSegments, window->DockSegmentsSettings},
+        {window->actionCurves, window->DockCurvesSettings},
+        {window->actionOutput, window->DockOutputSettings},
+        {window->actionHistorgram, window->DockHist},
+        {window->actionInfo, window->DockInfo},
+        {window->action3DPreview, window->DockPreview3D},
+    };
+    QList<bool> before;
+    for (const Panel &panel : panels)
+    {
+        before.append(panel.action->isChecked());
+    }
+    auto restore = qScopeGuard([&]()
+    {
+        for (int i = 0; i < panels.size(); i++)
+        {
+            if (panels[i].action->isChecked() != before[i])
+            {
+                panels[i].action->trigger();
+            }
+        }
+        if (window->actionHistogram_shows_selected->isChecked())
+        {
+            window->actionHistogram_shows_selected->trigger();
+        }
+        Harness::processEvents();
+    });
+
+    for (const Panel &panel : panels)
+    {
+        panel.action->trigger();
+    }
+    window->actionHistogram_shows_selected->trigger();
+    Harness::processEvents();
+    for (int i = 0; i < panels.size(); i++)
+    {
+        QVERIFY2(panels[i].action->isChecked() != before[i], qPrintable(panels[i].action->objectName()));
+        QVERIFY2(panels[i].widget->isHidden() == before[i], qPrintable(panels[i].widget->objectName()));
+    }
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_panels_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    for (int i = 0; i < panels.size(); i++)
+    {
+        QVERIFY2(panels[i].action->isChecked() != before[i], qPrintable(QStringLiteral("reopened ") + panels[i].action->objectName()));
+        QVERIFY2(panels[i].widget->isHidden() == before[i], qPrintable(QStringLiteral("reopened ") + panels[i].widget->objectName()));
+    }
+    QVERIFY(window->actionHistogram_shows_selected->isChecked());
+}
+
+/**
+ *
+ * The selection at values other than its defaults, chosen through the window
+ * as a user would: the lock mode, a different mask and segment for each mouse
+ * button, and the second curve. The .spe saves them; reopening selects the
+ * same ones and the mask and segment lists mark them (L, R or B).
+ *
+ **/
+void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_selection");
+    spec.slices = 3;
+    spec.seed = 43;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    for (int i = 0; i < 2; i++)
+    {
+        QMetaObject::invokeMethod(window, "on_MaskAdd_pressed", Qt::DirectConnection);
+        QMetaObject::invokeMethod(window, "on_SegmentAdd_pressed", Qt::DirectConnection);
+        QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
+    }
+    Harness::fixRandomColours();
+
+    window->actionLock->trigger();
+    window->MaskBoxLeft->setCurrentIndex(window->MaskBoxLeft->findData(1));
+    window->MaskBoxRight->setCurrentIndex(window->MaskBoxRight->findData(2));
+    window->SegBoxLeft->setCurrentIndex(window->SegBoxLeft->findData(1));
+    window->SegBoxRight->setCurrentIndex(window->SegBoxRight->findData(2));
+    window->CurvesTreeWidget->setCurrentItem(requireProject()->curves()[1]->widgetitem);
+    Harness::processEvents();
+
+    auto marks = [window]()
+    {
+        QStringList lines;
+        const QList<Mask *> masks = requireProject()->maskSettings();
+        for (int i = 0; i < masks.size(); i++)
+        {
+            lines << QStringLiteral("Mask %1 = %2").arg(i).arg(masks[i]->widgetitem->text(0));
+        }
+        const QList<Segment *> segments = requireProject()->segments();
+        for (int i = 0; i < segments.size(); i++)
+        {
+            lines << QStringLiteral("Segment %1 = %2").arg(i).arg(segments[i]->widgetitem->text(0));
+        }
+        lines << QStringLiteral("Boxes = %1 %2 %3 %4")
+              .arg(window->MaskBoxLeft->currentData().toInt()).arg(window->MaskBoxRight->currentData().toInt())
+              .arg(window->SegBoxLeft->currentData().toInt()).arg(window->SegBoxRight->currentData().toInt());
+        lines << QStringLiteral("Lock mode = %1").arg(window->actionLock->isChecked());
+        const QList<QTreeWidgetItem *> selectedCurves = window->CurvesTreeWidget->selectedItems();
+        const QList<Curve *> curves = requireProject()->curves();
+        int selectedCurve = -1;
+        for (int i = 0; i < curves.size(); i++)
+        {
+            if (selectedCurves.size() == 1 && selectedCurves[0] == curves[i]->widgetitem)
+            {
+                selectedCurve = i;
+            }
+        }
+        lines << QStringLiteral("Curve selected in the list = %1").arg(selectedCurve);
+        lines << QStringLiteral("SelectedCurve = %1").arg(requireProject()->selectedCurve());
+        return lines;
+    };
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_selection_shown"), marks());
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    Harness::fixRandomColours();
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_selection_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_selection_reopened_shown"), marks());
+    window->actionBright->trigger();
+}
+
+/**
+ *
+ * The brush settings at values other than their defaults, set through the
+ * window as a user would: size, brighten up, down and soft, the round brush,
+ * the 3D brush, and what the segment brush applies. BrushY and BrushZ have no
+ * controls, so they are set directly. The .spe saves them; reopening restores
+ * the values, the controls and the brush shape.
+ *
+ **/
+void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_brush");
+    spec.slices = 3;
+    spec.seed = 47;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    // The toolbar's brush size box (a private member without an object name)
+    QSpinBox *brushSize = nullptr;
+    for (QSpinBox *box : window->toolBar->findChildren<QSpinBox *>())
+    {
+        if (box->maximum() == 2000)
+        {
+            brushSize = box;
+        }
+    }
+    QVERIFY(brushSize != nullptr);
+
+    brushSize->setValue(9);
+    window->SpinUp->setValue(23);
+    window->SpinDown->setValue(17);
+    window->SpinSoft->setValue(4);
+    window->actionSquare->trigger();                      // round brush
+    window->action3D_Brush->trigger();                    // 3D brush on
+    window->actionSegment_brush_applies_masks->trigger();
+    window->actionSegment_brush_applies_locks->trigger();
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.sizeY = 7;
+    });
+    requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
+    {
+        brushSettings.sizeZ = 3;
+    });
+    Harness::processEvents();
+
+    auto shown = [window, brushSize]()
+    {
+        QStringList lines;
+        lines << QStringLiteral("Size box = %1").arg(brushSize->value());
+        lines << QStringLiteral("Bright boxes = %1 %2 %3").arg(window->SpinUp->value()).arg(window->SpinDown->value()).arg(window->SpinSoft->value());
+        lines << QStringLiteral("Square ticked = %1").arg(window->actionSquare->isChecked());
+        lines << QStringLiteral("3D brush ticked = %1").arg(window->action3D_Brush->isChecked());
+        lines << QStringLiteral("Applies masks ticked = %1").arg(window->actionSegment_brush_applies_masks->isChecked());
+        lines << QStringLiteral("Applies locks ticked = %1").arg(window->actionSegment_brush_applies_locks->isChecked());
+        lines << QStringLiteral("Brush pixels = %1").arg(guiState().brush().PixelCount);
+        return lines;
+    };
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_brush_shown"), shown());
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_brush_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_brush_reopened_shown"), shown());
+
+    // Back to the harness's brush (2D square, size 5), and the menu ticks off
+    if (window->action3D_Brush->isChecked())
+    {
+        window->action3D_Brush->trigger();
+    }
+    if (!window->actionSquare->isChecked())
+    {
+        window->actionSquare->trigger();
+    }
+    if (window->actionSegment_brush_applies_masks->isChecked())
+    {
+        window->actionSegment_brush_applies_masks->trigger();
+    }
+    if (window->actionSegment_brush_applies_locks->isChecked())
+    {
+        window->actionSegment_brush_applies_locks->trigger();
+    }
+    brushSize->setValue(5);
+}
+
+/**
+ *
+ * The editing options at values other than their defaults, set through the
+ * menus as a user would: curve markers drawn as crosses, the curve shape
+ * locked, and the slice advancing after a mask copy (then going back instead,
+ * which clears advancing). SegmentsLocked has no control (no longer used, but
+ * still saved), so it is set directly. The .spe saves them; reopening restores
+ * the values and the menu ticks.
+ *
+ **/
+void TestProjectLifecycle::editingOptionsSurviveSaveAndReopen()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_editing_options");
+    spec.slices = 3;
+    spec.seed = 53;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    window->actionCurve_markers_as_crosses->trigger();
+    window->actionLock_curve_shape->trigger();
+    window->actionMask_Advance_slice_after_copy_operation->trigger();
+    requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+    {
+        options.segmentsLocked = true;
+    });
+    Harness::processEvents();
+
+    auto ticks = [window]()
+    {
+        QStringList lines;
+        lines << QStringLiteral("Crosses ticked = %1").arg(window->actionCurve_markers_as_crosses->isChecked());
+        lines << QStringLiteral("Shape locked ticked = %1").arg(window->actionLock_curve_shape->isChecked());
+        lines << QStringLiteral("Advance ticked = %1").arg(window->actionMask_Advance_slice_after_copy_operation->isChecked());
+        lines << QStringLiteral("Go back ticked = %1").arg(window->actionMaskGo_back_one_slice_after_copy->isChecked());
+        return lines;
+    };
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_shown"), ticks());
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_reopened_state"), dumpProjectState(Harness::projectRoot()));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_reopened_shown"), ticks());
+
+    // Going back clears advancing
+    window->actionMaskGo_back_one_slice_after_copy->trigger();
+    Harness::processEvents();
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_go_back"), ticks() + dumpPersistentSettings(Harness::projectRoot()).filter(QStringLiteral("MasksMove")));
+
+    // Back to the defaults for the tests that follow
+    window->actionCurve_markers_as_crosses->trigger();
+    window->actionLock_curve_shape->trigger();
+    window->actionMaskGo_back_one_slice_after_copy->trigger();
+    requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+    {
+        options.segmentsLocked = false;
+    });
+    Harness::processEvents();
+}
+
+/**
+ *
+ * File > New refused after its first checks: the new project's folder cannot
+ * be created (a folder of that name already exists, without a .spe). The open
+ * project must keep its file names, so a later save writes its own .spe and
+ * nothing is written under the refused name.
+ *
+ **/
+void TestProjectLifecycle::refusedNewKeepsTheOpenProjectName()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_refused_new");
+    spec.slices = 3;
+    spec.seed = 59;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const QString openSettings = Harness::settingsFile();
+    const QString datasetFolder = QFileInfo(openSettings).absolutePath();
+
+    // A folder named like the new project, with no .spe beside it
+    const QString refusedName = QStringLiteral("lifecycle_refused_new_taken");
+    QVERIFY(QDir(datasetFolder).mkpath(refusedName));
+    const QString refusedSettings = datasetFolder + QLatin1Char('/') + refusedName + QStringLiteral(".spe");
+    QVERIFY(!QFile::exists(refusedSettings));
+
+    QStringList images;
+    const QStringList names = QDir(datasetFolder).entryList({QStringLiteral("*.png")}, QDir::Files, QDir::Name);
+    for (const QString &name : names)
+    {
+        images << datasetFolder + QLatin1Char('/') + name;
+    }
+    QVERIFY(!images.isEmpty());
+    DialogResponder::instance()->pushHandler([images, refusedName](QWidget *widget) -> bool
+    {
+        NewProjectDialog *dialog = qobject_cast<NewProjectDialog *>(widget);
+        if (dialog == nullptr)
+        {
+            return false;
+        }
+        dialog->listFiles->addItems(images);
+        dialog->lineEdit->setText(refusedName);
+        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+        return true;
+    });
+    const int messagesBefore = DialogResponder::instance()->messages().count();
+    QMetaObject::invokeMethod(Harness::window(), "Menu_File_New", Qt::DirectConnection);
+    Harness::processEvents();
+    const QStringList messages = DialogResponder::instance()->messages().mid(messagesBefore);
+    QVERIFY2(messages.join(QLatin1Char(' ')).contains(QStringLiteral("ERROR")), qPrintable(messages.join(QStringLiteral(" | "))));
+
+    QCOMPARE(Harness::settingsFile(), openSettings);
+    Harness::saveProject();
+    QVERIFY2(!QFile::exists(refusedSettings), "the open project was saved under the refused name");
+    QVERIFY(QFile::exists(openSettings));
+    DialogResponder::instance()->reset();
+}
+
+/**
+ *
+ * The machine learning feature list is saved in the .spe and handed to the ML
+ * code after a reopen. Apply a preset, save, reopen: the same features come
+ * back. A fresh project afterwards starts with no features.
+ *
+ **/
+void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
+{
+    if (Harness::window()->mlInterface() == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_ml_features");
+    spec.slices = 3;
+    spec.seed = 59;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    const QByteArray noFeatures = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
+    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::processEvents(200);
+    const QByteArray applied = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
+    QVERIFY(applied != noFeatures);
+
+    Harness::saveProject();
+    QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
+    const QByteArray reopened = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
+    QCOMPARE(reopened, applied);
+
+    QStringList lines;
+    lines << QStringLiteral("Before preset = %1").arg(shortHash(noFeatures));
+    lines << QStringLiteral("Applied = %1").arg(shortHash(applied));
+    lines << QStringLiteral("Reopened = %1").arg(shortHash(reopened));
+    lines << dumpProjectState(Harness::projectRoot()).filter(QStringLiteral("FeaturesByteArray"));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_ml_features_reopened"), lines);
+
+    // A new project does not inherit the features
+    DatasetSpec fresh;
+    fresh.name = QStringLiteral("lifecycle_ml_features_fresh");
+    fresh.slices = 3;
+    fresh.seed = 61;
+    QVERIFY2(Harness::createProject(fresh, 1, &error), qPrintable(error));
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_ml_features_fresh"),
+                  QStringList() << QStringLiteral("Features = %1").arg(shortHash(Harness::window()->mlInterface()->DumpFeaturesToByteArray())));
+}
+
+/// The QSettings keys of the program-wide settings, as SPIERSedit stores them
+static const QStringList APP_SETTING_KEYS = {
+    QStringLiteral("Cache Memory (Mb)"), QStringLiteral("Undo Memory (Mb)"), QStringLiteral("Undo Timer (Secs)"),
+    QStringLiteral("Background Cacheing"), QStringLiteral("AutoSaveFrequency"), QStringLiteral("CacheCompressionLevel"),
+    QStringLiteral("FileCompressionLevel"), QStringLiteral("RenderCache"), QStringLiteral("CacheMemML(Gb)"),
+    QStringLiteral("PreviewPriority")};
+
+/**
+ *
+ * The program-wide settings as the program holds them, each followed by the
+ * value stored in QSettings under its key (empty when the key is missing).
+ *
+ **/
+static QStringList appSettingsLines(const QString &label)
+{
+    const QSettings stored(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
+    const AppSettings &app = appSettings();
+    const QList<QVariant> held = {app.cacheMemoryMB(), app.undoMemoryMB(), app.undoTimerSeconds(), app.backgroundCacheFilling(),
+                                  app.autoSaveMinutes(), app.cacheCompressionLevel(), app.fileCompressionLevel(), app.renderCache(),
+                                  app.mlCacheMemoryGB(), app.previewPriority()};
+    QStringList lines;
+    lines << QStringLiteral("[%1]").arg(label);
+    for (int i = 0; i < APP_SETTING_KEYS.count(); i++)
+    {
+        lines << QStringLiteral("%1 = %2 (stored %3)").arg(APP_SETTING_KEYS[i], held[i].toString(),
+                                                           stored.value(APP_SETTING_KEYS[i]).toString());
+    }
+    return lines;
+}
+
+/**
+ *
+ * Program-wide settings (Settings dialog, saved in QSettings, not in the
+ * .spe): the dialog shows the current values and OK stores the new ones, with
+ * the compression sliders mapping Off/Fast/Best to levels 0/1/9. They are
+ * saved, read back when the program starts, and take the read defaults when
+ * a key is missing. File > New turns background cacheing on (more than one
+ * thread here), and the undo timer runs at the set interval.
+ *
+ **/
+void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
+{
+    QSettings stored(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
+    QMap<QString, QVariant> storedBefore;
+    for (const QString &key : APP_SETTING_KEYS)
+    {
+        if (stored.contains(key))
+        {
+            storedBefore.insert(key, stored.value(key));
+        }
+    }
+    auto restore = qScopeGuard([&]
+    {
+        for (const QString &key : APP_SETTING_KEYS)
+        {
+            if (storedBefore.contains(key))
+            {
+                stored.setValue(key, storedBefore.value(key));
+            }
+            else
+            {
+                stored.remove(key);
+            }
+        }
+        stored.sync();
+        ReadSuperGlobals();
+        Harness::applyDeterministicPreferences();
+        if (Harness::window()->mlInterface() != nullptr)
+        {
+            Harness::window()->mlInterface()->ResizeCache();
+        }
+        ClearCache();
+        Harness::window()->SetUpGUIFromSettings();
+        Harness::stopBackgroundTimers();
+    });
+
+    // Start from fixed stored values: the harness's cache values follow
+    // SPIERS_CACHE_COMPRESSION and SPIERS_TEST_CACHE_MB, and earlier tests save
+    // the settings after File > New has turned background cacheing on.
+    const QList<QVariant> fixedValues = {512, 512, 4, false, 5, 0, 0, false, 2, 0};
+    for (int i = 0; i < APP_SETTING_KEYS.count(); i++)
+    {
+        stored.setValue(APP_SETTING_KEYS[i], fixedValues[i]);
+    }
+    stored.sync();
+    ReadSuperGlobals();
+
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_app_settings");
+    spec.slices = 3;
+    spec.seed = 67;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+
+    QStringList lines = appSettingsLines(QStringLiteral("after New"));
+
+    {
+        SettingsDialog dialog;
+        lines << QStringLiteral("[dialog shows]");
+        lines << QStringLiteral("Cache %1, ML cache %2, Undo %3, Undo timer %4, Background %5, Render cache %6, Autosave %7, "
+                                "Cache compression %8, File compression %9, Preview %10")
+                 .arg(dialog.SpinBoxCache->value()).arg(dialog.spinBoxCacheMemMLGb->value()).arg(dialog.SpinBoxUndo->value())
+                 .arg(dialog.SpinBoxUndoTimer->value()).arg(dialog.BoxBackCache->isChecked()).arg(dialog.BoxRenderCache->isChecked())
+                 .arg(dialog.AutoSave->value()).arg(dialog.SliderCacheCompression->value()).arg(dialog.SliderFileCompression->value())
+                 .arg(dialog.PreviewPriorityCombo->currentIndex());
+
+        dialog.SpinBoxCache->setValue(300);
+        dialog.spinBoxCacheMemMLGb->setValue(3);
+        dialog.SpinBoxUndo->setValue(200);
+        dialog.SpinBoxUndoTimer->setValue(7);
+        dialog.BoxBackCache->setChecked(false);
+        dialog.BoxRenderCache->setChecked(true);
+        dialog.AutoSave->setValue(9);
+        dialog.SliderCacheCompression->setValue(2);
+        dialog.SliderFileCompression->setValue(1);
+        dialog.PreviewPriorityCombo->setCurrentIndex(1);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    lines << appSettingsLines(QStringLiteral("after OK"));
+
+    Harness::window()->SetUpGUIFromSettings();
+    lines << QStringLiteral("Undo timer interval = %1 ms").arg(Harness::window()->timer2->interval());
+    Harness::stopBackgroundTimers();
+
+    // Saved, then read back as at the next start
+    WriteSuperGlobals();
+    appSettings().setCacheMemoryMB(1);
+    appSettings().setUndoMemoryMB(1);
+    appSettings().setUndoTimerSeconds(1);
+    appSettings().setBackgroundCacheFilling(true);
+    appSettings().setAutoSaveMinutes(1);
+    appSettings().setCacheCompressionLevel(5);
+    appSettings().setFileCompressionLevel(5);
+    appSettings().setRenderCache(false);
+    appSettings().setMlCacheMemoryGB(1);
+    appSettings().setPreviewPriority(2);
+    ReadSuperGlobals();
+    lines << appSettingsLines(QStringLiteral("saved and read back"));
+
+    // Every key missing: the values the program reads instead
+    for (const QString &key : APP_SETTING_KEYS)
+    {
+        stored.remove(key);
+    }
+    stored.sync();
+    ReadSuperGlobals();
+    lines << appSettingsLines(QStringLiteral("read with no stored settings"));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_app_settings"), lines);
+}
+
+/**
+ *
+ * The recent files list (File > Open Recent, saved in QSettings): New, Save
+ * and Open put the project first without duplicates; Open Recent on a file
+ * that no longer exists removes it; the menu shows nine and then "More...";
+ * the list is saved and read back; Clear in the Settings dialog empties it.
+ *
+ **/
+void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
+{
+    MainWindow *window = Harness::window();
+    const QList<RecentFiles> listBefore = appSettings().recentFiles();
+    auto restore = qScopeGuard([window, listBefore]
+    {
+        appSettings().setRecentFiles(listBefore);
+        WriteSuperGlobals();
+        QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
+    });
+    appSettings().clearRecentFiles();
+
+    QStringList lines;
+    auto recordList = [&](const QString &label)
+    {
+        QStringList entries;
+        const QList<RecentFiles> recentFiles = appSettings().recentFiles();
+        for (const RecentFiles &recent : recentFiles)
+        {
+            entries << QFileInfo(recent.File).fileName() + QStringLiteral(" (") + recent.Notes + QLatin1Char(')');
+        }
+        lines << label + QStringLiteral(": ") + entries.join(QStringLiteral(", "));
+    };
+    auto recordMenu = [&](const QString &label)
+    {
+        QStringList entries;
+        const QList<QAction *> actions = window->menuOpen_Recent->actions();
+        for (QAction *action : actions)
+        {
+            entries << action->text();
+        }
+        lines << label + QStringLiteral(" menu: ") + entries.join(QStringLiteral(", "));
+    };
+    auto answerMessage = [](const QString &text)
+    {
+        DialogResponder::instance()->pushHandler([text](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr || !box->text().contains(text))
+            {
+                return false;
+            }
+            box->button(QMessageBox::Ok)->click();
+            return true;
+        });
+    };
+
+    QString error;
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_recent_first");
+    first.slices = 3;
+    first.seed = 71;
+    QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
+    requireProject()->setFileNotes(QStringLiteral("first notes"));
+    recordList(QStringLiteral("after New first"));
+    Harness::saveProject();
+    const QString firstFile = Harness::settingsFile();
+    recordList(QStringLiteral("after Save first"));
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_recent_second");
+    second.slices = 3;
+    second.seed = 73;
+    QVERIFY2(Harness::createProject(second, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    recordList(QStringLiteral("after New and Save second"));
+
+    QVERIFY2(Harness::openProject(firstFile, &error), qPrintable(error));
+    recordList(QStringLiteral("after Open first"));
+    recordMenu(QStringLiteral("after Open first"));
+
+    // A file that has gone: Open Recent says so and drops it
+    const QString missing = Harness::workRoot() + QStringLiteral("/gone/missing_project.spe");
+    QList<RecentFiles> withMissing = appSettings().recentFiles();
+    withMissing.prepend(RecentFiles{missing, QStringLiteral("gone")});
+    appSettings().setRecentFiles(withMissing);
+    QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
+    recordMenu(QStringLiteral("with a missing file"));
+    QAction *missingAction = nullptr;
+    const QList<QAction *> actions = window->menuOpen_Recent->actions();
+    for (QAction *action : actions)
+    {
+        if (action->statusTip() == missing)
+        {
+            missingAction = action;
+        }
+    }
+    QVERIFY(missingAction != nullptr);
+    answerMessage(QStringLiteral("not found"));
+    missingAction->trigger();
+    Harness::processEvents();
+    recordList(QStringLiteral("after Open Recent on the missing file"));
+    recordMenu(QStringLiteral("after Open Recent on the missing file"));
+    lines << QStringLiteral("open project = %1").arg(requireProject()->settingsFileName());
+
+    // More than nine
+    QList<RecentFiles> twelve = appSettings().recentFiles();
+    for (int i = 0; i < 10; i++)
+    {
+        twelve.append(RecentFiles{Harness::workRoot() + QStringLiteral("/extra/extra_%1.spe").arg(i), QString()});
+    }
+    appSettings().setRecentFiles(twelve);
+    QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
+    recordMenu(QStringLiteral("with twelve files"));
+
+    // Saved and read back as at the next start
+    WriteSuperGlobals();
+    const QList<RecentFiles> written = appSettings().recentFiles();
+    appSettings().clearRecentFiles();
+    ReadSuperGlobals();
+    Harness::applyDeterministicPreferences();
+    const QList<RecentFiles> readBack = appSettings().recentFiles();
+    bool same = readBack.count() == written.count();
+    for (int i = 0; same && i < written.count(); i++)
+    {
+        same = readBack[i].File == written[i].File && readBack[i].Notes == written[i].Notes;
+    }
+    lines << QStringLiteral("read back %1 files, same as written = %2").arg(readBack.count()).arg(same);
+
+    // Clear in the Settings dialog
+    {
+        SettingsDialog dialog;
+        answerMessage(QStringLiteral("List Cleared"));
+        QMetaObject::invokeMethod(&dialog, "on_pushButton_clicked", Qt::DirectConnection);
+        lines << QStringLiteral("Clear button enabled after clearing = %1").arg(dialog.pushButton->isEnabled());
+    }
+    recordList(QStringLiteral("after Clear"));
+    {
+        QSettings stored(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
+        lines << QStringLiteral("stored entries after Clear = %1").arg(stored.beginReadArray(QStringLiteral("RecentFiles")));
+        stored.endArray();
+    }
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_recent_files"), lines);
+}
+
+/**
+ *
+ * A .spe named on the command line (the launch file) is opened by the first screen
+ * update tick while no project is active: a missing or refused file gives a
+ * message and is dropped, a good one is opened, with backslashes turned into
+ * slashes, and becomes the current open file name (also set by File > Import).
+ *
+ **/
+void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
+{
+    MainWindow *window = Harness::window();
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_launch_file");
+    spec.slices = 3;
+    spec.seed = 79;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::saveProject();
+    const QString speFile = requireProject()->fullSettingsFileName();
+    auto relative = [](const QString &path)
+    {
+        return QDir(Harness::workRoot()).relativeFilePath(path);
+    };
+
+    // Only a launch file or File > Import set it; start from none
+    guiState().setCurrentOpenFileName(QString());
+    QStringList lines;
+    auto tick = [&](const QString &label, const QString &launchFile)
+    {
+        DialogResponder::instance()->reset();
+        guiState().setLaunchFile(launchFile);
+        guiState().setActive(false);
+        QMetaObject::invokeMethod(window, "ScreenUpdate", Qt::DirectConnection);
+        Harness::processEvents();
+        Harness::stopBackgroundTimers();
+        QStringList messages = DialogResponder::instance()->messages();
+        for (QString &message : messages)
+        {
+            message.replace(QDir::toNativeSeparators(Harness::workRoot()), QStringLiteral("<work>"));
+            message.replace(Harness::workRoot(), QStringLiteral("<work>"));
+        }
+        lines << QStringLiteral("%1: active %2, launch file left \"%3\", current open file %4, open project %5, messages [%6]")
+                 .arg(label).arg(guiState().active()).arg(guiState().launchFile(), relative(guiState().currentOpenFileName()), requireProject()->settingsFileName(),
+                                             messages.join(QStringLiteral(" | ")));
+    };
+
+    tick(QStringLiteral("missing file"), Harness::workRoot() + QStringLiteral("/missing_launch.spe"));
+
+    const QString refusedPath = QDir(Harness::workRoot()).absoluteFilePath(QStringLiteral("not_spiers_launch.spe"));
+    {
+        QFile refused(refusedPath);
+        QVERIFY(refused.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        refused.write("This is not a SPIERSedit settings file");
+    }
+    tick(QStringLiteral("refused file"), refusedPath);
+
+    tick(QStringLiteral("good file with backslashes"), QDir::toNativeSeparators(speFile).replace(QLatin1Char('/'), QLatin1Char('\\')));
+    lines << QStringLiteral("full settings file name = %1").arg(relative(requireProject()->fullSettingsFileName()));
+    lines << QStringLiteral("recent[0] = %1").arg(relative(appSettings().recentFiles().value(0).File));
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_launch_file"), lines);
+    QVERIFY(guiState().active());
 }

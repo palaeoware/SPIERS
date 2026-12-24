@@ -37,17 +37,46 @@
 #include <QSet>
 #include <QPoint>
 
+/**
+ *
+ * What the 3D preview's volume texture shows: nothing, the segments, or the
+ * output objects (the preview's mode box). Also PreviewWidget::RenderMode.
+ *
+ **/
+enum class PreviewRenderMode
+{
+    NoneMode = 0,    /// Nothing: the preview is off
+    SegmentMode = 1, /// The segments, in their colours
+    OutputMode = 2   /// The output objects, in their colours
+};
+
 // ---------------------------------------------------------------------------
 // PreviewBuilderWorker
 // ---------------------------------------------------------------------------
+
+/// What a preview build needs from one segment, copied when the build starts
+struct SegmentSnapshot
+{
+    bool activated = false;
+    int colour[3] = {0, 0, 0};
+};
+
+/// What a preview build needs from one output object, copied when the build starts
+struct OutputObjectSnapshot
+{
+    bool shown = false; /// Shown and not a group
+    QList<int> componentMasks;
+    QList<int> componentSegments;
+    int colour[3] = {0, 0, 0};
+};
 
 /**
  * @brief Background worker that builds RGBA slice data for the 3D texture.
  *
  * Moved to a dedicated QThread via moveToThread().  Processes slices
- * serially under the legacy mutex (LoadGreyData / LoadMasks write shared
- * globals GA[] and Masks, so cross-slice parallelism is not safe without
- * separate per-thread buffers).
+ * serially, reading each into its own buffers from its project's slice cache
+ * (under the cache's mutex); it never touches the editor's buffers or the
+ * Segment and OutputObject objects, whose settings it copies when created.
  *
  * Each completed slice is emitted via sliceReady() as a QueuedConnection
  * so the main thread can upload it to the GPU incrementally.
@@ -64,9 +93,10 @@ public:
                                   int fileCount,
                                   int segCount,
                                   int w, int h,
-                                  int renderMode,
+                                  PreviewRenderMode renderMode,
                                   int currentFile,
                                   QByteArray currentFileMasks,
+                                  QList<QImage> currentFileGrey,
                                   int zMin,
                                   int zMax,
                                   int xyStep,
@@ -88,9 +118,9 @@ signals:
 
 private:
     /**
-     * Loads grey and mask data for slice @p z under the legacy mutex, builds
-     * the RGBA buffer inline (equivalent to PreviewWidget::buildSliceRGBA()),
-     * releases the mutex, and returns the buffer.
+     * Reads grey and mask data for slice @p z into local buffers (never the
+     * project's, which the editor displays and paints), builds the RGBA buffer
+     * inline (equivalent to PreviewWidget::buildSliceRGBA()) and returns it.
      * Returns an empty QByteArray if cancelled mid-flight.
      *
      * NOTE: The RGBA-building logic here is intentionally a local copy of
@@ -106,9 +136,13 @@ private:
     int        m_segCount;
     int        m_width;
     int        m_height;
-    int        m_renderMode;        // 0 = SegmentMode, 1 = OutputMode
+    PreviewRenderMode m_renderMode; /// What the texture shows (segments or output objects)
     int        m_currentFile;       // slice that was active at rebuildAll() time
     QByteArray m_currentFileMasks;  // in-memory Masks snapshot for m_currentFile
+    QList<QImage> m_currentFileGrey; // in-memory grey data snapshot for m_currentFile, one per segment
+    QString m_workingFolder;                       // the project's settings file name when the build started
+    QVector<SegmentSnapshot> m_segments;           // segment settings when the build started
+    QVector<OutputObjectSnapshot> m_outputObjects; // output object settings when the build started
     int        m_zMin;              // first slice to process (absolute index)
     int        m_zMax;              // last  slice to process (inclusive)
     int        m_xyStep;            // pixel loop stride: 1=full, 2=half, 4=quarter, 8=eighth
@@ -139,7 +173,7 @@ class PreviewWidget : public QOpenGLWidget, protected QOpenGLFunctions
 
 public:
     /** Selects what the volume texture encodes. */
-    enum class RenderMode { NoneMode, SegmentMode, OutputMode };
+    using RenderMode = PreviewRenderMode;
 
     explicit PreviewWidget(QWidget *parent = nullptr);
     ~PreviewWidget();
@@ -169,6 +203,9 @@ public:
     /** Clear the texture (no dataset loaded). */
     void invalidate();
 
+    /** Apply the preview priority setting (Advanced prefs) to the running rebuild; new rebuilds read it when they start. */
+    void applyBuildPriority();
+
     /** Debounce delay in milliseconds (default 150). */
     void setDebounceDelay(int ms);
 
@@ -195,7 +232,7 @@ public slots:
 
     /**
      * Restrict the rebuilt volume to slices [zMin, zMax] (absolute indices).
-     * Values are clamped to [0, FileCount-1].  Triggers a full async rebuild.
+     * Values are clamped to [0, file count - 1].  Triggers a full async rebuild.
      */
     void setZRange(int zMin, int zMax);
 
@@ -258,7 +295,7 @@ private:
     // Single-slice upload — caller must hold GL context (makeCurrent)
     void uploadSlice(int z, const QByteArray &rgba);
 
-    // Builds RGBA for the currently-loaded GA/Masks globals (main thread only)
+    // Builds RGBA from the project's currently loaded grey arrays and masks (main thread only)
     QByteArray buildSliceRGBA() const;
 
     // Camera
@@ -309,7 +346,7 @@ private:
 
     // ROI / resolution controls
     int m_zMin          = 0;   // first slice included in texture (absolute index)
-    int m_zMax          = 0;   // last  slice included (inclusive); set to FileCount-1 on open
+    int m_zMax          = 0;   // last  slice included (inclusive); set to the last slice on open
     int m_xyStep        = 8;   // XY pixel-loop stride: 1=full, 2=half, 4=quarter, 8=eighth
     int m_zStep         = 8;   // Z slice stride: 1=every slice, 2=every 2nd, etc. Default ⅛
     int m_physicalDepth = 0;   // m_zMax - m_zMin + 1 (physical slices in range, not texels)

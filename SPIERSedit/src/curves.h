@@ -28,7 +28,6 @@
 
 extern void AddNode();
 extern void KillNode(MainWindow *th);
-extern QList <QGraphicsItem *> MarkerList;
 extern int FindClosestNode(double X, double Y);
 extern bool AutomateCurve(
     int curveIndex,
@@ -49,8 +48,24 @@ extern bool ReleaseAutomatedCurveNode(
     bool wholeSlice,
     QString *errorMessage = nullptr);
 extern bool RecalculateAutomatedCurve(int curveIndex);
-extern void DrawCurve(int c, int mycol, int file, QImage *Thresh);
-extern void DrawCurveOutput(int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove);
+/**
+ *
+ * How DrawCurve() colours a curve in the slice view. A curve not in a segment
+ * always takes its own colour. (These were the plain ints 0 to 2.)
+ *
+ **/
+enum class CurveColours
+{
+    Segment = 0, /// The colour of the curve's segment (segment and similar modes)
+    Curve = 1,   /// The curve's own colour (curve mode)
+    None = 2     /// No colour: only the segment map is written (mask mode, merged masks)
+};
+extern void DrawCurve(int c, CurveColours colours, int file, QImage *Thresh);
+/// Draw curve c of the given file into fullarray, where the mask in maskBuffer (the
+/// current slice's masks, read only) is in UseMasks. Takes no lock and calls no pixel
+/// buffer accessor, so the SPV exporter can call it from its worker threads: the caller
+/// holds the pixel buffers lock and passes the buffer in.
+extern void DrawCurveOutput(int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer);
 extern void DrawCurveMarkers(QGraphicsScene *scene);
 extern void PopulateTriangleList(int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount);
 extern void GetPointsOnSpline(int curveIndex, QList<int> *xPos, QList<int> *yPos);

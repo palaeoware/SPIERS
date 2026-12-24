@@ -21,13 +21,13 @@
 #include "ui_newprojectdialog.h"
 
 /**
- * @brief The NewProjectDialogImpl class
+ * @brief The NewProjectDialog class
  */
-class NewProjectDialogImpl : public QDialog, public Ui::NewProjectDialog
+class NewProjectDialog : public QDialog, public Ui::NewProjectDialog
 {
     Q_OBJECT
 public:
-    NewProjectDialogImpl(QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    NewProjectDialog(QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     QString fname;
     QString notes;
     bool Cancelled;

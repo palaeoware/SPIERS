@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: Main Window
+ * Source: Main Window: construction, docks, menus, timers and help
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -14,69 +14,72 @@
  * your option) any later version. This program is distributed in the
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
+
 #include "mainwindow.h"
-
-#include <math.h>
-#include "dialogaboutimpl.h"
-#include "newprojectdialog.h"
-#include "curves.h"
-#include "qactiongroup.h"
-#include "resampleimpl.h"
-#include "copyingimpl.h"
-#include "globals.h"
-#include "display.h"
-#include "myrangescene.h"
-#include "mygraphicsview.h"
-#include "brush.h"
-#include "previewwidget.h"
-#include "fileio.h"
-#include "moreimpl.h"
-#include "undo.h"
-#include "contrastimpl.h"
-#include "deletemaskdialogimpl.h"
-#include "settingsimpl.h"
-#include "../../SPIERScommon/src/netmodule.h"
 #include "../../SPIERScommon/src/crashdetector.h"
-#include "mlinterface.h"
+#include "../../SPIERScommon/src/netmodule.h"
+#include "aboutdialog.h"
+#include "actionicons.h"
+#include "appsettings.h"
+#include "display.h"
+#include "fileio.h"
+#include "generatetestdata.h"
+#include "guistate.h"
+#include "histogramview.h"
+#include "paintbrush.h"
+#include "panelscrollarea.h"
+#include "rangehistogramscene.h"
+#include "rangehistogramview.h"
+#include "settingsdialog.h"
+#include "slicewriter.h"
+#include "undohistorypanel.h"
 
-#include <QColorDialog>
-#include <QFileDialog>
-#include <QShortcut>
+#include <QActionGroup>
 #include <QApplication>
+#include <QCheckBox>
+#include <QDesktopServices>
+#include <QDockWidget>
+#include <QFormLayout>
+#include <QHeaderView>
+#include <QImageReader>
+#include <QImageWriter>
+#include <QSpinBox>
+#include <QScrollBar>
 #include <QStandardItemModel>
 #include <QTimer>
-#include <QTime>
-#include <QInputDialog>
-#include <QPicture>
-#include <QPainter>
-#include <QHeaderView>
-#include <QFileInfo>
-#include <QMutexLocker>
-#include <QTextStream>
-#include <QStandardPaths>
-#include "mlfeaturepresets.h"
 
-MainWindow *AppMainWindow;
+static constexpr int PANEL_MINIMUM_HEIGHT = 30; /// Smallest height of a panel's scrolling contents (below its title bar)
+
+MainWindow *g_mainWindow = nullptr;
+
 //Contains all main window manipulation code - e.g. dock handling
 
 MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     : QMainWindow(parent, f)
 {
+    // Made first, as it was before the window existed (main() runs MLInterface::TestML() beforehand)
+    if (MLInterface::enabled)
+    {
+        m_mlInterface = std::make_unique<MLInterface>();
+    }
     bh = new BeamHardening();
     DontRedoZoom = false;
-    mainwin = this;
-    AppMainWindow = this;
-    m_projectManager = new ProjectManager(this);  // Owns the project data being moved out of the globals
-    // While the globals are migrated one at a time, a single Project lives for
-    // the whole session, just as the globals do: values carry over between
-    // projects exactly as before. Anything not yet migrated still lives in the
-    // globals (so the project is created with no files). Replacing the project
-    // on File > New / Open comes once every field has moved.
+    g_mainWindow = this;
+    m_projectManager = new ProjectManager(this);  // Owns the project data
+    // An empty Project (no files) until the first New, Open or Import, each of
+    // which replaces it with a fresh one (see ReplaceWithFreshProject()).
     m_projectManager->newProject(QStringList());
     ReadSuperGlobals();
+    // A working file the background writer could not write is reported like other file errors
+    SliceWriter::setFailureHandler([](const QString &message)
+    {
+        Error(message);
+    });
     setupUi(this);
+    // Every dialog, message box and progress box takes its title bar icon from the application
+    qApp->setWindowIcon(windowIcon());
     setStatusBar(nullptr);
-    currentOpenFileName = "";
+    guiState().setCurrentOpenFileName("");
 
     showMaximized();
 
@@ -85,9 +88,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // Disable window menu items by default (no project loaded yet)
     SetWindowMenuState(false);
 
-    // Hide Test menu in Release builds
+    // The Test menu is for developers: hide it in release builds (hiding the QMenu itself
+    // leaves its title in the menu bar, so hide its menu action) and disable its actions
 #ifndef QT_DEBUG
-    menuTest->setVisible(false);
+    menuTest->menuAction()->setVisible(false);
+    actionTestCrashHandler->setEnabled(false);
 #endif
 
     //Connect all the menu commands
@@ -219,8 +224,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     QObject::connect(shortcutleft2, SIGNAL(triggered()), this, SLOT(left_pressed()));
     QObject::connect(shortcutspace, SIGNAL(triggered()), this, SLOT(TransToggled()));
 
-    escapeFlag = false;
-
     addAction(shortcutq);
     addAction(shortcuta);
     addAction(shortcutright);
@@ -301,14 +304,20 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
             previewWidget3D, &PreviewWidget::setShowPositionIndicator);
 
     // Window menu toggle — show/hide dock and persist flag.
-    // Follow the same pattern as other docks (MenuHistChecked, MenuInfoChecked, etc.):
-    // update Menu3DPreviewChecked ONLY when the user explicitly toggles the action,
+    // Follow the same pattern as other docks (showHistogram, showInfo, etc.):
+    // update the project's show3DPreview ONLY when the user explicitly toggles the action,
     // never from visibilityChanged (which fires during restoreState() and would
     // corrupt the flag before SetUpGUIFromSettings() can apply the saved value).
     connect(action3DPreview, &QAction::toggled, DockPreview3D, &QDockWidget::setVisible);
     connect(action3DPreview, &QAction::toggled, [](bool checked)
     {
-        Menu3DPreviewChecked = checked;
+        if (ProjectPtr project = currentProject())
+        {
+            project->updatePanelSettings([checked](ProjectPanelSettings &panels)
+            {
+                panels.show3DPreview = checked;
+            });
+        }
     });
 
 
@@ -326,7 +335,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     QTimer *timer = new QTimer(this); //Set up timer to do the screenupdates
     connect(timer, SIGNAL(timeout()), this, SLOT(ScreenUpdate()));
-    Active = false;
+    guiState().setActive(false);
     timer->start(50); //whenever I get a chance!
 
     // Resize the XY-step combo to fit its widest item (labels gain VRAM annotations).
@@ -348,14 +357,13 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     timer2 = new QTimer(this);
     connect(timer2, SIGNAL(timeout()), this, SLOT(UndoTimer()));
-    timer2->start(UndoTimerSetting * 1000);
+    timer2->start(appSettings().undoTimerSeconds() * 1000);
 
     //and the autosave timer
     QTimer *timer3 = new QTimer(this); //Set up timer to do the screenupdates
     connect(timer3, SIGNAL(timeout()), this, SLOT(autosave()));
-    timer3->start(AutoSaveFrequency * 1000 * 60); //convert mins to ms
+    timer3->start(appSettings().autoSaveMinutes() * 1000 * 60); //convert mins to ms
 
-    tabwidget = tabWidget;
     BuildRecentFiles();  //do the menus
     InitStates();
 
@@ -368,21 +376,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     NextKey->addItems(items);
     NextKey->setCurrentIndex(1);
 
-    OutputRegroupMode = false;
-    NoUpdateSelectionFlag = false;
-    MasksMoveBack = false;
-    MasksMoveForward = false;
-
-    actionBright->setIcon(QIcon(":/icons/bulb.bmp"));
-    actionSegment->setIcon(QIcon(":/icons/segment.bmp"));
-    actionRecalc->setIcon(QIcon(":/icons/Recalc.bmp"));
-    actionCurve->setIcon(QIcon(":/icons/Curves.bmp"));
-    actionLock->setIcon(QIcon(":/icons/Lock.bmp"));
-    actionMask->setIcon(QIcon(":/icons/Masks.bmp"));
-    actionUndo->setIcon(QIcon(":/icons/undo.bmp"));
-    actionRedo->setIcon(QIcon(":/icons/redo.bmp"));
-
-    bodgeflag = false;
+    SetThemedActionIcons();
 
     //sort out mask headings issue
     MasksTreeWidget->headerItem()->setText(0, "Btn.");
@@ -427,27 +421,27 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     SegmentsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
 
     //now set up the range graphics scene
-    //RangeGraphicsView=(QGraphicsView *) new mygraphicsview;
-    mygraphicsview *n = new mygraphicsview;
+    //RangeGraphicsView=(QGraphicsView *) new RangeHistogramView;
+    RangeHistogramView *n = new RangeHistogramView;
     RangeGraphicsView = (QGraphicsView *) n;
     verticalLayoutRange->addWidget(RangeGraphicsView);
-    rangescene = new myrangescene;
+    guiState().setRangeScene(new RangeHistogramScene);
     QGraphicsRectItem *rect = new QGraphicsRectItem(0, 0, 255, 255);
     rect->setPen(Qt::NoPen);
     QLinearGradient g(0, 0, 255, 0);
     g.setColorAt(0, Qt::black);
     g.setColorAt(1, Qt::white);
     rect->setBrush(QBrush(g));
-    rangescene->addItem(rect);
-    RangeGraphicsView->setScene(rangescene);
-    rangescene->Refresh();
+    guiState().rangeScene()->addItem(rect);
+    RangeGraphicsView->setScene(guiState().rangeScene());
+    guiState().rangeScene()->Refresh();
     RangeGraphicsView->fitInView(0, 0, 255, 255);
 
     // Makes sure you can see tab labels when docked with decent size font
-    mainwin->setTabPosition(Qt::LeftDockWidgetArea, QTabWidget::West);
-    mainwin->setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - No files loaded");
+    g_mainWindow->setTabPosition(Qt::LeftDockWidgetArea, QTabWidget::West);
+    g_mainWindow->setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - No files loaded");
 
-    pausetimers = false;
+    guiState().setTimersPaused(false);
 
     //Disable copy segments
     actionCopy_segment_from_previous_slice->setVisible(false);
@@ -465,8 +459,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     dockWidget_Generate->setEnabled(false);
 }
-
-
 
 // ============================================================================
 // 3D Preview — VRAM-aware XY and Z step combo updater
@@ -549,251 +541,23 @@ void MainWindow::updatePreview3DStepCombos()
 
 void MainWindow::autosave()
 {
-    if (pausetimers) return;
-    if (Active)
+    if (guiState().timersPaused()) return;
+    if (guiState().active())
     {
         WriteSettings();
     }
 }
 
-void MainWindow::MakeUndo(QString type)
-//type is type of curve operation. If its empty, not a curve undo
-{
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    bool allcurves = false;
-    if (type.length() != 0) allcurves = true; //
-    bool OK = false;
-    if (Active)
-    {
-        if (allcurves) CurvesUndoDirty = true;
-        //anything dirty?
-        if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
-        else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
-
-        //if so, add a new undo event, and kill all the redo events
-        if (OK)
-        {
-            qDeleteAll(RedoEvents.begin(), RedoEvents.end());
-            RedoEvents.clear();
-            if (allcurves)
-            {
-                UndoEvent *u = new UndoEvent(-1, -2);
-                u->Type = type;
-                UndoEvents.prepend(u);
-            }
-            else
-                UndoEvents.prepend(new UndoEvent(-1, -1));
-        }
-
-        //cull undo list if it gets too long
-        while (TotalUndoSize > (UndoMem * 1024 * 1024)) //as many times as necessary to free the memory
-            delete UndoEvents.takeLast(); //remove last from list and delete
-
-        if (UndoEvents.count() > 1) actionUndo->setEnabled(true);
-    }
-    if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
-    else actionRedo->setEnabled(false);
-    if (allcurves) CurvesUndoDirty = true;
-}
-
-void MainWindow::UndoTimer()
-{
-    //The Undo timer has fired.
-    if (pausetimers) return;
-    MakeUndo("");
-}
-
-void MainWindow::Undo()
-{
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    bool OK = false;
-    if (Active)
-    {
-        //Back to last or one before? Depends if any changes since last...
-        if (MasksUndoDirty || LocksUndoDirty || CurvesUndoDirty) OK = true;
-        else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
-
-        if (OK) UndoEvents.prepend(new UndoEvent(-1, -1)); //Store changes as an undo event
-
-        // Undo restores UndoEvents[1]. Check only after unsaved changes have been
-        // stored above: with one event plus edits there is something to undo. If
-        // there is still nothing, do nothing (this used to call Error(), which quits).
-        if (UndoEvents.count() < 2)
-        {
-            actionUndo->setEnabled(false);
-            if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
-            else actionRedo->setEnabled(false);
-            return;
-        }
-
-        //if it's a curve operation, ask!
-        bool proceed = false;
-        if (UndoEvents[1]->Type.length() == 0) proceed = true;
-        if (proceed == false) if (QMessageBox::question(this, "Undo", "Undo curve command operation (" + UndoEvents[1]->Type + ")? There is no Redo!",
-                                                            QMessageBox::Yes | QMessageBox::No)
-                                      == QMessageBox::Yes) proceed = true;
-        if (proceed == true)
-        {
-            UndoEvents[1]->Undo(this);
-
-            bool flag = false;
-            if (UndoEvents[1]->Type.length() > 0) flag = true;
-            RedoEvents.prepend(UndoEvents.takeFirst()); //remove first from list and delete - put it on redo list
-            if (UndoEvents[0]->FileNumber >= 0) RedoEvents.prepend(UndoEvents.takeFirst()); //remove first from list and delete - put it on redo list
-
-            if (flag)
-            {
-                if (RedoEvents.count()) qDeleteAll(RedoEvents.begin(), RedoEvents.end());
-                RedoEvents.clear();
-            }
-
-            ShowImage(graphicsView);
-            if (UndoEvents.count() > 1) actionUndo->setEnabled(true);
-            else actionUndo->setEnabled(false);
-        }
-    }
-    if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
-    else actionRedo->setEnabled(false);
-}
-
-void MainWindow::Redo()
-{
-    if (Active)
-    {
-        if (RedoEvents.count() < 1)
-        {
-            // Nothing to redo: do nothing (this used to call Error(), which quits).
-            actionRedo->setEnabled(false);
-            return;
-        }
-
-        //Ignore dirtyness
-
-        RedoEvents[0]->Redo(this);
-        UndoEvents.prepend(RedoEvents.takeFirst()); //remove first from list and delete - put it on undo list
-        if (UndoEvents[0]->FileNumber >= 0 && RedoEvents.count() > 0 ) // we just did a move event - redo next too
-            //second condition is just a sanity check
-        {
-            RedoEvents[0]->Redo(this);
-            UndoEvents.prepend(RedoEvents.takeFirst()); //remove first from list and delete - put it on undo list
-        }
-
-        ShowImage(graphicsView);
-        if (UndoEvents.count() > 1) actionUndo->setEnabled(true);
-        else actionUndo->setEnabled(false);
-        if (RedoEvents.count() > 0) actionRedo->setEnabled(true);
-        else actionRedo->setEnabled(false);
-    }
-}
-
-void MainWindow::SaveSettings()
-{
-    WriteAllData(requireProject()->currentFile());
-    WriteSettings();
-    WriteSuperGlobals();
-    Message("Settings saved");
-}
-void MainWindow::LeftMaskChanged(int index)
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    if (clearing == false)
-    {
-        int old = SelectedMask;
-        SelectedMask = (MaskBoxLeft->itemData(index)).toInt();
-
-        RefreshOneMaskItem(maskSettings[old]->widgetitem,  old);
-        RefreshOneMaskItem(maskSettings[SelectedMask]->widgetitem,  SelectedMask);
-    }
-    return;
-}
-
-void MainWindow::RightMaskChanged(int index)
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    if (clearing == false)
-    {
-        int old = SelectedRMask;
-        SelectedRMask = (MaskBoxRight->itemData(index)).toInt();
-        RefreshOneMaskItem(maskSettings[old]->widgetitem,  old);
-        RefreshOneMaskItem(maskSettings[SelectedRMask]->widgetitem,  SelectedRMask);
-        return;
-    }
-}
-
-bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
-{
-    if (mlInterface == nullptr)
-    {
-        Message(QStringLiteral("Mask flood fill is unavailable"));
-        return false;
-    }
-
-    MakeUndo(QString());
-
-    QString errorMessage;
-    const bool changed = mlInterface->FloodFillMask(
-                             x,
-                             y,
-                             maskId,
-                             Brush_Size,
-                             maskFloodFillSegmentationInfluenceSpinBox->value(),
-                             maskFloodFillGrabCutIterationsSpinBox->value(),
-                             maskFloodFillFillHolesCheckBox->isChecked(),
-                             &errorMessage);
-    if (!changed && !errorMessage.isEmpty())
-    {
-        Message(errorMessage);
-    }
-    return changed;
-}
-
-bool MainWindow::MaskFloodFillForAllClicks() const
-{
-    return maskFloodFillAllClicksAction != nullptr
-           && maskFloodFillAllClicksAction->isChecked();
-}
-
-
-void MainWindow::LeftSegChanged(int index)
-{
-    const QList<Segment *> segments = requireProject()->segments();
-    if (clearing == false)
-    {
-        int old = CurrentSegment;
-        CurrentSegment = (SegBoxLeft->itemData(index)).toInt();
-        if (old >= 0) RefreshOneSegmentItem(segments[old]->widgetitem,  old);
-        if (CurrentSegment >= 0) RefreshOneSegmentItem(segments[CurrentSegment]->widgetitem,  CurrentSegment);
-        SetUpGenerationToolbox(CurrentSegment);
-        ShowImage(graphicsView); //might update if grey mode
-        rangescene->Refresh();
-    }
-}
-void MainWindow::RightSegChanged(int index)
-{
-    const QList<Segment *> segments = requireProject()->segments();
-
-    if (clearing == false)
-    {
-        int old = CurrentRSegment;
-        CurrentRSegment = (SegBoxRight->itemData(index)).toInt();
-        if (old >= 0)RefreshOneSegmentItem(segments[old]->widgetitem,  old);
-        if (CurrentRSegment >= 0) RefreshOneSegmentItem(segments[CurrentRSegment]->widgetitem,  CurrentRSegment);
-        ShowImage(graphicsView); //might update if grey mode
-    }
-}
-
 void MainWindow::ScreenUpdate()
 {
-    if (pausetimers) return;
-    if (Active)
+    if (guiState().timersPaused()) return;
+    if (guiState().active())
     {
-        if (MoveFlag) Brush.draw(LastMouseX, LastMouseY);
-        if (ChangeFlag) ShowImage(graphicsView);
-        bool wasEdited = MoveFlag;
-        MoveFlag = false;
-        ChangeFlag = false; //reset flags
+        if (guiState().mouseMoved()) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
+        if (guiState().redrawNeeded()) ShowImage(graphicsView);
+        bool wasEdited = guiState().mouseMoved();
+        guiState().setMouseMoved(false);
+        guiState().setRedrawNeeded(false); //reset flags
 
         // Notify 3D preview that the current slice may have changed
         if (wasEdited)
@@ -802,164 +566,48 @@ void MainWindow::ScreenUpdate()
     else
     {
         //this is the initial startup check - was a command line parameter passed?
-        if (openfile.length() >= 2)
+        QString launchFile = guiState().launchFile();
+        if (launchFile.length() >= 2)
         {
-            //qDebug()<<"Here"<<openfile;
-            QMutexLocker locker(&ProjectManager::legacyMutex());
-
-            QFile f(openfile);
+            QFile f(launchFile);
             if (f.exists() == false)
             {
-                Message("File " + openfile + " does not exist");
-                openfile = ""; //once only: this runs on every screen update tick
+                Message("File " + launchFile + " does not exist");
+                guiState().setLaunchFile(""); //once only: this runs on every screen update tick
                 return;
             }
-            if (!CheckSettingsFile(openfile))
+            if (!CheckSettingsFile(launchFile))
             {
-                openfile = "";
+                guiState().setLaunchFile("");
                 return;
             }
-            FullSettingsFileName = openfile.replace("\\", "/");
-            //qDebug()<<"Here2"<<FullSettingsFileName;
+            launchFile.replace("\\", "/");
+            guiState().setLaunchFile(launchFile);
             ReplaceWithFreshProject();
+            requireProject()->setFullSettingsFileName(launchFile);
             ReadSettings();
 
             SetUpGUIFromSettings();
-            RecentFile(openfile);
+            RecentFile(launchFile);
 
             Start();
 
-            currentOpenFileName = openfile;
-            openfile = "";
+            guiState().setCurrentOpenFileName(launchFile);
+            guiState().setLaunchFile("");
         }
     }
 }
 
-void MainWindow::q_pressed()
+MLInterface *MainWindow::mlInterface() const
 {
-    ZoomSlider->setValue(ZoomSlider->value() + 20);
-}
-
-void MainWindow::a_pressed()
-{
-    ZoomSlider->setValue(ZoomSlider->value() - 20);
-}
-
-void MainWindow::right_pressed()
-{
-    SliderPos->setValue(requireProject()->currentFile() + 2);
-}
-
-void MainWindow::left_pressed()
-{
-    SliderPos->setValue(requireProject()->currentFile());
-}
-
-void MainWindow:: MouseZoom(int delta)
-{
-    if ( QGuiApplication::keyboardModifiers() == Qt::CTRL)
-    {
-        QList<QListWidgetItem *> selected = SliceSelectorList->selectedItems();
-        int selectedRow = SliceSelectorList->row(selected[0]);
-        int newRow = selectedRow - (delta / 10);
-        if (newRow < 0) newRow = 0;
-        if (newRow > SliceSelectorList->count() - 1) newRow = SliceSelectorList->count() - 1;
-        SliceSelectorList->setCurrentRow(newRow, QItemSelectionModel::ClearAndSelect);
-    }
-    else if (QGuiApplication::keyboardModifiers() == Qt::SHIFT)
-    {
-        requireProject()->setCurrentFile(requireProject()->currentFile() + delta / 10);
-        SliderPos->setValue(requireProject()->currentFile());
-    }
-    else ZoomSlider->setValue(ZoomSlider->value() + delta / 5);
-}
-
-
-
-void MainWindow::SetMasksFlag()
-{
-    if (actionShowMasks->isChecked()) MasksFlag = true;
-    else MasksFlag = false;
-    ShowImage(graphicsView);
-}
-
-void MainWindow::SetSegsFlag()
-{
-    if (actionShowSegs->isChecked()) SegsFlag = true;
-    else SegsFlag = false;
-    ShowImage(graphicsView);
-}
-
-void MainWindow::BrightUpChanged(int trans)
-//Transparency setting changed - set global, redraw
-{
-    BrightUp = trans;
-}
-
-void MainWindow::BrightDownChanged(int trans)
-//Transparency setting changed - set global, redraw
-{
-    BrightDown = trans;
-}
-void MainWindow::SoftChanged(int trans)
-//Transparency setting changed - set global, redraw
-{
-    BrightSoft = trans;
-}
-
-void MainWindow::BoostSpinBoxChanged(int v)
-{
-    LCE_Boost = v;
-}
-
-void MainWindow::BoostRadiusSpinBoxChanged(int v)
-{
-    LCE_Radius = v;
-}
-
-void MainWindow::BoostAdjustSpinBoxChanged(int v)
-{
-    LCE_Adjust = v;
-}
-
-
-void MainWindow::BrushChanged(int trans)
-//Transparency setting changed - set global, redraw
-{
-    Brush_Size = trans;
-    if (ThreeDmode)
-    {
-        if (SquareBrush) Brush.resize(Brush_Size, 2, 0);
-        else Brush.resize(Brush_Size, 3, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
-    }
-    else
-    {
-        if (SquareBrush) Brush.resize(Brush_Size, 0, 0);
-        else Brush.resize(Brush_Size, 1, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
-    }
-}
-
-void MainWindow::Mode_Changed(QAction *temp2)
-{
-    Q_UNUSED(temp2);
-    if (actionBright->isChecked()) CurrentMode = 0;
-    if (actionMask->isChecked()) CurrentMode = 1;
-    if (actionCurve->isChecked()) CurrentMode = 2;
-    if (actionLock->isChecked()) CurrentMode = 3;
-    if (actionSegment->isChecked()) CurrentMode = 4;
-    if (actionRecalc->isChecked()) CurrentMode = 5;
-    //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
-    ShowImage(graphicsView);
+    return m_mlInterface.get();
 }
 
 MainWindow::~MainWindow()
 {
 //  qDebug()<<"In destructor";
-    QMutexLocker locker(&ProjectManager::legacyMutex());
 //  qDebug()<<"In destructor1";
-    if (Active) WriteSettings();
+    if (guiState().active()) WriteSettings();
 //  qDebug()<<"In destructor2";
     WriteSuperGlobals();
 //  qDebug()<<"In destructor3";
@@ -976,175 +624,19 @@ MainWindow::~MainWindow()
 //  qDebug()<<"In destructor8";
     qDeleteAll(requireProject()->takeOutputObjects());
 //  qDebug()<<"In destructor9";
-    //qDeleteAll(GA.begin(), GA.end());
-    if (RedoEvents.count()) qDeleteAll(RedoEvents.begin(), RedoEvents.end());
-//  qDebug()<<"In destructor10";
-    qDeleteAll(UndoEvents.begin(), UndoEvents.end());
+    requireProject()->undoHistory().clear();
 
 //  qDebug()<<"Exited successfully";
     return;
 }
-
-
-void MainWindow::Preset1()
-{
-    BrushSize->setValue(1);
-}
-void MainWindow::Preset2()
-{
-    BrushSize->setValue(2);
-}
-void MainWindow::Preset3()
-{
-    BrushSize->setValue(3);
-}
-void MainWindow::Preset4()
-{
-    BrushSize->setValue(4);
-}
-void MainWindow::Preset5()
-{
-    BrushSize->setValue(5);
-}
-void MainWindow::Preset6()
-{
-    BrushSize->setValue(8);
-}
-void MainWindow::Preset7()
-{
-    BrushSize->setValue(15);
-}
-void MainWindow::Preset8()
-{
-    BrushSize->setValue(30);
-}
-void MainWindow::Preset9()
-{
-    BrushSize->setValue(50);
-}
-void MainWindow::Preset0()
-{
-    BrushSize->setValue(200);
-}
-void MainWindow::cmac()
-{
-    if (actionCurve_markers_as_crosses->isChecked()) CurveMarkersAsCrosses = true;
-    else CurveMarkersAsCrosses = false;
-    ShowImage(graphicsView);
-}
-void MainWindow::LockShape()
-{
-    if (actionLock_curve_shape->isChecked()) CurveShapeLocked = true;
-    else CurveShapeLocked = false;
-}
-
-
-void MainWindow::Zoom_Slider_Changed(int zoom)
-//Zoom slider changed - convert to real zoom, set zoom box
-{
-    if (DontRedoZoom) return;
-    CurrentZoom = (pow(10.0, (static_cast<double>(zoom)) / 500 + 1)) / 100;
-    DontRedoZoom = true;
-    ZoomSpinBox->setValue(static_cast<int>(CurrentZoom * 100));
-    DontRedoZoom = false;
-    ShowImage(graphicsView);
-}
-
-
-void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
-{
-    if (DontRedoZoom) return;
-    //handle converting the slider to the value typed
-    double t = log10(static_cast<double>(zoom));
-    int slider = static_cast<int>((t - 1.00) * 500.00);
-    CurrentZoom = zoom / 100;
-    DontRedoZoom = true;
-    ZoomSpinBox->setValue(static_cast<int>(CurrentZoom * 100.00));
-    ZoomSlider->setValue(slider);
-    DontRedoZoom = false;
-    ShowImage(graphicsView);
-}
-
-void MainWindow::Trans_Changed(int trans)
-//Transparency setting changed - set global, redraw
-{
-    Trans = trans;
-    ShowImage(graphicsView);
-}
-
-void MainWindow::Min_Changed(int val)
-//Min/max slider handlers
-{
-    CMin = val;
-    if (MaxSlider->value() < (val))
-    {
-        MaxSlider->setValue(val);
-        MaxSlider->update();
-    }
-    ShowImage(graphicsView);
-}
-
-void MainWindow::Max_Changed(int val)
-//Min/max slider handlers
-{
-    CMax = val;
-    if (MinSlider->value() > val)
-    {
-        MinSlider->setValue(val);
-        MinSlider->update();
-    }
-    ShowImage(graphicsView);
-}
-
 
 void MainWindow::InitStates()
 //set up window/menu states in accord with default show/hide status.
 {
     actionMain_Toolbox->setChecked(true);
     actionGeneration->setChecked(true);
-    clearing = false;
+    m_refillingBoxes = false;
     //Do other inits
-}
-
-void MainWindow::SquareToggled()
-{
-    if (actionSquare->isChecked())
-        SquareBrush = true;
-    else
-        SquareBrush = false;
-
-    if (ThreeDmode)
-    {
-        if (SquareBrush) Brush.resize(Brush_Size, 2, 0);
-        else Brush.resize(Brush_Size, 3, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
-    }
-    else
-    {
-        if (SquareBrush) Brush.resize(Brush_Size, 0, 0);
-        else Brush.resize(Brush_Size, 1, 0);
-        if (LastMouseX > 0) Brush.draw(LastMouseX, LastMouseY);
-    }
-}
-
-
-void MainWindow::TransToggled()
-{
-    // if it's not full - make it full, save last value. OTHERWISE - revert to last value
-    if (Trans < 15)
-    {
-        LastTrans = Trans;
-        Trans = 15;
-    }
-    else Trans = LastTrans;
-    TransSlider->setValue(Trans);
-}
-
-void MainWindow::ThresholdFlag()
-{
-    if (actionThreshold->isChecked()) ThreshFlag = true;
-    else ThreshFlag = false;
-    ShowImage(graphicsView);
 }
 
 void MainWindow::Menu_Window_MainToolbox()
@@ -1154,7 +646,11 @@ void MainWindow::Menu_Window_MainToolbox()
     else                                // hide it
         dockWidget_Main->setVisible(false);
 
-    MenuToolboxChecked = actionMain_Toolbox->isChecked();
+    const bool show = actionMain_Toolbox->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showToolbox = show;
+    });
 }
 
 void MainWindow::Menu_Window_Masks()
@@ -1164,7 +660,11 @@ void MainWindow::Menu_Window_Masks()
     else                                // hide it
         DockMasksSettings->setVisible(false);
 
-    MenuMasksChecked = actionMasks->isChecked();
+    const bool show = actionMasks->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showMasks = show;
+    });
 
 }
 
@@ -1175,7 +675,11 @@ void MainWindow::Menu_Window_SliceSelector()
     else                                // hide it
         SliceSelector->setVisible(false);
 
-    MenuSliceSelectorChecked = actionSlice_Selector->isChecked();
+    const bool show = actionSlice_Selector->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showSliceSelector = show;
+    });
 }
 
 void MainWindow::Menu_Window_Segments()
@@ -1185,7 +689,11 @@ void MainWindow::Menu_Window_Segments()
     else                                // hide it
         DockSegmentsSettings->setVisible(false);
 
-    MenuSegsChecked = actionSegments->isChecked();
+    const bool show = actionSegments->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showSegments = show;
+    });
 }
 
 void MainWindow::Menu_Window_Output()
@@ -1194,7 +702,11 @@ void MainWindow::Menu_Window_Output()
         DockOutputSettings->setVisible(true);
     else                                // hide it
         DockOutputSettings->setVisible(false);
-    MenuOutputChecked = actionOutput->isChecked();
+    const bool show = actionOutput->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showOutput = show;
+    });
 }
 
 void MainWindow::Menu_Window_Curves()
@@ -1204,9 +716,12 @@ void MainWindow::Menu_Window_Curves()
     else                                // hide it
         DockCurvesSettings->setVisible(false);
 
-    MenuCurvesChecked = actionCurves->isChecked();
+    const bool show = actionCurves->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showCurves = show;
+    });
 }
-
 
 void MainWindow::Menu_Window_Generate()
 {
@@ -1214,7 +729,11 @@ void MainWindow::Menu_Window_Generate()
         dockWidget_Generate->setVisible(true);
     else                                // hide it
         dockWidget_Generate->setVisible(false);
-    MenuGenChecked = actionGeneration->isChecked();
+    const bool show = actionGeneration->isChecked();
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showGeneration = show;
+    });
 }
 
 void MainWindow::Menu_Window_GenerateTestData()
@@ -1238,1248 +757,17 @@ void MainWindow::SetWindowMenuState(bool enabled)
     actionHistorgram->setEnabled(enabled);
     actionInfo->setEnabled(enabled);
     action3DPreview->setEnabled(enabled);
-    maskFloodFillDockAction->setEnabled(enabled && mlInterface != nullptr);
-    maskFloodFillAllClicksAction->setEnabled(enabled && mlInterface != nullptr);
+    maskFloodFillDockAction->setEnabled(enabled && m_mlInterface != nullptr);
+    maskFloodFillAllClicksAction->setEnabled(enabled && m_mlInterface != nullptr);
     // actionGenerateTestData is always enabled
-}
-
-void MainWindow::FileOpen()
-{
-
-    QMutexLocker locker(&ProjectManager::legacyMutex());
-
-    QString file = QFileDialog::getOpenFileName(
-                       this,
-                       "Select SPIERSedit settings file",
-                       QDir::homePath(),
-                       "SPIERSedit files (*.spe)");
-
-
-    //Now we do a whole load of initialisation!
-    if (file.isNull()) return; //if nothing there, cancel
-    if (!CheckSettingsFile(file)) return; //refused: keep the open project as it is
-    if (Active) WriteSettings();
-    FullSettingsFileName = file;
-
-    ReplaceWithFreshProject();
-    ReadSettings();
-
-    //Now do set up - same as for
-    if (Active)
-    {
-        Active = false;
-        Brush.Brush_Flag_Restart();
-        ClearImages();
-    }
-
-    SetUpGUIFromSettings();
-    RecentFile(file);
-
-    Start();
-
-}
-
-void MainWindow::openRecentFile()
-{
-    QMutexLocker locker(&ProjectManager::legacyMutex());
-    QAction *action = qobject_cast<QAction *>(sender());
-
-    QString fname = action->statusTip(); //bit of a bodge to extract name!
-    //Got filename - go as per file open (code copied!)
-
-    QFileInfo fi (fname);
-    if (fi.exists())
-    {
-        if (!CheckSettingsFile(fname)) return; //refused: keep the open project as it is
-        if (Active) WriteSettings();
-        FullSettingsFileName = fname;
-        ReplaceWithFreshProject();
-        ReadSettings();
-
-        if (Active)
-        {
-            Active = false;
-            Brush.Brush_Flag_Restart();
-            ClearImages();
-        }
-
-        SetUpGUIFromSettings();
-        RecentFile(fname);
-
-        Start();
-    }
-    else
-    {
-        Message("File " + fname + " not found");
-        for (int i = 0; i < RecentFileList.count(); i++)
-        {
-            if (RecentFileList[i].File == fname)
-            {
-                RecentFileList.removeAt(i);
-                BuildRecentFiles();
-                break;
-            }
-        }
-    }
-}
-
-void MainWindow::openMore()
-{
-    QMutexLocker locker(&ProjectManager::legacyMutex());
-    moreimpl mdialog;
-    mdialog.exec();
-
-    //do some error checking and ways out!
-    if (mdialog.Cancelled == true) return;
-    if (!CheckSettingsFile(mdialog.fname)) return; //refused: keep the open project as it is
-
-    FullSettingsFileName = mdialog.fname;
-    //Got filename - go as per file open (code copied!)
-
-    ReplaceWithFreshProject();
-    ReadSettings();
-    if (Active)
-    {
-        Active = false;
-        Brush.Brush_Flag_Restart();
-        ClearImages();
-    }
-
-    SetUpGUIFromSettings();
-    RecentFile(mdialog.fname);
-
-    Start();
-}
-
-/**
- *
- * Replaces the open project with a fresh, empty one for File > New, Open or
- * Import to fill, so nothing from the previous project carries over. Call it on
- * the GUI thread with the legacy mutex held (the 3D preview build checks the
- * current project under it), once every dialog has returned and the previous
- * project has been saved. Resample keeps its project and does not call this.
- *
- * The previous project's segments, masks, curves and output objects are deleted
- * here (Project does not own them). The slice cache, keyed by slice number
- * only, is emptied while the previous project is still current; the grey arrays
- * are dropped first, as InitImage does, so the cache frees every grey image.
- *
- **/
-void MainWindow::ReplaceWithFreshProject()
-{
-    ProjectPtr previous = requireProject();
-    previous->greyArrays().clear();
-    ClearCache();
-    qDeleteAll(previous->takeSegments());
-    qDeleteAll(previous->takeMaskSettings());
-    qDeleteAll(previous->takeCurves());
-    qDeleteAll(previous->takeOutputObjects());
-    m_projectManager->newProject(QStringList());
-}
-
-void MainWindow::Start()
-//runs after new dataset loaded
-{
-    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    //Make sure undo and redo are cleared
-    qDeleteAll(RedoEvents.begin(), RedoEvents.end());
-    RedoEvents.clear();
-    qDeleteAll(UndoEvents.begin(), UndoEvents.end());
-    UndoEvents.clear();
-    actionUndo->setEnabled(false);
-    actionRedo->setEnabled(false);
-
-    //remove any marker pointers
-
-    MarkerList.clear();
-
-    InitImage(graphicsView);
-
-    const int sourceWidth = MainImage->pixmap().width();
-    const int sourceHeight = MainImage->pixmap().height();
-    requireProject()->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
-    {
-        geometry.cwidth = sourceWidth;
-        geometry.cheight = sourceHeight;
-        geometry.fwidth = sourceWidth / geometry.colMonoScale;
-        geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
-        geometry.fheight = sourceHeight / geometry.colMonoScale;
-    });
-
-    LoadAllData(requireProject()->currentFile());
-    SliceSelectorList->setCurrentRow(requireProject()->currentFile());
-
-    requireProject()->updateGeometry([sourceWidth](ProjectGeometry &geometry)
-    {
-        geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
-    });
-
-    BuildRecentFiles();
-    const ProjectGeometry geometry = requireProject()->geometry();
-    dirtyBuffer.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
-
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[requireProject()->currentFile()]);
-    Active = true; //flag that we are GO
-    SetWindowMenuState(true);  // Enable window menu items now that a project has been loaded
-
-    // Enable all 3D preview controls now that a project has been loaded.
-    preview3DModeCombo->setEnabled(true);
-    preview3DZoomInBtn->setEnabled(true);
-    preview3DZoomOutBtn->setEnabled(true);
-    preview3DResetBtn->setEnabled(true);
-    preview3DZMinSpin->setEnabled(true);
-    preview3DZMaxSpin->setEnabled(true);
-    preview3DXYStepCombo->setEnabled(true);
-    preview3DZStepCombo->setEnabled(true);
-    preview3DAutoRenderChk->setEnabled(true);
-    preview3DRefreshBtn->setEnabled(true);
-
-    ShowImage(graphicsView);
-
-    // Reset 3D preview ROI controls to full dataset on project open.
-    // Block signals while resetting spinboxes so they don't each trigger a
-    // partial rebuild; resetPreviewBounds() then fires a single clean rebuild.
-    {
-        const QSignalBlocker b1(preview3DZMinSpin);
-        const QSignalBlocker b2(preview3DZMaxSpin);
-        const QSignalBlocker b3(preview3DXYStepCombo);
-        const QSignalBlocker b4(preview3DZStepCombo);
-        const QSignalBlocker b5(preview3DModeCombo);
-        preview3DZMinSpin->setMaximum(slices.fileCount - 1);
-        preview3DZMaxSpin->setMaximum(slices.fileCount - 1);
-        preview3DZMinSpin->setValue(0);
-        preview3DZMaxSpin->setValue(slices.fileCount - 1);
-        preview3DXYStepCombo->setCurrentIndex(3);   // "⅛" — fast default
-        preview3DZStepCombo->setCurrentIndex(3);    // "⅛" Z default — fast initial load
-        preview3DModeCombo->setCurrentIndex(1);     // "Segments" — default render mode
-        preview3DAutoRenderChk->setChecked(true);   // auto-render on by default
-    }
-    // Label combo items with VRAM estimates; disable modes that exceed GPU memory.
-    updatePreview3DStepCombos();
-    previewWidget3D->resetPreviewBounds();  // sets m_zMin/zMax/xyStep=8, then rebuilds
-
-    //set initial undo point
-    MasksUndoDirty = true;
-    LocksUndoDirty = true;
-    CurvesUndoDirty = true;
-    for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
-    UndoEvents.prepend(new UndoEvent(-1, -1));
-    rangescene->Refresh();
-
-    ResetFilesDirty();
-
-    //ML stuff
-    if (mlInterface)
-    {
-        mlInterface->Initialise(this, lblMLStatus);
-        mlInterface->SetMinSampleCount(spinBoxMinSampleCount->value());
-        mlInterface->SetSamplePercent(spinBoxMLSampling->value());
-        mlInterface->SetTreeCount(spinBoxMLTrees->value());
-        mlInterface->SetTreeDepth(spinBoxMLDepth->value());
-        mlInterface->RetrieveFeaturesFromByteArray(FeaturesByteArray);
-    }
-
-    dockWidget_Generate->setEnabled(true);
-}
-
-void MainWindow::BuildRecentFiles()
-{
-//  QAction *recentFileAction;
-    int lastsep;
-    QString name;
-    int count = 0;
-    //first delete any current menu items under recent
-
-    QList <QAction *> currentactions = menuOpen_Recent->actions();
-
-    menuOpen_Recent->actions();
-
-    foreach (QAction *thisact, currentactions)
-    {
-        //remove from menu
-        menuOpen_Recent->removeAction(thisact);
-        if (thisact->text() != "More...")
-        {
-            //disconnect
-            thisact->disconnect();
-            //delete object
-            delete thisact;
-        }
-    }
-
-
-    //now add all
-    foreach (RecentFiles rf, RecentFileList)
-    {
-        count++;
-        if (count > 9)
-        {
-            menuOpen_Recent->addAction(actionMore);
-            break;
-        }
-
-        lastsep = qMax(rf.File.lastIndexOf("\\"), rf.File.lastIndexOf("/")); //this is last separator in path
-        name = rf.File.mid(lastsep + 1);
-        name = name.left(name.length() - 4);
-        QAction *recentFileAction = new QAction(name, this);
-        //recentFileAction->setVisible(true);
-        recentFileAction->setStatusTip(rf.File);
-        //recentFileAction
-        connect(recentFileAction, SIGNAL(triggered()),
-                this, SLOT(openRecentFile()));
-        menuOpen_Recent->addAction(recentFileAction);
-    }
-
-
-}
-
-
-void MainWindow::SaveAs()
-//Makes a copy
-{
-
-    QMutexLocker locker(&ProjectManager::legacyMutex());
-    const ProjectSlices slices = requireProject()->slices();
-    bool ok;
-    QString file = QInputDialog::getText(this, tr("Save As"),
-                                         tr("Enter new filename:"), QLineEdit::Normal,
-                                         "", &ok);
-    if (!ok || file.isEmpty()) return;
-
-    if (QString::compare(".spe", file.right(4), Qt::CaseInsensitive) == 0) file = file.left(file.length() - 4);
-
-
-    int lastsep = qMax(FullSettingsFileName.lastIndexOf("\\"), FullSettingsFileName.lastIndexOf("/"));
-    QString newdirname = FullSettingsFileName.left(lastsep + 1) + file;
-    QString newfilename = FullSettingsFileName.left(lastsep + 1) + file + ".spe";
-    QString olddirname = FullSettingsFileName.left(FullSettingsFileName.length() - 4);
-    QString rootdirname = FullSettingsFileName.left(lastsep);
-
-    //watch for sneaky stuff
-    if (file.contains(".") || file.contains("/") || file.contains("\\"))
-    {
-        Message("Illegal Filename - try again");
-        return;
-    }
-
-    //now see if it exists -  just test the file, not the directory
-    QFile testfile(newfilename);
-    if (testfile.exists())
-    {
-        //no overwrite facility
-        Message("SPIERSedit file " + file + ".spe already exists. SPIERSedit will not overwrite existing files - delete the old one manually before proceeding if you really want to do this.");
-        return;
-    }
-
-    //now check we can create it OK
-    if (!testfile.open(QIODevice::WriteOnly))
-    {
-        Message("ERROR - can't create SPIERSedit settings file " + file + ".spe - filename probably invalid");
-        return;
-    }
-
-    testfile.close();
-    testfile.remove(); //delete test version
-
-    //OK, now we are go! Just copy the files, set the settings, call writesettings. Done!
-    WriteSettings(); //have to save current one first...
-    QDir fromdir(olddirname);
-    QDir todir(newdirname);
-    QDir rootdir(rootdirname);
-
-    QDir newdir(rootdirname);
-    if (newdir.mkdir(file) == false)
-    {
-        QString outstring = "ERROR - can't create SPIERSedit subdirectory ";
-        outstring.append(todir.canonicalPath());
-        outstring.append(" - please check directory permiossions");
-        Message(outstring);
-        return;
-    }
-
-    CopyingImpl cop;
-    cop.Copy(fromdir, todir);
-    RefreshCurves(); //Copy may have reset the curves
-
-    SettingsFileName = file;
-    FullSettingsFileName = newfilename;
-
-    WriteSettings();
-    RecentFile(FullSettingsFileName);
-    BuildRecentFiles();
-    WriteSuperGlobals();
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + SettingsFileName + " - " + slices.files[requireProject()->currentFile()]);
-}
-
-void MainWindow::Menu_File_Import()
-{
-    QMutexLocker locker(&ProjectManager::legacyMutex());
-
-    //Select files
-    if (Active)
-        WriteSettings();
-
-    QStringList files = QFileDialog::getOpenFileNames(
-                            this,
-                            "Select source images for SPIERS 1.1 dataset",
-                            "D:/Research/3dFiles/Grinding/Acaen/5-2/Cut",
-                            "Images (*.bmp)");
-
-    // If nothing there, cancel
-    if (files.isEmpty() || files.count() == 0)
-        return;
-
-    // Now we do a whole load of initialisation!
-    std::sort(files.begin(), files.end());
-
-    // Show the 2nd stage dialog
-    NewProjectDialogImpl impdialog;
-    impdialog.exec();
-
-    // Do some error checking and ways out!
-    if (impdialog.Cancelled == true)
-        return;
-
-    //check to see if dataset actually exists - look for settings.dat
-    QString Fname = files.at(0);
-    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    QString setname = Fname.left(lastsep);
-    setname.append("/imed/settings.dat");
-    QFile settings(setname);
-    if (!(settings.exists()))
-    {
-        Message("ERROR - couldn't find a SPIERS 1.1 dataset here (imed/settings.dat missing)");
-        return;
-    }
-
-    setname = Fname.left(lastsep);
-    setname.append("/");
-    setname.append(impdialog.fname);
-    setname.append(".spe");
-
-    QFile settings2(setname);
-    if (settings2.exists())
-    {
-        QString outstring = "";
-        outstring.append("ERROR - SPIERS edit file ");
-        outstring.append(setname);
-        outstring.append(" already exists!");
-        Message(outstring);
-        return;
-    }
-
-    //Finally check the filename is legal
-    //How? Just check
-
-    if (!settings2.open(QIODevice::WriteOnly))
-    {
-        QString outstring = "ERROR - can't create SPIERS edit settings file ";
-        outstring.append(setname);
-        outstring.append(" - filename probably invalid");
-        Message(outstring);
-        return;
-    }
-
-    //looks OK
-    settings2.close();
-    settings2.remove(); //delete test version
-    FullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
-    SettingsFileName = impdialog.fname;
-
-    setname = Fname.left(lastsep) + "/imed";
-    QDir fromdir(setname);
-    setname = Fname.left(lastsep) + "/" + impdialog.fname;
-    QDir todir(setname);
-    QDir newdir(Fname.left(lastsep));
-    if (newdir.mkdir(impdialog.fname) == false)
-    {
-        QString outstring = "ERROR - can't create SPIERS edit subdirectory ";
-        outstring.append(todir.canonicalPath());
-        outstring.append(" - please check directory permiossions");
-        Message(outstring);
-        return;
-    }
-
-    //Now do set up
-    if (Active)
-    {
-        Active = false;
-        Brush.Brush_Flag_Restart();
-        ClearImages();
-    }
-    ReplaceWithFreshProject();
-    requireProject()->setFileNotes(impdialog.notes);
-    requireProject()->updateSlices([&files](ProjectSlices &slices)
-    {
-        slices.files = files; //best make a copy I think
-        slices.fileCount = slices.files.count();
-    });
-
-    GetSettings(fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
-
-
-    CopyingImpl cop;
-    cop.Copy(fromdir, todir); //move files, import the curves
-
-
-    SetUpGUIFromSettings();
-
-
-    RecentFile(FullSettingsFileName);
-    requireProject()->updateSlices([](ProjectSlices &slices)
-    {
-        slices.fullFiles = slices.files;
-    });
-
-    // Almostly certainly could be cleaned up here!
-    currentOpenFileName = FullSettingsFileName;
-
-    Start();
-
-
-    WriteSuperGlobals();
-    Message("SPIERS 1.1 dataset successfully converted to new format!");
-}
-
-void MainWindow::Menu_File_New()  //create from scratch
-
-{
-    if (Active)
-        WriteSettings();
-
-    // Show the dialog - file selection is now done within it
-    NewProjectDialogImpl impdialog;
-    impdialog.HideCopy();
-    impdialog.exec();
-
-    // Do some error checking and ways out!
-    if (impdialog.Cancelled == true)
-        return;
-
-    QStringList files = impdialog.getFiles();
-
-    // Should not happen (dialog validates), but guard anyway
-    if (files.isEmpty())
-        return;
-
-    // Warn about tiff files
-    for (const QString &f : files)
-    {
-        if (f.endsWith(".tif", Qt::CaseInsensitive) || f.endsWith(".tiff", Qt::CaseInsensitive))
-        {
-            Message("Tiff support is a relatively recent addition to SPIERSedit, and has not been extensively tested. Please can you submit an issue on the Palaeoware SPIERS GitHub repository should you encounter any issues.");
-            break;
-        }
-    }
-
-    QString Fname = files.at(0);
-    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    QString setname = Fname.left(lastsep);
-    setname.append("\\");
-    setname.append(impdialog.fname);
-    setname.append(".spe");
-
-    QFile settings2(setname);
-    if (settings2.exists())
-    {
-        QString outstring = "";
-        outstring.append("ERROR - SPIERS edit file ");
-        outstring.append(setname);
-        outstring.append(" already exists!");
-        Message(outstring);
-        return;
-    }
-
-    //Finally check the filename is legal
-    //How? Just try creating
-
-    if (!settings2.open(QIODevice::WriteOnly))
-    {
-        QString outstring = "ERROR - can't create SPIERS edit settings file ";
-        outstring.append(setname);
-        outstring.append(" - filename probably invalid");
-        Message(outstring);
-        return;
-    }
-
-    //looks OK
-    ProjectManager::legacyMutex().lock();
-    settings2.close();
-    settings2.remove(); //delete test version
-
-    FullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
-    SettingsFileName = impdialog.fname;
-
-    QDir temp(Fname.left(lastsep)); //root directory
-    if (temp.mkdir(SettingsFileName) == false)   //make my new subdirectory, check worked OK
-    {
-        QString outstring = "ERROR - can't create SPIERS edit data subdirectory ";
-        outstring.append(Fname.left(lastsep) + "/" + SettingsFileName);
-        outstring.append(" - filename probably invalid");
-        Message(outstring);
-        ProjectManager::legacyMutex().unlock();
-        return;
-    };
-
-    //Now do set up
-    if (Active)
-    {
-        Active = false;
-        Brush.Brush_Flag_Restart();
-        ClearImages();
-    }
-    ReplaceWithFreshProject();
-    requireProject()->setFileNotes(impdialog.notes);
-    requireProject()->updateSlices([&files](ProjectSlices &slices)
-    {
-        slices.fullFiles = slices.files = files; //best make a copy I think
-        slices.fileCount = slices.files.count();
-    });
-    ResetFilesDirty();
-
-
-    ApplyDefaultSettings(); //applies defaults, tries to load
-
-    // Apply user-specified pixel spacing
-    requireProject()->setPixPerMM(impdialog.pixPerMM());
-    requireProject()->setSlicePerMM(impdialog.slicePerMM());
-
-    const int colMonoScale = impdialog.spinBox->value();
-    requireProject()->updateGeometry([colMonoScale](ProjectGeometry &geometry)
-    {
-        geometry.colMonoScale = colMonoScale;
-    });
-    const int zsparsity = impdialog.spinBoxZ->value();
-    OutputMirroring = impdialog.CheckMirrored->isChecked();
-    requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
-    {
-        slices.zsparsity = zsparsity;
-        if (slices.zsparsity > 1)
-        {
-            slices.files.clear();
-            for (int i = 0; i < slices.fullFiles.count(); i += slices.zsparsity)
-            {
-                slices.files.append(slices.fullFiles[i]);
-            }
-            slices.fileCount = slices.files.count();
-        }
-    });
-    //ApplyDefaultSettings ran before the sampling, so it set the last output file from the full stack
-    LastOutputFile = requireProject()->slices().fileCount - 1;
-
-    SetUpGUIFromSettings();
-    //Raise the slice selector so it is clear this is tabbed but present
-    mainwin->SliceSelector->raise();
-    DockOutputSettings->setVisible(true);
-
-    //Set up a single output object
-    OutputObject *o = new OutputObject("");
-
-    QString sname = "Object";
-    o->ComponentSegments.append(0);
-    o->ComponentMasks.append(0);
-    o->Name = "Object";
-    o->Key = 0;
-    o->Parent = -1;
-    requireProject()->addOutputObject(o);
-    requireProject()->adjustOutputObjectsCount(1);
-
-    RefreshOO();
-
-    //set up greyscale files - use progress bar window
-    CopyingImpl cop;
-    cop.GenerateAllBlank();
-
-    RecentFile(FullSettingsFileName);
-
-    Start();
-
-    ProjectManager::legacyMutex().unlock();
-}
-
-void MainWindow::on_Slices_Per_MM_valueChanged(double value)
-{
-    const ProjectSlices slices = requireProject()->slices();
-    requireProject()->setSlicePerMM(value);
-    if (Active)
-        for (int i = 0; i < slices.fileCount; i++)
-            SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
-}
-
-void MainWindow::on_Pixels_Per_MM_valueChanged(double value)
-{
-    requireProject()->setPixPerMM(value);
-}
-
-void MainWindow::on_Edge_Down_MM_valueChanged(double value)
-{
-    SkewDown = value;
-}
-
-void MainWindow::on_Edge_Left_MM_valueChanged(double value )
-{
-    SkewLeft = value;
-}
-
-void MainWindow::on_CheckMirror_toggled(bool checked)
-{
-    ResetFilesDirty();
-    OutputMirroring = checked;
-}
-
-void MainWindow::on_FirstFile_valueChanged(int value)
-{
-    FirstOutputFile = value - 1;
-    if (FirstOutputFile > LastOutputFile) LastFile->setValue(FirstOutputFile + 1);
-}
-
-void MainWindow::on_LastFile_valueChanged(int value)
-{
-    LastOutputFile = value - 1;
-    if (LastOutputFile < FirstOutputFile) FirstFile->setValue(LastOutputFile + 1);
-}
-
-void MainWindow::on_DownsampleXY_valueChanged(int value)
-{
-    ResetFilesDirty();
-    XYDownsample = value;
-}
-
-void MainWindow::on_DownsampleZ_valueChanged(int value)
-{
-    ResetFilesDirty();
-    ZDownsample = value;
-}
-
-void MainWindow::on_PixelSensitivity_valueChanged(int value)
-{
-    ResetFilesDirty();
-    PixSens = value;
-}
-
-void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
-    //invert a yes/no
-    for (int i = 0; i <= maxUsedMask; i++)
-        if (item == maskSettings[i]->widgetitem)   //found it
-        {
-            //if (column==4)    MasksSettings[i]->Write=!(MasksSettings[i]->Write);
-            if (column == 4)  maskSettings[i]->Show = !(maskSettings[i]->Show);
-            if (column == 5)  maskSettings[i]->Lock = !(maskSettings[i]->Lock);
-            if (column == 1)
-            {
-                QString temp =
-                    QInputDialog::getText (this, "", "", QLineEdit::Normal, maskSettings[i]->Name);
-
-                if (temp != "") maskSettings[i]->Name = temp;
-                RefreshOO();
-            }
-
-            if (column == 3)   //foreground
-            {
-                QColor newcol;
-
-                newcol = QColorDialog::getColor(QColor(maskSettings[i]->ForeColour[0], maskSettings[i]->ForeColour[1], maskSettings[i]->ForeColour[2]));
-                if (newcol.isValid())
-                {
-                    maskSettings[i]->ForeColour[0] = newcol.red();
-                    maskSettings[i]->ForeColour[1] = newcol.green();
-                    maskSettings[i]->ForeColour[2] = newcol.blue();
-
-                    int c = maskSettings[i]->Contrast + 1;
-                    if (c == 6) c = 20000; //big value, want 0's!
-                    maskSettings[i]->BackColour[0] = maskSettings[i]->ForeColour[0] / c;
-                    maskSettings[i]->BackColour[1] = maskSettings[i]->ForeColour[1] / c;
-                    maskSettings[i]->BackColour[2] = maskSettings[i]->ForeColour[2] / c;
-                }
-            }
-
-
-            if (column == 2)   //background - custom dialog
-            {
-                ContrastImpl cdialog(i);
-                cdialog.exec();
-            }
-            RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
-            MasksTreeWidget->resizeColumnToContents(1); //resize text column
-            ShowImage(graphicsView);
-        }
-    DoubleClickTimer.restart();
-}
-
-void MainWindow::on_MasksTreeWidget_itemChanged(QTreeWidgetItem *item, int column)
-{
-    Q_UNUSED(item);
-    Q_UNUSED(column);
-    return;
-}
-
-
-void MainWindow::on_actionLock_Selected_Masks_triggered()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    for (int i = 0;  i <= maxUsedMask; i++)
-    {
-        if ((maskSettings[i]->widgetitem) != nullptr)
-            if ((maskSettings[i]->widgetitem)->isSelected())
-            {
-                maskSettings[i]->Lock = true;
-                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
-            }
-    }
-}
-
-void MainWindow::on_actionUnlock_Selected_Masks_triggered()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    for (int i = 0;  i <= maxUsedMask; i++)
-    {
-        if ((maskSettings[i]->widgetitem) != nullptr)
-            if ((maskSettings[i]->widgetitem)->isSelected())
-            {
-                maskSettings[i]->Lock = false;
-                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
-            }
-    }
-}
-
-void MainWindow::on_actionShow_Selected_Masks_triggered()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    for (int i = 0;  i <= maxUsedMask; i++)
-    {
-        if ((maskSettings[i]->widgetitem) != nullptr)
-            if ((maskSettings[i]->widgetitem)->isSelected())
-            {
-                maskSettings[i]->Show = true;
-                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
-            }
-    }
-    ShowImage(graphicsView);
-}
-
-void MainWindow::on_actionUnShow_Selected_Masks_triggered()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    for (int i = 0;  i <= maxUsedMask; i++)
-    {
-        if ((maskSettings[i]->widgetitem) != nullptr)
-            if ((maskSettings[i]->widgetitem)->isSelected())
-            {
-                maskSettings[i]->Show = false;
-                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
-            }
-    }
-    ShowImage(graphicsView);
-}
-
-void MainWindow::on_actionWrite_Selected_Masks_triggered()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    for (int i = 0;  i <= maxUsedMask; i++)
-    {
-        if ((maskSettings[i]->widgetitem) != nullptr)
-            if ((maskSettings[i]->widgetitem)->isSelected())
-            {
-                maskSettings[i]->Write = true;
-                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
-            }
-    }
-}
-
-void MainWindow::on_actionUnWrite_Selected_Masks_triggered()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    for (int i = 0;  i <= maxUsedMask; i++)
-    {
-        if ((maskSettings[i]->widgetitem) != nullptr)
-            if ((maskSettings[i]->widgetitem)->isSelected())
-            {
-                maskSettings[i]->Write = false;
-                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
-            }
-    }
-}
-
-void MainWindow::on_MaskMoveUp_pressed()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    //Move selected mask up
-    MasksTreeWidget->setUpdatesEnabled(false);
-    if ((MasksTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE mask");
-    else
-    {
-        for (int i = 0;  i <= maxUsedMask; i++)
-        {
-            if ((maskSettings[i]->widgetitem) != nullptr)
-                if ((maskSettings[i]->widgetitem)->isSelected())
-                {
-                    //found selected
-                    //swap with one above in list
-                    QTreeWidgetItem *search = MasksTreeWidget->itemAbove(maskSettings[i]->widgetitem);
-                    if (search)
-                        for (int j = 0;  j <= maxUsedMask; j++)
-                            if ((maskSettings[j]->widgetitem) == search)
-                            {
-                                //found it
-                                int temp = maskSettings[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = maskSettings[i]->widgetitem;
-                                maskSettings[i]->ListOrder = maskSettings[j]->ListOrder;
-                                maskSettings[i]->widgetitem = maskSettings[j]->widgetitem;
-
-                                maskSettings[j]->ListOrder = temp;
-                                maskSettings[j]->widgetitem = temp2;
-
-                                /*                  int index=MasksTreeWidget->indexOfTopLevelItem(maskSettings[i]->widgetitem);
-                                                    QTreeWidgetItem *temp1=MasksTreeWidget->takeTopLevelItem(index);
-                                                    MasksTreeWidget->insertTopLevelItem(index-1,temp1);
-                                */
-
-                                MasksTreeWidget->setFocus(Qt::OtherFocusReason);
-                                maskSettings[i]->widgetitem->setSelected(true);
-                                maskSettings[j]->widgetitem->setSelected(false);
-                                MasksTreeWidget->scrollToItem(maskSettings[j]->widgetitem);
-                                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
-                                RefreshOneMaskItem(maskSettings[j]->widgetitem, j);
-                                MasksTreeWidget->setUpdatesEnabled(true);
-                                RefreshMasksBoxes();
-                                return;
-
-                            }
-                }
-        }
-    }
-    MasksTreeWidget->setUpdatesEnabled(true);
-}
-
-void MainWindow::on_MaskMoveDown_pressed()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    //Move selected mask down
-//  QTime t;
-//  t.start();
-    MasksTreeWidget->setUpdatesEnabled(false);
-
-    if ((MasksTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE mask");
-    else
-    {
-        for (int i = 0;  i <= maxUsedMask; i++)
-        {
-            if ((maskSettings[i]->widgetitem) != nullptr)
-                if ((maskSettings[i]->widgetitem)->isSelected())
-                {
-                    //found selected
-                    //swap with one above in list
-                    QTreeWidgetItem *search = MasksTreeWidget->itemBelow(maskSettings[i]->widgetitem);
-                    if (search)
-                        for (int j = 0;  j <= maxUsedMask; j++)
-                            if ((maskSettings[j]->widgetitem) == search)
-                            {
-                                //found it
-                                int temp = maskSettings[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = maskSettings[i]->widgetitem;
-                                maskSettings[i]->ListOrder = maskSettings[j]->ListOrder;
-                                maskSettings[i]->widgetitem = maskSettings[j]->widgetitem;
-
-                                maskSettings[j]->ListOrder = temp;
-                                maskSettings[j]->widgetitem = temp2;
-
-                                //now do it in the widget
-                                //find index
-                                //int index=MasksTreeWidget->indexOfTopLevelItem(MasksSettings[i]->widgetitem);
-                                //QTreeWidgetItem *temp1=MasksTreeWidget->takeTopLevelItem(index);
-                                //MasksTreeWidget->insertTopLevelItem(index+1,temp1);
-                                MasksTreeWidget->setFocus(Qt::OtherFocusReason);
-                                maskSettings[i]->widgetitem->setSelected(true);
-                                maskSettings[j]->widgetitem->setSelected(false);
-                                MasksTreeWidget->scrollToItem(maskSettings[j]->widgetitem);
-                                RefreshOneMaskItem(maskSettings[i]->widgetitem, i);
-                                RefreshOneMaskItem(maskSettings[j]->widgetitem, j);
-                                MasksTreeWidget->setUpdatesEnabled(true);
-                                RefreshMasksBoxes();
-                                return;
-                            }
-                }
-        }
-    }
-    MasksTreeWidget->setUpdatesEnabled(true);
-}
-
-void MainWindow::on_MaskAdd_pressed()
-{
-    QString s;
-    QTextStream(&s) << "Mask " << requireProject()->maxUsedMask() + 1;
-    Mask *m = new Mask(s);
-    requireProject()->addMaskSetting(m);
-
-    QStringList strings;
-    strings.append("");
-    strings.append(requireProject()->maskSettings()[requireProject()->maxUsedMask() + 1]->Name);
-    strings.append("");
-    strings.append("");
-    strings.append("");
-    strings.append("");
-    strings.append("");
-
-    QTreeWidgetItem *item = new QTreeWidgetItem(strings);
-    item->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEditable | Qt::ItemIsEnabled);
-    MasksTreeWidget->addTopLevelItem(item);
-
-    requireProject()->maskSettings()[requireProject()->maxUsedMask() + 1]->widgetitem = item; //store pointer
-    RefreshOneMaskItem(item, requireProject()->maxUsedMask() + 1);
-    requireProject()->adjustMaxUsedMask(1);
-    RefreshMasksBoxes();
-
-    //create colours, BG first
-
-}
-
-void MainWindow::on_MaskDelete_pressed()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    if (maxUsedMask == 0)
-    {
-        Message("Can't delete the last mask!");
-        return;
-    }
-    QList <int> list;
-    for (int i = 0;  i <= maxUsedMask; i++)
-    {
-        if ((maskSettings[i]->widgetitem) != nullptr)
-            if ((maskSettings[i]->widgetitem)->isSelected())
-            {
-                list.append(i);
-            }
-    }
-    if (list.count() > 0)
-    {
-        DeleteMaskDialogImpl dialog(list);
-        dialog.exec();
-
-        CleanseOO();
-        ShowImage(graphicsView);
-        RefreshMasks();
-        RefreshMasksBoxes();
-        ResetUndo();
-    }
-}
-
-void MainWindow::on_SegmentsTreeWidget_pressed(QModelIndex index)
-{
-    Q_UNUSED(index);
-    return; //not used
-}
-
-void MainWindow::on_SegmentsTreeWidget_doubleClicked(QModelIndex index)
-{
-    Q_UNUSED(index);
-    return; //not used
-}
-
-
-void MainWindow::on_actionLock_selected_segments_triggered()
-{
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    for (int i = 0;  i < segmentCount; i++)
-    {
-        if ((segments[i]->widgetitem) != nullptr)
-            if ((segments[i]->widgetitem)->isSelected())
-            {
-                segments[i]->Locked = true;
-                RefreshOneSegmentItem(segments[i]->widgetitem, i);
-            }
-    }
-}
-
-void MainWindow::on_actionUnlock_selected_segments_triggered()
-{
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    for (int i = 0;  i < segmentCount; i++)
-    {
-        if ((segments[i]->widgetitem) != nullptr) if ((segments[i]->widgetitem)->isSelected())
-            {
-                segments[i]->Locked = false;
-                RefreshOneSegmentItem(segments[i]->widgetitem, i);
-            }
-    }
-}
-
-void MainWindow::on_actionActivate_selected_segments_triggered()
-{
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    for (int i = 0;  i < segmentCount; i++)
-    {
-        if ((segments[i]->widgetitem) != nullptr) if ((segments[i]->widgetitem)->isSelected())
-            {
-                segments[i]->Activated = true;
-                RefreshOneSegmentItem(segments[i]->widgetitem, i);
-            }
-    }
-    ShowImage(graphicsView);
-    previewWidget3D->rebuildAll();
-}
-
-
-void MainWindow::on_actionDeactivate_selected_segments_triggered()
-{
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    for (int i = 0;  i < segmentCount; i++)
-    {
-        if ((segments[i]->widgetitem) != nullptr) if ((segments[i]->widgetitem)->isSelected())
-            {
-                segments[i]->Activated = false;
-                RefreshOneSegmentItem(segments[i]->widgetitem, i);
-            }
-    }
-    ShowImage(graphicsView);
-    previewWidget3D->rebuildAll();
-}
-
-
-
-void MainWindow::on_SegmentMoveUp_pressed()
-{
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    //Move selected segment up list - code from masks equivalent
-    SegmentsTreeWidget->setUpdatesEnabled(false);
-
-    if ((SegmentsTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE segment");
-    else
-    {
-        for (int i = 0;  i < segmentCount; i++)
-        {
-            if ((segments[i]->widgetitem) != nullptr)
-                if ((segments[i]->widgetitem)->isSelected())
-                {
-                    //found selected
-                    //swap with one above in list
-                    QTreeWidgetItem *search = SegmentsTreeWidget->itemAbove(segments[i]->widgetitem);
-                    if (search)
-                        for (int j = 0;  j < segmentCount; j++)
-                            if ((segments[j]->widgetitem) == search)
-                            {
-                                //found it
-                                int temp = segments[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = segments[i]->widgetitem;
-                                segments[i]->ListOrder = segments[j]->ListOrder;
-                                segments[i]->widgetitem = segments[j]->widgetitem;
-
-                                segments[j]->ListOrder = temp;
-                                segments[j]->widgetitem = temp2;
-
-                                //now do it in the widget
-                                SegmentsTreeWidget->setFocus(Qt::OtherFocusReason);
-                                segments[i]->widgetitem->setSelected(true);
-                                segments[j]->widgetitem->setSelected(false);
-                                SegmentsTreeWidget->scrollToItem(segments[j]->widgetitem);
-                                RefreshOneSegmentItem(segments[i]->widgetitem, i);
-                                RefreshOneSegmentItem(segments[j]->widgetitem, j);
-                                SegmentsTreeWidget->setUpdatesEnabled(true);
-                                RefreshSegmentsBoxes();
-                                return;
-                            }
-                }
-        }
-    }
-    SegmentsTreeWidget->setUpdatesEnabled(false);
-}
-
-void MainWindow::on_SegmentMoveDown_pressed()
-{
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    //Move selected segment down list - code from masks equivalent
-    SegmentsTreeWidget->setUpdatesEnabled(false);
-
-    if ((SegmentsTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE segment");
-    else
-    {
-        for (int i = 0;  i < segmentCount; i++)
-        {
-            if ((segments[i]->widgetitem) != nullptr)
-                if ((segments[i]->widgetitem)->isSelected())
-                {
-                    //found selected
-                    //swap with one above in list
-                    QTreeWidgetItem *search = SegmentsTreeWidget->itemBelow(segments[i]->widgetitem);
-                    if (search)
-                        for (int j = 0;  j < segmentCount; j++)
-                            if ((segments[j]->widgetitem) == search)
-                            {
-                                //found it
-                                int temp = segments[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = segments[i]->widgetitem;
-                                segments[i]->ListOrder = segments[j]->ListOrder;
-                                segments[i]->widgetitem = segments[j]->widgetitem;
-
-                                segments[j]->ListOrder = temp;
-                                segments[j]->widgetitem = temp2;
-
-                                //now do it in the widget
-                                SegmentsTreeWidget->setFocus(Qt::OtherFocusReason);
-                                segments[i]->widgetitem->setSelected(true);
-                                segments[j]->widgetitem->setSelected(false);
-                                SegmentsTreeWidget->scrollToItem(segments[j]->widgetitem);
-                                RefreshOneSegmentItem(segments[i]->widgetitem, i);
-                                RefreshOneSegmentItem(segments[j]->widgetitem, j);
-                                SegmentsTreeWidget->setUpdatesEnabled(true);
-                                RefreshSegmentsBoxes();
-                                return;
-                            }
-                }
-        }
-    }
-    SegmentsTreeWidget->setUpdatesEnabled(false);
-}
-
-
-//These are menu equivs to my buttons in mask/seg toolboxes - passthrough slots
-void MainWindow::on_actionNew_mask_triggered()
-{
-    on_MaskAdd_pressed();
-}
-void MainWindow::on_actionDelete_selected_mask_s_triggered()
-{
-    on_MaskDelete_pressed();
-}
-void MainWindow::on_actionCreate_new_segment_triggered()
-{
-    on_SegmentAdd_pressed();
-}
-void MainWindow::on_actionDelete_selected_segments_triggered()
-{
-    on_SegmentDelete_pressed();
 }
 
 void MainWindow::on_actionSettings_triggered()
 {
-    SettingsImpl Dialog;
+    SettingsDialog Dialog;
     Dialog.exec();
     BuildRecentFiles();
+    previewWidget3D->applyBuildPriority();
 }
 
 void MainWindow::on_actionHistorgram_triggered(bool checked)
@@ -2489,48 +777,22 @@ void MainWindow::on_actionHistorgram_triggered(bool checked)
     else                                // hide it
         DockHist->setVisible(false);
 
-    MenuHistChecked = checked;
+    const bool show = checked;
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.showHistogram = show;
+    });
 }
 
 void MainWindow::on_actionHistogram_shows_selected_triggered(bool checked)
 {
-    MenuHistSelectedOnly = checked;
+    const bool show = checked;
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    {
+        panels.histogramSelectedOnly = show;
+    });
     ShowImage(graphicsView);
 }
-
-
-void MainWindow::on_actionCurve_markers_as_crosses_triggered()
-{
-    cmac();
-}
-
-
-
-
-void MainWindow::on_actionLock_curve_shape_triggered(bool checked)
-{
-    CurveShapeLocked = checked;
-}
-
-
-
-
-void MainWindow::on_actionNew_Output_Object_triggered()
-{
-    on_OONew_clicked();
-}
-
-void MainWindow::on_actionNew_Output_Object_Group_triggered()
-{
-    on_OOGroup_clicked();
-}
-
-void MainWindow::on_actionDelete_Output_Object_triggered()
-{
-    on_OODelete_clicked();
-}
-
-
 
 void MainWindow::on_actionInfo_triggered(bool checked)
 {
@@ -2539,68 +801,16 @@ void MainWindow::on_actionInfo_triggered(bool checked)
     else                                // hide it
         DockInfo->setVisible(false);
 
-    MenuInfoChecked = checked;
-}
-
-
-void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
-{
-    if (actionHidden_masks_locked_for_generation->isChecked())
-        HiddenMasksLockedForGeneration = true;
-    else HiddenMasksLockedForGeneration = false;
-}
-
-void MainWindow::on_actionSegment_brush_applies_masks_triggered()
-{
-    if (actionSegment_brush_applies_masks->isChecked()) SegmentBrushAppliesMasks = true;
-    else SegmentBrushAppliesMasks = false;
-}
-
-
-
-void MainWindow::on_CheckBoxRangeSelectedOnly_toggled(bool checked)
-{
-    RangeSelectedOnly = checked;
-}
-
-void MainWindow::on_CheckBoxRangeHardFill_toggled(bool checked)
-{
-    RangeHardFill = checked;
-}
-
-
-
-void MainWindow::on_tabWidget_currentChanged(int index)
-{
-    GenInvert->setVisible(true);
-    GenerateAuto->setVisible(true);
-
-    if (index == 1 || index == 2 || index == 3 || index == 4 || index == 5) GenInvert->setVisible(false);
-    if (index == 1 || index == 3 || index == 4 || index == 5)
+    const bool show = checked;
+    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
-        GenerateAuto->setCheckState(Qt::CheckState::Unchecked);
-        GenerateAuto->setVisible(false);
-    }
-    if (index != 5)
-    {
-        if (chkGradientsPreview->isChecked())
-        {
-            chkGradientsPreview->setChecked(false);
-            DoGradientsUpdate();
-        }
-    }
-}
-
-void MainWindow::on_actionChange_downsampling_triggered()
-{
-    if (!Active) return;
-    resampleImpl dialog;
-    dialog.exec();
+        panels.showInfo = show;
+    });
 }
 
 void MainWindow::on_actionAb_out_triggered()
 {
-    DialogAboutImpl d;
+    AboutDialog d;
     d.exec();
 }
 
@@ -2637,8 +847,6 @@ void MainWindow::onConnectivityChanged(bool online)
     actionCheck_for_Updates->setEnabled(online);
 }
 
-
-
 void MainWindow::on_actionTEST_triggered()
 {
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
@@ -2650,193 +858,635 @@ void MainWindow::on_actionTEST_triggered()
     RefreshOO();
 }
 
-
-
-
-
-
-
-
-
-void MainWindow::on_actionThreshold_triggered()
+void MainWindow::SetUpGUIFromSettings()
 {
+    const QList<Curve *> curves = requireProject()->curves();
+    const ProjectSlices slices = requireProject()->slices();
+    // The curve selected in the .spe. Rebuilding the curve list below starts
+    // with no row selected and records that, so keep the saved value to select
+    // its row afterwards.
+    const int savedCurve = requireProject()->selectedCurve();
+    //qDebug()<<QImageReader::supportedImageFormats ();
+    //qDebug()<<QImageWriter::supportedImageFormats ();
+    ClearCache(); //make sure cache is empty
+    bool t = guiState().active();
+    guiState().setActive(false); //turn off updates while I do this
 
+    plainTextEdit->setPlainText(requireProject()->notes());
+    //set up stretches
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        if (slices.fullStretches.count() != slices.fullFiles.count())
+        {
+            slices.fullStretches.clear();
+            for (int i = 0; i < slices.fullFiles.count(); i++)
+                slices.fullStretches.append(i + 1);
+        }
+    });
+
+    //do similar for stretches
+    requireProject()->updateSlices([](ProjectSlices &slices)
+    {
+        if (slices.zsparsity > 1)
+        {
+            slices.stretches.clear();
+            for (int i = 0; i < slices.fullStretches.count(); i += slices.zsparsity)
+            {
+                slices.stretches.append(slices.fullStretches[i]);
+            }
+        }
+        else slices.stretches = slices.fullStretches;
+    });
+
+    SliderPos->setMaximum(slices.fileCount);
+    PosSpinBox->setMaximum(slices.fileCount);
+    SliderPos->setMinimum(1);
+    PosSpinBox->setMinimum(1);
+    SliderPos->setValue(requireProject()->currentFile() + 1);
+    PosSpinBox->setValue(requireProject()->currentFile() + 1);
+
+    //SliderPos->setValue(CurrentFile);
+    //work out slider etc settings from currentzoom
+
+    DontRedoZoom = true; //avoid cascades on updating controls
+    const double zoom = requireProject()->displaySettings().zoom;
+    double t2 = log10(zoom * 100);
+    int slider = static_cast<int>((t2 - 1.0) * 500.00);
+    ZoomSpinBox->setValue(static_cast<int>(zoom * 100));
+    ZoomSlider->setValue(slider);
+    DontRedoZoom = false;
+
+    // Setting a control can change the settings (its slot), so each value is read just before
+    MinSlider->setValue(requireProject()->displaySettings().contrastMin);
+    MaxSlider->setValue(requireProject()->displaySettings().contrastMax);
+
+    if (timer2) timer2->start(appSettings().undoTimerSeconds() * 1000);
+
+    //Set from mode
+    //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
+    if (requireProject()->currentMode() == EditMode::Brighten) actionBright->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Mask) actionMask->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Curve) actionCurve->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Lock) actionLock->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Segment) actionSegment->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Recalc) actionRecalc->setChecked(true);
+
+
+    BrushSize->setValue(requireProject()->brushSettings().size);
+
+    SpinUp->setValue(requireProject()->brushSettings().brightenUp);
+    SpinDown->setValue(requireProject()->brushSettings().brightenDown);
+    SpinSoft->setValue(requireProject()->brushSettings().brightenSoft);
+
+    BoostRadiusSpinBox->setValue(requireProject()->generationSettings().lceRadius);
+    BoostSpinBox->setValue(requireProject()->generationSettings().lceBoost);
+    BoostAdjustSpinBox->setValue(requireProject()->generationSettings().lceAdjust);
+    TransSlider->setValue(requireProject()->displaySettings().transparency);
+
+    actionThreshold->setChecked(requireProject()->displaySettings().showThreshold);
+    actionShowMasks->setChecked(requireProject()->displaySettings().showMasks);
+    actionShowSegs->setChecked(requireProject()->displaySettings().showSegments);
+    actionSquare->setChecked(requireProject()->brushSettings().square);
+
+    actionHidden_masks_locked_for_generation->setChecked(requireProject()->generationSettings().hiddenMasksLocked);
+    actionSegment_brush_applies_masks->setChecked(requireProject()->brushSettings().segmentAppliesMasks);
+
+    actionSquare->setChecked(requireProject()->brushSettings().square);
+    actionCurve_markers_as_crosses->setChecked(requireProject()->editingOptions().curveMarkersAsCrosses);
+    actionLock_curve_shape->setChecked(requireProject()->editingOptions().curveShapeLocked);
+    action3D_Brush->setChecked(requireProject()->brushSettings().threeD);
+    RefreshMasksBoxes();
+    RefreshSegmentsBoxes();
+    RefreshMasks();
+//  MasksTreeWidget->resizeColumnToContents(0); //do once only - user on their own after that
+//  MasksTreeWidget->resizeColumnToContents(1); //do once only - user on their own after that
+    MasksTreeWidget->setColumnWidth(0, 14);
+    MasksTreeWidget->setColumnWidth(2, 10);
+    MasksTreeWidget->setColumnWidth(3, 10);
+    MasksTreeWidget->setColumnWidth(4, 16);
+    MasksTreeWidget->setColumnWidth(5, 16);
+    //MasksTreeWidget->resizeColumnToContents(4);
+    //MasksTreeWidget->resizeColumnToContents(5);
+    //MasksTreeWidget->resizeColumnToContents(6);
+    MasksTreeWidget->setUniformRowHeights(true);
+    //MasksTreeWidget->setUniformItemSizes(true);
+
+    RefreshSegments();
+    SegmentsTreeWidget->setColumnWidth(0, 14);
+    SegmentsTreeWidget->setColumnWidth(2, 28);
+    SegmentsTreeWidget->setColumnWidth(3, 20);
+    SegmentsTreeWidget->setColumnWidth(4, 20);
+    SegmentsTreeWidget->setUniformRowHeights(true);
+
+    RefreshCurves();
+
+    CurvesTreeWidget->setColumnWidth(1, 28);
+    CurvesTreeWidget->setColumnWidth(2, 20);
+    CurvesTreeWidget->setUniformRowHeights(true);
+    CurvesTreeWidget->setColumnWidth(4, 30);
+    CurvesTreeWidget->setColumnWidth(5, 30);
+
+
+    RefreshOO();
+    OOTreeWidget->setColumnWidth(1, 28);
+    OOTreeWidget->resizeColumnToContents(0);
+    OOTreeWidget->setColumnWidth(2, 32);
+    OOTreeWidget->setColumnWidth(3, 56);
+    OOTreeWidget->setColumnWidth(4, 20);
+    OOTreeWidget->setColumnWidth(5, 64);
+    OOTreeWidget->setUniformRowHeights(true);
+
+    //GUI elements for generation toolbox
+    Slices_Per_MM->setValue(requireProject()->slicePerMM());
+    Pixels_Per_MM->setValue(requireProject()->pixPerMM());
+    Edge_Down_MM->setValue(requireProject()->displaySettings().skewDown);
+    Edge_Left_MM->setValue(requireProject()->displaySettings().skewLeft);
+    FirstFile->setMaximum(slices.fileCount);
+    LastFile->setMaximum(slices.fileCount);
+    // Setting a spin box can change the settings (its slot), so each value is read just before
+    FirstFile->setValue(requireProject()->outputSettings().firstOutputFile + 1);
+    LastFile->setValue(requireProject()->outputSettings().lastOutputFile + 1);
+    PixelSensitivity->setValue(requireProject()->outputSettings().pixelSensitivity);
+    DownsampleZ->setValue(requireProject()->outputSettings().zDownsample);
+    DownsampleXY->setValue(requireProject()->outputSettings().xyDownsample);
+    // The gradient boxes and preview tick follow the project (File > New resets them; Open reads them)
+    SetGradientDensity(requireProject()->generationSettings().gradientDensity);
+    SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
+    SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
+    SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
+    SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
+    chkGradientsPreview->setChecked(guiState().gradientPreview());
+
+    //Enable Everything
+    CheckMirror->setChecked(requireProject()->outputSettings().mirroring);
+    actionSave_Settings->setEnabled(true);
+    actionChange_downsampling->setEnabled(true);
+    actionSave_As->setEnabled(true);
+    actionOutput_and_Render->setEnabled(true);
+    menuMode->setEnabled(true);
+    menuSlice_Spacing->setEnabled(true);
+    menuOutput->setEnabled(true);
+    menuUndo->setEnabled(true);
+    menuBrush->setEnabled(true);
+    menuMasks->setEnabled(true);
+    menuSegments->setEnabled(true);
+    menuCurves->setEnabled(true);
+    menuWindow->setEnabled(true);
+    SetWindowMenuState(true);  // Enable window menu items when project is opened
+    dockWidget_Main->setEnabled(true);
+    dockWidget_Generate->setEnabled(true);
+    SliceSelector->setEnabled(true);
+    DockMasksSettings->setEnabled(true);
+    DockCurvesSettings->setEnabled(true);
+    DockOutputSettings->setEnabled(true);
+    DockSegmentsSettings->setEnabled(true);
+    menuML->setEnabled(true);
+
+    //qDebug()<<"MG3";
+    SliceSelector->setVisible(requireProject()->panelSettings().showSliceSelector);
+    actionSlice_Selector->setChecked(requireProject()->panelSettings().showSliceSelector);
+    DockMasksSettings->setVisible(requireProject()->panelSettings().showMasks);
+    actionMasks->setChecked(requireProject()->panelSettings().showMasks);
+    DockCurvesSettings->setVisible(requireProject()->panelSettings().showCurves);
+    actionCurves->setChecked(requireProject()->panelSettings().showCurves);
+    DockSegmentsSettings->setVisible(requireProject()->panelSettings().showSegments);
+    actionSegments->setChecked(requireProject()->panelSettings().showSegments);
+    dockWidget_Generate->setVisible(requireProject()->panelSettings().showGeneration);
+    actionGeneration->setChecked(requireProject()->panelSettings().showGeneration);
+    DockOutputSettings->setVisible(requireProject()->panelSettings().showOutput);
+    actionOutput->setChecked(requireProject()->panelSettings().showOutput);
+    dockWidget_Main->setVisible(requireProject()->panelSettings().showToolbox);
+    actionMain_Toolbox->setChecked(requireProject()->panelSettings().showToolbox);
+    DockHist->setVisible(requireProject()->panelSettings().showHistogram);
+    actionHistorgram->setChecked(requireProject()->panelSettings().showHistogram);
+    DockInfo->setVisible(requireProject()->panelSettings().showInfo);
+    actionInfo->setChecked(requireProject()->panelSettings().showInfo);
+    DockPreview3D->setVisible(requireProject()->panelSettings().show3DPreview);
+    action3DPreview->setChecked(requireProject()->panelSettings().show3DPreview);
+    actionHistogram_shows_selected->setChecked(requireProject()->panelSettings().histogramSelectedOnly);
+
+    //Do the generation stuff
+    SetUpGenerationToolbox(requireProject()->currentSegment());
+
+    SliderPos->setEnabled(true);
+    PosSpinBox->setEnabled(true);
+    toolBar->setEnabled(true);
+
+    //qDebug()<<"MG4";
+
+    SliceSelectorList->clear();
+    //Now populate the slice list
+    //qDebug()<<"MG5"<<Files.count();
+    for (int i = 0; i < slices.files.count(); i++)
+    {
+
+        QString Fname = TextForSliceSelectorBox(i);
+
+        QListWidgetItem *item = new QListWidgetItem;
+
+        QFont f;
+        item->setText(Fname);
+
+        f.setBold(true);
+        if ((i + 1) % 10 == 0) item->setFont(f); // font.setBold(true);
+        if ((i + 1) % 50 == 0)
+        {
+            item->setForeground(QColor(100, 149, 237));
+        }
+        if ((i + 1) % 100 == 0)
+        {
+            item->setForeground(QColor("blue"));
+        }
+
+        SliceSelectorList->addItem(item);
+
+
+    }
+    //qDebug()<<"MG6";
+
+    SliceSelectorList->item(requireProject()->currentFile())->setSelected(true);
+    //qDebug()<<"MG7";
+
+    //set the selected curve (if there is one)
+    //qDebug()<<"MG5";
+    if (savedCurve >= 0 && savedCurve < curves.count() && curves[savedCurve]->widgetitem != nullptr)
+    {
+        // Selecting the row records the selection (on_CurvesTreeWidget_itemSelectionChanged)
+        CurvesTreeWidget->clearSelection();
+        curves[savedCurve]->widgetitem->setSelected(true);
+    }
+
+    //qDebug()<<"MG6";
+    guiState().setActive(t);
+    //work out cwidth and cheight and fwidth, fheight
+    QImage f(slices.files[0]);
+    const int sourceWidth = f.width();
+    const int sourceHeight = f.height();
+
+    requireProject()->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
+    {
+        geometry.cwidth = sourceWidth;
+        geometry.cheight = sourceHeight;
+        geometry.fwidth = sourceWidth / geometry.colMonoScale;
+        geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
+        geometry.fheight = sourceHeight / geometry.colMonoScale;
+    });
+    //qDebug()<<"MG7";
+
+    requireProject()->updateGeometry([sourceWidth](ProjectGeometry &geometry)
+    {
+        geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
+    });
+
+    actionMask_Advance_slice_after_copy_operation->setChecked(requireProject()->editingOptions().masksMoveForward);
+    actionMaskGo_back_one_slice_after_copy->setChecked(requireProject()->editingOptions().masksMoveBack);
+
+    InfoLabel->setText("");
+
+    actionShow_position_slice_selector->setChecked(requireProject()->displaySettings().showSlicePosition);
+
+    CheckBoxRangeSelectedOnly->setChecked(requireProject()->generationSettings().rangeSelectedOnly);
+    CheckBoxRangeHardFill->setChecked(requireProject()->generationSettings().rangeHardFill);
+//  BrushSizeY->setValue(BrushY);
+//  BrushSizeZ->setValue(BrushZ);
+//  Yaw->setValue(yaw);
+//  Pitch->setValue(pitch);
+//  Roll->setValue(roll);
+    SetUpBrushEnabling();
+
+    //qDebug()<<"Done mgui";
 }
 
-
-
-
-
-
-
-
-void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
+bool MainWindow::event ( QEvent *event )
 {
-    if (actionBright->isChecked())
+    //new event handler
+    bool b;
+    b = QWidget::event(event);
+    return b;
+};
+
+/**
+ *
+ * Gives the editing modes, Undo and Redo their icons in the colours of the
+ * current theme (see themedActionIcon()).
+ *
+ **/
+void MainWindow::SetThemedActionIcons()
+{
+    const ThemeMode mode = CustomStyleTheme::currentApplicationMode();
+    actionBright->setIcon(themedActionIcon(ActionIcon::Brighten, mode));
+    actionSegment->setIcon(themedActionIcon(ActionIcon::Segment, mode));
+    actionRecalc->setIcon(themedActionIcon(ActionIcon::Recalc, mode));
+    actionCurve->setIcon(themedActionIcon(ActionIcon::Curve, mode));
+    actionLock->setIcon(themedActionIcon(ActionIcon::Lock, mode));
+    actionMask->setIcon(themedActionIcon(ActionIcon::Mask, mode));
+    actionUndo->setIcon(themedActionIcon(ActionIcon::Undo, mode));
+    actionRedo->setIcon(themedActionIcon(ActionIcon::Redo, mode));
+}
+
+/**
+ * @brief MainWindow::changeEvent
+ * Catches QEvent::StyleChange (fired by QApplication::setStyle() during a live
+ * theme switch): recolours the action icons, and rebuilds all tree widget rows
+ * so their inline icon pixmaps reflect the newly active theme. The rows are
+ * not rebuilt when no dataset is open, both to avoid operating on uninitialised
+ * state and because there is nothing to update.
+ */
+void MainWindow::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::StyleChange)
     {
-        actionSegment->setChecked(true);
-        CurrentMode = 4;
-        ShowImage(graphicsView);
+        SetThemedActionIcons();
+    }
+    if (event->type() == QEvent::StyleChange && guiState().active())
+    {
+        RefreshMasks();
+        RefreshSegments();
+        RefreshOO();
+    }
+    QMainWindow::changeEvent(event);
+}
+
+/**
+ * @brief MainWindow::SetUpDocks
+ * Initializes and configures all dock widgets and the main toolbar.
+ * Sets up dock positions, visibility states, and the brush size toolbar control.
+ */
+void MainWindow::SetUpDocks()
+{
+    addDockWidget (Qt::LeftDockWidgetArea, dockWidget_Main);
+    addDockWidget (Qt::LeftDockWidgetArea, SliceSelector);
+    addDockWidget (Qt::RightDockWidgetArea, DockPreview3D);
+    addDockWidget (Qt::RightDockWidgetArea, DockInfo);
+    addDockWidget (Qt::RightDockWidgetArea, dockWidget_Generate);
+    addDockWidget (Qt::RightDockWidgetArea, DockSegmentsSettings);
+    addDockWidget (Qt::RightDockWidgetArea, DockMasksSettings);
+    addDockWidget (Qt::RightDockWidgetArea, DockCurvesSettings);
+    addDockWidget (Qt::RightDockWidgetArea, DockOutputSettings);
+    addDockWidget (Qt::RightDockWidgetArea, DockHist);
+    addDockWidget (Qt::RightDockWidgetArea, DockGenerateTestData);
+
+    maskFloodFillDock = new QDockWidget(QStringLiteral("Mask Flood Fill (F11)"), this);
+    maskFloodFillDock->setObjectName(QStringLiteral("DockMLFloodFill"));
+    maskFloodFillDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    maskFloodFillDock->setFeatures(
+        QDockWidget::DockWidgetClosable
+        | QDockWidget::DockWidgetFloatable
+        | QDockWidget::DockWidgetMovable);
+
+    QWidget *maskFloodFillWidget = new QWidget(maskFloodFillDock);
+    QFormLayout *maskFloodFillLayout = new QFormLayout(maskFloodFillWidget);
+
+    maskFloodFillSegmentationInfluenceSpinBox = new KeysafeSpinBox(maskFloodFillWidget);
+    maskFloodFillSegmentationInfluenceSpinBox->setRange(0, 100);
+    maskFloodFillSegmentationInfluenceSpinBox->setSuffix(QStringLiteral("%"));
+    maskFloodFillSegmentationInfluenceSpinBox->setValue(60);
+    maskFloodFillSegmentationInfluenceSpinBox->setToolTip(
+        QStringLiteral("Relative strength of the generated segment data, as against the source image"));
+    maskFloodFillLayout->addRow(
+        QStringLiteral("Segmentation influence"),
+        maskFloodFillSegmentationInfluenceSpinBox);
+
+    maskFloodFillGrabCutIterationsSpinBox = new KeysafeSpinBox(maskFloodFillWidget);
+    maskFloodFillGrabCutIterationsSpinBox->setRange(1, 10);
+    maskFloodFillGrabCutIterationsSpinBox->setValue(3);
+    maskFloodFillGrabCutIterationsSpinBox->setToolTip(
+        QStringLiteral("Number of refinement passes used to settle the fill boundary"));
+    maskFloodFillLayout->addRow(
+        QStringLiteral("Iterations"),
+        maskFloodFillGrabCutIterationsSpinBox);
+
+    maskFloodFillFillHolesCheckBox = new QCheckBox(QStringLiteral("Fill enclosed holes"), maskFloodFillWidget);
+    maskFloodFillFillHolesCheckBox->setChecked(true);
+    maskFloodFillLayout->addRow(maskFloodFillFillHolesCheckBox);
+
+    maskFloodFillDock->setWidget(maskFloodFillWidget);
+    addDockWidget(Qt::RightDockWidgetArea, maskFloodFillDock);
+
+    maskFloodFillDockAction = maskFloodFillDock->toggleViewAction();
+    maskFloodFillDockAction->setText(QStringLiteral("Mask Flood Fill"));
+    maskFloodFillDockAction->setShortcut(QKeySequence(Qt::Key_F11));
+    menuWindow->addAction(maskFloodFillDockAction);
+
+    maskFloodFillAllClicksAction = new QAction(
+        QStringLiteral("All mask clicks are flood fills"),
+        this);
+    maskFloodFillAllClicksAction->setCheckable(true);
+    maskFloodFillAllClicksAction->setChecked(false);
+    menuMasks->addSeparator();
+    menuMasks->addAction(maskFloodFillAllClicksAction);
+
+    // Undo History: below the main toolbox and slice selector, as wide as they are
+    m_undoHistoryDock = new QDockWidget(QStringLiteral("Undo History"), this);
+    m_undoHistoryDock->setObjectName(QStringLiteral("DockUndoHistory")); // restoreState() finds it by name
+    m_undoHistoryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    m_undoHistoryDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetMovable);
+    m_undoHistoryDock->setMinimumWidth(dockWidget_Main->minimumWidth());
+    m_undoHistoryDock->setMaximumWidth(dockWidget_Main->maximumWidth());
+    m_undoHistoryPanel = new UndoHistoryPanel(this, m_undoHistoryDock);
+    m_undoHistoryDock->setWidget(m_undoHistoryPanel);
+    addDockWidget(Qt::LeftDockWidgetArea, m_undoHistoryDock);
+    QAction *undoHistoryAction = m_undoHistoryDock->toggleViewAction();
+    undoHistoryAction->setText(QStringLiteral("Undo History"));
+    const QList<QAction *> windowActions = menuWindow->actions();
+    const int sliceSelectorIndex = windowActions.indexOf(actionSlice_Selector);
+    menuWindow->insertAction(sliceSelectorIndex >= 0 && sliceSelectorIndex + 1 < windowActions.count() ? windowActions[sliceSelectorIndex + 1] : nullptr,
+                             undoHistoryAction);
+
+    tabifyDockWidget(dockWidget_Main, SliceSelector);
+    splitDockWidget(dockWidget_Main, m_undoHistoryDock, Qt::Vertical);
+
+    dockWidget_Main->setVisible(true);
+    SliceSelector->setVisible(false);
+    DockMasksSettings->setVisible(true);
+    DockCurvesSettings->setVisible(false);
+    DockSegmentsSettings->setVisible(false);
+    DockOutputSettings->setVisible(false);
+    DockHist->setVisible(false);
+    DockInfo->setVisible(false);
+    dockWidget_Generate->setVisible(true);
+    DockGenerateTestData->setVisible(false);
+    maskFloodFillDock->setVisible(false);
+    m_undoHistoryDock->setVisible(true);
+
+    SliceSelector->setFloating(false);
+    DockMasksSettings->setFloating(false);
+    DockCurvesSettings->setFloating(false);
+    DockOutputSettings->setFloating(false);
+    DockSegmentsSettings->setFloating(false);
+    DockInfo->setFloating(false);
+    DockHist->setFloating(false);
+    DockPreview3D->setVisible(true);
+    DockPreview3D->setFloating(false);
+    dockWidget_Generate->setFloating(false);
+    DockGenerateTestData->setFloating(false);
+    maskFloodFillDock->setFloating(false);
+
+    guiState().setHistogram(new HistogramView);
+    DockHist->setWidget(guiState().histogram());
+
+    GenerateTestData *generateTestDataWidget = new GenerateTestData;
+    DockGenerateTestData->setWidget(generateTestDataWidget);
+
+    //sort out toolbar too
+    toolBar->addSeparator();
+    QLabel *l1 = new QLabel(" Brush Size:");
+    l1->setMargin(5);
+    toolBar->addWidget(l1);
+
+    BrushSize = new KeysafeSpinBox;
+    BrushSize->setKeyboardTracking(true);
+    BrushSize->setMinimum(1);
+    BrushSize->setMaximum(2000);
+    BrushSize->setValue(1);
+    toolBar->addWidget(BrushSize);
+
+    // A panel closed with its close button unticks its Window menu item (the flood fill panel's item is its toggleViewAction)
+    m_panelMenuActions = {
+        {dockWidget_Main, actionMain_Toolbox},
+        {SliceSelector, actionSlice_Selector},
+        {dockWidget_Generate, actionGeneration},
+        {DockMasksSettings, actionMasks},
+        {DockSegmentsSettings, actionSegments},
+        {DockCurvesSettings, actionCurves},
+        {DockOutputSettings, actionOutput},
+        {DockHist, actionHistorgram},
+        {DockInfo, actionInfo},
+        {DockPreview3D, action3DPreview},
+        {DockGenerateTestData, actionGenerateTestData},
+    };
+    for (auto panel = m_panelMenuActions.cbegin(); panel != m_panelMenuActions.cend(); ++panel)
+    {
+        panel.key()->installEventFilter(this);
+    }
+
+    // Every panel but the 3D preview scrolls rather than squashing its controls
+    const QList<QDockWidget *> docks = findChildren<QDockWidget *>();
+    for (QDockWidget *dock : docks)
+    {
+        if (dock != DockPreview3D)
+        {
+            MakeDockScrollable(dock);
+        }
+    }
+}
+
+/**
+ *
+ * A panel's close button sends it a Close event (hiding it in code, tabbing
+ * it or restoring a layout does not). Its Window menu item is then unticked
+ * by triggering it, so the menu's own handler hides the panel and records it
+ * as hidden in the project. With no project open the menu items are
+ * disabled and only the tick is cleared.
+ *
+ **/
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::Close)
+    {
+        QAction *menuAction = m_panelMenuActions.value(qobject_cast<QDockWidget *>(watched));
+        if (menuAction && menuAction->isChecked())
+        {
+            if (menuAction->isEnabled())
+            {
+                menuAction->trigger();
+            }
+            else
+            {
+                menuAction->setChecked(false);
+            }
+        }
+    }
+    return QMainWindow::eventFilter(watched, event);
+}
+
+/**
+ *
+ * Puts a panel's contents in a scroll area and lets the panel shrink to its
+ * title bar and PANEL_MINIMUM_HEIGHT. Qt fits every open panel of a side into the window
+ * at its minimum height, and a panel's minimum (set in the form) could be
+ * below what its controls need, so a crowded side squashed spin boxes and
+ * buttons until they could not be read, and many open panels made the window
+ * taller than the screen. Now the contents keep their own minimum size and
+ * a short panel shows a scroll bar (vertical only: see PanelScrollArea). The
+ * 3D preview is not wrapped: its view resizes to fit instead.
+ *
+ **/
+void MainWindow::MakeDockScrollable(QDockWidget *dock)
+{
+    QWidget *contents = dock->widget();
+    if (!contents || qobject_cast<PanelScrollArea *>(contents))
+    {
         return;
     }
-    if (actionSegment->isChecked())
+    PanelScrollArea *scrollArea = new PanelScrollArea(dock);
+    scrollArea->setObjectName(dock->objectName() + QStringLiteral("ScrollArea"));
+    dock->setWidget(scrollArea);
+    // The contents' minimum height in the form can be less than their controls need; with none set,
+    // the scroll area keeps them at the height their layout asks for
+    contents->setMinimumHeight(0);
+    if (dock->minimumWidth() == dock->maximumWidth())
     {
-        actionMask->setChecked(true);
-        CurrentMode = 1;
-        ShowImage(graphicsView);
-        return;
+        // A panel with a fixed width in the form keeps it: its contents fit inside, beside the vertical scroll bar
+        scrollArea->ensurePolished(); // the style sheet's border sets frameWidth()
+        const int besideContents = scrollArea->verticalScrollBar()->sizeHint().width() + 2 * scrollArea->frameWidth();
+        // unless its controls need more: the theme's larger font on screens wider than 1920 px made spin boxes clip
+        const int needed = contents->minimumSizeHint().width() + besideContents;
+        if (needed > dock->maximumWidth())
+        {
+            dock->setMinimumWidth(needed);
+            dock->setMaximumWidth(needed);
+        }
+        const int roomForContents = dock->maximumWidth() - besideContents;
+        contents->setMinimumWidth(qMin(contents->minimumWidth(), roomForContents));
     }
-
-    if (actionMask->isChecked())
+    else
     {
-        actionBright->setChecked(true);
-        CurrentMode = 0;
-        ShowImage(graphicsView);
-        return;
+        // Otherwise the panel is as wide as the scroll area needs (contents plus scroll bar), not the form's minimum
+        dock->setMinimumWidth(0);
     }
-
+    scrollArea->setWidget(contents);
+    contents->show();
+    // The panel itself may be smaller than in the form; its title bar is added to this
+    scrollArea->setMinimumHeight(PANEL_MINIMUM_HEIGHT);
+    dock->setMinimumHeight(0);
 }
 
-
-void MainWindow::on_action1_x_1_triggered()
+/**
+ * @brief MainWindow::on_actionRefresh_triggered
+ * Slot called when the refresh action is triggered. Redraws the current image view.
+ */
+void MainWindow::on_actionRefresh_triggered()
 {
-
+    ShowImage(graphicsView);
 }
 
-
-void MainWindow::on_actionIncrease_Size_triggered()
+/**
+ * @brief MainWindow::on_actionManual_triggered
+ * Slot called when the manual/help action is triggered.
+ * Opens the Read the Docs documentation page in the default web browser.
+ */
+void MainWindow::on_actionManual_triggered()
 {
-    BrushSize->setValue(BrushSize->value() + 1);
+    QDesktopServices::openUrl(QUrl(QString(READTHEDOCS)));
 }
 
-
-void MainWindow::on_actionDecrease_Size_triggered()
+/**
+ * @brief MainWindow::on_actionBugIssueFeatureRequest_triggered
+ * Slot called when the bug/issue/feature request action is triggered.
+ * Opens the GitHub issues page for the SPIERS repository in the default web browser.
+ */
+void MainWindow::on_actionBugIssueFeatureRequest_triggered()
 {
-    BrushSize->setValue(BrushSize->value() - 1);
+    QDesktopServices::openUrl(QUrl(QString(GITURL) + QString(GITREPOSITORY) + QString(GITISSUE)));
 }
 
-
-void MainWindow::on_trainML_clicked()
+/**
+ * @brief MainWindow::on_actionCode_on_GitHub_triggered
+ * Slot called when the GitHub code action is triggered.
+ * Opens the SPIERS repository main page in the default web browser.
+ */
+void MainWindow::on_actionCode_on_GitHub_triggered()
 {
-    mlInterface->SampleAndTrain();
+    QDesktopServices::openUrl(QUrl(QString(GITURL) + QString(GITREPOSITORY)));
 }
-
-
-void MainWindow::on_actionSegment_brush_applies_locks_triggered()
-{
-    if (actionSegment_brush_applies_locks->isChecked()) SegmentBrushAppliesLocks = true;
-    else SegmentBrushAppliesLocks = false;
-}
-
-
-void MainWindow::on_btnMLActivateFeature_clicked()
-{
-    mlInterface->UIActivateSelectedFeatures(true);
-}
-
-
-void MainWindow::on_btnMLDeactivateFeature_clicked()
-{
-    mlInterface->UIActivateSelectedFeatures(false);
-}
-
-
-void MainWindow::on_btnMLAddFeature_clicked()
-{
-    mlInterface->UIAddFeature();
-}
-
-
-void MainWindow::on_btnMLRemoveFeature_clicked()
-{
-    mlInterface->UIDeleteSelectedFeatures();
-}
-
-
-void MainWindow::on_spinBoxMinSampleCount_valueChanged(int arg1)
-{
-    mlInterface->SetMinSampleCount(arg1);
-}
-
-
-void MainWindow::on_spinBoxMLTrees_valueChanged(int arg1)
-{
-    mlInterface->SetTreeCount(arg1);
-}
-
-
-void MainWindow::on_spinBoxMLDepth_valueChanged(int arg1)
-{
-    mlInterface->SetTreeDepth(arg1);
-}
-
-
-void MainWindow::on_spinBoxMLSampling_valueChanged(int arg1)
-{
-    mlInterface->SetSamplePercent(arg1);
-}
-
-
-
-
-void MainWindow::on_actionCalculate_Features_triggered()
-{
-    mlInterface->CalculateFeatureData();
-}
-
-
-void MainWindow::on_actionSave_feature_set_triggered()
-{
-    mlInterface->SaveFeaturesToFile();
-}
-
-
-void MainWindow::on_actionLoad_feature_set_triggered()
-{
-    mlInterface->LoadFeaturesFromFile();
-}
-
-
-void MainWindow::on_actionRemove_feature_files_triggered()
-{
-    mlInterface->RemoveAllCacheFiles(false);
-}
-
-
-void MainWindow::on_actionClear_sample_triggered()
-{
-    mlInterface->ResetRFAndSample();
-}
-
-
-
-void MainWindow::on_actionCT_simpl_triggered()
-{
-    mlInterface->DoPreset((int)MLFeaturePresets::Preset::CT_Simple);
-}
-
-
-void MainWindow::on_actionCT_complex_triggered()
-{
-    mlInterface->DoPreset((int)MLFeaturePresets::Preset::CT_Complex);
-}
-
-
-void MainWindow::on_actionColour_simple_triggered()
-{
-    mlInterface->DoPreset((int)MLFeaturePresets::Preset::Colour_Simple);
-}
-
-
-void MainWindow::on_actionColour_complex_triggered()
-{
-    mlInterface->DoPreset((int)MLFeaturePresets::Preset::Colour_Complex);
-}
-
-
-void MainWindow::on_actionMLAuto_Update_triggered()
-{
-    mlInterface->SampleAndTrain(true);
-}
-
-

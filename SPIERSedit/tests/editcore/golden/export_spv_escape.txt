@@ -1,0 +1,4 @@
+Escaped export written = 0
+Next export written = 1, same as a plain export = 1
+Escaped legacy export written = 0
+Next legacy export written = 1

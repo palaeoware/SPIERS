@@ -90,9 +90,14 @@ MainWindow::MainWindow(QWidget *parent)
         ui->actionExport_as_Blend->setText(ui->actionExport_as_Blend->text() + " (Blender not found)");
     }
 
-    // Hide Test menu in Release builds
+    // The Test menu is for developers: hide it in release builds (hiding the QMenu itself
+    // leaves its title in the menu bar, so hide its menu action) and disable its actions
 #ifndef QT_DEBUG
-    ui->menuTest->setVisible(false);
+    ui->menuTest->menuAction()->setVisible(false);
+    for (QAction *action : ui->menuTest->actions())
+    {
+        action->setEnabled(false);
+    }
 #endif
 
     FilterKeys = true; //set to true to turn off interception of keys needed for type-in boxes

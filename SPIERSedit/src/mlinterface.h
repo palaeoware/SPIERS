@@ -33,6 +33,7 @@ class MLInterface
 {
 public:
     MLInterface();
+    ~MLInterface(); /// Defined in mlinterface.cpp, where MLParallelForest is a complete type
     static bool TestML();
     static bool enabled;
     void SampleAndTrain(bool autoGen = false);

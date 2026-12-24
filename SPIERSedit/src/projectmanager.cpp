@@ -38,24 +38,6 @@ ProjectManager *ProjectManager::instance()
 
 /**
  *
- * The recursive lock the legacy editing code takes around slice loads, saves,
- * generation and the 3D preview build (it was the global "mutex").
- *
- * It belongs to the session, not to a Project: New, Open and Import replace the
- * project while holding it, so a per-project lock would change identity in the
- * middle of the critical section, and it also guards process-wide state such as
- * the slice cache. The preview worker locks it, then checks that its project is
- * still current. Take it before any Project lock, never after one.
- *
- **/
-QRecursiveMutex &ProjectManager::legacyMutex()
-{
-    static QRecursiveMutex mutex;
-    return mutex;
-}
-
-/**
- *
  * Convenience static accessor for current project.
  *
  **/

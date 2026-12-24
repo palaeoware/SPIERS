@@ -20,6 +20,7 @@
 
 extern void ShowInfo(int x, int y)
 {
+    PixelBuffersLocker pixelsLocker;
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
@@ -32,7 +33,7 @@ extern void ShowInfo(int x, int y)
     lx = x / geometry.colMonoScale;
     ly = y / geometry.colMonoScale;
     //first find pointer to the text label!
-    QLabel *label = mainwin->InfoLabel;
+    QLabel *label = g_mainWindow->InfoLabel;
     QString out;
     QTextStream o(&out);
 

@@ -20,6 +20,7 @@
 
 #include <QAction>
 #include <QEvent>
+#include <QHash>
 #include <QTime>
 #include <QList>
 #include <QTreeWidgetItem>
@@ -31,6 +32,13 @@
 #include "beamhardening.h"
 #include "projectmanager.h"
 #include "qelapsedtimer.h"
+
+#include <memory>
+
+class MLInterface;
+class UndoEvent;
+class UndoHistoryPanel;
+struct ThreeDStrokeSlice;
 
 /**
  * @brief The MainWindow class
@@ -54,7 +62,7 @@
 class MainWindow : public QMainWindow, public Ui::MainWindow
 {
     Q_OBJECT
-    friend class myscene;
+    friend class SliceScene;
 
 public:
     /**
@@ -73,6 +81,9 @@ public:
     ~MainWindow();
 
     QTimer *timer2; /// Secondary timer used for autosave and deferred UI updates
+
+    /// Machine-learning generation (features, training, flood fill); null only if OpenCV failed MLInterface::TestML()
+    MLInterface *mlInterface() const;
 
     bool ApplyMaskFloodFill(int x, int y, int maskId);
     bool MaskFloodFillForAllClicks() const;
@@ -154,6 +165,34 @@ public:
     void SetGradientMinDistValue(int v);   /// Sets the value mapped to the minimum gradient distance.
     void SetGradientMaxDistValue(int v);   /// Sets the value mapped to the maximum gradient distance.
     /** @} */
+
+    /**
+     *
+     * Records the current slice state as a named undo step of the given @p type.
+     *
+     **/
+    void MakeUndo(QString type);
+
+    /**
+     *
+     * Clears the undo and redo stacks and resets the undo-state counter.
+     *
+     **/
+    void ResetUndo();
+
+    /**
+     *
+     * Undoes or redoes, as many steps as it takes, until @p target is the
+     * current undo step (what the undo history panel's Restore does). Edits
+     * not yet stored become a step first. If the way back passes curve
+     * operations, which cannot be redone, asks once for all of them.
+     * Returns whether @p target was reached.
+     *
+     **/
+    bool RestoreUndoHistoryTo(const UndoEvent *target);
+
+    UndoHistoryPanel *undoHistoryPanel() const; /// The Undo History panel's contents
+    QDockWidget *undoHistoryDock() const;       /// The Undo History panel
 
 public slots:
     /**
@@ -451,12 +490,24 @@ private slots:
 
 
 private:
+
     /**
      *
-     * Records the current slice state as a named undo step of the given @p type.
+     * Stores a finished 3D stroke as one undo step: the current slice as it
+     * is now, and @p otherSlices, the part of each other slice the stroke
+     * changed (put back by Undo, painted again by Redo).
      *
      **/
-    void MakeUndo(QString type);
+    void MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlices);
+
+    /**
+     *
+     * Empties the undo and redo history, keeping the slice as it is now as
+     * its start: after a 3D stroke stored without undo, undoing past it would
+     * restore only the slice it was drawn on.
+     *
+     **/
+    void ClearUndoHistory();
 
     /**
      *
@@ -525,12 +576,6 @@ private:
      **/
     void CurveCopy(int fromfile);
 
-    /**
-     *
-     * Clears the undo and redo stacks and resets the undo-state counter.
-     *
-     **/
-    void ResetUndo();
 
     /**
      *
@@ -571,6 +616,14 @@ private:
 
     /**
      *
+     * Watches the panels for their close button (a Close event): the panel's
+     * Window menu item is unticked through the same path as the menu.
+     *
+     **/
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+    /**
+     *
      * Catches all wheel events in the MainWindow.
      *
      **/
@@ -578,11 +631,14 @@ private:
 
     /**
      *
-     * Catches QEvent::StyleChange to rebuild tree widget icon pixmaps when the
-     * application theme is switched live. Skipped when no dataset is open.
+     * Catches QEvent::StyleChange to recolour the action icons and rebuild tree
+     * widget icon pixmaps when the application theme is switched live (the trees
+     * only when a dataset is open).
      *
      **/
     void changeEvent(QEvent *event) override;
+
+    void SetThemedActionIcons(); /// Gives the editing modes, Undo and Redo their icons for the current theme
 
     /**
      *
@@ -616,6 +672,7 @@ private:
      *
      **/
     void SetUpDocks();
+    void MakeDockScrollable(QDockWidget *dock);
 
     /**
      *
@@ -655,11 +712,24 @@ private:
 
     QElapsedTimer DoubleClickTimer; /// Measures inter-click time to distinguish double-clicks in the slice view.
 
+    QHash<QDockWidget *, QAction *> m_panelMenuActions; /// Each panel and its Window menu item (for the close buttons)
+    QDockWidget *m_undoHistoryDock = nullptr;           /// The Undo History panel (its Window menu item is its toggleViewAction)
+    UndoHistoryPanel *m_undoHistoryPanel = nullptr;     /// Its contents
+    bool m_restoringUndoHistory = false;    /// RestoreUndoHistoryTo() is undoing: it asked about curve operations already
+    bool m_rebuildingLists = false;         /// True while RefreshMasks/Segments/OO/Curves rebuild their lists: the lists' selection handlers do nothing
+    bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
+    bool m_noSelectionUpdate = false;       /// True while an output object's parts are selected: the mask and segment lists keep the working ones
+    bool m_outputRegroupMode = false;       /// Move to Group is waiting for a group to be selected
+    QTreeWidgetItem *m_lastItemClicked = nullptr; /// Last list item pressed (manual double-click detection; compared, never dereferenced)
+    QTime m_lastTimeClicked;                /// When that item was pressed
+    int m_lastColumnClicked = 0;            /// Column of that press
+
     BeamHardeningCenterIcon *centerIcon; /// Overlay icon marking the beam-hardening correction centre on the slice view.
     BeamHardening *bh;                   /// Beam-hardening correction processing object.
     ProjectManager *m_projectManager;    /// Project manager singleton — owns current project data.
+    std::unique_ptr<MLInterface> m_mlInterface; /// Machine-learning generation, made in the constructor if OpenCV works
 };
 
-extern MainWindow *AppMainWindow; /// Global pointer to the single MainWindow instance.
+extern MainWindow *g_mainWindow; /// The program's single main window, set in its constructor
 
 #endif

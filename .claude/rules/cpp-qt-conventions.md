@@ -40,6 +40,7 @@ Every `.h` and `.cpp` must open with:
 | Constructors / destructors | Match class name (exception to camelCase rule) | `MainWindow()`, `~MainWindow()` |
 | Qt auto-slots | `on_<widget>_<signal>()` | `on_actionAdvancedPrefs_triggered()` |
 | Member variables | camelCase (existing code); `m_camelCase` for new code | `m_mode`, `segmentList` |
+| Global variables | `g_camelCase`; avoid adding any (prefer a class: `Project`, `AppSettings`, `GuiState`, or a member) | `g_mainWindow` |
 | Global / compile-time constants | `UPPER_SNAKE` | `SOFTWARE_VERSION` |
 | Source files | `lowercasewithoutunderscores.h` / `.cpp` | `customstyletheme.h` |
 
@@ -179,6 +180,38 @@ Do not use `#pragma once` — the existing codebase uses traditional guards.
 
 ---
 
+## Enums
+
+A value that picks one of a few states (a mode, a shape, a mouse button, a drawing style) is an `enum class`,
+never a plain int with its meaning in a comment (`0 = square, 1 = round`). Comparing `mode == EditMode::Mask`
+reads for itself, and the compiler rejects a wrong value or a forgotten caller.
+
+```cpp
+/**
+ *
+ * The editing mode: what the brush does. The values are saved in the .spe
+ * file: do not change or reorder them.
+ *
+ **/
+enum class EditMode
+{
+    Brighten = 0, /// Brighten or darken the grey data of the current segment
+    Mask = 1,     /// Paint a mask
+    Curve = 2     /// Draw and edit curves
+};
+```
+
+- `enum class` (scoped), PascalCase type and enumerators.
+- A block comment on the enum and a `///` comment on each value.
+- Give explicit values when they are saved to a file, sent between programs, or replace old int codes; such
+  values never change or get reordered. Convert at the file boundary only:
+  `out << static_cast<int>(mode)`, `static_cast<EditMode>(value)` on reading.
+- Use Qt's enum where one fits (`Qt::MouseButton`, `Qt::Orientation`) rather than a new one.
+- Declare the enum where every user can see it, before any class that needs it; a class may keep a short
+  name with `using RenderMode = PreviewRenderMode;`.
+- A `switch` on an enum names every case (`case EditMode::Mask:`); comments that only repeat the name go.
+- Data-driven tests can use the enum as the column type: `QTest::addColumn<EditMode>("mode")`.
+
 ## Qt Patterns
 
 - Every class using signals or slots must have `Q_OBJECT`.
@@ -226,4 +259,6 @@ All releases follow **Semantic Versioning** (semver.org) compatible with **PEP 4
 - Version string is defined in `version.pri` only: `DEFINES += SOFTWARE_VERSION='\\"4.0.0\\"'`
 - Release branches are named `origin/vN.N.N` (e.g. `origin/v4.0.0`) — Read the Docs
   parses these automatically.
-- Do not hard-code the version string anywhere other than `version.pri`.
+- The program version comes from `version.pri` only; do not hard-code it in source code.
+- When bumping the version, also update `inno/SPIERSinstaller.iss` (`AppVersion`) and `version`/`release` in
+  `SPIERSalign/docs/conf.py`, `SPIERSedit/docs/conf.py` and `SPIERSview/docs/conf.py`.

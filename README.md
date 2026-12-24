@@ -49,23 +49,38 @@ SPIERS may be compiled using QT from the source code or installed from the binar
 
 ### Compiling from source
 
-#### Windows 64-bit - QT Creator + QT v5.x and VTK v8.1 using MSYS2 (64-bit) and MinGW (64-bit)
-We recommend you install and use MSYS2 (64-bit) a Windows package manager, based on modern Cygwin (POSIX compatibility layer) and MinGW-w64, that allows easy installation of QT v5.x 64-bit and VTK v8.1.
+#### Windows 10/11 64-bit - Qt Creator + Qt 6.x and OpenCV 4.x using MSVC 2022 (64-bit)
 
-1. Download and run the latest version of MSYS2 https://www.msys2.org/ for 64-bit Windows. This will be name "mysys2-x86_64-..." for the 64-bit installer.
-2. Follow the install instructions. We have used the default install location of "C:\mysys64\" and it is here that includes required in the .pro files point. If you install MSYS2 to another location the .pro files will need to be updated to your install location.
-3. Once installed open up MSYS2 shell and run the pacman update command: pacman -Syu Note that as this will almost certainly update pacman itself you may have to close down and restart the MYSYS2 shell before re-running the command to finish.
-4. Once MSYS2 and pacman are fully updated run the following command to install QT 5.x and its dependencies: pacman -S mingw-w64-x86_64-qt-creator mingw-w64-x86_64-qt5
-5. (OPTIONAL) If you intend on debugging the software in QT and wish to use GDB then run the following to install the matching GBD debugger: pacman -S mingw-w64-x86_64-gdb
-6. At this stage you should have the following under the MYSYS2 install location:
-- {install location}/mingw64 (Main ming64 folder)
-- {install location}/mingw64/bin/qmake.exe (QMake for QT version)
-- {install location}/mingw64/bin/g++.exe (C++ complier)
-- {install location}/mingw64/bin/gcc.exe (C complier)
-- {install location}/mingw64/bin/gdb.exe (Debugger | OPTIONAL)
-7. We now want to install the VTK v8.1 package. To do this run the following command: pacman -S mingw-w64-x86_64-vtk
-8. You should now be able to find the required libraries under "{install location}/mingw64/bin" and the required header (.h) files for QT v5.x and VTK v8.1 under "{install location}/mingw64/include".
-9. Use the information above to setup a new 64-bit ming64 kit under QT creator and follow standard QT Creator debug/release procedure.
+1. Install Visual Studio 2022 (the free Community edition is fine) with the **Desktop development with C++** workload: https://visualstudio.microsoft.com/
+
+2. Install Qt 6 and Qt Creator with the Qt Online Installer: https://www.qt.io/download-qt-installer
+  - Under Qt, pick a Qt 6 version (6.5 or later; SPIERS is developed with Qt 6.12) and tick its **MSVC 2022 64-bit** component.
+  - The Qt modules SPIERS needs (Core, GUI, Widgets, Network, OpenGL, OpenGL Widgets, Concurrent and XML) are all part of the default install.
+
+3. SPIERSedit requires OpenCV (for its machine-learning tools). Download the Windows release of OpenCV 4.x from https://opencv.org/releases/ and run it to extract it, for example to `C:\opencv`, so that `C:\opencv\opencv\build\include` exists.
+  - The build finds OpenCV by itself in `C:\opencv\opencv`, `C:\opencv`, `C:\tools\opencv`, `C:\local\opencv`, or an `opencv` folder in your Downloads or Documents folder.
+  - If you put it anywhere else, pass its location to qmake: `qmake OPENCV_DIR=D:/path/to/opencv` (in Qt Creator: Projects > Build > Build Steps > qmake > Additional arguments). This is the folder that contains `build`.
+  - The OpenCV DLL is copied next to `SPIERSedit64.exe` when SPIERSedit is built, so it runs straight from Qt Creator.
+
+4. Download the source code, or clone it using Git:
+
+  `git clone https://github.com/palaeoware/SPIERS.git`
+
+5. Open `SPIERS.pro` in Qt Creator, choose the **Desktop Qt 6.x MSVC2022 64bit** kit, and build in the Debug or Release configuration. Each program (SPIERSalign64, SPIERSedit64, SPIERSview64 and SPIERScrashhandler64) is placed in the `bin` folder of its own sub-folder of the build directory.
+
+6. Alternatively build from the command line. Open the **x64 Native Tools Command Prompt for VS 2022**, add Qt to the path (for example `set PATH=C:\Qt\6.12.1\msvc2022_64\bin;%PATH%`), then in an empty build folder:
+
+  `qmake C:\path\to\SPIERS\SPIERS.pro`
+
+  `nmake` (or `jom`, which comes with Qt Creator and builds in parallel)
+
+7. To run the programs outside Qt Creator, copy the Qt libraries next to each executable with Qt's `windeployqt` tool, for example:
+
+  `windeployqt --release SPIERSedit\bin\SPIERSedit64.exe`
+
+  Repeat for SPIERSalign64.exe, SPIERSview64.exe and SPIERScrashhandler64.exe, and keep the OpenCV DLL (`opencv_world4xxx.dll`) next to SPIERSedit64.exe. The Windows installer is made with Inno Setup from `inno/SPIERSinstaller.iss`, which packs everything in `inno/bin`.
+
+8. (Optional) SPIERSedit has regression tests in `SPIERSedit/tests/tests.pro`. They are not part of `SPIERS.pro`; open and build them separately.
 
 #### Ubuntu 22.04/24.04 64-bit - QT v6.x and OpenCV 4.10.0 using GCC (64-bit)
 
@@ -77,7 +92,7 @@ We recommend you install and use MSYS2 (64-bit) a Windows package manager, based
 
   Or by downloading and running the installer from Qt: https://download.qt.io/official_releases/qt/
 
-2. SPIERSview requires OpenCV: The Linux version of SPIERSview uses a packaged version, that can also be installed from the Ubuntu packages:
+2. SPIERSedit requires OpenCV: The Linux version of SPIERSedit uses a packaged version, that can be installed from the Ubuntu packages:
 
   `sudo apt-get install libopencv-dev`
 
@@ -101,7 +116,7 @@ We recommend you install and use MSYS2 (64-bit) a Windows package manager, based
 
   You can then copy the build folders to your desired location.
 
-6. Should you wish to create desktop icons or for SPIERS to appear in your launcher, we provide exemplar desktop entries in the SPIERS/examples folder of the repository, coupled with icons for these. Place the icons in the same folder alongside the executable files, and place this folder wherever you would like it to live on your system. The edit the paths to the executables and icons by replacing XXXXX in the example files with your path. Double clicking on the desktop entry will ask you to trust and launch the program. Placing the entry on your desktop will create an icon that launches the software. Additionally, if you open a terminal at the location where the desktop entry is stored, and copy it from there to /usr/share/applications/ using this command:
+5. Should you wish to create desktop icons or for SPIERS to appear in your launcher, we provide exemplar desktop entries in the SPIERS/examples folder of the repository, coupled with icons for these. Place the icons in the same folder alongside the executable files, and place this folder wherever you would like it to live on your system. The edit the paths to the executables and icons by replacing XXXXX in the example files with your path. Double clicking on the desktop entry will ask you to trust and launch the program. Placing the entry on your desktop will create an icon that launches the software. Additionally, if you open a terminal at the location where the desktop entry is stored, and copy it from there to /usr/share/applications/ using this command:
 
   `sudo cp SPIERSalign.desktop /usr/share/applications/`
 
@@ -114,79 +129,39 @@ We recommend you install and use MSYS2 (64-bit) a Windows package manager, based
   `sudo apt-get update`
   `sudo apt-get install alacarte`
 
-#### macOS Catalina/Big Sur 64-bit - QT Creator + QT v5.x and VTK v9.1.x (via Homebrew) using Clang 64-bit/XCode 11 toolchain
+#### macOS 13 (Ventura) or later - Qt Creator + Qt 6.x and OpenCV 4.x using Clang/Xcode
 
-1. Install XCode 11 (for Catalina) or XCode 12 (for Big Sur) from Apple App Store.
-2. Install QT5.x/QT Creator from https://www.qt.io/download.
-3. Install Homebrew (https://brew.sh/).
-4. Get VTK 9.1 package via Homebrew - you may need to force Homebrew to install a specific VTK version see Homebrew instruction on how to do so:
+The macOS programs are built as universal binaries (arm64 and x86_64) for macOS 13 or later.
 
-  `brew install vtk`
+1. Install Xcode from the Apple App Store (or the Xcode command line tools).
 
-5. Check/Update the path to the VTK package in the ./SPIERSview/SPIERSview.pro file, where "9.1.0" is your installed version number:
+2. Install Qt 6 for macOS and Qt Creator with the Qt Online Installer: https://www.qt.io/download-qt-installer
 
-'LIBS += -L/usr/local/Cellar/vtk/9.1.0/lib/'
+3. SPIERSedit requires OpenCV, linked as the single `opencv_world` library. Because the programs are universal, OpenCV must be built for both architectures. Build it from source with CMake, for example:
 
-6. You should then be able to compile SPIERS by opening the .pro file in QT creator and following standard debug/release procedure.
+  `cmake -DBUILD_opencv_world=ON -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DCMAKE_INSTALL_PREFIX=/path/to/OpenCV ../opencv`
 
-Note: it may be possible to install QT5.x/QT Creator via Homebrew rather than via the Apple App Store.
+  `make -j8 && make install`
 
-#### macOS Monterey 64-bit - QT Creator + QT v5.x and VTK v9.1.x (via Homebrew) using Clang 64-bit/XCode 13 toolchain
+  Then pass that install folder (the one containing `include/opencv4` and `lib`) to qmake: `qmake OPENCV_DIR=/path/to/OpenCV` (in Qt Creator: Projects > Build > Build Steps > qmake > Additional arguments). Without it the build looks in `~/Documents/Programing/OpenCV`, `~/Documents/OpenCV`, `~/opencv`, `/usr/local/opencv` and `/opt/opencv`.
 
-1. Install XCode 12 from Apple App Store.
-2. Install QT5.x/QT Creator from https://www.qt.io/download.
+4. SPIERSview links the ICU library from Homebrew (`icu4c`), expected under `/usr/local/homebrew/opt/icu4c`. Install it with Homebrew (https://brew.sh/), or change the paths in the `macx` block of `SPIERSview/SPIERSview.pro` to match your Homebrew install.
 
-##### [Apple Intel Chip - x86_64]
+5. Download the source code, or clone it using Git:
 
-3. Install Homebrew (https://brew.sh/).
-4. Get VTK 8.2 package via Homebrew - you may need to force Homebrew to install a specific VTK version see Homebrew instruction on how to do so:
+  `git clone https://github.com/palaeoware/SPIERS.git`
 
-  `brew install vtk`
+6. Open `SPIERS.pro` in Qt Creator and build with the Qt 6 macOS kit, or from a terminal: `qmake SPIERS.pro OPENCV_DIR=/path/to/OpenCV && make`. Each program is placed in the `bin` folder of its own sub-folder of the build directory.
 
-##### [Apple M1 Chip - arm64]
+7. To package the programs (bundling Qt with `macdeployqt` and making a DMG), see [PACKAGING.md](PACKAGING.md).
 
-On MacOS running on arm64 (M1 chip) homebrew must be installed under x86_64 to work with QT 5.x
-
-3. Install Homebrew (https://brew.sh/). To do this:
-
-  `cd ~/Downloads`
-
-  `mkdir homebrew`
-
-  `curl -L https://github.com/Homebrew/brew/tarball/`master | tar xz --strip 1 -C homebrew`
-
-  `sudo mv homebrew /usr/local/homebrew`
-
-  `export PATH=$HOME/bin:/usr/local/bin:$PATH`
-
-  `alias brew_86='arch -x86_64 /usr/local/homebrew/bin/brew'`
-
-  If this is not done then homebrew with get installed under arm64 architecture making the VTK libs incompatible with the x86_64 QT compile that is installed by default from the QT binary. QT 6.2 claims to be a universal build (i.e. x86_64 + arm64) but VTK cannot currently be build as a universal library. As such on arm64 MacOS machines we are targeting the Intel x86_64 so that it runs on older Macs and under Rosetta on arm64 (M1 chip) machines. Given more time both QT and VTK might both catch up with the newer Apple silicon around.
-
-4. Get VTK 9.1 package via Homebrew - you may need to force Homebrew to install a specific VTK version see Homebrew instruction on how to do so:
-
-  `brew_86 insall vtk`
-
-5. Check/Update the path to the VTK package in the ./SPIERSview/SPIERSview.pro file, where "9.1.0" is your installed version number:
-
-  'LIBS += -L/usr/local/Cellar/vtk/9.1.0/lib/'
-
-6. You should then be able to compile SPIERS by opening the .pro file in QT creator and following standard debug/release procedure.
-
-7. Packaging of the individual apps is achieved by using the QT macdeployqt program:
-
-  `/{path to QT}/Qt/5.15.2/clang_64/bin/macdeployqt /{path to build}/build-SPIERS-Desktop_Qt_5_15_2_clang_64bit-Release/SPIERSalign/bin/SPIERSalign64.app -always-overwrite -verbose=2`
-
-  `/{path to QT}/Qt/5.15.2/clang_64/bin/macdeployqt /{path to build}/build-SPIERS-Desktop_Qt_5_15_2_clang_64bit-Release/SPIERSedit/bin/SPIERSedit64.app -always-overwrite -verbose=2`
-
-  `/{path to QT}/Qt/5.15.2/clang_64/bin/macdeployqt /{path to build}/build-SPIERS-Desktop_Qt_5_15_2_clang_64bit-Release/SPIERSview/bin/SPIERSview64.app -always-overwrite -verbose=2`
-
-Note: it may be possible to install QT5.x/QT Creator via Homebrew rather than via the Apple App Store.
 _____
 
 ## 4. Minimum Requirements
 
 SPIERS is designed to run on a wide range of hardware, rather than being restricted to workstations. The exact requirements for use depend on the data being processed.
+
+Supported systems: Windows 10/11 (64-bit), macOS 13 (Ventura) or later, and Ubuntu 22.04/24.04 (64-bit).
 
 _____
 

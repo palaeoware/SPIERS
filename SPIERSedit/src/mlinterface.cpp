@@ -78,6 +78,8 @@ MLInterface::MLInterface()
     rf = std::make_unique<MLParallelForest>();
 }
 
+MLInterface::~MLInterface() = default;
+
 //This should be called after new dataset is loaded or created
 //Or after operations that break everything, e.g. change to resampling
 void MLInterface::Initialise(MainWindow *mw, QLabel *statusLabel)
@@ -127,7 +129,7 @@ void MLInterface::RemoveAllCacheFiles(bool override)
                                   QMessageBox::No)
                 == QMessageBox::Yes)
         {
-            MLUpdateBlockingDialog::showDialog(mainwin, "", "", "Deleting files");
+            MLUpdateBlockingDialog::showDialog(g_mainWindow, "", "", "Deleting files");
 
             for (const QString &file : files)
             {
@@ -319,7 +321,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
             return;
     }
 
-    MLUpdateBlockingDialog::showDialog(mainwin, "", "", "Creating segments using ML data");
+    MLUpdateBlockingDialog::showDialog(g_mainWindow, "", "", "Creating segments using ML data");
 
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -372,7 +374,7 @@ void MLInterface::UIAddFeature()
 {
     CreateSingletonsIfNeeded();
     if (addFeatureDialog == nullptr)
-        addFeatureDialog = new MLAddFeature(mainwin);
+        addFeatureDialog = new MLAddFeature(g_mainWindow);
 
     addFeatureDialog->Show();
     MLFeature *feature = addFeatureDialog->GetResult();
@@ -427,6 +429,7 @@ int MLInterface::GetTreeDepth()
 
 void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -556,6 +559,7 @@ void MLInterface::UpdateStatusLabel()
 
 void MLInterface::CreateSingletonsIfNeeded()
 {
+    PixelBuffersLocker pixelsLocker;
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -572,7 +576,7 @@ void MLInterface::CreateSingletonsIfNeeded()
             if (colourBuffer.isGrayscale()) isGrey = true;
         }
 
-        data = new MLCachedAccess(slices.fileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, ZDownsample);
+        data = new MLCachedAccess(slices.fileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, requireProject()->outputSettings().zDownsample);
 
         if (uiManager != nullptr)
         {
@@ -1253,6 +1257,7 @@ bool MLInterface::FloodFillMask(
     bool fillHoles,
     QString *errorMessage)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QImage &colourBuffer = requireProject()->colourArray();
     QByteArray &maskBuffer = requireProject()->masks();
@@ -1292,7 +1297,6 @@ bool MLInterface::FloodFillMask(
     QImage ctImage;
     int sourceSegment = -1;
     {
-        QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
         const QVector<int> segmentAssignments = GetSegmentMap();
         sourceSegment = segmentAssignments.at(y * geometry.fwidth + x);
         if (sourceSegment < 0 || sourceSegment >= segmentCount)
@@ -1467,7 +1471,6 @@ bool MLInterface::FloodFillMask(
 
     bool changed = false;
     {
-        QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
         uchar *maskData = reinterpret_cast<uchar *>(maskBuffer.data());
         for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
         {
@@ -1494,8 +1497,8 @@ bool MLInterface::FloodFillMask(
 
         if (changed)
         {
-            MasksDirty = true;
-            MasksUndoDirty = true;
+            requireProject()->setMasksDirty(true);
+            requireProject()->setMasksUndoDirty(true);
         }
     }
 

@@ -32,7 +32,6 @@
 #include <QMutex>
 #include <QGraphicsRectItem>
 #include <QGraphicsTextItem>
-#include <QSurfaceFormat>
 #include <QTime>
 #include "mlinterface.h"
 #include "mainwindow.h"
@@ -218,189 +217,12 @@ public:
     void SetUpForRender();
 };
 
-/**
- * @brief The RecentFiles struct — entry in recent files list
- */
-struct RecentFiles
-{
-    QString File;                           /// File path
-    QString Notes;                          /// Associated notes
-};
-
-// ============================================================================
-// GLOBAL POINTERS & CORE SERVICES
-// ============================================================================
-
-extern MainWindow *mainwin;
-extern QTabWidget *tabwidget;
-extern MLInterface *mlInterface;
-extern QSurfaceFormat surfaceFormat;
-
-// ============================================================================
-// SYNCHRONIZATION & STATE
-// ============================================================================
-
-extern bool Active;                         /// Overall program active state
-extern bool clearing;                       /// Currently clearing project data
-extern bool pausetimers;                    /// Pause timer-based operations
-extern bool temptestflag;                   /// Temporary test/debug flag
-extern bool bodgeflag;                      /// Temporary bodge/hack flag
-extern int Counter;                         /// General-purpose counter
-
-// ============================================================================
-// PROJECT FILE MANAGEMENT
-// ============================================================================
-
-extern QString openfile;                    /// Current working directory for file dialogs
-extern QString currentOpenFileName;         /// Full path to currently open project file
-extern QString SettingsFileName;            /// Settings file name (relative)
-extern QString FullSettingsFileName;        /// Settings file full path
-extern QList<RecentFiles> RecentFileList;   /// Recently opened projects
-
-// ============================================================================
-// PROJECT-SPECIFIC: FILE & IMAGE DATA
-// (Should eventually migrate to Project class)
-// ============================================================================
-
-
-extern QByteArray FeaturesByteArray;        /// ML-extracted features
-
-
-extern double SkewDown, SkewLeft;           /// Image alignment skew parameters
-
-
-// ============================================================================
-// PROJECT-SPECIFIC: DISPLAY & RENDERING STATE
-// (Should eventually migrate to Project class)
-// ============================================================================
-
-extern double CurrentZoom;                  /// Current zoom level of slice viewer
-extern int CurrentMode;                     /// Editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
-extern int CurrentSegment;                  /// Currently selected segment index
-extern int CurrentRSegment;                 /// Currently selected range segment
-extern int Trans;                           /// Transparency for color source display
-extern int CMin, CMax;                      /// Contrast min/max for display
-extern int LastTrans;                       /// Last transparency value used
-extern double CurrentPolyContrast;          /// Current polynomial contrast rendering param
-
-
-// ============================================================================
-// PROJECT-SPECIFIC: SEGMENT/MASK/CURVE/OUTPUT DATA
-// (Should eventually migrate to Project class)
-// ============================================================================
-
-extern int SelectedMask;                    /// Currently selected mask index
-extern int SelectedRMask;                   /// Currently selected range mask
-extern int SelectedCurve;                   /// Currently selected curve index
-
-
-// ============================================================================
-// PROJECT-SPECIFIC: DIRTY/UNDO TRACKING
-// (Should eventually migrate to Project class)
-// ============================================================================
-
-extern bool MasksDirty;                     /// Masks changed since last file save
-extern bool LocksDirty;                     /// Locks changed since last file save
-extern bool CurvesDirty;                    /// Curves changed since last file save
-extern bool MasksUndoDirty;                 /// Masks changed since last undo save
-extern bool LocksUndoDirty;                 /// Locks changed since last undo save
-extern bool CurvesUndoDirty;                /// Curves changed since last undo save
-extern bool HorribleBodgeFlagDontStoreUndo; /// Prevent undo save for this operation
-
-// ============================================================================
-// PROJECT-SPECIFIC: OUTPUT GENERATION SETTINGS
-// (Should eventually migrate to Project class)
-// ============================================================================
-
-extern bool RangeHardFill;                  /// Output: use hard fill mode
-extern bool RangeSelectedOnly;              /// Output: only selected range
-extern bool OutputMirroring;                /// Output: mirror geometry
-extern int FirstOutputFile;                 /// Output file range start
-extern int LastOutputFile;                  /// Output file range end
-extern int PixSens;                         /// Output: pixel sensitivity
-extern int XYDownsample, ZDownsample;       /// Output: downsampling factors
-extern int MaxTriangles;                    /// Output: triangle limit
-
-// ============================================================================
-// EDITOR TOOL STATE
-// ============================================================================
-
-extern int Brush_Size;                      /// Current brush size
-extern int BrushY, BrushZ;                  /// Brush position
-extern bool SquareBrush;                    /// Brush shape: square vs circular
-extern int BrightUp, BrightDown, BrightSoft; /// Brightness tool parameters
-extern int LCE_Boost, LCE_Radius, LCE_Adjust; /// Local contrast enhancement params
-extern bool HiddenMasksLockedForGeneration; /// Output: hidden masks locked
-extern bool SegmentBrushAppliesMasks;       /// Segment brush affects masks too
-extern bool SegmentBrushAppliesLocks;       /// Segment brush affects locks too
-extern bool SegmentsLocked;                 /// Global segment lock
-extern bool CurveMarkersAsCrosses;          /// Render curve markers as crosses
-extern bool CurveShapeLocked;               /// Prevent curve shape modification
-extern bool MasksMoveBack, MasksMoveForward; /// Mask navigation direction flags
-
-// ============================================================================
-// UI INTERACTION STATE
-// ============================================================================
-
-extern int LastMouseX, LastMouseY;          /// Last mouse position
-extern bool ThreshFlag, MasksFlag, SegsFlag; /// UI display flags
-extern bool MoveFlag, ChangeFlag;           /// Interaction state flags
-extern bool NoUpdateSelectionFlag;          /// Suppress selection updates
-extern bool escapeFlag;                     /// Escape key pressed
-extern bool previewGradient;                /// Preview gradient before apply
-extern int GradientDensity;                 /// Gradient preview density
-extern int GradientMinDist, GradientMinDistValue; /// Gradient min distance settings
-extern int GradientMaxDist, GradientMaxDistValue; /// Gradient max distance settings
-extern bool OutputRegroupMode;              /// Output object regroup mode
-extern bool ShowSlicePosition;              /// Show slice position display
-extern bool ThreeDmode;                     /// 3D preview mode active
-extern double yaw, pitch, roll;             /// 3D camera orientation
-extern double k;                            /// Temporary calculation variable
-extern double LastZoom;                     /// Last recorded zoom level
-
-extern QGraphicsPixmapItem *MainImage;      /// Main canvas image item
-extern QTreeWidgetItem *LastItemClicked;    /// Last clicked tree widget item
-extern QTime LastTimeClicked;               /// Time of last click
-extern int LastColumnClicked;               /// Last clicked column index
-
-// ============================================================================
-// PROGRAM SETTINGS (Persisted via QSettings)
-// ============================================================================
-
-extern int CacheCompressionLevel;           /// Cache compression (0-9)
-extern int FileCompressionLevel;            /// File compression (0-9)
-extern int CacheMem;                        /// Cache memory limit (MB)
-extern int CacheMemMLGb;                    /// ML cache memory limit (GB)
-extern int UndoMem;                         /// Undo memory limit (MB)
-extern int UndoTimerSetting;                /// Auto-undo save timer (seconds)
-extern int AutoSaveFrequency;               /// Auto-save frequency (minutes)
-extern bool BackgroundCacheFilling;         /// Enable background cache generation
-extern bool RenderCache;                    /// Enable render caching
-
-// ============================================================================
-// UI MENU STATE (Persisted via QSettings)
-// ============================================================================
-
-extern bool MenuHistSelectedOnly;
-extern bool MenuHistChecked;
-extern bool MenuInfoChecked;
-extern bool MenuGenChecked;
-extern bool MenuMasksChecked;
-extern bool MenuSegsChecked;
-extern bool MenuCurvesChecked;
-extern bool MenuOutputChecked;
-extern bool MenuToolboxChecked;
-extern bool MenuSliceSelectorChecked;
-extern bool Menu3DPreviewChecked;
-
 // ============================================================================
 // UTILITY FUNCTIONS
 // ============================================================================
 
 extern void Error(QString message);
 extern void Message(QString message);
-extern void Message1(char *message, int x);
-extern int randn(int n);
 
 extern void WriteSuperGlobals();            /// Save app settings to QSettings
 extern void ReadSuperGlobals();             /// Load app settings from QSettings

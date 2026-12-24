@@ -1,0 +1,240 @@
+2D square, size 4:
+  ...........
+  ...........
+  ..#######..
+  ..#######..
+  ..#######..
+  ..###@###..
+  ..#######..
+  ..#######..
+  ..#######..
+  ...........
+  ...........
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): nothing
+  slice 4 (-1): nothing
+  slice 5 (0): 49 pixels, x -3..3, y -3..3
+  slice 6 (1): nothing
+  slice 7 (2): nothing
+  slice 8 (3): nothing
+  slice 9 (4): nothing
+2D round, size 4:
+  ...........
+  ...........
+  ...#####...
+  ..#######..
+  ..#######..
+  ..###@###..
+  ..#######..
+  ..#######..
+  ...#####...
+  ...........
+  ...........
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): nothing
+  slice 4 (-1): nothing
+  slice 5 (0): 45 pixels, x -3..3, y -3..3
+  slice 6 (1): nothing
+  slice 7 (2): nothing
+  slice 8 (3): nothing
+  slice 9 (4): nothing
+3D square, size 4:
+  ...........
+  ...........
+  ..#######..
+  ..#######..
+  ..#######..
+  ..###@###..
+  ..#######..
+  ..#######..
+  ..#######..
+  ...........
+  ...........
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): 49 pixels, x -3..3, y -3..3
+  slice 3 (-2): 49 pixels, x -3..3, y -3..3
+  slice 4 (-1): 49 pixels, x -3..3, y -3..3
+  slice 5 (0): 49 pixels, x -3..3, y -3..3
+  slice 6 (1): 49 pixels, x -3..3, y -3..3
+  slice 7 (2): 49 pixels, x -3..3, y -3..3
+  slice 8 (3): 49 pixels, x -3..3, y -3..3
+  slice 9 (4): nothing
+3D round, size 4:
+  ...........
+  ...........
+  ...#####...
+  ..#######..
+  ..#######..
+  ..###@###..
+  ..#######..
+  ..#######..
+  ...#####...
+  ...........
+  ...........
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): 21 pixels, x -2..2, y -2..2
+  slice 3 (-2): 37 pixels, x -3..3, y -3..3
+  slice 4 (-1): 45 pixels, x -3..3, y -3..3
+  slice 5 (0): 45 pixels, x -3..3, y -3..3
+  slice 6 (1): 45 pixels, x -3..3, y -3..3
+  slice 7 (2): 37 pixels, x -3..3, y -3..3
+  slice 8 (3): 21 pixels, x -2..2, y -2..2
+  slice 9 (4): nothing
+2D square, size 3:
+  .........
+  .........
+  ..#####..
+  ..#####..
+  ..##@##..
+  ..#####..
+  ..#####..
+  .........
+  .........
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): nothing
+  slice 4 (-1): nothing
+  slice 5 (0): 25 pixels, x -2..2, y -2..2
+  slice 6 (1): nothing
+  slice 7 (2): nothing
+  slice 8 (3): nothing
+  slice 9 (4): nothing
+2D round, size 3:
+  .........
+  .........
+  ...###...
+  ..#####..
+  ..##@##..
+  ..#####..
+  ...###...
+  .........
+  .........
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): nothing
+  slice 4 (-1): nothing
+  slice 5 (0): 21 pixels, x -2..2, y -2..2
+  slice 6 (1): nothing
+  slice 7 (2): nothing
+  slice 8 (3): nothing
+  slice 9 (4): nothing
+3D square, size 3:
+  .........
+  .........
+  ..#####..
+  ..#####..
+  ..##@##..
+  ..#####..
+  ..#####..
+  .........
+  .........
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): 25 pixels, x -2..2, y -2..2
+  slice 4 (-1): 25 pixels, x -2..2, y -2..2
+  slice 5 (0): 25 pixels, x -2..2, y -2..2
+  slice 6 (1): 25 pixels, x -2..2, y -2..2
+  slice 7 (2): 25 pixels, x -2..2, y -2..2
+  slice 8 (3): nothing
+  slice 9 (4): nothing
+3D round, size 3:
+  .........
+  .........
+  ...###...
+  ..#####..
+  ..##@##..
+  ..#####..
+  ...###...
+  .........
+  .........
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): 13 pixels, x -2..2, y -2..2
+  slice 4 (-1): 21 pixels, x -2..2, y -2..2
+  slice 5 (0): 21 pixels, x -2..2, y -2..2
+  slice 6 (1): 21 pixels, x -2..2, y -2..2
+  slice 7 (2): 13 pixels, x -2..2, y -2..2
+  slice 8 (3): nothing
+  slice 9 (4): nothing
+2D square, size 2:
+  .......
+  .......
+  ..###..
+  ..#@#..
+  ..###..
+  .......
+  .......
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): nothing
+  slice 4 (-1): nothing
+  slice 5 (0): 9 pixels, x -1..1, y -1..1
+  slice 6 (1): nothing
+  slice 7 (2): nothing
+  slice 8 (3): nothing
+  slice 9 (4): nothing
+2D round, size 2:
+  .......
+  .......
+  ...#...
+  ..#@#..
+  ...#...
+  .......
+  .......
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): nothing
+  slice 4 (-1): nothing
+  slice 5 (0): 5 pixels, x -1..1, y -1..1
+  slice 6 (1): nothing
+  slice 7 (2): nothing
+  slice 8 (3): nothing
+  slice 9 (4): nothing
+3D square, size 2:
+  .......
+  .......
+  ..###..
+  ..#@#..
+  ..###..
+  .......
+  .......
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): nothing
+  slice 4 (-1): 9 pixels, x -1..1, y -1..1
+  slice 5 (0): 9 pixels, x -1..1, y -1..1
+  slice 6 (1): 9 pixels, x -1..1, y -1..1
+  slice 7 (2): nothing
+  slice 8 (3): nothing
+  slice 9 (4): nothing
+3D round, size 2:
+  .......
+  .......
+  ...#...
+  ..#@#..
+  ...#...
+  .......
+  .......
+  slice 0 (-5): nothing
+  slice 1 (-4): nothing
+  slice 2 (-3): nothing
+  slice 3 (-2): nothing
+  slice 4 (-1): 5 pixels, x -1..1, y -1..1
+  slice 5 (0): 5 pixels, x -1..1, y -1..1
+  slice 6 (1): 5 pixels, x -1..1, y -1..1
+  slice 7 (2): nothing
+  slice 8 (3): nothing
+  slice 9 (4): nothing

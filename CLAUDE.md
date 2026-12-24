@@ -2,20 +2,19 @@
 
 ## What is SPIERS?
 
-**Serial Palaeontological Image Editing and Rendering System** — a suite of four Qt6 C++ desktop applications for reconstructing and analysing tomographic (CT/serial-section) fossil datasets.
+**Serial Palaeontological Image Editing and Rendering System** — a suite of three Qt6 C++ desktop applications for reconstructing and analysing tomographic (CT/serial-section) fossil datasets, plus a crash reporter they share.
 
 | App | Target binary | Purpose |
 |-----|--------------|---------|
 | **SPIERSedit** | `SPIERSedit64` | Image-stack editor; paints segment masks, runs ML feature extraction, exports SPV/DXF |
 | **SPIERSview** | `SPIERSview64` | 3D viewer for SPV and VAXML+STL formats; OpenGL rendering, marching cubes |
 | **SPIERSalign** | `SPIERSalign64` | Manual image-stack alignment tool |
-| **SPIERSversion** | `SPIERSversion` | Lightweight version/update utility |
+| **SPIERScrashhandler** | `SPIERScrashhandler64` | Crash reporter: started by the other apps after a crash to show and send a report |
 
 - **Licence:** GNU GPL v3
 - **Authors:** Mark D. Sutton, Russell J. Garwood, Alan R.T. Spencer
 - **Repo:** https://github.com/palaeoware/SPIERS
-- **Active branch:** `Qt6-and-AI`
-- **Current version:** 4.0.0 (defined in `version.pri`)
+- **Current version:** 4.1.0 (defined in `version.pri`)
 
 ---
 
@@ -28,8 +27,7 @@ SPIERS/
 ├── SPIERSedit/              # Edit application
 ├── SPIERSview/              # View application
 ├── SPIERSalign/             # Align application
-├── SPIERSutility/
-│   └── SPIERSversion/       # Version/update utility
+├── SPIERScrashhandler/      # Crash reporter used by the other apps
 ├── SPIERScommon/            # Shared library (theme, net, versioning)
 │   ├── src/                 # Shared .h/.cpp files
 │   ├── resources/           # Shared assets
@@ -63,7 +61,9 @@ SPIERSxxxx/
 - The `version.pri` file is `include()`d by every app `.pro`; change the version string there only.
 - All four apps include `../SPIERScommon/commonresources.qrc` in `RESOURCES`.
 - Platform guards: `win32 {}`, `macx {}`, `unix:!macx {}`.
-- **Never** add a source file to only one `.pro` if it belongs to `SPIERScommon` — add it to all four `.pro` files under `HEADERS`/`SOURCES` using the `../SPIERScommon/src/` relative path.
+- **Never** copy a `SPIERScommon` file into an app. Add it, with its `../SPIERScommon/src/` relative path, to the build file of
+  every app that uses it: `SPIERSalign/SPIERSalign.pro`, `SPIERSview/SPIERSview.pro` and `SPIERSedit/spierseditsources.pri`
+  (SPIERScrashhandler uses only the shared resources).
 
 ---
 
@@ -74,13 +74,16 @@ All cross-app functionality lives here. Key files:
 | File | Role |
 |------|------|
 | `customstyletheme.h/.cpp` | `CustomStyleTheme : QProxyStyle` — dark/light theme, palette, QSS loading |
-| `advancedpreferencesdialog.h/.cpp` | Theme-switcher dialog (used by view, align, version) |
+| `advancedpreferencesdialog.h/.cpp` | Preferences dialog with the theme switcher (used by SPIERSalign) |
+| `themeselectorwidget.h/.cpp` | Theme switcher widget, embedded in the SPIERSedit and SPIERSview settings dialogs |
+| `colourswatchlabel.h/.cpp` | Colour swatch label used in lists and dialogs |
+| `crashdetector.h/.cpp` | Installs crash handlers that start `SPIERScrashhandler64` after a crash |
 | `netmodule.h/.cpp` | Update-check network module |
 | `updatedialog.h/.cpp` | Download / install-update dialog |
 | `semanticversion.h/.cpp` | SemVer parser |
 | `prereleasecomponent.h/.cpp` | Pre-release tag comparator |
 
-SPIERSedit has its own settings dialog (`SPIERSedit/ui/settings.ui` + `settingsimpl.cpp`) that embeds the theme combo directly rather than using `AdvancedPreferencesDialog`.
+SPIERSedit (`SPIERSedit/src/settingsdialog.cpp`) and SPIERSview (`SPIERSview/src/settingsimpl.cpp`) have their own settings dialogs that embed `ThemeSelectorWidget` rather than using `AdvancedPreferencesDialog`.
 
 ---
 
@@ -102,7 +105,7 @@ enum class ThemeMode { Dark, Light, System };
 | `CustomStyleTheme::writeThemeSetting(mode)` | Called inside `applyToApplication` |
 
 ### Settings key
-`QSettings("Palaeoware", "SPIERS")` → key `"Theme"` (int cast of `ThemeMode`). Shared across all four apps.
+`QSettings("Palaeoware", "SPIERS")` → key `"Theme"` (int cast of `ThemeMode`). Shared by SPIERSedit, SPIERSview and SPIERSalign.
 
 ### Resource paths
 - `:/customstyle/stylesheet_dark.qss`
@@ -117,12 +120,41 @@ enum class ThemeMode { Dark, Light, System };
 - **No `QToolButton` global rules** — scope to `QToolBar QToolButton` only.
 - `QMainWindow::separator` needs `padding: 2px` to be grabbable.
 
+## SPIERSedit Structure (summary)
+
+Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
+
+- **No global variables** apart from `g_mainWindow`. State lives in:
+  - `Project` (`project.h`): everything about the open project; reached with `requireProject()` / `currentProject()`.
+    Thread safe through four group locks and the pixel buffers lock. If in doubt, `Project` owns it.
+  - `ProjectManager`: holds the open project as a `ProjectPtr` (`QSharedPointer`). New, Open and Import make a fresh `Project`.
+  - `AppSettings` (`appSettings()`): program preferences in `QSettings("Palaeoware", "SPIERSedit")` and the recent files.
+  - `GuiState` (`guiState()`): run-time GUI state shared by several files; GUI thread only.
+  - `ProjectUndoHistory`: the undo steps of a project.
+  - `SliceWriter`: writes working slice files on a background thread; call `flush()` before touching the files.
+- Threads: the 3D preview builder (priority setting in Advanced settings), ML work and the SPV export run off the GUI thread.
+  Worker threads never show dialogs.
+- `MainWindow` is split by topic: `mainwindow.cpp`, `mainwindowfile.cpp`, `mainwindowview.cpp`, `mainwindowbrush.cpp`,
+  `mainwindowmasks.cpp`, `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
+- Class and file names match (`PaintBrush` in `paintbrush.h`, `SettingsDialog` in `settingsdialog.h`); dialogs end in `Dialog`, not `Impl`.
+- SPIERSedit sources are listed in `SPIERSedit/spierseditsources.pri`, shared by the application and the tests.
+- Regression tests: `SPIERSedit/tests/` (`tst_projectunit`, `tst_editcore` with golden files). See `.claude/rules/qmake-build.md`.
+- Every window takes the program icon from the application (`qApp->setWindowIcon()` in the `MainWindow` constructor); dialogs need no icon of their own.
+
 ---
 
 ## Coding Conventions
 
 Full specification: https://github.com/palaeoware/repoconventions
-Detailed rules for Claude sessions: `.claude/rules/cpp-qt-conventions.md`
+Rules files for AI agents (read the ones that match your task):
+
+| File | Covers |
+|------|--------|
+| `.claude/rules/cpp-qt-conventions.md` | Palaeoware coding conventions (naming, braces, includes, comments, file header) |
+| `.claude/rules/qmake-build.md` | qmake, adding files, the SPIERSedit test programs and the manual smoke checklist |
+| `.claude/rules/theme-system.md` | `CustomStyleTheme` and the QSS hard rules |
+| `.claude/rules/spiersedit-architecture.md` | Where SPIERSedit state lives, threads, locks and lock order, the slice writer, `MainWindow` file layout, known quirks |
+| `.claude/rules/spiersedit-testing.md` | How to change SPIERSedit safely: baseline test first, golden files, the full check, test pitfalls |
 
 ### Naming
 
@@ -133,6 +165,7 @@ Detailed rules for Claude sessions: `.claude/rules/cpp-qt-conventions.md`
 | Variables | camelCase (lowercase first letter) |
 | Constructors / destructors | Match class name (exception to camelCase rule) |
 | Member variables | camelCase; `m_camelCase` in new code |
+| Global variables | `g_camelCase`; avoid adding new ones |
 | Constants | `UPPER_SNAKE` |
 | Source files | `lowercase.h` / `.cpp` (no underscores) |
 | Qt auto-slots | `on_<widget>_<signal>()` |
@@ -202,6 +235,9 @@ Every `.h` and `.cpp` opens with the GPL boilerplate (see `.claude/rules/cpp-qt-
 - New-style connect: `connect(src, &Src::sig, dst, &Dst::slot)`.
 - `QStringLiteral("...")` for compile-time string literals.
 - Const-correct: mark methods `const` where they don't mutate state.
+- Named values, not bare numbers: a value that picks one of a few states (a mode, a shape, a button) is an
+  `enum class`, never an int code. Use Qt's enum where one fits (`Qt::MouseButton`). Details:
+  `.claude/rules/cpp-qt-conventions.md` (Enums).
 
 ### Formatting
 - 4-space indentation, no tabs.
@@ -214,7 +250,26 @@ Every `.h` and `.cpp` opens with the GPL boilerplate (see `.claude/rules/cpp-qt-
 Releases follow **Semantic Versioning** (semver.org) and **PEP 440**:
 - Version defined once in `version.pri`: `DEFINES += SOFTWARE_VERSION='\\"4.0.0\\"'`
 - Release branches named `origin/vN.N.N` (e.g. `origin/v4.0.0`) — Read the Docs parses these automatically.
-- Do not hard-code the version string anywhere other than `version.pri`.
+- The program version comes from `version.pri` only; do not hard-code it in source code.
+- When bumping the version, also update `inno/SPIERSinstaller.iss` (`AppVersion`) and `version`/`release` in
+  `SPIERSalign/docs/conf.py`, `SPIERSedit/docs/conf.py` and `SPIERSview/docs/conf.py`.
+
+---
+
+## SPE File Format Compatibility Policy (SPIERSedit)
+
+When changing SPIERSedit `.spe` serialization, preserve cross-version safety with this rule:
+
+1. **Append-only layout:** add new serialized fields at end-of-file only.
+2. **Never reorder existing fields:** keep all historic read/write ordering intact.
+3. **Old-reader safety:** old builds should stop reading before new appended data and still parse their known prefix correctly.
+4. **Version bumps are last resort:** bump `SPEFILEVERSION` only when append-only cannot express the change safely.
+
+Practical guidance for implementation:
+
+- Keep `WriteSettings()` existing field order unchanged; append new sections after current tail.
+- Keep `ReadSettings()` backwards-friendly by guarding extra trailing reads with `!in.atEnd()`.
+- For incompatible future files (`version > SPEFILEVERSION`), fail closed (do not attempt partial/best-effort load).
 
 ---
 
@@ -222,7 +277,7 @@ Releases follow **Semantic Versioning** (semver.org) and **PEP 440**:
 
 - Uses Qt's `QOpenGLWidget` / `QOpenGLFunctions` wrappers.
 - `SPIERSview` embeds zlib source directly (`adler32.c`, `compress.c`, etc.) — do not replace with system zlib.
-- OpenCV is optional (SPIERSedit ML features only); guarded by `#ifdef` in the `.pro`.
+- SPIERSedit needs OpenCV (machine-learning generation); a build without it is not supported.
 
 ---
 
@@ -231,7 +286,9 @@ Releases follow **Semantic Versioning** (semver.org) and **PEP 440**:
 - Each app has a `docs/` subdirectory with reStructuredText (`.rst`) files.
 - Built via Sphinx multiproject; config in root `conf.py`.
 - Hosted on Read the Docs: https://spiers-software.org/
-- **Do not auto-generate Markdown documentation** — the project uses `.rst` only.
+- The end-user manual under `docs/` is `.rst` only: do not add Markdown pages to it.
+- Notes for AI agents and developers live in `.claude/rules/*.md` (listed under Coding Conventions). Keep them up to date when
+  a change makes them wrong, and add a new rules file when you learn something a later session needs.
 
 ---
 
@@ -242,5 +299,4 @@ Releases follow **Semantic Versioning** (semver.org) and **PEP 440**:
 - Do not add VTK dependencies — removed in the Qt6 branch.
 - Do not replace `QProxyStyle`/Fusion theming with a third-party style library.
 - Do not use `QApplication::setStyleSheet()` (static call fails in Qt6) — use `qApp->setStyleSheet()`.
-- Do not create new `.md` documentation files unless explicitly asked.
 - Do not add emoji to source code or comments.

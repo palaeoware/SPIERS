@@ -36,7 +36,7 @@ class OutputObject;
  *
  * Optimisations in Run() vs the original ExportSPV_2:
  *  - Per-object pixel processing is parallelised with QtConcurrent::blockingMap
- *    after each slice load (GA[]/Masks[] are read-only during that phase).
+ *    after each slice load (the grey arrays and masks are read-only during that phase).
  *  - Per-object post-processing (resample, pad, grid, compress) is likewise
  *    parallelised across objects.
  *  - The zflag (empty-slice) check is folded into the grid-building loop,
@@ -61,6 +61,8 @@ private slots:
     void escape();
 
 private:
+    bool m_escapePressed = false; /// Escape pressed or the dialog closed during Run(), which then stops and deletes its file
+
     // Object-tree helpers
     bool AmIMerged(int n);
     void StupidBodgyFunction(QList<int> *tt, int parent);

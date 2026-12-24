@@ -32,6 +32,7 @@
 
 #include "mainwindow.h"
 #include "globals.h"
+#include "guistate.h"
 #include "mlinterface.h"
 #include "../../SPIERScommon/src/customstyletheme.h"
 #include "../../SPIERScommon/src/netmodule.h"
@@ -93,10 +94,11 @@ int main(int argc, char **argv)
 {
     QImageReader::setAllocationLimit(2048);
 
-    /// Install crash handlers early
-    //CrashDetector::installCrashHandlers(QStringLiteral("SPIERSedit"));
+    // Install crash handlers early
+    CrashDetector::installCrashHandlers(QStringLiteral("SPIERSedit"));
 
-    // Set OpenGL surface format as global
+    // Set the default OpenGL surface format
+    QSurfaceFormat surfaceFormat;
     surfaceFormat.setMajorVersion(GL_MAJOR);
     surfaceFormat.setMinorVersion(GL_MINOR);
     surfaceFormat.setRenderableType(QSurfaceFormat::OpenGL);
@@ -121,18 +123,14 @@ int main(int argc, char **argv)
     MLInterface::TestML();
 
     qDebug() << "OpenCV enabled? " << MLInterface::enabled;
-    if (MLInterface::enabled)
-    {
-        mlInterface = new MLInterface();
-    }
 
     QStringList args = app.arguments();
 
     if (args.count() > 1)
     {
-        openfile = args[1];
+        guiState().setLaunchFile(args[1]);
     }
-    else openfile = "";
+    else guiState().setLaunchFile("");
 
     MainWindow mainWindow;
     mainWindow.show();
@@ -154,9 +152,9 @@ int main(int argc, char **argv)
 
 
 #ifdef __APPLE__
-#include "main.h"
+#include "spierseditapplication.h"
 
-main::main(int &argc, char *argv[]) : QApplication(argc, argv)
+SpiersEditApplication::SpiersEditApplication(int &argc, char *argv[]) : QApplication(argc, argv)
 {
     // Set so we do NOT ignore calls to QEvent::FileOpen
     ignoreFileOpenEvent = false;
@@ -169,11 +167,11 @@ main::main(int &argc, char *argv[]) : QApplication(argc, argv)
 }
 
 /**
- * @brief main::event
+ * @brief SpiersEditApplication::event
  * @param event
  * @return
  */
-bool main::event(QEvent *event)
+bool SpiersEditApplication::event(QEvent *event)
 {
     // We don't do anything if we were passed and argv1 - i.e. if we are a child process of first one
     if (ignoreFileOpenEvent == true)
@@ -199,12 +197,12 @@ bool main::event(QEvent *event)
         QFileOpenEvent *openEvent = static_cast<QFileOpenEvent *>(event);
         receivedFileName = openEvent->file();
 
-        qDebug() << "File name passed is: " << receivedFileName << " Open File: " << openfile;
+        qDebug() << "File name passed is: " << receivedFileName << " Open File: " << guiState().launchFile();
 
         // Here we spin up a new SPIERSview application and pass the received file name as an argument
         // But we only do this if our current application already has a file open... otherwise we expect our
         // current applciation to open the file instead.
-        if (currentOpenFileName != "")
+        if (guiState().currentOpenFileName() != "")
         {
 
             // This should be the path to the apllication we will need to call
@@ -248,6 +246,9 @@ int main(int argc, char *argv[])
     // Install the message handler to log to file
     qInstallMessageHandler(logMessageOutput);
 
+    // Install crash handlers early (after the log handler, so log messages still reach the log file)
+    CrashDetector::installCrashHandlers(QStringLiteral("SPIERSedit"));
+
     // This is a sanity check for any passed arguments...
     if (argc == 2)
     {
@@ -260,8 +261,9 @@ int main(int argc, char *argv[])
     }
 
 
-    // Set OpenGL surface format as global
+    // Set the default OpenGL surface format
     {
+        QSurfaceFormat surfaceFormat;
         surfaceFormat.setDepthBufferSize(24);
         surfaceFormat.setMajorVersion(GL_MAJOR_MAC);
         surfaceFormat.setMinorVersion(GL_MINOR_MAC);
@@ -272,18 +274,18 @@ int main(int argc, char *argv[])
     // Allow OpenGL context sharing between normal and full screen mode
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 
-    class main app(argc, argv);
+    SpiersEditApplication app(argc, argv);
 
     //Style program with our dark style
     QApplication::setStyle(new CustomStyleTheme(CustomStyleTheme::readThemeSetting()));
 
     app.setQuitOnLastWindowClosed(true);
 
-    // Set the fname global from argument if the argc value is === 2, also check for -x to quit the application, anything else we ignore and set the global fname to "".
+    // Set the launch file from the argument if argc is 2, also check for -x to quit the application; anything else leaves the launch file empty.
     if (argc != 2)
     {
         qDebug() << "fname = {blank}";
-        openfile = "";
+        guiState().setLaunchFile("");
     }
     else
     {
@@ -302,8 +304,8 @@ int main(int argc, char *argv[])
             qDebug() << "Setting fname to argv[1]";
 
 
-            // Set the global fname to the recived file name argument
-            openfile = argv[1];
+            // Set the launch file to the received file name argument
+            guiState().setLaunchFile(argv[1]);
 
             // Make sure we don't handle file event at all
             //app.ignoreFileOpenEvent = true;
@@ -323,7 +325,7 @@ int main(int argc, char *argv[])
     if (app.hasReceivedFileName)
     {
         qDebug() << "Setting openfile from recieved file name by QEvent::FileOpen (we have no arguments passed nor a file already open)";
-        openfile = app.receivedFileName;
+        guiState().setLaunchFile(app.receivedFileName);
     }
 
 
@@ -332,10 +334,6 @@ int main(int argc, char *argv[])
     MLInterface::TestML();
 
     qDebug() << "OpenCV enabled? " << MLInterface::enabled;
-    if (MLInterface::enabled)
-    {
-        mlInterface = new MLInterface();
-    }
 
     MainWindow win;
     win.show();

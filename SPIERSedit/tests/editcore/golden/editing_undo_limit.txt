@@ -1,0 +1,15 @@
+start: undo events 1, redo events 0
+after 20 stored edits: undo events 21, redo events 0
+after 40 stored edits: undo events 41, redo events 0
+after 60 stored edits: undo events 61, redo events 0
+after 80 stored edits: undo events 81, redo events 0
+after 100 stored edits: undo events 101, redo events 0
+after 120 stored edits: undo events 121, redo events 0
+after 140 stored edits: undo events 136, redo events 0
+after 160 stored edits: undo events 136, redo events 0
+after 180 stored edits: undo events 136, redo events 0
+after 200 stored edits: undo events 136, redo events 0
+after 5 undos: undo events 131, redo events 5
+after 5 redos: undo events 136, redo events 0
+after 5 undos and 20 new stored edits: undo events 136, redo events 0
+after the last undo: undo events 136, redo events 1

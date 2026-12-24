@@ -61,8 +61,9 @@ QMenuBar {
 }
 
 QMenuBar::item {
-    padding: 4px 8px;
+    padding: 3px 7px;
     background: transparent;
+    border: 1px solid transparent;
     border-radius: 3px;
 }
 
@@ -70,9 +71,13 @@ QMenuBar::item:selected {
     background-color: #D8D8D8;
 }
 
+/* Open menu, highlighted menu item, pressed or checked toolbar button: a pale tint
+   with a blue border (not solid highlight), so the dark icons keep their contrast.
+   The border marks the state: #1F5799 is 5.5:1 or more on every light background. */
 QMenuBar::item:pressed {
-    background-color: palette(highlight);
-    color: palette(highlighted-text);
+    background-color: #D6E6F7;
+    border-color: #1F5799;
+    color: #1A1A1A;
 }
 
 /* ── Menus ────────────────────────────────────────────────────────────── */
@@ -85,7 +90,8 @@ QMenu {
 }
 
 QMenu::item {
-    padding: 5px 28px 5px 28px;
+    padding: 4px 27px 4px 27px;
+    border: 1px solid transparent;
     border-radius: 3px;
 }
 
@@ -94,8 +100,9 @@ QMenu::item:disabled {
 }
 
 QMenu::item:selected {
-    background-color: palette(highlight);
-    color: palette(highlighted-text);
+    background-color: #D6E6F7;
+    border-color: #1F5799;
+    color: #1A1A1A;
 }
 
 QMenu::separator {
@@ -138,9 +145,9 @@ QToolBar QToolButton:hover {
 
 QToolBar QToolButton:pressed,
 QToolBar QToolButton:checked {
-    background-color: palette(highlight);
-    border-color: palette(highlight);
-    color: palette(highlighted-text);
+    background-color: #D6E6F7;
+    border-color: #1F5799;
+    color: #1A1A1A;
 }
 
 /* ── Main window & splitters ──────────────────────────────────────────── */

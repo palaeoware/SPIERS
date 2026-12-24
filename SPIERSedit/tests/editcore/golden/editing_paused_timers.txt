@@ -1,0 +1,2 @@
+paused: undo steps 1 -> 1, screen update flags left 1/1, autosave wrote 0
+running: undo steps 1 -> 2, screen update flags left 0/0, autosave wrote 1

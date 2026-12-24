@@ -22,11 +22,10 @@
 #include <QStandardPaths>
 #include "newprojectdialog.h"
 
-NewProjectDialogImpl::NewProjectDialogImpl(QWidget *parent, Qt::WindowFlags f)
+NewProjectDialog::NewProjectDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f), isNewProject(false)
 {
     setupUi(this);
-    setWindowIcon(QIcon(":/icons/ProgramIcon.bmp"));
 
     QObject::connect(buttonBox, SIGNAL(accepted()), this, SLOT(OK_Click()));
     QObject::connect(buttonBox, SIGNAL(rejected()), this, SLOT(Cancel_Click()));
@@ -48,7 +47,7 @@ NewProjectDialogImpl::NewProjectDialogImpl(QWidget *parent, Qt::WindowFlags f)
     Cancelled = true;
 }
 
-void NewProjectDialogImpl::HideCopy()
+void NewProjectDialog::HideCopy()
 {
     isNewProject = true;
     setWindowTitle("New Project");
@@ -70,13 +69,13 @@ void NewProjectDialogImpl::HideCopy()
     adjustSize();
 }
 
-void NewProjectDialogImpl::updateOkButton()
+void NewProjectDialog::updateOkButton()
 {
     bool ok = !lineEdit->text().trimmed().isEmpty() && listFiles->count() >= 2;
     buttonBox->button(QDialogButtonBox::Ok)->setEnabled(ok);
 }
 
-void NewProjectDialogImpl::OK_Click()
+void NewProjectDialog::OK_Click()
 {
     fname = lineEdit->text();
     notes = textEdit->toPlainText();
@@ -84,13 +83,13 @@ void NewProjectDialogImpl::OK_Click()
     close();
 }
 
-void NewProjectDialogImpl::Cancel_Click()
+void NewProjectDialog::Cancel_Click()
 {
     Cancelled = true;
     close();
 }
 
-void NewProjectDialogImpl::on_ButtonAddFiles_clicked()
+void NewProjectDialog::on_ButtonAddFiles_clicked()
 {
     QStringList newFiles = QFileDialog::getOpenFileNames(
                                this,
@@ -108,7 +107,7 @@ void NewProjectDialogImpl::on_ButtonAddFiles_clicked()
     listFiles->sortItems();
 }
 
-void NewProjectDialogImpl::on_ButtonAddDir_clicked()
+void NewProjectDialog::on_ButtonAddDir_clicked()
 {
     QString dir = QFileDialog::getExistingDirectory(
                       this,
@@ -133,22 +132,22 @@ void NewProjectDialogImpl::on_ButtonAddDir_clicked()
     listFiles->sortItems();
 }
 
-void NewProjectDialogImpl::on_ButtonRemove_clicked()
+void NewProjectDialog::on_ButtonRemove_clicked()
 {
     qDeleteAll(listFiles->selectedItems());
 }
 
-void NewProjectDialogImpl::on_ButtonClear_clicked()
+void NewProjectDialog::on_ButtonClear_clicked()
 {
     listFiles->clear();
 }
 
-void NewProjectDialogImpl::on_RadioIsotropic_toggled(bool checked)
+void NewProjectDialog::on_RadioIsotropic_toggled(bool checked)
 {
     StackedSpacing->setCurrentIndex(checked ? 0 : 1);
 }
 
-QStringList NewProjectDialogImpl::getFiles() const
+QStringList NewProjectDialog::getFiles() const
 {
     QStringList result;
     for (int i = 0; i < listFiles->count(); ++i)
@@ -158,14 +157,14 @@ QStringList NewProjectDialogImpl::getFiles() const
 
 // Returns the conversion factor from the given unit index to millimetres.
 // Indices: 0=m, 1=cm, 2=mm, 3=um, 4=nm
-double NewProjectDialogImpl::unitToMM(int unitIndex)
+double NewProjectDialog::unitToMM(int unitIndex)
 {
     static const double factors[] = {1000.0, 10.0, 1.0, 0.001, 0.000001};
     if (unitIndex < 0 || unitIndex > 4) return 1.0;
     return factors[unitIndex];
 }
 
-double NewProjectDialogImpl::pixPerMM() const
+double NewProjectDialog::pixPerMM() const
 {
     if (RadioIsotropic->isChecked())
     {
@@ -179,7 +178,7 @@ double NewProjectDialogImpl::pixPerMM() const
     }
 }
 
-double NewProjectDialogImpl::slicePerMM() const
+double NewProjectDialog::slicePerMM() const
 {
     if (RadioIsotropic->isChecked())
     {

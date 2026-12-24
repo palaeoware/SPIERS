@@ -18,21 +18,27 @@
 #ifndef PROJECT_H
 #define PROJECT_H
 
+#include "projectundohistory.h"
+
 #include <QByteArray>
 #include <QImage>
 #include <QList>
 #include <QObject>
 #include <QReadWriteLock>
+#include <QRecursiveMutex>
 #include <QSharedPointer>
 #include <QString>
 #include <QStringList>
 
+#include <atomic>
 #include <functional>
 
 class Curve;
 class Mask;
 class OutputObject;
 class Segment;
+class SliceCache;
+class SliceWriter;
 
 /**
  *
@@ -80,8 +86,157 @@ struct ProjectSlices
 
 /**
  *
- * Project holds the per-project data that is still being moved out of
- * SPIERSedit's global variables.
+ * The project's output settings (the Output dock): which working slices an
+ * export covers and how it downsamples them. Saved in the .spe. Read and
+ * written as one value; ApplyDefaultSettings() gives the real defaults.
+ *
+ **/
+struct ProjectOutputSettings
+{
+    int firstOutputFile = 0;  /// First working slice exported
+    int lastOutputFile = 0;   /// Last working slice exported
+    int maxTriangles = 0;     /// Triangle limit (kept in the .spe; nothing else uses it)
+    bool mirroring = false;   /// Export the stack mirrored along Z
+    int pixelSensitivity = 0; /// Filled voxels needed for a downsampled voxel to be filled
+    int xyDownsample = 0;     /// XY downsampling factor
+    int zDownsample = 0;      /// Z downsampling factor
+};
+
+/**
+ *
+ * How the project is shown: zoom, transparency of the source image, contrast,
+ * which overlays are on, the slice position in the slice list, the skew, and
+ * the 3D view angles. Saved in the .spe. Read and written as one value; the
+ * defaults are those of the globals it replaced (ApplyDefaultSettings() sets
+ * the defaults of a new project).
+ *
+ **/
+struct ProjectDisplaySettings
+{
+    double zoom = 1.0;              /// Slice view zoom (1 = 100%)
+    int transparency = 255;         /// Transparency of the source image over the segments (0-15 in use)
+    int lastTransparency = 255;     /// Transparency to go back to when the source toggle is pressed again
+    int contrastMin = 0;            /// Contrast range of the source image
+    int contrastMax = 255;
+    bool showThreshold = false;     /// Show the thresholded image rather than the grey levels
+    bool showMasks = false;         /// Show masks in segment mode
+    bool showSegments = false;      /// Show segments in mask mode
+    bool showSlicePosition = false; /// Show each slice's position (mm) in the slice list
+    double skewDown = 0.0;          /// Skew of the stack, written to the SPV export
+    double skewLeft = 0.0;
+    double yaw = 0.0;               /// 3D view angles (kept in the .spe; no control uses them)
+    double pitch = 0.0;
+    double roll = 0.0;
+};
+
+/**
+ *
+ * Which panels (docks) the Window menu shows, and whether the histogram counts
+ * only the selected masks. Saved in the .spe. Read and written as one value;
+ * the defaults are those of the globals it replaced (ApplyDefaultSettings()
+ * sets the defaults of a new project).
+ *
+ **/
+struct ProjectPanelSettings
+{
+    bool showToolbox = false;           /// Main toolbox
+    bool showSliceSelector = false;     /// Slice list
+    bool showGeneration = false;        /// Generation dock
+    bool showMasks = false;             /// Masks dock
+    bool showSegments = false;          /// Segments dock
+    bool showCurves = false;            /// Curves dock
+    bool showOutput = false;            /// Output objects dock
+    bool showHistogram = false;         /// Histogram dock
+    bool histogramSelectedOnly = false; /// Histogram counts only the selected masks
+    bool showInfo = false;              /// Info dock
+    bool show3DPreview = false;         /// 3D preview dock
+};
+
+/**
+ *
+ * The brush: its size and shape, the 3D brush, how much brighten mode adds or
+ * removes, and what the segment brush also applies. Saved in the .spe. Read
+ * and written as one value; the defaults are those of the globals it replaced
+ * (ApplyDefaultSettings() sets the defaults of a new project).
+ *
+ **/
+/**
+ *
+ * The editing mode: what the brush does, chosen with the mode buttons on the
+ * toolbar. The values are saved in the .spe file (and were used as plain
+ * ints before this enum): do not change or reorder them.
+ *
+ **/
+enum class EditMode
+{
+    Brighten = 0, /// Brighten or darken the grey data of the current segment
+    Mask = 1,     /// Paint a mask
+    Curve = 2,    /// Draw and edit curves
+    Lock = 3,     /// Lock or unlock pixels
+    Segment = 4,  /// Paint a segment
+    Recalc = 5    /// Recalculate pixels from the source images
+};
+
+struct ProjectBrushSettings
+{
+    int size = 0;                     /// Brush size (radius in working pixels)
+    int sizeY = 0;                    /// 3D brush extents (kept in the .spe; no control sets them)
+    int sizeZ = 0;
+    bool square = false;              /// Square brush rather than round
+    bool threeD = false;              /// The brush reaches neighbouring slices
+    int brightenUp = 0;               /// Brighten mode: added with the left button
+    int brightenDown = 0;             /// Brighten mode: removed with the right button
+    int brightenSoft = 0;             /// Brighten mode softness
+    bool segmentAppliesMasks = false; /// The segment brush also paints the selected mask
+    bool segmentAppliesLocks = false; /// The segment brush also locks
+};
+
+/**
+ *
+ * The generation settings that are not per segment: local contrast, the range
+ * options, whether hidden masks are locked for generation, and the gradient
+ * distances, values and point density. Saved in the .spe. Read and written as
+ * one value; the defaults are those of the globals it replaced
+ * (ApplyDefaultSettings() sets the defaults of a new project). Per-pixel
+ * helpers take a copy as a parameter.
+ *
+ **/
+struct ProjectGenerationSettings
+{
+    int lceBoost = 0;               /// Local contrast: boost
+    int lceRadius = 0;              /// Local contrast: radius (pixels)
+    int lceAdjust = 0;              /// Local contrast: adjustment added after the boost
+    bool rangeHardFill = false;     /// Range: hard fill rather than graded
+    bool rangeSelectedOnly = false; /// Range: generate the selected slices only
+    bool hiddenMasksLocked = false; /// Hidden masks are locked for generation
+    int gradientDensity = 0;        /// Gradient: curve points per spline point
+    int gradientMinDist = 0;        /// Gradient: distance (pixels) at and below which the minimum value applies
+    int gradientMinDistValue = 0;   /// Gradient: value at the minimum distance
+    int gradientMaxDist = 0;        /// Gradient: distance (pixels) at and beyond which the maximum value applies
+    int gradientMaxDistValue = 0;   /// Gradient: value at the maximum distance
+};
+
+/**
+ *
+ * Editing options from the menus: how curve markers are drawn, whether curve
+ * shapes are locked, and whether the slice moves after a mask copy. Saved in
+ * the .spe. Read and written as one value; the defaults are those of the
+ * globals it replaced.
+ *
+ **/
+struct ProjectEditingOptions
+{
+    bool curveMarkersAsCrosses = false; /// Draw curve markers as crosses rather than squares
+    bool curveShapeLocked = false;      /// Dragging a curve marker moves the whole curve
+    bool masksMoveForward = false;      /// Go to the next slice after a mask copy
+    bool masksMoveBack = false;         /// Go to the previous slice after a mask copy
+    bool segmentsLocked = false;        /// No longer used; kept because the .spe stores it
+};
+
+/**
+ *
+ * Project holds the per-project data that used to be SPIERSedit's global
+ * variables.
  *
  * Thread safety
  * -------------
@@ -100,32 +255,68 @@ struct ProjectSlices
  * - The locks are leaf locks: no signal is emitted, and no caller code other
  *   than a with...() function runs, while one is held.
  * - A with...() function must not call back into this Project, emit a signal,
- *   or take the legacy mutex (ProjectManager::legacyMutex()). The locks are not recursive, so a call
+ *   or take the slice cache's mutex. The locks are not recursive, so a call
  *   back into Project deadlocks.
- * - The legacy mutex is always taken before any Project lock, never
- *   after one.
+ * - The slice cache's mutex (SliceCache::mutex()) is always taken before any
+ *   Project lock, never after one.
  * - A method that needs more than one group takes them in the order above.
  *
  * Pixel buffers: the working buffers of the current slice (masks(), ...) are
  * returned by reference, because the editing code reads and writes them in
- * place, per pixel. No Project lock guards them: during the migration they keep
- * the rule the old globals had, the legacy mutex wherever the code took
- * it. When that mutex is retired they move under the pixels lock, taken once
- * per slice.
+ * place, per pixel. They are guarded by pixelBuffersLock(): a function that uses
+ * them holds it for the whole operation (one slice), usually through a
+ * PixelBuffersLocker as its first statement, and only then takes the
+ * references. An accessor called without it counts in
+ * unguardedPixelAccesses(), which the tests require to stay at zero. Today
+ * only the GUI thread uses the buffers (the 3D preview reads its own copies
+ * through the slice cache); the lock is there for work moved off it later.
  *
- * Ownership: Project owns none of the Segment, Mask, Curve or OutputObject
- * objects, nor the grey array images; whoever creates them deletes them, as
- * the global code does today (the grey arrays are shared with the slice cache).
+ * Lock order: the pixel buffers lock, then the slice cache's mutex, then the
+ * locks above. The pixel buffers lock is not a leaf lock (it is held across
+ * processEvents() and dialogs) and is never taken inside a with...() or
+ * update...() function.
+ *
+ * The slice cache (sliceCache()) has its own recursive mutex, held for a whole
+ * load or save; the 3D preview worker reads its project's cache under it.
+ *
+ * Ownership: Project owns the grey array images and the slice cache (which
+ * keeps copies of its own, never the grey array images themselves), and
+ * deletes them in clear() and the destructor. It owns none of the Segment,
+ * Mask, Curve or OutputObject objects; whoever creates them deletes them.
  *
  * ProjectManager holds the open project in a QSharedPointer (see ProjectPtr),
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
  * closed.
  *
- * The view group (zoom, mode, current segment, transparency, contrast) is user
+ * The view group (output, display, panel, brush and generation settings, editing options, the selection) is user
  * interface state. It is here for now but must only be written from the GUI
  * thread.
  *
  **/
+/**
+ *
+ * The lock of a project's pixel buffers (masks(), locks(), dirtyPixels(),
+ * colourArray(), segmentMap(), greyArrays()). A recursive mutex that knows
+ * which thread holds it, so the accessors can check their caller holds it.
+ * Recursive because editing operations nest and call processEvents() while
+ * they hold it: a click handled meanwhile runs on the same thread and takes
+ * it again rather than freezing.
+ *
+ **/
+class PixelBuffersLock
+{
+public:
+    void lock();
+    void unlock();
+    /// True if the calling thread holds the lock
+    bool isHeldByCurrentThread() const;
+
+private:
+    QRecursiveMutex m_mutex;                       /// The lock itself
+    std::atomic<Qt::HANDLE> m_owner {nullptr};     /// Thread holding it, or null
+    int m_depth = 0;                               /// Nesting depth (written by the holder only)
+};
+
 class Project : public QObject
 {
     Q_OBJECT
@@ -255,53 +446,185 @@ public:
     /// Add @p delta (negative to remove) to the output object count in one locked step
     void adjustOutputObjectsCount(int delta);
 
-    // ---- Rendering/Display Accessors (view group, GUI thread writes only) ----
+    // ---- Output Settings (view group) ----
 
-    /// Get current zoom level
-    double currentZoom() const;
-    /// Set current zoom level
-    void setCurrentZoom(double zoom);
+    /// The output settings (a copy, consistent across all its fields)
+    ProjectOutputSettings outputSettings() const;
+    /// Replace all the output settings
+    void setOutputSettings(const ProjectOutputSettings &settings);
+    /// Change some output settings in one locked step (see the class lock rules for @p function)
+    void updateOutputSettings(const std::function<void(ProjectOutputSettings &)> &function);
 
-    /// Get current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
-    int currentMode() const;
-    /// Set current editing mode
-    void setCurrentMode(int mode);
+    // ---- Display Settings (view group) ----
 
-    /// Get current selected segment index
+    /// The display settings (a copy, consistent across all its fields)
+    ProjectDisplaySettings displaySettings() const;
+    /// Replace all the display settings
+    void setDisplaySettings(const ProjectDisplaySettings &settings);
+    /// Change some display settings in one locked step (see the class lock rules for @p function)
+    void updateDisplaySettings(const std::function<void(ProjectDisplaySettings &)> &function);
+
+    // ---- Panel Settings (view group) ----
+
+    /// The panel settings (a copy, consistent across all its fields)
+    ProjectPanelSettings panelSettings() const;
+    /// Replace all the panel settings
+    void setPanelSettings(const ProjectPanelSettings &settings);
+    /// Change some panel settings in one locked step (see the class lock rules for @p function)
+    void updatePanelSettings(const std::function<void(ProjectPanelSettings &)> &function);
+
+    // ---- Brush Settings (view group) ----
+
+    /// The brush settings (a copy, consistent across all its fields)
+    ProjectBrushSettings brushSettings() const;
+    /// Replace all the brush settings
+    void setBrushSettings(const ProjectBrushSettings &settings);
+    /// Change some brush settings in one locked step (see the class lock rules for @p function)
+    void updateBrushSettings(const std::function<void(ProjectBrushSettings &)> &function);
+
+    // ---- Generation Settings (view group) ----
+
+    /// The generation settings (a copy, consistent across all its fields)
+    ProjectGenerationSettings generationSettings() const;
+    /// Replace all the generation settings
+    void setGenerationSettings(const ProjectGenerationSettings &settings);
+    /// Change some generation settings in one locked step (see the class lock rules for @p function)
+    void updateGenerationSettings(const std::function<void(ProjectGenerationSettings &)> &function);
+
+    // ---- Editing Options (view group) ----
+
+    /// The editing options (a copy, consistent across all its fields)
+    ProjectEditingOptions editingOptions() const;
+    /// Replace all the editing options
+    void setEditingOptions(const ProjectEditingOptions &options);
+    /// Change some editing options in one locked step (see the class lock rules for @p function)
+    void updateEditingOptions(const std::function<void(ProjectEditingOptions &)> &function);
+
+    // ---- Selection (view group, GUI thread writes only) ----
+    //
+    // What the user has selected, saved in the .spe. Each value changes on its
+    // own, so each has its own accessor; a function that reads one several
+    // times and does not change it reads it once.
+
+    /// Get the current editing mode
+    EditMode currentMode() const;
+    /// Set the current editing mode
+    void setCurrentMode(EditMode mode);
+
+    /// Get the segment the left mouse button paints with (-1 none)
     int currentSegment() const;
-    /// Set current selected segment index
+    /// Set the segment the left mouse button paints with
     void setCurrentSegment(int index);
 
-    /// Get transparency setting
-    int transparency() const;
-    /// Set transparency setting
-    void setTransparency(int trans);
+    /// Get the segment the right mouse button paints with (negative: none)
+    int currentRightSegment() const;
+    /// Set the segment the right mouse button paints with
+    void setCurrentRightSegment(int index);
 
-    /// Get contrast minimum
-    int contrastMin() const;
-    /// Set contrast minimum
-    void setContrastMin(int cmin);
+    /// Get the mask the left mouse button paints with
+    int selectedMask() const;
+    /// Set the mask the left mouse button paints with
+    void setSelectedMask(int index);
 
-    /// Get contrast maximum
-    int contrastMax() const;
-    /// Set contrast maximum
-    void setContrastMax(int cmax);
+    /// Get the mask the right mouse button paints with
+    int selectedRightMask() const;
+    /// Set the mask the right mouse button paints with
+    void setSelectedRightMask(int index);
 
-    // ---- Pixel Buffers (by reference; guarded by the legacy mutex, see the class notes) ----
+    /// Get the selected curve (-1 none)
+    int selectedCurve() const;
+    /// Set the selected curve
+    void setSelectedCurve(int index);
 
-    /// Mask index of every working-image pixel of the current slice
+    // ---- Change Tracking (GUI thread; one flag at a time, each under the view lock) ----
+
+    /// Masks changed since the slice was last written to disk
+    bool masksDirty() const;
+    /// Set whether masks changed since the slice was last written to disk
+    void setMasksDirty(bool dirty);
+
+    /// Locks changed since the slice was last written to disk
+    bool locksDirty() const;
+    /// Set whether locks changed since the slice was last written to disk
+    void setLocksDirty(bool dirty);
+
+    /// Curves changed since the project was last saved
+    bool curvesDirty() const;
+    /// Set whether curves changed since the project was last saved
+    void setCurvesDirty(bool dirty);
+
+    /// Masks changed since the last undo step was stored
+    bool masksUndoDirty() const;
+    /// Set whether masks changed since the last undo step was stored
+    void setMasksUndoDirty(bool dirty);
+
+    /// Locks changed since the last undo step was stored
+    bool locksUndoDirty() const;
+    /// Set whether locks changed since the last undo step was stored
+    void setLocksUndoDirty(bool dirty);
+
+    /// Curves changed since the last undo step was stored
+    bool curvesUndoDirty() const;
+    /// Set whether curves changed since the last undo step was stored
+    void setCurvesUndoDirty(bool dirty);
+
+
+    // ---- Pixel Buffers (by reference; hold pixelBuffersLock(), see the class notes) ----
+
+    /// The lock of the pixel buffers below
+    PixelBuffersLock &pixelBuffersLock();
+    /// Pixel buffer accessor calls, in any project, made without the lock held
+    static int unguardedPixelAccesses();
+
+    // ---- Editor activity (any thread may ask) ----
+
+    /// True while the user is painting (a mouse stroke, or a 3D brush running):
+    /// background work, such as the 3D preview's rebuild, waits until it ends
+    bool editorBusy() const;
+    /// The mouse went down (true) or up (false) on the editor. Not counted: a
+    /// press after a release that never arrived simply starts a new stroke
+    void setMouseStrokeActive(bool active);
+    /// Start a stretch of editor work that is not a mouse stroke (these nest)
+    void beginEditorWork();
+    /// End what beginEditorWork() started
+    void endEditorWork();
+    /// Set unguardedPixelAccesses() back to zero
+    static void resetUnguardedPixelAccesses();
+
+    /**
+     *
+     * Layout of the per-slice pixel buffers (x, y in working image pixels,
+     * y = 0 the top row). They do not all use the same row order or width:
+     * - masks(): 1 byte a pixel, rows bottom first: (fheight - 1 - y) * fwidth + x.
+     * - locks(): 2 bytes a pixel, rows bottom first: ((fheight - 1 - y) * fwidth + x) * 2;
+     *   the lock brush writes the first byte (255 locked, 0 not).
+     * - greyArrays(): one 8-bit QImage per segment, rows top first, stride fwidth4
+     *   (fwidth rounded up to a multiple of 4): y * fwidth4 + x.
+     * - dirtyPixels() and segmentMap(): 1 entry a pixel, rows top first: y * fwidth + x.
+     * - DoMaskLocking() returns its own lock array: 1 byte a pixel, rows top first.
+     * Code that copies part of a buffer (ThreeDStroke::pack()) must follow each layout.
+     *
+     **/
+    /// Mask index of every working-image pixel of the current slice (bottom row first; see the layout above)
     QByteArray &masks();
-    /// Lock flag of every working-image pixel of the current slice
+    /// Lock flag of every working-image pixel of the current slice (2 bytes a pixel, bottom row first)
     QByteArray &locks();
-    /// Per-pixel stroke buffer of the brighten/recalc brushes (cleared when a stroke ends)
+    /// Per-pixel stroke buffer of the brighten/recalc brushes (top row first; cleared when a stroke ends)
     QByteArray &dirtyPixels();
     /// Colour (or grey) source image of the current slice, at source resolution
     QImage &colourArray();
     /// Segment shown at each working-image pixel by the last threshold image (-1 for none)
     QVector<int> &segmentMap();
-    /// Grey array image per segment for the current slice. Project does not own the
-    /// images: the loaders share them with the slice cache and decide what to delete
+    /// Grey array image per segment for the current slice (top row first, stride fwidth4). Project owns the images:
+    /// code that removes one from the list deletes it
     QList<QImage *> &greyArrays();
+    /// The slice cache (guarded by its own mutex, SliceCache::mutex())
+    SliceCache &sliceCache();
+    /// Writes the working slice files in the background (see SliceWriter for the rules)
+    SliceWriter &sliceWriter();
+
+    /// Undo and redo history (by reference; GUI thread only, no lock)
+    ProjectUndoHistory &undoHistory();
 
     // ---- Calibration Accessors (view group) ----
 
@@ -336,6 +659,11 @@ public:
     /// Set the number of 4-byte sample array entries
     void setSampleArraySize(int size);
 
+    /// Get the machine learning feature list, as stored in the .spe file
+    QByteArray mlFeatureList() const;
+    /// Set the machine learning feature list read from the .spe file
+    void setMlFeatureList(const QByteArray &features);
+
     /// Get settings file name (relative)
     QString settingsFileName() const;
     /// Set settings file name
@@ -348,7 +676,7 @@ public:
 
     // ---- Project Lifecycle ----
 
-    /// Clear all project data to empty/null state (safe for reuse); deletes GA images only
+    /// Clear all project data to empty/null state (safe for reuse); deletes grey array images only
     void clear();
 
     /// Check if project has data
@@ -412,25 +740,55 @@ private:
     QByteArray m_dirtyPixels;
     /// Source image of the current slice
     QImage m_colourArray;
-    /// Grey array image per segment for the current slice (not owned)
+    /// Grey array image per segment for the current slice (owned)
     QList<QImage *> m_greyArrays;
+    /// Recently used slices kept in memory (owned)
+    SliceCache *m_sliceCache;
+    ProjectUndoHistory m_undoHistory;             /// GUI thread only; deletes its steps with the project
+    SliceWriter *m_sliceWriter;                   /// Owned; flushed by clear() and the destructor
+    /// Guards the pixel buffers (see the class notes)
+    static std::atomic<int> s_unguardedAccesses; /// Pixel buffer accessor calls, in any project, made without the lock held
+    PixelBuffersLock m_pixelBuffersLock;
+    std::atomic<bool> m_mouseStroke {false};      /// See setMouseStrokeActive()
+    std::atomic<int> m_editorWork {0};            /// Depth of beginEditorWork() calls
+    /// Count a pixel buffer accessor call made without the lock held
+    void notePixelAccess() const;
     /// Segment per working-image pixel from the last threshold image
     QVector<int> m_segmentMap;
 
     // ---- View group ----
 
-    /// Current zoom level of slice viewer
-    double m_currentZoom;
+    ProjectOutputSettings m_outputSettings;
+    ProjectDisplaySettings m_displaySettings;
+    ProjectPanelSettings m_panelSettings;
+    ProjectBrushSettings m_brushSettings;
+    ProjectGenerationSettings m_generationSettings;
+    ProjectEditingOptions m_editingOptions;
+
     /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
-    int m_currentMode;
-    /// Index of currently selected segment
+    EditMode m_currentMode;
+    /// Segment the left mouse button paints with
     int m_currentSegment;
-    /// Transparency setting for color images
-    int m_trans;
-    /// Contrast minimum for color images
-    int m_cmin;
-    /// Contrast maximum for color images
-    int m_cmax;
+    /// Segment the right mouse button paints with (CurrentRSegment)
+    int m_currentRightSegment;
+    /// Mask the left mouse button paints with (SelectedMask)
+    int m_selectedMask;
+    /// Mask the right mouse button paints with (SelectedRMask)
+    int m_selectedRightMask;
+    /// Selected curve (SelectedCurve)
+    int m_selectedCurve;
+    /// Masks changed since the slice was last written to disk (MasksDirty)
+    bool m_masksDirty;
+    /// Locks changed since the slice was last written to disk (LocksDirty)
+    bool m_locksDirty;
+    /// Curves changed since the project was last saved (CurvesDirty)
+    bool m_curvesDirty;
+    /// Masks changed since the last undo step was stored (MasksUndoDirty)
+    bool m_masksUndoDirty;
+    /// Locks changed since the last undo step was stored (LocksUndoDirty)
+    bool m_locksUndoDirty;
+    /// Curves changed since the last undo step was stored (CurvesUndoDirty)
+    bool m_curvesUndoDirty;
     /// Pixels per millimeter calibration
     double m_pixPerMM;
     /// Slices per millimeter calibration
@@ -443,6 +801,8 @@ private:
     QByteArray m_sampleArray;
     /// Number of 4-byte sample array entries written to the .spe file
     int m_sampleArraySize;
+    /// Machine learning feature list read from the .spe file, handed to the ML code after loading
+    QByteArray m_mlFeatureList;
     /// Current project settings file name (relative)
     QString m_settingsFileName;
     /// Full path to current project settings file

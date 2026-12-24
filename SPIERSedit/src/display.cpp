@@ -16,11 +16,12 @@
  */
 
 #include "display.h"
+#include "guistate.h"
 #include "globals.h"
 #include "projectmanager.h"
 #include "fileio.h"
 #include "mainwindow.h"
-#include "histogram.h"
+#include "histogramview.h"
 
 #include <QGraphicsPixmapItem>
 #include <QImage>
@@ -29,8 +30,8 @@
 #include <QTransform>
 #include <math.h>
 #include "curves.h"
-#include "myscene.h"
-#include "brush.h"
+#include "slicescene.h"
+#include "paintbrush.h"
 #include "mainwindow.h"
 #include "mlupdateblockingdialog.h"
 
@@ -40,7 +41,7 @@
 
 void SaveMainImage(QString fname)
 {
-    MainImage->pixmap().save(fname);
+    guiState().mainImage()->pixmap().save(fname);
 }
 
 
@@ -94,12 +95,14 @@ double FindDistanceToSegment(
 //This gets (as char array -128 to +127) the additions for each pixel to the gradient
 QByteArray *GetGradientArray()
 {
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
+    PixelBuffersLocker pixelsLocker;
     const QList<Curve *> curves = requireProject()->curves();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const ProjectGeometry geometry = requireProject()->geometry();
     QByteArray* gradientData = new QByteArray(geometry.fheight * geometry.fwidth, 0);
 
-    int curveIndex = SelectedCurve;
+    int curveIndex = requireProject()->selectedCurve();
 
     if (curveIndex == -1) return gradientData;
 
@@ -108,7 +111,7 @@ QByteArray *GetGradientArray()
 
     GetPointsOnSpline(curveIndex, &xPoints, &yPoints);
 
-    //qDebug()<<GradientDensity<<GradientMinDist<<GradientMaxDist<<GradientMinDistValue<<GradientMaxDistValue;
+    //qDebug()<<generation.gradientDensity<<generation.gradientMinDist<<generation.gradientMaxDist<<generation.gradientMinDistValue<<generation.gradientMaxDistValue;
 
     bool insideNeeded = curves[curveIndex]->Filled;
 
@@ -117,7 +120,7 @@ QByteArray *GetGradientArray()
     {
         QList<bool> useMasks;
         for (int i = 0; i <= maxUsedMask; i++) useMasks.append(true); //use all - get excluded later
-        DrawCurveOutput(curveIndex, requireProject()->currentFile(), (uchar *)curveInsides.data(), &useMasks, false);
+        DrawCurveOutput(curveIndex, requireProject()->currentFile(), (uchar *)curveInsides.data(), &useMasks, false, requireProject()->masks());
     }
 
     for (int x = 0; x < geometry.fwidth; x++)
@@ -139,20 +142,20 @@ QByteArray *GetGradientArray()
 
             if (amInside)
             {
-                v = GradientMinDistValue;
+                v = generation.gradientMinDistValue;
             }
             else
             {
-                //if (x==0) qDebug()<<closestDist<<GradientMaxDist<<GradientMinDist;
-                if (closestDist >= GradientMaxDist)
-                    v = (char)GradientMaxDistValue;
-                else if (closestDist <= GradientMinDist)
-                    v = (char)GradientMinDistValue;
+                //if (x==0) qDebug()<<closestDist<<generation.gradientMaxDist<<generation.gradientMinDist;
+                if (closestDist >= generation.gradientMaxDist)
+                    v = (char)generation.gradientMaxDistValue;
+                else if (closestDist <= generation.gradientMinDist)
+                    v = (char)generation.gradientMinDistValue;
                 else
                 {
                     // between two values
-                    double pos = (double)(closestDist - GradientMinDist) / (double) (GradientMaxDist - GradientMinDist);
-                    v = (char)((double)GradientMaxDistValue * pos + (double)GradientMinDistValue * (1 - pos) + .5);
+                    double pos = (double)(closestDist - generation.gradientMinDist) / (double) (generation.gradientMaxDist - generation.gradientMinDist);
+                    v = (char)((double)generation.gradientMaxDistValue * pos + (double)generation.gradientMinDistValue * (1 - pos) + .5);
                     //qDebug()<<x<<y<<closestDist<<pos<<v;
                 }
             }
@@ -164,6 +167,7 @@ QByteArray *GetGradientArray()
 
 QVector<int> GetSegmentMap()
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -208,23 +212,22 @@ QVector<int> GetSegmentMap()
 
 QImage GenerateThresh()
 {
+    PixelBuffersLocker pixelsLocker;
+    const ProjectDisplaySettings display = requireProject()->displaySettings();
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     //Using current settings generate the threshold file for output
-    // GA[] data is shared with the background PreviewBuilderWorker thread.
-    // Hold the legacy recursive mutex for the entire function so that
-    // LoadGreyData() cannot modify/replace GA images while we hold raw bits() pointers.
-    QMutexLocker<QRecursiveMutex> locker(&ProjectManager::legacyMutex());
     const ProjectGeometry geometry = requireProject()->geometry();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
+    // Read once: the per-pixel loop below uses it
+    const bool previewGradient = guiState().gradientPreview();
 
 //        qDebug()<<"In GT";
-//        qDebug()<<GA[0]->size();
     QImage RetThresh;
     uchar *data;
     int temp;
@@ -284,16 +287,16 @@ QImage GenerateThresh()
 
 
     //Code here is direct VB translation - hence superflous copying of bools!
-    MergeMasks = SegsFlag; //bool for show segs in mask mode
-    MergeMasks2 = MasksFlag; //bool for show masks in seg mode
+    MergeMasks = display.showSegments; //bool for show segs in mask mode
+    MergeMasks2 = display.showMasks; //bool for show masks in seg mode
 
     max = geometry.fwidth * geometry.fheight;
 
-    if (CurrentMode == 3) lockmode = true;
+    if (requireProject()->currentMode() == EditMode::Lock) lockmode = true;
     else lockmode = false;
-    if (CurrentMode == 1) maskmode = true;
+    if (requireProject()->currentMode() == EditMode::Mask) maskmode = true;
     else maskmode = false;
-    if (ThreshFlag) greymode = false;
+    if (display.showThreshold) greymode = false;
     else greymode = true;
 
     if (greymode)   // just copy the image
@@ -301,7 +304,7 @@ QImage GenerateThresh()
         //but modify for gradient preview
         if (previewGradient)
         {
-            uchar * oldData = greyArrays[CurrentSegment]->bits();
+            uchar * oldData = greyArrays[requireProject()->currentSegment()]->bits();
             QImage tempImage(geometry.fwidth, geometry.fheight, QImage::Format_Grayscale8);
 
             uchar * newData = tempImage.bits();
@@ -322,13 +325,13 @@ QImage GenerateThresh()
         }
         else
         {
-            RetThresh = greyArrays[CurrentSegment]->convertToFormat(QImage::Format_RGB32); //make sure it's in 32 bit ARGB
+            RetThresh = greyArrays[requireProject()->currentSegment()]->convertToFormat(QImage::Format_RGB32); //make sure it's in 32 bit ARGB
         }
     }
     else
     {
         //OK, algorithm is as follows
-        //for each point, go through all GA arrays
+        //for each point, go through all grey arrays
         //find highest value > 128 (if nothing >= 128 its background)
 
         //First - set up Thresh to correct size
@@ -471,9 +474,9 @@ QImage GenerateThresh()
 
 
         //Curves now
-        if (CurrentMode == 2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 1, requireProject()->currentFile(), &Thresh);
-        else if (CurrentMode == 1 || MergeMasks2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 2, requireProject()->currentFile(), &Thresh);
-        else for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 0, requireProject()->currentFile(), &Thresh);
+        if (requireProject()->currentMode() == EditMode::Curve)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, CurveColours::Curve, requireProject()->currentFile(), &Thresh);
+        else if (requireProject()->currentMode() == EditMode::Mask || MergeMasks2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, CurveColours::None, requireProject()->currentFile(), &Thresh);
+        else for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, CurveColours::Segment, requireProject()->currentFile(), &Thresh);
 
         if (previewGradient) delete gradientArray;
         return Thresh;
@@ -502,12 +505,16 @@ uint32_t SampleHash(int x, int y, int z)
 //A few other simplfications too
 QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     SaveLocks(requireProject()->currentFile());
+    // The loop below reads every selected slice, the current one included,
+    // through the cache: put this slice's unsaved painting there first.
+    WriteAllData(requireProject()->currentFile());
 
     //First - work out segments at each point
     QList<LabelledPoint> labels;
@@ -575,12 +582,13 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
 void ClearImages()
 {
     //called to reset on a reload
-    delete MainImage;
-    delete scene;
+    delete guiState().mainImage();
+    delete guiState().scene();
 }
 
 void InitImage(QGraphicsView *gv)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -589,25 +597,25 @@ void InitImage(QGraphicsView *gv)
 
 //  if (Active==false) return;
 
-    MainImage = new QGraphicsPixmapItem(slices.files.at(0));
-    scene = new myscene;
+    QGraphicsPixmapItem *mainImage = new QGraphicsPixmapItem(slices.files.at(0));
+    guiState().setMainImage(mainImage);
+    guiState().setScene(new SliceScene);
 
-    //if (Active) qDeleteAll(GA.begin(), GA.end());
-    //check for 0 as I do add blanks in loadgreyimage now
-    //for (int i=0; i<GA.count(); i++) if (GA[i]!=(QImage *)0) delete GA[i];
+    //the project owns its grey array images (the cache keeps copies of its own)
+    qDeleteAll(greyArrays);
     greyArrays.clear();
 
-    if (Active) ClearCache();
+    if (guiState().active()) ClearCache();
     for (i = 0; i < segmentCount; i++) greyArrays.append(nullptr); //sets up segment arrays
 
-    // The source image size (MainImage's pixmap) is stored by the caller,
+    // The source image size (the main image's pixmap) is stored by the caller,
     // MainWindow::Start(), together with the working size in one step.
 
-    MainImage->setCursor(Qt::BlankCursor);
-    MainImage->setZValue(0);
-    scene->addItem(MainImage);
+    mainImage->setCursor(Qt::BlankCursor);
+    mainImage->setZValue(0);
+    guiState().scene()->addItem(mainImage);
 
-    gv->setScene(scene);
+    gv->setScene(guiState().scene());
     gv->show();
 
 }
@@ -615,6 +623,8 @@ void InitImage(QGraphicsView *gv)
 
 void AlterImage(QImage *myimage)
 {
+    PixelBuffersLocker pixelsLocker;
+    const ProjectDisplaySettings display = requireProject()->displaySettings();
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectGeometry geometry = requireProject()->geometry();
 //Does ALL preprocessing of image, which has already been loaded from source data
@@ -629,8 +639,8 @@ void AlterImage(QImage *myimage)
     QImage Thresh;
     QString Info;
 
-    minval = CMin;
-    maxval = CMax;
+    minval = display.contrastMin;
+    maxval = display.contrastMax;
 
     if (minval == 255)  minval = 254;
 
@@ -644,9 +654,9 @@ void AlterImage(QImage *myimage)
     subtract = static_cast<double>(minval);
 
 
-    Transf = static_cast<double>(Trans) / static_cast<double>(15);
+    Transf = static_cast<double>(display.transparency) / static_cast<double>(15);
 
-    Transf2 = static_cast<double>(15 - Trans) / static_cast<double>(15);
+    Transf2 = static_cast<double>(15 - display.transparency) / static_cast<double>(15);
 
     Thresh = GenerateThresh(); //get threshold image generated and returned
 
@@ -814,28 +824,27 @@ void ShowImage(QGraphicsView *gv)
 {
     const ProjectGeometry geometry = requireProject()->geometry();
     //qDebug()<<"Here in Graphics View2";
-    //qDebug()<<GA.count();
-//        for (int i=0; i<GA.count(); i++) qDebug()<<GA[i];
     QTransform identity; //will default to this
-    if (Active == false) return;
+    if (guiState().active() == false) return;
     QImage myimage(geometry.cwidth, geometry.cheight, QImage::Format_RGB32);
 
     //qDebug()<<cwidth;
     //qDebug()<<cheight;
 
     AlterImage(&myimage); //Preprocess original image (contrast, transparency), add new one
-    MainImage->setPixmap(QPixmap::fromImage(myimage));
+    guiState().mainImage()->setPixmap(QPixmap::fromImage(myimage));
 
     gv->setSceneRect(myimage.rect()); //keep scene size to this image - in case of curve markers for instance dragging it out
-    if (LastZoom != CurrentZoom)
+    const double zoom = requireProject()->displaySettings().zoom;
+    if (guiState().viewZoom() != zoom)
     {
         gv->setTransform(identity);
-        gv->scale(CurrentZoom, CurrentZoom);
-        LastZoom = CurrentZoom;
+        gv->scale(zoom, zoom);
+        guiState().setViewZoom(zoom);
     }
 
 
-    GVHist->Refresh();
+    guiState().histogram()->Refresh();
 
     //Do curve markers
 
@@ -858,19 +867,10 @@ void ShowImage(QGraphicsView *gv)
 }
 
 
-void DeleteDisplayObjects()
-//call from main window destructor
-{
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    const int segmentCount = requireProject()->segmentCount();
-    int i;
-    delete scene;
-    delete MainImage;
-    for (i = 0; i < segmentCount; i++) delete (greyArrays.at(i)); //delete segment arrays
-}
-
 QByteArray DoMaskLocking()
 {
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
+    PixelBuffersLocker pixelsLocker;
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -888,7 +888,7 @@ QByteArray DoMaskLocking()
         return newlocks;
     }
 
-    if (HiddenMasksLockedForGeneration && maskBuffer.size() < pixelCount)
+    if (generation.hiddenMasksLocked && maskBuffer.size() < pixelCount)
     {
         qWarning() << "Cannot calculate hidden-mask locking: mask data has"
                    << maskBuffer.size() << "bytes; expected" << pixelCount;
@@ -906,7 +906,7 @@ QByteArray DoMaskLocking()
             if (lockBuffer[hpos * 2])
                 newlocks[outputPosition] = static_cast<char>(255);
 
-            if (HiddenMasksLockedForGeneration)
+            if (generation.hiddenMasksLocked)
             {
                 const int maskId = static_cast<quint8>(maskBuffer[hpos]);
                 if (maskId >= maskSettings.size() || maskSettings.at(maskId) == nullptr)
@@ -935,6 +935,7 @@ QByteArray DoMaskLocking()
 }
 void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -942,7 +943,7 @@ void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
     if (!flag) LoadAllData(fnum);
 
     if (segments[seg]->Locked) return;
-    uchar *data = greyArrays[seg]->bits(); // get data from GA array
+    uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
     QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
@@ -964,6 +965,8 @@ void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
 //Do LCE - based on MakeLinearGreyScale
 void ApplyLCE(int seg, int fnum, bool flag = false)
 {
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -971,7 +974,7 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
     if (!flag) LoadAllData(fnum);
 
     if (segments[seg]->Locked) return;
-    uchar *data = greyArrays[seg]->bits(); // get data from GA array
+    uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
     QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
@@ -986,7 +989,7 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
         {
             if (!(NewLocks[(geometry.fwidth * h + w)]))
                 *(data + (geometry.fwidth4 * h + w))
-                    = LCEPixel(w, h, data_original, &NewLocks, geometry);
+                    = LCEPixel(w, h, data_original, &NewLocks, geometry, generation);
         }
     if (!flag) SaveGreyData(fnum, seg);
 
@@ -997,6 +1000,7 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
 //Do LCE - based on MakeLinearGreyScale
 void ApplyGradient(int seg, int fnum)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -1004,7 +1008,10 @@ void ApplyGradient(int seg, int fnum)
     LoadAllData(fnum);
 
     if (segments[seg]->Locked) return;
-    uchar *data = greyArrays[seg]->bits(); // get data from GA array
+
+    // A slice where the selected curve has no nodes gets no gradient (indexed as GetPointsOnSpline does)
+    if (requireProject()->curves()[requireProject()->selectedCurve()]->SplinePoints[fnum]->Count == 0) return;
+    uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
     QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
@@ -1042,6 +1049,7 @@ void ApplyGradient(int seg, int fnum)
 
 void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     QImage &colourImage = requireProject()->colourArray();
@@ -1085,6 +1093,7 @@ void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
 
 void MakeBlankGreyScale(int seg, int fnum, bool flag = false)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_UNUSED(flag);
@@ -1105,6 +1114,8 @@ void MakeBlankGreyScale(int seg, int fnum, bool flag = false)
 
 void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
 {
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     QImage &colourImage = requireProject()->colourArray();
@@ -1132,7 +1143,7 @@ void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
     for (int h = 0; h < geometry.fheight; h++)
         for (int w = 0; w < geometry.fwidth; w++)
         {
-            if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = RangePixel(w, h, b, t, c, g, seg, geometry, segments, colourImage);
+            if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = RangePixel(w, h, b, t, c, g, seg, geometry, segments, colourImage, generation);
         }
     if (!flag) SaveGreyData(fnum, seg);
 
@@ -1190,7 +1201,7 @@ double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg)
     return result;
 }
 
-uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage)
+uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, double polyContrast)
 {
     w *= geometry.colMonoScale;
     h *= geometry.colMonoScale;
@@ -1225,7 +1236,7 @@ uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QLis
     }
 
     //have my average RGB values  - work out function!
-    int temp = static_cast<int>(128 + CalcPoly(static_cast<uchar>(rtot), static_cast<uchar>(gtot), static_cast<uchar>(btot), seg) * CurrentPolyContrast);
+    int temp = static_cast<int>(128 + CalcPoly(static_cast<uchar>(rtot), static_cast<uchar>(gtot), static_cast<uchar>(btot), seg) * polyContrast);
 
     if (temp < 0) return 0;
     if (temp > 255) return 255;
@@ -1233,7 +1244,7 @@ uchar PolyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QLis
 }
 
 
-uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage)
+uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation)
 {
     Q_UNUSED(bot);
     Q_UNUSED(top);
@@ -1271,7 +1282,7 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
     }
 
     //have my average RGB value  - work out function!
-    if (RangeHardFill)
+    if (generation.rangeHardFill)
     {
         if (r >= segments[seg]->RangeBase && r <= segments[seg]->RangeTop)
             //Fix up any other segs
@@ -1297,12 +1308,13 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
  **/
 void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 {
+    PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     QImage &colourImage = requireProject()->colourArray();
     if (!HasLegacyPolynomial(segments[seg])) return;
 
-    CurrentPolyContrast = pow(static_cast<double>(2), segments[seg]->PolyContrast) / segments[seg]->PolyScale;
+    const double polyContrast = pow(static_cast<double>(2), segments[seg]->PolyContrast) / segments[seg]->PolyScale;
 
     //load data for file - can and should assume existing data is safe
     if (!flag) LoadAllData(fnum);
@@ -1321,7 +1333,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - PolyPixel(w, h, seg, geometry, segments, colourImage);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - PolyPixel(w, h, seg, geometry, segments, colourImage, polyContrast);
             }
     }
     else
@@ -1329,7 +1341,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = PolyPixel(w, h, seg, geometry, segments, colourImage);
+                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = PolyPixel(w, h, seg, geometry, segments, colourImage, polyContrast);
             }
     }
     if (!flag) SaveGreyData(fnum, seg);
@@ -1337,10 +1349,10 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 
 
 
-uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage)
+uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation)
 {
     //generate a pixel using whatever method
-    if (tabwidget->currentIndex() == 0)
+    if (g_mainWindow->tabWidget->currentIndex() == 0)
     {
         uchar t = GreyScalePixel( x,  y,  segments[s]->LinPercent[0],
                                   segments[s]->LinPercent[1],  segments[s]->LinPercent[2],  segments[s]->LinGlobal, geometry, colourImage);
@@ -1349,12 +1361,12 @@ uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, c
         else return t;
     }
 
-    if (tabwidget->currentIndex() == 1)
+    if (g_mainWindow->tabWidget->currentIndex() == 1)
     {
         qDebug() << "ERROR!!!";
     }
 
-    if (tabwidget->currentIndex() == 2)
+    if (g_mainWindow->tabWidget->currentIndex() == 2)
     {
         int b = segments[s]->RangeBase;
         int t = segments[s]->RangeTop;
@@ -1363,13 +1375,13 @@ uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, c
         double g;
         if (b == t) g = 500;
         else g = (127.0) / ((static_cast<double>(t - b)) / 2.0);
-        uchar t2 = RangePixel(x, y, b, t, c, g, s, geometry, segments, colourImage);
+        uchar t2 = RangePixel(x, y, b, t, c, g, s, geometry, segments, colourImage, generation);
         return t2;
     }
 
-    if (tabwidget->currentIndex() == 3)
+    if (g_mainWindow->tabWidget->currentIndex() == 3)
     {
-        return LCEPixel(x, y, sample->data(), locks, geometry);
+        return LCEPixel(x, y, sample->data(), locks, geometry, generation);
     }
 
     return 0;
@@ -1389,23 +1401,23 @@ uchar RadialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, Bea
 
 }
 
-uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const ProjectGeometry &geometry)
+uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const ProjectGeometry &geometry, const ProjectGenerationSettings &generation)
 {
 
     int val = (int)original_data[w + geometry.fwidth4 * h];
 
 
     //work out min, max h and w for loop
-    int minw = w - LCE_Radius;
+    int minw = w - generation.lceRadius;
     if (minw < 0) minw = 0;
-    int maxw = w + LCE_Radius;
+    int maxw = w + generation.lceRadius;
     if (maxw >= geometry.fwidth) maxw = geometry.fwidth - 1;
-    int minh = h - LCE_Radius;
+    int minh = h - generation.lceRadius;
     if (minh < 0) minh = 0;
-    int maxh = h + LCE_Radius;
+    int maxh = h + generation.lceRadius;
     if (maxh >= geometry.fheight) maxh = geometry.fheight - 1;
 
-    int radius_squared = LCE_Radius * LCE_Radius;
+    int radius_squared = generation.lceRadius * generation.lceRadius;
     quint64 count = 0;
     quint64 sum = 0;
     for (int ypos = minh; ypos <= maxh; ypos++)
@@ -1427,7 +1439,7 @@ uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const 
     int mean = static_cast<int>(sum / count);
 
     int diff = static_cast<int>(val) - mean;
-    int boost = (diff * LCE_Boost) / 5 + LCE_Adjust;
+    int boost = (diff * generation.lceBoost) / 5 + generation.lceAdjust;
     val += boost;
     if (val < 0) return 0;
     if (val > 255) return 255;

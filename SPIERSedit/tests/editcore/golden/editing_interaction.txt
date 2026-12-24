@@ -1,0 +1,12 @@
+after adding: masks 0/0 (boxes 0/0), segments 0/-2 (boxes 0/-2)
+boxes rebuilt: masks 2/1 (boxes 2/1), segments 1/2 (boxes 1/2)
+boxes changed: masks 1/1 (boxes 1/1), segments 1/0 (boxes 1/0)
+object A selected: parents -1 4 4 -1, selected masks 1, working mask 2, cursor 0
+move to group: parents -1 4 4 -1, selected masks 1, working mask 2, cursor 13
+group selected: parents 4 4 4 -1, selected masks , working mask 2, cursor 0
+first press: closed 0, filled 0
+second press: closed 1, filled 0
+other column: closed 1, filled 0
+back to the column: closed 1, filled 0
+late press: closed 1, filled 0
+quick press: closed 1, filled 1

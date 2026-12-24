@@ -1,0 +1,5 @@
+start: box 0, preview 0, view c315c219c69b453e (98x75 format 4)
+box ticked: box 1, preview 1, view e2abfb4707fc7174 (98x75 format 4)
+after File > New: box 0, preview 0, view c315c219c69b453e (98x75 format 4)
+box ticked again: box 1, preview 1, view e2abfb4707fc7174 (98x75 format 4)
+after generating: box 0, preview 0, view e2abfb4707fc7174 (98x75 format 4)

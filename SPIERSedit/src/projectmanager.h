@@ -59,8 +59,6 @@ public:
     /// Convenience static accessor for the current project (null if none, or no manager)
     static ProjectPtr current();
 
-    /// The session-wide recursive lock of the legacy editing code (see legacyMutex() in projectmanager.cpp)
-    static QRecursiveMutex &legacyMutex();
 
     /// Explicitly set this as parent during construction
     explicit ProjectManager(QObject *parent = nullptr);
@@ -153,5 +151,62 @@ inline ProjectPtr requireProject()
     Q_ASSERT_X(!project.isNull(), "requireProject", "no project is open (is MainWindow constructed?)");
     return project;
 }
+
+/**
+ *
+ * Holds a project's pixel buffers lock (Project::pixelBuffersLock()) until the
+ * end of the scope, and keeps the project alive meanwhile. By default, the
+ * current project's. Make it the first statement of a function that uses the
+ * pixel buffers, before taking any reference to them.
+ *
+ **/
+class PixelBuffersLocker
+{
+public:
+    explicit PixelBuffersLocker(ProjectPtr project = requireProject())
+        : m_project(std::move(project))
+    {
+        m_project->pixelBuffersLock().lock();
+    }
+
+    ~PixelBuffersLocker()
+    {
+        m_project->pixelBuffersLock().unlock();
+    }
+
+    PixelBuffersLocker(const PixelBuffersLocker &) = delete;
+    PixelBuffersLocker &operator=(const PixelBuffersLocker &) = delete;
+
+private:
+    ProjectPtr m_project; /// The project whose lock is held
+};
+
+/**
+ *
+ * Marks the project's editor as busy (Project::beginEditorWork()) until the
+ * end of the scope, so background work such as the 3D preview's rebuild
+ * waits rather than competing with it.
+ *
+ **/
+class EditorWorkScope
+{
+public:
+    explicit EditorWorkScope(ProjectPtr project = requireProject())
+        : m_project(std::move(project))
+    {
+        m_project->beginEditorWork();
+    }
+
+    ~EditorWorkScope()
+    {
+        m_project->endEditorWork();
+    }
+
+    EditorWorkScope(const EditorWorkScope &) = delete;
+    EditorWorkScope &operator=(const EditorWorkScope &) = delete;
+
+private:
+    ProjectPtr m_project; /// The project marked busy
+};
 
 #endif // PROJECTMANAGER_H

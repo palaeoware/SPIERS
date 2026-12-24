@@ -18,23 +18,29 @@
 #ifndef __FILEIO_H__
 #define __FILEIO_H__
 
+#include "slicecache.h"
+
 #include <QDateTime>
 #include <QList>
 #include <QImage>
 #include <QByteArray>
 #include <QDir>
 
-extern int Errors;
+class Project;
+
 extern void LoadAllData(int fnum);
 extern void LoadColourData(int fnum);
 extern void LoadGreyData(int fnum, int seg);
 extern void SaveGreyData(int fnum, int seg);
 extern void LoadMasks(int fnum);
+/// Segment @p seg of slice @p fnum of @p project as a separate image, without touching its grey arrays.
+/// For other threads: @p workingFolder is the project's settings file name, read on the GUI thread; no dialogs
+extern QImage ReadGreyForSlice(Project &project, const QString &workingFolder, int fnum, int seg);
+/// The masks of slice @p fnum of @p project as a separate array, without touching its mask buffer (as ReadGreyForSlice)
+extern QByteArray ReadMasksForSlice(Project &project, const QString &workingFolder, int fnum);
 extern void SaveMasks(int fnum);
 extern void LoadLocks(int fnum);
 extern void SaveLocks(int fnum);
-extern void LoadCurves(int fnum);
-extern void SaveCurves(int fnum);
 extern bool GetSettings(QDir srcdir);
 extern void WriteSettings();
 extern bool CheckSettingsFile(const QString &fullPath);
@@ -47,7 +53,7 @@ extern void InvalidateAllGreyCaches(); //use after segment delete
 extern void ClearCache();
 extern int CacheIndex(int fnum);
 extern int GetCacheIndex(int fnum);
-extern int GetShort(QDataStream *in);
+extern int GetShort(QDataStream *in, int &readErrors);
 extern bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array);
 extern void SimpleSaveLocks(int fnum, QByteArray array);
 extern bool SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array);
@@ -58,38 +64,5 @@ extern bool SimpleLoadGreyData(int fnum, int seg, QImage *greydata);
 extern bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydata);
 extern bool SimpleLoadColourData(QString fname);
 
-/**
- * @brief The CacheGreyData class
- */
-class CacheGreyData
-{
-public:
-    CacheGreyData();
-    ~CacheGreyData();
-    QImage *Data;
-    QByteArray *CompressedData;
-};
-
-/**
- * @brief The Cache class
- */
-class Cache
-{
-public:
-    QImage *ColData;
-    QByteArray *ColDataCompressed;
-    QByteArray *Locks;
-    QByteArray *Masks;
-    QList <CacheGreyData *> GreyData;
-    int Filenum;
-    QDateTime LastUsed;
-    int Size;
-    Cache();
-    ~Cache();
-    void CalcMySize();
-    void Blank(int fnum);
-};
-
-extern QList <Cache *> Caches;
 
 #endif // __FILEIO_H__

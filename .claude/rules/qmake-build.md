@@ -3,7 +3,7 @@
 ## Golden Rules
 
 - **Do not switch to CMake.** All build files are `.pro` / `.pri`.
-- **Do not rename binary targets** (`SPIERSedit64`, `SPIERSview64`, `SPIERSalign64`, `SPIERSversion`).
+- **Do not rename binary targets** (`SPIERSedit64`, `SPIERSview64`, `SPIERSalign64`, `SPIERScrashhandler64`).
 - **Do not change `DESTDIR` or `OBJECTS_DIR`** — existing scripts and Qt Creator expect `bin/` and `build/`.
 
 ## Adding a Source File
@@ -18,7 +18,9 @@ SOURCES += src/myfeature.cpp
 listed in `SPIERSedit/spierseditsources.pri`, which both `SPIERSedit.pro` and the test harness
 `SPIERSedit/tests/editcore/editcore.pro` include. Add new SPIERSedit files there, with a `$$PWD/` prefix.
 
-If a file is **shared** (belongs in `SPIERScommon/src/`), add it to **all four** `.pro` files:
+If a file is **shared** (belongs in `SPIERScommon/src/`), add it to the build file of **every app that uses it**
+(`SPIERSalign.pro`, `SPIERSview.pro`, and `SPIERSedit/spierseditsources.pri` with a `$$PWD/../SPIERScommon/src/` path;
+SPIERScrashhandler uses only `commonresources.qrc`):
 ```qmake
 HEADERS += ../SPIERScommon/src/mysharedfile.h
 SOURCES += ../SPIERScommon/src/mysharedfile.cpp
@@ -30,7 +32,8 @@ Edit `version.pri` only:
 ```qmake
 DEFINES += SOFTWARE_VERSION='\\"4.1.0\\"'
 ```
-All four apps include this file via `include(../version.pri)`.
+All four apps include this file via `include(../version.pri)`. Also update the installer and the manuals
+(`inno/SPIERSinstaller.iss`, the three `docs/conf.py` files).
 
 ## Adding a Qt Module
 
@@ -38,7 +41,7 @@ Add to the `QT +=` block in the relevant `.pro`. Common modules:
 - `core gui widgets network` — all apps
 - `opengl openglwidgets` — SPIERSedit, SPIERSview
 - `concurrent` — SPIERSedit, SPIERSview
-- `xml` — SPIERSview, SPIERSversion
+- `xml` — SPIERSview
 
 ## Adding a Resource
 
@@ -109,7 +112,12 @@ Always run qmake (not just make) after changing `.pro`, `.pri`, or `.qrc` files.
 - `tst_editcore`: drives a real `MainWindow` through File > New/Open/Save, brushes, generation, undo, SPV export and the 3D preview thread, and compares state dumps with `tests/editcore/golden/*.txt`.
   - Options: `--suite Name`, `--benchmarks`, and the usual Qt Test options (`-o` is split per suite).
   - Environment: `SPIERS_UPDATE_GOLDEN=1` (rewrite the golden files; only on known-good code), `SPIERS_STRESS_ROUNDS=N`, `SPIERS_TEST_KEEP_FILES=1`.
+  - Slice files are written in the background (`SliceWriter`). Also run the suite with `SPIERS_TEST_WRITE_DELAY_MS=20 SPIERS_TEST_CACHE_MB=0`
+    (every write slowed, a one-slice cache): a missing flush or queue read-through then shows as a golden mismatch.
   - It swaps the developer's `QSettings("Palaeoware", "SPIERSedit")` for fixed values during the run and restores them afterwards.
+  - `--suite RealData` (never run by default) runs the manual checklist below on real datasets: set `SPIERS_REALDATA_DIR`
+    to a folder of dataset folders. It mirrors them into `<dir>/_work` with robocopy first, so the originals are never written.
+    Allow `QTEST_FUNCTION_TIMEOUT=3600000`; a full run takes 15-30 minutes on large datasets.
 
 When moving a global into `Project`, update only `statedump.cpp` (and the harness, if it reads the variable). The golden files must not change.
 
