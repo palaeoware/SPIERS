@@ -153,3 +153,6 @@ so agree it with the user first and fix it in its own commit:
 - The polynomial colour code (`CalcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.
 - Gradient generation reads `SplinePoints[currentFile]` rather than `[currentFile * zsparsity]`.
 - The "Segment brush applies locks" tick is not set when an old `.spe` lacks the value.
+- The 3D square brush (`PaintBrush::Shape::Cube`) paints a ball, like the round one: a cube was never implemented.
+- On slices other than the one clicked, the 3D ball is a pixel short on the right and bottom (`ThreeDBrushPixels()`
+  loops from `-s` to `s - 1`). Both are recorded in the golden `editing_brush_shapes`.
