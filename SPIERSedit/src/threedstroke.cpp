@@ -113,7 +113,8 @@ int ThreeDStroke::otherSlicesReached()
     {
         for (int file = current + direction; file >= 0 && file < slices.files.count(); file += direction) //as Apply3DStroke()
         {
-            if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - slices.stretches[current]))) break;
+            if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - slices.stretches[current]),
+                                                         PaintBrush::shapeFor(requireProject()->brushSettings().square, true))) break;
             reached++;
         }
     }

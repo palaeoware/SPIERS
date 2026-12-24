@@ -4,11 +4,19 @@
 ========
 
 The SPIERSedit brush normally affects only single slices of the dataset.
-It can however be used in 3D mode, where it should be thought of as a 3D
-sphere extending for a number of slices equal to the Brush Size setting
-on the toolbar. There is no cubic 3D brush implementation. 3D brush mode
-is toggled on using the *3D Brush* button on the toolbar, or the *3D
-Brush* command on the *Brush* menu.
+It can however be used in 3D mode, where the round brush becomes a
+sphere and the square brush a cube, centred on the pixel clicked. They
+extend through the stack as far as they do across the slice: the Brush
+Size setting on the toolbar is the sphere's radius, and the cube is as
+deep as it is wide, using the pixel and slice spacing set for the
+dataset. 3D brush mode is toggled on using the *3D Brush* button on the
+toolbar, or the *3D Brush* command on the *Brush* menu.
+
+On the slice being edited, the 3D brush paints the same pixels as the
+normal brush of the same shape. On the other slices it paints the
+pixels that are at least half inside the sphere or cube where it
+crosses that slice, so the brush stays centred on the clicked pixel on
+every slice.
 
 The 3D brush works in the same way as the normal brush, and can be used
 in any mode. The only difference is that it affects multiple slices.

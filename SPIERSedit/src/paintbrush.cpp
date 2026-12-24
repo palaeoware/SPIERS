@@ -446,26 +446,79 @@ void PaintBrush::resize(int size, Shape shape, double offset)
 
 }
 
+namespace
+{
+constexpr int COVERAGE_STEPS = 256; /// Strips used to measure a pixel's area inside a disc
+
+/// Length of [low, high] inside [-half, half]
+double overlap(double low, double high, double half)
+{
+    return qMax(0.0, qMin(high, half) - qMax(low, -half));
+}
+
 /**
  *
- * The 3D brush is a ball whose radius is the brush size in working pixels.
- * Its section on a slice offset slices away (in stretch units) has this
- * radius, in working pixels; 0 or less when the slice is outside the ball.
- * Distances are compared in mm: pixPerMM is source pixels per mm (a working
- * pixel is colMonoScale source pixels) and slicePerMM is slices per mm. This
- * used to multiply by pixPerMM where it divides, which made the ball pixPerMM
- * squared times too deep: on a calibrated project it reached the whole stack.
+ * The fraction of the pixel centred at (x, y), a unit square, that lies
+ * inside the disc of @p radius centred on (0, 0): 1 or 0 when the pixel is
+ * wholly inside or outside, otherwise measured in thin vertical strips.
  *
  **/
-double PaintBrush::threeDBrushSectionRadius(double offset) const
+double discCoverage(int x, int y, double radius)
+{
+    const double radiusSquared = radius * radius;
+    const double nearX = qMax(0.0, qAbs(x) - 0.5);
+    const double nearY = qMax(0.0, qAbs(y) - 0.5);
+    const double farX = qAbs(x) + 0.5;
+    const double farY = qAbs(y) + 0.5;
+    if (farX * farX + farY * farY <= radiusSquared) return 1.0;
+    if (nearX * nearX + nearY * nearY >= radiusSquared) return 0.0;
+    double area = 0.0;
+    for (int step = 0; step < COVERAGE_STEPS; step++)
+    {
+        const double stripX = x - 0.5 + (step + 0.5) / COVERAGE_STEPS;
+        const double rest = radiusSquared - stripX * stripX;
+        if (rest > 0.0) area += overlap(y - 0.5, y + 0.5, sqrt(rest));
+    }
+    return area / COVERAGE_STEPS;
+}
+
+/// The fraction of the pixel centred at (x, y) inside the square of half-width @p half centred on (0, 0)
+double squareCoverage(int x, int y, double half)
+{
+    return overlap(x - 0.5, x + 0.5, half) * overlap(y - 0.5, y + 0.5, half);
+}
+}
+
+/**
+ *
+ * The 3D brush is centred on the clicked pixel's centre. The ball's radius is
+ * the brush size in working pixels; the cube's half-width is size - 0.5 (and
+ * it is as deep as it is wide). On the clicked slice each paints what the 2D
+ * brush of that shape paints. This gives the section of the shape on a slice
+ * @p offset slices away (in stretch units), in working pixels: the disc's
+ * radius, or the square's half-width; 0 or less when the slice is outside
+ * the shape. Distances across slices are compared in mm: pixPerMM is source
+ * pixels per mm (a working pixel is colMonoScale source pixels) and
+ * slicePerMM is slices per mm. (This used to multiply by pixPerMM where it
+ * divides, which made the ball pixPerMM squared times too deep.)
+ *
+ **/
+double PaintBrush::threeDBrushSection(double offset, Shape shape) const
 {
     const ProjectGeometry geometry = requireProject()->geometry();
     // An uncalibrated value (0 or less) counts as 1 per mm
     const double pixelsPerMM = requireProject()->pixPerMM() > 0.0 ? requireProject()->pixPerMM() : 1.0;
     const double slicesPerMM = requireProject()->slicePerMM() > 0.0 ? requireProject()->slicePerMM() : 1.0;
     const double mmPerWorkingPixel = static_cast<double>(geometry.colMonoScale) / pixelsPerMM;
-    const double radius = static_cast<double>(requireProject()->brushSettings().size) * mmPerWorkingPixel;   // mm
-    const double distance = offset / slicesPerMM;                                  // mm
+    const double distance = qAbs(offset) / slicesPerMM;                            // mm
+    const int size = requireProject()->brushSettings().size;
+    if (shape == Shape::Cube)
+    {
+        const double half = size - 0.5;                                            // working pixels
+        // A slice exactly on the cube's face is inside (allow for rounding in the mm conversion)
+        return distance <= half * mmPerWorkingPixel * (1.0 + 1e-9) ? half : 0.0;
+    }
+    const double radius = static_cast<double>(size) * mmPerWorkingPixel;         // mm
     if (distance >= radius)
     {
         return 0.0;
@@ -473,29 +526,32 @@ double PaintBrush::threeDBrushSectionRadius(double offset) const
     return sqrt(radius * radius - distance * distance) / mmPerWorkingPixel;
 }
 
-bool PaintBrush::threeDBrushReaches(double offset) const
+/// The fraction of the pixel (x, y) from the centre inside a 3D brush section of the given size
+static double sectionCoverage(int x, int y, double section, PaintBrush::Shape shape)
 {
-    return static_cast<int>(threeDBrushSectionRadius(offset)) > 0;
+    return shape == PaintBrush::Shape::Cube ? squareCoverage(x, y, section) : discCoverage(x, y, section);
+}
+
+bool PaintBrush::threeDBrushReaches(double offset, Shape shape) const
+{
+    // The slice gets a pixel if half or more of the centre pixel is inside the section
+    const double section = threeDBrushSection(offset, shape);
+    return section > 0.0 && sectionCoverage(0, 0, section, shape) >= 0.5;
 }
 
 void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape)
 {
-    Q_UNUSED(shape);
-    //returns pixel list of 3D slice, offset is slice offset - in slices
-    //Shape::Cube and Shape::Ball are both drawn as a ball (a cube has never been implemented)
-    const double LR = threeDBrushSectionRadius(offset);
-    if (LR > 0.0)
+    //returns the pixels of the 3D brush's section on a slice offset slices away (in stretch units), about the
+    //clicked pixel: those with half or more of their area inside the section, so the footprint is symmetric
+    const double section = threeDBrushSection(offset, shape);
+    if (section > 0.0)
     {
-        int s = static_cast<int>(LR);
-        double LR2 = LR * LR;
-        //now fill circle with LR
-        for (int y = 0 - (s); y < s; y++)
+        const int reach = static_cast<int>(ceil(section)) + 1;
+        for (int y = -reach; y <= reach; y++)
         {
-            for (int x = 0 - (s); x < s; x++)
+            for (int x = -reach; x <= reach; x++)
             {
-                //work out distance
-                double d2 = y * y + x * x;
-                if (d2 < LR2)   //inside
+                if (sectionCoverage(x, y, section, shape) >= 0.5)
                 {
                     *X << x;
                     *Y << y;

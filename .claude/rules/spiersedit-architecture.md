@@ -85,6 +85,11 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 
 ## The 3D brush stroke
 
+- The 3D brush is a ball (`PaintBrush::Shape::Ball`, radius = brush size) or a cube (`Shape::Cube`, half-width
+  size - 0.5, as deep as wide), centred on the clicked pixel's centre; depth is converted through pixPerMM and
+  slicePerMM. A pixel is painted when half or more of it lies inside the slice's section
+  (`PaintBrush::threeDBrushSection()`), so the clicked slice matches the 2D brush of the same shape. Golden
+  `editing_brush_shapes` pins every footprint.
 - During a drag only the current slice is painted (`SliceScene::m_threeDStroke` records the path); on release
   `ProgressDialog::Apply3DStroke()` replays the path on every other slice the brush reaches.
 - Each other slice changed gets a `ThreeDStrokeSlice` record: the rectangle around the path, only the buffers
@@ -153,6 +158,3 @@ so agree it with the user first and fix it in its own commit:
 - The polynomial colour code (`CalcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.
 - Gradient generation reads `SplinePoints[currentFile]` rather than `[currentFile * zsparsity]`.
 - The "Segment brush applies locks" tick is not set when an old `.spe` lacks the value.
-- The 3D square brush (`PaintBrush::Shape::Cube`) paints a ball, like the round one: a cube was never implemented.
-- On slices other than the one clicked, the 3D ball is a pixel short on the right and bottom (`ThreeDBrushPixels()`
-  loops from `-s` to `s - 1`). Both are recorded in the golden `editing_brush_shapes`.

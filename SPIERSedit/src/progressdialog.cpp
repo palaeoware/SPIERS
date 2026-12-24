@@ -1112,7 +1112,8 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, const 
                 file >= 0 && file < slices.files.count(); file += direction)
         {
             sliceTotal++;
-            if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - BaseOffset)))
+            if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - BaseOffset),
+                                                         PaintBrush::shapeFor(requireProject()->brushSettings().square, true)))
             {
                 break;
             }

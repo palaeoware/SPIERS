@@ -32,8 +32,8 @@ public:
     {
         Square = 0, /// 2D square, 2 x size - 1 pixels across
         Round = 1,  /// 2D round: a disc
-        Cube = 2,   /// 3D square brush; drawn as a ball, like Ball: a cube has never been implemented
-        Ball = 3    /// 3D round brush: a ball, in mm (see threeDBrushSectionRadius())
+        Cube = 2,   /// 3D square brush: a cube, half-width size - 0.5, as deep as it is wide (see threeDBrushSection())
+        Ball = 3    /// 3D round brush: a ball of radius size (see threeDBrushSection())
     };
     /// The shape the brush settings ask for: square or round, 2D or 3D
     static Shape shapeFor(bool square, bool threeD);
@@ -50,8 +50,9 @@ public:
     void Brush_Flag_Restart();
     void segment(int x, int y, int effect);
     void recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks);
-    /// True if the 3D brush, centred offset slices away (in stretch units), still covers a pixel of that slice
-    bool threeDBrushReaches(double offset) const;
+    /// True if the 3D brush of @p shape, centred offset slices away (in stretch units), still paints a pixel of
+    /// that slice (half or more of the centre pixel inside its section)
+    bool threeDBrushReaches(double offset, Shape shape) const;
     //more to follow!
     int PixelCount; //applies to all three lists above
 
@@ -73,8 +74,9 @@ private:
     bool RestartFlag;
     QList <QGraphicsLineItem *> LineList;
     void ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape);
-    /// Radius in working pixels of the 3D brush's section offset slices away; 0 or less outside it
-    double threeDBrushSectionRadius(double offset) const;
+    /// The 3D brush's section offset slices away, in working pixels (the disc's radius or the square's
+    /// half-width); 0 or less outside the shape
+    double threeDBrushSection(double offset, Shape shape) const;
     int segBuffer[256];
 
     void recalcForML(int x, int y, QByteArray *locks);

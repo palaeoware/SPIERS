@@ -38,6 +38,7 @@
 #include <QScrollBar>
 #include <QFile>
 #include <QListWidget>
+#include <QMap>
 #include <QCheckBox>
 #include <QMessageBox>
 #include <QPointer>
@@ -1814,15 +1815,22 @@ void TestEditing::threeDDragIsOneUndoStep()
  * golden file records each slice's painted pixels (count and bounds about
  * the click) and a picture of the clicked slice. A 2D square fills the
  * whole (2 x size - 1) square; a 2D round brush is a symmetric disc without
- * the square's corners; a 3D brush paints the slices within its reach, each
- * no more than the clicked slice, and none beyond. (The 3D square brush is
- * drawn as a ball, as the round one is: a cube has never been implemented.)
+ * the square's corners. A 3D brush is centred on the clicked pixel and paints
+ * a pixel when half of it or more lies inside the slice's section of the
+ * shape: on the clicked slice it paints what the 2D brush of the same shape
+ * does; on every slice its footprint is symmetric about the clicked pixel; it
+ * paints the slices within its reach and none beyond. The 3D square brush is a
+ * cube (the same square on every slice it reaches, as deep as it is wide),
+ * the round one a ball (each slice no more than the clicked one). (The 3D
+ * square brush used to paint a ball, and the ball was a pixel short on the
+ * right and bottom of every slice but the clicked one.)
  *
  **/
 void TestEditing::brushShapesPaintTheirFootprint()
 {
     const int size = 4;
     QStringList lines;
+    QMap<bool, QSet<QPair<int, int>>> twoD; // square or not: the 2D brush's footprint
     for (bool threeD : {false, true})
     {
         for (bool square : {true, false})
@@ -1895,6 +1903,8 @@ void TestEditing::brushShapesPaintTheirFootprint()
                 QCOMPARE(clickedPixels.count(), (2 * size - 1) * (2 * size - 1));
                 QCOMPARE(describe(clickedPixels), QStringLiteral("%1 pixels, x %2..%3, y %2..%3").arg((2 * size - 1) * (2 * size - 1)).arg(1 - size).arg(size - 1));
             }
+            if (!threeD) twoD.insert(square, clickedPixels);
+            else QVERIFY2(clickedPixels == twoD.value(square), qPrintable(name + QStringLiteral(": the clicked slice differs from the 2D brush")));
             if (!threeD && !square)
             {
                 for (const QPair<int, int> &pixel : clickedPixels)
@@ -1914,9 +1924,18 @@ void TestEditing::brushShapesPaintTheirFootprint()
                 if (threeD)
                 {
                     QVERIFY2(pixels.isEmpty() == !guiState().brush().threeDBrushReaches(qAbs(requireProject()->slices().stretches[slice]
-                                                                                                  - requireProject()->slices().stretches[clicked])),
+                                                                                                  - requireProject()->slices().stretches[clicked]),
+                                                                                             PaintBrush::shapeFor(square, true)),
                              qPrintable(name + QStringLiteral(": slice %1 painted outside the reach, or not inside it").arg(slice)));
-                    for (const QPair<int, int> &pixel : pixels) QVERIFY2(clickedPixels.contains(pixel), qPrintable(name + QStringLiteral(": another slice painted beyond the clicked one")));
+                    for (const QPair<int, int> &pixel : pixels)
+                    {
+                        QVERIFY2(clickedPixels.contains(pixel), qPrintable(name + QStringLiteral(": another slice painted beyond the clicked one")));
+                        QVERIFY2(pixels.contains(qMakePair(-pixel.first, pixel.second)) && pixels.contains(qMakePair(pixel.first, -pixel.second)),
+                                 qPrintable(name + QStringLiteral(": slice %1 is not centred on the click").arg(slice)));
+                    }
+                    if (square && !pixels.isEmpty()) QVERIFY2(pixels == clickedPixels, qPrintable(name + QStringLiteral(": slice %1 is not the cube's square").arg(slice)));
+                    // As deep as it is wide: the cube reaches size - 1 slices each way (uncalibrated: a slice is a pixel)
+                    if (square) QCOMPARE(pixels.isEmpty(), qAbs(slice - clicked) > size - 1);
                 }
             }
         }
