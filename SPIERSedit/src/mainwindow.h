@@ -168,10 +168,12 @@ public:
 
     /**
      *
-     * Records the current slice state as a named undo step of the given @p type.
+     * Stores the edits not yet stored (anything undo-dirty) as an undo step,
+     * labelled @p description if one is given. Nothing is stored if nothing
+     * is undo-dirty. Curve commands use CurveCommandStep (undo.h).
      *
      **/
-    void MakeUndo(QString type);
+    void MakeUndo(const QString &description = QString());
 
     /**
      *
@@ -715,7 +717,6 @@ private:
     QHash<QDockWidget *, QAction *> m_panelMenuActions; /// Each panel and its Window menu item (for the close buttons)
     QDockWidget *m_undoHistoryDock = nullptr;           /// The Undo History panel (its Window menu item is its toggleViewAction)
     UndoHistoryPanel *m_undoHistoryPanel = nullptr;     /// Its contents
-    bool m_restoringUndoHistory = false;    /// RestoreUndoHistoryTo() is undoing: it asked about curve operations already
     bool m_rebuildingLists = false;         /// True while RefreshMasks/Segments/OO/Curves rebuild their lists: the lists' selection handlers do nothing
     bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
     bool m_noSelectionUpdate = false;       /// True while an output object's parts are selected: the mask and segment lists keep the working ones

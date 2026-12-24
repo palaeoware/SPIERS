@@ -32,20 +32,13 @@
 #include <QScopeGuard>
 #include <QStringList>
 
-void MainWindow::MakeUndo(QString type)
-//type is type of curve operation. If its empty, not a curve undo
+void MainWindow::MakeUndo(const QString &description)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
-    bool allcurves = false;
-    if (type.length() != 0) allcurves = true; //
     bool OK = false;
     if (guiState().active())
     {
-        // A curve operation's step is stored even with nothing changed: it is the state before the operation
-        bool changedBefore = requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty();
-        for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) changedBefore = true;
-        if (allcurves) requireProject()->setCurvesUndoDirty(true);
         //anything dirty?
         if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
         else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
@@ -55,15 +48,9 @@ void MainWindow::MakeUndo(QString type)
         if (OK)
         {
             history.clearRedo();
-            if (allcurves)
-            {
-                UndoEvent *u = new UndoEvent(-1, -2);
-                u->Type = type;
-                if (!changedBefore) u->Description = QStringLiteral("Before ") + type;
-                StoreUndoEvent(u);
-            }
-            else
-                StoreUndoEvent(new UndoEvent(-1, -1));
+            UndoEvent *event = new UndoEvent(-1, -1);
+            if (!description.isEmpty()) event->Description = description;
+            StoreUndoEvent(event);
         }
 
         // Drop the oldest steps while the history is over the memory limit (worked out in 64 bits: the setting can exceed 2047 MB)
@@ -73,7 +60,6 @@ void MainWindow::MakeUndo(QString type)
     }
     if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
     else actionRedo->setEnabled(false);
-    if (allcurves) requireProject()->setCurvesUndoDirty(true);
 }
 
 void MainWindow::MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlices)
@@ -136,21 +122,6 @@ bool MainWindow::RestoreUndoHistoryTo(const UndoEvent *target)
     if (undoIndex == 0) return true;
     if (undoIndex > 0)
     {
-        // Undo asks before putting back the state before a curve operation (there is no Redo after it): ask once for all
-        QStringList curveOperations;
-        for (int i = 1; i <= undoIndex; i++)
-        {
-            if (!history.undoSteps()[i]->Type.isEmpty()) curveOperations << history.undoSteps()[i]->Type;
-        }
-        if (!curveOperations.isEmpty()
-                && QMessageBox::question(this, QStringLiteral("Restore"),
-                                         QStringLiteral("Restoring undoes these curve operations: %1.\n\nCurve operations cannot be redone, "
-                                                        "and the steps that could be redone will be lost. Continue?").arg(curveOperations.join(QStringLiteral(", "))),
-                                         QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
-        {
-            return false;
-        }
-        m_restoringUndoHistory = true;
         SlowWorkProgress progress(QStringLiteral("Restoring the undo history..."), undoIndex);
         while (history.undoSteps().count() > 1 && indexIn(history.undoSteps()) > 0)
         {
@@ -159,7 +130,6 @@ bool MainWindow::RestoreUndoHistoryTo(const UndoEvent *target)
             Undo();
             if (history.undoSteps().count() == undoCount) break; //no progress: stop rather than loop
         }
-        m_restoringUndoHistory = false;
         return indexIn(history.undoSteps()) == 0;
     }
     const int redoIndex = indexIn(history.redoSteps());
@@ -221,40 +191,26 @@ void MainWindow::Undo()
             return;
         }
 
-        //if it's a curve operation, ask!
-        // Keep the step alive while it restores (restoring can move the slice)
+        // Keep the steps alive while they restore (restoring can move the slice)
         const ProjectUndoHistory::Step restoring = history.undoSteps()[1];
-        bool proceed = false;
-        if (restoring->Type.length() == 0 || m_restoringUndoHistory) proceed = true; //a restore from the panel asked already
-        if (proceed == false) if (QMessageBox::question(this, "Undo", "Undo curve command operation (" + restoring->Type + ")? There is no Redo!",
-                                                            QMessageBox::Yes | QMessageBox::No)
-                                      == QMessageBox::Yes) proceed = true;
-        if (proceed == true)
+        // The step being undone; a 3D stroke's step also puts back the other slices it changed
+        const ProjectUndoHistory::Step undone = history.undoSteps()[0];
+        if (restoring->FileNumber < 0 && ResetToUndoBaseline()) //the step under it is on this slice: take back the undone step's changes
         {
-            // The step being undone; a 3D stroke's step also puts back the other slices it changed
-            const ProjectUndoHistory::Step undone = history.undoSteps()[0];
-            if (restoring->FileNumber < 0 && ResetToUndoBaseline()) //the step under it is on this slice: take back the undone step's changes
-            {
-                ApplyUndoPixelChanges(*undone);
-            }
-            restoring->Undo(this); //its curves and flags, or the slice change
-            ThreeDStroke::applyToSlices(undone->OtherSlices, false);
-            CaptureUndoBaseline();
-
-            bool flag = false;
-            if (history.undoSteps()[1]->Type.length() > 0) flag = true;
-            history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
-            if (history.undoSteps()[0]->FileNumber >= 0) history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
-
-            if (flag)
-            {
-                history.clearRedo();
-            }
-
-            ShowImage(graphicsView);
-            if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
-            else actionUndo->setEnabled(false);
+            ApplyUndoPixelChanges(*undone);
         }
+        restoring->Undo(this); //its flags, or the slice change
+        ApplyUndoCurveChanges(*undone, false); //curves on any slice, as they were before the undone step
+        ThreeDStroke::applyToSlices(undone->OtherSlices, false);
+        CaptureUndoBaseline();
+        CaptureCurveUndoBaseline();
+
+        history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
+        if (history.undoSteps()[0]->FileNumber >= 0) history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
+
+        ShowImage(graphicsView);
+        if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
+        else actionUndo->setEnabled(false);
     }
     if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
     else actionRedo->setEnabled(false);
@@ -291,6 +247,7 @@ void MainWindow::Redo()
             ApplyUndoPixelChanges(*restoring);
         }
         restoring->Redo(this);
+        ApplyUndoCurveChanges(*restoring, true); //curves on any slice, as the step left them
         ThreeDStroke::applyToSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
         history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         if (history.undoSteps()[0]->FileNumber >= 0 && history.redoSteps().count() > 0 ) // we just did a move event - redo next too
@@ -299,9 +256,11 @@ void MainWindow::Redo()
             restoring = history.redoSteps()[0];
             if (!restoring->PixelChanges.isEmpty() && ResetToUndoBaseline()) ApplyUndoPixelChanges(*restoring); //the step after a slice change: normally none
             restoring->Redo(this);
+            ApplyUndoCurveChanges(*restoring, true);
             history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         }
         CaptureUndoBaseline();
+        CaptureCurveUndoBaseline();
 
         ShowImage(graphicsView);
         if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);

@@ -22,8 +22,9 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
 - *Go to slice 7*: moving to another slice.
 - *3D stroke (14 other slices)*: a whole :ref:`3D brush <3dbrush>` stroke,
   on every slice it reached.
-- *Curve: copy curves*: a curve operation. *Before copy curves* is the
-  state stored just before it.
+- *Copy curves to selected slices*, *Interpolate curve*, *Automate
+  curve* and the other curve commands: one step each, covering every
+  slice the command changed. Like any step, it can be undone and redone.
 
 The second line gives the slice the step was made on, the time, and the
 memory the step uses. A step keeps only the pixels that changed, so a
@@ -60,10 +61,7 @@ and choose *Restore*:
 If restoring takes more than a second (for example, several large 3D
 strokes), a progress dialog shows until it is done.
 
-Edits made since the last step are stored as a step first. If the steps
-being undone include curve operations, SPIERSedit asks once before
-starting, naming them: curve operations cannot be redone, and the steps
-that could be redone are lost.
+Edits made since the last step are stored as a step first.
 
 Memory and clearing the history
 -------------------------------

@@ -116,8 +116,7 @@ QList<UndoHistoryPanel::Row> UndoHistoryPanel::rows(const ProjectUndoHistory &hi
         const UndoEvent *newest = undoSteps[index].data();
         Row row;
         row.kind = Row::Kind::Undo;
-        // A curve operation's step is the state before it: the row above it undoes the operation
-        row.label = undoSteps[index + 1]->Type.isEmpty() ? newest->Description : QStringLiteral("Curve: ") + undoSteps[index + 1]->Type;
+        row.label = newest->Description;
         row.slice = newest->Slice;
         row.created = newest->Created;
         for (int step = index; step < index + covered; step++) row.bytes += undoSteps[step]->dataSize();

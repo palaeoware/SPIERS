@@ -85,6 +85,7 @@ void ProjectUndoHistory::clear()
 {
     m_revision++;
     m_pixelBaseline = PixelBaseline();
+    m_curveBaseline = CurveBaseline();
     for (qint64 dataSize : std::as_const(m_undoSizes))
     {
         deleteStep(dataSize);
@@ -98,6 +99,11 @@ void ProjectUndoHistory::clear()
 ProjectUndoHistory::PixelBaseline &ProjectUndoHistory::pixelBaseline()
 {
     return m_pixelBaseline;
+}
+
+ProjectUndoHistory::CurveBaseline &ProjectUndoHistory::curveBaseline()
+{
+    return m_curveBaseline;
 }
 
 quint64 ProjectUndoHistory::revision() const

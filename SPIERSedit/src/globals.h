@@ -34,6 +34,7 @@
 #include <QGraphicsTextItem>
 #include <QTime>
 #include "mlinterface.h"
+#include "pointlist.h"
 #include "mainwindow.h"
 
 // ============================================================================
@@ -139,20 +140,6 @@ public:
     bool Lock;                              /// Locked from editing
     QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
     int ListOrder;                          /// Display list position
-};
-
-/**
- * @brief The PointList class — points on a single slice for a curve
- */
-class PointList
-{
-public:
-    PointList();
-
-    QList<double> X;                        /// X coordinates
-    QList<double> Y;                        /// Y coordinates
-    QByteArray Fixed;                       /// Per-node automatic-interpolation keyframes
-    int Count;                              /// Number of points
 };
 
 /**

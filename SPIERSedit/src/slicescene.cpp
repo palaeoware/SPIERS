@@ -256,8 +256,7 @@ void SliceScene::DoAction(int x, int y)
                         {
                             break;
                         }
-                        g_mainWindow->MakeUndo(
-                            "automatic curve node edit");
+                        g_mainWindow->MakeUndo(); //edits not yet stored are a step of their own: the drag is the next
                         automaticCurveDrag = true;
                         automaticCurveDragCurve =
                             requireProject()->selectedCurve();

@@ -523,75 +523,6 @@ void TestEditing::undoMemoryLimitAboveTwoGigabytes()
     QCOMPARE(Harness::currentSliceFingerprint(), beforeLast);
 }
 
-/**
- *
- * Undo of a curve command (here removing a curve from a slice) asks first,
- * because it cannot be redone. Answered No, nothing changes. Answered Yes,
- * the curve comes back and the redo list is emptied.
- *
- **/
-void TestEditing::curveCommandUndoAsksAndClearsRedo()
-{
-    QString error;
-    QVERIFY2(freshProject(QStringLiteral("editing_curve_undo"), &error), qPrintable(error));
-    MainWindow *window = Harness::window();
-    invokeSlot("on_Curve_Add_pressed");
-    requireProject()->setSelectedCurve(0);
-    requireProject()->setCurrentMode(EditMode::Curve);
-    const int points[][2] = {{20, 20}, {70, 22}, {72, 60}, {18, 55}};
-    for (const auto &point : points)
-    {
-        guiState().setLastMouseX(point[0]);
-        guiState().setLastMouseY(point[1]);
-        AddNode();
-    }
-    invokeSlot("UndoTimer");
-    auto pointCount = []()
-    {
-        return requireProject()->curves()[0]->SplinePoints[0]->Count;
-    };
-    const int drawnPoints = pointCount();
-    QVERIFY(drawnPoints >= 4);
-
-    auto removeFromSlice = [window]()
-    {
-        selectOnly(requireProject()->curves(), {0});
-        window->SliceSelectorList->clearSelection();
-        window->SliceSelectorList->item(0)->setSelected(true);
-        invokeSlot("on_actionRemove_selected_curves_from_selected_slices_triggered");
-    };
-    auto answerNext = [](QMessageBox::StandardButton answer)
-    {
-        DialogResponder::instance()->pushHandler([answer](QWidget *widget) -> bool
-        {
-            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
-            if (box == nullptr || !box->text().startsWith(QStringLiteral("Undo curve command operation (delete curves)")))
-            {
-                return false;
-            }
-            box->button(answer)->click();
-            return true;
-        });
-    };
-
-    removeFromSlice();
-    QCOMPARE(pointCount(), 0);
-    const int undoSteps = requireProject()->undoHistory().undoSteps().count();
-
-    answerNext(QMessageBox::No);
-    invokeSlot("Undo");
-    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
-    QCOMPARE(pointCount(), 0);
-
-    answerNext(QMessageBox::Yes);
-    invokeSlot("Undo");
-    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
-    QCOMPARE(pointCount(), drawnPoints);
-    QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
-    QVERIFY(!window->actionRedo->isEnabled());
-    QVERIFY(requireProject()->undoHistory().undoSteps().count() < undoSteps + 1);
-}
-
 namespace
 {
 
@@ -643,22 +574,6 @@ void selectSlices(const QList<int> &slices)
     for (int slice : slices) list->item(slice)->setSelected(true);
 }
 
-/// Answers a curve command's "There is no Redo!" question with Yes, counting the questions
-void answerCurveUndoQuestions(int *asked)
-{
-    for (int i = 0; i < 4; i++)
-    {
-        DialogResponder::instance()->pushHandler([asked](QWidget *widget) -> bool
-        {
-            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
-            if (box == nullptr || !box->text().startsWith(QStringLiteral("Undo curve command operation"))) return false;
-            (*asked)++;
-            box->button(QMessageBox::Yes)->click();
-            return true;
-        });
-    }
-}
-
 }
 
 void TestEditing::curveUndoRestoresEveryCurveCommand_data()
@@ -689,10 +604,10 @@ void TestEditing::curveUndoRestoresEveryCurveCommand_data()
  * slices 1 to 6 and copied to slice 4, which fixes that slice's nodes). Run with every slice used and with every
  * second slice of 20, where the curves are stored per source slice.
  *
- * Commands that can change other slices store all curves before they run
- * and ask "There is no Redo!" on Undo, which then empties the redo list; the
- * test records that, and that Redo of the other edits gives the state after
- * them back.
+ * Each is one undo step, with no question: Redo gives the state after it
+ * back, and Undo again the state before it. (Commands that can change other
+ * slices used to store every curve first, ask "There is no Redo!" on Undo and
+ * leave nothing to redo.)
  *
  **/
 void TestEditing::curveUndoRestoresEveryCurveCommand()
@@ -723,7 +638,6 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
     // Commands that work on an automated curve start from curve 1 automated over slices 1 to 6
     const bool automated = command == QStringLiteral("stop automation") || command == QStringLiteral("release node")
                            || command == QStringLiteral("release slice");
-    int asked = 0;
     if (automated)
     {
         selectOnly(requireProject()->curves(), {1});
@@ -826,25 +740,16 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
     QVERIFY2(after != before, qPrintable(QStringLiteral("the command changed no curve; messages: ")
                                          + DialogResponder::instance()->messages().mid(messagesBefore.count()).join(QStringLiteral(" | "))));
 
-    answerCurveUndoQuestions(&asked);
+    const int messagesAfterCommand = DialogResponder::instance()->messages().count();
     invokeSlot("Undo");
     QCOMPARE(curveState(), before);
-
-    // Commands that can change other slices stored every curve first and could not be redone
-    // (copying a curve that is not automated to the current slice changes only that slice)
-    const bool commandStep = command != QStringLiteral("draw nodes") && command != QStringLiteral("remove node")
-                             && command != QStringLiteral("copy to current");
-    QCOMPARE(asked, commandStep ? 1 : 0);
-    if (commandStep)
-    {
-        QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
-        QVERIFY(!window->actionRedo->isEnabled());
-    }
-    else
-    {
-        invokeSlot("Redo");
-        QCOMPARE(curveState(), after);
-    }
+    QVERIFY(window->actionRedo->isEnabled());
+    invokeSlot("Redo");
+    QCOMPARE(curveState(), after);
+    invokeSlot("Undo");
+    QCOMPARE(curveState(), before);
+    QCOMPARE(DialogResponder::instance()->messages().count(), messagesAfterCommand); //no question
+    QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
     DialogResponder::instance()->reset();
 }
 
@@ -2573,9 +2478,17 @@ void TestEditing::undoStepsAreLabelled()
     QVERIFY2(newest()->Description.startsWith(QStringLiteral("3D stroke (")), qPrintable(newest()->Description));
     QVERIFY2(newest()->Description.contains(QString::number(newest()->OtherSlices.count())), qPrintable(newest()->Description));
 
-    g_mainWindow->MakeUndo(QStringLiteral("copy curves"));
-    QCOMPARE(newest()->Type, QStringLiteral("copy curves"));
-    QCOMPARE(newest()->Description, QStringLiteral("Before copy curves"));
+    // A curve command is one step, named after it; a command that changes nothing stores none
+    invokeSlot("on_Curve_Add_pressed");
+    drawNodes(requireProject()->curveCount() - 1, {QPoint(20, 20), QPoint(60, 22), QPoint(40, 60)});
+    selectOnly(requireProject()->curves(), {requireProject()->curveCount() - 1});
+    selectSlices({1, 2});
+    invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+    QCOMPARE(newest()->Description, QStringLiteral("Copy curves to selected slices"));
+    QVERIFY(!newest()->CurveChanges.isEmpty());
+    const int steps = requireProject()->undoHistory().undoSteps().count();
+    invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+    QCOMPARE(requireProject()->undoHistory().undoSteps().count(), steps);
 
     g_mainWindow->ResetUndo();
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
@@ -2690,60 +2603,40 @@ void TestEditing::undoHistoryPanelRestoresSteps()
     QVERIFY2(sliceFiles() == afterD, "double-clicking the last redo row");
 }
 
-void TestEditing::undoHistoryPanelAsksOnceForCurveSteps_data()
-{
-    QTest::addColumn<bool>("accept");
-    QTest::newRow("accept") << true;
-    QTest::newRow("cancel") << false;
-}
-
 /**
  *
- * Curve operations cannot be redone: restoring past them asks once, naming
- * them all, rather than once for each (what Undo does on its own).
+ * Curve commands are steps like any other in the panel, named after the
+ * command. Restoring past them asks nothing and puts back the curves on every
+ * slice; restoring the last redo row brings the commands back.
  *
  **/
-void TestEditing::undoHistoryPanelAsksOnceForCurveSteps()
+void TestEditing::undoHistoryPanelRestoresCurveCommands()
 {
-    QFETCH(bool, accept);
     QString error;
-    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_panel_curves_%1").arg(accept), &error), qPrintable(error));
-    const QStringList start = sliceFiles();
-    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
-    g_mainWindow->MakeUndo(QStringLiteral("op one"));
-    dragStroke({QPoint(60, 60), QPoint(70, 62)}, false);
-    g_mainWindow->MakeUndo(QStringLiteral("op two"));
-    dragStroke({QPoint(40, 70), QPoint(50, 72)}, false);
-    const QStringList end = sliceFiles();
-    const QStringList labels = panelLabels();
-    QCOMPARE(labels, QStringList({QStringLiteral("Start"), QStringLiteral("Edited masks"), QStringLiteral("Before op one"),
-                                  QStringLiteral("Curve: op one"), QStringLiteral("Before op two"), QStringLiteral("Curve: op two *")}));
-    const int stepsBefore = requireProject()->undoHistory().undoSteps().count();
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_panel_curves"), &error), qPrintable(error));
+    invokeSlot("on_Curve_Add_pressed");
+    drawNodes(0, {QPoint(20, 20), QPoint(70, 22), QPoint(72, 60)});
+    const QStringList drawn = curveState();
+    selectOnly(requireProject()->curves(), {0});
+    selectSlices({1, 2, 3});
+    invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+    selectSlices({2});
+    invokeSlot("on_actionRemove_selected_curves_from_selected_slices_triggered");
+    const QStringList end = curveState();
+    QVERIFY(end != drawn);
+    QStringList labels = panelLabels();
+    QCOMPARE(labels.mid(labels.count() - 2), QStringList({QStringLiteral("Copy curves to selected slices"),
+                                                          QStringLiteral("Remove curves from selected slices *")}));
+    const int messages = DialogResponder::instance()->messages().count();
 
-    int asked = 0;
-    QString question;
-    DialogResponder::instance()->pushHandler([&asked, &question, accept](QWidget *widget)
-    {
-        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
-        if (!box) return false;
-        asked++;
-        question = box->text();
-        box->button(accept ? QMessageBox::Yes : QMessageBox::No)->click();
-        return true;
-    });
-    clickRestore(1);
-    QCOMPARE(asked, 1);
-    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
-    QVERIFY2(question.contains(QStringLiteral("op one")) && question.contains(QStringLiteral("op two")), qPrintable(question));
-    if (accept)
-    {
-        QVERIFY2(sliceFiles() == start, "restored to the start");
-    }
-    else
-    {
-        QVERIFY2(sliceFiles() == end, "cancelled: nothing changed");
-        QCOMPARE(requireProject()->undoHistory().undoSteps().count(), stepsBefore);
-    }
+    clickRestore(static_cast<int>(labels.indexOf(QStringLiteral("Copy curves to selected slices"))));
+    QCOMPARE(curveState(), drawn);
+    labels = panelLabels();
+    QCOMPARE(labels.last(), QStringLiteral("redo Remove curves from selected slices"));
+    clickRestore(static_cast<int>(labels.count() - 1));
+    QCOMPARE(curveState(), end);
+    QCOMPARE(DialogResponder::instance()->messages().count(), messages); //nothing asked
+    QVERIFY(DialogResponder::instance()->unexpectedDialogs().isEmpty());
 }
 
 void TestEditing::undoHistoryPanelClearsHistory_data()

@@ -117,11 +117,20 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 ## The undo history and its panel
 
 - Each `UndoEvent` is a state of the current slice, but it keeps only how the pixel buffers changed since the step
-  before (`PixelChanges`: before XOR after, compressed), plus the slice's curves (copies; small) and a 3D stroke's
-  `OtherSlices`. `ProjectUndoHistory::pixelBaseline()` holds the buffers as the newest step left them; a new step is
-  the editor's buffers XOR that baseline. `Undo()` applies `undoSteps()[0]`'s changes (state of `[0]` to `[1]`) and
-  puts back `[1]`'s curves; `Redo()` applies `redoSteps()[0]`'s changes. Before applying, the buffers are reset to the
-  baseline (unsaved edits are dropped, as the old full copies overwrote them).
+  before (`PixelChanges`: before XOR after, compressed), how the curves changed on any slice (`CurveChanges`) and a
+  3D stroke's `OtherSlices`. `ProjectUndoHistory::pixelBaseline()` holds the buffers as the newest step left them; a
+  new step is the editor's buffers XOR that baseline. `Undo()` applies `undoSteps()[0]`'s changes (state of `[0]` to
+  `[1]`); `Redo()` applies `redoSteps()[0]`'s changes. Before applying, the buffers are reset to the baseline (unsaved
+  edits are dropped, as the old full copies overwrote them).
+- Curves work the same way across every slice: `ProjectUndoHistory::curveBaseline()` holds every curve's automatic
+  range and its points on every stored slice (`SplinePoints` index, so z sampling needs no special case). A step
+  records each (curve, stored slice) whose points differ, with the points before and after (`UndoCurveChange`);
+  Undo puts back `Before`, Redo `After` (`ApplyUndoCurveChanges()`), then `CaptureCurveUndoBaseline()`. The copies
+  share their lists with the curves, so the baseline costs little and unchanged curves compare at once.
+- A curve command is one step: `CurveCommandStep step(this, QStringLiteral("Interpolate curve"));` before it changes
+  anything stores edits not yet stored; when `step` goes out of scope, what the command changed is stored as a step
+  of that name (nothing if no curve changed). Deleting curves calls `RenumberUndoCurves()` (renumbers every step and
+  the baseline). There is no "cannot be redone" curve step any more.
 - Keep the baseline equal to the newest step's state: `CaptureUndoBaseline()` after a step, Undo, Redo and loading
   another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
   capture it inside `LoadAllData()`: the 3D stroke loads other slices into the editor's buffers.

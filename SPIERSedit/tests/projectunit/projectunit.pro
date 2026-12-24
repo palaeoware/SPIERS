@@ -36,6 +36,7 @@ HEADERS += \
     ../../src/guistate.h \
     ../../src/project.h \
     ../../src/projectmanager.h \
+    ../../src/pointlist.h \
     ../../src/projectundohistory.h \
     ../../src/slicecache.h \
     ../../src/slicewriter.h

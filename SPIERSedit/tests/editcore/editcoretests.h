@@ -90,7 +90,6 @@ private slots:
     void dirtyFlagsFollowEditsSavesAndUndo();
     void undoHistoryIsTrimmedToTheMemoryLimit();
     void undoMemoryLimitAboveTwoGigabytes();
-    void curveCommandUndoAsksAndClearsRedo();
     void curveUndoRestoresEveryCurveCommand_data();
     void curveUndoRestoresEveryCurveCommand();
     void curveUndoAfterDeletingACurve();
@@ -117,8 +116,7 @@ private slots:
     void threeDStrokeAsksBeforeLargeUndo();
     void undoStepsAreLabelled();
     void undoHistoryPanelRestoresSteps();
-    void undoHistoryPanelAsksOnceForCurveSteps_data();
-    void undoHistoryPanelAsksOnceForCurveSteps();
+    void undoHistoryPanelRestoresCurveCommands();
     void undoHistoryPanelClearsHistory_data();
     void undoHistoryPanelClearsHistory();
     void undoHistoryPanelStartsAtATrimmedSliceChange();

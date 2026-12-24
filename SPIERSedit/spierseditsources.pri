@@ -115,6 +115,7 @@ HEADERS += \
     $$PWD/src/slicecache.h \
     $$PWD/src/slicewriter.h \
     $$PWD/src/projectmanager.h \
+    $$PWD/src/pointlist.h \
     $$PWD/src/projectundohistory.h \
     $$PWD/src/appsettings.h \
     $$PWD/src/guistate.h \

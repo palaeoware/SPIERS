@@ -165,14 +165,6 @@ Curve::~Curve()
     qDeleteAll(SplinePoints.begin(), SplinePoints.end());
 }
 
-PointList::PointList()
-{
-    X.clear();
-    Y.clear();
-    Fixed.clear();
-    Count = 0;
-}
-
 OutputObject::OutputObject(QString name)
 {
     Name = name;

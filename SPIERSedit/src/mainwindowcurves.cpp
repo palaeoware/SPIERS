@@ -451,7 +451,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
         }
     }
 
-    MakeUndo("automate curve");
+    CurveCommandStep undoStep(this, QStringLiteral("Automate curve"));
     QString errorMessage;
     if (!AutomateCurve(
                 curveIndex,
@@ -487,7 +487,7 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
         return;
     }
 
-    MakeUndo("stop automatic curve interpolation");
+    CurveCommandStep undoStep(this, QStringLiteral("Stop curve automation"));
     for (int curveIndex : curveIndices)
         DeautomateCurve(curveIndex);
     RefreshCurves();
@@ -521,7 +521,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
         return;
     }
 
-    MakeUndo("release automatic curve node");
+    CurveCommandStep undoStep(this, QStringLiteral("Make curve node calculated"));
     QString errorMessage;
     if (!ReleaseAutomatedCurveNode(
                 requireProject()->selectedCurve(),
@@ -558,7 +558,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
         return;
     }
 
-    MakeUndo("release automatic curve slice");
+    CurveCommandStep undoStep(this, QStringLiteral("Make slice's curve nodes calculated"));
     QString errorMessage;
     if (!ReleaseAutomatedCurveNode(
                 requireProject()->selectedCurve(),
@@ -676,28 +676,8 @@ void MainWindow::on_CurveDelete_pressed()
 
             requireProject()->adjustCurveCount(-list.count());
 
-            //handle Undo's
-            const QList<ProjectUndoHistory::Step> &undoSteps = requireProject()->undoHistory().undoSteps();
-            for (int i = 0; i < undoSteps.count(); i++)
-                for (int j = 0; j < undoSteps[i]->DataObjects.count(); j++)
-                {
-                    //for every data object
-                    if  (undoSteps[i]->DataObjects[j]->Type == -1)
-                    {
-                        undoSteps[i]->DataObjects[j]->CurveNumber = ToCurves[undoSteps[i]->DataObjects[j]->CurveNumber];
-                    }
-                }
-
-            const QList<ProjectUndoHistory::Step> &redoSteps = requireProject()->undoHistory().redoSteps();
-            for (int i = 0; i < redoSteps.count(); i++)
-                for (int j = 0; j < redoSteps[i]->DataObjects.count(); j++)
-                {
-                    //for every data object
-                    if  (redoSteps[i]->DataObjects[j]->Type == -1)
-                    {
-                        redoSteps[i]->DataObjects[j]->CurveNumber = ToCurves[redoSteps[i]->DataObjects[j]->CurveNumber];
-                    }
-                }
+            //the undo steps follow the curves' new numbers (the deleted curves' changes go)
+            RenumberUndoCurves(ToCurves);
             ShowImage(graphicsView);
             RefreshCurves();
 
@@ -854,7 +834,7 @@ void MainWindow::CurveCopy(int fromfile)
                 }
             }
         }
-        MakeUndo("copy curves");
+        CurveCommandStep undoStep(this, QStringLiteral("Copy curves to selected slices"));
         for (int i = 0; i < selitems.count(); i++)
         {
             for (int j = 0;  j < curveCount; j++)
@@ -941,7 +921,6 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             }
         }
 
-        bool copiesAutomaticCurve = false;
         for (Curve *curve : curves)
         {
             if (!selitems.contains(curve->widgetitem)
@@ -949,7 +928,6 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             {
                 continue;
             }
-            copiesAutomaticCurve = true;
             const int sourceStored = sourceSlice * slices.zsparsity;
             const int destinationStored = requireProject()->currentFile() * slices.zsparsity;
             if (sourceSlice == requireProject()->currentFile())
@@ -969,8 +947,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             }
         }
 
-        if (copiesAutomaticCurve)
-            MakeUndo("copy curves");
+        CurveCommandStep undoStep(this, QStringLiteral("Copy curves to this slice"));
         for (int i = 0; i < selitems.count(); i++)
         {
             for (int j = 0;  j < curveCount; j++)
@@ -1044,7 +1021,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
         }
     }
     QList <QListWidgetItem *> selslices = SliceSelectorList->selectedItems();
-    MakeUndo("delete curves");
+    CurveCommandStep undoStep(this, QStringLiteral("Remove curves from selected slices"));
     for (int i = 0; i < selitems.count(); i++)
     {
         for (int j = 0;  j < curveCount; j++)
@@ -1095,7 +1072,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
         if (dialog.Cancelled == false)
         {
             double percentsize = dialog.doubleSpinBox->value();
-            MakeUndo("resize curves");
+            CurveCommandStep undoStep(this, QStringLiteral("Resize curves"));
             for (int i = 0; i < selitems.count(); i++)
             {
                 for (int j = 0;  j < curveCount; j++)
@@ -1215,8 +1192,8 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                 {
                     //OK, do the interpolation
 
-                    //First set up undo point
-                    MakeUndo("Interpolate");
+                    //One undo step: edits before it, then the interpolation
+                    CurveCommandStep undoStep(this, QStringLiteral("Interpolate curve"));
 
                     //remove all intervening curves
                     for (int i = FirstFile + 1; i < LastFile; i++)

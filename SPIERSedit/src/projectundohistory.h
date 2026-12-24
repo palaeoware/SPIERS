@@ -18,12 +18,31 @@
 #ifndef PROJECTUNDOHISTORY_H
 #define PROJECTUNDOHISTORY_H
 
+#include "pointlist.h"
+
 #include <QByteArray>
 #include <QImage>
 #include <QList>
 #include <QSharedPointer>
 
 class UndoEvent;
+
+/// Whether a curve is automatically interpolated, and over which stored slices (Curve's Automatic... fields)
+struct CurveAutomation
+{
+    bool automatic = false; /// Curve::AutomaticallyInterpolated
+    int startSlice = -1;    /// Curve::AutomaticStartSlice
+    int endSlice = -1;      /// Curve::AutomaticEndSlice
+
+    bool operator==(const CurveAutomation &other) const
+    {
+        return automatic == other.automatic && startSlice == other.startSlice && endSlice == other.endSlice;
+    }
+    bool operator!=(const CurveAutomation &other) const
+    {
+        return !(*this == other);
+    }
+};
 
 /**
  *
@@ -97,6 +116,25 @@ public:
     };
     PixelBaseline &pixelBaseline();
 
+    /**
+     *
+     * Every curve as the newest undo step left it: whether and where it is
+     * automatically interpolated, and its points on every stored slice (one
+     * PointList per SplinePoints entry, so every source slice with z
+     * sampling). A step keeps only the points that differ from this
+     * (UndoEvent::CurveChanges), on any slice. The copies share their data
+     * with the curves until a curve is edited. clear() empties it: the next
+     * step is a start.
+     *
+     **/
+    struct CurveBaseline
+    {
+        bool valid = false;                 /// False until a step records it
+        QList<CurveAutomation> automation;  /// One for each curve
+        QList<QList<PointList>> points;     /// One list for each curve: its points on each stored slice
+    };
+    CurveBaseline &curveBaseline();
+
     /// Whether a slice move made by Undo or Redo is kept out of the history
     bool storingSuppressed() const;
     /// Keep slice moves out of the history while Undo or Redo moves the slice
@@ -113,6 +151,7 @@ private:
     QList<Step> m_redoSteps;                     /// Newest first
     QList<qint64> m_redoSizes;                      /// Stored data of each redo step, in the same order
     PixelBaseline m_pixelBaseline;               /// The pixel buffers as the newest step left them
+    CurveBaseline m_curveBaseline;               /// The curves as the newest step left them
     quint64 m_revision = 0;                      /// Incremented by every change to the lists
     qint64 m_totalSize;                          /// Approximate memory in use (was TotalUndoSize)
     bool m_storingSuppressed;                    /// Was HorribleBodgeFlagDontStoreUndo
