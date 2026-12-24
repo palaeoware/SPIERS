@@ -57,6 +57,9 @@ and choose *Restore*:
   undone can then be redone.
 - On a greyed step, *Restore* redoes every step up to and including it.
 
+If restoring takes more than a second (for example, several large 3D
+strokes), a progress dialog shows until it is done.
+
 Edits made since the last step are stored as a step first. If the steps
 being undone include curve operations, SPIERSedit asks once before
 starting, naming them: curve operations cannot be redone, and the steps

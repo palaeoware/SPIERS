@@ -25,6 +25,7 @@ class PaintBrush;
 class HistogramView;
 class RangeHistogramScene;
 class SliceScene;
+class SlowWorkProgress;
 class QGraphicsItem;
 class QGraphicsPixmapItem;
 
@@ -82,6 +83,14 @@ public:
     /// Estimated undo data above which a 3D stroke asks first (THREE_D_UNDO_ASK_BYTES; tests lower it)
     qint64 threeDUndoAskBytes() const;
     void setThreeDUndoAskBytes(qint64 bytes);
+
+    static constexpr int SLOW_WORK_SHOW_AFTER_MS = 1000; /// Work running longer than this shows a progress dialog
+    /// How long work runs before SlowWorkProgress shows its dialog (SLOW_WORK_SHOW_AFTER_MS; tests lower it)
+    int slowWorkShowAfterMs() const;
+    void setSlowWorkShowAfterMs(int milliseconds);
+    /// The outermost SlowWorkProgress running, or nullptr; set by SlowWorkProgress itself, not owned here
+    SlowWorkProgress *slowWorkProgress() const;
+    void setSlowWorkProgress(SlowWorkProgress *progress);
     /// The cursor moved since the last screen update tick, which then redraws the brush outline
     bool mouseMoved() const;
     void setMouseMoved(bool moved);
@@ -128,6 +137,8 @@ private:
     bool m_threeDStrokeActive = false; /// A 3D brush stroke is being drawn
     ThreeDUndoChoice m_threeDUndoChoice = ThreeDUndoChoice::Ask; /// The answer to keep for this session
     qint64 m_threeDUndoAskBytes = THREE_D_UNDO_ASK_BYTES;        /// Ask above this much undo data
+    int m_slowWorkShowAfterMs = SLOW_WORK_SHOW_AFTER_MS;          /// Show a progress dialog after this long
+    SlowWorkProgress *m_slowWorkProgress = nullptr;              /// The outermost slow work running
     int m_lastMouseX = 0;          /// Cursor x over the slice
     int m_lastMouseY = 0;          /// Cursor y over the slice
     bool m_mouseMoved = false;     /// The cursor moved since the last tick

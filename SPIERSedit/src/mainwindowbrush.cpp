@@ -22,6 +22,7 @@
 #include "paintbrush.h"
 #include "rangehistogramscene.h"
 #include "slicescene.h"
+#include "slowworkprogress.h"
 #include "threedstroke.h"
 #include "undo.h"
 #include "undohistorypanel.h"
@@ -122,8 +123,13 @@ bool MainWindow::RestoreUndoHistoryTo(const UndoEvent *target)
     if (targetWasRedo && history.revision() != revisionBefore) return false;
 
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    auto restoreCursor = qScopeGuard([]()
+    // Each step's Undo or Redo resumes the timers when it is done; between steps they stay paused,
+    // since the progress dialog lets them fire while it is painted
+    const bool timersWerePaused = guiState().timersPaused();
+    guiState().setTimersPaused(true);
+    auto restoreCursor = qScopeGuard([timersWerePaused]()
     {
+        guiState().setTimersPaused(timersWerePaused);
         QApplication::restoreOverrideCursor();
     });
     const int undoIndex = indexIn(history.undoSteps());
@@ -145,19 +151,24 @@ bool MainWindow::RestoreUndoHistoryTo(const UndoEvent *target)
             return false;
         }
         m_restoringUndoHistory = true;
+        SlowWorkProgress progress(QStringLiteral("Restoring the undo history..."), undoIndex);
         while (history.undoSteps().count() > 1 && indexIn(history.undoSteps()) > 0)
         {
             const int undoCount = history.undoSteps().count();
+            progress.setProgress(undoIndex - indexIn(history.undoSteps()));
             Undo();
             if (history.undoSteps().count() == undoCount) break; //no progress: stop rather than loop
         }
         m_restoringUndoHistory = false;
         return indexIn(history.undoSteps()) == 0;
     }
-    if (indexIn(history.redoSteps()) < 0) return false; //no longer there (storing new edits above clears the redo steps)
+    const int redoIndex = indexIn(history.redoSteps());
+    if (redoIndex < 0) return false; //no longer there (storing new edits above clears the redo steps)
+    SlowWorkProgress progress(QStringLiteral("Restoring the undo history..."), redoIndex + 1);
     while (indexIn(history.undoSteps()) != 0 && !history.redoSteps().isEmpty())
     {
         const int redoCount = history.redoSteps().count();
+        progress.setProgress(redoIndex + 1 - qMax(0, indexIn(history.redoSteps())));
         Redo();
         if (history.redoSteps().count() == redoCount) break;
     }

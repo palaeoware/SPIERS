@@ -40,6 +40,8 @@
 #include <QListWidget>
 #include <QCheckBox>
 #include <QMessageBox>
+#include <QPointer>
+#include <QProgressDialog>
 #include <QPushButton>
 #include <QRandomGenerator>
 #include <QRegularExpression>
@@ -1802,6 +1804,76 @@ void TestEditing::threeDDragIsOneUndoStep()
     QVERIFY2(sliceFiles() == afterStroke, "Redo of the 3D stroke");
     invokeSlot("Redo");
     QVERIFY2(sliceFiles() == afterEdit, "Redo of the 2D stroke");
+}
+
+/**
+ *
+ * Undo and Redo of a 3D stroke, and the Undo History panel's Restore, show a
+ * progress dialog once they have run longer than a second (slices not in the
+ * cache are read from disk). A quick one shows nothing; the threshold is
+ * lowered to 0 here so the small test dataset shows it. A Restore shows one
+ * dialog, not one more for each stroke it undoes.
+ *
+ **/
+void TestEditing::slowUndoShowsProgress()
+{
+    QString error;
+    QVERIFY2(threeDDragProject(QStringLiteral("editing_slow_undo_progress"), &error), qPrintable(error));
+    auto resetThreshold = qScopeGuard([]()
+    {
+        guiState().setSlowWorkShowAfterMs(GuiState::SLOW_WORK_SHOW_AFTER_MS);
+    });
+    // Record each progress dialog seen while the work runs (the dialog processes events to be painted)
+    QStringList labels;
+    QList<QPointer<QProgressDialog>> dialogs; // QPointer: a new dialog may get a deleted one's address
+    QTimer watcher;
+    watcher.setInterval(0);
+    QObject::connect(&watcher, &QTimer::timeout, [&labels, &dialogs]()
+    {
+        QProgressDialog *dialog = g_mainWindow->findChild<QProgressDialog *>(QStringLiteral("slowWorkProgress"));
+        if (dialog && dialog->isVisible() && !dialogs.contains(dialog))
+        {
+            dialogs.append(dialog);
+            labels.append(dialog->labelText());
+        }
+    });
+    watcher.start();
+
+    writeEverySlice(5);
+    invokeSlot("UndoTimer");
+    const QStringList before = sliceFiles();
+    dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
+    const QStringList afterStroke = sliceFiles();
+    const int others = static_cast<int>(requireProject()->undoHistory().undoSteps()[0]->OtherSlices.count());
+    QVERIFY(others > 0);
+    dragStroke({QPoint(70, 50), QPoint(80, 55)}, false);
+    const QStringList afterEdit = sliceFiles();
+
+    // Quick: no dialog
+    invokeSlot("Undo");
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == before, "Undo of both strokes");
+    QCOMPARE(labels, QStringList());
+
+    guiState().setSlowWorkShowAfterMs(0);
+    invokeSlot("Redo");
+    QVERIFY2(sliceFiles() == afterStroke, "Redo of the 3D stroke");
+    QCOMPARE(labels, QStringList({QStringLiteral("Redoing the 3D stroke on %1 other slices...").arg(others)}));
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == before, "Undo of the 3D stroke");
+    QCOMPARE(labels.last(), QStringLiteral("Undoing the 3D stroke on %1 other slices...").arg(others));
+    QVERIFY2(!g_mainWindow->findChild<QProgressDialog *>(QStringLiteral("slowWorkProgress")), "the dialog goes when the work is done");
+    QVERIFY(!QApplication::overrideCursor());
+
+    // Restore of both strokes: one dialog for the whole restore
+    labels.clear();
+    const ProjectUndoHistory &history = requireProject()->undoHistory();
+    QVERIFY(history.redoSteps().count() >= 2);
+    QVERIFY(g_mainWindow->RestoreUndoHistoryTo(history.redoSteps().last().data()));
+    QVERIFY2(sliceFiles() == afterEdit, "Restore redoes both strokes");
+    QCOMPARE(labels, QStringList({QStringLiteral("Restoring the undo history...")}));
+    QVERIFY(!QApplication::overrideCursor());
+    QVERIFY(!guiState().timersPaused());
 }
 
 void TestEditing::threeDStrokeAsksBeforeLargeUndo_data()

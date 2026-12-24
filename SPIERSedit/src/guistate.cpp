@@ -92,6 +92,26 @@ void GuiState::setThreeDUndoAskBytes(qint64 bytes)
     m_threeDUndoAskBytes = bytes;
 }
 
+int GuiState::slowWorkShowAfterMs() const
+{
+    return m_slowWorkShowAfterMs;
+}
+
+void GuiState::setSlowWorkShowAfterMs(int milliseconds)
+{
+    m_slowWorkShowAfterMs = milliseconds;
+}
+
+SlowWorkProgress *GuiState::slowWorkProgress() const
+{
+    return m_slowWorkProgress;
+}
+
+void GuiState::setSlowWorkProgress(SlowWorkProgress *progress)
+{
+    m_slowWorkProgress = progress;
+}
+
 bool GuiState::timersPaused() const
 {
     return m_timersPaused;

@@ -21,8 +21,10 @@ or closing the dialog, cancels the stroke: the whole stroke is removed,
 from the current slice as well as from the slices already done.
 
 A whole 3D stroke is a single undo step: *Undo* removes it from every
-slice it reached, and *Redo* puts it back. SPIERSedit keeps only the
-pixels the stroke changed. If a very large brush, dragged a long way
+slice it reached, and *Redo* puts it back. This is usually quick, but
+slices that are not in memory must be read from disk; if it takes more
+than a second, a progress dialog shows until it is done. SPIERSedit
+keeps only the pixels the stroke changed. If a very large brush, dragged a long way
 over a large dataset, could need more than 1 GB of memory for its undo
 data, SPIERSedit asks before applying it:
 

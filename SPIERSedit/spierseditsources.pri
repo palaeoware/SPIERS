@@ -105,6 +105,7 @@ HEADERS += \
     $$PWD/src/aboutdialog.h \
     $$PWD/src/keysafespinbox.h \
     $$PWD/src/panelscrollarea.h \
+    $$PWD/src/slowworkprogress.h \
     $$PWD/src/threedstroke.h \
     $$PWD/src/undohistorypanel.h \
     $$PWD/src/sliceview.h \
@@ -199,6 +200,7 @@ SOURCES += \
     $$PWD/src/aboutdialog.cpp \
     $$PWD/src/keysafespinbox.cpp \
     $$PWD/src/panelscrollarea.cpp \
+    $$PWD/src/slowworkprogress.cpp \
     $$PWD/src/threedstroke.cpp \
     $$PWD/src/undohistorypanel.cpp \
     $$PWD/src/sliceview.cpp \

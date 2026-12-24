@@ -23,6 +23,7 @@
 #include "mainwindow.h"
 #include "paintbrush.h"
 #include "projectmanager.h"
+#include "slowworkprogress.h"
 #include "globals.h"
 
 #include <cstring>
@@ -227,13 +228,19 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
     guiState().setTimersPaused(true);
     EditorWorkScope editorWork;
     const int current = requireProject()->currentFile();
+    // Usually quick, but slices not in the cache are read from disk: a dialog shows after a second
+    SlowWorkProgress progress(QStringLiteral("%1 the 3D stroke on %2 other slices...").arg(after ? QStringLiteral("Redoing") : QStringLiteral("Undoing")).arg(records.count()),
+                              static_cast<int>(records.count()));
     WriteAllData(current);
-    for (const ThreeDStrokeSlice &record : records)
+    for (int i = 0; i < records.count(); i++)
     {
+        const ThreeDStrokeSlice &record = records[i];
+        progress.setProgress(i);
         loadSlice(record);
         restore(record, after);
         WriteAllData(record.slice);
     }
+    progress.setProgress(static_cast<int>(records.count()));
     LoadAllData(current);
     guiState().setTimersPaused(timersWerePaused);
 }
