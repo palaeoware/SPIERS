@@ -19,6 +19,7 @@
 #include "../../SPIERScommon/src/crashdetector.h"
 #include "../../SPIERScommon/src/netmodule.h"
 #include "aboutdialog.h"
+#include "actionicons.h"
 #include "appsettings.h"
 #include "display.h"
 #include "fileio.h"
@@ -375,14 +376,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     NextKey->addItems(items);
     NextKey->setCurrentIndex(1);
 
-    actionBright->setIcon(QIcon(":/icons/bulb.bmp"));
-    actionSegment->setIcon(QIcon(":/icons/segment.bmp"));
-    actionRecalc->setIcon(QIcon(":/icons/Recalc.bmp"));
-    actionCurve->setIcon(QIcon(":/icons/Curves.bmp"));
-    actionLock->setIcon(QIcon(":/icons/Lock.bmp"));
-    actionMask->setIcon(QIcon(":/icons/Masks.bmp"));
-    actionUndo->setIcon(QIcon(":/icons/undo.bmp"));
-    actionRedo->setIcon(QIcon(":/icons/redo.bmp"));
+    SetThemedActionIcons();
 
     //sort out mask headings issue
     MasksTreeWidget->headerItem()->setText(0, "Btn.");
@@ -1172,15 +1166,38 @@ bool MainWindow::event ( QEvent *event )
 };
 
 /**
+ *
+ * Gives the editing modes, Undo and Redo their icons in the colours of the
+ * current theme (see themedActionIcon()).
+ *
+ **/
+void MainWindow::SetThemedActionIcons()
+{
+    const ThemeMode mode = CustomStyleTheme::currentApplicationMode();
+    actionBright->setIcon(themedActionIcon(ActionIcon::Brighten, mode));
+    actionSegment->setIcon(themedActionIcon(ActionIcon::Segment, mode));
+    actionRecalc->setIcon(themedActionIcon(ActionIcon::Recalc, mode));
+    actionCurve->setIcon(themedActionIcon(ActionIcon::Curve, mode));
+    actionLock->setIcon(themedActionIcon(ActionIcon::Lock, mode));
+    actionMask->setIcon(themedActionIcon(ActionIcon::Mask, mode));
+    actionUndo->setIcon(themedActionIcon(ActionIcon::Undo, mode));
+    actionRedo->setIcon(themedActionIcon(ActionIcon::Redo, mode));
+}
+
+/**
  * @brief MainWindow::changeEvent
  * Catches QEvent::StyleChange (fired by QApplication::setStyle() during a live
- * theme switch) and rebuilds all tree widget rows so their inline icon pixmaps
- * reflect the newly active theme. The refresh is skipped when no dataset is
- * open, both to avoid operating on uninitialised state and because there is
- * nothing to update.
+ * theme switch): recolours the action icons, and rebuilds all tree widget rows
+ * so their inline icon pixmaps reflect the newly active theme. The rows are
+ * not rebuilt when no dataset is open, both to avoid operating on uninitialised
+ * state and because there is nothing to update.
  */
 void MainWindow::changeEvent(QEvent *event)
 {
+    if (event->type() == QEvent::StyleChange)
+    {
+        SetThemedActionIcons();
+    }
     if (event->type() == QEvent::StyleChange && guiState().active())
     {
         RefreshMasks();

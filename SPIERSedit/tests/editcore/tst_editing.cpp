@@ -17,6 +17,7 @@
 
 #include "guistate.h"
 #include "appsettings.h"
+#include "../../../SPIERScommon/src/customstyletheme.h"
 #include "paintbrush.h"
 #include "progressdialog.h"
 #include "curves.h"
@@ -36,6 +37,8 @@
 #include <QDialogButtonBox>
 #include <QGraphicsSceneMouseEvent>
 #include <QScrollBar>
+#include <QSettings>
+#include <QToolBar>
 #include <QFile>
 #include <QListWidget>
 #include <QMap>
@@ -53,6 +56,8 @@
 #include <QTreeWidgetItem>
 #include <QWindow>
 #include <qpa/qwindowsysteminterface.h>
+
+#include <cmath>
 
 namespace {
 
@@ -2616,4 +2621,139 @@ void TestEditing::undoSkipsChangesWithoutAPixelBaseline()
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Undo: no pixel baseline for slice")));
     invokeSlot("Undo");
     QVERIFY2(sliceFiles() == afterA, "the pixels are left as they were");
+}
+
+namespace
+{
+/// WCAG relative luminance of a colour
+double relativeLuminance(QColor colour)
+{
+    auto channel = [](double value)
+    {
+        return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * channel(colour.redF()) + 0.7152 * channel(colour.greenF()) + 0.0722 * channel(colour.blueF());
+}
+
+/// WCAG contrast ratio of two colours (1 to 21)
+double contrastRatio(QColor first, QColor second)
+{
+    const double firstLuminance = relativeLuminance(first);
+    const double secondLuminance = relativeLuminance(second);
+    return (qMax(firstLuminance, secondLuminance) + 0.05) / (qMin(firstLuminance, secondLuminance) + 0.05);
+}
+
+/**
+ *
+ * The lowest contrast between the outline of an icon and any of the backgrounds.
+ * The outline is every pixel at least half opaque that touches a pixel less than
+ * half opaque, or the edge: what shows the icon's shape against what is behind it.
+ * Colours inside the icon only need to differ from their neighbours.
+ *
+ **/
+double lowestOutlineContrast(const QImage &icon, const QList<QColor> &backgrounds, QString *worst)
+{
+    const QImage image = icon.convertToFormat(QImage::Format_ARGB32);
+    auto clear = [&image](int x, int y)
+    {
+        return x < 0 || y < 0 || x >= image.width() || y >= image.height() || qAlpha(image.pixel(x, y)) < 128;
+    };
+    double lowest = 21.0;
+    for (int y = 0; y < image.height(); y++)
+    {
+        for (int x = 0; x < image.width(); x++)
+        {
+            if (clear(x, y) || !(clear(x - 1, y) || clear(x + 1, y) || clear(x, y - 1) || clear(x, y + 1)))
+            {
+                continue;
+            }
+            const QColor colour = QColor::fromRgb(image.pixel(x, y));
+            for (const QColor &background : backgrounds)
+            {
+                const double ratio = contrastRatio(colour, background);
+                if (ratio < lowest)
+                {
+                    lowest = ratio;
+                    *worst = QStringLiteral("%1 on %2 at (%3, %4)").arg(colour.name(), background.name()).arg(x).arg(y);
+                }
+            }
+        }
+    }
+    return lowest;
+}
+}
+
+/**
+ *
+ * The icons of the editing modes, Undo and Redo (menus and toolbar) stand out from
+ * every background they can sit on, in both themes: at least 4.5:1 (WCAG AA) where
+ * an icon meets its background. The backgrounds are the menu, menu bar and toolbar,
+ * the hovered toolbar button and the highlighted menu item or checked button
+ * (stylesheet_light.qss, stylesheet_dark.qss, CustomStyleTheme's palettes).
+ * The icons must follow a live theme switch.
+ *
+ **/
+void TestEditing::actionIconsContrastWithTheme()
+{
+    MainWindow *window = Harness::window();
+    QSettings themeSettings(QStringLiteral("Palaeoware"), QStringLiteral("SPIERS"));
+    const QVariant savedTheme = themeSettings.value(QStringLiteral("Theme"));
+    const ThemeMode startMode = CustomStyleTheme::currentApplicationMode();
+    auto restore = qScopeGuard([&]()
+    {
+        CustomStyleTheme::applyToApplication(startMode);
+        QSettings settings(QStringLiteral("Palaeoware"), QStringLiteral("SPIERS"));
+        if (savedTheme.isValid())
+        {
+            settings.setValue(QStringLiteral("Theme"), savedTheme);
+        }
+        else
+        {
+            settings.remove(QStringLiteral("Theme"));
+        }
+    });
+
+    const QList<QPair<QString, QAction *>> actions =
+    {
+        {QStringLiteral("Brighten"), window->actionBright},
+        {QStringLiteral("Segment"), window->actionSegment},
+        {QStringLiteral("Recalc"), window->actionRecalc},
+        {QStringLiteral("Curve"), window->actionCurve},
+        {QStringLiteral("Lock"), window->actionLock},
+        {QStringLiteral("Mask"), window->actionMask},
+        {QStringLiteral("Undo"), window->actionUndo},
+        {QStringLiteral("Redo"), window->actionRedo}
+    };
+    const QList<QPair<ThemeMode, QList<QColor>>> themes =
+    {
+        // Menu, menu bar and toolbar, hovered button, highlighted item or checked button
+        {ThemeMode::Light, {QColor(0xFA, 0xFA, 0xFA), QColor(0xF0, 0xF0, 0xF0), QColor(0xE0, 0xE0, 0xE0), QColor(0xD6, 0xE6, 0xF7)}},
+        {ThemeMode::Dark, {QColor(0x2E, 0x2E, 0x2E), QColor(0x28, 0x28, 0x28), QColor(0x38, 0x38, 0x38), QColor(0x1F, 0x47, 0x88)}}
+    };
+    QStringList failures;
+    for (const auto &theme : themes)
+    {
+        CustomStyleTheme::applyToApplication(theme.first);
+        QCoreApplication::processEvents();
+        const QString themeName = theme.first == ThemeMode::Light ? QStringLiteral("light") : QStringLiteral("dark");
+        for (const auto &action : actions)
+        {
+            const QIcon icon = action.second->icon();
+            QVERIFY2(!icon.isNull(), qPrintable(action.first));
+            for (int size : {16, 24, 32})
+            {
+                QString worst;
+                const QImage image = icon.pixmap(QSize(size, size)).toImage();
+                QVERIFY2(qAlpha(image.convertToFormat(QImage::Format_ARGB32).pixel(0, 0)) == 0,
+                         qPrintable(action.first + QStringLiteral(": the icon's corner is transparent")));
+                const double lowest = lowestOutlineContrast(image, theme.second, &worst);
+                if (lowest < 4.5)
+                {
+                    failures.append(QStringLiteral("%1 theme, %2 icon at %3 px: %4:1 (%5)")
+                                    .arg(themeName, action.first).arg(size).arg(lowest, 0, 'f', 2).arg(worst));
+                }
+            }
+        }
+    }
+    QVERIFY2(failures.isEmpty(), qPrintable(failures.join(QStringLiteral("\n"))));
 }

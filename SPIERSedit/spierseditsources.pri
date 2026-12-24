@@ -106,6 +106,7 @@ HEADERS += \
     $$PWD/src/keysafespinbox.h \
     $$PWD/src/panelscrollarea.h \
     $$PWD/src/slowworkprogress.h \
+    $$PWD/src/actionicons.h \
     $$PWD/src/threedstroke.h \
     $$PWD/src/undohistorypanel.h \
     $$PWD/src/sliceview.h \
@@ -201,6 +202,7 @@ SOURCES += \
     $$PWD/src/keysafespinbox.cpp \
     $$PWD/src/panelscrollarea.cpp \
     $$PWD/src/slowworkprogress.cpp \
+    $$PWD/src/actionicons.cpp \
     $$PWD/src/threedstroke.cpp \
     $$PWD/src/undohistorypanel.cpp \
     $$PWD/src/sliceview.cpp \

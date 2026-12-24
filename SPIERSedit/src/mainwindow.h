@@ -631,11 +631,14 @@ private:
 
     /**
      *
-     * Catches QEvent::StyleChange to rebuild tree widget icon pixmaps when the
-     * application theme is switched live. Skipped when no dataset is open.
+     * Catches QEvent::StyleChange to recolour the action icons and rebuild tree
+     * widget icon pixmaps when the application theme is switched live (the trees
+     * only when a dataset is open).
      *
      **/
     void changeEvent(QEvent *event) override;
+
+    void SetThemedActionIcons(); /// Gives the editing modes, Undo and Redo their icons for the current theme
 
     /**
      *

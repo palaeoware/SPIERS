@@ -106,6 +106,7 @@ private slots:
     void threeDDragIsOneUndoStep();
     void brushShapesPaintTheirFootprint();
     void slowUndoShowsProgress();
+    void actionIconsContrastWithTheme();
     void threeDStrokeAsksBeforeLargeUndo_data();
     void threeDStrokeAsksBeforeLargeUndo();
     void undoStepsAreLabelled();

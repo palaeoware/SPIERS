@@ -115,4 +115,8 @@ immediately on clicking *OK* - no restart required; other SPIERS
 applications will pick up the new theme the next time they are started.
 Each of the other three applications also provides the same Theme option
 in its own preferences dialog if you would prefer to set it from there
-instead.
+instead. In both themes the menu and toolbar icons are coloured to stand
+out clearly (a contrast of at least 4.5:1, the WCAG AA level) against the
+menus, the toolbar and the highlighted item. In the *Light* theme the
+highlighted menu item and the selected mode button on the toolbar are shown
+in pale blue with a blue border.
