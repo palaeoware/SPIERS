@@ -22,9 +22,11 @@
 #include "mlfeaturepresets.h"
 #include "progressdialog.h"
 #include "rangehistogramscene.h"
+#include "undo.h"
 
 void MainWindow::BoostSpinBoxChanged(int v)
 {
+    CommandStep undoStep(this, QStringLiteral("Set LCE boost"), true);
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.lceBoost = v;
@@ -33,6 +35,7 @@ void MainWindow::BoostSpinBoxChanged(int v)
 
 void MainWindow::BoostRadiusSpinBoxChanged(int v)
 {
+    CommandStep undoStep(this, QStringLiteral("Set LCE radius"), true);
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.lceRadius = v;
@@ -41,6 +44,7 @@ void MainWindow::BoostRadiusSpinBoxChanged(int v)
 
 void MainWindow::BoostAdjustSpinBoxChanged(int v)
 {
+    CommandStep undoStep(this, QStringLiteral("Set LCE adjustment"), true);
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.lceAdjust = v;
@@ -49,6 +53,7 @@ void MainWindow::BoostAdjustSpinBoxChanged(int v)
 
 void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Lock hidden masks for generation"));
     const bool locked = actionHidden_masks_locked_for_generation->isChecked();
     requireProject()->updateGenerationSettings([locked](ProjectGenerationSettings &generation)
     {
@@ -58,6 +63,7 @@ void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
 
 void MainWindow::on_CheckBoxRangeSelectedOnly_toggled(bool checked)
 {
+    CommandStep undoStep(this, QStringLiteral("Set range selected only"));
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.rangeSelectedOnly = checked;
@@ -66,10 +72,82 @@ void MainWindow::on_CheckBoxRangeSelectedOnly_toggled(bool checked)
 
 void MainWindow::on_CheckBoxRangeHardFill_toggled(bool checked)
 {
+    CommandStep undoStep(this, QStringLiteral("Set range hard fill"));
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.rangeHardFill = checked;
     });
+}
+
+void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
+{
+    if (!event.StoredGenerationSettings) return;
+    const UndoGenerationSettings &settings = after ? event.GenerationSettingsAfter : event.GenerationSettingsBefore;
+    const UndoGenerationSettings current = CurrentGenerationSettings();
+    if (settings == current) return;
+    const QList<Segment *> segments = requireProject()->segments();
+    for (int i = 0; i < settings.Segments.count() && i < segments.count(); i++)
+    {
+        const UndoSegmentGeneration &generation = settings.Segments.at(i);
+        for (int c = 0; c < 3; c++) segments[i]->LinPercent[c] = generation.LinPercent[c];
+        segments[i]->LinGlobal = generation.LinGlobal;
+        segments[i]->LinInvert = generation.LinInvert;
+        segments[i]->RangeBase = generation.RangeBase;
+        segments[i]->RangeTop = generation.RangeTop;
+    }
+    requireProject()->updateGenerationSettings([&settings](ProjectGenerationSettings &generation)
+    {
+        generation = settings.Project;
+    });
+    {
+        // The controls show the values; blocked, so they make no step and generate nothing
+        const QSignalBlocker redBlocker(LinearRedSpinBox);
+        const QSignalBlocker greenBlocker(LinearGreenSpinBox);
+        const QSignalBlocker blueBlocker(LinearBlueSpinBox);
+        const QSignalBlocker globalBlocker(LinearGlobalSpinBox);
+        const QSignalBlocker invertBlocker(GenInvert);
+        const QSignalBlocker baseBlocker(SpinBoxRangeBase);
+        const QSignalBlocker topBlocker(SpinBoxRangeTop);
+        const QSignalBlocker boostBlocker(BoostSpinBox);
+        const QSignalBlocker boostRadiusBlocker(BoostRadiusSpinBox);
+        const QSignalBlocker boostAdjustBlocker(BoostAdjustSpinBox);
+        const QSignalBlocker selectedOnlyBlocker(CheckBoxRangeSelectedOnly);
+        const QSignalBlocker hardFillBlocker(CheckBoxRangeHardFill);
+        const QSignalBlocker hiddenMasksBlocker(actionHidden_masks_locked_for_generation);
+        const QSignalBlocker densityBlocker(spinGradientsPointDensity);
+        const QSignalBlocker minDistBlocker(spinGradientsDistMin);
+        const QSignalBlocker maxDistBlocker(spinGradientsDistMax);
+        const QSignalBlocker minValueBlocker(spinGradientsDistMinEffect);
+        const QSignalBlocker maxValueBlocker(spinGradientsDistMaxEffect);
+        const QSignalBlocker centreXBlocker(CentreX);
+        const QSignalBlocker centreYBlocker(CentreY);
+        const QSignalBlocker radiusBlocker(HardeningRadiusSpinBox);
+        const QSignalBlocker adjustBlocker(AdjustRadialSpinBox);
+        if (requireProject()->currentSegment() >= 0 && requireProject()->currentSegment() < segments.count())
+        {
+            SetUpGenerationToolbox(requireProject()->currentSegment());
+        }
+        BoostSpinBox->setValue(settings.Project.lceBoost);
+        BoostRadiusSpinBox->setValue(settings.Project.lceRadius);
+        BoostAdjustSpinBox->setValue(settings.Project.lceAdjust);
+        CheckBoxRangeSelectedOnly->setChecked(settings.Project.rangeSelectedOnly);
+        CheckBoxRangeHardFill->setChecked(settings.Project.rangeHardFill);
+        actionHidden_masks_locked_for_generation->setChecked(settings.Project.hiddenMasksLocked);
+        SetGradientDensity(settings.Project.gradientDensity);
+        SetGradientMinDist(settings.Project.gradientMinDist);
+        SetGradientMaxDist(settings.Project.gradientMaxDist);
+        SetGradientMinDistValue(settings.Project.gradientMinDistValue);
+        SetGradientMaxDistValue(settings.Project.gradientMaxDistValue);
+        SetRadialCentreX(settings.RadialCentreX);
+        SetRadialCentreY(settings.RadialCentreY);
+        SetRadialRadius(settings.RadialRadius);
+        SetRadialAdjust(settings.RadialAdjust);
+        guiState().rangeScene()->Refresh(); //sets the range boxes too
+    }
+    // What the controls' own handlers do
+    centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
+    bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
+    DoGradientsUpdate();
 }
 
 void MainWindow::on_tabWidget_currentChanged(int index)
@@ -207,6 +285,7 @@ void MainWindow::SetUpGenerationToolbox(int s)
 
 void MainWindow::on_GenInvert_toggled(bool checked)
 {
+    CommandStep undoStep(this, QStringLiteral("Invert linear generation"));
     const QList<Segment *> segments = requireProject()->segments();
     segments[requireProject()->currentSegment()]->LinInvert = checked;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
@@ -240,6 +319,7 @@ void MainWindow::on_GenerateButton_clicked()
 
 void MainWindow::on_LinearRedSpinBox_valueChanged(int value)
 {
+    CommandStep undoStep(this, QStringLiteral("Set linear red"), true);
     const QList<Segment *> segments = requireProject()->segments();
     segments[requireProject()->currentSegment()]->LinPercent[0] = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
@@ -253,6 +333,7 @@ void MainWindow::GenButton()
 
 void MainWindow::on_LinearGreenSpinBox_valueChanged(int value)
 {
+    CommandStep undoStep(this, QStringLiteral("Set linear green"), true);
     const QList<Segment *> segments = requireProject()->segments();
     segments[requireProject()->currentSegment()]->LinPercent[1] = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
@@ -264,6 +345,7 @@ void MainWindow::on_LinearGreenSpinBox_editingFinished()
 
 void MainWindow::on_LinearBlueSpinBox_valueChanged(int value)
 {
+    CommandStep undoStep(this, QStringLiteral("Set linear blue"), true);
     const QList<Segment *> segments = requireProject()->segments();
     segments[requireProject()->currentSegment()]->LinPercent[2] = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
@@ -271,6 +353,7 @@ void MainWindow::on_LinearBlueSpinBox_valueChanged(int value)
 
 void MainWindow::on_LinearGlobalSpinBox_valueChanged(int value )
 {
+    CommandStep undoStep(this, QStringLiteral("Set linear global"), true);
     const QList<Segment *> segments = requireProject()->segments();
     segments[requireProject()->currentSegment()]->LinGlobal = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
@@ -278,6 +361,7 @@ void MainWindow::on_LinearGlobalSpinBox_valueChanged(int value )
 
 void MainWindow::on_SpinBoxRangeBase_valueChanged(int v )
 {
+    CommandStep undoStep(this, QStringLiteral("Set range base"), true);
     const QList<Segment *> segments = requireProject()->segments();
     if (guiState().active())
     {
@@ -292,6 +376,7 @@ void MainWindow::on_SpinBoxRangeBase_valueChanged(int v )
 
 void MainWindow::on_SpinBoxRangeTop_valueChanged(int v)
 {
+    CommandStep undoStep(this, QStringLiteral("Set range top"), true);
     const QList<Segment *> segments = requireProject()->segments();
     if (guiState().active())
     {
@@ -308,6 +393,7 @@ void MainWindow::on_SpinBoxRangeTop_valueChanged(int v)
 
 void MainWindow::on_actionDistribute_over_range_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Distribute segments over range"));
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     int count = 0;
@@ -327,6 +413,7 @@ void MainWindow::on_actionDistribute_over_range_triggered()
 
 void MainWindow::on_SetCentre_clicked()
 {
+    CommandStep undoStep(this, QStringLiteral("Set radial centre"));
     PixelBuffersLocker pixelsLocker;
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectSlices slices = requireProject()->slices();
@@ -354,30 +441,35 @@ void MainWindow::on_ShowCenter_stateChanged(int arg1)
 
 void MainWindow::on_CentreX_valueChanged(int)
 {
+    CommandStep undoStep(this, QStringLiteral("Set radial centre X"), true);
     centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
 }
 
 void MainWindow::on_CentreY_valueChanged(int)
 {
+    CommandStep undoStep(this, QStringLiteral("Set radial centre Y"), true);
     centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
 }
 
 void MainWindow::on_HardeningRadiusSpinBox_valueChanged(int)
 {
+    CommandStep undoStep(this, QStringLiteral("Set radial radius"), true);
     centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
 }
 
 void MainWindow::on_AdjustRadialSpinBox_valueChanged(int)
 {
+    CommandStep undoStep(this, QStringLiteral("Set radial adjustment"), true);
     centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
 }
 
 void MainWindow::on_spinGradientsDistMinEffect_valueChanged(int arg1)
 {
+    CommandStep undoStep(this, QStringLiteral("Set gradient minimum value"), true);
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientMinDistValue = arg1;
@@ -387,6 +479,7 @@ void MainWindow::on_spinGradientsDistMinEffect_valueChanged(int arg1)
 
 void MainWindow::on_spinGradientsDistMaxEffect_valueChanged(int arg1)
 {
+    CommandStep undoStep(this, QStringLiteral("Set gradient maximum value"), true);
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientMaxDistValue = arg1;
@@ -396,6 +489,7 @@ void MainWindow::on_spinGradientsDistMaxEffect_valueChanged(int arg1)
 
 void MainWindow::on_spinGradientsDistMin_valueChanged(int arg1)
 {
+    CommandStep undoStep(this, QStringLiteral("Set gradient minimum distance"), true);
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientMinDist = arg1;
@@ -405,6 +499,7 @@ void MainWindow::on_spinGradientsDistMin_valueChanged(int arg1)
 
 void MainWindow::on_spinGradientsDistMax_valueChanged(int arg1)
 {
+    CommandStep undoStep(this, QStringLiteral("Set gradient maximum distance"), true);
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientMaxDist = arg1;
@@ -414,6 +509,7 @@ void MainWindow::on_spinGradientsDistMax_valueChanged(int arg1)
 
 void MainWindow::on_spinGradientsPointDensity_valueChanged(int arg1)
 {
+    CommandStep undoStep(this, QStringLiteral("Set gradient point density"), true);
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientDensity = arg1;

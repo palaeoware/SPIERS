@@ -105,6 +105,10 @@ private slots:
     void moveToGroupModeEndsOnUndoAndNewProject();
     void maskAndSegmentChangesAreUndoSteps_data();
     void maskAndSegmentChangesAreUndoSteps();
+    void generationSettingsAreUndoSteps_data();
+    void generationSettingsAreUndoSteps();
+    void generationSettingsAutoGenerateKeepsTheSliceInTheStep();
+    void generationSettingsRangeDragAndDistributeAreOneStep();
     void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();

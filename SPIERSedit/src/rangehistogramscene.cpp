@@ -20,6 +20,7 @@
 #include "globals.h"
 #include "mainwindow.h"
 #include "display.h"
+#include "undo.h"
 
 #include <QList>
 #include <QPen>
@@ -111,6 +112,8 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
 
     if (PressedButton != Qt::NoButton)
     {
+        // A drag is one undo step (its moves merge)
+        CommandStep undoStep(g_mainWindow, QStringLiteral("Drag segment range"), true);
         //do selection
         int o = requireProject()->currentSegment();
         //can  choose a segment by clicking in it   - may get overridden later

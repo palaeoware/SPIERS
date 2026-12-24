@@ -140,9 +140,53 @@ bool compareCurvesWithBaseline(QList<UndoCurveChange> *changes)
     return differs;
 }
 
-/// Records how the editor's buffers differ from the baseline in @p event, then makes them the baseline
+/// How the editor's buffers differ from the pixel baseline (empty if it is of another slice)
+QList<UndoPixelChange> pixelChangesSinceBaseline();
+
+/// Records how the editor's buffers differ from the baseline in @p event (the caller then makes them the baseline)
 void recordPixelChanges(UndoEvent *event)
 {
+    event->PixelChanges.append(pixelChangesSinceBaseline());
+}
+
+/// Adds how the editor's buffers differ from the baseline to @p step's pixel changes (a run of one setting)
+void mergePixelChangesIntoStep(UndoEvent *step)
+{
+    for (const UndoPixelChange &change : pixelChangesSinceBaseline())
+    {
+        bool merged = false;
+        for (int i = 0; i < step->PixelChanges.count(); i++)
+        {
+            if (step->PixelChanges.at(i).Type != change.Type) continue;
+            // Both are XORs, one after the other: their XOR is the whole change
+            QByteArray combined = qUncompress(step->PixelChanges.at(i).Change);
+            const QByteArray more = qUncompress(change.Change);
+            if (combined.size() != more.size())
+            {
+                qWarning("Undo: buffer %d changed size within a run; its change is not merged", change.Type);
+                merged = true;
+                break;
+            }
+            uchar *out = reinterpret_cast<uchar *>(combined.data());
+            const uchar *in = reinterpret_cast<const uchar *>(more.constData());
+            bool any = false;
+            for (qsizetype b = 0; b < combined.size(); b++)
+            {
+                out[b] ^= in[b];
+                if (out[b]) any = true;
+            }
+            if (any) step->PixelChanges[i].Change = qCompress(combined, 1);
+            else step->PixelChanges.removeAt(i); //the run ended where it began
+            merged = true;
+            break;
+        }
+        if (!merged) step->PixelChanges.append(change);
+    }
+}
+
+QList<UndoPixelChange> pixelChangesSinceBaseline()
+{
+    QList<UndoPixelChange> changes;
     PixelBuffersLocker pixelsLocker;
     const ProjectUndoHistory::PixelBaseline &baseline = requireProject()->undoHistory().pixelBaseline();
     const QByteArray &masks = requireProject()->masks();
@@ -150,7 +194,7 @@ void recordPixelChanges(UndoEvent *event)
     const QList<QImage *> &greyArrays = requireProject()->greyArrays();
     if (baseline.valid && baseline.slice == requireProject()->currentFile())
     {
-        auto add = [event](int type, const uchar *before, qsizetype beforeSize, const uchar *after, qsizetype afterSize)
+        auto add = [&changes](int type, const uchar *before, qsizetype beforeSize, const uchar *after, qsizetype afterSize)
         {
             if (beforeSize != afterSize)
             {
@@ -161,7 +205,7 @@ void recordPixelChanges(UndoEvent *event)
             UndoPixelChange change;
             change.Type = type;
             change.Change = compressedXor(before, after, afterSize);
-            if (!change.Change.isEmpty()) event->PixelChanges.append(change);
+            if (!change.Change.isEmpty()) changes.append(change);
         };
         add(-3, reinterpret_cast<const uchar *>(baseline.masks.constData()), baseline.masks.size(),
             reinterpret_cast<const uchar *>(masks.constData()), masks.size());
@@ -179,6 +223,7 @@ void recordPixelChanges(UndoEvent *event)
     {
         qWarning("Undo: the pixel baseline is of slice %d, not %d; this step keeps no changes", baseline.slice, requireProject()->currentFile());
     }
+    return changes;
 }
 }
 
@@ -440,6 +485,48 @@ QList<UndoSegmentProperties> CurrentSegmentProperties()
     return list;
 }
 
+bool UndoSegmentGeneration::operator==(const UndoSegmentGeneration &other) const
+{
+    return LinPercent[0] == other.LinPercent[0] && LinPercent[1] == other.LinPercent[1] && LinPercent[2] == other.LinPercent[2]
+           && LinGlobal == other.LinGlobal && LinInvert == other.LinInvert && RangeBase == other.RangeBase && RangeTop == other.RangeTop;
+}
+
+bool UndoGenerationSettings::operator==(const UndoGenerationSettings &other) const
+{
+    const ProjectGenerationSettings &a = Project;
+    const ProjectGenerationSettings &b = other.Project;
+    return Segments == other.Segments && a.lceBoost == b.lceBoost && a.lceRadius == b.lceRadius && a.lceAdjust == b.lceAdjust
+           && a.rangeHardFill == b.rangeHardFill && a.rangeSelectedOnly == b.rangeSelectedOnly && a.hiddenMasksLocked == b.hiddenMasksLocked
+           && a.gradientDensity == b.gradientDensity && a.gradientMinDist == b.gradientMinDist && a.gradientMinDistValue == b.gradientMinDistValue
+           && a.gradientMaxDist == b.gradientMaxDist && a.gradientMaxDistValue == b.gradientMaxDistValue && RadialCentreX == other.RadialCentreX
+           && RadialCentreY == other.RadialCentreY && RadialRadius == other.RadialRadius && RadialAdjust == other.RadialAdjust;
+}
+
+UndoGenerationSettings CurrentGenerationSettings()
+{
+    UndoGenerationSettings settings;
+    for (const Segment *segment : requireProject()->segments())
+    {
+        UndoSegmentGeneration generation;
+        for (int c = 0; c < 3; c++) generation.LinPercent[c] = segment->LinPercent[c];
+        generation.LinGlobal = segment->LinGlobal;
+        generation.LinInvert = segment->LinInvert;
+        generation.RangeBase = segment->RangeBase;
+        generation.RangeTop = segment->RangeTop;
+        settings.Segments.append(generation);
+    }
+    settings.Project = requireProject()->generationSettings();
+    // From the correction, not the controls: in a control's handler the control already shows the new value
+    if (g_mainWindow != nullptr && g_mainWindow->beamHardening() != nullptr)
+    {
+        settings.RadialCentreX = g_mainWindow->beamHardening()->centreX();
+        settings.RadialCentreY = g_mainWindow->beamHardening()->centreY();
+        settings.RadialRadius = g_mainWindow->beamHardening()->radius();
+        settings.RadialAdjust = g_mainWindow->beamHardening()->adjust();
+    }
+    return settings;
+}
+
 UndoOutputSettings CurrentOutputSettings()
 {
     UndoOutputSettings settings;
@@ -470,6 +557,7 @@ CommandStep::CommandStep(MainWindow *window, const QString &description, bool me
     m_settingsBefore = CurrentOutputSettings();
     m_masksBefore = CurrentMaskProperties();
     m_segmentsBefore = CurrentSegmentProperties();
+    m_generationBefore = CurrentGenerationSettings();
 }
 
 CommandStep::~CommandStep()
@@ -490,6 +578,8 @@ CommandStep::~CommandStep()
     const bool objectsChanged = objectsNow != m_outputObjectsBefore;
     const UndoOutputSettings settingsNow = CurrentOutputSettings();
     const bool settingsChanged = settingsNow != m_settingsBefore;
+    const UndoGenerationSettings generationNow = CurrentGenerationSettings();
+    const bool generationChanged = generationNow != m_generationBefore;
     const bool curvesChanged = !removed.isEmpty() || !added.isEmpty() || CurvesDifferFromUndoBaseline();
     // Masks and segments by index (a command does not add or remove them)
     QList<UndoMaskChange> maskChanges;
@@ -505,20 +595,28 @@ CommandStep::~CommandStep()
         if (segmentsNow.at(i) != m_segmentsBefore.at(i)) segmentChanges.append({i, m_segmentsBefore.at(i), segmentsNow.at(i)});
     }
     const bool masksOrSegmentsChanged = !maskChanges.isEmpty() || !segmentChanges.isEmpty();
-    if (!curvesChanged && !objectsChanged && !settingsChanged && !masksOrSegmentsChanged) return; //the command changed nothing
+    if (!curvesChanged && !objectsChanged && !settingsChanged && !generationChanged && !masksOrSegmentsChanged) return; //the command changed nothing
 
     // A run of changes to one setting: extend the newest step if it is this setting's and nothing (no other step,
-    // Undo or Redo: each changes the history's revision) came after it
+    // Undo or Redo: each changes the history's revision) came after it. With Generate auto on, the current
+    // slice's grey changed too: the step's pixel changes take this change in as well
     ProjectUndoHistory &history = requireProject()->undoHistory();
-    const bool onlySettings = settingsChanged && !curvesChanged && !objectsChanged && !masksOrSegmentsChanged;
+    const bool onlySettings = (settingsChanged || generationChanged) && !curvesChanged && !objectsChanged && !masksOrSegmentsChanged;
     if (m_mergeRuns && onlySettings && history.redoSteps().isEmpty() && !history.undoSteps().isEmpty())
     {
         UndoEvent *newest = history.undoSteps().first().data();
-        if (newest->StoredOutputSettings && newest->Description == m_description && newest->OutputSettingsAfter == m_settingsBefore
-                && newest->MergeRevision == history.revision())
+        const bool sameRun = newest->Description == m_description && newest->MergeRevision == history.revision()
+                             && newest->Slice == requireProject()->currentFile() && newest->OtherSlices.isEmpty()
+                             && newest->StoredOutputSettings == settingsChanged && newest->StoredGenerationSettings == generationChanged
+                             && (!settingsChanged || newest->OutputSettingsAfter == m_settingsBefore)
+                             && (!generationChanged || newest->GenerationSettingsAfter == m_generationBefore);
+        if (sameRun)
         {
-            newest->OutputSettingsAfter = settingsNow;
-            history.noteNewestStepChanged();
+            if (settingsChanged) newest->OutputSettingsAfter = settingsNow;
+            if (generationChanged) newest->GenerationSettingsAfter = generationNow;
+            mergePixelChangesIntoStep(newest);
+            CaptureUndoBaseline();
+            history.noteNewestStepChanged(newest->dataSize());
             newest->MergeRevision = history.revision();
             return;
         }
@@ -535,6 +633,12 @@ CommandStep::~CommandStep()
             event.OutputSettingsBefore = m_settingsBefore;
             event.OutputSettingsAfter = settingsNow;
         }
+        if (generationChanged)
+        {
+            event.StoredGenerationSettings = true;
+            event.GenerationSettingsBefore = m_generationBefore;
+            event.GenerationSettingsAfter = generationNow;
+        }
         event.CurvesRemoved = removed;
         event.CurvesAdded = added;
         if (objectsChanged)
@@ -547,7 +651,10 @@ CommandStep::~CommandStep()
     if (m_mergeRuns && onlySettings && !history.undoSteps().isEmpty())
     {
         UndoEvent *stored = history.undoSteps().first().data();
-        if (stored->StoredOutputSettings && stored->Description == m_description) stored->MergeRevision = history.revision(); //a run starts
+        if ((stored->StoredOutputSettings || stored->StoredGenerationSettings) && stored->Description == m_description)
+        {
+            stored->MergeRevision = history.revision(); //a run starts
+        }
     }
 }
 
@@ -637,6 +744,11 @@ qint64 UndoEvent::dataSize() const
         }
     }
     if (StoredOutputSettings) size += 2 * static_cast<qint64>(sizeof(UndoOutputSettings));
+    if (StoredGenerationSettings)
+    {
+        size += 2 * static_cast<qint64>(sizeof(UndoGenerationSettings))
+                + (GenerationSettingsBefore.Segments.count() + GenerationSettingsAfter.Segments.count()) * static_cast<qint64>(sizeof(UndoSegmentGeneration));
+    }
     size += MaskChanges.count() * (CURVE_CHANGE_OVERHEAD + 2 * static_cast<qint64>(sizeof(UndoMaskProperties)));
     size += SegmentChanges.count() * (CURVE_CHANGE_OVERHEAD + 2 * static_cast<qint64>(sizeof(UndoSegmentProperties)));
     for (const QList<UndoOutputObjectRecord> *records : {&OutputObjectsBefore, &OutputObjectsAfter})

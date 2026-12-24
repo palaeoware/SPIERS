@@ -84,6 +84,8 @@ public:
 
     /// Machine-learning generation (features, training, flood fill); null only if OpenCV failed MLInterface::TestML()
     MLInterface *mlInterface() const;
+    /// The radial (beam hardening) correction: its parameters follow the Radial tab's controls
+    const BeamHardening *beamHardening() const;
 
     bool ApplyMaskFloodFill(int x, int y, int maskId);
     bool MaskFloodFillForAllClicks() const;
@@ -558,6 +560,14 @@ private:
      *
      **/
     void ApplyUndoOutputSettings(const UndoEvent &event, bool after);
+    /**
+     *
+     * Puts back the generation settings @p event changed, as they were before
+     * it (@p after false) or after it, with their controls (signals blocked:
+     * nothing is generated), as the controls' handlers would.
+     *
+     **/
+    void ApplyUndoGenerationSettings(const UndoEvent &event, bool after);
     /**
      *
      * Puts back the mask and segment settings @p event changed, as they were

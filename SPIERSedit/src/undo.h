@@ -171,6 +171,41 @@ struct UndoSegmentChange
     UndoSegmentProperties After;    /// Its settings after it
 };
 
+/// A segment's generation settings (Segment's fields of the same names; machine learning's are not kept)
+struct UndoSegmentGeneration
+{
+    int LinPercent[3] = {0, 0, 0};  /// Segment::LinPercent
+    int LinGlobal = 0;              /// Segment::LinGlobal
+    bool LinInvert = false;         /// Segment::LinInvert
+    int RangeBase = 0;              /// Segment::RangeBase
+    int RangeTop = 0;               /// Segment::RangeTop
+
+    bool operator==(const UndoSegmentGeneration &other) const;
+};
+
+/**
+ *
+ * The generation settings, as an undo step keeps them: each segment's, the
+ * project's (local contrast, range, gradient, hidden masks locked) and the
+ * radial correction's (kept in its controls). Not machine learning's.
+ *
+ **/
+struct UndoGenerationSettings
+{
+    QList<UndoSegmentGeneration> Segments;  /// Each segment's, by index
+    ProjectGenerationSettings Project;      /// Project::generationSettings()
+    int RadialCentreX = 0;                  /// MainWindow::GetRadialCentreX()
+    int RadialCentreY = 0;                  /// MainWindow::GetRadialCentreY()
+    int RadialRadius = 0;                   /// MainWindow::GetRadialRadius()
+    int RadialAdjust = 0;                   /// MainWindow::GetRadialAdjust()
+
+    bool operator==(const UndoGenerationSettings &other) const;
+    bool operator!=(const UndoGenerationSettings &other) const
+    {
+        return !(*this == other);
+    }
+};
+
 /**
  *
  * The Output panel's settings, as an undo step keeps them.
@@ -230,6 +265,9 @@ public:
     bool StoredOutputSettings = false;      /// The step changed the output settings: both below are kept
     UndoOutputSettings OutputSettingsBefore;    /// The output settings before the step
     UndoOutputSettings OutputSettingsAfter;     /// The output settings after it
+    bool StoredGenerationSettings = false;  /// The step changed the generation settings: both below are kept
+    UndoGenerationSettings GenerationSettingsBefore;    /// The generation settings before the step
+    UndoGenerationSettings GenerationSettingsAfter;     /// The generation settings after it
     quint64 MergeRevision = 0;              /// History revision when a merging step was stored or extended: its run goes on only while unchanged
     QList<UndoPixelChange> PixelChanges;    /// How the pixel buffers changed since the step before
     bool StoredPixels = false;  /// The step recorded the pixel buffers (every step but a slice change): Undo and Redo mark them changed
@@ -294,6 +332,9 @@ UndoOutputSettings CurrentOutputSettings();
 /// Every mask's panel settings, by index
 QList<UndoMaskProperties> CurrentMaskProperties();
 
+/// The generation settings as they are now
+UndoGenerationSettings CurrentGenerationSettings();
+
 /// Every segment's panel settings, by index
 QList<UndoSegmentProperties> CurrentSegmentProperties();
 
@@ -332,6 +373,7 @@ private:
     UndoOutputSettings m_settingsBefore;                    /// The output settings before the command
     QList<UndoMaskProperties> m_masksBefore;                /// The masks' settings before the command
     QList<UndoSegmentProperties> m_segmentsBefore;          /// The segments' settings before the command
+    UndoGenerationSettings m_generationBefore;              /// The generation settings before the command
     QList<UndoCurveRecord> m_curvesBefore;                  /// The curves before the command
     QList<UndoOutputObjectRecord> m_outputObjectsBefore;    /// The output objects before the command
 };

@@ -32,12 +32,19 @@ public:
     int GetCorrectionAtWorkingImageCoordinates(int x, int y, const ProjectGeometry &geometry);
     bool HasSample();
     void SetParams(int x, int y, int radius, int adjust);
+    int centreX() const;    /// The centre's x, as last set by SetParams()
+    int centreY() const;    /// The centre's y, as last set by SetParams()
+    int radius() const;     /// The radius, as last set by SetParams()
+    int adjust() const;     /// The adjustment, as last set by SetParams()
 private:
     int *sampleBuffer, *sampleCountBuffer;
     int sampleBufferSize;
     long Sample(int file, int centerX, int centerY);
     bool IsLocked(int x, int y, const ProjectGeometry &geometry, const QByteArray &lockBuffer);
-    int cx, cy, rad, adj;
+    int cx = 0;             /// Centre x
+    int cy = 0;             /// Centre y
+    int rad = 0;            /// Radius
+    int adj = 0;            /// Adjustment
 };
 
 #endif // BEAMHARDENING_H

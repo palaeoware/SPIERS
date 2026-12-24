@@ -156,6 +156,14 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   `MainWindow::ApplyUndoMaskSegmentChanges()` sets them and does what the panels do (rebuild the panels, curves and
   output objects, redraw; activation also `ResetFilesDirty()` and the range histogram; activation or colour rebuild
   the 3D preview). Choosing the current mask or segment is tool state, not a step.
+- Generation settings (`UndoGenerationSettings`: each segment's linear and range values, `ProjectGenerationSettings`,
+  the radial values; not machine learning's) are recorded by every `CommandStep`; their handlers merge runs, and a
+  range histogram drag merges its moves. The radial values are read from `BeamHardening` (`MainWindow::beamHardening()`),
+  not the controls: in a handler the control already shows the new value, so a snapshot of model values taken there is
+  the old state only if the handler has not written the model yet. A merging run with Generate auto on also merges its
+  pixel changes (`mergePixelChangesIntoStep()`: XOR of XORs) and recounts the step's size
+  (`noteNewestStepChanged(dataSize)`). `ApplyUndoGenerationSettings()` sets the controls with signals blocked, so
+  Undo and Redo never generate.
 - "Move item to group" waits for a group to be picked (`m_outputRegroupMode`, objects marked `TempSelected`).
   `EndOutputRegroupMode()` ends the wait in Undo, Redo, `Start()` and `ReplaceWithFreshProject()`: anything that can
   replace the output objects must end it, or the next selection moves the wrong objects.

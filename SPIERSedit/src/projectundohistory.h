@@ -98,6 +98,8 @@ public:
     void addUndo(const Step &step, qint64 dataSize);
     /// The newest undo step was changed in place (a run of setting changes extends it): views of the lists refresh
     void noteNewestStepChanged();
+    /// As noteNewestStepChanged(), when the step now holds @p dataSize bytes of data (a run that merged pixel changes)
+    void noteNewestStepChanged(qint64 dataSize);
     /// Move the newest undo step to the front of the redo list
     void moveNewestUndoToRedo();
     /// Move the newest redo step to the front of the undo list

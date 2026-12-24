@@ -55,6 +55,16 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
   *Lock or unlock segment*, *Activate segments*, *Deactivate segments*,
   *Lock segments*, *Unlock segments*, *Move segment up* or *down*: the same
   for segments. Choosing the current mask or segment is not a step.
+- *Set linear red* (green, blue, global), *Invert linear generation*, *Set
+  range base* or *top*, *Drag segment range*, *Distribute segments over
+  range*, *Set range hard fill*, *Set range selected only*, *Lock hidden
+  masks for generation*, *Set LCE boost* (radius, adjustment), the gradient
+  settings and the radial settings (*Set radial centre*, centre X and Y,
+  radius, adjustment): changes to the generation settings. As for the Output
+  panel, a run of changes to one setting, or one drag in the range
+  histogram, is one step. With *Generate auto* ticked, the step also holds
+  the current slice's regenerated image, so Undo puts back both. The
+  machine learning settings are not undo steps.
 
 The second line gives the slice the step was made on, the time, and the
 memory the step uses. A step keeps only the pixels that changed, so a

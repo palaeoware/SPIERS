@@ -46,6 +46,14 @@ void ProjectUndoHistory::noteNewestStepChanged()
     m_revision++;
 }
 
+void ProjectUndoHistory::noteNewestStepChanged(qint64 dataSize)
+{
+    m_revision++;
+    if (m_undoSizes.isEmpty()) return;
+    m_totalSize += dataSize - m_undoSizes.first();
+    m_undoSizes.first() = dataSize;
+}
+
 void ProjectUndoHistory::moveNewestUndoToRedo()
 {
     m_revision++;
