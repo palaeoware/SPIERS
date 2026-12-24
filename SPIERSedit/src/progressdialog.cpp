@@ -1111,22 +1111,30 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, StrokeButton butto
     m_escapePressed = false;
     int count = 0;
     double BaseOffset = slices.stretches[requireProject()->currentFile()];
-    //the slices the loop below visits: forwards, then backwards, each up to and
-    //including the first slice the brush no longer reaches
+    //the slices the loop below visits: forwards, then backwards, each up to the
+    //last slice the brush reaches
     int sliceTotal = 0;
     for (int direction : {1, -1})
     {
         for (int file = direction == 1 ? requireProject()->currentFile() : requireProject()->currentFile() - 1;
                 file >= 0 && file < slices.files.count(); file += direction)
         {
-            sliceTotal++;
             if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - BaseOffset),
                                                          PaintBrush::shapeFor(requireProject()->brushSettings().square, true)))
             {
                 break;
             }
+            sliceTotal++;
         }
     }
+    // Whether the brush paints any pixel on a slice: the loop's own test (the brush sized for the slice).
+    // It leaves the brush sized for that slice, as the loop sizes it again anyway
+    auto brushReaches = [&slices, BaseOffset](int file)
+    {
+        guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true),
+                                  qAbs(slices.stretches[file] - BaseOffset));
+        return guiState().brush().PixelCount > 0;
+    };
     progressBar->setMaximum(qMax(1, sliceTotal));
     int wfile = requireProject()->currentFile();
 
@@ -1200,6 +1208,21 @@ past:
         if (wfile < 0) //turned back from the first slice: there is nothing behind it
         {
             done = true;
+        }
+        // A slice the brush does not reach is not loaded (it used to be loaded, painted with
+        // nothing and saved unchanged): going forwards, turn back; going back, stop
+        if (done == false && !brushReaches(wfile))
+        {
+            if (forwards)
+            {
+                forwards = false;
+                wfile = requireProject()->currentFile() - 1;
+                if (wfile < 0 || !brushReaches(wfile)) done = true;
+            }
+            else
+            {
+                done = true;
+            }
         }
         if (done == false) //should be able to load next file
             loadForBrush(wfile);
