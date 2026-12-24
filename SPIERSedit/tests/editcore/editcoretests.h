@@ -48,6 +48,7 @@ private slots:
     void olderFileWithoutZSamplingOpensUnsampled();
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
+    void panelsStartDockedInTheForm();
     void panelVisibilitySurvivesSaveAndReopen();
     void selectionSurvivesSaveAndReopen();
     void brushSettingsSurviveSaveAndReopen();
