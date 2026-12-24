@@ -26,7 +26,12 @@
 #include "slowworkprogress.h"
 #include "globals.h"
 
+#include <QThread>
+#include <QtConcurrent/QtConcurrentMap>
+
 #include <cstring>
+
+static constexpr int DECOMPRESS_BATCH = 8; /// Most 3D stroke records Undo or Redo decompresses at once
 
 bool ThreeDStroke::active() const
 {
@@ -255,18 +260,25 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
     SlowWorkProgress progress(QStringLiteral("%1 the 3D stroke on %2 other slices...").arg(after ? QStringLiteral("Redoing") : QStringLiteral("Undoing")).arg(records.count()),
                               static_cast<int>(records.count()));
     WriteAllData(current);
-    for (int i = 0; i < records.count(); i++)
+    // Decompressing touches no project data, so a batch of records is decompressed at once on the
+    // pool threads; the batch limits the memory held (two buffers the size of each record's area)
+    const int batchSize = qBound(1, QThread::idealThreadCount(), DECOMPRESS_BATCH);
+    for (int start = 0; start < records.count(); start += batchSize)
     {
-        const ThreeDStrokeSlice &record = records[i];
-        progress.setProgress(i);
-        // Only the buffers the stroke changed on this slice are loaded, restored and saved: the
-        // others keep another slice's data meanwhile, but are not marked changed, so nothing
-        // writes them, and the current slice is loaded again below
-        const ThreeDStrokeChanges changes = decompress(record);
-        const QList<bool> parts = changedParts(record, changes);
-        loadSlice(record, &parts);
-        restore(record, changes, after, &parts);
-        WriteAllData(record.slice);
+        const QList<ThreeDStrokeSlice> batch = records.mid(start, batchSize);
+        const QList<ThreeDStrokeChanges> decompressed = QtConcurrent::blockingMapped<QList<ThreeDStrokeChanges>>(batch, &ThreeDStroke::decompress);
+        for (int i = 0; i < batch.count(); i++)
+        {
+            const ThreeDStrokeSlice &record = batch[i];
+            progress.setProgress(start + i);
+            // Only the buffers the stroke changed on this slice are loaded, restored and saved: the
+            // others keep another slice's data meanwhile, but are not marked changed, so nothing
+            // writes them, and the current slice is loaded again below
+            const QList<bool> parts = changedParts(record, decompressed[i]);
+            loadSlice(record, &parts);
+            restore(record, decompressed[i], after, &parts);
+            WriteAllData(record.slice);
+        }
     }
     progress.setProgress(static_cast<int>(records.count()));
     LoadAllData(current);
