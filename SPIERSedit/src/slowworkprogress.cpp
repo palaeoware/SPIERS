@@ -65,7 +65,10 @@ void SlowWorkProgress::showIfSlow()
         m_dialog = new QProgressDialog(m_label, QString(), 0, m_total, g_mainWindow);
         m_dialog->setObjectName(QStringLiteral("slowWorkProgress"));
         m_dialog->setWindowTitle(QStringLiteral("Please wait"));
-        m_dialog->setWindowModality(Qt::WindowModal);
+        // Not modal: QProgressDialog::setValue() on a modal dialog processes every event, user input
+        // included, so Escape would close it and clicks reach the window mid-work. No close button either.
+        m_dialog->setWindowModality(Qt::NonModal);
+        m_dialog->setWindowFlags(Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint);
         m_dialog->setMinimumDuration(0);
         m_dialog->setAutoClose(false);
         m_dialog->setAutoReset(false);

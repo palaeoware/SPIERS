@@ -1812,7 +1812,9 @@ void TestEditing::threeDDragIsOneUndoStep()
  * progress dialog once they have run longer than a second (slices not in the
  * cache are read from disk). A quick one shows nothing; the threshold is
  * lowered to 0 here so the small test dataset shows it. A Restore shows one
- * dialog, not one more for each stroke it undoes.
+ * dialog, not one more for each stroke it undoes. Keys pressed while it
+ * shows wait until the work is done: Escape used to close the dialog (and
+ * let input reach the window while another slice was in the editor).
  *
  **/
 void TestEditing::slowUndoShowsProgress()
@@ -1826,15 +1828,30 @@ void TestEditing::slowUndoShowsProgress()
     // Record each progress dialog seen while the work runs (the dialog processes events to be painted)
     QStringList labels;
     QList<QPointer<QProgressDialog>> dialogs; // QPointer: a new dialog may get a deleted one's address
+    bool pressEscape = false;
+    bool hiddenDuringWork = false;
     QTimer watcher;
     watcher.setInterval(0);
-    QObject::connect(&watcher, &QTimer::timeout, [&labels, &dialogs]()
+    QObject::connect(&watcher, &QTimer::timeout, [&labels, &dialogs, &pressEscape, &hiddenDuringWork]()
     {
+        // The dialog exists only while the work runs: hidden then means something closed it early
         QProgressDialog *dialog = g_mainWindow->findChild<QProgressDialog *>(QStringLiteral("slowWorkProgress"));
-        if (dialog && dialog->isVisible() && !dialogs.contains(dialog))
+        if (!dialog) return;
+        if (!dialog->isVisible())
+        {
+            if (dialogs.contains(dialog)) hiddenDuringWork = true;
+            return;
+        }
+        if (!dialogs.contains(dialog))
         {
             dialogs.append(dialog);
             labels.append(dialog->labelText());
+            if (pressEscape && dialog->windowHandle())
+            {
+                // Queued as the system would deliver a key press while the work runs
+                QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(dialog->windowHandle(), QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+                QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(dialog->windowHandle(), QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
+            }
         }
     });
     watcher.start();
@@ -1856,9 +1873,13 @@ void TestEditing::slowUndoShowsProgress()
     QCOMPARE(labels, QStringList());
 
     guiState().setSlowWorkShowAfterMs(0);
+    pressEscape = true;
     invokeSlot("Redo");
+    pressEscape = false;
     QVERIFY2(sliceFiles() == afterStroke, "Redo of the 3D stroke");
     QCOMPARE(labels, QStringList({QStringLiteral("Redoing the 3D stroke on %1 other slices...").arg(others)}));
+    QVERIFY2(!hiddenDuringWork, "Escape closed the progress dialog while the work ran");
+    QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 1);
     invokeSlot("Undo");
     QVERIFY2(sliceFiles() == before, "Undo of the 3D stroke");
     QCOMPARE(labels.last(), QStringLiteral("Undoing the 3D stroke on %1 other slices...").arg(others));

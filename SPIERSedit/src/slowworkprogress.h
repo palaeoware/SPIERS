@@ -30,12 +30,14 @@ class QProgressDialog;
  * slow, such as Undo of a 3D stroke whose slices must be read from disk.
  * Nothing is shown at first; once the work has run longer than
  * GuiState::slowWorkShowAfterMs() (1 s), the next setProgress() shows a
- * window-modal progress dialog with no Cancel button (the work cannot stop
- * half way) and a wait cursor, which go when the object is destroyed.
+ * progress dialog with no Cancel or close button (the work cannot stop half
+ * way) and a wait cursor, which go when the object is destroyed.
  *
  * While the dialog shows, setProgress() processes events other than user
- * input so it is painted: the caller must pause the timers
- * (GuiState::setTimersPaused()) around the work.
+ * input so it is painted; keys and clicks wait until the work is done. The
+ * dialog is not modal on purpose: QProgressDialog::setValue() on a modal
+ * dialog processes user input too. Timers still fire: the caller must pause
+ * them (GuiState::setTimersPaused()) around the work.
  *
  * One inside another (a 3D stroke's Undo inside a Restore of several steps)
  * shows no dialog of its own: its setProgress() keeps the outer one painted,

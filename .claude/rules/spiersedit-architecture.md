@@ -95,7 +95,8 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   No undo records nothing and calls `MainWindow::ClearUndoHistory()`.
 - Undo and Redo of a stroke (`applyToSlices()`) and the panel's Restore use `SlowWorkProgress`: a progress dialog
   that appears only after `GuiState::slowWorkShowAfterMs()` (1 s; tests lower it). It processes events other than
-  user input while shown, so the timers must be paused around the work. One inside another keeps the outer dialog
+  user input while shown (input waits until the work is done), so the timers must be paused around the work. Keep
+  it non-modal: `QProgressDialog::setValue()` on a modal dialog processes user input too. One inside another keeps the outer dialog
   painted instead of showing its own. Use it for other GUI-thread work that is usually quick but can be slow.
 - `ProjectUndoHistory::trimToMemoryLimit()` never drops the two newest steps, so a stroke over the limit stays
   undoable; step sizes are `qint64`.
