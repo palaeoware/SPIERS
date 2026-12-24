@@ -73,7 +73,7 @@ void runEditScript(bool withPreviewBuilds)
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
-    guiState().brush().resize(6, 0, 0);
+    guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
     for (int step = 0; step < 24; step++)
     {
         if (withPreviewBuilds && step % 4 == 0)
@@ -101,7 +101,7 @@ QStringList runBrightenScript(bool withPreviewBuilds)
     Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
     requireProject()->setCurrentMode(0);
     requireProject()->setCurrentSegment(0);
-    guiState().brush().resize(6, 0, 0);
+    guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
     Harness::endStroke();
     for (int step = 0; step < 40; step++)
     {
@@ -518,7 +518,7 @@ void TestConcurrency::previewWorkerSlices()
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
-    guiState().brush().resize(8, 0, 0);
+    guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
     const int maskedSlices[] = {2, 9};
     for (int slice : maskedSlices)
     {
@@ -575,7 +575,7 @@ void TestConcurrency::sliceSavesDoNotWaitForTheDisk()
     SliceWriter &writer = requireProject()->sliceWriter();
     writer.flush();
     writer.setWriteDelay(200);
-    guiState().brush().resize(4, 1, 0);
+    guiState().brush().resize(4, PaintBrush::Shape::Round, 0);
 
     QElapsedTimer timer;
     timer.start();
@@ -625,7 +625,7 @@ void TestConcurrency::readsSeeQueuedSliceWrites()
 
     Harness::gotoSlice(3);
     requireProject()->setCurrentSegment(0);
-    guiState().brush().resize(5, 1, 0);
+    guiState().brush().resize(5, PaintBrush::Shape::Round, 0);
     guiState().brush().lock(40, 30, 255);
     guiState().brush().mask(40, 30, requireProject()->maxUsedMask());
     guiState().brush().brighten(40, 30, 0, 60);

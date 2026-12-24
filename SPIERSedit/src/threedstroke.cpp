@@ -50,7 +50,7 @@ void ThreeDStroke::begin(int button)
     m_button = button;
     m_path.clear();
     requireProject()->dirtyPixels().fill(0);
-    guiState().brush().resize(requireProject()->brushSettings().size, 2, 0);
+    guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true), 0);
     prepareSlice(&m_lceSample, &m_locks);
     const ProjectGeometry geometry = requireProject()->geometry();
     m_currentSliceBefore = capture(requireProject()->currentFile(), QRect(0, 0, geometry.fwidth, geometry.fheight));

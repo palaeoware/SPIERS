@@ -402,18 +402,8 @@ void MainWindow::BrushChanged(int trans)
         brushSettings.size = trans;
     });
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-    if (brushSettings.threeD)
-    {
-        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 2, 0);
-        else guiState().brush().resize(brushSettings.size, 3, 0);
-        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
-    }
-    else
-    {
-        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 0, 0);
-        else guiState().brush().resize(brushSettings.size, 1, 0);
-        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
-    }
+    guiState().brush().resize(brushSettings.size, PaintBrush::shapeFor(brushSettings.square, brushSettings.threeD), 0);
+    if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
 }
 
 void MainWindow::Mode_Changed(QAction *temp2)
@@ -488,18 +478,8 @@ void MainWindow::SquareToggled()
     });
 
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-    if (brushSettings.threeD)
-    {
-        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 2, 0);
-        else guiState().brush().resize(brushSettings.size, 3, 0);
-        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
-    }
-    else
-    {
-        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 0, 0);
-        else guiState().brush().resize(brushSettings.size, 1, 0);
-        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
-    }
+    guiState().brush().resize(brushSettings.size, PaintBrush::shapeFor(brushSettings.square, brushSettings.threeD), 0);
+    if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
 }
 
 void MainWindow::on_actionSegment_brush_applies_masks_triggered()
@@ -567,18 +547,8 @@ void MainWindow::on_action3D_Brush_toggled(bool mode)
     });
     SetUpBrushEnabling();
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-    if (brushSettings.threeD)
-    {
-        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 2, 0);
-        else guiState().brush().resize(brushSettings.size, 3, 0);
-        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
-    }
-    else
-    {
-        if (brushSettings.square) guiState().brush().resize(brushSettings.size, 0, 0);
-        else guiState().brush().resize(brushSettings.size, 1, 0);
-        if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
-    }
+    guiState().brush().resize(brushSettings.size, PaintBrush::shapeFor(brushSettings.square, brushSettings.threeD), 0);
+    if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
 }
 
 /**

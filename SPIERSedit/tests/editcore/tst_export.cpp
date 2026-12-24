@@ -48,7 +48,7 @@ void TestExport::initTestCase()
     QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
-    guiState().brush().resize(10, 0, 0);
+    guiState().brush().resize(10, PaintBrush::Shape::Square, 0);
     for (int slice = 3; slice < 8; slice++)
     {
         Harness::gotoSlice(slice);

@@ -1128,7 +1128,8 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, const 
         // Each slice starts unpainted: brighten adds only what a pixel has not had yet in this stroke, so a
         // record shared by all slices left every slice but the first unchanged
         requireProject()->dirtyPixels().fill(0);
-        guiState().brush().resize(requireProject()->brushSettings().size, 2, qAbs(slices.stretches[wfile] - BaseOffset));
+        guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true),
+                                  qAbs(slices.stretches[wfile] - BaseOffset));
 
         if (wfile != requireProject()->currentFile() || !currentSliceBefore)
         {
@@ -1211,7 +1212,7 @@ past:
         ThreeDStroke::unpack(*currentSliceBefore, currentSliceBefore->before);
         WriteAllData(requireProject()->currentFile());
     }
-    guiState().brush().resize(requireProject()->brushSettings().size, 2, 0);
+    guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true), 0);
     guiState().setTimersPaused(timersWerePaused);
     if (changes && !cancelled)
     {

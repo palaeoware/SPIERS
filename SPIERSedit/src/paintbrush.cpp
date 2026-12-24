@@ -43,7 +43,7 @@ PaintBrush &GuiState::brush()
 
 PaintBrush::PaintBrush()
 {
-    resize(5, 0, 0);
+    resize(5, PaintBrush::Shape::Square, 0);
 }
 
 PaintBrush::~PaintBrush()
@@ -52,11 +52,14 @@ PaintBrush::~PaintBrush()
     return;
 }
 
-void PaintBrush::resize(int size, int shape, double o)
+PaintBrush::Shape PaintBrush::shapeFor(bool square, bool threeD)
+{
+    if (threeD) return square ? Shape::Cube : Shape::Ball;
+    return square ? Shape::Square : Shape::Round;
+}
+
+void PaintBrush::resize(int size, Shape shape, double offset)
 //set up the brush - size is radius
-//shape - 0=square, 1=circle, 2+ reserved
-// 2 is now 3d square (cuboid) brush
-// 3 is 3d 3d ellipsoid brush
 {
     int x, y;
     int d = size * size;
@@ -81,7 +84,7 @@ void PaintBrush::resize(int size, int shape, double o)
     TopLinesCount = 0;
     BottomLinesCount = 0;
 
-    if (shape == 0)   //square
+    if (shape == Shape::Square)
     {
         for (x = 0 - (size - 1); x < size; x++)
             for (y = 0 - (size - 1); y < size; y++)
@@ -120,7 +123,7 @@ void PaintBrush::resize(int size, int shape, double o)
             Dist.append(qMax(qAbs(Xpos[i]), qAbs(Ypos[i])));
 
     }
-    else if (shape == 1)     //circle
+    else if (shape == Shape::Round)
     {
         //do special cases
         if (size == 2)
@@ -350,10 +353,10 @@ void PaintBrush::resize(int size, int shape, double o)
             Dist.append(sqrt(static_cast<double>(Xpos[i]*Xpos[i] + Ypos[i]*Ypos[i])));
 
     }
-    else if (shape == 2 || shape == 3)
+    else if (shape == Shape::Cube || shape == Shape::Ball)
     {
         //3d shapes
-        ThreeDBrushPixels(&Xpos, &Ypos, &PixelCount, o, shape);
+        ThreeDBrushPixels(&Xpos, &Ypos, &PixelCount, offset, shape);
 
         const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
         int max = qMax(qMax(brushSettings.size, brushSettings.sizeY), brushSettings.sizeZ);
@@ -475,11 +478,11 @@ bool PaintBrush::threeDBrushReaches(double offset) const
     return static_cast<int>(threeDBrushSectionRadius(offset)) > 0;
 }
 
-void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, int mode)
+void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape)
 {
-    Q_UNUSED(mode);
+    Q_UNUSED(shape);
     //returns pixel list of 3D slice, offset is slice offset - in slices
-    //mode - 2 is cuboid, 3 is ellipsoid (both are drawn as a ball for now)
+    //Shape::Cube and Shape::Ball are both drawn as a ball (a cube has never been implemented)
     const double LR = threeDBrushSectionRadius(offset);
     if (LR > 0.0)
     {
