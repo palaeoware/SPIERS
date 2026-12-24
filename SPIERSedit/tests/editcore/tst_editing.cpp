@@ -812,6 +812,61 @@ void TestEditing::curveUndoAfterDeletingACurve()
 
 /**
  *
+ * Undo after a curve is deleted and a new one added in its place in the
+ * list: each step must go back to the curve it was made on. Curves 0 and 1
+ * are drawn, curve 0 deleted (curve 1 becomes curve 0), a new curve added
+ * (curve 1 again) and drawn. Undo empties the new curve and leaves the other;
+ * the next Undo empties the other and leaves the new curve empty.
+ *
+ **/
+void TestEditing::curveUndoKeepsToEachCurveAfterDeleteAndAdd()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_curve_undo_delete_add"), &error), qPrintable(error));
+    invokeSlot("on_Curve_Add_pressed");
+    invokeSlot("on_Curve_Add_pressed");
+    drawNodes(0, {QPoint(20, 20), QPoint(70, 22), QPoint(72, 60)});
+    drawNodes(1, {QPoint(30, 30), QPoint(60, 32), QPoint(50, 60)});
+    auto pointCount = [](int curve)
+    {
+        return requireProject()->curves()[curve]->SplinePoints[0]->Count;
+    };
+
+    selectOnly(requireProject()->curves(), {0});
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr || !box->text().startsWith(QStringLiteral("This will remove"))) return false;
+        box->button(QMessageBox::Ok)->click();
+        return true;
+    });
+    invokeSlot("on_CurveDelete_pressed");
+    QCOMPARE(requireProject()->curveCount(), 1);
+    invokeSlot("on_Curve_Add_pressed");
+    QCOMPARE(requireProject()->curveCount(), 2);
+    const int keptPoints = pointCount(0);
+    drawNodes(1, {QPoint(40, 40), QPoint(65, 45), QPoint(45, 66), QPoint(25, 50)});
+    const int newPoints = pointCount(1);
+    QVERIFY(keptPoints > 0 && newPoints > 0 && newPoints != keptPoints);
+    QCOMPARE(pointCount(0), keptPoints);
+
+    invokeSlot("Undo");
+    QCOMPARE(pointCount(0), keptPoints);
+    QCOMPARE(pointCount(1), 0);
+    invokeSlot("Undo");
+    QCOMPARE(pointCount(0), 0);
+    QCOMPARE(pointCount(1), 0);
+    invokeSlot("Redo");
+    QCOMPARE(pointCount(0), keptPoints);
+    QCOMPARE(pointCount(1), 0);
+    invokeSlot("Redo");
+    QCOMPARE(pointCount(0), keptPoints);
+    QCOMPARE(pointCount(1), newPoints);
+    DialogResponder::instance()->reset();
+}
+
+/**
+ *
  * A new project must start with a zeroed stroke buffer. Leave a stroke
  * unfinished so the buffer holds marks, then start a project of the same size:
  * resizing alone would keep the old marks and spoil the first stroke.
