@@ -107,6 +107,9 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - Keep the baseline equal to the newest step's state: `CaptureUndoBaseline()` after a step, Undo, Redo and loading
   another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
   capture it inside `LoadAllData()`: the 3D stroke loads other slices into the editor's buffers.
+- Undo, Redo and the panel's Restore all store edits not yet stored (anything undo-dirty) as a step first, which
+  clears the redo steps: Undo then undoes those edits, Redo has nothing left to redo. Never let a slice change
+  store them while Redo is taking steps (its `UndoTimer()` empties the redo list).
 - A slice change stores a move step and the new slice's start step (no pixel data: its state is the slice as
   loaded). `Undo()`/`Redo()` treat the pair as one press.
 - Steps carry `Description`, `Slice` and `Created` for the Undo History panel (`UndoHistoryPanel`). Code that

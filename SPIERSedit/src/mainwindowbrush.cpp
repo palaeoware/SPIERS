@@ -254,14 +254,24 @@ void MainWindow::Redo()
     if (guiState().active())
     {
         ProjectUndoHistory &history = requireProject()->undoHistory();
+
+        // Edits not yet stored are stored first, as Undo does: like any edit, they end the
+        // steps that could be redone, so there is then nothing to redo and the edits stay.
+        // (Redo used to drop them; across a slice change, the move's undo timer stored them
+        // and emptied the redo list while Redo was still taking steps from it.)
+        const QList<Segment *> segments = requireProject()->segments();
+        const int segmentCount = requireProject()->segmentCount();
+        bool unstored = requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty();
+        for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) unstored = true;
+        if (unstored) MakeUndo("");
+
         if (history.redoSteps().count() < 1)
         {
             // Nothing to redo: do nothing (this used to call Error(), which quits).
             actionRedo->setEnabled(false);
+            if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
             return;
         }
-
-        //Ignore dirtyness
 
         // Keep each step alive while it restores (restoring can move the slice)
         ProjectUndoHistory::Step restoring = history.redoSteps()[0];

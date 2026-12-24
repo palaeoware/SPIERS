@@ -34,6 +34,18 @@ The oldest step is at the top. The current state is shown in **bold**.
 Steps that have been undone, and can be redone, are listed below it in
 grey italics.
 
+Edits not yet stored
+--------------------
+
+Brush edits become a step only when the undo timer next fires, every few
+seconds. If you press *Undo* or *Redo* before then, the edits are stored
+as a step first, so they are never lost without a step to undo:
+
+- *Undo* stores them and then undoes them: the slice goes back to how it
+  was before them, and *Redo* puts them back.
+- *Redo* stores them and keeps them. As with any new edit, the steps that
+  could be redone are then lost, so there is nothing left to redo.
+
 Restoring a step
 ----------------
 

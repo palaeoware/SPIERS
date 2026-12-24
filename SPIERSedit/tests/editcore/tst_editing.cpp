@@ -2246,7 +2246,9 @@ void TestEditing::undoHistoryPanelRestoreStoresEditsFirst()
  *   end the redo steps there were: Redo then puts back only the edits.
  *   (Undo used to keep the old redo steps, and a second Redo put back the
  *   older step as it was stored, silently dropping the edits.)
- * - Redo drops them: the slice becomes the step redone.
+ * - Redo does the same: it stores them as a step, which ends the redo
+ *   steps, so there is nothing left to redo and the edits stay. (Redo used
+ *   to drop them: the slice became the step redone.)
  *
  **/
 void TestEditing::undoAndRedoWithUnstoredEdits()
@@ -2276,9 +2278,47 @@ void TestEditing::undoAndRedoWithUnstoredEdits()
     invokeSlot("Undo");
     QVERIFY2(sliceFiles() == start, "back to the start");
     dragStroke({QPoint(40, 70), QPoint(50, 72)}, false, false);
-    QVERIFY(sliceFiles() != start);
+    const QStringList afterQ = sliceFiles();
+    QVERIFY(afterQ != start);
     invokeSlot("Redo");
-    QVERIFY2(sliceFiles() == afterP, "Redo drops the unstored edit");
+    QVERIFY2(sliceFiles() == afterQ, "Redo stores the unstored edit and keeps it");
+    QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
+    QVERIFY(!g_mainWindow->actionRedo->isEnabled());
+    QVERIFY(g_mainWindow->actionUndo->isEnabled());
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == start, "Undo takes the stored edit back");
+}
+
+/**
+ *
+ * Redo when the next step is a slice change and there are edits not yet
+ * stored: Redo stores the edits, which ends the redo steps, and stays on the
+ * slice. (Redo used to move slice, whose undo timer stored the edits and
+ * emptied the redo list, then took a step from the empty list.)
+ *
+ **/
+void TestEditing::redoAcrossASliceChangeWithUnstoredEdits()
+{
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_redo_unstored_move"), &error), qPrintable(error));
+    const QStringList start = sliceFiles();
+    Harness::gotoSlice(6);
+    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
+    invokeSlot("Undo");
+    invokeSlot("Undo");
+    QCOMPARE(requireProject()->currentFile(), 5);
+    QVERIFY(requireProject()->undoHistory().redoSteps().count() >= 2);
+    QVERIFY(requireProject()->undoHistory().redoSteps().first()->FileNumber >= 0); // the slice change is next
+    dragStroke({QPoint(60, 60), QPoint(70, 62)}, false, false); // not stored yet
+    const QStringList painted = sliceFiles();
+    invokeSlot("Redo");
+    QCOMPARE(requireProject()->currentFile(), 5);
+    QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
+    QVERIFY2(sliceFiles() == painted, "the edit is kept");
+    QVERIFY(!g_mainWindow->actionRedo->isEnabled());
+    invokeSlot("Undo");
+    QCOMPARE(requireProject()->currentFile(), 5);
+    QVERIFY2(sliceFiles() == start, "Undo takes the stored edit back");
 }
 
 /**
