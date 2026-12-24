@@ -1385,7 +1385,7 @@ void ApplyDefaultSettings()
     requireProject()->segments()[0]->Colour[2] = 255;
 
 
-    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
     requireProject()->setCurrentRightSegment(-2);
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
@@ -2201,7 +2201,7 @@ void DumpSettings()
     qDebug() << brushSettings.segmentAppliesMasks;
     qDebug() << options.segmentsLocked;
     qDebug() << options.curveMarkersAsCrosses << options.curveShapeLocked;
-    qDebug() << requireProject()->currentMode() << requireProject()->currentSegment() << requireProject()->currentRightSegment();
+    qDebug() << static_cast<int>(requireProject()->currentMode()) << requireProject()->currentSegment() << requireProject()->currentRightSegment();
     qDebug() << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
     qDebug() << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
     qDebug() << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << requireProject()->selectedMask();
@@ -2327,7 +2327,7 @@ void WriteSettings()
     out << brushSettings.segmentAppliesMasks;
     out << options.segmentsLocked;
     out << options.curveMarkersAsCrosses << options.curveShapeLocked;
-    out << requireProject()->currentMode() << requireProject()->currentSegment() << requireProject()->currentRightSegment();
+    out << static_cast<int>(requireProject()->currentMode()) << requireProject()->currentSegment() << requireProject()->currentRightSegment();
     out << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
     out << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
     out << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << requireProject()->selectedMask();
@@ -2636,7 +2636,7 @@ void ReadSettings()
     int currentSegmentRead = 0;
     int currentRightSegmentRead = 0;
     in >> currentModeRead >> currentSegmentRead >> currentRightSegmentRead;
-    requireProject()->setCurrentMode(currentModeRead);
+    requireProject()->setCurrentMode(static_cast<EditMode>(currentModeRead));
     requireProject()->setCurrentSegment(currentSegmentRead);
     requireProject()->setCurrentRightSegment(currentRightSegmentRead);
 

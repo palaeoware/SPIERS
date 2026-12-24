@@ -144,7 +144,7 @@ void TestProjectUnit::projectDefaults()
     QCOMPARE(project.maxUsedMask(), -1);
     QCOMPARE(project.outputObjectsCount(), 0);
     QCOMPARE(project.displaySettings().zoom, 1.0);
-    QCOMPARE(project.currentMode(), 0);
+    QCOMPARE(project.currentMode(), EditMode::Brighten);
     QCOMPARE(project.currentSegment(), -1);
     QCOMPARE(project.displaySettings().transparency, 255);
     QCOMPARE(project.displaySettings().contrastMin, 0);
@@ -175,7 +175,7 @@ void TestProjectUnit::scalarSettersRoundTrip()
         display.contrastMin = 10;
         display.contrastMax = 200;
     });
-    project.setCurrentMode(4);
+    project.setCurrentMode(EditMode::Segment);
     project.setCurrentSegment(2);
     project.setPixPerMM(12.5);
     project.setSlicePerMM(3.25);
@@ -209,7 +209,7 @@ void TestProjectUnit::scalarSettersRoundTrip()
     project.adjustOutputObjectsCount(-2);
     QCOMPARE(project.outputObjectsCount(), 4);
     QCOMPARE(project.displaySettings().zoom, 2.5);
-    QCOMPARE(project.currentMode(), 4);
+    QCOMPARE(project.currentMode(), EditMode::Segment);
     QCOMPARE(project.currentSegment(), 2);
     QCOMPARE(project.displaySettings().transparency, 128);
     QCOMPARE(project.displaySettings().contrastMin, 10);
@@ -717,20 +717,20 @@ void TestProjectUnit::panelSettingsAreReadAsOneValue()
 void TestProjectUnit::selectionDefaultsAndReset()
 {
     Project project;
-    QCOMPARE(project.currentMode(), 0);
+    QCOMPARE(project.currentMode(), EditMode::Brighten);
     QCOMPARE(project.currentSegment(), -1);
     QCOMPARE(project.currentRightSegment(), 0);
     QCOMPARE(project.selectedMask(), 0);
     QCOMPARE(project.selectedRightMask(), 0);
     QCOMPARE(project.selectedCurve(), 0);
 
-    project.setCurrentMode(3);
+    project.setCurrentMode(EditMode::Lock);
     project.setCurrentSegment(1);
     project.setCurrentRightSegment(2);
     project.setSelectedMask(4);
     project.setSelectedRightMask(5);
     project.setSelectedCurve(6);
-    QCOMPARE(project.currentMode(), 3);
+    QCOMPARE(project.currentMode(), EditMode::Lock);
     QCOMPARE(project.currentSegment(), 1);
     QCOMPARE(project.currentRightSegment(), 2);
     QCOMPARE(project.selectedMask(), 4);
@@ -739,7 +739,7 @@ void TestProjectUnit::selectionDefaultsAndReset()
 
     // A cleared project starts again from the defaults
     project.clear();
-    QCOMPARE(project.currentMode(), 0);
+    QCOMPARE(project.currentMode(), EditMode::Brighten);
     QCOMPARE(project.currentSegment(), -1);
     QCOMPARE(project.currentRightSegment(), 0);
     QCOMPARE(project.selectedMask(), 0);

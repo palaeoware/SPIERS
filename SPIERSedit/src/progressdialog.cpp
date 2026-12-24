@@ -1027,10 +1027,10 @@ void ProgressDialog::CompressAllSourceFiles(int level)
  * the slices around it.
  *
  **/
-void ProgressDialog::Apply3DBrush(int button)
+void ProgressDialog::Apply3DBrush(StrokeButton button)
 {
     //ML recalc only predicts for the current slice, so would write wrong data to other slices
-    if (requireProject()->currentMode() == 5 && g_mainWindow->tabWidget->currentIndex() == 1)
+    if (requireProject()->currentMode() == EditMode::Recalc && g_mainWindow->tabWidget->currentIndex() == 1)
     {
         Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
         return;
@@ -1053,7 +1053,7 @@ void ProgressDialog::Apply3DBrush(int button)
  * other slice the stroke changed, before and after.
  *
  **/
-bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes,
+bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes,
                                    bool keepRecords)
 {
     PixelBuffersLocker pixelsLocker;
@@ -1075,16 +1075,16 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, int button, const 
         const int segmentCount = requireProject()->segmentCount();
         switch (requireProject()->currentMode())
         {
-        case 0: //brighten
+        case EditMode::Brighten:
             for (int n = 0; n < segmentCount; n++) LoadGreyData(file, n);
             break;
-        case 1: //masks
+        case EditMode::Mask:
             LoadMasks(file);
             break;
-        case 3: //lock
+        case EditMode::Lock:
             LoadLocks(file);
             break;
-        case 4: //segment
+        case EditMode::Segment:
             for (int n = 0; n < segmentCount; n++) LoadGreyData(file, n);
             LoadMasks(file);
             LoadLocks(file);

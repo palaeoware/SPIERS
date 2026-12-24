@@ -99,7 +99,7 @@ QStringList runBrightenScript(bool withPreviewBuilds)
 {
     Harness::gotoSlice(5);
     Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
-    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
     guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
     Harness::endStroke();

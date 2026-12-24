@@ -119,7 +119,7 @@ void AddNode()
     int sn, sm, sx, sy, d, mind, mindSegment = 0;
     double sm2, mx, my;
 
-    if (requireProject()->selectedCurve() == -1 || requireProject()->currentMode() != 2) return; //Not appropriate
+    if (requireProject()->selectedCurve() == -1 || requireProject()->currentMode() != EditMode::Curve) return; //Not appropriate
     if (curves[requireProject()->selectedCurve()]->AutomaticallyInterpolated)
     {
         Message(
@@ -688,7 +688,7 @@ bool ReleaseAutomatedCurveNode(
 }
 
 
-void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
+void ScanlineFill(int c, CurveColours colours, QImage *Thresh, class PointList *LPointList)
 {
     PixelBuffersLocker pixelsLocker;
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
@@ -709,14 +709,14 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
     uchar *data = Thresh->bits();
 
     uchar red = 0, g = 0, b = 0;
-    if (mycol == 1 || cv->Segment == 0)
+    if (colours == CurveColours::Curve || cv->Segment == 0)
     {
         //use spline colours
         red = static_cast<uchar> (cv->Colour[0]);
         g = static_cast<uchar> (cv->Colour[1]);
         b = static_cast<uchar> (cv->Colour[2]);
     }
-    else if (mycol == 0)     //seg colours
+    else if (colours == CurveColours::Segment)     //seg colours
     {
         red = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[0]);
         g = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[1]);
@@ -800,7 +800,7 @@ void ScanlineFill(int c, int mycol, QImage *Thresh, class PointList *LPointList)
                     {
                         apos = (n * geometry.fwidth + m) * 4; //offset for array
                         segmentMapBuffer[n * geometry.fwidth + m] = cv->Segment - 1;
-                        if (mycol < 2  || cv->Segment == 0)
+                        if (colours != CurveColours::None || cv->Segment == 0)
                         {
                             //use spline colours
                             RED(data, apos) = red;
@@ -1014,7 +1014,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
 }
 
 
-void DrawCurve(int c, int mycol, int file, QImage *Thresh)
+void DrawCurve(int c, CurveColours colours, int file, QImage *Thresh)
 {
     PixelBuffersLocker pixelsLocker;
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
@@ -1038,14 +1038,14 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
     file *= slices.zsparsity;
 
     uchar r = 0, g = 0, b = 0;
-    if (mycol == 1 || cv->Segment == 0)   //curve mode
+    if (colours == CurveColours::Curve || cv->Segment == 0)   //curve mode
     {
         //use spline colours
         r = static_cast<uchar>(cv->Colour[0]);
         g = static_cast<uchar>(cv->Colour[1]);
         b = static_cast<uchar>(cv->Colour[2]);
     }
-    else if (mycol == 0)     //seg colours //seg mode or similar
+    else if (colours == CurveColours::Segment)     //seg colours //seg mode or similar
     {
         r = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[0]);
         g = static_cast<uchar>(segments[(cv->Segment) - 1]->Colour[1]);
@@ -1059,7 +1059,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
         return;   //nothing to see here!
     }
 
-    if (cv->Segment == 0 && (requireProject()->selectedCurve() != c || requireProject()->currentMode() != 2)) return; //not in a segment - don't draw
+    if (cv->Segment == 0 && (requireProject()->selectedCurve() != c || requireProject()->currentMode() != EditMode::Curve)) return; //not in a segment - don't draw
 
 
     p = cv->SplinePoints[file];
@@ -1102,7 +1102,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                         segmentMapBuffer[sy * geometry.fwidth + sx] = cv->Segment - 1;
                         apos = (sy) * geometry.fwidth * 4 + sx * 4; //offset for array
 
-                        if (mycol < 2  || cv->Segment == 0)
+                        if (colours != CurveColours::None || cv->Segment == 0)
                         {
                             //use spline or segment colours
                             RED(data, apos) = r;
@@ -1121,7 +1121,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
             }
         }
         LPointList.Count = LPointList.X.count();
-        if (cv->Filled) ScanlineFill(c, mycol, Thresh, &LPointList);
+        if (cv->Filled) ScanlineFill(c, colours, Thresh, &LPointList);
     }
     else     //open
     {
@@ -1150,7 +1150,7 @@ void DrawCurve(int c, int mycol, int file, QImage *Thresh)
                         apos = (sy) * geometry.fwidth * 4 + sx * 4; //offset for array
                         segmentMapBuffer[sy * geometry.fwidth + sx] = cv->Segment - 1;
 
-                        if (mycol < 2  || cv->Segment == 0)
+                        if (colours != CurveColours::None || cv->Segment == 0)
                         {
                             //use spline colours
                             RED(data, apos) = r;
@@ -1277,7 +1277,7 @@ void DrawCurveMarkers(QGraphicsScene *scene)
     guiState().curveMarkers().clear();
 
     //redraw all the markers if mode is appropriate
-    if (requireProject()->currentMode() != 2) return; //only draw in curve mode
+    if (requireProject()->currentMode() != EditMode::Curve) return; //only draw in curve mode
     if (requireProject()->selectedCurve() < 0) return; //need a selected curve
 
 

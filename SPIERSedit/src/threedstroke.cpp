@@ -33,7 +33,7 @@ bool ThreeDStroke::active() const
     return m_active;
 }
 
-int ThreeDStroke::button() const
+StrokeButton ThreeDStroke::button() const
 {
     return m_button;
 }
@@ -43,7 +43,7 @@ const QList<QPoint> &ThreeDStroke::path() const
     return m_path;
 }
 
-void ThreeDStroke::begin(int button)
+void ThreeDStroke::begin(StrokeButton button)
 {
     PixelBuffersLocker pixelsLocker;
     m_active = true;
@@ -71,7 +71,7 @@ bool ThreeDStroke::addPoint(int x, int y)
 void ThreeDStroke::end()
 {
     m_active = false;
-    m_button = 0;
+    m_button = StrokeButton::None;
     m_path.clear();
     m_lceSample.clear();
     m_locks.clear();
@@ -136,21 +136,21 @@ ThreeDStrokeSlice ThreeDStroke::describe(int slice, const QRect &area)
     // The buffers each mode writes
     switch (requireProject()->currentMode())
     {
-    case 0: //brighten: the current segment
+    case EditMode::Brighten: //brighten: the current segment
         record.segments.append(requireProject()->currentSegment());
         break;
-    case 1: //masks
+    case EditMode::Mask:
         record.masks = true;
         break;
-    case 3: //lock
+    case EditMode::Lock:
         record.locks = true;
         break;
-    case 4: //segment: every segment, and the masks and locks when it applies them
+    case EditMode::Segment: //segment: every segment, and the masks and locks when it applies them
         record.masks = true;
         record.locks = true;
         for (int i = 0; i < requireProject()->segmentCount(); i++) record.segments.append(i);
         break;
-    case 5: //recalc: the current segment, or every activated one
+    case EditMode::Recalc: //recalc: the current segment, or every activated one
         for (int i = 0; i < requireProject()->segmentCount(); i++) record.segments.append(i);
         break;
     default:
@@ -299,7 +299,7 @@ void ThreeDStroke::loadSlice(const ThreeDStrokeSlice &record)
 void ThreeDStroke::prepareSlice(QVector<uchar> *lceSample, QByteArray *locks)
 {
     PixelBuffersLocker pixelsLocker;
-    if (requireProject()->currentMode() != 5)
+    if (requireProject()->currentMode() != EditMode::Recalc)
     {
         return;
     }
@@ -313,25 +313,25 @@ void ThreeDStroke::prepareSlice(QVector<uchar> *lceSample, QByteArray *locks)
     *locks = DoMaskLocking();
 }
 
-void ThreeDStroke::paintPoint(int x, int y, int button, QVector<uchar> *lceSample, QByteArray *locks)
+void ThreeDStroke::paintPoint(int x, int y, StrokeButton button, QVector<uchar> *lceSample, QByteArray *locks)
 {
     PaintBrush &brush = guiState().brush();
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
     switch (requireProject()->currentMode())
     {
-    case 0: //brighten
-        brush.brighten(x, y, requireProject()->currentSegment(), button == 1 ? brushSettings.brightenUp : 0 - brushSettings.brightenDown);
+    case EditMode::Brighten:
+        brush.brighten(x, y, requireProject()->currentSegment(), button == StrokeButton::Left ? brushSettings.brightenUp : 0 - brushSettings.brightenDown);
         break;
-    case 1: //masks
-        brush.mask(x, y, button == 1 ? requireProject()->selectedMask() : requireProject()->selectedRightMask());
+    case EditMode::Mask:
+        brush.mask(x, y, button == StrokeButton::Left ? requireProject()->selectedMask() : requireProject()->selectedRightMask());
         break;
-    case 3: //lock
-        brush.lock(x, y, button == 1 ? 255 : 0);
+    case EditMode::Lock:
+        brush.lock(x, y, button == StrokeButton::Left ? 255 : 0);
         break;
-    case 4: //segment
-        brush.segment(x, y, button == 1 ? 255 : 0);
+    case EditMode::Segment:
+        brush.segment(x, y, button == StrokeButton::Left ? 255 : 0);
         break;
-    case 5: //recalc
+    case EditMode::Recalc:
     {
         const int tab = g_mainWindow->tabWidget->currentIndex();
         if (tab < 2 || requireProject()->generationSettings().rangeSelectedOnly || tab > 2)

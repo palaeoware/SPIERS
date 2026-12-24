@@ -160,6 +160,23 @@ struct ProjectPanelSettings
  * (ApplyDefaultSettings() sets the defaults of a new project).
  *
  **/
+/**
+ *
+ * The editing mode: what the brush does, chosen with the mode buttons on the
+ * toolbar. The values are saved in the .spe file (and were used as plain
+ * ints before this enum): do not change or reorder them.
+ *
+ **/
+enum class EditMode
+{
+    Brighten = 0, /// Brighten or darken the grey data of the current segment
+    Mask = 1,     /// Paint a mask
+    Curve = 2,    /// Draw and edit curves
+    Lock = 3,     /// Lock or unlock pixels
+    Segment = 4,  /// Paint a segment
+    Recalc = 5    /// Recalculate pixels from the source images
+};
+
 struct ProjectBrushSettings
 {
     int size = 0;                     /// Brush size (radius in working pixels)
@@ -489,10 +506,10 @@ public:
     // own, so each has its own accessor; a function that reads one several
     // times and does not change it reads it once.
 
-    /// Get current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
-    int currentMode() const;
-    /// Set current editing mode
-    void setCurrentMode(int mode);
+    /// Get the current editing mode
+    EditMode currentMode() const;
+    /// Set the current editing mode
+    void setCurrentMode(EditMode mode);
 
     /// Get the segment the left mouse button paints with (-1 none)
     int currentSegment() const;
@@ -749,7 +766,7 @@ private:
     ProjectEditingOptions m_editingOptions;
 
     /// Current editing mode (0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc)
-    int m_currentMode;
+    EditMode m_currentMode;
     /// Segment the left mouse button paints with
     int m_currentSegment;
     /// Segment the right mouse button paints with (CurrentRSegment)

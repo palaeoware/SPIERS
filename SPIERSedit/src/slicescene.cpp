@@ -37,7 +37,7 @@
 
 SliceScene::SliceScene() : QGraphicsScene()
 {
-    button = 0;
+    button = StrokeButton::None;
     mouse_down = false;
     got_LCE_sample = false;
     mousetimer.start();
@@ -50,17 +50,17 @@ SliceScene::SliceScene() : QGraphicsScene()
     maskFloodFillStroke = false;
 }
 
-void SliceScene::DoMouse(int x, int y, int PressedButton)
+void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
 {
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const ProjectGeometry geometry = requireProject()->geometry();
 
-    if (PressedButton != 0) mouse_down = true;
+    if (PressedButton != StrokeButton::None) mouse_down = true;
 
     //if I'm in LCE mode and don't have a sample - grab one
     //MIGHT have swapped into this mode mid mouse-action - so not always on mousedown
-    if (!got_LCE_sample && g_mainWindow->tabWidget->currentIndex() == 3 && requireProject()->currentMode() == 5 && mouse_down)
+    if (!got_LCE_sample && g_mainWindow->tabWidget->currentIndex() == 3 && requireProject()->currentMode() == EditMode::Recalc && mouse_down)
     {
         //ensure correct size
         if (LCE_sample.size() != geometry.fwidth4 * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
@@ -74,7 +74,7 @@ void SliceScene::DoMouse(int x, int y, int PressedButton)
         got_LCE_sample = true;
     }
 
-    if (requireProject()->currentMode() == 5 && guiState().active()) //recalc
+    if (requireProject()->currentMode() == EditMode::Recalc && guiState().active()) //recalc
         gen_locks = DoMaskLocking();
 
     if (x != guiState().lastMouseX() || y != guiState().lastMouseY()) // an actual move
@@ -87,7 +87,7 @@ void SliceScene::DoMouse(int x, int y, int PressedButton)
             g_mainWindow->previewWidget3D->update();
 
         guiState().setMouseMoved(true);
-        if (button > 0)
+        if (button != StrokeButton::None)
         {
             m_dragMoves++;
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
@@ -99,32 +99,32 @@ void SliceScene::DoMouse(int x, int y, int PressedButton)
 
         if (button == PressedButton) return; //nothing new
 
-        if (PressedButton == 0 && button != 0)
+        if (PressedButton == StrokeButton::None && button != StrokeButton::None)
         {
             MouseUp();    //no button
             return;
         }
         //catch new button presses
-        if (PressedButton == 1 && button == 0)
+        if (PressedButton == StrokeButton::Left && button == StrokeButton::None)
         {
             m_dragMoves = 0;
-            button = 1;
+            button = StrokeButton::Left;
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
 
-        if (PressedButton == 2 && button == 0)
+        if (PressedButton == StrokeButton::Right && button == StrokeButton::None)
         {
             m_dragMoves = 0;
-            button = 2;
+            button = StrokeButton::Right;
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
 
-        if (PressedButton == 3 && button == 0)
+        if (PressedButton == StrokeButton::Middle && button == StrokeButton::None)
         {
             m_dragMoves = 0;
-            button = 3;
+            button = StrokeButton::Middle;
             m_panLastX = guiState().lastMouseX();
             m_panLastY = guiState().lastMouseY();
 
@@ -133,17 +133,17 @@ void SliceScene::DoMouse(int x, int y, int PressedButton)
         }
 
         //catch button swaps
-        if (PressedButton == 1  && button == 2)
+        if (PressedButton == StrokeButton::Left  && button == StrokeButton::Right)
         {
             MouseUp();
-            button = 1;
+            button = StrokeButton::Left;
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
-        if (PressedButton == 2  && button == 1)
+        if (PressedButton == StrokeButton::Right  && button == StrokeButton::Left)
         {
             MouseUp();
-            button = 2;
+            button = StrokeButton::Right;
             DoAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
@@ -176,13 +176,13 @@ void SliceScene::DoAction(int x, int y)
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
-    if (requireProject()->brushSettings().threeD && requireProject()->currentMode() != 2) //curve manipulation not applicable to 3D brush
+    if (requireProject()->brushSettings().threeD && requireProject()->currentMode() != EditMode::Curve) //curve manipulation not applicable to 3D brush
     {
         // The drag paints the current slice; the release applies the path to the other slices (MouseUp)
         if (!m_threeDStroke.active())
         {
             //ML recalc only predicts for the current slice, so would write wrong data to other slices
-            if (requireProject()->currentMode() == 5 && g_mainWindow->tabWidget->currentIndex() == 1)
+            if (requireProject()->currentMode() == EditMode::Recalc && g_mainWindow->tabWidget->currentIndex() == 1)
             {
                 Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
                 MouseUp();
@@ -195,7 +195,7 @@ void SliceScene::DoAction(int x, int y)
         if (m_threeDStroke.addPoint(x, y)) guiState().setRedrawNeeded(true);
     }
     //RJG - If middle mouse drag and viewport has scroll bars - scroll view
-    else if (button == 3)
+    else if (button == StrokeButton::Middle)
     {
 
         int newX = g_mainWindow->graphicsView->horizontalScrollBar()->value() - (x - m_panLastX);
@@ -212,11 +212,11 @@ void SliceScene::DoAction(int x, int y)
         // Brush mode: 0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
         switch (requireProject()->currentMode())
         {
-        case 0: //brighten
-            if (button == 1) guiState().brush().brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
+        case EditMode::Brighten:
+            if (button == StrokeButton::Left) guiState().brush().brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), requireProject()->brushSettings().brightenUp);
             else guiState().brush().brighten(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), 0 - requireProject()->brushSettings().brightenDown);
             break;
-        case 1: //masks
+        case EditMode::Mask:
             if (maskFloodFillStroke)
             {
                 if (m_dragMoves == 0)
@@ -224,10 +224,10 @@ void SliceScene::DoAction(int x, int y)
                     g_mainWindow->ApplyMaskFloodFill(
                         guiState().lastMouseX(),
                         guiState().lastMouseY(),
-                        button == 1 ? requireProject()->selectedMask() : requireProject()->selectedRightMask());
+                        button == StrokeButton::Left ? requireProject()->selectedMask() : requireProject()->selectedRightMask());
                 }
             }
-            else if (button == 1)
+            else if (button == StrokeButton::Left)
             {
                 guiState().brush().mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedMask());
             }
@@ -236,8 +236,8 @@ void SliceScene::DoAction(int x, int y)
                 guiState().brush().mask(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->selectedRightMask());
             }
             break;
-        case 2:
-            if (button == 1)
+        case EditMode::Curve:
+            if (button == StrokeButton::Left)
             {
                 if (CurrentClosestNode == -1) CurrentClosestNode = FindClosestNode((double)x, (double)y);
                 if (CurrentClosestNode >= 0) //selected curve must be 0 or more for this
@@ -287,15 +287,15 @@ void SliceScene::DoAction(int x, int y)
                 }
             }
             break;
-        case 3: //lock
-            if (button == 1) guiState().brush().lock(guiState().lastMouseX(), guiState().lastMouseY(), 255);
+        case EditMode::Lock:
+            if (button == StrokeButton::Left) guiState().brush().lock(guiState().lastMouseX(), guiState().lastMouseY(), 255);
             else guiState().brush().lock(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
-        case 4:
-            if (button == 1) guiState().brush().segment(guiState().lastMouseX(), guiState().lastMouseY(), 255);
+        case EditMode::Segment:
+            if (button == StrokeButton::Left) guiState().brush().segment(guiState().lastMouseX(), guiState().lastMouseY(), 255);
             else guiState().brush().segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
-        case 5:
+        case EditMode::Recalc:
             if (g_mainWindow->tabWidget->currentIndex() != 3 || requireProject()->generationSettings().rangeSelectedOnly)
                 guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), &LCE_sample, &gen_locks);
             else
@@ -317,10 +317,10 @@ void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     x = (int)position.x();
     y = (int)position.y();
 
-    int but = 0;
-    if (event->button() == Qt::LeftButton) but = 1;
-    if (event->button() == Qt::RightButton) but = 2;
-    if (event->button() == Qt::MiddleButton) but = 3;
+    StrokeButton but = StrokeButton::None;
+    if (event->button() == Qt::LeftButton) but = StrokeButton::Left;
+    if (event->button() == Qt::RightButton) but = StrokeButton::Right;
+    if (event->button() == Qt::MiddleButton) but = StrokeButton::Middle;
 
     // A stroke starts: the 3D preview's rebuild waits until the release
     if (ProjectPtr project = ProjectManager::current())
@@ -329,7 +329,7 @@ void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     }
 
     maskFloodFillStroke =
-        requireProject()->currentMode() == 1
+        requireProject()->currentMode() == EditMode::Mask
         && (event->modifiers().testFlag(Qt::ControlModifier)
             || g_mainWindow->MaskFloodFillForAllClicks());
 
@@ -379,7 +379,7 @@ void SliceScene::finishThreeDStroke()
     if (!m_threeDStroke.active()) return;
     // Ended first: the work below processes events, and a nested release must not run it again
     const QList<QPoint> path = m_threeDStroke.path();
-    const int strokeButton = m_threeDStroke.button();
+    const StrokeButton strokeButton = m_threeDStroke.button();
     const ThreeDStrokeSlice currentSliceBefore = m_threeDStroke.currentSliceBefore();
     m_threeDStroke.end();
     const bool keepUndo = keepThreeDStrokeUndo(path);
@@ -436,7 +436,7 @@ void SliceScene::MouseUp()
     automaticCurveDragNode = -1;
     automaticCurveDragWholeCurve = false;
     CurrentClosestNode = -1;
-    button = 0;
+    button = StrokeButton::None;
     mouse_down = false;
     requireProject()->setMouseStrokeActive(false);
     got_LCE_sample = false;

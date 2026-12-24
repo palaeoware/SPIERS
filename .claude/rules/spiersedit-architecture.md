@@ -128,6 +128,15 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   changes, and names a row's step by address. `MainWindow::RestoreUndoHistoryTo()` loops `Undo()`/`Redo()`
   until that step is current; never jump through the lists by index.
 
+## Named values, not bare numbers
+
+These were plain ints; use the enums, and add one rather than a new int code:
+- `EditMode` (`project.h`): the editing mode, `Project::currentMode()`. Its values are saved in the `.spe`
+  (as an int): never change or reorder them.
+- `StrokeButton` (`threedstroke.h`): the mouse button a stroke paints with (left, right, middle pans).
+- `PaintBrush::Shape`: square, round, cube, ball; `PaintBrush::shapeFor(square, threeD)` picks it.
+- `CurveColours` (`curves.h`): how `DrawCurve()` colours a curve.
+
 ## Slice files and the background writer
 
 `SliceWriter` (one per `Project`) writes working slice files on its own thread. Anything that reads, copies,

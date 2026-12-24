@@ -930,12 +930,12 @@ void MainWindow::SetUpGUIFromSettings()
 
     //Set from mode
     //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
-    if (requireProject()->currentMode() == 0) actionBright->setChecked(true);
-    if (requireProject()->currentMode() == 1) actionMask->setChecked(true);
-    if (requireProject()->currentMode() == 2) actionCurve->setChecked(true);
-    if (requireProject()->currentMode() == 3) actionLock->setChecked(true);
-    if (requireProject()->currentMode() == 4) actionSegment->setChecked(true);
-    if (requireProject()->currentMode() == 5) actionRecalc->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Brighten) actionBright->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Mask) actionMask->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Curve) actionCurve->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Lock) actionLock->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Segment) actionSegment->setChecked(true);
+    if (requireProject()->currentMode() == EditMode::Recalc) actionRecalc->setChecked(true);
 
 
     BrushSize->setValue(requireProject()->brushSettings().size);

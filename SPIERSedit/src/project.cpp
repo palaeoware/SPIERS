@@ -36,7 +36,7 @@ Project::Project(QObject *parent)
       m_curveCount(0),
       m_maxUsedMask(-1),
       m_outputObjectsCount(0),
-      m_currentMode(0),
+      m_currentMode(EditMode::Brighten),
       m_currentSegment(-1),
       m_currentRightSegment(0),
       m_selectedMask(0),
@@ -517,13 +517,13 @@ void Project::updateEditingOptions(const std::function<void(ProjectEditingOption
 
 // ---- Selection (view group) ----
 
-int Project::currentMode() const
+EditMode Project::currentMode() const
 {
     QReadLocker locker(&m_viewLock);
     return m_currentMode;
 }
 
-void Project::setCurrentMode(int mode)
+void Project::setCurrentMode(EditMode mode)
 {
     QWriteLocker locker(&m_viewLock);
     m_currentMode = mode;
@@ -940,7 +940,7 @@ void Project::clear()
     m_colourArray = QImage();
     m_segmentMap.clear();
 
-    m_currentMode = 0;
+    m_currentMode = EditMode::Brighten;
     m_currentSegment = -1;
     m_currentRightSegment = 0;
     m_selectedMask = 0;

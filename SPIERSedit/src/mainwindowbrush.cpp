@@ -409,12 +409,12 @@ void MainWindow::BrushChanged(int trans)
 void MainWindow::Mode_Changed(QAction *temp2)
 {
     Q_UNUSED(temp2);
-    if (actionBright->isChecked()) requireProject()->setCurrentMode(0);
-    if (actionMask->isChecked()) requireProject()->setCurrentMode(1);
-    if (actionCurve->isChecked()) requireProject()->setCurrentMode(2);
-    if (actionLock->isChecked()) requireProject()->setCurrentMode(3);
-    if (actionSegment->isChecked()) requireProject()->setCurrentMode(4);
-    if (actionRecalc->isChecked()) requireProject()->setCurrentMode(5);
+    if (actionBright->isChecked()) requireProject()->setCurrentMode(EditMode::Brighten);
+    if (actionMask->isChecked()) requireProject()->setCurrentMode(EditMode::Mask);
+    if (actionCurve->isChecked()) requireProject()->setCurrentMode(EditMode::Curve);
+    if (actionLock->isChecked()) requireProject()->setCurrentMode(EditMode::Lock);
+    if (actionSegment->isChecked()) requireProject()->setCurrentMode(EditMode::Segment);
+    if (actionRecalc->isChecked()) requireProject()->setCurrentMode(EditMode::Recalc);
     //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
     ShowImage(graphicsView);
 }

@@ -189,14 +189,14 @@ void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
     if (actionBright->isChecked())
     {
         actionSegment->setChecked(true);
-        requireProject()->setCurrentMode(4);
+        requireProject()->setCurrentMode(EditMode::Segment);
         ShowImage(graphicsView);
         return;
     }
     if (actionSegment->isChecked())
     {
         actionMask->setChecked(true);
-        requireProject()->setCurrentMode(1);
+        requireProject()->setCurrentMode(EditMode::Mask);
         ShowImage(graphicsView);
         return;
     }
@@ -204,7 +204,7 @@ void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
     if (actionMask->isChecked())
     {
         actionBright->setChecked(true);
-        requireProject()->setCurrentMode(0);
+        requireProject()->setCurrentMode(EditMode::Brighten);
         ShowImage(graphicsView);
         return;
     }

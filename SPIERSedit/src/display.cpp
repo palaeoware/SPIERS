@@ -292,9 +292,9 @@ QImage GenerateThresh()
 
     max = geometry.fwidth * geometry.fheight;
 
-    if (requireProject()->currentMode() == 3) lockmode = true;
+    if (requireProject()->currentMode() == EditMode::Lock) lockmode = true;
     else lockmode = false;
-    if (requireProject()->currentMode() == 1) maskmode = true;
+    if (requireProject()->currentMode() == EditMode::Mask) maskmode = true;
     else maskmode = false;
     if (display.showThreshold) greymode = false;
     else greymode = true;
@@ -474,9 +474,9 @@ QImage GenerateThresh()
 
 
         //Curves now
-        if (requireProject()->currentMode() == 2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 1, requireProject()->currentFile(), &Thresh);
-        else if (requireProject()->currentMode() == 1 || MergeMasks2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 2, requireProject()->currentFile(), &Thresh);
-        else for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, 0, requireProject()->currentFile(), &Thresh);
+        if (requireProject()->currentMode() == EditMode::Curve)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, CurveColours::Curve, requireProject()->currentFile(), &Thresh);
+        else if (requireProject()->currentMode() == EditMode::Mask || MergeMasks2)  for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, CurveColours::None, requireProject()->currentFile(), &Thresh);
+        else for (sn = 0; sn < curveCount; sn++) DrawCurve(sn, CurveColours::Segment, requireProject()->currentFile(), &Thresh);
 
         if (previewGradient) delete gradientArray;
         return Thresh;

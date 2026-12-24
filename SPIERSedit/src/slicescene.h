@@ -46,11 +46,11 @@ protected:
     void mouseMoveEvent(QGraphicsSceneMouseEvent *event);
     void mouseReleaseEvent(QGraphicsSceneMouseEvent *event);
 private:
-    int button; //current button state - 0 = no, 1 = left down, 2 = right down
+    StrokeButton button; /// The button down now
     void DoAction(int x, int y);
     void MouseUp();
     bool keepThreeDStrokeUndo(const QList<QPoint> &path);
-    void DoMouse(int x, int y, int PressedButton);
+    void DoMouse(int x, int y, StrokeButton PressedButton);
     QElapsedTimer mousetimer;
     int CurrentClosestNode;
     bool automaticCurveDrag;

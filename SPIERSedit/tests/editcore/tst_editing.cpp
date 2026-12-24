@@ -119,7 +119,7 @@ void TestEditing::maskBrush()
 
     invokeSlot("on_MaskAdd_pressed");
     QCOMPARE(requireProject()->maskSettings().count(), 2);
-    requireProject()->setCurrentMode(1);
+    requireProject()->setCurrentMode(EditMode::Mask);
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(7, PaintBrush::Shape::Square, 0);
     guiState().brush().mask(30, 30, 1);
@@ -140,7 +140,7 @@ void TestEditing::lockBrush()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_lock"), &error), qPrintable(error));
 
-    requireProject()->setCurrentMode(3);
+    requireProject()->setCurrentMode(EditMode::Lock);
     guiState().brush().resize(9, PaintBrush::Shape::Square, 0);
     guiState().brush().lock(40, 40, 255);
     guiState().brush().lock(48, 40, 255);
@@ -159,7 +159,7 @@ void TestEditing::brightenBrush()
     QVERIFY2(freshProject(QStringLiteral("editing_brighten"), &error), qPrintable(error));
     Harness::pressGenerate(0);
 
-    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
     // No endStroke() first: the first stroke after opening relies on the
     // stroke buffer starting at zero.
@@ -181,7 +181,7 @@ void TestEditing::segmentBrush()
     invokeSlot("on_SegmentAdd_pressed");
     QCOMPARE(requireProject()->segmentCount(), 2);
 
-    requireProject()->setCurrentMode(4);
+    requireProject()->setCurrentMode(EditMode::Segment);
     requireProject()->setCurrentSegment(1);
     guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
     guiState().brush().segment(50, 40, 255);
@@ -345,18 +345,18 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     };
     record(QStringLiteral("new"));
 
-    requireProject()->setCurrentMode(1);
+    requireProject()->setCurrentMode(EditMode::Mask);
     guiState().brush().resize(7, PaintBrush::Shape::Square, 0);
     guiState().brush().mask(30, 30, 1);
     record(QStringLiteral("mask stroke"));
     invokeSlot("UndoTimer");
     record(QStringLiteral("undo timer"));
 
-    requireProject()->setCurrentMode(3);
+    requireProject()->setCurrentMode(EditMode::Lock);
     guiState().brush().lock(50, 30, 255);
     record(QStringLiteral("lock stroke"));
 
-    requireProject()->setCurrentMode(2);
+    requireProject()->setCurrentMode(EditMode::Curve);
     guiState().setLastMouseX(20);
     guiState().setLastMouseY(20);
     AddNode();
@@ -374,7 +374,7 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     invokeSlot("Undo");
     record(QStringLiteral("undo again"));
 
-    requireProject()->setCurrentMode(3);
+    requireProject()->setCurrentMode(EditMode::Lock);
     guiState().brush().lock(10, 10, 255);
     record(QStringLiteral("lock stroke after undo"));
     invokeSlot("Redo");
@@ -412,7 +412,7 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
     appSettings().setUndoMemoryMB(1);
     invokeSlot("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(1);
-    requireProject()->setCurrentMode(1);
+    requireProject()->setCurrentMode(EditMode::Mask);
     guiState().brush().resize(5, PaintBrush::Shape::Square, 0);
 
     QStringList lines;
@@ -501,7 +501,7 @@ void TestEditing::undoMemoryLimitAboveTwoGigabytes()
     appSettings().setUndoMemoryMB(3000);
     invokeSlot("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(1);
-    requireProject()->setCurrentMode(1);
+    requireProject()->setCurrentMode(EditMode::Mask);
     guiState().brush().resize(5, PaintBrush::Shape::Square, 0);
 
     const int stepsBefore = requireProject()->undoHistory().undoSteps().count();
@@ -531,7 +531,7 @@ void TestEditing::curveCommandUndoAsksAndClearsRedo()
     MainWindow *window = Harness::window();
     invokeSlot("on_Curve_Add_pressed");
     requireProject()->setSelectedCurve(0);
-    requireProject()->setCurrentMode(2);
+    requireProject()->setCurrentMode(EditMode::Curve);
     const int points[][2] = {{20, 20}, {70, 22}, {72, 60}, {18, 55}};
     for (const auto &point : points)
     {
@@ -720,7 +720,7 @@ void TestEditing::newProjectClearsStrokeBuffer()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_stroke_buffer"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
     guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
     guiState().brush().brighten(20, 20, 0, 40); // stroke left open: the buffer now has marks
@@ -767,7 +767,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     invokeSlot("on_Curve_Add_pressed");
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
-    requireProject()->setCurrentMode(2);
+    requireProject()->setCurrentMode(EditMode::Curve);
 
     const int slices[] = {0, 3, 6};
     for (int slice : slices)
@@ -836,7 +836,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     QCOMPARE(requireProject()->curveCount(), 2);
 
     // Paint masks 1 and 2 so the remapping of mask bytes shows in the files.
-    requireProject()->setCurrentMode(1);
+    requireProject()->setCurrentMode(EditMode::Mask);
     guiState().brush().resize(7, PaintBrush::Shape::Square, 0);
     guiState().brush().mask(30, 30, 1);
     guiState().brush().mask(60, 50, 2);
@@ -955,7 +955,7 @@ void TestEditing::unsavedPaintingSurvivesReloads()
     PixelBuffersLocker pixelsLocker;
     const QString before = hashImageRows(requireProject()->greyArrays().at(0), requireProject()->geometry().fwidth,
                                          requireProject()->geometry().fheight);
-    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
     guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
     Harness::endStroke();
@@ -1042,7 +1042,7 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
     }
 
     Harness::gotoSlice(startSlice);
-    requireProject()->setCurrentMode(1);
+    requireProject()->setCurrentMode(EditMode::Mask);
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
     {
         brushSettings.threeD = true;
@@ -1055,7 +1055,7 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
     guiState().setLastMouseY(30);
     {
         ProgressDialog brush3D;
-        brush3D.Apply3DBrush(1);
+        brush3D.Apply3DBrush(StrokeButton::Left);
     }
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
     {
@@ -1127,7 +1127,7 @@ private:
  * A 3D stroke as a click with the 3D brush does (SliceScene::DoAction).
  *
  **/
-void applyThreeDStroke(int mode, int x, int y, int button = 1)
+void applyThreeDStroke(EditMode mode, int x, int y, StrokeButton button = StrokeButton::Left)
 {
     requireProject()->setCurrentMode(mode);
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
@@ -1178,19 +1178,19 @@ void TestEditing::threeDBrushEveryModeMatchesGolden()
     });
     Harness::endStroke();
 
-    const int modes[] = {0, 1, 3, 4, 5};
+    const EditMode modes[] = {EditMode::Brighten, EditMode::Mask, EditMode::Lock, EditMode::Segment, EditMode::Recalc};
     int column = 0;
-    for (int mode : modes)
+    for (EditMode mode : modes)
     {
         Harness::gotoSlice(4 + column % 3);
         applyThreeDStroke(mode, 20 + column * 14, 30);
         column++;
     }
     // The right button too (darken, other mask, unlock, unsegment)
-    for (int mode : {0, 3, 4})
+    for (EditMode mode : {EditMode::Brighten, EditMode::Lock, EditMode::Segment})
     {
         Harness::gotoSlice(5);
-        applyThreeDStroke(mode, 20 + column * 14, 30, 2);
+        applyThreeDStroke(mode, 20 + column * 14, 30, StrokeButton::Right);
         column++;
     }
 
@@ -1200,22 +1200,22 @@ void TestEditing::threeDBrushEveryModeMatchesGolden()
     invokeSlot("on_MaskAdd_pressed");
     Harness::fixRandomColours();
     Harness::gotoSlice(4);
-    applyThreeDStroke(1, 60, 55);                        // mask 1
+    applyThreeDStroke(EditMode::Mask, 60, 55);                        // mask 1
     requireProject()->maskSettings()[1]->Lock = true;
     requireProject()->setSelectedMask(2);
     Harness::gotoSlice(6);
-    applyThreeDStroke(1, 64, 52);                        // mask 2 everywhere but the locked mask 1
+    applyThreeDStroke(EditMode::Mask, 64, 52);                        // mask 2 everywhere but the locked mask 1
     Harness::gotoSlice(3);
-    applyThreeDStroke(3, 58, 50);                        // locks
+    applyThreeDStroke(EditMode::Lock, 58, 50);                        // locks
     requireProject()->setCurrentSegment(1);
     Harness::gotoSlice(7);
-    applyThreeDStroke(4, 62, 54);                        // segment 1
+    applyThreeDStroke(EditMode::Segment, 62, 54);                        // segment 1
     requireProject()->segments()[1]->Locked = true;
     requireProject()->setCurrentSegment(0);
     Harness::gotoSlice(5);
-    applyThreeDStroke(0, 60, 50);                        // brighten, except where segment 1 wins
+    applyThreeDStroke(EditMode::Brighten, 60, 50);                        // brighten, except where segment 1 wins
     Harness::gotoSlice(4);
-    applyThreeDStroke(4, 66, 56);                        // segment 0, except where segment 1 wins
+    applyThreeDStroke(EditMode::Segment, 66, 56);                        // segment 0, except where segment 1 wins
     requireProject()->segments()[1]->Locked = false;
     requireProject()->maskSettings()[1]->Lock = false;
     guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::Shape::Round, 0);
@@ -1300,7 +1300,7 @@ void TestEditing::sceneMouseFloodFillAndPan()
     QVERIFY2(freshProject(QStringLiteral("editing_scene_mouse"), &error), qPrintable(error));
     invokeSlot("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(1);
-    requireProject()->setCurrentMode(1);
+    requireProject()->setCurrentMode(EditMode::Mask);
 
     auto send = [](QEvent::Type type, int x, int y, Qt::MouseButton button, Qt::KeyboardModifiers modifiers)
     {
@@ -1330,7 +1330,7 @@ void TestEditing::sceneMouseFloodFillAndPan()
     lines << QStringLiteral("after drag: undo steps +%1, ").arg(undoSteps() - undoBefore) + Harness::currentSliceFingerprint();
     send(QEvent::GraphicsSceneMouseRelease, 85, 15, Qt::LeftButton, Qt::ControlModifier);
 
-    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
     {
         display.zoom = 40.0;
@@ -1386,7 +1386,7 @@ void TestEditing::undoTimerDuringThreeDBrush()
         QMetaObject::invokeMethod(Harness::window(), "UndoTimer", Qt::DirectConnection);
     });
     undoTimer.start(0);
-    applyThreeDStroke(1, 40, 30);
+    applyThreeDStroke(EditMode::Mask, 40, 30);
     undoTimer.stop();
     QVERIFY2(fired > 0, "the undo timer never fired during the stroke");
     guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::Shape::Round, 0);
@@ -1452,7 +1452,7 @@ void TestEditing::progressDialogStopsOnEscapeOrClose()
     {
         invokeSlot("on_MaskAdd_pressed");
         requireProject()->setSelectedMask(1);
-        requireProject()->setCurrentMode(1);
+        requireProject()->setCurrentMode(EditMode::Mask);
         requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
         {
             brushSettings.threeD = true;
@@ -1480,7 +1480,7 @@ void TestEditing::progressDialogStopsOnEscapeOrClose()
             guiState().setLastMouseY(300);
             {
                 ProgressDialog brush3D;
-                brush3D.Apply3DBrush(1);
+                brush3D.Apply3DBrush(StrokeButton::Left);
             }
             Harness::endStroke();
         }
@@ -1560,10 +1560,10 @@ void TestEditing::threeDBrightenReachesTheSameSlices()
 
     const QStringList start = fingerprints();
     Harness::gotoSlice(5);
-    applyThreeDStroke(0, 40, 30, 2); // darken
+    applyThreeDStroke(EditMode::Brighten, 40, 30, StrokeButton::Right); // darken
     const QStringList darkened = fingerprints();
     Harness::gotoSlice(5);
-    applyThreeDStroke(1, 40, 30); // mask, on top
+    applyThreeDStroke(EditMode::Mask, 40, 30); // mask, on top
     const QStringList masked = fingerprints();
 
     const QList<int> maskReach = changedSlices(darkened, masked);
@@ -1601,7 +1601,7 @@ bool threeDDragProject(const QString &name, QString *error)
     }
     invokeSlot("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(1);
-    requireProject()->setCurrentMode(1);
+    requireProject()->setCurrentMode(EditMode::Mask);
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
     {
         brushSettings.size = 3;
@@ -1715,7 +1715,7 @@ void TestEditing::threeDDragPaintsTheSliceThenTheRestOnRelease()
     QVERIFY2(threeDDragProject(QStringLiteral("editing_3d_drag_clicks"), &error), qPrintable(error));
     for (const QPoint &point : path)
     {
-        applyThreeDStroke(1, point.x(), point.y());
+        applyThreeDStroke(EditMode::Mask, point.x(), point.y());
     }
     const QStringList clicked = allSliceFingerprints();
     int changed = 0;
@@ -1741,10 +1741,10 @@ void TestEditing::threeDDragPaintsTheSliceThenTheRestOnRelease()
 void TestEditing::threeDDragIsOneUndoStep_data()
 {
     // Masks (1 byte a pixel), locks (2) and grey data (brighten) are each stored their own way
-    QTest::addColumn<int>("mode");
-    QTest::newRow("mask") << 1;
-    QTest::newRow("lock") << 3;
-    QTest::newRow("brighten") << 0;
+    QTest::addColumn<EditMode>("mode");
+    QTest::newRow("mask") << EditMode::Mask;
+    QTest::newRow("lock") << EditMode::Lock;
+    QTest::newRow("brighten") << EditMode::Brighten;
 }
 
 /**
@@ -1758,9 +1758,9 @@ void TestEditing::threeDDragIsOneUndoStep_data()
  **/
 void TestEditing::threeDDragIsOneUndoStep()
 {
-    QFETCH(int, mode);
+    QFETCH(EditMode, mode);
     QString error;
-    QVERIFY2(threeDDragProject(QStringLiteral("editing_3d_drag_undo_%1").arg(mode), &error), qPrintable(error));
+    QVERIFY2(threeDDragProject(QStringLiteral("editing_3d_drag_undo_%1").arg(static_cast<int>(mode)), &error), qPrintable(error));
     requireProject()->setCurrentMode(mode);
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
     {

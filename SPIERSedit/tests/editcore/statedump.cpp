@@ -158,7 +158,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("SegmentsLocked"), requireProject()->editingOptions().segmentsLocked);
     dump.add(QStringLiteral("CurveMarkersAsCrosses"), requireProject()->editingOptions().curveMarkersAsCrosses);
     dump.add(QStringLiteral("CurveShapeLocked"), requireProject()->editingOptions().curveShapeLocked);
-    dump.add(QStringLiteral("CurrentMode"), requireProject()->currentMode());
+    dump.add(QStringLiteral("CurrentMode"), static_cast<int>(requireProject()->currentMode()));
     dump.add(QStringLiteral("CurrentSegment"), requireProject()->currentSegment());
     dump.add(QStringLiteral("CurrentRSegment"), requireProject()->currentRightSegment());
     dump.add(QStringLiteral("Brush_Size"), requireProject()->brushSettings().size);

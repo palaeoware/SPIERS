@@ -132,7 +132,7 @@ void TestExport::spvExportWithSegmentCurve()
     QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
-    requireProject()->setCurrentMode(2);
+    requireProject()->setCurrentMode(EditMode::Curve);
     for (int slice = 2; slice < 9; slice++)
     {
         Harness::gotoSlice(slice);

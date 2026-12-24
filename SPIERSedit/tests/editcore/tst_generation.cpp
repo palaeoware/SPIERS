@@ -223,7 +223,7 @@ void TestGeneration::machineLearningTrainAndGenerate()
     requireProject()->setCurrentSegment(0);
 
     // Locked pixels are the training labels.
-    requireProject()->setCurrentMode(3);
+    requireProject()->setCurrentMode(EditMode::Lock);
     guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
     const int slices[] = {2, 6, 9};
     for (int slice : slices)
@@ -348,7 +348,7 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
     QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
-    requireProject()->setCurrentMode(2);
+    requireProject()->setCurrentMode(EditMode::Curve);
     const int drawn[] = {4, 5};
     for (int slice : drawn)
     {
@@ -364,7 +364,7 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
     requireProject()->curves()[0]->Closed = true;
     requireProject()->curves()[0]->Filled = true;
     requireProject()->curves()[0]->widgetitem->setSelected(true);
-    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
 
     QStringList before;
@@ -437,7 +437,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
     Harness::fixRandomColours();
     requireProject()->setSelectedCurve(0);
-    requireProject()->setCurrentMode(2);
+    requireProject()->setCurrentMode(EditMode::Curve);
     const int drawn[] = {4, 5};
     for (int slice : drawn)
     {
@@ -453,7 +453,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     requireProject()->curves()[0]->Closed = true;
     requireProject()->curves()[0]->Filled = true;
     requireProject()->curves()[0]->widgetitem->setSelected(true);
-    requireProject()->setCurrentMode(0);
+    requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
     Harness::gotoSlice(0);
     Harness::pressGenerate(5);
@@ -516,7 +516,7 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
         QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
         Harness::fixRandomColours();
         requireProject()->setSelectedCurve(0);
-        requireProject()->setCurrentMode(2);
+        requireProject()->setCurrentMode(EditMode::Curve);
         Harness::gotoSlice(4);
         const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
         for (const auto &point : points)
@@ -528,7 +528,7 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
         requireProject()->curves()[0]->Closed = true;
         requireProject()->curves()[0]->Filled = true;
         requireProject()->curves()[0]->widgetitem->setSelected(true);
-        requireProject()->setCurrentMode(0);
+        requireProject()->setCurrentMode(EditMode::Brighten);
         requireProject()->setCurrentSegment(0);
         // The grey view shows the gradient directly
         requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)

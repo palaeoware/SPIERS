@@ -26,6 +26,21 @@
 
 /**
  *
+ * The mouse button a stroke paints with in the slice view. Left paints (adds
+ * brightness, the left mask or segment, locks), right does the opposite or
+ * uses the right mask or segment; middle pans the view.
+ *
+ **/
+enum class StrokeButton
+{
+    None = 0,   /// No button down
+    Left = 1,   /// Left button
+    Right = 2,  /// Right button
+    Middle = 3  /// Middle button: pans the view
+};
+
+/**
+ *
  * The part of one slice a 3D stroke changes: the rectangle around the path
  * (grown by the brush size) of each buffer the brush mode writes. Only the
  * pixels the stroke changed are kept, compressed: @c changes holds, for each
@@ -65,7 +80,7 @@ class ThreeDStroke
 {
 public:
     bool active() const;
-    int button() const;
+    StrokeButton button() const;
     const QList<QPoint> &path() const;
 
     /**
@@ -74,7 +89,7 @@ public:
      * slice: sizes the brush for it and gets what a recalc stroke reads.
      *
      **/
-    void begin(int button);
+    void begin(StrokeButton button);
 
     /**
      *
@@ -172,11 +187,11 @@ public:
     static void prepareSlice(QVector<uchar> *lceSample, QByteArray *locks);
 
     /// Paints one point of a path on the slice in the editor's buffers, in the current brush mode
-    static void paintPoint(int x, int y, int button, QVector<uchar> *lceSample, QByteArray *locks);
+    static void paintPoint(int x, int y, StrokeButton button, QVector<uchar> *lceSample, QByteArray *locks);
 
 private:
     bool m_active = false;      /// A 3D stroke is in progress (the button is held)
-    int m_button = 0;           /// Button of the stroke: 1 left, 2 right
+    StrokeButton m_button = StrokeButton::None; /// Button of the stroke: left or right
     QList<QPoint> m_path;       /// Points of the path, in working image pixels
     QVector<uchar> m_lceSample; /// Recalc in LCE generation: the current slice's grey sample
     QByteArray m_locks;         /// Recalc: the current slice's locks from its masks

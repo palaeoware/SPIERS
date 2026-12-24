@@ -53,8 +53,8 @@ public:
     void CurvesToMasks(MainWindow *mw);
     void CompressAllWorkingFiles(int level);
     void CompressAllSourceFiles(int level);
-    void Apply3DBrush(int button);
-    bool Apply3DStroke(const QList<QPoint> &path, int button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes = nullptr,
+    void Apply3DBrush(StrokeButton button);
+    bool Apply3DStroke(const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes = nullptr,
                        bool keepRecords = true);
     bool copying;
 

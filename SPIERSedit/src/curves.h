@@ -48,7 +48,19 @@ extern bool ReleaseAutomatedCurveNode(
     bool wholeSlice,
     QString *errorMessage = nullptr);
 extern bool RecalculateAutomatedCurve(int curveIndex);
-extern void DrawCurve(int c, int mycol, int file, QImage *Thresh);
+/**
+ *
+ * How DrawCurve() colours a curve in the slice view. A curve not in a segment
+ * always takes its own colour. (These were the plain ints 0 to 2.)
+ *
+ **/
+enum class CurveColours
+{
+    Segment = 0, /// The colour of the curve's segment (segment and similar modes)
+    Curve = 1,   /// The curve's own colour (curve mode)
+    None = 2     /// No colour: only the segment map is written (mask mode, merged masks)
+};
+extern void DrawCurve(int c, CurveColours colours, int file, QImage *Thresh);
 /// Draw curve c of the given file into fullarray, where the mask in maskBuffer (the
 /// current slice's masks, read only) is in UseMasks. Takes no lock and calls no pixel
 /// buffer accessor, so the SPV exporter can call it from its worker threads: the caller
