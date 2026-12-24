@@ -107,13 +107,13 @@ Recent* list on the *File* menu.
 *Theme*: The *Appearance* group at the bottom of the *Global Settings*
 dialog selects the application colour theme - *Follow system*, *Dark* or
 *Light*. Unlike the other settings on this dialog, the theme setting is
-shared across all four SPIERS applications (SPIERSedit, SPIERSview,
-SPIERSalign and SPIERSversion): changing it here also changes it for the
+shared across the SPIERS applications (SPIERSedit, SPIERSview and
+SPIERSalign): changing it here also changes it for the
 others, so all the SPIERS applications on a machine can be kept in a
 consistent, matching theme. The change takes effect in SPIERSedit
 immediately on clicking *OK* - no restart required; other SPIERS
 applications will pick up the new theme the next time they are started.
-Each of the other three applications also provides the same Theme option
+Each of the other two applications also provides the same Theme option
 in its own preferences dialog if you would prefer to set it from there
 instead. In both themes the menu and toolbar icons are coloured to stand
 out clearly (a contrast of at least 4.5:1, the WCAG AA level) against the
