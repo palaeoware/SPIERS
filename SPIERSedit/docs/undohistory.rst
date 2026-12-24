@@ -25,6 +25,9 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
 - *Copy curves to selected slices*, *Interpolate curve*, *Automate
   curve* and the other curve commands: one step each, covering every
   slice the command changed. Like any step, it can be undone and redone.
+- *Rename curve*, *Recolour curve*, *Change curve shape* (open, closed or
+  filled), *Link curve to segment*, *Move curve up*, *Move curve down*:
+  changes made in the Curves panel, one step each.
 - *Add curve*, *Delete curve*: adding or deleting a curve. Undoing a
   delete puts the curve back where it was in the list, with its name,
   colour, settings and points on every slice. Deleting a curve also takes

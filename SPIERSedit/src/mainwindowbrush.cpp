@@ -202,7 +202,11 @@ void MainWindow::Undo()
         }
         restoring->Undo(this); //its flags, or the slice change
         ApplyUndoCurveListChanges(*undone, false); //curves it added or deleted, and the output objects
-        ApplyUndoCurveChanges(*undone, false); //curves on any slice, as they were before the undone step
+        if (ApplyUndoCurveChanges(*undone, false)) //curves on any slice, as they were before the undone step
+        {
+            RefreshCurves(); //a curve's name, colour, shape or place changed
+            RefreshOO();
+        }
         ThreeDStroke::applyToSlices(undone->OtherSlices, false);
         CaptureUndoBaseline();
         CaptureCurveUndoBaseline();
@@ -250,7 +254,7 @@ void MainWindow::Redo()
         }
         restoring->Redo(this);
         ApplyUndoCurveListChanges(*restoring, true); //curves it added or deleted, and the output objects
-        ApplyUndoCurveChanges(*restoring, true); //curves on any slice, as the step left them
+        bool curvePropertiesChanged = ApplyUndoCurveChanges(*restoring, true); //curves on any slice, as the step left them
         ThreeDStroke::applyToSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
         history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         if (history.undoSteps()[0]->FileNumber >= 0 && history.redoSteps().count() > 0 ) // we just did a move event - redo next too
@@ -260,8 +264,13 @@ void MainWindow::Redo()
             if (!restoring->PixelChanges.isEmpty() && ResetToUndoBaseline()) ApplyUndoPixelChanges(*restoring); //the step after a slice change: normally none
             restoring->Redo(this);
             ApplyUndoCurveListChanges(*restoring, true);
-            ApplyUndoCurveChanges(*restoring, true);
+            if (ApplyUndoCurveChanges(*restoring, true)) curvePropertiesChanged = true;
             history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
+        }
+        if (curvePropertiesChanged)
+        {
+            RefreshCurves(); //a curve's name, colour, shape or place changed
+            RefreshOO();
         }
         CaptureUndoBaseline();
         CaptureCurveUndoBaseline();

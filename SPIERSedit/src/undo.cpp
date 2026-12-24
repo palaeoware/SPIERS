@@ -58,6 +58,19 @@ CurveAutomation automationOf(const Curve *curve)
     return automation;
 }
 
+/// A curve's properties as the undo history keeps them
+CurveProperties propertiesOf(const Curve *curve)
+{
+    CurveProperties properties;
+    properties.name = curve->Name;
+    for (int c = 0; c < 3; c++) properties.colour[c] = curve->Colour[c];
+    properties.closed = curve->Closed;
+    properties.filled = curve->Filled;
+    properties.segment = curve->Segment;
+    properties.listOrder = curve->ListOrder;
+    return properties;
+}
+
 /// Bytes a stored point list holds
 qint64 pointsSize(const PointList &points)
 {
@@ -82,7 +95,10 @@ bool compareCurvesWithBaseline(QList<UndoCurveChange> *changes)
     const QList<Curve *> curves = requireProject()->curves();
     static const PointList NO_POINTS;
     QHash<int, int> baselineIndex; //Curve::Id to its place in the baseline
-    for (int i = 0; i < baseline.ids.count() && i < baseline.points.count() && i < baseline.automation.count(); i++) baselineIndex.insert(baseline.ids.at(i), i);
+    for (int i = 0; i < baseline.ids.count() && i < baseline.points.count() && i < baseline.automation.count() && i < baseline.properties.count(); i++)
+    {
+        baselineIndex.insert(baseline.ids.at(i), i);
+    }
     bool differs = false;
     for (const Curve *item : curves)
     {
@@ -90,7 +106,10 @@ bool compareCurvesWithBaseline(QList<UndoCurveChange> *changes)
         const bool known = base >= 0;
         const CurveAutomation automationBefore = known ? baseline.automation.at(base) : CurveAutomation();
         const CurveAutomation automationNow = automationOf(item);
-        if (automationNow != automationBefore)
+        const CurveProperties propertiesNow = propertiesOf(item);
+        // A curve added since the baseline is kept whole by its add step: its properties are not a change
+        const CurveProperties propertiesBefore = known ? baseline.properties.at(base) : propertiesNow;
+        if (automationNow != automationBefore || propertiesNow != propertiesBefore)
         {
             differs = true;
             if (!changes) return true;
@@ -98,6 +117,8 @@ bool compareCurvesWithBaseline(QList<UndoCurveChange> *changes)
             change.CurveId = item->Id;
             change.AutomationBefore = automationBefore;
             change.AutomationAfter = automationNow;
+            change.PropertiesBefore = propertiesBefore;
+            change.PropertiesAfter = propertiesNow;
             changes->append(change);
         }
         for (int slice = 0; slice < item->SplinePoints.count(); slice++)
@@ -201,11 +222,13 @@ void CaptureCurveUndoBaseline()
     baseline.valid = true;
     baseline.ids.clear();
     baseline.automation.clear();
+    baseline.properties.clear();
     baseline.points.clear();
     for (const Curve *curve : requireProject()->curves())
     {
         baseline.ids.append(curve->Id);
         baseline.automation.append(automationOf(curve));
+        baseline.properties.append(propertiesOf(curve));
         QList<PointList> points;
         points.reserve(curve->SplinePoints.count());
         for (const PointList *slicePoints : curve->SplinePoints) points.append(*slicePoints);
@@ -219,11 +242,13 @@ bool CurvesDifferFromUndoBaseline()
     return compareCurvesWithBaseline(nullptr);
 }
 
-void ApplyUndoCurveChanges(const UndoEvent &event, bool after)
+bool ApplyUndoCurveChanges(const UndoEvent &event, bool after)
 {
     QHash<int, Curve *> curveWithId;
     for (Curve *curve : requireProject()->curves()) curveWithId.insert(curve->Id, curve);
+    const ProjectSlices slices = requireProject()->slices();
     bool applied = false;
+    bool propertiesChanged = false;
     for (const UndoCurveChange &change : event.CurveChanges)
     {
         Curve *curve = curveWithId.value(change.CurveId, nullptr);
@@ -234,6 +259,26 @@ void ApplyUndoCurveChanges(const UndoEvent &event, bool after)
             curve->AutomaticallyInterpolated = automation.automatic;
             curve->AutomaticStartSlice = automation.startSlice;
             curve->AutomaticEndSlice = automation.endSlice;
+            const CurveProperties &properties = after ? change.PropertiesAfter : change.PropertiesBefore;
+            const CurveProperties current = propertiesOf(curve);
+            if (properties != current)
+            {
+                // A segment-linked curve's shape and segment decide that segment's pixels: its slices change, as the panel's edits mark them
+                const bool segmentPixels = (current.segment != 0 || properties.segment != 0)
+                                           && (current.closed != properties.closed || current.filled != properties.filled || current.segment != properties.segment);
+                curve->Name = properties.name;
+                for (int c = 0; c < 3; c++) curve->Colour[c] = properties.colour[c];
+                curve->Closed = properties.closed;
+                curve->Filled = properties.filled;
+                curve->Segment = properties.segment;
+                curve->ListOrder = properties.listOrder;
+                propertiesChanged = true;
+                for (int j = 0; segmentPixels && j < slices.files.count(); j++)
+                {
+                    const int stored = j * slices.zsparsity;
+                    if (stored < curve->SplinePoints.count() && curve->SplinePoints[stored]->Count > 0) requireProject()->setFileDirty(j, true);
+                }
+            }
         }
         else
         {
@@ -244,6 +289,7 @@ void ApplyUndoCurveChanges(const UndoEvent &event, bool after)
     }
     // Saved with the project (as before, the slices of a curve linked to a segment are not marked changed)
     if (applied) requireProject()->setCurvesDirty(true);
+    return propertiesChanged;
 }
 
 bool UndoOutputObjectRecord::operator==(const UndoOutputObjectRecord &other) const
@@ -264,12 +310,7 @@ QList<UndoCurveRecord> CurrentCurveRecords()
         UndoCurveRecord record;
         record.Index = i;
         record.Id = curve->Id;
-        record.Name = curve->Name;
-        for (int c = 0; c < 3; c++) record.Colour[c] = curve->Colour[c];
-        record.Closed = curve->Closed;
-        record.Filled = curve->Filled;
-        record.Segment = curve->Segment;
-        record.ListOrder = curve->ListOrder;
+        record.Properties = propertiesOf(curve);
         record.Automation = automationOf(curve);
         record.Points.reserve(curve->SplinePoints.count());
         for (const PointList *points : curve->SplinePoints) record.Points.append(*points);
@@ -304,13 +345,13 @@ QList<UndoOutputObjectRecord> CurrentOutputObjectRecords()
 
 Curve *CurveFromRecord(const UndoCurveRecord &record)
 {
-    Curve *curve = new Curve(record.Name); //takes a new Id and colour: both replaced below
+    Curve *curve = new Curve(record.Properties.name); //takes a new Id and colour: both replaced below
     curve->Id = record.Id;
-    for (int c = 0; c < 3; c++) curve->Colour[c] = record.Colour[c];
-    curve->Closed = record.Closed;
-    curve->Filled = record.Filled;
-    curve->Segment = record.Segment;
-    curve->ListOrder = record.ListOrder;
+    for (int c = 0; c < 3; c++) curve->Colour[c] = record.Properties.colour[c];
+    curve->Closed = record.Properties.closed;
+    curve->Filled = record.Properties.filled;
+    curve->Segment = record.Properties.segment;
+    curve->ListOrder = record.Properties.listOrder;
     curve->AutomaticallyInterpolated = record.Automation.automatic;
     curve->AutomaticStartSlice = record.Automation.startSlice;
     curve->AutomaticEndSlice = record.Automation.endSlice;
@@ -445,12 +486,16 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
 qint64 UndoEvent::dataSize() const
 {
     qint64 size = 0;
-    for (const UndoCurveChange &change : CurveChanges) size += CURVE_CHANGE_OVERHEAD + pointsSize(change.Before) + pointsSize(change.After);
+    for (const UndoCurveChange &change : CurveChanges)
+    {
+        size += CURVE_CHANGE_OVERHEAD + pointsSize(change.Before) + pointsSize(change.After)
+                + (change.PropertiesBefore.name.size() + change.PropertiesAfter.name.size()) * 2;
+    }
     for (const QList<UndoCurveRecord> *records : {&CurvesRemoved, &CurvesAdded})
     {
         for (const UndoCurveRecord &record : *records)
         {
-            size += CURVE_CHANGE_OVERHEAD + record.Name.size() * 2;
+            size += CURVE_CHANGE_OVERHEAD + record.Properties.name.size() * 2;
             for (const PointList &points : record.Points) size += pointsSize(points);
         }
     }

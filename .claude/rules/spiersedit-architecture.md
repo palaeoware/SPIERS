@@ -132,6 +132,12 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - A curve command is one step: `CurveCommandStep step(this, QStringLiteral("Interpolate curve"));` before it changes
   anything stores edits not yet stored; when `step` goes out of scope, what the command changed is stored as a step
   of that name (nothing if no curve changed). There is no "cannot be redone" curve step any more.
+- A curve's panel settings (name, colour, closed, filled, segment, list order: `CurveProperties`) are in the curve
+  baseline beside its automatic range; a step records them in the curve's `StoredSlice` -1 change. A curve the
+  baseline does not know has no property change (its add step keeps it whole). `ApplyUndoCurveChanges()` returns
+  whether properties changed, so Undo and Redo rebuild the Curves and Output panels, and marks a segment-linked
+  curve's slices changed when its shape or segment changes, as the panel does. The Editing tests' `invokeSlot()`
+  resets curve colours to fixed ones after every slot: press Undo and Redo directly where a colour is checked.
 - Adding and deleting curves are `CurveCommandStep`s too. The point comparison cannot see them (a new curve is empty,
   a deleted one is gone), so the step compares the curve Ids before and after and keeps each added or deleted curve
   whole (`UndoCurveRecord`: place, Id, every saved field, points) in `CurvesAdded` / `CurvesRemoved`, plus every

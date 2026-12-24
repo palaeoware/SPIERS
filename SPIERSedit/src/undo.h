@@ -47,9 +47,10 @@ struct UndoPixelChange
  *
  * How one curve changed in an undo step, against the step before: its points
  * on one stored slice (StoredSlice, an index into Curve::SplinePoints, so the
- * working slice times zsparsity) or, with StoredSlice -1, whether and over
- * which slices it is automatically interpolated. Undo puts back the Before
- * values, Redo the After values. The point lists share their data with the
+ * working slice times zsparsity) or, with StoredSlice -1, its settings: its
+ * properties (name, colour, shape, segment, place in the list) and whether
+ * and over which slices it is automatically interpolated. Undo puts back the
+ * Before values, Redo the After values. The point lists share their data with the
  * curves and the other steps until one of them is edited.
  *
  **/
@@ -61,6 +62,8 @@ struct UndoCurveChange
     PointList After;                    /// The points after it
     CurveAutomation AutomationBefore;   /// The automatic range before the step (StoredSlice -1)
     CurveAutomation AutomationAfter;    /// The automatic range after it (StoredSlice -1)
+    CurveProperties PropertiesBefore;   /// The properties before the step (StoredSlice -1)
+    CurveProperties PropertiesAfter;    /// The properties after it (StoredSlice -1)
 };
 
 /**
@@ -74,12 +77,7 @@ struct UndoCurveRecord
 {
     int Index = -1;                 /// Its place in Project::curves()
     int Id = -1;                    /// Curve::Id
-    QString Name;                   /// Curve::Name
-    int Colour[3] = {0, 0, 0};      /// Curve::Colour
-    bool Closed = false;            /// Curve::Closed
-    bool Filled = false;            /// Curve::Filled
-    int Segment = 0;                /// Curve::Segment
-    int ListOrder = 0;              /// Curve::ListOrder
+    CurveProperties Properties;     /// Its name, colour, shape, segment and place in the panel
     CurveAutomation Automation;     /// The automatic range
     QList<PointList> Points;        /// Its points on each stored slice
 };
@@ -178,8 +176,14 @@ void CaptureCurveUndoBaseline();
 /// Whether any curve differs from the undo history's curve baseline (true if there is no baseline)
 bool CurvesDifferFromUndoBaseline();
 
-/// Puts the curves @p event changed back to their state before it (@p after false) or after it (@p after true)
-void ApplyUndoCurveChanges(const UndoEvent &event, bool after);
+/**
+ *
+ * Puts the curves @p event changed back to their state before it (@p after
+ * false) or after it (@p after true). Returns whether a curve's properties
+ * changed: the Curves and Output panels then need rebuilding.
+ *
+ **/
+bool ApplyUndoCurveChanges(const UndoEvent &event, bool after);
 
 /// Every curve as an undo record (place, Id, saved fields, points), in list order
 QList<UndoCurveRecord> CurrentCurveRecords();

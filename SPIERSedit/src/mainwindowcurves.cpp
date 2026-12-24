@@ -254,6 +254,11 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
     for (int i = 0; i < curveCount; i++)
         if (item == curves[i]->widgetitem)   //found it
         {
+            // One undo step (none if the dialog is cancelled or nothing changes)
+            static const QStringList STEP_LABELS = {QStringLiteral("Rename curve"), QStringLiteral("Recolour curve"),
+                                                    QStringLiteral("Change curve shape"), QStringLiteral("Link curve to segment")
+                                                   };
+            CurveCommandStep undoStep(this, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change curve"));
             if (column == 2)   //widget
             {
                 if (curves[i]->Closed == false)
@@ -770,6 +775,7 @@ void MainWindow::on_CurveMoveUp_pressed()
 {
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
+    CurveCommandStep undoStep(this, QStringLiteral("Move curve up"));
     //Move selected curve up
     CurvesTreeWidget->setUpdatesEnabled(false);
     if ((CurvesTreeWidget->selectedItems()).count() != 1)
@@ -818,6 +824,7 @@ void MainWindow::on_CurveMoveDown_pressed()
 {
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
+    CurveCommandStep undoStep(this, QStringLiteral("Move curve down"));
     CurvesTreeWidget->setUpdatesEnabled(false);
 
     if ((CurvesTreeWidget->selectedItems()).count() != 1)

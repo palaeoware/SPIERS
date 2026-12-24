@@ -44,6 +44,27 @@ struct CurveAutomation
     }
 };
 
+/// A curve's settings shown in the Curves panel (Curve's fields of the same names)
+struct CurveProperties
+{
+    QString name;               /// Curve::Name
+    int colour[3] = {0, 0, 0};  /// Curve::Colour
+    bool closed = false;        /// Curve::Closed
+    bool filled = false;        /// Curve::Filled
+    int segment = 0;            /// Curve::Segment
+    int listOrder = 0;          /// Curve::ListOrder
+
+    bool operator==(const CurveProperties &other) const
+    {
+        return name == other.name && colour[0] == other.colour[0] && colour[1] == other.colour[1] && colour[2] == other.colour[2]
+               && closed == other.closed && filled == other.filled && segment == other.segment && listOrder == other.listOrder;
+    }
+    bool operator!=(const CurveProperties &other) const
+    {
+        return !(*this == other);
+    }
+};
+
 /**
  *
  * The undo and redo steps of one project, newest first, and the approximate
@@ -133,6 +154,7 @@ public:
         bool valid = false;                 /// False until a step records it
         QList<int> ids;                     /// Each curve's Curve::Id, in the curves' order
         QList<CurveAutomation> automation;  /// One for each curve
+        QList<CurveProperties> properties;  /// One for each curve
         QList<QList<PointList>> points;     /// One list for each curve: its points on each stored slice
     };
     CurveBaseline &curveBaseline();

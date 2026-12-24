@@ -23,6 +23,7 @@
 #include "curveresizedialog.h"
 #include "curves.h"
 #include "deletemaskdialog.h"
+#include "selectsegmentdialog.h"
 #include "display.h"
 #include "editcoretests.h"
 #include "fileio.h"
@@ -44,6 +45,8 @@
 #include <QListWidget>
 #include <QMap>
 #include <QCheckBox>
+#include <QColorDialog>
+#include <QInputDialog>
 #include <QMessageBox>
 #include <QPointer>
 #include <QProgressDialog>
@@ -1024,6 +1027,119 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     QStringList curveLines = curvesAndOutputObjects().filter(QRegularExpression(QStringLiteral("^Curve")));
     QCOMPARE(curveLines, before.filter(QRegularExpression(QStringLiteral("^Curve"))));
     QCOMPARE(requireProject()->outputObjectsCount(), objectsAfterNew);
+    DialogResponder::instance()->reset();
+}
+
+namespace
+{
+/// The curves as the state dump has them (every saved field and every point)
+QStringList curveLines()
+{
+    return dumpProjectState(Harness::projectRoot()).filter(QRegularExpression(QStringLiteral("^Curves?[\\[.]")));
+}
+
+/// Double-clicks curve @p curve's row in the Curves panel at @p column, past the program's 100 ms double-click guard
+void doubleClickCurve(int curve, int column)
+{
+    Harness::processEvents(150);
+    QTreeWidget *tree = Harness::window()->CurvesTreeWidget;
+    emit tree->itemDoubleClicked(requireProject()->curves()[curve]->widgetitem, column);
+    Harness::processEvents();
+}
+}
+
+void TestEditing::curvePropertyChangesAreUndoSteps_data()
+{
+    QTest::addColumn<QString>("change");
+    QTest::newRow("shape") << QStringLiteral("shape");
+    QTest::newRow("name") << QStringLiteral("name");
+    QTest::newRow("colour") << QStringLiteral("colour");
+    QTest::newRow("segment") << QStringLiteral("segment");
+    QTest::newRow("move up") << QStringLiteral("move up");
+    QTest::newRow("move down") << QStringLiteral("move down");
+}
+
+/**
+ *
+ * Changing a curve's settings in the Curves panel is an undo step: its shape
+ * (open, closed, filled), name, colour, linked segment, and its place in the
+ * list. Undo must put back every curve as it was (every saved field) and the
+ * panel must show it; Redo makes the change again.
+ *
+ **/
+void TestEditing::curvePropertyChangesAreUndoSteps()
+{
+    QFETCH(QString, change);
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_curve_property_") + QString(change).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
+    invokeSlot("on_SegmentAdd_pressed");
+    for (int i = 0; i < 3; i++) invokeSlot("on_Curve_Add_pressed");
+    drawNodes(1, {QPoint(30, 30), QPoint(60, 32), QPoint(50, 60)});
+    invokeSlot("UndoTimer");
+    const QStringList before = curveLines();
+
+    if (change == QStringLiteral("shape"))
+    {
+        doubleClickCurve(1, 2);
+    }
+    else if (change == QStringLiteral("name"))
+    {
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            QInputDialog *dialog = qobject_cast<QInputDialog *>(widget);
+            if (dialog == nullptr) return false;
+            dialog->setTextValue(QStringLiteral("Renamed"));
+            dialog->accept();
+            return true;
+        });
+        doubleClickCurve(1, 0);
+    }
+    else if (change == QStringLiteral("colour"))
+    {
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            QColorDialog *dialog = qobject_cast<QColorDialog *>(widget);
+            if (dialog == nullptr) return false;
+            dialog->setCurrentColor(QColor(10, 20, 30));
+            dialog->accept();
+            return true;
+        });
+        doubleClickCurve(1, 1);
+    }
+    else if (change == QStringLiteral("segment"))
+    {
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            SelectSegmentDialog *dialog = qobject_cast<SelectSegmentDialog *>(widget);
+            if (dialog == nullptr) return false;
+            dialog->comboBox->setCurrentIndex(dialog->comboBox->count() - 1);
+            dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+            return true;
+        });
+        doubleClickCurve(1, 3);
+    }
+    else
+    {
+        selectOnly(requireProject()->curves(), {1});
+        invokeSlot(change == QStringLiteral("move up") ? "on_CurveMoveUp_pressed" : "on_CurveMoveDown_pressed");
+    }
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    const QStringList after = curveLines();
+    QVERIFY2(after != before, "the change changed no curve");
+    // invokeSlot() would reset the curve colours to the test's fixed ones: press Undo and Redo directly
+    auto press = [](const char *slot)
+    {
+        QMetaObject::invokeMethod(Harness::window(), slot, Qt::DirectConnection);
+        Harness::processEvents();
+    };
+    press("Undo");
+    QCOMPARE(curveLines(), before);
+    for (const Curve *curve : requireProject()->curves()) QCOMPARE(curve->widgetitem->text(0), curve->Name); //the panel shows it
+    press("Redo");
+    QCOMPARE(curveLines(), after);
+    press("Undo");
+    QCOMPARE(curveLines(), before);
+    QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
     DialogResponder::instance()->reset();
 }
 
