@@ -91,6 +91,8 @@ private slots:
     void undoHistoryIsTrimmedToTheMemoryLimit();
     void undoMemoryLimitAboveTwoGigabytes();
     void curveCommandUndoAsksAndClearsRedo();
+    void curveUndoRestoresEveryCurveCommand_data();
+    void curveUndoRestoresEveryCurveCommand();
     void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();

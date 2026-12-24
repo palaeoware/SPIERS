@@ -20,6 +20,7 @@
 #include "../../../SPIERScommon/src/customstyletheme.h"
 #include "paintbrush.h"
 #include "progressdialog.h"
+#include "curveresizedialog.h"
 #include "curves.h"
 #include "deletemaskdialog.h"
 #include "display.h"
@@ -589,6 +590,262 @@ void TestEditing::curveCommandUndoAsksAndClearsRedo()
     QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
     QVERIFY(!window->actionRedo->isEnabled());
     QVERIFY(requireProject()->undoHistory().undoSteps().count() < undoSteps + 1);
+}
+
+namespace
+{
+
+/// Every curve on every stored slice, with its automatic range: what curve undo must put back
+QStringList curveState()
+{
+    QStringList state;
+    const QList<Curve *> curves = requireProject()->curves();
+    for (int curve = 0; curve < curves.count(); curve++)
+    {
+        const Curve *item = curves.at(curve);
+        state << QStringLiteral("Curve[%1] automatic=%2 %3-%4").arg(curve).arg(item->AutomaticallyInterpolated ? 1 : 0)
+              .arg(item->AutomaticStartSlice).arg(item->AutomaticEndSlice);
+        for (int slice = 0; slice < item->SplinePoints.count(); slice++)
+        {
+            const PointList *points = item->SplinePoints.at(slice);
+            if (points->Count == 0 && points->X.isEmpty() && points->Fixed.isEmpty()) continue;
+            QStringList nodes;
+            for (int node = 0; node < points->X.count() && node < points->Y.count(); node++)
+            {
+                nodes << QStringLiteral("%1,%2").arg(points->X.at(node), 0, 'f', 4).arg(points->Y.at(node), 0, 'f', 4);
+            }
+            state << QStringLiteral("  [%1] count=%2 fixed=%3 %4").arg(slice).arg(points->Count)
+                  .arg(QString::fromLatin1(points->Fixed.toHex())).arg(nodes.join(QLatin1Char(' ')));
+        }
+    }
+    return state;
+}
+
+/// Draws nodes of the selected curve on the current slice, as clicks in curve mode do, and stores them as a step
+void drawNodes(int curve, const QList<QPoint> &nodes)
+{
+    requireProject()->setSelectedCurve(curve);
+    requireProject()->setCurrentMode(EditMode::Curve);
+    for (const QPoint &node : nodes)
+    {
+        guiState().setLastMouseX(node.x());
+        guiState().setLastMouseY(node.y());
+        AddNode();
+    }
+    invokeSlot("UndoTimer");
+}
+
+/// Selects exactly the given working slices in the slice list
+void selectSlices(const QList<int> &slices)
+{
+    QListWidget *list = Harness::window()->SliceSelectorList;
+    list->clearSelection();
+    for (int slice : slices) list->item(slice)->setSelected(true);
+}
+
+/// Answers a curve command's "There is no Redo!" question with Yes, counting the questions
+void answerCurveUndoQuestions(int *asked)
+{
+    for (int i = 0; i < 4; i++)
+    {
+        DialogResponder::instance()->pushHandler([asked](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr || !box->text().startsWith(QStringLiteral("Undo curve command operation"))) return false;
+            (*asked)++;
+            box->button(QMessageBox::Yes)->click();
+            return true;
+        });
+    }
+}
+
+}
+
+void TestEditing::curveUndoRestoresEveryCurveCommand_data()
+{
+    QTest::addColumn<QString>("command");
+    QTest::addColumn<int>("zSparsity");
+    const QStringList commands = {QStringLiteral("draw nodes"), QStringLiteral("remove node"), QStringLiteral("copy to selected"),
+                                  QStringLiteral("copy from previous"), QStringLiteral("copy to current"), QStringLiteral("interpolate"),
+                                  QStringLiteral("remove from selected slices"), QStringLiteral("resize"), QStringLiteral("automate"),
+                                  QStringLiteral("stop automation"), QStringLiteral("release node"), QStringLiteral("release slice")
+                                 };
+    for (int zSparsity : {1, 2})
+    {
+        for (const QString &command : commands)
+        {
+            QTest::newRow(qPrintable(QStringLiteral("%1, %2").arg(command, zSparsity == 1 ? QStringLiteral("every slice") : QStringLiteral("every second slice"))))
+                    << command << zSparsity;
+        }
+    }
+}
+
+/**
+ *
+ * Every curve command, then Undo: the curves on every slice (points, fixed
+ * nodes, automatic range) must be exactly as before the command. Two curves:
+ * curve 0 drawn on slices 0 and 5 with four nodes each, curve 1 on slice 2
+ * only (so it can be automated; to release nodes, it is automated over
+ * slices 1 to 6 and copied to slice 4, which fixes that slice's nodes). Run with every slice used and with every
+ * second slice of 20, where the curves are stored per source slice.
+ *
+ * Commands that can change other slices store all curves before they run
+ * and ask "There is no Redo!" on Undo, which then empties the redo list; the
+ * test records that, and that Redo of the other edits gives the state after
+ * them back.
+ *
+ **/
+void TestEditing::curveUndoRestoresEveryCurveCommand()
+{
+    QFETCH(QString, command);
+    QFETCH(int, zSparsity);
+    DatasetSpec spec;
+    // A project of its own for each row (File > New will not overwrite one)
+    spec.name = QStringLiteral("editing_curve_commands_%1_%2").arg(QString(command).replace(QLatin1Char(' '), QLatin1Char('_'))).arg(zSparsity);
+    spec.slices = 10 * zSparsity;
+    spec.seed = 101;
+    spec.zSparsity = zSparsity;
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().files.count(), 10);
+    MainWindow *window = Harness::window();
+    invokeSlot("on_Curve_Add_pressed");
+    invokeSlot("on_Curve_Add_pressed");
+    QCOMPARE(requireProject()->curveCount(), 2);
+    drawNodes(0, {QPoint(20, 20), QPoint(70, 22), QPoint(72, 60), QPoint(18, 55)});
+    Harness::gotoSlice(5);
+    drawNodes(0, {QPoint(30, 25), QPoint(60, 24), QPoint(62, 50), QPoint(28, 52)});
+    Harness::gotoSlice(2);
+    drawNodes(1, {QPoint(40, 30), QPoint(55, 35), QPoint(45, 45)});
+    Harness::gotoSlice(0);
+    invokeSlot("UndoTimer");
+
+    // Commands that work on an automated curve start from curve 1 automated over slices 1 to 6
+    const bool automated = command == QStringLiteral("stop automation") || command == QStringLiteral("release node")
+                           || command == QStringLiteral("release slice");
+    int asked = 0;
+    if (automated)
+    {
+        selectOnly(requireProject()->curves(), {1});
+        selectSlices({1, 2, 3, 4, 5, 6});
+        invokeSlot("on_actionAutomate_curve_over_selected_slices_triggered");
+        QVERIFY(requireProject()->curves()[1]->AutomaticallyInterpolated);
+        // Every node inside the range is calculated; copying the curve to slice 4 fixes that slice's nodes
+        Harness::gotoSlice(2);
+        selectSlices({4});
+        invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+        Harness::gotoSlice(4);
+        invokeSlot("UndoTimer");
+    }
+
+    const QStringList before = curveState();
+    const QStringList messagesBefore = DialogResponder::instance()->messages();
+    if (command == QStringLiteral("draw nodes"))
+    {
+        drawNodes(0, {QPoint(50, 70)});
+    }
+    else if (command == QStringLiteral("remove node"))
+    {
+        requireProject()->setSelectedCurve(0);
+        guiState().setLastMouseX(70);
+        guiState().setLastMouseY(22);
+        invokeSlot("on_actionRemove_node_under_cursor_triggered");
+    }
+    else if (command == QStringLiteral("copy to selected"))
+    {
+        selectOnly(requireProject()->curves(), {0});
+        selectSlices({1, 2, 3});
+        invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+    }
+    else if (command == QStringLiteral("copy from previous"))
+    {
+        Harness::gotoSlice(1);
+        invokeSlot("UndoTimer");
+        selectOnly(requireProject()->curves(), {0});
+        selectSlices({7, 8});
+        invokeSlot("on_actionCopyCurvesFromPrevious_triggered");
+    }
+    else if (command == QStringLiteral("copy to current"))
+    {
+        Harness::gotoSlice(3);
+        invokeSlot("UndoTimer");
+        selectOnly(requireProject()->curves(), {0});
+        selectSlices({5});
+        invokeSlot("on_actionCopyCurvesToCurrent_triggered");
+    }
+    else if (command == QStringLiteral("interpolate"))
+    {
+        selectOnly(requireProject()->curves(), {0});
+        selectSlices({0, 1, 2, 3, 4, 5});
+        invokeSlot("on_actionInterpolate_over_selected_slices_triggered");
+    }
+    else if (command == QStringLiteral("remove from selected slices"))
+    {
+        selectOnly(requireProject()->curves(), {0});
+        selectSlices({0, 5});
+        invokeSlot("on_actionRemove_selected_curves_from_selected_slices_triggered");
+    }
+    else if (command == QStringLiteral("resize"))
+    {
+        selectOnly(requireProject()->curves(), {0});
+        selectSlices({0, 5});
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            CurveResizeDialog *dialog = qobject_cast<CurveResizeDialog *>(widget);
+            if (dialog == nullptr) return false;
+            dialog->doubleSpinBox->setValue(150.0);
+            QMetaObject::invokeMethod(dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+            return true;
+        });
+        invokeSlot("on_actionResize_keeping_curve_shape_triggered");
+        QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    }
+    else if (command == QStringLiteral("automate"))
+    {
+        selectOnly(requireProject()->curves(), {1});
+        selectSlices({1, 2, 3, 4, 5, 6});
+        invokeSlot("on_actionAutomate_curve_over_selected_slices_triggered");
+    }
+    else if (command == QStringLiteral("stop automation"))
+    {
+        selectOnly(requireProject()->curves(), {1});
+        invokeSlot("on_actionStop_automatic_curve_interpolation_triggered");
+    }
+    else if (command == QStringLiteral("release node") || command == QStringLiteral("release slice"))
+    {
+        requireProject()->setSelectedCurve(1);
+        const PointList *points = requireProject()->curves()[1]->SplinePoints[4 * zSparsity];
+        QVERIFY(points->Count > 0);
+        QVERIFY(points->Fixed.contains(char(1)));
+        guiState().setLastMouseX(qRound(points->X.at(0)));
+        guiState().setLastMouseY(qRound(points->Y.at(0)));
+        invokeSlot(command == QStringLiteral("release node") ? "on_actionMake_node_under_cursor_calculated_triggered"
+                   : "on_actionMake_current_slice_nodes_calculated_triggered");
+    }
+    const QStringList after = curveState();
+    QVERIFY2(after != before, qPrintable(QStringLiteral("the command changed no curve; messages: ")
+                                         + DialogResponder::instance()->messages().mid(messagesBefore.count()).join(QStringLiteral(" | "))));
+
+    answerCurveUndoQuestions(&asked);
+    invokeSlot("Undo");
+    QCOMPARE(curveState(), before);
+
+    // Commands that can change other slices stored every curve first and could not be redone
+    // (copying a curve that is not automated to the current slice changes only that slice)
+    const bool commandStep = command != QStringLiteral("draw nodes") && command != QStringLiteral("remove node")
+                             && command != QStringLiteral("copy to current");
+    QCOMPARE(asked, commandStep ? 1 : 0);
+    if (commandStep)
+    {
+        QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
+        QVERIFY(!window->actionRedo->isEnabled());
+    }
+    else
+    {
+        invokeSlot("Redo");
+        QCOMPARE(curveState(), after);
+    }
+    DialogResponder::instance()->reset();
 }
 
 /**
