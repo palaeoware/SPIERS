@@ -23,6 +23,7 @@
 #include "exportspv.h"
 #include "guistate.h"
 #include "slicewriter.h"
+#include "undo.h"
 
 #include <QColorDialog>
 #include <QFileDialog>
@@ -396,6 +397,12 @@ void MainWindow::on_OOTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int co
     for (int i = 0; i < outputObjectsCount; i++)
         if (item == requireProject()->outputObjects()[i]->widgetitem)   //found it
         {
+            // One undo step (none if the dialog is cancelled or nothing changes)
+            static const QStringList STEP_LABELS = {QStringLiteral("Rename output object"), QStringLiteral("Recolour output object"),
+                                                    QStringLiteral("Set output object key"), QStringLiteral("Set output object resample"),
+                                                    QStringLiteral("Show or hide output object"), QStringLiteral("Merge output objects")
+                                                   };
+            CommandStep undoStep(this, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change output object"));
             if (column == 0)   //Name
             {
                 QString temp =
@@ -503,6 +510,7 @@ void MainWindow::on_OOTreeWidget_expanded(QModelIndex index)
 
 void MainWindow::on_OONew_clicked()
 {
+    CommandStep undoStep(this, QStringLiteral("New output object"));
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const QList<Segment *> segments = requireProject()->segments();
@@ -644,6 +652,7 @@ void MainWindow::on_OONew_clicked()
 
 void MainWindow::on_OOGroup_clicked()
 {
+    CommandStep undoStep(this, QStringLiteral("Group output objects"));
     QList <QTreeWidgetItem *> selected = OOTreeWidget->selectedItems();
     int oldparent = -2;
     bool flag = false;
@@ -683,6 +692,7 @@ void MainWindow::on_OOGroup_clicked()
 
 void MainWindow::on_OODelete_clicked()
 {
+    CommandStep undoStep(this, QStringLiteral("Delete output objects"));
     QList <int> list;
 restart:
     for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
@@ -733,6 +743,7 @@ restart:
 
 void MainWindow::on_OOUp_clicked()
 {
+    CommandStep undoStep(this, QStringLiteral("Move output object up"));
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList <QTreeWidgetItem *> selected = OOTreeWidget->selectedItems();
     if (selected.count() != 1) Message("Select a single item to move up");
@@ -771,6 +782,7 @@ void MainWindow::on_OOUp_clicked()
 
 void MainWindow::on_OODown_clicked()
 {
+    CommandStep undoStep(this, QStringLiteral("Move output object down"));
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     QList <QTreeWidgetItem *> selected = OOTreeWidget->selectedItems();
     if (selected.count() != 1) Message("Select a single item to move down");
@@ -833,6 +845,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
     //are we in the odd select mode?
     if (m_outputRegroupMode)
     {
+        CommandStep undoStep(this, QStringLiteral("Move output objects to group"));
         int count = 0;
         for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
         {
@@ -912,6 +925,7 @@ void MainWindow::on_OOTreeWidget_itemSelectionChanged()
 
 void MainWindow::on_actionUngroup_triggered()
 {
+    CommandStep undoStep(this, QStringLiteral("Ungroup output objects"));
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     //Ungroup command

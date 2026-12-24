@@ -33,10 +33,13 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
   colour, settings and points on every slice. Deleting a curve also takes
   it out of any output object, and deletes an output object left with
   nothing in it; undoing the delete puts the output objects back too.
-  Output object edits are not undo steps yet: if you change the output
-  objects after deleting a curve, undoing the delete keeps your changes
-  and only adds the curve back, so put it back into output objects
-  yourself.
+- *New output object*, *Group output objects*, *Delete output objects*,
+  *Move output object up* or *down*, *Ungroup output objects*, *Move
+  output objects to group*, and the settings changed by double-clicking an
+  output object (*Rename output object*, *Recolour output object*, *Set
+  output object key*, *Set output object resample*, *Show or hide output
+  object*, *Merge output objects*): the Output panel's commands, one step
+  each.
 
 The second line gives the slice the step was made on, the time, and the
 memory the step uses. A step keeps only the pixels that changed, so a

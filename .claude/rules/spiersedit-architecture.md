@@ -144,9 +144,12 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   output object's saved fields before and after (`UndoOutputObjectRecord`) when they changed.
   `MainWindow::ApplyUndoCurveListChanges()` puts them back before the point changes are applied: curves at their
   old place with their old Id (never a new one), `curveCount` and the selected curve kept in step. Output objects
-  are restored as stored only if they still match the step's other side (their edits are not undo steps yet);
-  otherwise they are kept and their `CurveComponents` follow the curves by Id. When output object edits become
-  steps, that fallback can go.
+  are restored as stored only if they still match the step's other side; otherwise (changed outside the history)
+  they are kept and their `CurveComponents` follow the curves by Id.
+- The Output panel's commands (new, group, delete, up, down, ungroup, move to group, and name, colour, key,
+  resample, show and merge by double-click) are `CommandStep`s too: their steps carry only the output objects.
+  Restoring output objects marks every slice for redrawing (`ResetFilesDirty()`) and rebuilds the 3D preview in
+  output mode, as the commands do. A new output object command needs a `CommandStep` at its start.
 - Keep the baseline equal to the newest step's state: `CaptureUndoBaseline()` after a step, Undo, Redo and loading
   another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
   capture it inside `LoadAllData()`: the 3D stroke loads other slices into the editor's buffers.

@@ -97,6 +97,8 @@ private slots:
     void curveAddAndDeleteAreUndoSteps();
     void curvePropertyChangesAreUndoSteps_data();
     void curvePropertyChangesAreUndoSteps();
+    void outputObjectCommandsAreUndoSteps_data();
+    void outputObjectCommandsAreUndoSteps();
     void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();

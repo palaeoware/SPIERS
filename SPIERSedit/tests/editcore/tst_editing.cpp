@@ -944,8 +944,9 @@ void newCurveOutputObject(const QList<int> &rows)
  * Undo must put back every curve and output object exactly (every saved
  * field and every point), Redo delete them again. Adding a curve is a step
  * too; undoing it while it is selected must leave a valid selection, so
- * drawing still works. Finally, an output object made after a delete (not an
- * undo step) must survive undoing the delete.
+ * drawing still works. An output object made after a delete is a step of
+ * its own. Finally, output objects changed outside the history must be kept
+ * when the delete is undone.
  *
  **/
 void TestEditing::curveAddAndDeleteAreUndoSteps()
@@ -1018,15 +1019,24 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     }
     QCOMPARE(curvesAndOutputObjects(), before);
 
-    // An output object made after a delete is not an undo step: undoing the delete keeps it
+    // An output object made after a delete is a step of its own: Undo removes it, the next Undo the delete
     deleteCurves({1});
     newCurveOutputObject({0});
-    const int objectsAfterNew = requireProject()->outputObjectsCount();
+    invokeSlot("Undo");
+    QCOMPARE(curvesAndOutputObjects(), deleted);
+    invokeSlot("Undo");
+    QCOMPARE(curvesAndOutputObjects(), before);
+
+    // Output objects changed outside the history are kept when the delete is undone
+    deleteCurves({1});
+    const int objectsAfterDelete = requireProject()->outputObjectsCount();
+    requireProject()->outputObjects().last()->Name = QStringLiteral("Changed outside the history");
     invokeSlot("Undo");
     QCOMPARE(requireProject()->curveCount(), 3);
     QStringList curveLines = curvesAndOutputObjects().filter(QRegularExpression(QStringLiteral("^Curve")));
     QCOMPARE(curveLines, before.filter(QRegularExpression(QStringLiteral("^Curve"))));
-    QCOMPARE(requireProject()->outputObjectsCount(), objectsAfterNew);
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsAfterDelete);
+    QCOMPARE(requireProject()->outputObjects().last()->Name, QStringLiteral("Changed outside the history"));
     DialogResponder::instance()->reset();
 }
 
@@ -1139,6 +1149,172 @@ void TestEditing::curvePropertyChangesAreUndoSteps()
     QCOMPARE(curveLines(), after);
     press("Undo");
     QCOMPARE(curveLines(), before);
+    QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
+    DialogResponder::instance()->reset();
+}
+
+namespace
+{
+/// The output objects as the state dump has them (every saved field)
+QStringList outputObjectLines()
+{
+    return dumpProjectState(Harness::projectRoot()).filter(QRegularExpression(QStringLiteral("^OutputObjects?[\\[.]")));
+}
+
+/// Double-clicks output object @p object's row in the Output panel at @p column, past the program's 100 ms double-click guard
+void doubleClickOutputObject(int object, int column)
+{
+    Harness::processEvents(150);
+    QTreeWidget *tree = Harness::window()->OOTreeWidget;
+    emit tree->itemDoubleClicked(requireProject()->outputObjects()[object]->widgetitem, column);
+    Harness::processEvents();
+}
+
+/// Answers the next input dialog with @p text (a text or a list item) or, if @p number is not negative, with that number
+void answerInputDialog(const QString &text, int number = -1)
+{
+    DialogResponder::instance()->pushHandler([text, number](QWidget *widget) -> bool
+    {
+        QInputDialog *dialog = qobject_cast<QInputDialog *>(widget);
+        if (dialog == nullptr) return false;
+        if (number >= 0) dialog->setIntValue(number);
+        else dialog->setTextValue(text);
+        dialog->accept();
+        return true;
+    });
+}
+}
+
+void TestEditing::outputObjectCommandsAreUndoSteps_data()
+{
+    QTest::addColumn<QString>("command");
+    for (const char *command : {"new", "group", "delete", "move up", "move down", "ungroup", "move to group",
+                                "rename", "recolour", "key", "resample", "show", "merge"
+                               })
+    {
+        QTest::newRow(command) << QString::fromLatin1(command);
+    }
+}
+
+/**
+ *
+ * Every command of the Output panel is an undo step: new object, new group,
+ * delete, move up and down, ungroup, move to a group, and the settings set by
+ * double-clicking a row (name, colour, key, resample, show, merge). Undo must
+ * put back every output object as it was (every saved field), Redo make the
+ * change again. Objects: A (mask 1) and B (mask 2) in group G, C (mask 0,
+ * segment 1) on its own.
+ *
+ **/
+void TestEditing::outputObjectCommandsAreUndoSteps()
+{
+    QFETCH(QString, command);
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_output_undo_") + QString(command).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
+    const int nextKey = Harness::window()->NextKey->currentIndex();
+    const auto restoreControls = qScopeGuard([nextKey]
+    {
+        Harness::window()->NextKey->setCurrentIndex(nextKey);
+    });
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+    const int first = requireProject()->outputObjectsCount();
+    auto newObject = [](const QList<int> &masks, const QList<int> &segments)
+    {
+        selectOnly(requireProject()->curves(), {});
+        selectOnly(requireProject()->maskSettings(), masks);
+        selectOnly(requireProject()->segments(), segments);
+        selectOnly(requireProject()->outputObjects(), {});
+        invokeSlot("on_OONew_clicked");
+    };
+    newObject({1}, {0});
+    newObject({2}, {0});
+    newObject({0}, {1});
+    const int objectA = first;
+    const int objectB = first + 1;
+    const int objectC = first + 2;
+    selectOnly(requireProject()->outputObjects(), {objectA, objectB});
+    invokeSlot("on_OOGroup_clicked");
+    const int groupG = first + 3;
+    QCOMPARE(requireProject()->outputObjectsCount(), first + 4);
+    QVERIFY(requireProject()->outputObjects()[groupG]->IsGroup);
+    QCOMPARE(requireProject()->outputObjects()[objectA]->Parent, groupG);
+    invokeSlot("UndoTimer");
+    const QStringList before = outputObjectLines();
+
+    if (command == QStringLiteral("new")) newObject({2}, {1});
+    else if (command == QStringLiteral("group"))
+    {
+        selectOnly(requireProject()->outputObjects(), {objectC});
+        invokeSlot("on_OOGroup_clicked");
+    }
+    else if (command == QStringLiteral("delete"))
+    {
+        selectOnly(requireProject()->outputObjects(), {objectC});
+        invokeSlot("on_OODelete_clicked");
+    }
+    else if (command == QStringLiteral("move up"))
+    {
+        selectOnly(requireProject()->outputObjects(), {objectB});
+        invokeSlot("on_OOUp_clicked");
+    }
+    else if (command == QStringLiteral("move down"))
+    {
+        selectOnly(requireProject()->outputObjects(), {objectA});
+        invokeSlot("on_OODown_clicked");
+    }
+    else if (command == QStringLiteral("ungroup"))
+    {
+        selectOnly(requireProject()->outputObjects(), {objectA});
+        invokeSlot("on_actionUngroup_triggered");
+    }
+    else if (command == QStringLiteral("move to group"))
+    {
+        selectOnly(requireProject()->outputObjects(), {objectC});
+        invokeSlot("on_actionMove_item_to_Group_triggered");
+        selectOnly(requireProject()->outputObjects(), {groupG}); //the group to move it to
+    }
+    else if (command == QStringLiteral("rename"))
+    {
+        answerInputDialog(QStringLiteral("Renamed"));
+        doubleClickOutputObject(objectC, 0);
+    }
+    else if (command == QStringLiteral("recolour"))
+    {
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            QColorDialog *dialog = qobject_cast<QColorDialog *>(widget);
+            if (dialog == nullptr) return false;
+            dialog->setCurrentColor(QColor(10, 20, 30));
+            dialog->accept();
+            return true;
+        });
+        doubleClickOutputObject(objectC, 1);
+    }
+    else if (command == QStringLiteral("key"))
+    {
+        answerInputDialog(QStringLiteral("Z"));
+        doubleClickOutputObject(objectC, 2);
+    }
+    else if (command == QStringLiteral("resample"))
+    {
+        answerInputDialog(QString(), 50);
+        doubleClickOutputObject(objectC, 3);
+    }
+    else if (command == QStringLiteral("show")) doubleClickOutputObject(objectC, 4);
+    else if (command == QStringLiteral("merge")) doubleClickOutputObject(groupG, 5);
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    const QStringList after = outputObjectLines();
+    QVERIFY2(after != before, "the command changed no output object");
+
+    invokeSlot("Undo");
+    QCOMPARE(outputObjectLines(), before);
+    for (const OutputObject *object : requireProject()->outputObjects()) QCOMPARE(object->widgetitem->text(0), object->Name); //the panel shows it
+    invokeSlot("Redo");
+    QCOMPARE(outputObjectLines(), after);
+    invokeSlot("Undo");
+    QCOMPARE(outputObjectLines(), before);
     QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
     DialogResponder::instance()->reset();
 }

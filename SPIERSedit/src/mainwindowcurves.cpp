@@ -623,7 +623,7 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
     if (toRemove.isEmpty() && toInsert.isEmpty() && !event.StoredOutputObjects) return false;
     const QList<UndoOutputObjectRecord> &objectsFrom = after ? event.OutputObjectsBefore : event.OutputObjectsAfter;
     const QList<UndoOutputObjectRecord> &objectsTo = after ? event.OutputObjectsAfter : event.OutputObjectsBefore;
-    // The output objects go back as stored only if nothing has changed them since the step (their edits are not undo steps yet)
+    // The output objects go back as stored only if nothing outside the history has changed them since the step
     const bool objectsAsStored = event.StoredOutputObjects && CurrentOutputObjectRecords() == objectsFrom;
     QList<int> idsBefore;
     for (const Curve *curve : requireProject()->curves()) idsBefore.append(curve->Id);
@@ -667,6 +667,9 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
         qDeleteAll(requireProject()->takeOutputObjects());
         for (const UndoOutputObjectRecord &record : objectsTo) requireProject()->addOutputObject(OutputObjectFromRecord(record));
         requireProject()->setOutputObjectsCount(static_cast<int>(objectsTo.count()));
+        // What is shown on every slice and in the 3D output view follows the output objects, as after the Output panel's commands
+        ResetFilesDirty();
+        if (previewWidget3D->renderMode() == PreviewWidget::RenderMode::OutputMode) previewWidget3D->rebuildAll();
     }
     else
     {
