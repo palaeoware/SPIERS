@@ -57,6 +57,9 @@ public:
     /// A project is loaded and the editor is ready: painting, displays and the timers act only while set
     bool active() const;
     void setActive(bool active);
+    /// Undo CommandSteps open now (undo.h): only the outermost one records, so one command calling another is one step
+    int openCommandSteps() const;
+    void setOpenCommandSteps(int count);
     /// The undo, autosave and screen update timers do nothing while set (3D brush, resample)
     bool timersPaused() const;
     void setTimersPaused(bool paused);
@@ -144,6 +147,7 @@ private:
     bool m_mouseMoved = false;     /// The cursor moved since the last tick
     bool m_redrawNeeded = false;   /// The slice changed since the last tick
     bool m_active = false;         /// A project is loaded and the editor is ready
+    int m_openCommandSteps = 0;    /// Undo CommandSteps open now
     bool m_timersPaused = false;   /// The timers do nothing
     QString m_launchFile;          /// .spe named at launch, until opened
     QString m_currentOpenFileName; /// .spe opened at launch or by Import

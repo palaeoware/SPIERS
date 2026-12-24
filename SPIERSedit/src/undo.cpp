@@ -16,6 +16,7 @@
  */
 
 #include "globals.h"
+#include "guistate.h"
 #include "undo.h"
 
 #include <QHash>
@@ -374,19 +375,51 @@ OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record)
     object->Show = record.Show;
     object->Merge = record.Merge;
     object->Expanded = record.Expanded;
+    object->TempSelected = false;
     return object;
 }
 
-CommandStep::CommandStep(MainWindow *window, const QString &description)
-    : m_window(window), m_description(description)
+bool UndoOutputSettings::operator==(const UndoOutputSettings &other) const
 {
+    return slicePerMM == other.slicePerMM && pixPerMM == other.pixPerMM && skewDown == other.skewDown && skewLeft == other.skewLeft
+           && mirroring == other.mirroring && firstOutputFile == other.firstOutputFile && lastOutputFile == other.lastOutputFile
+           && xyDownsample == other.xyDownsample && zDownsample == other.zDownsample && pixelSensitivity == other.pixelSensitivity;
+}
+
+UndoOutputSettings CurrentOutputSettings()
+{
+    UndoOutputSettings settings;
+    settings.slicePerMM = requireProject()->slicePerMM();
+    settings.pixPerMM = requireProject()->pixPerMM();
+    const ProjectDisplaySettings display = requireProject()->displaySettings();
+    settings.skewDown = display.skewDown;
+    settings.skewLeft = display.skewLeft;
+    const ProjectOutputSettings output = requireProject()->outputSettings();
+    settings.mirroring = output.mirroring;
+    settings.firstOutputFile = output.firstOutputFile;
+    settings.lastOutputFile = output.lastOutputFile;
+    settings.xyDownsample = output.xyDownsample;
+    settings.zDownsample = output.zDownsample;
+    settings.pixelSensitivity = output.pixelSensitivity;
+    return settings;
+}
+
+CommandStep::CommandStep(MainWindow *window, const QString &description, bool mergeRuns)
+    : m_window(window), m_description(description), m_mergeRuns(mergeRuns)
+{
+    m_recording = guiState().openCommandSteps() == 0 && (!mergeRuns || guiState().active());
+    guiState().setOpenCommandSteps(guiState().openCommandSteps() + 1);
+    if (!m_recording) return;
     m_window->MakeUndo(); //edits not yet stored are a step of their own
     m_curvesBefore = CurrentCurveRecords();
     m_outputObjectsBefore = CurrentOutputObjectRecords();
+    m_settingsBefore = CurrentOutputSettings();
 }
 
 CommandStep::~CommandStep()
 {
+    guiState().setOpenCommandSteps(guiState().openCommandSteps() - 1);
+    if (!m_recording) return;
     // Curves added or deleted (the point comparison sees neither: a new curve is empty, a deleted one is gone)
     const QList<UndoCurveRecord> curvesNow = CurrentCurveRecords();
     QSet<int> idsBefore;
@@ -399,10 +432,37 @@ CommandStep::~CommandStep()
     for (const UndoCurveRecord &record : curvesNow) if (!idsBefore.contains(record.Id)) added.append(record);
     const QList<UndoOutputObjectRecord> objectsNow = CurrentOutputObjectRecords();
     const bool objectsChanged = objectsNow != m_outputObjectsBefore;
-    if (removed.isEmpty() && added.isEmpty() && !objectsChanged && !CurvesDifferFromUndoBaseline()) return; //the command changed nothing
+    const UndoOutputSettings settingsNow = CurrentOutputSettings();
+    const bool settingsChanged = settingsNow != m_settingsBefore;
+    const bool curvesChanged = !removed.isEmpty() || !added.isEmpty() || CurvesDifferFromUndoBaseline();
+    if (!curvesChanged && !objectsChanged && !settingsChanged) return; //the command changed nothing
+
+    // A run of changes to one setting: extend the newest step if it is this setting's and nothing (no other step,
+    // Undo or Redo: each changes the history's revision) came after it
+    ProjectUndoHistory &history = requireProject()->undoHistory();
+    const bool onlySettings = settingsChanged && !curvesChanged && !objectsChanged;
+    if (m_mergeRuns && onlySettings && history.redoSteps().isEmpty() && !history.undoSteps().isEmpty())
+    {
+        UndoEvent *newest = history.undoSteps().first().data();
+        if (newest->StoredOutputSettings && newest->Description == m_description && newest->OutputSettingsAfter == m_settingsBefore
+                && newest->MergeRevision == history.revision())
+        {
+            newest->OutputSettingsAfter = settingsNow;
+            history.noteNewestStepChanged();
+            newest->MergeRevision = history.revision();
+            return;
+        }
+    }
+
     requireProject()->setCurvesUndoDirty(true);
     m_window->MakeUndo(m_description, [&](UndoEvent &event)
     {
+        if (settingsChanged)
+        {
+            event.StoredOutputSettings = true;
+            event.OutputSettingsBefore = m_settingsBefore;
+            event.OutputSettingsAfter = settingsNow;
+        }
         event.CurvesRemoved = removed;
         event.CurvesAdded = added;
         if (objectsChanged)
@@ -412,6 +472,11 @@ CommandStep::~CommandStep()
             event.OutputObjectsAfter = objectsNow;
         }
     });
+    if (m_mergeRuns && onlySettings && !history.undoSteps().isEmpty())
+    {
+        UndoEvent *stored = history.undoSteps().first().data();
+        if (stored->StoredOutputSettings && stored->Description == m_description) stored->MergeRevision = history.revision(); //a run starts
+    }
 }
 
 void ApplyUndoPixelChanges(const UndoEvent &event)
@@ -499,6 +564,7 @@ qint64 UndoEvent::dataSize() const
             for (const PointList &points : record.Points) size += pointsSize(points);
         }
     }
+    if (StoredOutputSettings) size += 2 * static_cast<qint64>(sizeof(UndoOutputSettings));
     for (const QList<UndoOutputObjectRecord> *records : {&OutputObjectsBefore, &OutputObjectsAfter})
     {
         for (const UndoOutputObjectRecord &record : *records)

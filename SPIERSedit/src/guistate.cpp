@@ -57,6 +57,16 @@ bool GuiState::active() const
     return m_active;
 }
 
+int GuiState::openCommandSteps() const
+{
+    return m_openCommandSteps;
+}
+
+void GuiState::setOpenCommandSteps(int count)
+{
+    m_openCommandSteps = count;
+}
+
 void GuiState::setActive(bool active)
 {
     m_active = active;

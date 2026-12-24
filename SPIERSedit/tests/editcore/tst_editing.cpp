@@ -37,6 +37,7 @@
 #include "undohistorypanel.h"
 
 #include <QDialogButtonBox>
+#include <QDoubleSpinBox>
 #include <QGraphicsSceneMouseEvent>
 #include <QScrollBar>
 #include <QSettings>
@@ -1317,6 +1318,172 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
     QCOMPARE(outputObjectLines(), before);
     QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
     DialogResponder::instance()->reset();
+}
+
+namespace
+{
+/// The output settings as the state dump has them
+QStringList outputSettingLines()
+{
+    return dumpProjectState(Harness::projectRoot()).filter(QRegularExpression(
+                QStringLiteral("^(PixPerMM|SlicePerMM|SkewDown|SkewLeft|FirstOutputFile|LastOutputFile|OutputMirroring|PixSens|XYDownsample|ZDownsample) ")));
+}
+
+/// The values the Output panel's settings controls show
+QStringList outputSettingControls()
+{
+    MainWindow *window = Harness::window();
+    QStringList values;
+    for (const QDoubleSpinBox *box : {window->Slices_Per_MM, window->Pixels_Per_MM, window->Edge_Down_MM, window->Edge_Left_MM}) values << QString::number(box->value());
+    for (const QSpinBox *box : {window->FirstFile, window->LastFile, window->DownsampleXY, window->DownsampleZ, window->PixelSensitivity}) values << QString::number(box->value());
+    values << QString::number(window->CheckMirror->isChecked());
+    return values;
+}
+
+/// Undo steps stored so far
+int undoStepCount()
+{
+    return static_cast<int>(requireProject()->undoHistory().undoSteps().count());
+}
+}
+
+void TestEditing::outputSettingsAreUndoSteps_data()
+{
+    QTest::addColumn<QString>("setting");
+    for (const char *setting : {"slices per mm", "pixels per mm", "edge down", "edge left", "mirror", "first slice", "last slice",
+                                "first past last", "xy downsample", "z downsample", "pixel sensitivity"
+                               })
+    {
+        QTest::newRow(setting) << QString::fromLatin1(setting);
+    }
+}
+
+/**
+ *
+ * Changing an output setting is an undo step, and a run of changes to the
+ * same setting (a drag, a held arrow: here three values) is one step. Undo
+ * puts back the values and the controls, Redo the last value. Moving the
+ * first output slice past the last moves the last too: still one step.
+ *
+ **/
+void TestEditing::outputSettingsAreUndoSteps()
+{
+    QFETCH(QString, setting);
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_settings_undo_") + QString(setting).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    invokeSlot("UndoTimer");
+    const QStringList before = outputSettingLines();
+    const QStringList controlsBefore = outputSettingControls();
+    const int stepsBefore = undoStepCount();
+
+    auto run = [](auto *box, const QList<double> &values)
+    {
+        for (double value : values)
+        {
+            box->setValue(value);
+            Harness::processEvents();
+        }
+    };
+    if (setting == QStringLiteral("slices per mm")) run(window->Slices_Per_MM, {2, 3, 4});
+    else if (setting == QStringLiteral("pixels per mm")) run(window->Pixels_Per_MM, {2, 3, 4});
+    else if (setting == QStringLiteral("edge down")) run(window->Edge_Down_MM, {1, 2, 3});
+    else if (setting == QStringLiteral("edge left")) run(window->Edge_Left_MM, {1, 2, 3});
+    else if (setting == QStringLiteral("mirror"))
+    {
+        window->CheckMirror->setChecked(!window->CheckMirror->isChecked());
+        Harness::processEvents();
+    }
+    else if (setting == QStringLiteral("first slice")) run(window->FirstFile, {2, 3, 4});
+    else if (setting == QStringLiteral("last slice")) run(window->LastFile, {9, 8, 7});
+    else if (setting == QStringLiteral("first past last"))
+    {
+        run(window->LastFile, {5});
+        invokeSlot("UndoTimer");
+        const int stepsAfterLast = undoStepCount();
+        run(window->FirstFile, {8}); //moves the last slice to 8 too
+        QCOMPARE(window->LastFile->value(), 8);
+        QCOMPARE(undoStepCount(), stepsAfterLast + 1);
+        invokeSlot("Undo");
+        QCOMPARE(window->FirstFile->value(), 1);
+        QCOMPARE(window->LastFile->value(), 5);
+        invokeSlot("Undo");
+        QCOMPARE(outputSettingLines(), before);
+        QCOMPARE(outputSettingControls(), controlsBefore);
+        return;
+    }
+    else if (setting == QStringLiteral("xy downsample")) run(window->DownsampleXY, {2, 3, 4});
+    else if (setting == QStringLiteral("z downsample")) run(window->DownsampleZ, {2, 3, 4});
+    else if (setting == QStringLiteral("pixel sensitivity")) run(window->PixelSensitivity, {2, 3, 4});
+    invokeSlot("UndoTimer");
+    const QStringList after = outputSettingLines();
+    const QStringList controlsAfter = outputSettingControls();
+    QVERIFY2(after != before, "the change changed no setting");
+    QCOMPARE(undoStepCount(), stepsBefore + 1);
+
+    invokeSlot("Undo");
+    QCOMPARE(outputSettingLines(), before);
+    QCOMPARE(outputSettingControls(), controlsBefore);
+    QCOMPARE(undoStepCount(), stepsBefore); //putting the controls back stored no step
+    invokeSlot("Redo");
+    QCOMPARE(outputSettingLines(), after);
+    QCOMPARE(outputSettingControls(), controlsAfter);
+    invokeSlot("Undo");
+    QCOMPARE(outputSettingLines(), before);
+}
+
+/**
+ *
+ * Only a run of changes to one setting merges: changing another setting, or
+ * any other edit in between, starts a new step; so does a change after Undo,
+ * or after Undo and Redo.
+ *
+ **/
+void TestEditing::outputSettingsStepsMergeOnlyRunsOfOneSetting()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_settings_runs"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    invokeSlot("UndoTimer");
+    const int stepsBefore = undoStepCount();
+    const double slicesBefore = window->Slices_Per_MM->value();
+    const double pixelsBefore = window->Pixels_Per_MM->value();
+    window->Slices_Per_MM->setValue(2);
+    window->Slices_Per_MM->setValue(3); //merges with the change to 2
+    window->Pixels_Per_MM->setValue(5);
+    window->Slices_Per_MM->setValue(4); //another setting came between: a new step
+    QCOMPARE(undoStepCount(), stepsBefore + 3);
+    invokeSlot("on_Curve_Add_pressed"); //a step
+    window->Slices_Per_MM->setValue(6); //another edit came between: a new step
+    QCOMPARE(undoStepCount(), stepsBefore + 5);
+    invokeSlot("Undo");
+    QCOMPARE(window->Slices_Per_MM->value(), 4.0);
+    window->Slices_Per_MM->setValue(7); //after Undo: a new step, and the redo steps go
+    QCOMPARE(undoStepCount(), stepsBefore + 5);
+    QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
+    invokeSlot("Undo");
+    QCOMPARE(window->Slices_Per_MM->value(), 4.0);
+    invokeSlot("Undo"); //the curve
+    invokeSlot("Undo");
+    QCOMPARE(window->Slices_Per_MM->value(), 3.0);
+    QCOMPARE(window->Pixels_Per_MM->value(), 5.0);
+    invokeSlot("Undo");
+    QCOMPARE(window->Pixels_Per_MM->value(), pixelsBefore);
+    QCOMPARE(window->Slices_Per_MM->value(), 3.0);
+    invokeSlot("Undo");
+    QCOMPARE(window->Slices_Per_MM->value(), slicesBefore);
+    QCOMPARE(undoStepCount(), stepsBefore);
+
+    // Undo and Redo end a run: a change after them is a step of its own
+    window->Slices_Per_MM->setValue(9);
+    QCOMPARE(undoStepCount(), stepsBefore + 1);
+    invokeSlot("Undo");
+    invokeSlot("Redo");
+    QCOMPARE(window->Slices_Per_MM->value(), 9.0);
+    window->Slices_Per_MM->setValue(10);
+    QCOMPARE(undoStepCount(), stepsBefore + 2);
+    invokeSlot("Undo");
+    QCOMPARE(window->Slices_Per_MM->value(), 9.0);
 }
 
 /**

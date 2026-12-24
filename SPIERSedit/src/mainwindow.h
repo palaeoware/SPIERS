@@ -549,6 +549,15 @@ private:
      *
      **/
     bool ApplyUndoCurveListChanges(const UndoEvent &event, bool after);
+    /**
+     *
+     * Puts back the output settings @p event changed, as they were before it
+     * (@p after false) or after it (@p after true): the project's values and
+     * the Output panel's controls (without firing them), then what changing
+     * them does (slice list labels, slices marked for redrawing).
+     *
+     **/
+    void ApplyUndoOutputSettings(const UndoEvent &event, bool after);
 
     /**
      *

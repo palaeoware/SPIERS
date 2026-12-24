@@ -40,6 +40,13 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
   output object key*, *Set output object resample*, *Show or hide output
   object*, *Merge output objects*): the Output panel's commands, one step
   each.
+- *Set slices per mm*, *Set pixels per mm*, *Set edge down*, *Set edge
+  left*, *Mirror output*, *Set first output slice*, *Set last output
+  slice*, *Set XY downsampling*, *Set Z downsampling*, *Set pixel
+  sensitivity*: the Output panel's settings. Changes to the same setting
+  one after another, such as holding a spin box arrow or typing a number,
+  make one step; changing another setting, or any other edit, starts a
+  new one. Each click of *Mirror* is its own step.
 
 The second line gives the slice the step was made on, the time, and the
 memory the step uses. A step keeps only the pixels that changed, so a

@@ -113,6 +113,31 @@ struct UndoOutputObjectRecord
 
 /**
  *
+ * The Output panel's settings, as an undo step keeps them.
+ *
+ **/
+struct UndoOutputSettings
+{
+    double slicePerMM = 0;      /// Project::slicePerMM()
+    double pixPerMM = 0;        /// Project::pixPerMM()
+    double skewDown = 0;        /// ProjectDisplaySettings::skewDown
+    double skewLeft = 0;        /// ProjectDisplaySettings::skewLeft
+    bool mirroring = false;     /// ProjectOutputSettings::mirroring
+    int firstOutputFile = 0;    /// ProjectOutputSettings::firstOutputFile
+    int lastOutputFile = 0;     /// ProjectOutputSettings::lastOutputFile
+    int xyDownsample = 1;       /// ProjectOutputSettings::xyDownsample
+    int zDownsample = 1;        /// ProjectOutputSettings::zDownsample
+    int pixelSensitivity = 0;   /// ProjectOutputSettings::pixelSensitivity
+
+    bool operator==(const UndoOutputSettings &other) const;
+    bool operator!=(const UndoOutputSettings &other) const
+    {
+        return !(*this == other);
+    }
+};
+
+/**
+ *
  * One step of the undo history: the state of the current slice when it was
  * made. A step does not copy the slice: it keeps how the pixel buffers
  * changed since the step before (PixelChanges, against the history's pixel
@@ -140,6 +165,10 @@ public:
     bool StoredOutputObjects = false;       /// The step changed the output objects: both lists below are kept
     QList<UndoOutputObjectRecord> OutputObjectsBefore; /// Every output object before the step
     QList<UndoOutputObjectRecord> OutputObjectsAfter;  /// Every output object after it
+    bool StoredOutputSettings = false;      /// The step changed the output settings: both below are kept
+    UndoOutputSettings OutputSettingsBefore;    /// The output settings before the step
+    UndoOutputSettings OutputSettingsAfter;     /// The output settings after it
+    quint64 MergeRevision = 0;              /// History revision when a merging step was stored or extended: its run goes on only while unchanged
     QList<UndoPixelChange> PixelChanges;    /// How the pixel buffers changed since the step before
     bool StoredPixels = false;  /// The step recorded the pixel buffers (every step but a slice change): Undo and Redo mark them changed
     int SegmentsStored = 0;     /// The number of segments then
@@ -197,26 +226,41 @@ Curve *CurveFromRecord(const UndoCurveRecord &record);
 /// A new OutputObject as @p record describes it (the caller adds it to the project)
 OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record);
 
+/// The Output panel's settings as they are now
+UndoOutputSettings CurrentOutputSettings();
+
 /**
  *
  * A command (on curves or output objects) as one undo step. Made before the command changes
  * anything, it stores edits not yet stored as their own step and notes the
  * curves and output objects; when it goes out of scope, it stores what the
  * command changed (points on every slice, curves added or deleted, the output
- * objects) as a step labelled @p description (no step if nothing changed).
- * Undo and Redo then work as for any edit.
+ * objects, the output settings) as a step labelled @p description (no step
+ * if nothing changed). Undo and Redo then work as for any edit.
+ *
+ * With @p mergeRuns (a setting changed by a spin box), a change that only
+ * changes the output settings and follows a step of the same label, with
+ * nothing in between, extends that step instead: a drag is one step. Such a
+ * step records nothing while the program is not active (a project being
+ * set up fills in the controls).
+ *
+ * A step made while another is open (one command calling another, or a
+ * control changing another) records nothing: the outer step has it all.
  *
  **/
 class CommandStep
 {
 public:
-    CommandStep(MainWindow *window, const QString &description);
+    CommandStep(MainWindow *window, const QString &description, bool mergeRuns = false);
     ~CommandStep();
 
 private:
     Q_DISABLE_COPY(CommandStep)
     MainWindow *m_window;   /// Stores the steps
     QString m_description;  /// The command's step label
+    bool m_mergeRuns;       /// A run of changes with this label is one step
+    bool m_recording;       /// False inside another step, or for a merging step while the program is not active
+    UndoOutputSettings m_settingsBefore;                    /// The output settings before the command
     QList<UndoCurveRecord> m_curvesBefore;                  /// The curves before the command
     QList<UndoOutputObjectRecord> m_outputObjectsBefore;    /// The output objects before the command
 };

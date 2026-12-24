@@ -150,6 +150,15 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   resample, show and merge by double-click) are `CommandStep`s too: their steps carry only the output objects.
   Restoring output objects marks every slice for redrawing (`ResetFilesDirty()`) and rebuilds the 3D preview in
   output mode, as the commands do. A new output object command needs a `CommandStep` at its start.
+- The Output panel's settings (`UndoOutputSettings`: slices and pixels per mm, edges, mirror, first and last output
+  slice, downsampling, pixel sensitivity) are recorded by every `CommandStep`. Their handlers use
+  `CommandStep(this, label, true)` (merge runs): a change that only changes settings, right after a step of the same
+  label whose end values are where it starts, with no redo steps and the history's `revision()` unchanged since that
+  step was stored or extended (`UndoEvent::MergeRevision`; Undo and Redo change it), extends that step
+  (`ProjectUndoHistory::noteNewestStepChanged()`). Merging steps record nothing while `guiState().active()` is
+  false (`Start()` fills in the controls). Only the outermost open `CommandStep` records (`GuiState::openCommandSteps()`) (one control setting
+  another, as first and last slice do, is one step). `MainWindow::ApplyUndoOutputSettings()` sets the values and the
+  controls with their signals blocked, then repeats what the handlers do (slice list labels, `ResetFilesDirty()`).
 - Keep the baseline equal to the newest step's state: `CaptureUndoBaseline()` after a step, Undo, Redo and loading
   another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
   capture it inside `LoadAllData()`: the 3D stroke loads other slices into the editor's buffers.

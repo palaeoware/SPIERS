@@ -41,6 +41,11 @@ void ProjectUndoHistory::addUndo(const Step &step, qint64 dataSize)
     m_totalSize += dataSize + STEP_OVERHEAD;
 }
 
+void ProjectUndoHistory::noteNewestStepChanged()
+{
+    m_revision++;
+}
+
 void ProjectUndoHistory::moveNewestUndoToRedo()
 {
     m_revision++;

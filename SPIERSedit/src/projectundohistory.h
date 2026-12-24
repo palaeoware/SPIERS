@@ -96,6 +96,8 @@ public:
 
     /// Add a new undo step holding dataSize bytes of stored data
     void addUndo(const Step &step, qint64 dataSize);
+    /// The newest undo step was changed in place (a run of setting changes extends it): views of the lists refresh
+    void noteNewestStepChanged();
     /// Move the newest undo step to the front of the redo list
     void moveNewestUndoToRedo();
     /// Move the newest redo step to the front of the undo list
