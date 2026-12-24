@@ -1811,7 +1811,8 @@ void TestEditing::threeDDragIsOneUndoStep()
 /**
  *
  * One mask click with each brush shape, set through the toolbar actions as
- * the user does: 2D square, 2D round, 3D square and 3D round (size 4). The
+ * the user does: 2D square, 2D round, 3D square and 3D round, at sizes 4, 3
+ * and 2 (the 2D round brush has hand-drawn shapes at 2 and 3). The
  * golden file records each slice's painted pixels (count and bounds about
  * the click) and a picture of the clicked slice. A 2D square fills the
  * whole (2 x size - 1) square; a 2D round brush is a symmetric disc without
@@ -1828,114 +1829,116 @@ void TestEditing::threeDDragIsOneUndoStep()
  **/
 void TestEditing::brushShapesPaintTheirFootprint()
 {
-    const int size = 4;
     QStringList lines;
-    QMap<bool, QSet<QPair<int, int>>> twoD; // square or not: the 2D brush's footprint
-    for (bool threeD : {false, true})
+    for (int size : {4, 3, 2})
     {
-        for (bool square : {true, false})
+        QMap<bool, QSet<QPair<int, int>>> twoD; // square or not: the 2D brush's footprint
+        for (bool threeD : {false, true})
         {
-            const QString name = QStringLiteral("%1 %2").arg(threeD ? QStringLiteral("3D") : QStringLiteral("2D"), square ? QStringLiteral("square") : QStringLiteral("round"));
-            QString error;
-            QVERIFY2(threeDDragProject(QStringLiteral("editing_brush_shape_%1_%2").arg(threeD ? 3 : 2).arg(square ? QStringLiteral("square") : QStringLiteral("round")), &error), qPrintable(error));
-            MainWindow *window = Harness::window();
-            if (window->actionSquare->isChecked() != square) window->actionSquare->trigger();
-            if (window->action3D_Brush->isChecked() != threeD) window->action3D_Brush->trigger();
-            QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, size));
-            Harness::processEvents();
-            QCOMPARE(requireProject()->brushSettings().square, square);
-            QCOMPARE(requireProject()->brushSettings().threeD, threeD);
-
-            const ProjectGeometry geometry = requireProject()->geometry();
-            const int scale = qMax(1, geometry.colMonoScale);
-            const QPoint centre(geometry.fwidth / 2, geometry.fheight / 2);
-            const int clicked = requireProject()->currentFile();
-            sendSceneMouse(QEvent::GraphicsSceneMouseMove, centre.x() * scale, centre.y() * scale, Qt::NoButton);
-            sendSceneMouse(QEvent::GraphicsSceneMousePress, centre.x() * scale, centre.y() * scale, Qt::LeftButton);
-            sendSceneMouse(QEvent::GraphicsSceneMouseRelease, centre.x() * scale, centre.y() * scale, Qt::LeftButton);
-            Harness::processEvents();
-            if (window->action3D_Brush->isChecked()) window->action3D_Brush->trigger();
-
-            // The painted pixels of the slice in the editor, about the click
-            auto painted = [&geometry, &centre]()
+            for (bool square : {true, false})
             {
-                PixelBuffersLocker pixelsLocker;
-                QSet<QPair<int, int>> result;
-                const QByteArray &masks = requireProject()->masks();
-                for (int y = 0; y < geometry.fheight; y++)
+                const QString name = QStringLiteral("%1 %2").arg(threeD ? QStringLiteral("3D") : QStringLiteral("2D"), square ? QStringLiteral("square") : QStringLiteral("round"));
+                QString error;
+                QVERIFY2(threeDDragProject(QStringLiteral("editing_brush_shape_%1_%2_%3").arg(size).arg(threeD ? 3 : 2).arg(square ? QStringLiteral("square") : QStringLiteral("round")), &error), qPrintable(error));
+                MainWindow *window = Harness::window();
+                if (window->actionSquare->isChecked() != square) window->actionSquare->trigger();
+                if (window->action3D_Brush->isChecked() != threeD) window->action3D_Brush->trigger();
+                QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, size));
+                Harness::processEvents();
+                QCOMPARE(requireProject()->brushSettings().square, square);
+                QCOMPARE(requireProject()->brushSettings().threeD, threeD);
+
+                const ProjectGeometry geometry = requireProject()->geometry();
+                const int scale = qMax(1, geometry.colMonoScale);
+                const QPoint centre(geometry.fwidth / 2, geometry.fheight / 2);
+                const int clicked = requireProject()->currentFile();
+                sendSceneMouse(QEvent::GraphicsSceneMouseMove, centre.x() * scale, centre.y() * scale, Qt::NoButton);
+                sendSceneMouse(QEvent::GraphicsSceneMousePress, centre.x() * scale, centre.y() * scale, Qt::LeftButton);
+                sendSceneMouse(QEvent::GraphicsSceneMouseRelease, centre.x() * scale, centre.y() * scale, Qt::LeftButton);
+                Harness::processEvents();
+                if (window->action3D_Brush->isChecked()) window->action3D_Brush->trigger();
+
+                // The painted pixels of the slice in the editor, about the click
+                auto painted = [&geometry, &centre]()
                 {
-                    for (int x = 0; x < geometry.fwidth; x++)
+                    PixelBuffersLocker pixelsLocker;
+                    QSet<QPair<int, int>> result;
+                    const QByteArray &masks = requireProject()->masks();
+                    for (int y = 0; y < geometry.fheight; y++)
                     {
-                        if (masks[(geometry.fheight - 1 - y) * geometry.fwidth + x] == 1) result.insert(qMakePair(x - centre.x(), y - centre.y()));
+                        for (int x = 0; x < geometry.fwidth; x++)
+                        {
+                            if (masks[(geometry.fheight - 1 - y) * geometry.fwidth + x] == 1) result.insert(qMakePair(x - centre.x(), y - centre.y()));
+                        }
                     }
-                }
-                return result;
-            };
-            auto describe = [](const QSet<QPair<int, int>> &pixels)
-            {
-                if (pixels.isEmpty()) return QStringLiteral("nothing");
-                int left = INT_MAX, right = INT_MIN, top = INT_MAX, bottom = INT_MIN;
-                for (const QPair<int, int> &pixel : pixels)
+                    return result;
+                };
+                auto describe = [](const QSet<QPair<int, int>> &pixels)
                 {
-                    left = qMin(left, pixel.first);
-                    right = qMax(right, pixel.first);
-                    top = qMin(top, pixel.second);
-                    bottom = qMax(bottom, pixel.second);
-                }
-                return QStringLiteral("%1 pixels, x %2..%3, y %4..%5").arg(pixels.count()).arg(left).arg(right).arg(top).arg(bottom);
-            };
-
-            const QSet<QPair<int, int>> clickedPixels = painted();
-            lines << QStringLiteral("%1, size %2:").arg(name).arg(size);
-            for (int y = -size - 1; y <= size + 1; y++)
-            {
-                QString row = QStringLiteral("  ");
-                for (int x = -size - 1; x <= size + 1; x++)
-                {
-                    row += (x == 0 && y == 0) ? (clickedPixels.contains(qMakePair(x, y)) ? QLatin1Char('@') : QLatin1Char('+'))
-                           : (clickedPixels.contains(qMakePair(x, y)) ? QLatin1Char('#') : QLatin1Char('.'));
-                }
-                lines << row;
-            }
-            QVERIFY2(clickedPixels.contains(qMakePair(0, 0)), qPrintable(name + QStringLiteral(": the click's own pixel was not painted")));
-            if (!threeD && square)
-            {
-                QCOMPARE(clickedPixels.count(), (2 * size - 1) * (2 * size - 1));
-                QCOMPARE(describe(clickedPixels), QStringLiteral("%1 pixels, x %2..%3, y %2..%3").arg((2 * size - 1) * (2 * size - 1)).arg(1 - size).arg(size - 1));
-            }
-            if (!threeD) twoD.insert(square, clickedPixels);
-            else QVERIFY2(clickedPixels == twoD.value(square), qPrintable(name + QStringLiteral(": the clicked slice differs from the 2D brush")));
-            if (!threeD && !square)
-            {
-                for (const QPair<int, int> &pixel : clickedPixels)
-                {
-                    QVERIFY2(clickedPixels.contains(qMakePair(-pixel.first, pixel.second)) && clickedPixels.contains(qMakePair(pixel.first, -pixel.second)),
-                             qPrintable(name + QStringLiteral(": not symmetric")));
-                }
-                QVERIFY2(!clickedPixels.contains(qMakePair(size - 1, size - 1)), qPrintable(name + QStringLiteral(": the corner is painted")));
-            }
-
-            for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
-            {
-                Harness::gotoSlice(slice);
-                const QSet<QPair<int, int>> pixels = painted();
-                lines << QStringLiteral("  slice %1 (%2): %3").arg(slice).arg(slice - clicked).arg(describe(pixels));
-                if (!threeD && slice != clicked) QVERIFY2(pixels.isEmpty(), qPrintable(name + QStringLiteral(": a 2D brush painted another slice")));
-                if (threeD)
-                {
-                    QVERIFY2(pixels.isEmpty() == !guiState().brush().threeDBrushReaches(qAbs(requireProject()->slices().stretches[slice]
-                                                                                                  - requireProject()->slices().stretches[clicked]),
-                                                                                             PaintBrush::shapeFor(square, true)),
-                             qPrintable(name + QStringLiteral(": slice %1 painted outside the reach, or not inside it").arg(slice)));
+                    if (pixels.isEmpty()) return QStringLiteral("nothing");
+                    int left = INT_MAX, right = INT_MIN, top = INT_MAX, bottom = INT_MIN;
                     for (const QPair<int, int> &pixel : pixels)
                     {
-                        QVERIFY2(clickedPixels.contains(pixel), qPrintable(name + QStringLiteral(": another slice painted beyond the clicked one")));
-                        QVERIFY2(pixels.contains(qMakePair(-pixel.first, pixel.second)) && pixels.contains(qMakePair(pixel.first, -pixel.second)),
-                                 qPrintable(name + QStringLiteral(": slice %1 is not centred on the click").arg(slice)));
+                        left = qMin(left, pixel.first);
+                        right = qMax(right, pixel.first);
+                        top = qMin(top, pixel.second);
+                        bottom = qMax(bottom, pixel.second);
                     }
-                    if (square && !pixels.isEmpty()) QVERIFY2(pixels == clickedPixels, qPrintable(name + QStringLiteral(": slice %1 is not the cube's square").arg(slice)));
-                    // As deep as it is wide: the cube reaches size - 1 slices each way (uncalibrated: a slice is a pixel)
-                    if (square) QCOMPARE(pixels.isEmpty(), qAbs(slice - clicked) > size - 1);
+                    return QStringLiteral("%1 pixels, x %2..%3, y %4..%5").arg(pixels.count()).arg(left).arg(right).arg(top).arg(bottom);
+                };
+
+                const QSet<QPair<int, int>> clickedPixels = painted();
+                lines << QStringLiteral("%1, size %2:").arg(name).arg(size);
+                for (int y = -size - 1; y <= size + 1; y++)
+                {
+                    QString row = QStringLiteral("  ");
+                    for (int x = -size - 1; x <= size + 1; x++)
+                    {
+                        row += (x == 0 && y == 0) ? (clickedPixels.contains(qMakePair(x, y)) ? QLatin1Char('@') : QLatin1Char('+'))
+                               : (clickedPixels.contains(qMakePair(x, y)) ? QLatin1Char('#') : QLatin1Char('.'));
+                    }
+                    lines << row;
+                }
+                QVERIFY2(clickedPixels.contains(qMakePair(0, 0)), qPrintable(name + QStringLiteral(": the click's own pixel was not painted")));
+                if (!threeD && square)
+                {
+                    QCOMPARE(clickedPixels.count(), (2 * size - 1) * (2 * size - 1));
+                    QCOMPARE(describe(clickedPixels), QStringLiteral("%1 pixels, x %2..%3, y %2..%3").arg((2 * size - 1) * (2 * size - 1)).arg(1 - size).arg(size - 1));
+                }
+                if (!threeD) twoD.insert(square, clickedPixels);
+                else QVERIFY2(clickedPixels == twoD.value(square), qPrintable(name + QStringLiteral(": the clicked slice differs from the 2D brush")));
+                if (!threeD && !square)
+                {
+                    for (const QPair<int, int> &pixel : clickedPixels)
+                    {
+                        QVERIFY2(clickedPixels.contains(qMakePair(-pixel.first, pixel.second)) && clickedPixels.contains(qMakePair(pixel.first, -pixel.second)),
+                                 qPrintable(name + QStringLiteral(": not symmetric")));
+                    }
+                    QVERIFY2(!clickedPixels.contains(qMakePair(size - 1, size - 1)), qPrintable(name + QStringLiteral(": the corner is painted")));
+                }
+
+                for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+                {
+                    Harness::gotoSlice(slice);
+                    const QSet<QPair<int, int>> pixels = painted();
+                    lines << QStringLiteral("  slice %1 (%2): %3").arg(slice).arg(slice - clicked).arg(describe(pixels));
+                    if (!threeD && slice != clicked) QVERIFY2(pixels.isEmpty(), qPrintable(name + QStringLiteral(": a 2D brush painted another slice")));
+                    if (threeD)
+                    {
+                        QVERIFY2(pixels.isEmpty() == !guiState().brush().threeDBrushReaches(qAbs(requireProject()->slices().stretches[slice]
+                                                                                                      - requireProject()->slices().stretches[clicked]),
+                                                                                                 PaintBrush::shapeFor(square, true)),
+                                 qPrintable(name + QStringLiteral(": slice %1 painted outside the reach, or not inside it").arg(slice)));
+                        for (const QPair<int, int> &pixel : pixels)
+                        {
+                            QVERIFY2(clickedPixels.contains(pixel), qPrintable(name + QStringLiteral(": another slice painted beyond the clicked one")));
+                            QVERIFY2(pixels.contains(qMakePair(-pixel.first, pixel.second)) && pixels.contains(qMakePair(pixel.first, -pixel.second)),
+                                     qPrintable(name + QStringLiteral(": slice %1 is not centred on the click").arg(slice)));
+                        }
+                        if (square && !pixels.isEmpty()) QVERIFY2(pixels == clickedPixels, qPrintable(name + QStringLiteral(": slice %1 is not the cube's square").arg(slice)));
+                        // As deep as it is wide: the cube reaches size - 1 slices each way (uncalibrated: a slice is a pixel)
+                        if (square) QCOMPARE(pixels.isEmpty(), qAbs(slice - clicked) > size - 1);
+                    }
                 }
             }
         }

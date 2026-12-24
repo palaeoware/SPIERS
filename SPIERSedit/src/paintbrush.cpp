@@ -61,6 +61,16 @@ PaintBrush::Shape PaintBrush::shapeFor(bool square, bool threeD)
 void PaintBrush::resize(int size, Shape shape, double offset)
 //set up the brush - size is radius
 {
+    // On the slice being edited a round 3D brush paints what the 2D round brush does. From size 4 up the 2D rule
+    // (pixel centres inside the radius) gives the same pixels as the 3D rule (half a pixel or more inside); at
+    // sizes 2 and 3 the 2D brush has hand-drawn shapes, which suit a small brush, so use them here too.
+    if (shape == Shape::Ball && offset == 0.0 && size <= 3)
+    {
+        resize(size, Shape::Round, 0.0);
+        for (int i = 0; i < Dist.count(); i++) Dist[i] = 0; //no soft edge in 3D, as below
+        return;
+    }
+
     int x, y;
     int d = size * size;
     int d2;
@@ -482,6 +492,20 @@ double discCoverage(int x, int y, double radius)
     return area / COVERAGE_STEPS;
 }
 
+/**
+ *
+ * True for the pixels of the 2D round brush's hand-drawn shapes: a cross at
+ * size 2, a 5 x 5 square without its corners at size 3 (and everything at
+ * other sizes, which have none).
+ *
+ **/
+bool insideSmallRound(int x, int y, int size)
+{
+    if (size == 2) return qAbs(x) + qAbs(y) <= 1;
+    if (size == 3) return qAbs(x) <= 2 && qAbs(y) <= 2 && !(qAbs(x) == 2 && qAbs(y) == 2);
+    return true;
+}
+
 /// The fraction of the pixel centred at (x, y) inside the square of half-width @p half centred on (0, 0)
 double squareCoverage(int x, int y, double half)
 {
@@ -542,8 +566,11 @@ bool PaintBrush::threeDBrushReaches(double offset, Shape shape) const
 void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape)
 {
     //returns the pixels of the 3D brush's section on a slice offset slices away (in stretch units), about the
-    //clicked pixel: those with half or more of their area inside the section, so the footprint is symmetric
+    //clicked pixel: those with half or more of their area inside the section, so the footprint is symmetric.
+    //A small ball (sizes 2 and 3) paints its hand-drawn shape on the clicked slice (see resize()), and no
+    //other slice paints beyond it
     const double section = threeDBrushSection(offset, shape);
+    const int size = requireProject()->brushSettings().size;
     if (section > 0.0)
     {
         const int reach = static_cast<int>(ceil(section)) + 1;
@@ -551,7 +578,7 @@ void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCou
         {
             for (int x = -reach; x <= reach; x++)
             {
-                if (sectionCoverage(x, y, section, shape) >= 0.5)
+                if (sectionCoverage(x, y, section, shape) >= 0.5 && (shape != Shape::Ball || insideSmallRound(x, y, size)))
                 {
                     *X << x;
                     *Y << y;

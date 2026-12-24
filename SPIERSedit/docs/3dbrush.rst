@@ -16,7 +16,9 @@ On the slice being edited, the 3D brush paints the same pixels as the
 normal brush of the same shape. On the other slices it paints the
 pixels that are at least half inside the sphere or cube where it
 crosses that slice, so the brush stays centred on the clicked pixel on
-every slice.
+every slice. A round brush of size 2 or 3 keeps the small hand-drawn shape
+of the normal brush (a cross at size 2), and no other slice goes beyond
+it.
 
 The 3D brush works in the same way as the normal brush, and can be used
 in any mode. The only difference is that it affects multiple slices.
