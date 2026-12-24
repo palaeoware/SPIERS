@@ -38,7 +38,7 @@ PreviewBuilderWorker::PreviewBuilderWorker(ProjectPtr project,
                                            int fileCount,
                                            int segCount,
                                            int w, int h,
-                                           int renderMode,
+                                           PreviewRenderMode renderMode,
                                            int currentFile,
                                            QByteArray currentFileMasks,
                                            QList<QImage> currentFileGrey,
@@ -186,7 +186,7 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     QByteArray out(outW * outH * 4, static_cast<char>(0));
     uchar *dst = reinterpret_cast<uchar *>(out.data());
 
-    if (m_renderMode == static_cast<int>(PreviewWidget::RenderMode::SegmentMode))
+    if (m_renderMode == PreviewRenderMode::SegmentMode)
     {
         for (int y = 0; y < m_height; y += m_xyStep)
         {
@@ -515,7 +515,7 @@ void PreviewWidget::rebuildAll()
                                         buildId,
                                         slices.fileCount, segmentCount,
                                         geometry.fwidth, geometry.fheight,
-                                        static_cast<int>(m_renderMode),
+                                        m_renderMode,
                                         requireProject()->currentFile(),
                                         m_masksAtRebuild,
                                         greyAtRebuild,

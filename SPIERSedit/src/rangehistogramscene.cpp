@@ -29,7 +29,7 @@
 
 RangeHistogramScene::RangeHistogramScene() : QGraphicsScene()
 {
-    button = 0;
+    button = Qt::NoButton;
     setBackgroundBrush(Qt::gray);
     selectedtop = -1;
     selectedbottom = -1;
@@ -102,19 +102,19 @@ int RangeHistogramScene::LimitBase(int x)
     return x;
 }
 
-void RangeHistogramScene::DoMouse(int x, int y, int PressedButton)
+void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     int dist, dist2;
     Q_UNUSED(y);
 
-    if (PressedButton >= 1)
+    if (PressedButton != Qt::NoButton)
     {
         //do selection
         int o = requireProject()->currentSegment();
         //can  choose a segment by clicking in it   - may get overridden later
-        if (selectedbottom == -1 && selectedtop == -1 && button == 0)
+        if (selectedbottom == -1 && selectedtop == -1 && button == Qt::NoButton)
             for (int i = 0; i < segmentCount; i++)
                 if (segments[i]->Activated)
                 {
@@ -130,7 +130,7 @@ void RangeHistogramScene::DoMouse(int x, int y, int PressedButton)
             {
                 selectedtop = i;
                 int j = closestbase(segments[i]->RangeTop, &dist2);
-                if (dist2 == 0 && button == 1) //found a base at same position
+                if (dist2 == 0 && button == Qt::LeftButton) //found a base at same position
                     selectedbottom = j; //only do this for left mouse button
                 else  //is base closer?, but not on same - drop top
                 {
@@ -154,7 +154,7 @@ void RangeHistogramScene::DoMouse(int x, int y, int PressedButton)
         Q_UNUSED(flag);
 
         //do snapping
-        if (button == 1) //do snapping
+        if (button == Qt::LeftButton) //do snapping
         {
             if (selectedtop >= 0 && selectedbottom == -1) //can snap to a baseline
             {
@@ -247,9 +247,9 @@ void RangeHistogramScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     x = static_cast<int>(position.x());
     y = static_cast<int>(position.y());
 
-    int but = 0;
-    if (event->button() == Qt::LeftButton) but = 1;
-    if (event->button() == Qt::RightButton) but = 2;
+    // Only the left and right buttons act
+    Qt::MouseButton but = Qt::NoButton;
+    if (event->button() == Qt::LeftButton || event->button() == Qt::RightButton) but = event->button();
 
     DoMouse(x, y, but);
     return;
@@ -260,7 +260,7 @@ void RangeHistogramScene::MouseUp()
 {
     selectedtop = -1;
     selectedbottom = -1;
-    button = 0;
+    button = Qt::NoButton;
 }
 
 void RangeHistogramScene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )

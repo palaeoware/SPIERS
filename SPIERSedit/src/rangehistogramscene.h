@@ -36,11 +36,11 @@ protected:
     void mouseMoveEvent(QGraphicsSceneMouseEvent *event);
     void mouseReleaseEvent(QGraphicsSceneMouseEvent *event);
 private:
-    int button; //current button state - 0 = no, 1 = left down, 2 = right down
+    Qt::MouseButton button; /// The button down now (Qt::NoButton, Qt::LeftButton or Qt::RightButton)
     int selectedtop;
     int selectedbottom;
     void MouseUp();
-    void DoMouse(int x, int y, int PressedButton);
+    void DoMouse(int x, int y, Qt::MouseButton PressedButton);
     int closestbase(int x, int *dist);
     int closesttop(int x, int *dist);
     int LimitTop(int x);

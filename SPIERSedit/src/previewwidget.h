@@ -37,23 +37,23 @@
 #include <QSet>
 #include <QPoint>
 
+/**
+ *
+ * What the 3D preview's volume texture shows: nothing, the segments, or the
+ * output objects (the preview's mode box). Also PreviewWidget::RenderMode.
+ *
+ **/
+enum class PreviewRenderMode
+{
+    NoneMode = 0,    /// Nothing: the preview is off
+    SegmentMode = 1, /// The segments, in their colours
+    OutputMode = 2   /// The output objects, in their colours
+};
+
 // ---------------------------------------------------------------------------
 // PreviewBuilderWorker
 // ---------------------------------------------------------------------------
 
-/**
- * @brief Background worker that builds RGBA slice data for the 3D texture.
- *
- * Moved to a dedicated QThread via moveToThread().  Processes slices
- * serially, reading each into its own buffers from its project's slice cache
- * (under the cache's mutex); it never touches the editor's buffers or the
- * Segment and OutputObject objects, whose settings it copies when created.
- *
- * Each completed slice is emitted via sliceReady() as a QueuedConnection
- * so the main thread can upload it to the GPU incrementally.
- * A buildId token lets the main thread discard signals from a superseded
- * (cancelled) build.
- */
 /// What a preview build needs from one segment, copied when the build starts
 struct SegmentSnapshot
 {
@@ -70,6 +70,19 @@ struct OutputObjectSnapshot
     int colour[3] = {0, 0, 0};
 };
 
+/**
+ * @brief Background worker that builds RGBA slice data for the 3D texture.
+ *
+ * Moved to a dedicated QThread via moveToThread().  Processes slices
+ * serially, reading each into its own buffers from its project's slice cache
+ * (under the cache's mutex); it never touches the editor's buffers or the
+ * Segment and OutputObject objects, whose settings it copies when created.
+ *
+ * Each completed slice is emitted via sliceReady() as a QueuedConnection
+ * so the main thread can upload it to the GPU incrementally.
+ * A buildId token lets the main thread discard signals from a superseded
+ * (cancelled) build.
+ */
 class PreviewBuilderWorker : public QObject
 {
     Q_OBJECT
@@ -80,7 +93,7 @@ public:
                                   int fileCount,
                                   int segCount,
                                   int w, int h,
-                                  int renderMode,
+                                  PreviewRenderMode renderMode,
                                   int currentFile,
                                   QByteArray currentFileMasks,
                                   QList<QImage> currentFileGrey,
@@ -123,7 +136,7 @@ private:
     int        m_segCount;
     int        m_width;
     int        m_height;
-    int        m_renderMode;        // 0 = SegmentMode, 1 = OutputMode
+    PreviewRenderMode m_renderMode; /// What the texture shows (segments or output objects)
     int        m_currentFile;       // slice that was active at rebuildAll() time
     QByteArray m_currentFileMasks;  // in-memory Masks snapshot for m_currentFile
     QList<QImage> m_currentFileGrey; // in-memory grey data snapshot for m_currentFile, one per segment
@@ -160,7 +173,7 @@ class PreviewWidget : public QOpenGLWidget, protected QOpenGLFunctions
 
 public:
     /** Selects what the volume texture encodes. */
-    enum class RenderMode { NoneMode, SegmentMode, OutputMode };
+    using RenderMode = PreviewRenderMode;
 
     explicit PreviewWidget(QWidget *parent = nullptr);
     ~PreviewWidget();

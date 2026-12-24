@@ -546,7 +546,7 @@ void TestConcurrency::previewWorkerSlices()
         for (int step : steps)
         {
             PreviewBuilderWorker worker(ProjectManager::current(), 1, fileCount, segmentCount,
-                                        geometry.fwidth, geometry.fheight, static_cast<int>(mode),
+                                        geometry.fwidth, geometry.fheight, mode,
                                         requireProject()->currentFile(), requireProject()->masks(), greySnapshot,
                                         0, fileCount - 1, step, 1);
             QSignalSpy spy(&worker, &PreviewBuilderWorker::sliceReady);
