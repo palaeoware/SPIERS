@@ -161,9 +161,15 @@ public:
      * @c oldValues, and drops @c before. Returns false if the stroke changed
      * nothing there (the slice past the brush's reach, which the stroke
      * visits to find its end): such a record need not be kept.
+     * With @p uncompressed, the changes are put there, not compressed, and the
+     * record's @c changes and @c oldValues are left for the caller to fill
+     * from compress() (which can run on another thread).
      *
      **/
-    static bool recordChanges(ThreeDStrokeSlice *record);
+    static bool recordChanges(ThreeDStrokeSlice *record, ThreeDStrokeChanges *uncompressed = nullptr);
+
+    /// The changes and old values compressed, as a record keeps them. Touches no project data: safe on any thread
+    static ThreeDStrokeChanges compress(const ThreeDStrokeChanges &uncompressed);
 
     /**
      *

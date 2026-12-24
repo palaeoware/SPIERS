@@ -285,7 +285,7 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
     guiState().setTimersPaused(timersWerePaused);
 }
 
-bool ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
+bool ThreeDStroke::recordChanges(ThreeDStrokeSlice *record, ThreeDStrokeChanges *uncompressed)
 {
     bool changed = false;
     const QByteArray now = pack(*record);
@@ -308,10 +308,28 @@ bool ThreeDStroke::recordChanges(ThreeDStrokeSlice *record)
             oldData[i] = beforeData[i];
         }
     }
-    record->changes = qCompress(changes);
-    record->oldValues = qCompress(oldValues);
     record->before.clear();
+    if (uncompressed)
+    {
+        uncompressed->changes = changes;
+        uncompressed->oldValues = oldValues;
+        return changed;
+    }
+    ThreeDStrokeChanges uncompressedChanges;
+    uncompressedChanges.changes = changes;
+    uncompressedChanges.oldValues = oldValues;
+    const ThreeDStrokeChanges compressed = compress(uncompressedChanges);
+    record->changes = compressed.changes;
+    record->oldValues = compressed.oldValues;
     return changed;
+}
+
+ThreeDStrokeChanges ThreeDStroke::compress(const ThreeDStrokeChanges &uncompressed)
+{
+    ThreeDStrokeChanges result;
+    result.changes = qCompress(uncompressed.changes);
+    result.oldValues = qCompress(uncompressed.oldValues);
+    return result;
 }
 
 ThreeDStrokeChanges ThreeDStroke::decompress(const ThreeDStrokeSlice &record)

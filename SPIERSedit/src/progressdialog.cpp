@@ -41,6 +41,7 @@
 #include <QListWidget>
 #include <QFileDialog>
 #include <QShortcut>
+#include <QtConcurrent/QtConcurrentRun>
 
 /**
  * @brief ProgressDialog::ProgressDialog
@@ -1060,6 +1061,8 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, StrokeButton butto
     const ProjectSlices slices = requireProject()->slices();
     const QRect area = ThreeDStroke::pathArea(path);
     QList<ThreeDStrokeSlice> painted; //each slice painted here, before and after
+    // Compressing each record is pure data work: it runs on the pool threads while the loop goes on
+    QList<QFuture<ThreeDStrokeChanges>> compressing; //one for each record in painted
 
     // While the loop below runs, the editor's buffers hold other slices: the
     // undo, autosave and screen update timers must not read them
@@ -1142,9 +1145,11 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, StrokeButton butto
             {
                 ThreeDStroke::paintPoint(point.x(), point.y(), button, &LCE_sample, &sliceLocks);
             }
-            if (keepRecords && ThreeDStroke::recordChanges(&record))
+            ThreeDStrokeChanges uncompressed;
+            if (keepRecords && ThreeDStroke::recordChanges(&record, &uncompressed))
             {
                 painted.append(record);
+                compressing.append(QtConcurrent::run(&ThreeDStroke::compress, uncompressed));
             }
         }
         progressBar->setValue(count++);
@@ -1195,6 +1200,12 @@ past:
             loadForBrush(wfile);
     }
     while (done == false);
+    for (int i = 0; i < painted.count(); i++) //the records are complete once compressed
+    {
+        const ThreeDStrokeChanges compressed = compressing[i].result();
+        painted[i].changes = compressed.changes;
+        painted[i].oldValues = compressed.oldValues;
+    }
 
     const bool cancelled = m_escapePressed;
     if (cancelled) //put back every slice the stroke changed
