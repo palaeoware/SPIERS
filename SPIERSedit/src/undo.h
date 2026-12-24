@@ -65,6 +65,56 @@ struct UndoCurveChange
 
 /**
  *
+ * A curve as an undo step keeps it when the step adds or deletes it: its
+ * place in the list, its identity, every saved field and its points on every
+ * stored slice (the lists are shared with the curve until it is edited).
+ *
+ **/
+struct UndoCurveRecord
+{
+    int Index = -1;                 /// Its place in Project::curves()
+    int Id = -1;                    /// Curve::Id
+    QString Name;                   /// Curve::Name
+    int Colour[3] = {0, 0, 0};      /// Curve::Colour
+    bool Closed = false;            /// Curve::Closed
+    bool Filled = false;            /// Curve::Filled
+    int Segment = 0;                /// Curve::Segment
+    int ListOrder = 0;              /// Curve::ListOrder
+    CurveAutomation Automation;     /// The automatic range
+    QList<PointList> Points;        /// Its points on each stored slice
+};
+
+/**
+ *
+ * An output object's saved fields, as an undo step keeps them (the fields
+ * written to the .spe; not the export's working data).
+ *
+ **/
+struct UndoOutputObjectRecord
+{
+    QString Name;                   /// OutputObject::Name
+    int Resample = 100;             /// OutputObject::Resample
+    int Colour[3] = {0, 0, 0};      /// OutputObject::Colour
+    QList<int> ComponentMasks;      /// OutputObject::ComponentMasks
+    QList<int> ComponentSegments;   /// OutputObject::ComponentSegments
+    QList<int> CurveComponents;     /// OutputObject::CurveComponents (curve indices)
+    int ListOrder = 0;              /// OutputObject::ListOrder
+    bool IsGroup = false;           /// OutputObject::IsGroup
+    int Parent = -1;                /// OutputObject::Parent
+    uchar Key = 0;                  /// OutputObject::Key
+    bool Show = true;               /// OutputObject::Show
+    bool Merge = false;             /// OutputObject::Merge
+    bool Expanded = false;          /// OutputObject::Expanded
+
+    bool operator==(const UndoOutputObjectRecord &other) const;
+    bool operator!=(const UndoOutputObjectRecord &other) const
+    {
+        return !(*this == other);
+    }
+};
+
+/**
+ *
  * One step of the undo history: the state of the current slice when it was
  * made. A step does not copy the slice: it keeps how the pixel buffers
  * changed since the step before (PixelChanges, against the history's pixel
@@ -87,6 +137,11 @@ public:
     int FileNumber; //if this ISN'T -1 then it's index of file moved to - a move event in fact
     int FileTo; //move To this (for redo)
     QList<UndoCurveChange> CurveChanges;    /// How the curves changed since the step before (on any slice)
+    QList<UndoCurveRecord> CurvesRemoved;   /// Curves the step deleted, as they were: Undo puts them back at their place
+    QList<UndoCurveRecord> CurvesAdded;     /// Curves the step added, as they were: Redo puts them back at their place
+    bool StoredOutputObjects = false;       /// The step changed the output objects: both lists below are kept
+    QList<UndoOutputObjectRecord> OutputObjectsBefore; /// Every output object before the step
+    QList<UndoOutputObjectRecord> OutputObjectsAfter;  /// Every output object after it
     QList<UndoPixelChange> PixelChanges;    /// How the pixel buffers changed since the step before
     bool StoredPixels = false;  /// The step recorded the pixel buffers (every step but a slice change): Undo and Redo mark them changed
     int SegmentsStored = 0;     /// The number of segments then
@@ -126,13 +181,26 @@ bool CurvesDifferFromUndoBaseline();
 /// Puts the curves @p event changed back to their state before it (@p after false) or after it (@p after true)
 void ApplyUndoCurveChanges(const UndoEvent &event, bool after);
 
+/// Every curve as an undo record (place, Id, saved fields, points), in list order
+QList<UndoCurveRecord> CurrentCurveRecords();
+
+/// Every output object's saved fields, in list order
+QList<UndoOutputObjectRecord> CurrentOutputObjectRecords();
+
+/// A new Curve as @p record describes it, with the record's Id (the caller adds it to the project)
+Curve *CurveFromRecord(const UndoCurveRecord &record);
+
+/// A new OutputObject as @p record describes it (the caller adds it to the project)
+OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record);
+
 /**
  *
  * A curve command as one undo step. Made before the command changes
- * anything, it stores edits not yet stored as their own step; when it goes
- * out of scope, it stores what the command changed, on every slice, as a
- * step labelled @p description (no step if no curve changed). Undo and Redo
- * then work as for any edit.
+ * anything, it stores edits not yet stored as their own step and notes the
+ * curves and output objects; when it goes out of scope, it stores what the
+ * command changed (points on every slice, curves added or deleted, the output
+ * objects) as a step labelled @p description (no step if nothing changed).
+ * Undo and Redo then work as for any edit.
  *
  **/
 class CurveCommandStep
@@ -145,6 +213,8 @@ private:
     Q_DISABLE_COPY(CurveCommandStep)
     MainWindow *m_window;   /// Stores the steps
     QString m_description;  /// The command's step label
+    QList<UndoCurveRecord> m_curvesBefore;                  /// The curves before the command
+    QList<UndoOutputObjectRecord> m_outputObjectsBefore;    /// The output objects before the command
 };
 
 #endif // __UNDO_H__

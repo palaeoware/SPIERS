@@ -25,6 +25,15 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
 - *Copy curves to selected slices*, *Interpolate curve*, *Automate
   curve* and the other curve commands: one step each, covering every
   slice the command changed. Like any step, it can be undone and redone.
+- *Add curve*, *Delete curve*: adding or deleting a curve. Undoing a
+  delete puts the curve back where it was in the list, with its name,
+  colour, settings and points on every slice. Deleting a curve also takes
+  it out of any output object, and deletes an output object left with
+  nothing in it; undoing the delete puts the output objects back too.
+  Output object edits are not undo steps yet: if you change the output
+  objects after deleting a curve, undoing the delete keeps your changes
+  and only adds the curve back, so put it back into output objects
+  yourself.
 
 The second line gives the slice the step was made on, the time, and the
 memory the step uses. A step keeps only the pixels that changed, so a

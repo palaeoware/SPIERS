@@ -32,7 +32,7 @@
 #include <QScopeGuard>
 #include <QStringList>
 
-void MainWindow::MakeUndo(const QString &description)
+void MainWindow::MakeUndo(const QString &description, const std::function<void(UndoEvent &)> &addToStep)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -50,6 +50,7 @@ void MainWindow::MakeUndo(const QString &description)
             history.clearRedo();
             UndoEvent *event = new UndoEvent(-1, -1);
             if (!description.isEmpty()) event->Description = description;
+            if (addToStep) addToStep(*event);
             StoreUndoEvent(event);
         }
 
@@ -200,6 +201,7 @@ void MainWindow::Undo()
             ApplyUndoPixelChanges(*undone);
         }
         restoring->Undo(this); //its flags, or the slice change
+        ApplyUndoCurveListChanges(*undone, false); //curves it added or deleted, and the output objects
         ApplyUndoCurveChanges(*undone, false); //curves on any slice, as they were before the undone step
         ThreeDStroke::applyToSlices(undone->OtherSlices, false);
         CaptureUndoBaseline();
@@ -247,6 +249,7 @@ void MainWindow::Redo()
             ApplyUndoPixelChanges(*restoring);
         }
         restoring->Redo(this);
+        ApplyUndoCurveListChanges(*restoring, true); //curves it added or deleted, and the output objects
         ApplyUndoCurveChanges(*restoring, true); //curves on any slice, as the step left them
         ThreeDStroke::applyToSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
         history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
@@ -256,6 +259,7 @@ void MainWindow::Redo()
             restoring = history.redoSteps()[0];
             if (!restoring->PixelChanges.isEmpty() && ResetToUndoBaseline()) ApplyUndoPixelChanges(*restoring); //the step after a slice change: normally none
             restoring->Redo(this);
+            ApplyUndoCurveListChanges(*restoring, true);
             ApplyUndoCurveChanges(*restoring, true);
             history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         }

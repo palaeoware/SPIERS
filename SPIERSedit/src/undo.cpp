@@ -19,6 +19,7 @@
 #include "undo.h"
 
 #include <QHash>
+#include <QSet>
 #include <QStringList>
 
 namespace
@@ -245,17 +246,131 @@ void ApplyUndoCurveChanges(const UndoEvent &event, bool after)
     if (applied) requireProject()->setCurvesDirty(true);
 }
 
+bool UndoOutputObjectRecord::operator==(const UndoOutputObjectRecord &other) const
+{
+    return Name == other.Name && Resample == other.Resample && Colour[0] == other.Colour[0] && Colour[1] == other.Colour[1]
+           && Colour[2] == other.Colour[2] && ComponentMasks == other.ComponentMasks && ComponentSegments == other.ComponentSegments
+           && CurveComponents == other.CurveComponents && ListOrder == other.ListOrder && IsGroup == other.IsGroup && Parent == other.Parent
+           && Key == other.Key && Show == other.Show && Merge == other.Merge && Expanded == other.Expanded;
+}
+
+QList<UndoCurveRecord> CurrentCurveRecords()
+{
+    QList<UndoCurveRecord> records;
+    const QList<Curve *> curves = requireProject()->curves();
+    for (int i = 0; i < curves.count(); i++)
+    {
+        const Curve *curve = curves.at(i);
+        UndoCurveRecord record;
+        record.Index = i;
+        record.Id = curve->Id;
+        record.Name = curve->Name;
+        for (int c = 0; c < 3; c++) record.Colour[c] = curve->Colour[c];
+        record.Closed = curve->Closed;
+        record.Filled = curve->Filled;
+        record.Segment = curve->Segment;
+        record.ListOrder = curve->ListOrder;
+        record.Automation = automationOf(curve);
+        record.Points.reserve(curve->SplinePoints.count());
+        for (const PointList *points : curve->SplinePoints) record.Points.append(*points);
+        records.append(record);
+    }
+    return records;
+}
+
+QList<UndoOutputObjectRecord> CurrentOutputObjectRecords()
+{
+    QList<UndoOutputObjectRecord> records;
+    for (const OutputObject *object : requireProject()->outputObjects())
+    {
+        UndoOutputObjectRecord record;
+        record.Name = object->Name;
+        record.Resample = object->Resample;
+        for (int c = 0; c < 3; c++) record.Colour[c] = object->Colour[c];
+        record.ComponentMasks = object->ComponentMasks;
+        record.ComponentSegments = object->ComponentSegments;
+        record.CurveComponents = object->CurveComponents;
+        record.ListOrder = object->ListOrder;
+        record.IsGroup = object->IsGroup;
+        record.Parent = object->Parent;
+        record.Key = object->Key;
+        record.Show = object->Show;
+        record.Merge = object->Merge;
+        record.Expanded = object->Expanded;
+        records.append(record);
+    }
+    return records;
+}
+
+Curve *CurveFromRecord(const UndoCurveRecord &record)
+{
+    Curve *curve = new Curve(record.Name); //takes a new Id and colour: both replaced below
+    curve->Id = record.Id;
+    for (int c = 0; c < 3; c++) curve->Colour[c] = record.Colour[c];
+    curve->Closed = record.Closed;
+    curve->Filled = record.Filled;
+    curve->Segment = record.Segment;
+    curve->ListOrder = record.ListOrder;
+    curve->AutomaticallyInterpolated = record.Automation.automatic;
+    curve->AutomaticStartSlice = record.Automation.startSlice;
+    curve->AutomaticEndSlice = record.Automation.endSlice;
+    for (int slice = 0; slice < curve->SplinePoints.count() && slice < record.Points.count(); slice++) *curve->SplinePoints[slice] = record.Points.at(slice);
+    return curve;
+}
+
+OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record)
+{
+    OutputObject *object = new OutputObject(record.Name);
+    object->Resample = record.Resample;
+    for (int c = 0; c < 3; c++) object->Colour[c] = record.Colour[c];
+    object->ComponentMasks = record.ComponentMasks;
+    object->ComponentSegments = record.ComponentSegments;
+    object->CurveComponents = record.CurveComponents;
+    object->ListOrder = record.ListOrder;
+    object->IsGroup = record.IsGroup;
+    object->Parent = record.Parent;
+    object->Key = record.Key;
+    object->Show = record.Show;
+    object->Merge = record.Merge;
+    object->Expanded = record.Expanded;
+    return object;
+}
+
 CurveCommandStep::CurveCommandStep(MainWindow *window, const QString &description)
     : m_window(window), m_description(description)
 {
     m_window->MakeUndo(); //edits not yet stored are a step of their own
+    m_curvesBefore = CurrentCurveRecords();
+    m_outputObjectsBefore = CurrentOutputObjectRecords();
 }
 
 CurveCommandStep::~CurveCommandStep()
 {
-    if (!CurvesDifferFromUndoBaseline()) return; //the command changed nothing (or stopped before it did)
+    // Curves added or deleted (the point comparison sees neither: a new curve is empty, a deleted one is gone)
+    const QList<UndoCurveRecord> curvesNow = CurrentCurveRecords();
+    QSet<int> idsBefore;
+    QSet<int> idsNow;
+    for (const UndoCurveRecord &record : m_curvesBefore) idsBefore.insert(record.Id);
+    for (const UndoCurveRecord &record : curvesNow) idsNow.insert(record.Id);
+    QList<UndoCurveRecord> removed;
+    QList<UndoCurveRecord> added;
+    for (const UndoCurveRecord &record : m_curvesBefore) if (!idsNow.contains(record.Id)) removed.append(record);
+    for (const UndoCurveRecord &record : curvesNow) if (!idsBefore.contains(record.Id)) added.append(record);
+    const QList<UndoOutputObjectRecord> objectsNow = CurrentOutputObjectRecords();
+    const bool objectsChanged = objectsNow != m_outputObjectsBefore;
+    if (removed.isEmpty() && added.isEmpty() && !objectsChanged && !CurvesDifferFromUndoBaseline()) return; //the command changed nothing
     requireProject()->setCurvesUndoDirty(true);
-    m_window->MakeUndo(m_description);
+    m_window->MakeUndo(m_description, [&](UndoEvent &event)
+    {
+        event.CurvesRemoved = removed;
+        event.CurvesAdded = added;
+        if (objectsChanged)
+        {
+            event.StoredOutputObjects = true;
+            event.OutputObjectsBefore = m_outputObjectsBefore;
+            event.OutputObjectsAfter = objectsNow;
+        }
+    });
 }
 
 void ApplyUndoPixelChanges(const UndoEvent &event)
@@ -331,6 +446,22 @@ qint64 UndoEvent::dataSize() const
 {
     qint64 size = 0;
     for (const UndoCurveChange &change : CurveChanges) size += CURVE_CHANGE_OVERHEAD + pointsSize(change.Before) + pointsSize(change.After);
+    for (const QList<UndoCurveRecord> *records : {&CurvesRemoved, &CurvesAdded})
+    {
+        for (const UndoCurveRecord &record : *records)
+        {
+            size += CURVE_CHANGE_OVERHEAD + record.Name.size() * 2;
+            for (const PointList &points : record.Points) size += pointsSize(points);
+        }
+    }
+    for (const QList<UndoOutputObjectRecord> *records : {&OutputObjectsBefore, &OutputObjectsAfter})
+    {
+        for (const UndoOutputObjectRecord &record : *records)
+        {
+            size += CURVE_CHANGE_OVERHEAD + record.Name.size() * 2
+                    + (record.ComponentMasks.size() + record.ComponentSegments.size() + record.CurveComponents.size()) * static_cast<qint64>(sizeof(int));
+        }
+    }
     for (const UndoPixelChange &change : PixelChanges) size += change.Change.size();
     for (const ThreeDStrokeSlice &slice : OtherSlices) size += ThreeDStroke::storedSize(slice);
     return size;

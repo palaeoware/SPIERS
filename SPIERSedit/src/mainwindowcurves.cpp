@@ -580,6 +580,7 @@ void MainWindow::on_Curve_Add_pressed()
     //Creates a new curve and adds it to the list
     //Will need to (a) Create  structure and add it to list
     //(b) redraw docker
+    CurveCommandStep undoStep(this, QStringLiteral("Add curve"));
 
     QString s;
     QTextStream(&s) << "Curve " << requireProject()->curveCount() + 1;
@@ -610,6 +611,79 @@ void MainWindow::on_Curve_Add_pressed()
     //qDebug()<<"H7";
 }
 
+bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
+{
+    const QList<UndoCurveRecord> &toRemove = after ? event.CurvesRemoved : event.CurvesAdded;
+    QList<UndoCurveRecord> toInsert = after ? event.CurvesAdded : event.CurvesRemoved;
+    if (toRemove.isEmpty() && toInsert.isEmpty() && !event.StoredOutputObjects) return false;
+    const QList<UndoOutputObjectRecord> &objectsFrom = after ? event.OutputObjectsBefore : event.OutputObjectsAfter;
+    const QList<UndoOutputObjectRecord> &objectsTo = after ? event.OutputObjectsAfter : event.OutputObjectsBefore;
+    // The output objects go back as stored only if nothing has changed them since the step (their edits are not undo steps yet)
+    const bool objectsAsStored = event.StoredOutputObjects && CurrentOutputObjectRecords() == objectsFrom;
+    QList<int> idsBefore;
+    for (const Curve *curve : requireProject()->curves()) idsBefore.append(curve->Id);
+
+    // Make the curves to put back first: the Curve constructor reads the project, which withCurves() locks
+    std::sort(toInsert.begin(), toInsert.end(), [](const UndoCurveRecord &a, const UndoCurveRecord &b)
+    {
+        return a.Index < b.Index;
+    });
+    QList<Curve *> inserted;
+    for (const UndoCurveRecord &record : std::as_const(toInsert)) inserted.append(CurveFromRecord(record));
+    QSet<int> removeIds;
+    for (const UndoCurveRecord &record : toRemove) removeIds.insert(record.Id);
+    QList<Curve *> dead;
+    requireProject()->withCurves([&](QList<Curve *> &curves)
+    {
+        for (int i = static_cast<int>(curves.count()) - 1; i >= 0; i--)
+        {
+            if (removeIds.contains(curves.at(i)->Id)) dead.append(curves.takeAt(i));
+        }
+        for (int i = 0; i < inserted.count(); i++) curves.insert(qBound(0, toInsert.at(i).Index, static_cast<int>(curves.count())), inserted.at(i));
+    });
+    qDeleteAll(dead); //outside the lock: the destructor marks a segment-linked curve's slices changed
+    const ProjectSlices slices = requireProject()->slices();
+    for (const Curve *curve : std::as_const(inserted))
+    {
+        if (curve->Segment == 0) continue; //as the destructor does: the slices of a segment-linked curve change with it
+        for (int slice = 0; slice < slices.files.count(); slice++)
+        {
+            const int stored = slice * slices.zsparsity;
+            if (stored < curve->SplinePoints.count() && curve->SplinePoints[stored]->Count > 0) requireProject()->setFileDirty(slice, true);
+        }
+    }
+    const int curveCount = static_cast<int>(requireProject()->curves().count());
+    requireProject()->setCurveCount(curveCount);
+    if (requireProject()->selectedCurve() >= curveCount) requireProject()->setSelectedCurve(curveCount - 1);
+    requireProject()->setCurvesDirty(true);
+
+    if (objectsAsStored)
+    {
+        qDeleteAll(requireProject()->takeOutputObjects());
+        for (const UndoOutputObjectRecord &record : objectsTo) requireProject()->addOutputObject(OutputObjectFromRecord(record));
+        requireProject()->setOutputObjectsCount(static_cast<int>(objectsTo.count()));
+    }
+    else
+    {
+        if (event.StoredOutputObjects) qWarning("Undo: the output objects changed after this step; they are kept, following the curves' new places");
+        // Output objects name curves by index: follow each curve to its new place (a curve no longer there is dropped)
+        QHash<int, int> indexNow;
+        const QList<Curve *> curves = requireProject()->curves();
+        for (int i = 0; i < curves.count(); i++) indexNow.insert(curves.at(i)->Id, i);
+        for (OutputObject *object : requireProject()->outputObjects())
+        {
+            for (int &component : object->CurveComponents)
+            {
+                component = component >= 0 && component < idsBefore.count() ? indexNow.value(idsBefore.at(component), -1) : -1;
+            }
+        }
+        CleanseOO();
+    }
+    RefreshCurves();
+    RefreshOO();
+    return true;
+}
+
 void MainWindow::on_CurveDelete_pressed()
 {
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
@@ -633,6 +707,8 @@ void MainWindow::on_CurveDelete_pressed()
         if (QMessageBox::question(this, "Delete Curves", "This will remove " + mstring + " and delete all associated points - are you sure?", QMessageBox::Ok | QMessageBox::Cancel)
                 == QMessageBox::Ok)
         {
+            // One undo step: the curves, their points and the output objects (which may lose objects left empty)
+            CurveCommandStep undoStep(this, list.count() == 1 ? QStringLiteral("Delete curve") : QStringLiteral("Delete curves"));
             //now do actual removal. Complex as need to keep indices working properly
 
             //First - work out a  conversion table.

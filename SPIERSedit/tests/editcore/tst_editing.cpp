@@ -755,10 +755,10 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
 
 /**
  *
- * Deleting a curve renumbers the curves after it. Undo past the delete (the
- * delete itself is not an undo step) must still put back the right curve:
- * curve 1 becomes curve 0, and each Undo gives it the points it had at that
- * step, on every slice; the deleted curve is gone and stays gone.
+ * Deleting a curve renumbers the curves after it, and is an undo step. Undo
+ * of the delete puts the deleted curve back at its place (curve 0), so the
+ * other is curve 1 again with every point it had; each further Undo gives
+ * it the points it had at that step, on every slice.
  *
  **/
 void TestEditing::curveUndoAfterDeletingACurve()
@@ -800,13 +800,17 @@ void TestEditing::curveUndoAfterDeletingACurve()
     QCOMPARE(requireProject()->curveCount(), 1);
     QCOMPARE(pointsOf(0), extended);
 
+    invokeSlot("Undo"); //the delete
+    QCOMPARE(requireProject()->curveCount(), 2);
+    QCOMPARE(pointsOf(1), extended);
+    QVERIFY(!pointsOf(0).isEmpty());
     invokeSlot("Undo");
-    QCOMPARE(requireProject()->curveCount(), 1);
-    QCOMPARE(pointsOf(0), drawnOnTwoSlices);
+    QCOMPARE(requireProject()->curveCount(), 2);
+    QCOMPARE(pointsOf(1), drawnOnTwoSlices);
     // Back past the slice change and the drawing on slice 0: curve 1 had no points then
-    for (int press = 0; press < 3 && pointsOf(0) != empty; press++) invokeSlot("Undo");
-    QCOMPARE(pointsOf(0), empty);
-    QCOMPARE(requireProject()->curveCount(), 1);
+    for (int press = 0; press < 3 && pointsOf(1) != empty; press++) invokeSlot("Undo");
+    QCOMPARE(pointsOf(1), empty);
+    QCOMPARE(requireProject()->curveCount(), 2);
     DialogResponder::instance()->reset();
 }
 
@@ -816,7 +820,9 @@ void TestEditing::curveUndoAfterDeletingACurve()
  * list: each step must go back to the curve it was made on. Curves 0 and 1
  * are drawn, curve 0 deleted (curve 1 becomes curve 0), a new curve added
  * (curve 1 again) and drawn. Undo empties the new curve and leaves the other;
- * the next Undo empties the other and leaves the new curve empty.
+ * the next removes the new curve, the next puts the deleted one back (the
+ * other is curve 1 again, with its points), the next empties the other.
+ * Redo of all four ends where it began. Curves are told apart by Curve::Id.
  *
  **/
 void TestEditing::curveUndoKeepsToEachCurveAfterDeleteAndAdd()
@@ -849,19 +855,175 @@ void TestEditing::curveUndoKeepsToEachCurveAfterDeleteAndAdd()
     const int newPoints = pointCount(1);
     QVERIFY(keptPoints > 0 && newPoints > 0 && newPoints != keptPoints);
     QCOMPARE(pointCount(0), keptPoints);
+    const int keptId = requireProject()->curves()[0]->Id;
+    const int newId = requireProject()->curves()[1]->Id;
+    auto idAt = [](int curve)
+    {
+        return requireProject()->curves()[curve]->Id;
+    };
+
+    invokeSlot("Undo"); //the new curve's drawing
+    QCOMPARE(idAt(0), keptId);
+    QCOMPARE(pointCount(0), keptPoints);
+    QCOMPARE(idAt(1), newId);
+    QCOMPARE(pointCount(1), 0);
+    invokeSlot("Undo"); //the add
+    QCOMPARE(requireProject()->curveCount(), 1);
+    QCOMPARE(idAt(0), keptId);
+    QCOMPARE(pointCount(0), keptPoints);
+    invokeSlot("Undo"); //the delete: the kept curve is curve 1 again
+    QCOMPARE(requireProject()->curveCount(), 2);
+    QCOMPARE(idAt(1), keptId);
+    QCOMPARE(pointCount(1), keptPoints);
+    QVERIFY(pointCount(0) > 0);
+    invokeSlot("Undo"); //the drawing of curve 1
+    QCOMPARE(pointCount(1), 0);
+    QVERIFY(pointCount(0) > 0);
+    for (int press = 0; press < 4; press++) invokeSlot("Redo");
+    QCOMPARE(requireProject()->curveCount(), 2);
+    QCOMPARE(idAt(0), keptId);
+    QCOMPARE(pointCount(0), keptPoints);
+    QCOMPARE(idAt(1), newId);
+    QCOMPARE(pointCount(1), newPoints);
+    DialogResponder::instance()->reset();
+}
+
+namespace
+{
+/// The curves and output objects as the state dump has them (every saved field and every point)
+QStringList curvesAndOutputObjects()
+{
+    QStringList lines;
+    for (const QString &line : dumpProjectState(Harness::projectRoot()))
+    {
+        if (line.startsWith(QStringLiteral("Curves.count")) || line.startsWith(QStringLiteral("Curve["))
+                || line.startsWith(QStringLiteral("OutputObjects.count")) || line.startsWith(QStringLiteral("OutputObject[")))
+        {
+            lines << line;
+        }
+    }
+    return lines;
+}
+
+/// Deletes the curves in @p rows, answering the question with Ok
+void deleteCurves(const QList<int> &rows)
+{
+    selectOnly(requireProject()->curves(), rows);
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr || !box->text().startsWith(QStringLiteral("This will remove"))) return false;
+        box->button(QMessageBox::Ok)->click();
+        return true;
+    });
+    invokeSlot("on_CurveDelete_pressed");
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+}
+
+/// A new output object of the curves in @p rows only
+void newCurveOutputObject(const QList<int> &rows)
+{
+    Harness::window()->DirectCurves->setChecked(true);
+    selectOnly(requireProject()->maskSettings(), {});
+    selectOnly(requireProject()->segments(), {});
+    selectOnly(requireProject()->outputObjects(), {});
+    selectOnly(requireProject()->curves(), rows);
+    invokeSlot("on_OONew_clicked");
+}
+}
+
+/**
+ *
+ * Adding and deleting a curve are undo steps. Three curves (the middle one
+ * renamed, recoloured and drawn on two slices), an output object of the
+ * middle curve alone and one of the middle and last. Deleting the middle
+ * curve also deletes the first object (left empty) and renumbers the second.
+ * Undo must put back every curve and output object exactly (every saved
+ * field and every point), Redo delete them again. Adding a curve is a step
+ * too; undoing it while it is selected must leave a valid selection, so
+ * drawing still works. Finally, an output object made after a delete (not an
+ * undo step) must survive undoing the delete.
+ *
+ **/
+void TestEditing::curveAddAndDeleteAreUndoSteps()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_curve_add_delete"), &error), qPrintable(error));
+    // Window controls outlive the project: put back the ones this test moves, so later tests see what they expect
+    const int nextKey = Harness::window()->NextKey->currentIndex();
+    const bool directCurves = Harness::window()->DirectCurves->isChecked();
+    const auto restoreControls = qScopeGuard([nextKey, directCurves]
+    {
+        Harness::window()->NextKey->setCurrentIndex(nextKey);
+        Harness::window()->DirectCurves->setChecked(directCurves);
+    });
+    for (int i = 0; i < 3; i++) invokeSlot("on_Curve_Add_pressed");
+    drawNodes(0, {QPoint(20, 20), QPoint(70, 22), QPoint(72, 60)});
+    drawNodes(1, {QPoint(30, 30), QPoint(60, 32), QPoint(50, 60)});
+    drawNodes(2, {QPoint(40, 40), QPoint(65, 45), QPoint(45, 66)});
+    Harness::gotoSlice(3);
+    drawNodes(1, {QPoint(35, 35), QPoint(65, 37), QPoint(55, 65)});
+    Curve *middle = requireProject()->curves()[1];
+    middle->Name = QStringLiteral("Middle");
+    middle->Colour[0] = 11;
+    middle->Colour[1] = 22;
+    middle->Colour[2] = 33;
+    middle->Closed = true;
+    const int objectsBefore = requireProject()->outputObjectsCount();
+    newCurveOutputObject({1});
+    newCurveOutputObject({1, 2});
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 2);
+    invokeSlot("UndoTimer");
+    const QStringList before = curvesAndOutputObjects();
+
+    deleteCurves({1});
+    QCOMPARE(requireProject()->curveCount(), 2);
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 1);
+    const QStringList deleted = curvesAndOutputObjects();
 
     invokeSlot("Undo");
-    QCOMPARE(pointCount(0), keptPoints);
-    QCOMPARE(pointCount(1), 0);
+    QCOMPARE(curvesAndOutputObjects(), before);
+    QCOMPARE(requireProject()->curveCount(), 3);
+    invokeSlot("Redo");
+    QCOMPARE(curvesAndOutputObjects(), deleted);
     invokeSlot("Undo");
-    QCOMPARE(pointCount(0), 0);
-    QCOMPARE(pointCount(1), 0);
+    QCOMPARE(curvesAndOutputObjects(), before);
+
+    // Adding a curve: undone while it is selected
+    invokeSlot("on_Curve_Add_pressed");
+    QCOMPARE(requireProject()->curveCount(), 4);
+    const QStringList added = curvesAndOutputObjects();
+    requireProject()->setSelectedCurve(3);
+    invokeSlot("Undo");
+    QCOMPARE(curvesAndOutputObjects(), before);
+    QCOMPARE(requireProject()->curveCount(), 3);
+    QVERIFY(requireProject()->selectedCurve() < requireProject()->curveCount());
     invokeSlot("Redo");
-    QCOMPARE(pointCount(0), keptPoints);
-    QCOMPARE(pointCount(1), 0);
-    invokeSlot("Redo");
-    QCOMPARE(pointCount(0), keptPoints);
-    QCOMPARE(pointCount(1), newPoints);
+    QCOMPARE(curvesAndOutputObjects(), added);
+    requireProject()->setSelectedCurve(3);
+    invokeSlot("Undo");
+    QCOMPARE(curvesAndOutputObjects(), before);
+    // Drawing after undoing an add must not reach past the list
+    requireProject()->setCurrentMode(EditMode::Curve);
+    guiState().setLastMouseX(50);
+    guiState().setLastMouseY(50);
+    AddNode(); //with no curve selected it adds nothing
+    if (curvesAndOutputObjects() != before)
+    {
+        invokeSlot("UndoTimer");
+        invokeSlot("Undo");
+    }
+    QCOMPARE(curvesAndOutputObjects(), before);
+
+    // An output object made after a delete is not an undo step: undoing the delete keeps it
+    deleteCurves({1});
+    newCurveOutputObject({0});
+    const int objectsAfterNew = requireProject()->outputObjectsCount();
+    invokeSlot("Undo");
+    QCOMPARE(requireProject()->curveCount(), 3);
+    QStringList curveLines = curvesAndOutputObjects().filter(QRegularExpression(QStringLiteral("^Curve")));
+    QCOMPARE(curveLines, before.filter(QRegularExpression(QStringLiteral("^Curve"))));
+    QCOMPARE(requireProject()->outputObjectsCount(), objectsAfterNew);
     DialogResponder::instance()->reset();
 }
 

@@ -170,10 +170,11 @@ public:
      *
      * Stores the edits not yet stored (anything undo-dirty) as an undo step,
      * labelled @p description if one is given. Nothing is stored if nothing
-     * is undo-dirty. Curve commands use CurveCommandStep (undo.h).
+     * is undo-dirty. @p addToStep, if given, adds to the step before it is
+     * stored. Curve commands use CurveCommandStep (undo.h).
      *
      **/
-    void MakeUndo(const QString &description = QString());
+    void MakeUndo(const QString &description = QString(), const std::function<void(UndoEvent &)> &addToStep = nullptr);
 
     /**
      *
@@ -538,6 +539,16 @@ private:
      *
      **/
     void RefreshCurves();
+    /**
+     *
+     * Puts back the curves and output objects @p event added or deleted, as
+     * they were before it (@p after false) or after it (@p after true), and
+     * rebuilds their panels. The output objects are restored as stored only
+     * if nothing has changed them since; otherwise they are kept and only
+     * follow the curves to their new places. Returns whether anything changed.
+     *
+     **/
+    bool ApplyUndoCurveListChanges(const UndoEvent &event, bool after);
 
     /**
      *

@@ -132,6 +132,15 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - A curve command is one step: `CurveCommandStep step(this, QStringLiteral("Interpolate curve"));` before it changes
   anything stores edits not yet stored; when `step` goes out of scope, what the command changed is stored as a step
   of that name (nothing if no curve changed). There is no "cannot be redone" curve step any more.
+- Adding and deleting curves are `CurveCommandStep`s too. The point comparison cannot see them (a new curve is empty,
+  a deleted one is gone), so the step compares the curve Ids before and after and keeps each added or deleted curve
+  whole (`UndoCurveRecord`: place, Id, every saved field, points) in `CurvesAdded` / `CurvesRemoved`, plus every
+  output object's saved fields before and after (`UndoOutputObjectRecord`) when they changed.
+  `MainWindow::ApplyUndoCurveListChanges()` puts them back before the point changes are applied: curves at their
+  old place with their old Id (never a new one), `curveCount` and the selected curve kept in step. Output objects
+  are restored as stored only if they still match the step's other side (their edits are not undo steps yet);
+  otherwise they are kept and their `CurveComponents` follow the curves by Id. When output object edits become
+  steps, that fallback can go.
 - Keep the baseline equal to the newest step's state: `CaptureUndoBaseline()` after a step, Undo, Redo and loading
   another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
   capture it inside `LoadAllData()`: the 3D stroke loads other slices into the editor's buffers.
