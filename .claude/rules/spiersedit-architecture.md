@@ -150,6 +150,9 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   resample, show and merge by double-click) are `CommandStep`s too: their steps carry only the output objects.
   Restoring output objects marks every slice for redrawing (`ResetFilesDirty()`) and rebuilds the 3D preview in
   output mode, as the commands do. A new output object command needs a `CommandStep` at its start.
+- "Move item to group" waits for a group to be picked (`m_outputRegroupMode`, objects marked `TempSelected`).
+  `EndOutputRegroupMode()` ends the wait in Undo, Redo, `Start()` and `ReplaceWithFreshProject()`: anything that can
+  replace the output objects must end it, or the next selection moves the wrong objects.
 - The Output panel's settings (`UndoOutputSettings`: slices and pixels per mm, edges, mirror, first and last output
   slice, downsampling, pixel sensitivity) are recorded by every `CommandStep`. Their handlers use
   `CommandStep(this, label, true)` (merge runs): a change that only changes settings, right after a step of the same

@@ -558,6 +558,8 @@ private:
      *
      **/
     void ApplyUndoOutputSettings(const UndoEvent &event, bool after);
+    /// Stops "Move item to group" waiting for a group to be picked (Undo, Redo, another project)
+    void EndOutputRegroupMode();
 
     /**
      *

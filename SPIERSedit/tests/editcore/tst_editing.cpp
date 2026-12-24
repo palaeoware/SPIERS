@@ -1488,6 +1488,73 @@ void TestEditing::outputSettingsStepsMergeOnlyRunsOfOneSetting()
 
 /**
  *
+ * "Move item to group" waits for the user to pick a group. Undo, Redo and a
+ * new project end that wait: a group picked afterwards (or any selection in
+ * the new project) must move nothing and ask nothing. Output objects start
+ * with TempSelected false (the flag the wait reads).
+ *
+ **/
+void TestEditing::moveToGroupModeEndsOnUndoAndNewProject()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_regroup_mode_undo"), &error), qPrintable(error));
+    const int nextKey = Harness::window()->NextKey->currentIndex();
+    const auto restoreControls = qScopeGuard([nextKey]
+    {
+        Harness::window()->NextKey->setCurrentIndex(nextKey); //window controls outlive the project: later tests expect it
+    });
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_MaskAdd_pressed");
+    auto newObject = [](const QList<int> &masks)
+    {
+        selectOnly(requireProject()->curves(), {});
+        selectOnly(requireProject()->maskSettings(), masks);
+        selectOnly(requireProject()->segments(), {0});
+        selectOnly(requireProject()->outputObjects(), {});
+        invokeSlot("on_OONew_clicked");
+    };
+    const int first = requireProject()->outputObjectsCount();
+    newObject({1});
+    newObject({2});
+    newObject({0});
+    for (const OutputObject *object : requireProject()->outputObjects()) QVERIFY(!object->TempSelected);
+    selectOnly(requireProject()->outputObjects(), {first, first + 1});
+    invokeSlot("on_OOGroup_clicked");
+    const int objectC = first + 2;
+    const int groupG = first + 3;
+    QVERIFY(requireProject()->outputObjects()[groupG]->IsGroup);
+    invokeSlot("UndoTimer");
+
+    // Undo ends the wait
+    selectOnly(requireProject()->outputObjects(), {objectC});
+    invokeSlot("on_actionMove_item_to_Group_triggered");
+    invokeSlot("on_Curve_Add_pressed"); //a step to undo
+    invokeSlot("Undo");
+    selectOnly(requireProject()->outputObjects(), {groupG});
+    QCOMPARE(requireProject()->outputObjects()[objectC]->Parent, -1);
+
+    // Redo ends it too
+    selectOnly(requireProject()->outputObjects(), {objectC});
+    invokeSlot("on_actionMove_item_to_Group_triggered");
+    invokeSlot("Redo");
+    selectOnly(requireProject()->outputObjects(), {groupG});
+    QCOMPARE(requireProject()->outputObjects()[objectC]->Parent, -1);
+
+    // A new project ends it
+    selectOnly(requireProject()->outputObjects(), {objectC});
+    invokeSlot("on_actionMove_item_to_Group_triggered");
+    const int messagesBefore = DialogResponder::instance()->messages().count();
+    QVERIFY2(freshProject(QStringLiteral("editing_regroup_mode_new"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    newObject({1});
+    selectOnly(requireProject()->outputObjects(), {requireProject()->outputObjectsCount() - 1});
+    const QStringList messages = DialogResponder::instance()->messages().mid(messagesBefore);
+    QVERIFY2(messages.filter(QStringLiteral("Select a group to move")).isEmpty(), qPrintable(messages.join(QStringLiteral(" | "))));
+    DialogResponder::instance()->reset();
+}
+
+/**
+ *
  * A new project must start with a zeroed stroke buffer. Leave a stroke
  * unfinished so the buffer holds marks, then start a project of the same size:
  * resizing alone would keep the old marks and spoil the first stroke.

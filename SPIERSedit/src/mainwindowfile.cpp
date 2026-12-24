@@ -158,6 +158,7 @@ void MainWindow::ReplaceWithFreshProject()
 {
     // The old project's queued writes go to its own files: finish them first
     requireProject()->sliceWriter().flush();
+    EndOutputRegroupMode(); //it would move the new project's objects
     ProjectPtr previous = requireProject();
     qDeleteAll(previous->takeSegments());
     qDeleteAll(previous->takeMaskSettings());
@@ -170,6 +171,7 @@ void MainWindow::Start()
 //runs after new dataset loaded
 {
     PixelBuffersLocker pixelsLocker;
+    EndOutputRegroupMode(); //after a resample too
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();

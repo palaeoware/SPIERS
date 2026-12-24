@@ -165,6 +165,7 @@ void MainWindow::UndoTimer()
 
 void MainWindow::Undo()
 {
+    EndOutputRegroupMode(); //the objects it waits to move may change
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     bool OK = false;
@@ -225,6 +226,7 @@ void MainWindow::Undo()
 
 void MainWindow::Redo()
 {
+    EndOutputRegroupMode(); //the objects it waits to move may change
     if (guiState().active())
     {
         ProjectUndoHistory &history = requireProject()->undoHistory();

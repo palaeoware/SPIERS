@@ -186,6 +186,13 @@ void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
     }
 }
 
+void MainWindow::EndOutputRegroupMode()
+{
+    if (!m_outputRegroupMode) return;
+    m_outputRegroupMode = false;
+    OOTreeWidget->setCursor(Qt::ArrowCursor);
+}
+
 void MainWindow::on_actionNew_Output_Object_triggered()
 {
     on_OONew_clicked();

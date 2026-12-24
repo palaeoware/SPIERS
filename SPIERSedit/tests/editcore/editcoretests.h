@@ -102,6 +102,7 @@ private slots:
     void outputSettingsAreUndoSteps_data();
     void outputSettingsAreUndoSteps();
     void outputSettingsStepsMergeOnlyRunsOfOneSetting();
+    void moveToGroupModeEndsOnUndoAndNewProject();
     void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();

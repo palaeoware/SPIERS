@@ -180,6 +180,7 @@ OutputObject::OutputObject(QString name)
     Merge = false;
     widgetitem = nullptr;
     Expanded = false;
+    TempSelected = false;
     ComponentMasks.clear();
     ComponentSegments.clear();
     CurveComponents.clear();
