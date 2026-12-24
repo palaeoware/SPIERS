@@ -237,6 +237,8 @@ private slots:
     void generationEveryTab();
     void machineLearning();
     void threeDBrushOnCalibratedData();
+    void longThreeDDragOnLargeData_data();
+    void longThreeDDragOnLargeData();
     void previewWhilePainting();
     void exportEverything();
     void saveCloseReopen();

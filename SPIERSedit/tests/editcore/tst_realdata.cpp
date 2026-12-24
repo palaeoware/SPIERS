@@ -28,6 +28,7 @@
 #include "previewwidget.h"
 #include "statedump.h"
 #include "testharness.h"
+#include "undo.h"
 
 #include <QColorDialog>
 #include <QDialogButtonBox>
@@ -35,6 +36,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
+#include <QMap>
 #include <QFile>
 #include <QFileInfo>
 #include <QGraphicsSceneMouseEvent>
@@ -871,6 +873,158 @@ void TestRealData::threeDBrushOnCalibratedData()
 
     QVERIFY2(fingerprintOf(centre + inside) != insideBefore, "the 3D stroke did not reach a slice inside its radius");
     QVERIFY2(fingerprintOf(centre + outside) == outsideBefore, "the 3D stroke reached a slice outside its radius");
+}
+
+void TestRealData::longThreeDDragOnLargeData_data()
+{
+    QTest::addColumn<bool>("mostSlices");
+    QTest::addColumn<QString>("mode");
+    for (bool mostSlices : {true, false})
+    {
+        for (const QString &mode : {QStringLiteral("mask"), QStringLiteral("segment")})
+        {
+            QTest::addRow("%s, %s", mostSlices ? "most slices" : "main", qPrintable(mode)) << mostSlices << mode;
+        }
+    }
+}
+
+/**
+ *
+ * A long 3D brush drag (a zigzag across most of the slice) on the dataset
+ * with the most slices and on the main dataset (the largest slices), timing the drag, the release (which paints every
+ * other slice the brush reaches), storing the undo step, Undo and Redo, and
+ * noting whether the progress dialog for slow work appeared. The slices the
+ * brush reached must change, Undo must put them back and Redo paint them
+ * again.
+ *
+ **/
+void TestRealData::longThreeDDragOnLargeData()
+{
+    QFETCH(bool, mostSlices);
+    QFETCH(QString, mode);
+    const QString dataset = mostSlices ? m_large : m_main;
+    QString error;
+    QVERIFY2(Harness::openProject(dataset, &error), qPrintable(error));
+    Harness::waitForPreviewIdle(LONG_TIMEOUT_MS);
+    MainWindow *window = Harness::window();
+    const int count = requireProject()->slices().fileCount;
+    const int brushSize = 15;
+    if (mode == QStringLiteral("mask"))
+    {
+        invoke("on_MaskAdd_pressed");
+        requireProject()->setSelectedMask(requireProject()->maxUsedMask());
+        setAction(window->actionMask, true);
+    }
+    else
+    {
+        requireProject()->setCurrentSegment(0);
+        setAction(window->actionSegment, true);
+    }
+    setAction(window->actionSquare, false);
+    setAction(window->action3D_Brush, true);
+    QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, brushSize));
+
+    // Reach in slices, as in threeDBrushOnCalibratedData; sample slices inside it, both sides of the centre
+    const double reach = brushSize * requireProject()->geometry().colMonoScale / requireProject()->pixPerMM() * requireProject()->slicePerMM();
+    const int centre = count / 2;
+    QList<int> samples;
+    for (int offset : {1, qMax(1, static_cast<int>(reach / 2)), qMax(1, static_cast<int>(reach) - 2)})
+    {
+        for (int slice : {centre - offset, centre + offset})
+        {
+            if (slice >= 0 && slice < count && slice != centre && !samples.contains(slice)) samples.append(slice);
+        }
+    }
+    QMap<int, QString> before;
+    for (int slice : std::as_const(samples)) before.insert(slice, fingerprintOf(slice));
+
+    // Note whether the slow-work progress dialog shows (it processes events while it is painted)
+    bool progressShown = false;
+    QTimer watcher;
+    watcher.setInterval(0);
+    QObject::connect(&watcher, &QTimer::timeout, [&progressShown]()
+    {
+        QWidget *dialog = Harness::window()->findChild<QWidget *>(QStringLiteral("slowWorkProgress"));
+        if (dialog && dialog->isVisible()) progressShown = true;
+    });
+    watcher.start();
+    auto timed = [&progressShown](const char *slot, qint64 *milliseconds)
+    {
+        progressShown = false;
+        QElapsedTimer timer;
+        timer.start();
+        invoke(slot);
+        *milliseconds = timer.elapsed();
+        return progressShown;
+    };
+
+    Harness::gotoSlice(centre);
+    invoke("UndoTimer");
+    const QString centreBefore = Harness::currentSliceFingerprint();
+    QList<QPoint> path;
+    for (int i = 0; i <= 240; i++)
+    {
+        const double fx = 0.15 + 0.7 * i / 240.0;
+        const double fy = 0.5 + ((i / 20) % 2 == 0 ? 1.0 : -1.0) * (0.15 - 0.3 * (i % 20) / 20.0);
+        path.append(at(fx, fy));
+    }
+    QElapsedTimer timer;
+    timer.start();
+    sendMouse(QEvent::GraphicsSceneMouseMove, path.first(), Qt::NoButton);
+    sendMouse(QEvent::GraphicsSceneMousePress, path.first(), Qt::LeftButton);
+    for (int i = 1; i < path.count(); i++) sendMouse(QEvent::GraphicsSceneMouseMove, path.at(i), Qt::LeftButton);
+    const qint64 dragMs = timer.restart();
+    sendMouse(QEvent::GraphicsSceneMouseRelease, path.last(), Qt::LeftButton);
+    Harness::processEvents();
+    const qint64 releaseMs = timer.restart();
+    invoke("UndoTimer");
+    const qint64 storeMs = timer.elapsed();
+    const ProjectUndoHistory::Step strokeStep = requireProject()->undoHistory().undoSteps().first();
+    const QString centreAfter = Harness::currentSliceFingerprint();
+    QVERIFY2(centreAfter != centreBefore, "the drag changed nothing");
+    const int otherSlices = static_cast<int>(strokeStep->OtherSlices.count());
+    QVERIFY2(otherSlices > 0, "the stroke reached no other slice");
+
+    qint64 undoMs = 0;
+    qint64 redoMs = 0;
+    const bool undoProgress = timed("Undo", &undoMs);
+    QVERIFY2(Harness::currentSliceFingerprint() == centreBefore, "Undo did not restore the slice");
+    const bool redoProgress = timed("Redo", &redoMs);
+    QVERIFY2(Harness::currentSliceFingerprint() == centreAfter, "Redo did not redo the slice");
+
+    // The slices reached were painted; then back to the stroke and undo it
+    for (int slice : std::as_const(samples))
+    {
+        QVERIFY2(fingerprintOf(slice) != before.value(slice), qPrintable(QStringLiteral("the stroke did not reach slice %1").arg(slice)));
+    }
+    Harness::gotoSlice(centre);
+    for (int presses = 0; requireProject()->undoHistory().undoSteps().first() != strokeStep; presses++)
+    {
+        QVERIFY2(presses < 2 * samples.count() + 4, "Undo did not get back to the stroke");
+        invoke("Undo");
+    }
+    QCOMPARE(requireProject()->currentFile(), centre);
+    qint64 secondUndoMs = 0;
+    const bool secondUndoProgress = timed("Undo", &secondUndoMs);
+    QVERIFY2(Harness::currentSliceFingerprint() == centreBefore, "the second Undo did not restore the slice");
+    for (int slice : std::as_const(samples))
+    {
+        QVERIFY2(fingerprintOf(slice) == before.value(slice), qPrintable(QStringLiteral("Undo left slice %1 painted").arg(slice)));
+    }
+    setAction(window->action3D_Brush, false);
+
+    const ProjectGeometry geometry = requireProject()->geometry();
+    auto yesNo = [](bool shown)
+    {
+        return shown ? QStringLiteral(" (progress shown)") : QString();
+    };
+    qInfo().noquote() << QStringLiteral("%1, %2 mode: %3 slices %4 x %5, brush %6 reaching %7 slices each way; %8-point drag %9 ms, "
+                                        "release %10 ms (%11 other slices), store %12 ms, step %13 kB; Undo %14 ms%15, Redo %16 ms%17, "
+                                        "second Undo %18 ms%19")
+                      .arg(QFileInfo(dataset).fileName(), mode).arg(count).arg(geometry.fwidth).arg(geometry.fheight).arg(brushSize)
+                      .arg(reach, 0, 'f', 1).arg(path.count()).arg(dragMs).arg(releaseMs).arg(otherSlices).arg(storeMs)
+                      .arg(strokeStep->dataSize() / 1024).arg(undoMs).arg(yesNo(undoProgress)).arg(redoMs).arg(yesNo(redoProgress))
+                      .arg(secondUndoMs).arg(yesNo(secondUndoProgress));
 }
 
 /**
