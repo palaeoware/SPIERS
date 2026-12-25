@@ -15,7 +15,11 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
+#include "mask.h"
+#include "outputobject.h"
 #include "project.h"
+#include "segment.h"
 #include "slicecache.h"
 #include "slicewriter.h"
 
@@ -58,8 +62,8 @@ Project::Project(QObject *parent)
 
 /**
  *
- * Destructor: deletes the grey array images and the slice cache (through
- * clear()); owns none of the segments, masks, curves or output objects.
+ * Destructor: deletes the grey array images, the slice cache and the
+ * segments, masks, curves and output objects (through clear()).
  *
  **/
 Project::~Project()
@@ -909,6 +913,20 @@ void Project::clear()
 {
     // Queued slice writes belong to the files being let go of: finish them first
     m_sliceWriter->flush();
+    // The objects are deleted once every lock is let go of
+    QList<Segment *> segments;
+    QList<Mask *> maskSettings;
+    QList<Curve *> curves;
+    QList<OutputObject *> outputObjects;
+    clearLocked(&segments, &maskSettings, &curves, &outputObjects);
+    qDeleteAll(segments);
+    qDeleteAll(maskSettings);
+    qDeleteAll(curves);
+    qDeleteAll(outputObjects);
+}
+
+void Project::clearLocked(QList<Segment *> *segments, QList<Mask *> *maskSettings, QList<Curve *> *curves, QList<OutputObject *> *outputObjects)
+{
     // In the documented order: pixel buffers, slice cache, then Project's own
     QMutexLocker<PixelBuffersLock> pixelBuffersLocker(&m_pixelBuffersLock);
     QMutexLocker<QRecursiveMutex> cacheLocker(&m_sliceCache->mutex());
@@ -921,10 +939,10 @@ void Project::clear()
     m_filesDirty.clear();
     m_currentFile = 0;
 
-    m_segments.clear();
-    m_maskSettings.clear();
-    m_curves.clear();
-    m_outputObjects.clear();
+    segments->swap(m_segments);
+    maskSettings->swap(m_maskSettings);
+    curves->swap(m_curves);
+    outputObjects->swap(m_outputObjects);
     m_segmentCount = 0;
     m_curveCount = 0;
     m_maxUsedMask = -1;

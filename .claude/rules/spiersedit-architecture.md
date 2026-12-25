@@ -29,8 +29,9 @@ Rules:
 
 - `ProjectManager` holds the open project in a `QSharedPointer` (`ProjectPtr`).
 - File > New, Open and Import each replace it with a fresh `Project` (`MainWindow::ReplaceWithFreshProject()`).
-  Resample keeps its project. The segments, masks, curves and output objects are not owned by `Project`:
-  `ReplaceWithFreshProject()` deletes them.
+  Resample keeps its project. `Project` owns the segments, masks, curves and output objects in its lists and deletes
+  them in `clear()` and its destructor; one taken out (`take...()`, `remove...()`, or inside `with...()`) is the
+  caller's to delete. The destructor runs on whichever thread lets go of the project last.
 - Their classes have a file each (`segment.h`, `mask.h`, `curve.h`, `outputobject.h`, with their `.cpp`), free of
   widget headers (a tree item is only a forward-declared pointer); `globals.h` includes them for older code.
 - The destructors of these objects must not reach the open project (`requireProject()`): a project's objects can be

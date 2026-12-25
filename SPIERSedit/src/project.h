@@ -280,9 +280,13 @@ struct ProjectEditingOptions
  * load or save; the 3D preview worker reads its project's cache under it.
  *
  * Ownership: Project owns the grey array images and the slice cache (which
- * keeps copies of its own, never the grey array images themselves), and
- * deletes them in clear() and the destructor. It owns none of the Segment,
- * Mask, Curve or OutputObject objects; whoever creates them deletes them.
+ * keeps copies of its own, never the grey array images themselves), and the
+ * Segment, Mask, Curve and OutputObject objects in its lists: add...() hands
+ * an object to the project. It deletes what its lists hold in clear() and the
+ * destructor (which runs on whichever thread lets go of the project last, so
+ * these objects' destructors only free memory). An object taken out of a list
+ * (take...(), remove...(), or by the function given to with...()) is the
+ * caller's to delete.
  *
  * ProjectManager holds the open project in a QSharedPointer (see ProjectPtr),
  * so a worker thread holding a ProjectPtr keeps the project alive after it is
@@ -347,9 +351,10 @@ public:
     QList<Segment *> takeSegments();
     /// Add segment to list (nullptr is ignored)
     void addSegment(Segment *segment);
-    /// Remove segment from list (does not delete)
+    /// Remove segment from list (does not delete: the caller owns it again)
     void removeSegment(Segment *segment);
-    /// Run @p function with the segments list under the objects write lock (see the class lock rules)
+    /// Run @p function with the segments list under the objects write lock (see the class lock rules);
+    /// a segment it adds is the project's, one it takes out the caller's
     void withSegments(const std::function<void(QList<Segment *> &)> &function);
 
     /// Get mask settings list (a const snapshot, as segments())
@@ -358,19 +363,18 @@ public:
     QList<Mask *> takeMaskSettings();
     /// Add mask to settings list (nullptr is ignored)
     void addMaskSetting(Mask *mask);
-    /// Remove mask from settings list (does not delete)
+    /// Remove mask from settings list (does not delete: the caller owns it again)
     void removeMaskSetting(Mask *mask);
     /// Run @p function with the mask settings list under the objects write lock (see the class lock rules)
     void withMaskSettings(const std::function<void(QList<Mask *> &)> &function);
 
     /// Get curves list (a const snapshot, as segments())
     const QList<Curve *> curves() const;
-    /// Empty the curves list in one step and return what it held (the caller deletes them,
-    /// outside any Project lock: Curve's destructor marks slices dirty)
+    /// Empty the curves list in one step and return what it held (the caller deletes them)
     QList<Curve *> takeCurves();
     /// Add curve to list (nullptr is ignored)
     void addCurve(Curve *curve);
-    /// Remove curve from list (does not delete)
+    /// Remove curve from list (does not delete: the caller owns it again)
     void removeCurve(Curve *curve);
     /// Run @p function with the curves list under the objects write lock (see the class lock rules)
     void withCurves(const std::function<void(QList<Curve *> &)> &function);
@@ -383,7 +387,7 @@ public:
     OutputObject *takeOutputObjectAt(int index);
     /// Add output object to list (nullptr is ignored)
     void addOutputObject(OutputObject *obj);
-    /// Remove output object from list (does not delete)
+    /// Remove output object from list (does not delete: the caller owns it again)
     void removeOutputObject(OutputObject *obj);
     /// Run @p function with the output objects list under the objects write lock (see the class lock rules)
     void withOutputObjects(const std::function<void(QList<OutputObject *> &)> &function);
@@ -678,7 +682,8 @@ public:
 
     // ---- Project Lifecycle ----
 
-    /// Clear all project data to empty/null state (safe for reuse); deletes grey array images only
+    /// Clear all project data to empty/null state (safe for reuse); deletes the grey array images and the
+    /// segments, masks, curves and output objects
     void clear();
 
     /// Check if project has data
@@ -695,6 +700,9 @@ signals:
     void segmentModified(int index);
 
 private:
+    /// clear() under every lock, handing over the objects (deleted by clear() once the locks are let go of)
+    void clearLocked(QList<Segment *> *segments, QList<Mask *> *maskSettings, QList<Curve *> *curves, QList<OutputObject *> *outputObjects);
+
     // ---- Locks, in acquisition order (see the class comment) ----
 
     mutable QReadWriteLock m_filesLock;   /// Guards the files group

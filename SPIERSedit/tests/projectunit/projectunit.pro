@@ -33,6 +33,10 @@ INCLUDEPATH += $$PWD/../../src
 
 HEADERS += \
     ../../src/appsettings.h \
+    ../../src/curve.h \
+    ../../src/mask.h \
+    ../../src/outputobject.h \
+    ../../src/segment.h \
     ../../src/guistate.h \
     ../../src/project.h \
     ../../src/projectmanager.h \
@@ -43,6 +47,10 @@ HEADERS += \
 
 SOURCES += \
     ../../src/appsettings.cpp \
+    ../../src/curve.cpp \
+    ../../src/mask.cpp \
+    ../../src/outputobject.cpp \
+    ../../src/segment.cpp \
     ../../src/guistate.cpp \
     ../../src/project.cpp \
     ../../src/projectmanager.cpp \

@@ -148,10 +148,9 @@ void MainWindow::openMore()
  * sees its project is no longer current). Resample keeps its project and does
  * not call this.
  *
- * The previous project's segments, masks, curves and output objects are deleted
- * here (Project does not own them). Its grey arrays and slice cache go with it:
- * Project owns them, and a preview build still holding the old project keeps
- * them alive until it lets go.
+ * The previous project's segments, masks, curves, output objects, grey arrays
+ * and slice cache go with it: Project owns them, and a preview build still
+ * holding the old project keeps them alive until it lets go.
  *
  **/
 void MainWindow::ReplaceWithFreshProject()
@@ -159,11 +158,6 @@ void MainWindow::ReplaceWithFreshProject()
     // The old project's queued writes go to its own files: finish them first
     requireProject()->sliceWriter().flush();
     EndOutputRegroupMode(); //it would move the new project's objects
-    ProjectPtr previous = requireProject();
-    qDeleteAll(previous->takeSegments());
-    qDeleteAll(previous->takeMaskSettings());
-    qDeleteAll(previous->takeCurves());
-    qDeleteAll(previous->takeOutputObjects());
     m_projectManager->newProject(QStringList());
 }
 

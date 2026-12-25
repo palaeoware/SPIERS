@@ -25,9 +25,13 @@
  **/
 
 #include "appsettings.h"
+#include "curve.h"
 #include "guistate.h"
+#include "mask.h"
+#include "outputobject.h"
 #include "project.h"
 #include "projectmanager.h"
+#include "segment.h"
 
 #include <QAtomicInt>
 #include <QCoreApplication>
@@ -45,11 +49,28 @@
 
 namespace {
 
-/// Project only stores these pointers and never dereferences them, so tagged fakes are enough.
+/**
+ *
+ * Real objects for the list tests: the project deletes what its lists hold.
+ * Their constructors read the open project, so a throwaway manager opens one
+ * meanwhile (no test that calls this has a manager of its own).
+ *
+ **/
 template <typename T>
-T *fakePointer(int index)
+QList<T *> newObjects(int count)
 {
-    return reinterpret_cast<T *>(static_cast<quintptr>(0x10000 + index * 16));
+    ProjectManager manager;
+    manager.newProject(QStringList());
+    QList<T *> objects;
+    for (int i = 0; i < count; i++) objects.append(new T(QString::number(i + 1)));
+    return objects;
+}
+
+/// One real object, as newObjects()
+template <typename T>
+T *newObject()
+{
+    return newObjects<T>(1).first();
 }
 
 /// Set the working file list and give each file a set dirty flag, as File > New does
@@ -232,9 +253,9 @@ void TestProjectUnit::scalarSettersRoundTrip()
 void TestProjectUnit::listGettersReturnSnapshots()
 {
     Project project;
-    project.addSegment(fakePointer<Segment>(1));
+    project.addSegment(newObject<Segment>());
     const QList<Segment *> snapshot = project.segments();
-    project.addSegment(fakePointer<Segment>(2));
+    project.addSegment(newObject<Segment>());
     QCOMPARE(snapshot.count(), 1);
     QCOMPARE(project.segments().count(), 2);
 }
@@ -251,52 +272,69 @@ void TestProjectUnit::curveIdsAreNeverReused()
 void TestProjectUnit::addAndRemoveObjects()
 {
     Project project;
-    project.addSegment(fakePointer<Segment>(1));
-    project.addSegment(fakePointer<Segment>(2));
-    project.addMaskSetting(fakePointer<Mask>(3));
-    project.addCurve(fakePointer<Curve>(4));
-    project.addOutputObject(fakePointer<OutputObject>(5));
+    Segment *segment1 = newObject<Segment>();
+    Segment *segment2 = newObject<Segment>();
+    Mask *mask = newObject<Mask>();
+    Curve *curve = newObject<Curve>();
+    OutputObject *object = newObject<OutputObject>();
+    project.addSegment(segment1);
+    project.addSegment(segment2);
+    project.addMaskSetting(mask);
+    project.addCurve(curve);
+    project.addOutputObject(object);
     QCOMPARE(project.segments().count(), 2);
     QCOMPARE(project.maskSettings().count(), 1);
     QCOMPARE(project.curves().count(), 1);
     QCOMPARE(project.outputObjects().count(), 1);
     QVERIFY(!project.isEmpty());
 
-    project.removeSegment(fakePointer<Segment>(1));
-    project.removeMaskSetting(fakePointer<Mask>(3));
-    project.removeCurve(fakePointer<Curve>(4));
-    project.removeOutputObject(fakePointer<OutputObject>(5));
-    QCOMPARE(project.segments(), QList<Segment *> {fakePointer<Segment>(2)});
+    project.removeSegment(segment1);
+    project.removeMaskSetting(mask);
+    project.removeCurve(curve);
+    project.removeOutputObject(object);
+    QCOMPARE(project.segments(), QList<Segment *> {segment2});
     QVERIFY(project.maskSettings().isEmpty());
     QVERIFY(project.curves().isEmpty());
     QVERIFY(project.outputObjects().isEmpty());
+    // Removed objects are the caller's again
+    delete segment1;
+    delete mask;
+    delete curve;
+    delete object;
 }
 
 void TestProjectUnit::takeEmptiesTheList()
 {
     Project project;
-    project.addSegment(fakePointer<Segment>(1));
-    project.addSegment(fakePointer<Segment>(2));
+    const QList<Segment *> segments = newObjects<Segment>(2);
+    for (Segment *segment : segments) project.addSegment(segment);
     const QList<Segment *> taken = project.takeSegments();
-    QCOMPARE(taken, (QList<Segment *> {fakePointer<Segment>(1), fakePointer<Segment>(2)}));
+    QCOMPARE(taken, segments);
     QVERIFY(project.segments().isEmpty());
     QVERIFY(project.takeSegments().isEmpty());
+    qDeleteAll(taken); // taken objects are the caller's
 
-    project.addMaskSetting(fakePointer<Mask>(3));
-    QCOMPARE(project.takeMaskSettings(), QList<Mask *> {fakePointer<Mask>(3)});
+    Mask *mask = newObject<Mask>();
+    project.addMaskSetting(mask);
+    QCOMPARE(project.takeMaskSettings(), QList<Mask *> {mask});
     QVERIFY(project.maskSettings().isEmpty());
+    delete mask;
 
-    project.addCurve(fakePointer<Curve>(4));
-    QCOMPARE(project.takeCurves(), QList<Curve *> {fakePointer<Curve>(4)});
+    Curve *curve = newObject<Curve>();
+    project.addCurve(curve);
+    QCOMPARE(project.takeCurves(), QList<Curve *> {curve});
     QVERIFY(project.curves().isEmpty());
+    delete curve;
 
-    project.addOutputObject(fakePointer<OutputObject>(5));
-    project.addOutputObject(fakePointer<OutputObject>(6));
-    QCOMPARE(project.takeOutputObjectAt(0), fakePointer<OutputObject>(5));
+    const QList<OutputObject *> objects = newObjects<OutputObject>(2);
+    project.addOutputObject(objects[0]);
+    project.addOutputObject(objects[1]);
+    QCOMPARE(project.takeOutputObjectAt(0), objects[0]);
     QCOMPARE(project.takeOutputObjectAt(1), static_cast<OutputObject *>(nullptr));
     QCOMPARE(project.takeOutputObjectAt(-1), static_cast<OutputObject *>(nullptr));
-    QCOMPARE(project.takeOutputObjects(), QList<OutputObject *> {fakePointer<OutputObject>(6)});
+    QCOMPARE(project.takeOutputObjects(), QList<OutputObject *> {objects[1]});
     QVERIFY(project.outputObjects().isEmpty());
+    qDeleteAll(objects);
 }
 
 void TestProjectUnit::nullObjectsAreIgnored()
@@ -471,7 +509,7 @@ void TestProjectUnit::clearRestoresDefaults()
 {
     Project project;
     setFileList(project, {QStringLiteral("a.png")});
-    project.addSegment(fakePointer<Segment>(1));
+    project.addSegment(newObject<Segment>());
     project.setCurrentFile(3);
     project.setSegmentCount(2);
     project.setMaxUsedMask(4);
@@ -505,11 +543,12 @@ void TestProjectUnit::concurrentAddsAreAllKept()
     {
         workers.append(i);
     }
-    QtConcurrent::blockingMap(workers, [&project, perThread](int worker)
+    const QList<Segment *> segments = newObjects<Segment>(threads * perThread);
+    QtConcurrent::blockingMap(workers, [&project, &segments, perThread](int worker)
     {
         for (int i = 0; i < perThread; i++)
         {
-            project.addSegment(fakePointer<Segment>(worker * perThread + i + 1));
+            project.addSegment(segments[worker * perThread + i]);
             project.segments();
         }
     });
@@ -557,17 +596,19 @@ void TestProjectUnit::withSegmentsEditsAreAtomic()
     QAtomicInt writersRunning(4);
     QAtomicInt reads(0);
     QList<int> workers = {0, 1, 2, 3, 4, 5, 6, 7};
-    QtConcurrent::blockingMap(workers, [&project, &oddCounts, &writersRunning, &reads](int worker)
+    const QList<Segment *> made = newObjects<Segment>(4 * 2000 * 2); // 2000 pairs for each of the 4 writers
+    QtConcurrent::blockingMap(workers, [&project, &made, &oddCounts, &writersRunning, &reads](int worker)
     {
         if (worker % 2 == 0)
         {
+            const int first = worker / 2 * 2000 * 2;
             for (int i = 0; i < 2000; i++)
             {
-                project.withSegments([worker, i](QList<Segment *> &segments)
+                project.withSegments([&made, first, i](QList<Segment *> &segments)
                 {
-                    segments.append(fakePointer<Segment>(worker * 10000 + i * 2 + 1));
+                    segments.append(made[first + i * 2]);
                     QThread::yieldCurrentThread(); // widen the window a reader would need to see half an edit
-                    segments.append(fakePointer<Segment>(worker * 10000 + i * 2 + 2));
+                    segments.append(made[first + i * 2 + 1]);
                 });
             }
             writersRunning.fetchAndSubRelaxed(1);
@@ -1288,7 +1329,8 @@ void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
     // several groups. A lock-order mistake shows up as a hang here.
     Project project;
     QList<int> workers = {0, 1, 2, 3, 4, 5};
-    QtConcurrent::blockingMap(workers, [&project](int worker)
+    const QList<Segment *> segments = newObjects<Segment>(3000); // each added once: the project (or its clear()) deletes it
+    QtConcurrent::blockingMap(workers, [&project, &segments](int worker)
     {
         for (int i = 0; i < 3000; i++)
         {
@@ -1300,7 +1342,7 @@ void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
                 project.filesDirty();
                 break;
             case 1:
-                project.addSegment(fakePointer<Segment>(i + 1));
+                project.addSegment(segments[i]);
                 project.setSegmentCount(i);
                 project.segments();
                 break;

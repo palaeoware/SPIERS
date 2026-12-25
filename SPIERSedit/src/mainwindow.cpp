@@ -621,16 +621,7 @@ MainWindow::~MainWindow()
     WriteAllData(requireProject()->currentFile());
 //  qDebug()<<"In destructor4";
 
-//  qDebug()<<"In destructor5";
-    //Free all 'newed' items in Lists
-    qDeleteAll(requireProject()->takeSegments());
-//  qDebug()<<"In destructor6";
-    qDeleteAll(requireProject()->takeMaskSettings());
-//  qDebug()<<"In destructor7";
-    qDeleteAll(requireProject()->takeCurves());
-//  qDebug()<<"In destructor8";
-    qDeleteAll(requireProject()->takeOutputObjects());
-//  qDebug()<<"In destructor9";
+    //The project deletes its segments, masks, curves and output objects
     requireProject()->undoHistory().clear();
 
 //  qDebug()<<"Exited successfully";
