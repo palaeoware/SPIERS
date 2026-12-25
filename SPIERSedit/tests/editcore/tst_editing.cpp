@@ -941,6 +941,58 @@ void newCurveOutputObject(const QList<int> &rows)
 
 /**
  *
+ * A curve linked to a segment draws into that segment's slices, so removing
+ * it (the Delete command, or Redo of that delete) marks the slices it has
+ * points on as changed, for redrawing; an unlinked curve marks nothing.
+ *
+ **/
+void TestEditing::removingASegmentCurveMarksItsSlices()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_curve_remove_marks"), &error), qPrintable(error));
+    const int nextKey = Harness::window()->NextKey->currentIndex();
+    const auto restoreControls = qScopeGuard([nextKey]
+    {
+        Harness::window()->NextKey->setCurrentIndex(nextKey);
+    });
+    invokeSlot("on_Curve_Add_pressed");
+    invokeSlot("on_Curve_Add_pressed");
+    for (int slice : {2, 4})
+    {
+        Harness::gotoSlice(slice);
+        drawNodes(0, {QPoint(20, 20), QPoint(70, 22), QPoint(72, 60)});
+    }
+    Harness::gotoSlice(6);
+    drawNodes(1, {QPoint(30, 30), QPoint(60, 32), QPoint(50, 60)});
+    requireProject()->curves()[0]->Segment = 1; //linked to segment 0
+    requireProject()->curves()[0]->Closed = true;
+    Harness::gotoSlice(5);
+    invokeSlot("UndoTimer");
+    auto dirtySlices = []()
+    {
+        QList<int> slices;
+        for (int i = 0; i < requireProject()->slices().fileCount; i++) if (requireProject()->fileDirty(i)) slices.append(i);
+        return slices;
+    };
+
+    requireProject()->clearAllDirtyFlags();
+    deleteCurves({1}); //the unlinked one
+    QCOMPARE(dirtySlices(), QList<int>());
+    requireProject()->clearAllDirtyFlags();
+    deleteCurves({0});
+    QCOMPARE(requireProject()->curveCount(), 0);
+    QCOMPARE(dirtySlices(), QList<int>({2, 4}));
+
+    invokeSlot("Undo"); //the linked curve back
+    QCOMPARE(requireProject()->curveCount(), 1);
+    requireProject()->clearAllDirtyFlags();
+    invokeSlot("Redo"); //and removed again
+    QCOMPARE(requireProject()->curveCount(), 0);
+    QCOMPARE(dirtySlices(), QList<int>({2, 4}));
+}
+
+/**
+ *
  * Adding and deleting a curve are undo steps. Three curves (the middle one
  * renamed, recoloured and drawn on two slices), an output object of the
  * middle curve alone and one of the middle and last. Deleting the middle
