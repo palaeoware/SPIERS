@@ -51,6 +51,10 @@ HEADERS += \
     $$PWD/src/sourceimagenormalizer.h \
     $$PWD/src/generatetestdata.h \
     $$PWD/src/globals.h \
+    $$PWD/src/curve.h \
+    $$PWD/src/mask.h \
+    $$PWD/src/outputobject.h \
+    $$PWD/src/segment.h \
     $$PWD/src/newprojectdialog.h \
     $$PWD/src/labelledpoint.h \
     $$PWD/src/mainwindow.h \
@@ -140,6 +144,10 @@ SOURCES += \
     $$PWD/src/fileio.cpp \
     $$PWD/src/generatetestdata.cpp \
     $$PWD/src/globals.cpp \
+    $$PWD/src/curve.cpp \
+    $$PWD/src/mask.cpp \
+    $$PWD/src/outputobject.cpp \
+    $$PWD/src/segment.cpp \
     $$PWD/src/newprojectdialog.cpp \
     $$PWD/src/labelledpoint.cpp \
     $$PWD/src/mainwindow.cpp \

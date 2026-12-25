@@ -36,6 +36,10 @@
 #include "mlinterface.h"
 #include "pointlist.h"
 #include "mainwindow.h"
+#include "curve.h"
+#include "mask.h"
+#include "outputobject.h"
+#include "segment.h"
 
 // ============================================================================
 // COMPILE-TIME CONSTANTS
@@ -77,141 +81,6 @@
 
 // Export gridding table scale
 #define GRID_SCALE 32
-
-// ============================================================================
-// DATA STRUCTURES
-// ============================================================================
-
-/**
- * @brief The Segment class — represents a 3D reconstructed anatomical structure
- */
-class Segment
-{
-public:
-    Segment(QString name);
-
-    QString Name;
-    int Colour[3];                          /// RGB color
-    int LinPercent[3];                      /// Linearization percentages (RGB)
-    int LinGlobal;                          /// Global linearization percentage
-    bool LinInvert;                         /// Invert linearization
-    double NeighbourBright;                 /// Neighbor brightness parameter
-    int NeighbourSparse;                    /// Neighbor sparsity
-    bool NeighbourSingle;                   /// Single neighbor mode
-    double PolyRedConsts[10];               /// Polynomial color constants (red)
-    double PolyGreenConsts[10];             /// Polynomial color constants (green)
-    double PolyBlueConsts[10];              /// Polynomial color constants (blue)
-    double PolyKall;                        /// Polynomial overall constant
-    int PolyOrder;                          /// Polynomial order
-    int PolySparse;                         /// Polynomial sparsity
-    int PolyRetries;                        /// Polynomial fit retries
-    int PolyConverge;                       /// Polynomial convergence threshold
-    double PolyScale;                       /// Polynomial scale factor
-    int PolyContrast;                       /// Polynomial contrast
-    int RangeBase;                          /// Range base value
-    int RangeTop;                           /// Range top value
-    double RangeGradient;                   /// Range gradient
-    double RangeCenter;                     /// Range center
-    int ListOrder;                          /// Display list position
-    bool Dirty;                             /// Changed on current slice
-    bool UndoDirty;                         /// Changed since last undo save
-    bool Locked;                            /// Locked from editing
-    bool Activated;                         /// Active/visible
-    QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
-};
-
-/**
- * @brief The Mask class — overlay mask/layer
- */
-class Mask
-{
-public:
-    Mask(QString name);
-
-    QString Name;
-    int ForeColour[3];                      /// Foreground RGB color
-    int BackColour[3];                      /// Background RGB color
-    bool Show;                              /// Visible
-    bool Write;                             /// Editable
-    int Contrast;                           /// Display contrast
-    bool Lock;                              /// Locked from editing
-    QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
-    int ListOrder;                          /// Display list position
-};
-
-/**
- * @brief The Curve class — annotation curve (spline) across slices
- */
-class Project;
-
-class Curve
-{
-public:
-    Curve(QString name);
-    ~Curve();
-    /**
-     *
-     * A curve linked to a segment draws into that segment on the slices it
-     * has points on: marks those slices of @p project changed (for redrawing)
-     * when the curve is added or removed. Does nothing for an unlinked curve.
-     * The destructor marks nothing: whoever removes a curve calls this.
-     *
-     **/
-    void markSegmentSlicesChanged(Project *project) const;
-
-    int Id;                                 /// Run-time identity (Project::newCurveId()), not saved: the undo history finds the curve by it
-    QString Name;
-    int Colour[3];                          /// RGB color
-    bool Closed;                            /// Closed curve
-    bool Filled;                            /// Filled region
-    int Segment;                            /// Associated segment (segment+1; 0 = none)
-    bool AutomaticallyInterpolated;         /// Uses per-node interpolation keyframes
-    int AutomaticStartSlice;                /// First managed SplinePoints index
-    int AutomaticEndSlice;                  /// Last managed SplinePoints index
-    QList<PointList *> SplinePoints;        /// Points on each file/slice
-    int ListOrder;                          /// Display list position
-    QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
-};
-
-/**
- * @brief The OutputObject class — 3D object component for export
- */
-class OutputObject
-{
-public:
-    OutputObject(QString name);
-    ~OutputObject();
-
-    QString Name;
-    int Resample;                           /// Resample percentage
-    int Colour[3];                          /// RGB color
-    QList<int> ComponentMasks;              /// Included masks
-    QList<int> ComponentSegments;           /// Included segments
-    QList<int> CurveComponents;             /// Included curves
-    int ListOrder;                          /// Display list position
-    QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
-    bool IsGroup;                           /// Is a group container
-    int Parent;                             /// Parent object index (-1 = root)
-    uchar Key;                              /// Hotkey
-    bool Show;                              /// Visible in output
-    bool Merge;                             /// Merge with other objects
-    bool Expanded;                          /// Tree expanded state
-    bool TempSelected;                      /// Temporary selection state
-
-    // Output-only temporary data
-    QByteArray temparray;                   /// Temporary work array
-    QByteArray Outputarray;                 /// Output data array
-    QList<QByteArray *> CompressedSPVarrays; /// Per-file compressed SPV data
-    QList<QByteArray *> GridArrays;        /// Per-file grid arrays
-    int bigposfirst;                        /// Output position start
-    int bigpos;                             /// Current output position
-    int tpos;                               /// Temporary position
-    QList<bool> UseMasks;                   /// Per-mask usage flag
-    QList<bool> UseSegs;                    /// Per-segment usage flag
-    QList<OutputObject *> MergeObjects;     /// Objects to merge with
-
-    void SetUpForRender();
-};
 
 // ============================================================================
 // UTILITY FUNCTIONS

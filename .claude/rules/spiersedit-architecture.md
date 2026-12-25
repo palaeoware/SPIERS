@@ -31,6 +31,8 @@ Rules:
 - File > New, Open and Import each replace it with a fresh `Project` (`MainWindow::ReplaceWithFreshProject()`).
   Resample keeps its project. The segments, masks, curves and output objects are not owned by `Project`:
   `ReplaceWithFreshProject()` deletes them.
+- Their classes have a file each (`segment.h`, `mask.h`, `curve.h`, `outputobject.h`, with their `.cpp`), free of
+  widget headers (a tree item is only a forward-declared pointer); `globals.h` includes them for older code.
 - The destructors of these objects must not reach the open project (`requireProject()`): a project's objects can be
   deleted while another project is open. A command that removes a segment-linked curve calls
   `Curve::markSegmentSlicesChanged()` itself.
