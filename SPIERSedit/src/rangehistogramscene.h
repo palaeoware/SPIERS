@@ -18,8 +18,10 @@
 #ifndef RANGEHISTOGRAMSCENE_H
 #define RANGEHISTOGRAMSCENE_H
 
+#include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
+#include <QList>
 #include <QString>
 #include <QTime>
 
@@ -45,6 +47,7 @@ private:
     int closesttop(int x, int *dist);
     int LimitTop(int x);
     int LimitBase(int x);
+    QList<QGraphicsRectItem *> m_segmentBars; /// One bar per segment (by index; hidden if not activated), owned by the scene
 };
 
 

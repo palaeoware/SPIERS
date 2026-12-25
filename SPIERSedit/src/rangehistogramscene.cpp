@@ -288,6 +288,15 @@ void RangeHistogramScene::Refresh()
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     //does refresh of the scene
+    // One bar per segment: made or dropped here, so the list follows the segments (added, deleted, another project)
+    while (m_segmentBars.count() > segmentCount) delete m_segmentBars.takeLast(); //deleting an item removes it from the scene
+    while (m_segmentBars.count() < segmentCount)
+    {
+        QGraphicsRectItem *bar = new QGraphicsRectItem;
+        bar->setVisible(false);
+        addItem(bar);
+        m_segmentBars.append(bar);
+    }
     if (!guiState().active()) return;
     QPen mypen(Qt::SolidLine);
     mypen.setCosmetic(true);
@@ -296,30 +305,21 @@ void RangeHistogramScene::Refresh()
         if (segments[i]->Activated)
         {
             //draw it
-            segments[i]->rectitem->setRect(segments[i]->RangeBase, 32, segments[i]->RangeTop - segments[i]->RangeBase, 192);
+            m_segmentBars[i]->setRect(segments[i]->RangeBase, 32, segments[i]->RangeTop - segments[i]->RangeBase, 192);
             mypen.setColor(QColor(255 - segments[i]->Colour[0], 255, 0));
-            segments[i]->rectitem->setPen(QPen(Qt::NoPen));
+            m_segmentBars[i]->setPen(QPen(Qt::NoPen));
             if (i == requireProject()->currentSegment())
             {
-                segments[i]->rectitem->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 170)));
-                segments[i]->rectitem->setZValue(2);
-                segments[i]->rectitem->setPen(mypen);
+                m_segmentBars[i]->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 170)));
+                m_segmentBars[i]->setZValue(2);
+                m_segmentBars[i]->setPen(mypen);
             }
             else
-                segments[i]->rectitem->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 70)));
-            segments[i]->rectitem->setZValue(1);
-            segments[i]->rectitem->setVisible(true);
-            /*
-                    segments[i]->textitem->setPlainText(segments[i]->Name.left(15));
-                    segments[i]->textitem->setFont(QFont("Arial",12));
-                    segments[i]->textitem->setDefaultTextColor(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2]));
-                    segments[i]->textitem->setPos(segments[i]->RangeBase,20);
-                    segments[i]->textitem->setTextWidth(segments[i]->RangeTop-segments[i]->RangeBase);
-                    segments[i]->textitem->setZValue(1);
-                    segments[i]->textitem->setVisible(true);
-            */
+                m_segmentBars[i]->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 70)));
+            m_segmentBars[i]->setZValue(1);
+            m_segmentBars[i]->setVisible(true);
         }
-        else segments[i]->rectitem->setVisible(false);
+        else m_segmentBars[i]->setVisible(false);
 
     if (requireProject()->currentSegment() >= 0)
     {

@@ -101,28 +101,6 @@ Segment::Segment(QString name)
     Locked = false;
     widgetitem = nullptr;
     Activated = true;
-
-    rectitem = new QGraphicsRectItem;
-    textitem = new QGraphicsTextItem;
-    rectitem->setVisible(false);
-    textitem->setVisible(false);
-    guiState().rangeScene()->addItem(rectitem);
-    guiState().rangeScene()->addItem(textitem);
-}
-
-Segment::~Segment()
-{
-    QList<QGraphicsItem *> list = guiState().rangeScene()->items();
-    if (list.indexOf(rectitem) != -1)
-    {
-        guiState().rangeScene()->removeItem(rectitem);
-    }
-    if (list.indexOf(textitem) != -1)
-    {
-        guiState().rangeScene()->removeItem(textitem);
-    }
-    delete rectitem;
-    delete textitem;
 }
 
 Curve::Curve(QString name)

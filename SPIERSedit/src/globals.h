@@ -89,7 +89,6 @@ class Segment
 {
 public:
     Segment(QString name);
-    ~Segment();
 
     QString Name;
     int Colour[3];                          /// RGB color
@@ -119,8 +118,6 @@ public:
     bool Locked;                            /// Locked from editing
     bool Activated;                         /// Active/visible
     QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
-    QGraphicsRectItem *rectitem;            /// Graphics scene rect item
-    QGraphicsTextItem *textitem;            /// Graphics scene text item
 };
 
 /**

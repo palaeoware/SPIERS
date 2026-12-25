@@ -34,6 +34,8 @@ Rules:
 - The destructors of these objects must not reach the open project (`requireProject()`): a project's objects can be
   deleted while another project is open. A command that removes a segment-linked curve calls
   `Curve::markSegmentSlicesChanged()` itself.
+  Nor do they hold scene items: the range histogram keeps one bar per segment (`RangeHistogramScene::m_segmentBars`,
+  matched to the segments by index in `Refresh()`).
 - A thread that holds a `ProjectPtr` keeps that project alive after it is replaced. A worker must check
   `ProjectManager::current() != m_project` and stop when its project is no longer current.
 
