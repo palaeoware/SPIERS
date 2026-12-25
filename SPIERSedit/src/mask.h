@@ -30,6 +30,7 @@ class Mask
 public:
     Mask(QString name);
 
+    int Id;                                 /// Run-time identity (Project::newMaskId()), not saved: the undo history finds the mask by it
     QString Name;
     int ForeColour[3];                      /// Foreground RGB color
     int BackColour[3];                      /// Background RGB color

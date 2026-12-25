@@ -160,8 +160,9 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   Restoring output objects marks every slice for redrawing (`ResetFilesDirty()`) and rebuilds the 3D preview in
   output mode, as the commands do. A new output object command needs a `CommandStep` at its start.
 - Mask and segment panel settings (`UndoMaskProperties`, `UndoSegmentProperties`: names, colours, flags, contrast,
-  list order; not a segment's generation settings) are recorded by every `CommandStep`, as changes by index
-  (`MaskChanges`, `SegmentChanges`): adding appends and deleting resets the history, so an index stays valid.
+  list order; not a segment's generation settings) are recorded by every `CommandStep`, as changes naming the mask or segment by
+  `Mask::Id` / `Segment::Id` (`MaskChanges`, `SegmentChanges`; from `Project::newMaskId()` / `newSegmentId()`, run-time
+  only, never reused), as each segment's generation settings are.
   `MainWindow::ApplyUndoMaskSegmentChanges()` sets them and does what the panels do (rebuild the panels, curves and
   output objects, redraw; activation also `ResetFilesDirty()` and the range histogram; activation or colour rebuild
   the 3D preview). Choosing the current mask or segment is tool state, not a step.

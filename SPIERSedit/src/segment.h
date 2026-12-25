@@ -30,6 +30,7 @@ class Segment
 public:
     Segment(QString name);
 
+    int Id;                                 /// Run-time identity (Project::newSegmentId()), not saved: the undo history finds the segment by it
     QString Name;
     int Colour[3];                          /// RGB color
     int LinPercent[3];                      /// Linearization percentages (RGB)

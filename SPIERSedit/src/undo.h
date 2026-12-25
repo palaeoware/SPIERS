@@ -118,6 +118,7 @@ struct UndoOutputObjectRecord
  **/
 struct UndoMaskProperties
 {
+    int Id = -1;                    /// Mask::Id: which mask these are
     QString Name;                   /// Mask::Name
     int ForeColour[3] = {0, 0, 0};  /// Mask::ForeColour
     int BackColour[3] = {0, 0, 0};  /// Mask::BackColour
@@ -142,6 +143,7 @@ struct UndoMaskProperties
  **/
 struct UndoSegmentProperties
 {
+    int Id = -1;                    /// Segment::Id: which segment these are
     QString Name;                   /// Segment::Name
     int Colour[3] = {0, 0, 0};      /// Segment::Colour
     bool Locked = false;            /// Segment::Locked
@@ -155,18 +157,18 @@ struct UndoSegmentProperties
     }
 };
 
-/// How one mask's settings changed in an undo step. Masks keep their index (a new one is added at the end; deleting one clears the history)
+/// How one mask's settings changed in an undo step, naming the mask by its Mask::Id (not its place in the list)
 struct UndoMaskChange
 {
-    int Index = -1;                 /// Its index in Project::maskSettings()
+    int Id = -1;                    /// Mask::Id
     UndoMaskProperties Before;      /// Its settings before the step
     UndoMaskProperties After;       /// Its settings after it
 };
 
-/// How one segment's settings changed in an undo step. Segments keep their index, as masks do
+/// How one segment's settings changed in an undo step, naming the segment by its Segment::Id
 struct UndoSegmentChange
 {
-    int Index = -1;                 /// Its index in Project::segments()
+    int Id = -1;                    /// Segment::Id
     UndoSegmentProperties Before;   /// Its settings before the step
     UndoSegmentProperties After;    /// Its settings after it
 };
@@ -174,6 +176,7 @@ struct UndoSegmentChange
 /// A segment's generation settings (Segment's fields of the same names; machine learning's are not kept)
 struct UndoSegmentGeneration
 {
+    int Id = -1;                    /// Segment::Id: which segment these are
     int LinPercent[3] = {0, 0, 0};  /// Segment::LinPercent
     int LinGlobal = 0;              /// Segment::LinGlobal
     bool LinInvert = false;         /// Segment::LinInvert

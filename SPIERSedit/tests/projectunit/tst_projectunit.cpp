@@ -100,6 +100,7 @@ private slots:
     void listGettersReturnSnapshots();
     void addAndRemoveObjects();
     void curveIdsAreNeverReused();
+    void maskAndSegmentIdsAreNeverReused();
     void takeEmptiesTheList();
     void nullObjectsAreIgnored();
     void fileListsRoundTrip();
@@ -267,6 +268,33 @@ void TestProjectUnit::curveIdsAreNeverReused()
     QSet<int> ids;
     for (int i = 0; i < 100; i++) ids.insert(project.newCurveId());
     QCOMPARE(ids.count(), 100);
+}
+
+/// Each new mask and segment identity differs from every one given before in the project, and each new
+/// Mask or Segment takes one
+void TestProjectUnit::maskAndSegmentIdsAreNeverReused()
+{
+    Project project;
+    QSet<int> maskIds;
+    QSet<int> segmentIds;
+    for (int i = 0; i < 100; i++)
+    {
+        maskIds.insert(project.newMaskId());
+        segmentIds.insert(project.newSegmentId());
+    }
+    QCOMPARE(maskIds.count(), 100);
+    QCOMPARE(segmentIds.count(), 100);
+
+    const QList<Mask *> masks = newObjects<Mask>(3);
+    const QList<Segment *> segments = newObjects<Segment>(3);
+    QSet<int> made;
+    for (const Mask *mask : masks) made.insert(mask->Id);
+    QCOMPARE(made.count(), 3);
+    made.clear();
+    for (const Segment *segment : segments) made.insert(segment->Id);
+    QCOMPARE(made.count(), 3);
+    qDeleteAll(masks);
+    qDeleteAll(segments);
 }
 
 void TestProjectUnit::addAndRemoveObjects()

@@ -369,6 +369,18 @@ int Project::newCurveId()
     return m_nextCurveId++;
 }
 
+int Project::newMaskId()
+{
+    QWriteLocker locker(&m_objectsLock);
+    return m_nextMaskId++;
+}
+
+int Project::newSegmentId()
+{
+    QWriteLocker locker(&m_objectsLock);
+    return m_nextSegmentId++;
+}
+
 int Project::maxUsedMask() const
 {
     QReadLocker locker(&m_objectsLock);

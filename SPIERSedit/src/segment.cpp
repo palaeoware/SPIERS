@@ -24,6 +24,7 @@
 
 Segment::Segment(QString name)
 {
+    Id = requireProject()->newSegmentId();
     Name = name;
     quint64 n = static_cast<quint64>(50.0 * static_cast<double>(QRandomGenerator::global()->generate()));
     Colour[0] = 128 + int(static_cast<double>(126) * sin(static_cast<double>(n)));

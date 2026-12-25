@@ -89,14 +89,17 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
     const UndoGenerationSettings current = CurrentGenerationSettings();
     if (settings == current) return;
     const QList<Segment *> segments = requireProject()->segments();
-    for (int i = 0; i < settings.Segments.count() && i < segments.count(); i++)
+    for (const UndoSegmentGeneration &generation : settings.Segments)
     {
-        const UndoSegmentGeneration &generation = settings.Segments.at(i);
-        for (int c = 0; c < 3; c++) segments[i]->LinPercent[c] = generation.LinPercent[c];
-        segments[i]->LinGlobal = generation.LinGlobal;
-        segments[i]->LinInvert = generation.LinInvert;
-        segments[i]->RangeBase = generation.RangeBase;
-        segments[i]->RangeTop = generation.RangeTop;
+        for (Segment *segment : segments)
+        {
+            if (segment->Id != generation.Id) continue; //by Id: one no longer there is left out
+            for (int c = 0; c < 3; c++) segment->LinPercent[c] = generation.LinPercent[c];
+            segment->LinGlobal = generation.LinGlobal;
+            segment->LinInvert = generation.LinInvert;
+            segment->RangeBase = generation.RangeBase;
+            segment->RangeTop = generation.RangeTop;
+        }
     }
     requireProject()->updateGenerationSettings([&settings](ProjectGenerationSettings &generation)
     {

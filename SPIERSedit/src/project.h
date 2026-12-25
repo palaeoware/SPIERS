@@ -437,6 +437,10 @@ public:
     void adjustCurveCount(int delta);
     /// A curve identity never given before in this project (run-time only, not saved): the undo history finds curves by it
     int newCurveId();
+    /// A mask identity never given before in this project (run-time only, not saved): the undo history finds masks by it
+    int newMaskId();
+    /// A segment identity never given before in this project (run-time only, not saved): the undo history finds segments by it
+    int newSegmentId();
 
     /// Get highest used mask index
     int maxUsedMask() const;
@@ -735,6 +739,10 @@ private:
     int m_curveCount;
     /// The identity newCurveId() gives next
     int m_nextCurveId = 0;
+    /// The identity newMaskId() gives next
+    int m_nextMaskId = 0;
+    /// The identity newSegmentId() gives next
+    int m_nextSegmentId = 0;
     /// Highest mask index in use
     int m_maxUsedMask;
     /// Total number of output objects

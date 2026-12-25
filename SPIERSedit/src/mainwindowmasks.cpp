@@ -424,9 +424,10 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     const QList<Mask *> masks = requireProject()->maskSettings();
     for (const UndoMaskChange &change : event.MaskChanges)
     {
-        if (change.Index < 0 || change.Index >= masks.count()) continue;
+        Mask *mask = nullptr;
+        for (Mask *candidate : masks) if (candidate->Id == change.Id) mask = candidate;
+        if (mask == nullptr) continue; //no longer there
         const UndoMaskProperties &properties = after ? change.After : change.Before;
-        Mask *mask = masks.at(change.Index);
         mask->Name = properties.Name;
         for (int c = 0; c < 3; c++)
         {
@@ -444,9 +445,10 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     bool previewChanged = false;
     for (const UndoSegmentChange &change : event.SegmentChanges)
     {
-        if (change.Index < 0 || change.Index >= segments.count()) continue;
+        Segment *segment = nullptr;
+        for (Segment *candidate : segments) if (candidate->Id == change.Id) segment = candidate;
+        if (segment == nullptr) continue; //no longer there
         const UndoSegmentProperties &properties = after ? change.After : change.Before;
-        Segment *segment = segments.at(change.Index);
         if (segment->Activated != properties.Activated) activationChanged = true;
         if (segment->Activated != properties.Activated || segment->Colour[0] != properties.Colour[0] || segment->Colour[1] != properties.Colour[1]
                 || segment->Colour[2] != properties.Colour[2])

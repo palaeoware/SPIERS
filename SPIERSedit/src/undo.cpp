@@ -443,6 +443,7 @@ bool UndoOutputSettings::operator==(const UndoOutputSettings &other) const
 
 bool UndoMaskProperties::operator==(const UndoMaskProperties &other) const
 {
+    if (Id != other.Id) return false;
     for (int c = 0; c < 3; c++)
     {
         if (ForeColour[c] != other.ForeColour[c] || BackColour[c] != other.BackColour[c]) return false;
@@ -453,7 +454,7 @@ bool UndoMaskProperties::operator==(const UndoMaskProperties &other) const
 
 bool UndoSegmentProperties::operator==(const UndoSegmentProperties &other) const
 {
-    return Name == other.Name && Colour[0] == other.Colour[0] && Colour[1] == other.Colour[1] && Colour[2] == other.Colour[2]
+    return Id == other.Id && Name == other.Name && Colour[0] == other.Colour[0] && Colour[1] == other.Colour[1] && Colour[2] == other.Colour[2]
            && Locked == other.Locked && Activated == other.Activated && ListOrder == other.ListOrder;
 }
 
@@ -463,6 +464,7 @@ QList<UndoMaskProperties> CurrentMaskProperties()
     for (const Mask *mask : requireProject()->maskSettings())
     {
         UndoMaskProperties properties;
+        properties.Id = mask->Id;
         properties.Name = mask->Name;
         for (int c = 0; c < 3; c++)
         {
@@ -485,6 +487,7 @@ QList<UndoSegmentProperties> CurrentSegmentProperties()
     for (const Segment *segment : requireProject()->segments())
     {
         UndoSegmentProperties properties;
+        properties.Id = segment->Id;
         properties.Name = segment->Name;
         for (int c = 0; c < 3; c++) properties.Colour[c] = segment->Colour[c];
         properties.Locked = segment->Locked;
@@ -497,7 +500,7 @@ QList<UndoSegmentProperties> CurrentSegmentProperties()
 
 bool UndoSegmentGeneration::operator==(const UndoSegmentGeneration &other) const
 {
-    return LinPercent[0] == other.LinPercent[0] && LinPercent[1] == other.LinPercent[1] && LinPercent[2] == other.LinPercent[2]
+    return Id == other.Id && LinPercent[0] == other.LinPercent[0] && LinPercent[1] == other.LinPercent[1] && LinPercent[2] == other.LinPercent[2]
            && LinGlobal == other.LinGlobal && LinInvert == other.LinInvert && RangeBase == other.RangeBase && RangeTop == other.RangeTop;
 }
 
@@ -540,6 +543,7 @@ UndoGenerationSettings CurrentGenerationSettings()
     for (const Segment *segment : requireProject()->segments())
     {
         UndoSegmentGeneration generation;
+        generation.Id = segment->Id;
         for (int c = 0; c < 3; c++) generation.LinPercent[c] = segment->LinPercent[c];
         generation.LinGlobal = segment->LinGlobal;
         generation.LinInvert = segment->LinInvert;
@@ -635,18 +639,22 @@ CommandStep::~CommandStep()
     const UndoGenerationSettings generationNow = CurrentGenerationSettings();
     const bool generationChanged = generationNow != m_generationBefore;
     const bool curvesChanged = !removed.isEmpty() || !added.isEmpty() || CurvesDifferFromUndoBaseline();
-    // Masks and segments by index (a command does not add or remove them)
+    // Masks and segments by Id: one there before and after whose settings differ
     QList<UndoMaskChange> maskChanges;
-    const QList<UndoMaskProperties> masksNow = CurrentMaskProperties();
-    for (int i = 0; i < masksNow.count() && i < m_masksBefore.count(); i++)
+    for (const UndoMaskProperties &now : CurrentMaskProperties())
     {
-        if (masksNow.at(i) != m_masksBefore.at(i)) maskChanges.append({i, m_masksBefore.at(i), masksNow.at(i)});
+        for (const UndoMaskProperties &before : std::as_const(m_masksBefore))
+        {
+            if (before.Id == now.Id && before != now) maskChanges.append({now.Id, before, now});
+        }
     }
     QList<UndoSegmentChange> segmentChanges;
-    const QList<UndoSegmentProperties> segmentsNow = CurrentSegmentProperties();
-    for (int i = 0; i < segmentsNow.count() && i < m_segmentsBefore.count(); i++)
+    for (const UndoSegmentProperties &now : CurrentSegmentProperties())
     {
-        if (segmentsNow.at(i) != m_segmentsBefore.at(i)) segmentChanges.append({i, m_segmentsBefore.at(i), segmentsNow.at(i)});
+        for (const UndoSegmentProperties &before : std::as_const(m_segmentsBefore))
+        {
+            if (before.Id == now.Id && before != now) segmentChanges.append({now.Id, before, now});
+        }
     }
     const bool masksOrSegmentsChanged = !maskChanges.isEmpty() || !segmentChanges.isEmpty();
     if (!curvesChanged && !objectsChanged && !settingsChanged && !generationChanged && !masksOrSegmentsChanged && !slicesChanged) return; //the command changed nothing

@@ -24,6 +24,7 @@
 
 Mask::Mask(QString name)
 {
+    Id = requireProject()->newMaskId();
     Name = name;
 
     quint64 n = static_cast<quint64>(50.0 * static_cast<double>(QRandomGenerator::global()->generate()));
