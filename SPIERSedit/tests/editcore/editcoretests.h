@@ -96,6 +96,7 @@ private slots:
     void curveUndoKeepsToEachCurveAfterDeleteAndAdd();
     void curveAddAndDeleteAreUndoSteps();
     void removingASegmentCurveMarksItsSlices();
+    void rangeHistogramShowsOneBarPerActivatedSegment();
     void curvePropertyChangesAreUndoSteps_data();
     void curvePropertyChangesAreUndoSteps();
     void outputObjectCommandsAreUndoSteps_data();

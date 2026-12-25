@@ -40,6 +40,7 @@
 
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QGraphicsRectItem>
 #include <QGraphicsSceneMouseEvent>
 #include <QScrollBar>
 #include <QSettings>
@@ -937,6 +938,99 @@ void newCurveOutputObject(const QList<int> &rows)
     selectOnly(requireProject()->curves(), rows);
     invokeSlot("on_OutputObjectNew_clicked");
 }
+}
+
+namespace
+{
+/// The bars the range histogram shows (visible rectangles above the grey ramp), sorted: range and strength,
+/// and the colour if @p colour (the harness resets colours after each slot without redrawing the histogram)
+QStringList rangeHistogramBars(bool colour = true)
+{
+    QStringList bars;
+    for (QGraphicsItem *item : guiState().rangeScene()->items())
+    {
+        QGraphicsRectItem *bar = dynamic_cast<QGraphicsRectItem *>(item);
+        if (bar == nullptr || !bar->isVisible() || bar->zValue() < 1) continue;
+        const QColor brush = bar->brush().color();
+        QString text = QStringLiteral("%1-%2 alpha %3").arg(bar->rect().left()).arg(bar->rect().right()).arg(brush.alpha());
+        if (colour) text += QStringLiteral(" rgb(%1,%2,%3)").arg(brush.red()).arg(brush.green()).arg(brush.blue());
+        bars.append(text);
+    }
+    bars.sort();
+    return bars;
+}
+
+/// The bars the range histogram should show: one per activated segment, the current one stronger
+QStringList expectedRangeHistogramBars(bool colour = true)
+{
+    QStringList bars;
+    const QList<Segment *> segments = requireProject()->segments();
+    for (int i = 0; i < segments.count(); i++)
+    {
+        const Segment *segment = segments[i];
+        if (!segment->Activated) continue;
+        const int alpha = i == requireProject()->currentSegment() ? 170 : 70;
+        QString text = QStringLiteral("%1-%2 alpha %3").arg(double(segment->RangeBase)).arg(double(segment->RangeTop)).arg(alpha);
+        if (colour) text += QStringLiteral(" rgb(%1,%2,%3)").arg(segment->Colour[0]).arg(segment->Colour[1]).arg(segment->Colour[2]);
+        bars.append(text);
+    }
+    bars.sort();
+    return bars;
+}
+}
+
+/**
+ *
+ * The range histogram shows one bar for each activated segment, over its
+ * range in its colour, the current segment's stronger; none for a
+ * deactivated or deleted segment, and none left from the project before.
+ *
+ **/
+void TestEditing::rangeHistogramShowsOneBarPerActivatedSegment()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_range_bars"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    window->GenerateAuto->setChecked(false);
+    window->tabWidget->setCurrentIndex(2);
+    for (int i = 0; i < 3; i++) invokeSlot("on_SegmentAdd_pressed");
+    const int ranges[4][2] = {{10, 60}, {70, 120}, {130, 200}, {210, 250}};
+    requireProject()->withSegments([&ranges](QList<Segment *> &segments)
+    {
+        for (int i = 0; i < segments.count(); i++)
+        {
+            segments[i]->RangeBase = ranges[i][0];
+            segments[i]->RangeTop = ranges[i][1];
+        }
+    });
+    guiState().rangeScene()->Refresh();
+    QCOMPARE(requireProject()->segmentCount(), 4);
+    QCOMPARE(rangeHistogramBars().count(), 4);
+    QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
+
+    selectOnly(requireProject()->segments(), {1});
+    invokeSlot("on_actionDeactivate_selected_segments_triggered");
+    guiState().rangeScene()->Refresh(); //the menu command does not redraw the histogram (double-click does): a known gap
+    QCOMPARE(rangeHistogramBars().count(), 3);
+    QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
+
+    selectOnly(requireProject()->segments(), {2});
+    invokeSlot("on_SegmentDelete_pressed");
+    QCOMPARE(requireProject()->segmentCount(), 3);
+    QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
+    guiState().rangeScene()->Refresh();
+    QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
+
+    invokeSlot("on_SegmentAdd_pressed");
+    guiState().rangeScene()->Refresh();
+    QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
+
+    QVERIFY2(freshProject(QStringLiteral("editing_range_bars_next"), &error), qPrintable(error));
+    window->tabWidget->setCurrentIndex(2);
+    Harness::processEvents();
+    QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
+    guiState().rangeScene()->Refresh();
+    QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
 }
 
 /**
