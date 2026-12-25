@@ -33,6 +33,7 @@
 #include "segment.h"
 #include "settingsdialog.h"
 #include "slicespacingdialog.h"
+#include "slicewriter.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -1074,6 +1075,74 @@ void TestProjectLifecycle::sourceRecompressionToGreyJpgWritesGreyFiles()
     }
     QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("could not be converted")).isEmpty(),
              qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+}
+
+namespace
+{
+
+/// Fingerprints of every slice, each loaded by going to it (from the cache or the files)
+QStringList everySliceFingerprint()
+{
+    QStringList fingerprints;
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        fingerprints.append(Harness::currentSliceFingerprint());
+    }
+    return fingerprints;
+}
+
+/// The working folder's files named @p prefix with @p extension
+int workingFileCount(const QString &prefix, const QString &extension)
+{
+    const QString settings = requireProject()->fullSettingsFileName();
+    const QDir folder(settings.left(settings.length() - 4));
+    return folder.entryList({prefix + QStringLiteral("*.") + extension}, QDir::Files).count();
+}
+
+}
+
+/**
+ *
+ * Escape stops Recompress working files between slices. The slices done so
+ * far are in the new format and the rest in the old one; every slice reads
+ * back as it was, from the cache and from the files, and the compression
+ * setting and the timers are as before. Escape used to be ignored.
+ *
+ **/
+void TestProjectLifecycle::workingRecompressionStopsOnEscape()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_recompress_working_escape");
+    spec.slices = 10;
+    spec.seed = 83;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const int levelBefore = appSettings().fileCompressionLevel();
+    QCOMPARE(levelBefore, 0);
+    const QStringList before = everySliceFingerprint();
+    Harness::gotoSlice(4);
+    requireProject()->sliceWriter().flush();
+    QCOMPARE(workingFileCount(QStringLiteral("s1_"), QStringLiteral("bmp")), spec.slices);
+
+    {
+        ProgressInterrupter interrupter;
+        ProgressDialog recompress;
+        recompress.CompressAllWorkingFiles(1);
+        QVERIFY(interrupter.sent());
+    }
+    requireProject()->sliceWriter().flush();
+    const int converted = workingFileCount(QStringLiteral("s1_"), QStringLiteral("png"));
+    const int left = workingFileCount(QStringLiteral("s1_"), QStringLiteral("bmp"));
+    QVERIFY2(converted > 0 && left > 0, qPrintable(QStringLiteral("%1 converted, %2 left: stopped part-way").arg(converted).arg(left)));
+    QCOMPARE(converted + left, spec.slices);
+    QCOMPARE(appSettings().fileCompressionLevel(), levelBefore);
+    QVERIFY(!guiState().timersPaused());
+    QCOMPARE(requireProject()->currentFile(), 4);
+
+    QCOMPARE(everySliceFingerprint(), before);
+    ClearCache();
+    QCOMPARE(everySliceFingerprint(), before);
 }
 
 /**

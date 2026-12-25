@@ -69,7 +69,7 @@ private:
     bool stopRequested();
 
     QVector <uchar> LCE_sample;
-    bool m_cancellable = false;   /// The work in hand can stop part-way (the 3D brush and generation)
+    bool m_cancellable = false;   /// The work in hand can stop part-way (the 3D brush, generation, copying, new segment files, recompression)
     bool m_escapePressed = false; /// Escape pressed or the dialog closed while cancellable work runs
 private slots:
     void escape();

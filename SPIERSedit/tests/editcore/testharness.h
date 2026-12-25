@@ -113,6 +113,28 @@ private:
 
 /**
  *
+ * Interrupts the next progress dialog that is shown, the way a user does:
+ * once it is visible, an Escape key press or a close request (the title bar's
+ * close button) is queued through the window system, so it arrives only if
+ * the dialog's loop lets user input through.
+ *
+ **/
+class ProgressInterrupter : public QObject
+{
+public:
+    explicit ProgressInterrupter(bool closeButton = false);
+
+    /// Whether the key press or close request has been sent
+    bool sent() const;
+
+private:
+    QTimer m_timer;
+    bool m_closeButton;
+    bool m_sent = false;
+};
+
+/**
+ *
  * Creates and drives one real, hidden-as-possible SPIERSedit MainWindow.
  *
  * All operations go through the same code the user interface runs (menu

@@ -39,6 +39,7 @@
 #include <QStringList>
 #include <QFile>
 #include <QSaveFile>
+#include <QScopeGuard>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -48,6 +49,28 @@
 #include <QFileDialog>
 #include <QShortcut>
 #include <QtConcurrent/QtConcurrentRun>
+
+namespace
+{
+
+/**
+ *
+ * Pauses the undo, autosave and screen update timers until the returned guard
+ * goes: work that lets every event through (stopRequested()) must not have
+ * them save or redraw half-done state.
+ *
+ **/
+[[nodiscard]] auto pauseTimersForWork()
+{
+    const bool timersWerePaused = guiState().timersPaused();
+    guiState().setTimersPaused(true);
+    return qScopeGuard([timersWerePaused]()
+    {
+        guiState().setTimersPaused(timersWerePaused);
+    });
+}
+
+}
 
 /**
  * @brief ProgressDialog::ProgressDialog
@@ -86,6 +109,8 @@ void ProgressDialog::closeEvent(QCloseEvent *event)
  *
  * Escape (the shortcut, or QDialog's own Escape handling) asks cancellable
  * work to stop; other work cannot be stopped part-way and carries on.
+ * Cancellable work stops where the project stays whole: between slices or
+ * files, undoing what a half-done operation started where it must.
  *
  **/
 void ProgressDialog::escape()
@@ -1028,6 +1053,10 @@ void ProgressDialog::CompressAllWorkingFiles(int level)
     show();
     this->setWindowTitle("Recompressing Files...");
     copying = true;
+    // Each slice is rewritten whole, and the loader reads either format: stopping between slices is safe
+    m_cancellable = true;
+    m_escapePressed = false;
+    const auto timersPaused = pauseTimersForWork();
     progressBar->setMaximum(slices.fileCount);
 
     for (int i = 0; i < slices.fileCount; i++)
@@ -1040,7 +1069,7 @@ void ProgressDialog::CompressAllWorkingFiles(int level)
         SaveLocks(i);
 
         progressBar->setValue(i);
-        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (stopRequested()) break;
     }
     appSettings().setFileCompressionLevel(before);
 

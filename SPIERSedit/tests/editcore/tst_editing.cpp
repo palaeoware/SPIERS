@@ -2634,52 +2634,6 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
 namespace
 {
 
-/**
- *
- * Interrupts the next progress dialog that is shown, the way a user does:
- * once it is visible, an Escape key press or a close request (the title bar's
- * close button) is queued through the window system, so it arrives only if
- * the dialog's loop lets user input through.
- *
- **/
-class ProgressInterrupter : public QObject
-{
-public:
-    explicit ProgressInterrupter(bool closeButton)
-        : m_closeButton(closeButton)
-    {
-        connect(&m_timer, &QTimer::timeout, this, [this]()
-        {
-            QWidget *modal = QApplication::activeModalWidget();
-            if (m_sent || !modal || !modal->inherits("ProgressDialog") || !modal->isVisible() || !modal->windowHandle())
-            {
-                return;
-            }
-            QWindow *window = modal->windowHandle();
-            if (m_closeButton)
-            {
-                QWindowSystemInterface::handleCloseEvent<QWindowSystemInterface::AsynchronousDelivery>(window);
-            }
-            else
-            {
-                QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(window, QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-                QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(window, QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
-            }
-            m_sent = true;
-        });
-        m_timer.start(1);
-    }
-
-    bool sent() const
-    {
-        return m_sent;
-    }
-
-private:
-    QTimer m_timer;
-    bool m_closeButton;
-    bool m_sent = false;
-};
 
 /**
  *

@@ -233,6 +233,15 @@ These were plain ints; use the enums, and add one rather than a new int code (ru
   builder worker takes it too.
 - `Qt::MouseButton`: the button held in the range histogram (`RangeHistogramScene`).
 
+## Stopping long work (ProgressDialog)
+
+- `ProgressDialog` work that can stop part-way sets `m_cancellable`, clears `m_escapePressed`, pauses the timers
+  (`pauseTimersForWork()`) and calls `stopRequested()` once a slice or file is done, then `break`s so the clean-up
+  after the loop still runs. Stop only where the project is whole (between slices or files), and undo what a
+  half-done operation started. `processEvents(ExcludeUserInputEvents)` never lets Escape or the close button through.
+- Tests interrupt it as a user does with `ProgressInterrupter` (`testharness.h`): an Escape key or close request
+  queued through the window system once the dialog is visible.
+
 ## Slice files and the background writer
 
 `SliceWriter` (one per `Project`) writes working slice files on its own thread. Anything that reads, copies,

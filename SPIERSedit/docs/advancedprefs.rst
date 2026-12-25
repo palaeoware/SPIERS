@@ -71,7 +71,9 @@ deleted: an image that cannot be read or written is left as it was, and
 a message at the end says how many.
 
 *(Re)compress working files now:* Applies the current file compression
-level (see above) to all working files.
+level (see above) to all working files. Pressing *Escape* stops it after
+the slice in hand: the slices done so far use the new level, the others
+keep the old one, and the dataset works as before.
 
 *Cache compression*: SPIERSedit can compress files when storing them in
 its internal cache (see above). This trades off processing speed against

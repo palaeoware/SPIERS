@@ -47,6 +47,8 @@
 #include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
+#include <QWindow>
+#include <qpa/qwindowsysteminterface.h>
 #include <QThread>
 
 static constexpr int TEST_WINDOW_MARGIN = 20;              /// Gap between the screen corner and the test window
@@ -111,6 +113,36 @@ QStringList DialogResponder::unexpectedDialogs() const
 int DialogResponder::pendingHandlers() const
 {
     return m_handlers.count();
+}
+
+ProgressInterrupter::ProgressInterrupter(bool closeButton)
+    : m_closeButton(closeButton)
+{
+    connect(&m_timer, &QTimer::timeout, this, [this]()
+    {
+        QWidget *modal = QApplication::activeModalWidget();
+        if (m_sent || !modal || !modal->inherits("ProgressDialog") || !modal->isVisible() || !modal->windowHandle())
+        {
+            return;
+        }
+        QWindow *window = modal->windowHandle();
+        if (m_closeButton)
+        {
+            QWindowSystemInterface::handleCloseEvent<QWindowSystemInterface::AsynchronousDelivery>(window);
+        }
+        else
+        {
+            QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(window, QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+            QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(window, QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
+        }
+        m_sent = true;
+    });
+    m_timer.start(1);
+}
+
+bool ProgressInterrupter::sent() const
+{
+    return m_sent;
 }
 
 void DialogResponder::poll()
