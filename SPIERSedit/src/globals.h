@@ -145,11 +145,22 @@ public:
 /**
  * @brief The Curve class — annotation curve (spline) across slices
  */
+class Project;
+
 class Curve
 {
 public:
     Curve(QString name);
     ~Curve();
+    /**
+     *
+     * A curve linked to a segment draws into that segment on the slices it
+     * has points on: marks those slices of @p project changed (for redrawing)
+     * when the curve is added or removed. Does nothing for an unlinked curve.
+     * The destructor marks nothing: whoever removes a curve calls this.
+     *
+     **/
+    void markSegmentSlicesChanged(Project *project) const;
 
     int Id;                                 /// Run-time identity (Project::newCurveId()), not saved: the undo history finds the curve by it
     QString Name;

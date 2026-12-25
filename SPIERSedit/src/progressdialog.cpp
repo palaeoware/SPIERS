@@ -228,7 +228,9 @@ void ProgressDialog::Copy(QDir source, QDir dest)
                 == QMessageBox::Yes)
             //clear all curves
         {
-            qDeleteAll(requireProject()->takeCurves());
+            const QList<Curve *> dead = requireProject()->takeCurves();
+            for (const Curve *curve : dead) curve->markSegmentSlicesChanged(requireProject().data());
+            qDeleteAll(dead);
             requireProject()->setCurveCount(0);
             requireProject()->setSelectedCurve(-1);
         }

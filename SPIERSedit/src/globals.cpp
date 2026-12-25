@@ -152,18 +152,18 @@ Curve::Curve(QString name)
 
 Curve::~Curve()
 {
-    const ProjectSlices slices = requireProject()->slices();
-    if (Segment != 0)
-    {
-        for (int j = 0; j < slices.files.count(); j++)
-        {
-            if (SplinePoints[j * slices.zsparsity]->Count > 0)
-            {
-                requireProject()->setFileDirty(j, true);
-            }
-        }
-    }
     qDeleteAll(SplinePoints.begin(), SplinePoints.end());
+}
+
+void Curve::markSegmentSlicesChanged(Project *project) const
+{
+    if (Segment == 0) return;
+    const ProjectSlices slices = project->slices();
+    for (int slice = 0; slice < slices.files.count(); slice++)
+    {
+        const int stored = slice * slices.zsparsity;
+        if (stored < SplinePoints.count() && SplinePoints[stored]->Count > 0) project->setFileDirty(slice, true);
+    }
 }
 
 OutputObject::OutputObject(QString name)

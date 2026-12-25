@@ -646,17 +646,10 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
         }
         for (int i = 0; i < inserted.count(); i++) curves.insert(qBound(0, toInsert.at(i).Index, static_cast<int>(curves.count())), inserted.at(i));
     });
-    qDeleteAll(dead); //outside the lock: the destructor marks a segment-linked curve's slices changed
-    const ProjectSlices slices = requireProject()->slices();
-    for (const Curve *curve : std::as_const(inserted))
-    {
-        if (curve->Segment == 0) continue; //as the destructor does: the slices of a segment-linked curve change with it
-        for (int slice = 0; slice < slices.files.count(); slice++)
-        {
-            const int stored = slice * slices.zsparsity;
-            if (stored < curve->SplinePoints.count() && curve->SplinePoints[stored]->Count > 0) requireProject()->setFileDirty(slice, true);
-        }
-    }
+    // The slices of a segment-linked curve change with it, added or removed
+    for (const Curve *curve : std::as_const(dead)) curve->markSegmentSlicesChanged(requireProject().data());
+    for (const Curve *curve : std::as_const(inserted)) curve->markSegmentSlicesChanged(requireProject().data());
+    qDeleteAll(dead);
     const int curveCount = static_cast<int>(requireProject()->curves().count());
     requireProject()->setCurveCount(curveCount);
     if (requireProject()->selectedCurve() >= curveCount) requireProject()->setSelectedCurve(curveCount - 1);
@@ -740,7 +733,7 @@ void MainWindow::on_CurveDelete_pressed()
             //Now hack apart the actual list - move pointers as above
 
             //Shuffle the list back and drop the dead ones in one step, then delete them
-            //(outside the Project lock: Curve's destructor marks slices dirty)
+            //(outside the Project lock: a segment-linked curve marks its slices changed)
             const int oldCurveCount = requireProject()->curveCount();
             QList<Curve *> deadCurves;
             requireProject()->withCurves([&list, &ToCurves, &deadCurves, oldCurveCount](QList<Curve *> &curves)
@@ -756,6 +749,7 @@ void MainWindow::on_CurveDelete_pressed()
 
                 for (int i = 0; i < list.count(); i++) curves.removeLast();
             });
+            for (const Curve *curve : std::as_const(deadCurves)) curve->markSegmentSlicesChanged(requireProject().data());
             qDeleteAll(deadCurves);
 
             requireProject()->adjustCurveCount(-list.count());

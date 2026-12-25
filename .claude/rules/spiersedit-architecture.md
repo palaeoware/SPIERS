@@ -31,6 +31,9 @@ Rules:
 - File > New, Open and Import each replace it with a fresh `Project` (`MainWindow::ReplaceWithFreshProject()`).
   Resample keeps its project. The segments, masks, curves and output objects are not owned by `Project`:
   `ReplaceWithFreshProject()` deletes them.
+- The destructors of these objects must not reach the open project (`requireProject()`): a project's objects can be
+  deleted while another project is open. A command that removes a segment-linked curve calls
+  `Curve::markSegmentSlicesChanged()` itself.
 - A thread that holds a `ProjectPtr` keeps that project alive after it is replaced. A worker must check
   `ProjectManager::current() != m_project` and stop when its project is no longer current.
 
