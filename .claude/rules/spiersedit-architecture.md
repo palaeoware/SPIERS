@@ -258,5 +258,4 @@ guard trailing reads with `!in.atEnd()`.
 These are left unfixed on purpose. Fixing one changes behaviour (and, where a test is named, a golden file),
 so agree it with the user first and fix it in its own commit:
 - The polynomial colour code (`CalcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.
-- Gradient generation reads `SplinePoints[currentFile]` rather than `[currentFile * zsparsity]`.
 - The "Segment brush applies locks" tick is not set when an old `.spe` lacks the value.

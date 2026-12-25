@@ -182,6 +182,7 @@ private slots:
     void legacyPolynomialOnlyForOlderProjects();
     void resampleChangesBinning();
     void gradientSkipsSlicesWithoutTheCurve();
+    void gradientUsesTheCurveOnAZSampledSlice();
     void gradientAppliesOnceWhateverSegmentsAreActive();
     void greyscaleSourceGeneration();
     void generationSettingsReachGenerationAndFile();

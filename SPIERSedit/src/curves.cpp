@@ -1947,7 +1947,8 @@ void GetPointsOnSpline(int curveIndex, QList<int> *xPos, QList<int> *yPos)
     yPos->clear();
 
     Curve *cv = curves[curveIndex];
-    PointList *p = cv->SplinePoints[requireProject()->currentFile()];
+    // A curve keeps its points at working slice x z sampling
+    PointList *p = cv->SplinePoints[requireProject()->currentFile() * requireProject()->slices().zsparsity];
 
     // No nodes on this slice: no points (the spline helpers would index an empty list)
     if (p->Count == 0) return;

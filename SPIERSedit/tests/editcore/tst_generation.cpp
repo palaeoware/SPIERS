@@ -396,6 +396,74 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
 
 /**
  *
+ * Gradient generation on a z-sampled project (12 slices, every third used, so
+ * 4 working slices): a curve keeps its points at working slice x zsparsity,
+ * and the gradient must read them there. It read them at the working slice
+ * number, so it found the curve on the wrong slices (here: none of the two
+ * drawn on, and slice 3, which has no curve).
+ *
+ **/
+void TestGeneration::gradientUsesTheCurveOnAZSampledSlice()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("generation_gradient_zsampled");
+    spec.slices = 12;
+    spec.seed = 203;
+    spec.zSparsity = 3;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().fileCount, 4);
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    QCOMPARE(requireProject()->curveCount(), 1);
+    requireProject()->setSelectedCurve(0);
+    requireProject()->setCurrentMode(EditMode::Curve);
+    const int drawn[] = {1, 2};
+    for (int slice : drawn)
+    {
+        Harness::gotoSlice(slice);
+        const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
+        for (const auto &point : points)
+        {
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1]);
+            AddNode();
+        }
+    }
+    QVERIFY(requireProject()->curves()[0]->SplinePoints[1 * 3]->Count > 0);
+    requireProject()->curves()[0]->Closed = true;
+    requireProject()->curves()[0]->Filled = true;
+    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    requireProject()->setCurrentMode(EditMode::Brighten);
+    requireProject()->setCurrentSegment(0);
+
+    QStringList before;
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        before.append(Harness::currentSliceFingerprint());
+    }
+    Harness::gotoSlice(0);
+    Harness::pressGenerate(5);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(), qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+
+    for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+    {
+        Harness::gotoSlice(slice);
+        const bool hasCurve = slice == 1 || slice == 2;
+        if (hasCurve)
+        {
+            QVERIFY2(Harness::currentSliceFingerprint() != before.at(slice), qPrintable(QStringLiteral("slice %1 has the curve but did not change").arg(slice)));
+        }
+        else
+        {
+            QVERIFY2(Harness::currentSliceFingerprint() == before.at(slice), qPrintable(QStringLiteral("slice %1 has no curve but changed").arg(slice)));
+        }
+    }
+}
+
+/**
+ *
  * Gradient generation changes the current segment once per slice: with a
  * second segment activated the result is the same as with it deactivated.
  * (It used to apply the gradient once per activated segment.)
