@@ -2447,10 +2447,10 @@ void WriteSettings()
     out << generation.lceRadius;
     out << generation.lceAdjust;
 
-    out << g_mainWindow->GetRadialCentreX();
-    out << g_mainWindow->GetRadialCentreY();
-    out << g_mainWindow->GetRadialRadius();
-    out << g_mainWindow->GetRadialAdjust();
+    out << generation.radialCentreX;
+    out << generation.radialCentreY;
+    out << generation.radialRadius;
+    out << generation.radialAdjust;
 
     out << generation.gradientDensity;
     out << generation.gradientMaxDist;
@@ -2961,12 +2961,15 @@ void ReadSettings()
     if (!in.atEnd()) in >> tempRad;
     if (!in.atEnd()) in >> tempAdjust;
 
-    if (tempX != -1)
+    if (tempX != -1) //an older file without them keeps the defaults
     {
-        g_mainWindow->SetRadialCentreX(tempX);
-        g_mainWindow->SetRadialCentreY(tempY);
-        g_mainWindow->SetRadialRadius(tempRad);
-        g_mainWindow->SetRadialAdjust(tempAdjust);
+        requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+        {
+            generation.radialCentreX = tempX;
+            generation.radialCentreY = tempY;
+            generation.radialRadius = tempRad;
+            generation.radialAdjust = tempAdjust;
+        });
     }
 
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)

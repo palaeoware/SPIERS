@@ -196,11 +196,7 @@ struct UndoSegmentGeneration
 struct UndoGenerationSettings
 {
     QList<UndoSegmentGeneration> Segments;  /// Each segment's, by index
-    ProjectGenerationSettings Project;      /// Project::generationSettings()
-    int RadialCentreX = 0;                  /// MainWindow::GetRadialCentreX()
-    int RadialCentreY = 0;                  /// MainWindow::GetRadialCentreY()
-    int RadialRadius = 0;                   /// MainWindow::GetRadialRadius()
-    int RadialAdjust = 0;                   /// MainWindow::GetRadialAdjust()
+    ProjectGenerationSettings Project;      /// Project::generationSettings() (with the radial correction's values)
 
     bool operator==(const UndoGenerationSettings &other) const;
     bool operator!=(const UndoGenerationSettings &other) const

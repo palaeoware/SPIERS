@@ -33,26 +33,6 @@ void BeamHardening::SetParams(int x, int y, int radius, int adjust)
     adj = adjust;
 }
 
-int BeamHardening::centreX() const
-{
-    return cx;
-}
-
-int BeamHardening::centreY() const
-{
-    return cy;
-}
-
-int BeamHardening::radius() const
-{
-    return rad;
-}
-
-int BeamHardening::adjust() const
-{
-    return adj;
-}
-
 //Get the sample, and compute the correction buffer
 void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLabel *label, int radius)
 {

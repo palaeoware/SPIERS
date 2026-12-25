@@ -78,7 +78,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
         Error(message);
     });
     setupUi(this);
-    // The radial correction's parameters follow its controls from the start (their handlers keep them in step)
+    // The radial correction starts from its controls' values (the project's defaults); ShowRadialSettings() keeps it in step
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application
     qApp->setWindowIcon(windowIcon());
@@ -607,11 +607,6 @@ MLInterface *MainWindow::mlInterface() const
     return m_mlInterface.get();
 }
 
-const BeamHardening *MainWindow::beamHardening() const
-{
-    return bh;
-}
-
 MainWindow::~MainWindow()
 {
 //  qDebug()<<"In destructor";
@@ -1016,6 +1011,7 @@ void MainWindow::SetUpGUIFromSettings()
     SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
     SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
     chkGradientsPreview->setChecked(guiState().gradientPreview());
+    ShowRadialSettings(); //likewise the radial correction's
 
     //Enable Everything
     CheckMirror->setChecked(requireProject()->outputSettings().mirroring);

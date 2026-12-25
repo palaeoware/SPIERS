@@ -511,8 +511,8 @@ bool UndoGenerationSettings::operator==(const UndoGenerationSettings &other) con
     return Segments == other.Segments && a.lceBoost == b.lceBoost && a.lceRadius == b.lceRadius && a.lceAdjust == b.lceAdjust
            && a.rangeHardFill == b.rangeHardFill && a.rangeSelectedOnly == b.rangeSelectedOnly && a.hiddenMasksLocked == b.hiddenMasksLocked
            && a.gradientDensity == b.gradientDensity && a.gradientMinDist == b.gradientMinDist && a.gradientMinDistValue == b.gradientMinDistValue
-           && a.gradientMaxDist == b.gradientMaxDist && a.gradientMaxDistValue == b.gradientMaxDistValue && RadialCentreX == other.RadialCentreX
-           && RadialCentreY == other.RadialCentreY && RadialRadius == other.RadialRadius && RadialAdjust == other.RadialAdjust;
+           && a.gradientMaxDist == b.gradientMaxDist && a.gradientMaxDistValue == b.gradientMaxDistValue && a.radialCentreX == b.radialCentreX
+           && a.radialCentreY == b.radialCentreY && a.radialRadius == b.radialRadius && a.radialAdjust == b.radialAdjust;
 }
 
 bool KeepLargeUndo(qint64 estimate, const QString &title, const QString &question)
@@ -552,14 +552,6 @@ UndoGenerationSettings CurrentGenerationSettings()
         settings.Segments.append(generation);
     }
     settings.Project = requireProject()->generationSettings();
-    // From the correction, not the controls: in a control's handler the control already shows the new value
-    if (g_mainWindow != nullptr && g_mainWindow->beamHardening() != nullptr)
-    {
-        settings.RadialCentreX = g_mainWindow->beamHardening()->centreX();
-        settings.RadialCentreY = g_mainWindow->beamHardening()->centreY();
-        settings.RadialRadius = g_mainWindow->beamHardening()->radius();
-        settings.RadialAdjust = g_mainWindow->beamHardening()->adjust();
-    }
     return settings;
 }
 

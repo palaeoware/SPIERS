@@ -32,10 +32,6 @@ public:
     int GetCorrectionAtWorkingImageCoordinates(int x, int y, const ProjectGeometry &geometry);
     bool HasSample();
     void SetParams(int x, int y, int radius, int adjust);
-    int centreX() const;    /// The centre's x, as last set by SetParams()
-    int centreY() const;    /// The centre's y, as last set by SetParams()
-    int radius() const;     /// The radius, as last set by SetParams()
-    int adjust() const;     /// The adjustment, as last set by SetParams()
 private:
     int *sampleBuffer, *sampleCountBuffer;
     int sampleBufferSize;

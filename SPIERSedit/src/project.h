@@ -214,6 +214,10 @@ struct ProjectGenerationSettings
     int gradientMinDistValue = 0;   /// Gradient: value at the minimum distance
     int gradientMaxDist = 0;        /// Gradient: distance (pixels) at and beyond which the maximum value applies
     int gradientMaxDistValue = 0;   /// Gradient: value at the maximum distance
+    int radialCentreX = 0;          /// Radial correction: centre x (working pixels)
+    int radialCentreY = 0;          /// Radial correction: centre y (working pixels)
+    int radialRadius = 5;           /// Radial correction: radius of each sampled ring (pixels)
+    int radialAdjust = 0;           /// Radial correction: adjustment added to the correction
 };
 
 /**

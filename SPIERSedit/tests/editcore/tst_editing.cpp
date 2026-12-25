@@ -1531,9 +1531,8 @@ QStringList generationSettingLines()
           .arg(generation.hiddenMasksLocked);
     lines << QStringLiteral("Gradient %1 %2 %3 %4 %5").arg(generation.gradientDensity).arg(generation.gradientMinDist).arg(generation.gradientMaxDist)
           .arg(generation.gradientMinDistValue).arg(generation.gradientMaxDistValue);
-    MainWindow *window = Harness::window();
-    lines << QStringLiteral("Radial %1 %2 %3 %4").arg(window->GetRadialCentreX()).arg(window->GetRadialCentreY()).arg(window->GetRadialRadius())
-          .arg(window->GetRadialAdjust());
+    lines << QStringLiteral("Radial %1 %2 %3 %4").arg(generation.radialCentreX).arg(generation.radialCentreY).arg(generation.radialRadius)
+          .arg(generation.radialAdjust);
     return lines;
 }
 

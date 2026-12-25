@@ -125,10 +125,6 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
         const QSignalBlocker maxDistBlocker(spinGradientsDistMax);
         const QSignalBlocker minValueBlocker(spinGradientsDistMinEffect);
         const QSignalBlocker maxValueBlocker(spinGradientsDistMaxEffect);
-        const QSignalBlocker centreXBlocker(CentreX);
-        const QSignalBlocker centreYBlocker(CentreY);
-        const QSignalBlocker radiusBlocker(HardeningRadiusSpinBox);
-        const QSignalBlocker adjustBlocker(AdjustRadialSpinBox);
         if (requireProject()->currentSegment() >= 0 && requireProject()->currentSegment() < segments.count())
         {
             SetUpGenerationToolbox(requireProject()->currentSegment());
@@ -144,15 +140,9 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
         SetGradientMaxDist(settings.Project.gradientMaxDist);
         SetGradientMinDistValue(settings.Project.gradientMinDistValue);
         SetGradientMaxDistValue(settings.Project.gradientMaxDistValue);
-        SetRadialCentreX(settings.RadialCentreX);
-        SetRadialCentreY(settings.RadialCentreY);
-        SetRadialRadius(settings.RadialRadius);
-        SetRadialAdjust(settings.RadialAdjust);
         guiState().rangeScene()->Refresh(); //sets the range boxes too
     }
-    // What the controls' own handlers do
-    centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
-    bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
+    ShowRadialSettings(); //the radial values came back with the project's generation settings
     DoGradientsUpdate();
 }
 
@@ -440,8 +430,9 @@ void MainWindow::on_Measure_clicked()
 {
     const ProjectSlices slices = requireProject()->slices();
     if (slices.fileCount == 0) return;
-    bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value()); //just in case
-    bh->Measure(SliceSelectorList, CentreX->value(), CentreY->value(), labelHardeningData, HardeningRadiusSpinBox->value());
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
+    bh->SetParams(generation.radialCentreX, generation.radialCentreY, generation.radialRadius, generation.radialAdjust); //just in case
+    bh->Measure(SliceSelectorList, generation.radialCentreX, generation.radialCentreY, labelHardeningData, generation.radialRadius);
 }
 
 void MainWindow::on_ShowCenter_stateChanged(int arg1)
@@ -453,32 +444,44 @@ void MainWindow::on_ShowCenter_stateChanged(int arg1)
 
 }
 
-void MainWindow::on_CentreX_valueChanged(int)
+void MainWindow::on_CentreX_valueChanged(int arg1)
 {
     CommandStep undoStep(this, QStringLiteral("Set radial centre X"), true);
-    centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
-    bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
+    requireProject()->updateGenerationSettings([arg1](ProjectGenerationSettings &generation)
+    {
+        generation.radialCentreX = arg1;
+    });
+    ShowRadialSettings();
 }
 
-void MainWindow::on_CentreY_valueChanged(int)
+void MainWindow::on_CentreY_valueChanged(int arg1)
 {
     CommandStep undoStep(this, QStringLiteral("Set radial centre Y"), true);
-    centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
-    bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
+    requireProject()->updateGenerationSettings([arg1](ProjectGenerationSettings &generation)
+    {
+        generation.radialCentreY = arg1;
+    });
+    ShowRadialSettings();
 }
 
-void MainWindow::on_HardeningRadiusSpinBox_valueChanged(int)
+void MainWindow::on_HardeningRadiusSpinBox_valueChanged(int arg1)
 {
     CommandStep undoStep(this, QStringLiteral("Set radial radius"), true);
-    centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
-    bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
+    requireProject()->updateGenerationSettings([arg1](ProjectGenerationSettings &generation)
+    {
+        generation.radialRadius = arg1;
+    });
+    ShowRadialSettings();
 }
 
-void MainWindow::on_AdjustRadialSpinBox_valueChanged(int)
+void MainWindow::on_AdjustRadialSpinBox_valueChanged(int arg1)
 {
     CommandStep undoStep(this, QStringLiteral("Set radial adjustment"), true);
-    centerIcon->PlaceCenter(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value());
-    bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
+    requireProject()->updateGenerationSettings([arg1](ProjectGenerationSettings &generation)
+    {
+        generation.radialAdjust = arg1;
+    });
+    ShowRadialSettings();
 }
 
 void MainWindow::on_spinGradientsDistMinEffect_valueChanged(int arg1)
@@ -537,44 +540,21 @@ void MainWindow::on_chkGradientsPreview_toggled(bool checked)
     DoGradientsUpdate();
 }
 
-void MainWindow::SetRadialCentreX(int v)
+void MainWindow::ShowRadialSettings()
 {
-    CentreX->setValue(v);
-}
-
-void MainWindow::SetRadialCentreY(int v)
-{
-    CentreY->setValue(v);
-}
-
-void MainWindow::SetRadialRadius(int v)
-{
-    HardeningRadiusSpinBox->setValue(v);
-}
-
-void MainWindow::SetRadialAdjust(int v)
-{
-    AdjustRadialSpinBox->setValue(v);
-}
-
-int MainWindow::GetRadialCentreX()
-{
-    return CentreX->value();
-}
-
-int MainWindow::GetRadialCentreY()
-{
-    return CentreY->value();
-}
-
-int MainWindow::GetRadialRadius()
-{
-    return HardeningRadiusSpinBox->value();
-}
-
-int MainWindow::GetRadialAdjust()
-{
-    return AdjustRadialSpinBox->value();
+    const ProjectGenerationSettings generation = requireProject()->generationSettings();
+    {
+        const QSignalBlocker centreXBlocker(CentreX);
+        const QSignalBlocker centreYBlocker(CentreY);
+        const QSignalBlocker radiusBlocker(HardeningRadiusSpinBox);
+        const QSignalBlocker adjustBlocker(AdjustRadialSpinBox);
+        CentreX->setValue(generation.radialCentreX);
+        CentreY->setValue(generation.radialCentreY);
+        HardeningRadiusSpinBox->setValue(generation.radialRadius);
+        AdjustRadialSpinBox->setValue(generation.radialAdjust);
+    }
+    centerIcon->PlaceCenter(generation.radialCentreX, generation.radialCentreY, generation.radialRadius);
+    bh->SetParams(generation.radialCentreX, generation.radialCentreY, generation.radialRadius, generation.radialAdjust);
 }
 
 void MainWindow::SetGradientDensity(int v)

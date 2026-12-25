@@ -329,13 +329,10 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("GradientMaxDistValue"), requireProject()->generationSettings().gradientMaxDistValue);
     dump.add(QStringLiteral("GradientMinDist"), requireProject()->generationSettings().gradientMinDist);
     dump.add(QStringLiteral("GradientMinDistValue"), requireProject()->generationSettings().gradientMinDistValue);
-    if (g_mainWindow != nullptr)
-    {
-        dump.add(QStringLiteral("RadialCentreX"), g_mainWindow->GetRadialCentreX());
-        dump.add(QStringLiteral("RadialCentreY"), g_mainWindow->GetRadialCentreY());
-        dump.add(QStringLiteral("RadialRadius"), g_mainWindow->GetRadialRadius());
-        dump.add(QStringLiteral("RadialAdjust"), g_mainWindow->GetRadialAdjust());
-    }
+    dump.add(QStringLiteral("RadialCentreX"), requireProject()->generationSettings().radialCentreX);
+    dump.add(QStringLiteral("RadialCentreY"), requireProject()->generationSettings().radialCentreY);
+    dump.add(QStringLiteral("RadialRadius"), requireProject()->generationSettings().radialRadius);
+    dump.add(QStringLiteral("RadialAdjust"), requireProject()->generationSettings().radialAdjust);
     if (g_mainWindow != nullptr && g_mainWindow->mlInterface() != nullptr)
     {
         dump.add(QStringLiteral("MLFeatures"), shortHash(g_mainWindow->mlInterface()->DumpFeaturesToByteArray()));

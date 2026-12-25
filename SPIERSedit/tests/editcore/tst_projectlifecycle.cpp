@@ -1333,6 +1333,52 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
 
 /**
  *
+ * The radial correction values (centre, radius, adjustment) belong to the
+ * project: saved in its .spe and back on reopening, and a new project starts
+ * from the defaults (centre 0, 0, radius 5, adjustment 0) rather than keeping
+ * the previous project's.
+ *
+ **/
+void TestProjectLifecycle::radialCorrectionFollowsTheProject()
+{
+    QString error;
+    MainWindow *window = Harness::window();
+    auto shown = [window]()
+    {
+        return QStringLiteral("%1 %2 %3 %4").arg(window->CentreX->value()).arg(window->CentreY->value())
+               .arg(window->HardeningRadiusSpinBox->value()).arg(window->AdjustRadialSpinBox->value());
+    };
+    auto restore = qScopeGuard([window]()
+    {
+        window->CentreX->setValue(0);
+        window->CentreY->setValue(0);
+        window->HardeningRadiusSpinBox->setValue(5);
+        window->AdjustRadialSpinBox->setValue(0);
+    });
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_radial");
+    spec.slices = 3;
+    spec.seed = 53;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(shown(), QStringLiteral("0 0 5 0"));
+    window->CentreX->setValue(40);
+    window->CentreY->setValue(30);
+    window->HardeningRadiusSpinBox->setValue(12);
+    window->AdjustRadialSpinBox->setValue(7);
+    Harness::processEvents();
+    Harness::saveProject();
+    const QString saved = Harness::settingsFile();
+
+    spec.name = QStringLiteral("lifecycle_radial_other");
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(shown(), QStringLiteral("0 0 5 0"));
+
+    QVERIFY2(Harness::openProject(saved, &error), qPrintable(error));
+    QCOMPARE(shown(), QStringLiteral("40 30 12 7"));
+}
+
+/**
+ *
  * The editing options at values other than their defaults, set through the
  * menus as a user would: curve markers drawn as crosses, the curve shape
  * locked, and the slice advancing after a mask copy (then going back instead,

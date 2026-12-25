@@ -113,8 +113,6 @@ public:
     /// The pixel work of the CommandStep that is open (empty when none is)
     CommandSliceWork &commandSliceWork();
     MLInterface *mlInterface() const;
-    /// The radial (beam hardening) correction: its parameters follow the Radial tab's controls
-    const BeamHardening *beamHardening() const;
 
     bool ApplyMaskFloodFill(int x, int y, int maskId);
     bool MaskFloodFillForAllClicks() const;
@@ -172,19 +170,14 @@ public:
      **/
     void MouseZoom(int delta);
 
-    /** @name Radial (beam-hardening) centre and radius controls
-     *  These setters/getters relay values between the beam-hardening spin
-     *  boxes and the BeamHardening processing object.
-     * @{ */
-    void SetRadialCentreX(int v);   /// Sets the X coordinate of the radial correction centre.
-    void SetRadialCentreY(int v);   /// Sets the Y coordinate of the radial correction centre.
-    void SetRadialRadius(int v);    /// Sets the outer radius for the radial correction zone.
-    void SetRadialAdjust(int v);    /// Sets the adjustment strength for the radial correction.
-    int  GetRadialCentreX();        /// Returns the current X coordinate of the radial correction centre.
-    int  GetRadialCentreY();        /// Returns the current Y coordinate of the radial correction centre.
-    int  GetRadialRadius();         /// Returns the current outer radius for the radial correction zone.
-    int  GetRadialAdjust();         /// Returns the current radial correction adjustment strength.
-    /** @} */
+    /**
+     *
+     * Shows the project's radial correction values (ProjectGenerationSettings)
+     * in the Radial tab's controls, with their signals blocked, and passes them
+     * to the centre marker and the correction.
+     *
+     **/
+    void ShowRadialSettings();
 
     /** @name Gradient generation controls
      *  Relay values between the gradient-mode spin boxes and the generation

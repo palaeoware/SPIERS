@@ -52,6 +52,7 @@ private slots:
     void panelVisibilitySurvivesSaveAndReopen();
     void selectionSurvivesSaveAndReopen();
     void brushSettingsSurviveSaveAndReopen();
+    void radialCorrectionFollowsTheProject();
     void editingOptionsSurviveSaveAndReopen();
     void refusedNewKeepsTheOpenProjectName();
     void mlFeaturesSurviveSaveAndReopen();
