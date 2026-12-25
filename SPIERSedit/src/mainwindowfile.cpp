@@ -499,6 +499,17 @@ void MainWindow::Menu_File_Import()
         return;
     }
 
+    // Copy the files first, while the open project (if any) is still open: Escape
+    // stops the copy, and the half copy goes, leaving that project as it was
+    {
+        ProgressDialog copier;
+        if (!copier.CopyFiles(fromdir, todir, true))
+        {
+            QDir(todir.absolutePath()).removeRecursively();
+            return;
+        }
+    }
+
     //Now do set up
     if (guiState().active())
     {
@@ -520,7 +531,7 @@ void MainWindow::Menu_File_Import()
 
 
     ProgressDialog cop;
-    cop.Copy(fromdir, todir); //move files, import the curves
+    cop.ImportLegacyCurves(fromdir); //the curves GetSettings() made, from the old curve files
 
 
     SetUpGUIFromSettings();

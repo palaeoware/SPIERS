@@ -147,17 +147,33 @@ bool ProgressDialog::stopRequested()
 
 /**
  *
- * Copies the files of @p source into @p dest, reading old SPIERS curve files
- * into the curves instead. With @p cancellable, Escape stops it between files:
- * it then returns false, and the caller removes what it copied.
+ * Copies the files of @p source into @p dest and reads old SPIERS curve
+ * files in @p source into the curves (CopyFiles(), then
+ * ImportLegacyCurves()). With @p cancellable, Escape stops the copying
+ * between files: it then returns false, reads no curves, and the caller
+ * removes what it copied.
  *
  **/
 bool ProgressDialog::Copy(QDir source, QDir dest, bool cancellable)
 {
-    const int curveCount = requireProject()->curveCount();
-    //this does file copying
-    QStringList FilesToCopy = source.entryList();
-    QString n1, n2, s1, s2;
+    if (!CopyFiles(source, dest, cancellable)) return false;
+    ImportLegacyCurves(source);
+    return true;
+}
+
+/**
+ *
+ * Copies the files of @p source into @p dest, one at a time, leaving out old
+ * SPIERS curve files (named "curves..."; ImportLegacyCurves() reads them).
+ * With @p cancellable, Escape stops it between files: it then returns false,
+ * and the caller removes what it copied.
+ *
+ **/
+bool ProgressDialog::CopyFiles(QDir source, QDir dest, bool cancellable)
+{
+    const QStringList FilesToCopy = source.entryList();
+    const QString n1 = source.canonicalPath();
+    const QString n2 = dest.canonicalPath();
 
     show();
     this->setWindowTitle("Copying Files...");
@@ -167,96 +183,104 @@ bool ProgressDialog::Copy(QDir source, QDir dest, bool cancellable)
     m_escapePressed = false;
     const auto timersPaused = pauseTimersForWork();
     bool stopped = false;
-    n2 = dest.canonicalPath();
-    n1 = source.canonicalPath();
-    //int lastsep=n1.lastIndexOf("\\");  //this is last separator in path
-
-    int n = 0; //work out and set max on prog bar
+    int n = 0;
     progressBar->setMaximum(FilesToCopy.count());
-
-    int counter = 0; //for curves
-    int readErrors = 0; /// Curve file reads that went past the end of the file
-    foreach (QString str, FilesToCopy)
+    for (const QString &str : FilesToCopy)
     {
-
-        if (str.left(6) != "curves")
-        {
-            QFile::copy(n1 + "/" + str, n2 + "/" + str);
-        }
-        else //curve file - read into new data structure
-        {
-            QFile f(n1 + "/" + str);
-            if (f.size() == 408518)
-            {
-
-                if (!f.open(QIODevice::ReadOnly)) continue;
-                QDataStream in(&f);    // Set up the datastream object
-                in.setByteOrder(QDataStream::LittleEndian);  //Windows is LE, so will keep ALL our datafiles LE
-                double dummy;
-                in >> dummy; //should be -100000 - don't bother to check!
-                //now read splinex (0 to 254, 0 to 99)
-                //temp arrays first
-                double SplineX[255][100];
-                double SplineY[255][100];
-                int SplineCount[255];
-
-
-                for (int j = 0; j < 100; j++)
-                    for (int i = 0; i < 255; i++)
-                    {
-                        in >> SplineX[i][j];
-                    }
-
-                for (int j = 0; j < 100; j++)
-                    for (int i = 0; i < 255; i++)
-                    {
-                        in >> SplineY[i][j];
-                    }
-
-                for (int i = 0; i < 255; i++)
-                    SplineCount[i] = GetShort(&in, readErrors);
-
-
-                //OK, now we can try filling
-
-                for (int i = 0; i < curveCount; i++)
-                {
-
-
-                    requireProject()->curves()[i]->SplinePoints[counter]->Count = SplineCount[i];
-
-                    for (int j = 0; j < SplineCount[i]; j++)
-                    {
-                        requireProject()->curves()[i]->SplinePoints[counter]->X.append(SplineX[i][j]);
-                        requireProject()->curves()[i]->SplinePoints[counter]->Y.append(SplineY[i][j]);
-                    }
-                }
-                counter++;
-
-            }
-            else
-            {
-
-                //Curve files the wrong size - need to just blank all the curves
-                for (int i = 0; i < curveCount; i++)
-                {
-                    if (counter < requireProject()->curves()[i]->SplinePoints.count())
-                    {
-                        requireProject()->curves()[i]->SplinePoints[counter]->Count = 0;
-                        requireProject()->curves()[i]->SplinePoints[counter]->X.clear();
-                        requireProject()->curves()[i]->SplinePoints[counter]->Y.clear();
-                    }
-                }
-                counter++;
-            }
-        }
-
-
+        if (str.left(6) != "curves") QFile::copy(n1 + "/" + str, n2 + "/" + str);
         progressBar->setValue(n++);
         if (stopRequested())
         {
             stopped = true;
             break;
+        }
+    }
+    copying = false;
+    hide();
+    return !stopped;
+}
+
+/**
+ *
+ * Reads the old SPIERS curve files in @p source (named "curves...", one a
+ * slice, in name order) into the open project's curves: a file of the wrong
+ * size blanks every curve on its slice. If the files were damaged, asks
+ * whether to delete the curves.
+ *
+ **/
+void ProgressDialog::ImportLegacyCurves(QDir source)
+{
+    const int curveCount = requireProject()->curveCount();
+    const QStringList FilesToCopy = source.entryList();
+    const QString n1 = source.canonicalPath();
+    int counter = 0; //for curves
+    int readErrors = 0; /// Curve file reads that went past the end of the file
+    for (const QString &str : FilesToCopy)
+    {
+        if (str.left(6) != "curves") continue;
+        QFile f(n1 + "/" + str);
+        if (f.size() == 408518)
+        {
+
+            if (!f.open(QIODevice::ReadOnly)) continue;
+            QDataStream in(&f);    // Set up the datastream object
+            in.setByteOrder(QDataStream::LittleEndian);  //Windows is LE, so will keep ALL our datafiles LE
+            double dummy;
+            in >> dummy; //should be -100000 - don't bother to check!
+            //now read splinex (0 to 254, 0 to 99)
+            //temp arrays first
+            double SplineX[255][100];
+            double SplineY[255][100];
+            int SplineCount[255];
+
+
+            for (int j = 0; j < 100; j++)
+                for (int i = 0; i < 255; i++)
+                {
+                    in >> SplineX[i][j];
+                }
+
+            for (int j = 0; j < 100; j++)
+                for (int i = 0; i < 255; i++)
+                {
+                    in >> SplineY[i][j];
+                }
+
+            for (int i = 0; i < 255; i++)
+                SplineCount[i] = GetShort(&in, readErrors);
+
+
+            //OK, now we can try filling
+
+            for (int i = 0; i < curveCount; i++)
+            {
+
+
+                requireProject()->curves()[i]->SplinePoints[counter]->Count = SplineCount[i];
+
+                for (int j = 0; j < SplineCount[i]; j++)
+                {
+                    requireProject()->curves()[i]->SplinePoints[counter]->X.append(SplineX[i][j]);
+                    requireProject()->curves()[i]->SplinePoints[counter]->Y.append(SplineY[i][j]);
+                }
+            }
+            counter++;
+
+        }
+        else
+        {
+
+            //Curve files the wrong size - need to just blank all the curves
+            for (int i = 0; i < curveCount; i++)
+            {
+                if (counter < requireProject()->curves()[i]->SplinePoints.count())
+                {
+                    requireProject()->curves()[i]->SplinePoints[counter]->Count = 0;
+                    requireProject()->curves()[i]->SplinePoints[counter]->X.clear();
+                    requireProject()->curves()[i]->SplinePoints[counter]->Y.clear();
+                }
+            }
+            counter++;
         }
     }
 
@@ -274,9 +298,6 @@ bool ProgressDialog::Copy(QDir source, QDir dest, bool cancellable)
             requireProject()->setSelectedCurve(-1);
         }
     }
-    copying = false;
-    hide();
-    return !stopped;
 }
 
 /**

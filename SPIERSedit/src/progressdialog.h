@@ -39,6 +39,8 @@ class ProgressDialog : public QDialog, public Ui::Copying
 public:
     ProgressDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     bool Copy(QDir source, QDir dest, bool cancellable = false);
+    bool CopyFiles(QDir source, QDir dest, bool cancellable);
+    void ImportLegacyCurves(QDir source);
     bool MakeNewSegFiles(int snum);
     void DeleteSegments(QList <int> list);
     void GenerateLCE(QListWidget *SliceSelectorList);

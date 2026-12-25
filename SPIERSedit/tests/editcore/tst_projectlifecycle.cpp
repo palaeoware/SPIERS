@@ -1551,6 +1551,56 @@ void TestProjectLifecycle::importLegacyDataset()
 
 /**
  *
+ * Escape stops File > Import SPIERSedit 1.1 while it copies the old working
+ * files: the half copy is removed and the dataset that was open stays open,
+ * as it was. Importing again then works. The import used to clear the open
+ * dataset before copying, with no way to stop.
+ *
+ **/
+void TestProjectLifecycle::importStopsOnEscape()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_import_escape_open");
+    spec.slices = 4;
+    spec.seed = 88;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const QString openSettings = requireProject()->fullSettingsFileName();
+    const QStringList openSlices = everySliceFingerprint();
+
+    const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_escape");
+    const QStringList files = writeLegacyDataset(folder, 10);
+    QCOMPARE(files.count(), 10);
+    answerImportDialogs(files, QStringLiteral("imported"));
+    {
+        ProgressInterrupter interrupter;
+        QMetaObject::invokeMethod(Harness::window(), "Menu_File_Import", Qt::DirectConnection);
+        QVERIFY(interrupter.sent());
+    }
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty(), "the import stopped");
+    QVERIFY2(!QDir(folder + QStringLiteral("/imported")).exists(), "the half copy is removed");
+    QVERIFY(!QFile::exists(folder + QStringLiteral("/imported.spe")));
+    QVERIFY(guiState().active());
+    QVERIFY(!guiState().timersPaused());
+    QCOMPARE(requireProject()->fullSettingsFileName(), openSettings);
+    QCOMPARE(everySliceFingerprint(), openSlices);
+
+    answerImportDialogs(files, QStringLiteral("imported"));
+    QMetaObject::invokeMethod(Harness::window(), "Menu_File_Import", Qt::DirectConnection);
+    Harness::processEvents();
+    QVERIFY(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty());
+    QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
+    for (int slice = 0; slice < 10; slice++)
+    {
+        Harness::gotoSlice(slice);
+        QCOMPARE(middleGrey(), slice * 10);
+    }
+}
+
+/**
+ *
  * File > New and File > Open each install a new Project, and the previous one
  * is destroyed once nothing holds it (it is deleted with deleteLater, after the
  * 3D preview build that may hold it has stopped).
