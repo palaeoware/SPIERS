@@ -136,6 +136,7 @@ private slots:
     void brushShapesPaintTheirFootprint();
     void slowUndoShowsProgress();
     void actionIconsContrastWithTheme();
+    void checkedMenuItemsShowAMark();
     void threeDStrokeAsksBeforeLargeUndo_data();
     void threeDStrokeAsksBeforeLargeUndo();
     void undoStepsAreLabelled();

@@ -42,6 +42,7 @@
 #include "undo.h"
 #include "undohistorypanel.h"
 
+#include <QActionGroup>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QGraphicsRectItem>
@@ -52,6 +53,7 @@
 #include <QFile>
 #include <QListWidget>
 #include <QMap>
+#include <QMenu>
 #include <QCheckBox>
 #include <QSpinBox>
 #include <QColorDialog>
@@ -4726,6 +4728,96 @@ void TestEditing::actionIconsContrastWithTheme()
                     failures.append(QStringLiteral("%1 theme, %2 icon at %3 px: %4:1 (%5)")
                                     .arg(themeName, action.first).arg(size).arg(lowest, 0, 'f', 2).arg(worst));
                 }
+            }
+        }
+    }
+    QVERIFY2(failures.isEmpty(), qPrintable(failures.join(QStringLiteral("\n"))));
+}
+
+/**
+ *
+ * A checked menu item shows that it is checked, in both themes: a tick for a
+ * check box item, a dot for one of a group, and a frame round the icon for an
+ * item with an icon (the editing modes in the Mode menu). Each item is drawn
+ * unchecked and checked; what changes must reach 4.5:1 against the menu.
+ *
+ **/
+void TestEditing::checkedMenuItemsShowAMark()
+{
+    MainWindow *window = Harness::window();
+    QSettings themeSettings(QStringLiteral("Palaeoware"), QStringLiteral("SPIERS"));
+    const QVariant savedTheme = themeSettings.value(QStringLiteral("Theme"));
+    const ThemeMode startMode = CustomStyleTheme::currentApplicationMode();
+    auto restore = qScopeGuard([&]()
+    {
+        CustomStyleTheme::applyToApplication(startMode);
+        QSettings settings(QStringLiteral("Palaeoware"), QStringLiteral("SPIERS"));
+        if (savedTheme.isValid())
+        {
+            settings.setValue(QStringLiteral("Theme"), savedTheme);
+        }
+        else
+        {
+            settings.remove(QStringLiteral("Theme"));
+        }
+    });
+
+    const QList<QPair<ThemeMode, QColor>> themes =
+    {
+        {ThemeMode::Light, QColor(0xFA, 0xFA, 0xFA)},
+        {ThemeMode::Dark, QColor(0x2E, 0x2E, 0x2E)}
+    };
+    QStringList failures;
+    for (const auto &theme : themes)
+    {
+        CustomStyleTheme::applyToApplication(theme.first);
+        QCoreApplication::processEvents();
+        const QString themeName = theme.first == ThemeMode::Light ? QStringLiteral("light") : QStringLiteral("dark");
+
+        QMenu menu;
+        QAction *plain = menu.addAction(QStringLiteral("Check box item"));
+        plain->setCheckable(true);
+        QActionGroup group(&menu);
+        group.setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
+        QAction *radio = menu.addAction(QStringLiteral("Group item"));
+        radio->setCheckable(true);
+        group.addAction(radio);
+        QAction *withIcon = menu.addAction(window->actionMask->icon(), QStringLiteral("Item with an icon"));
+        withIcon->setCheckable(true);
+        const QList<QPair<QString, QAction *>> items =
+        {
+            {QStringLiteral("check box item"), plain},
+            {QStringLiteral("group item"), radio},
+            {QStringLiteral("item with an icon"), withIcon}
+        };
+        menu.ensurePolished();
+        menu.adjustSize();
+        const QImage unchecked = menu.grab().toImage().convertToFormat(QImage::Format_ARGB32);
+        for (const auto &item : items)
+        {
+            item.second->setChecked(true);
+        }
+        const QImage checked = menu.grab().toImage().convertToFormat(QImage::Format_ARGB32);
+        QCOMPARE(checked.size(), unchecked.size());
+        const qreal ratio = checked.devicePixelRatio();
+
+        for (const auto &item : items)
+        {
+            const QRect area = menu.actionGeometry(item.second);
+            double best = 0.0;
+            for (int y = qRound(area.top() * ratio); y < qRound((area.bottom() + 1) * ratio) && y < checked.height(); y++)
+            {
+                for (int x = qRound(area.left() * ratio); x < qRound((area.right() + 1) * ratio) && x < checked.width(); x++)
+                {
+                    if (checked.pixel(x, y) != unchecked.pixel(x, y))
+                    {
+                        best = qMax(best, contrastRatio(QColor(checked.pixel(x, y)), theme.second));
+                    }
+                }
+            }
+            if (best < 4.5)
+            {
+                failures.append(QStringLiteral("%1 theme, %2: checked mark %3:1").arg(themeName, item.first).arg(best, 0, 'f', 2));
             }
         }
     }
