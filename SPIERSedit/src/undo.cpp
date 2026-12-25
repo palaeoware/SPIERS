@@ -823,7 +823,7 @@ qint64 UndoEvent::dataSize() const
 
 void StoreUndoEvent(UndoEvent *event)
 {
-    requireProject()->undoHistory().addUndo(ProjectUndoHistory::Step(event), event->dataSize());
+    requireProject()->undoHistory().addUndo(ProjectUndoHistory::Step(event), event->dataSize(), event->FileNumber != -1);
 }
 
 //Copy undo information back whence it came - assumes currentfile is correct

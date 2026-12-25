@@ -33,11 +33,12 @@ const QList<ProjectUndoHistory::Step> &ProjectUndoHistory::redoSteps() const
     return m_redoSteps;
 }
 
-void ProjectUndoHistory::addUndo(const Step &step, qint64 dataSize)
+void ProjectUndoHistory::addUndo(const Step &step, qint64 dataSize, bool sliceChange)
 {
     m_revision++;
     m_undoSteps.prepend(step);
     m_undoSizes.prepend(dataSize);
+    m_undoSliceChanges.prepend(sliceChange);
     m_totalSize += dataSize + STEP_OVERHEAD;
 }
 
@@ -59,6 +60,7 @@ void ProjectUndoHistory::moveNewestUndoToRedo()
     m_revision++;
     m_redoSteps.prepend(m_undoSteps.takeFirst());
     m_redoSizes.prepend(m_undoSizes.takeFirst());
+    m_redoSliceChanges.prepend(m_undoSliceChanges.takeFirst());
 }
 
 void ProjectUndoHistory::moveNewestRedoToUndo()
@@ -66,18 +68,25 @@ void ProjectUndoHistory::moveNewestRedoToUndo()
     m_revision++;
     m_undoSteps.prepend(m_redoSteps.takeFirst());
     m_undoSizes.prepend(m_redoSizes.takeFirst());
+    m_undoSliceChanges.prepend(m_redoSliceChanges.takeFirst());
 }
 
 void ProjectUndoHistory::deleteOldestUndo()
 {
     m_revision++;
     m_undoSteps.removeLast();
+    m_undoSliceChanges.removeLast();
     deleteStep(m_undoSizes.takeLast());
 }
 
 void ProjectUndoHistory::trimToMemoryLimit(qint64 limitBytes)
 {
     while (m_totalSize > limitBytes && m_undoSteps.count() > 2)
+    {
+        deleteOldestUndo();
+    }
+    // A slice change left oldest could only be undone with the state it left, which is gone
+    while (m_undoSteps.count() > 1 && m_undoSliceChanges.last())
     {
         deleteOldestUndo();
     }
@@ -92,6 +101,7 @@ void ProjectUndoHistory::clearRedo()
     }
     m_redoSteps.clear();
     m_redoSizes.clear();
+    m_redoSliceChanges.clear();
 }
 
 void ProjectUndoHistory::clear()
@@ -105,6 +115,7 @@ void ProjectUndoHistory::clear()
     }
     m_undoSteps.clear();
     m_undoSizes.clear();
+    m_undoSliceChanges.clear();
     clearRedo();
     m_totalSize = 0;
 }

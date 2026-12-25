@@ -121,7 +121,9 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   it non-modal: `QProgressDialog::setValue()` on a modal dialog processes user input too. One inside another keeps the outer dialog
   painted instead of showing its own. Use it for other GUI-thread work that is usually quick but can be slow.
 - `ProjectUndoHistory::trimToMemoryLimit()` never drops the two newest steps, so a stroke over the limit stays
-  undoable; step sizes are `qint64`.
+  undoable; step sizes are `qint64`. It never leaves a slice change as the oldest step (`addUndo(..., sliceChange)`
+  marks them; `StoreUndoEvent()` passes `FileNumber != -1`): Undo takes it with the start step after it, which
+  would empty the list.
 
 ## The undo history and its panel
 

@@ -4334,9 +4334,10 @@ void TestEditing::undoHistoryPanelClearsHistory()
 
 /**
  *
- * Trimming drops the oldest steps one at a time, so the oldest left can be
- * a slice change on its own: the panel then starts at the slice it went to,
- * with every other row restorable.
+ * A history whose oldest step is a slice change on its own (trimming no
+ * longer leaves one, see trimNeverLeavesASliceChangeOldest, so the test
+ * deletes steps directly): the panel starts at the slice it went to, with
+ * every other row restorable.
  *
  **/
 void TestEditing::undoHistoryPanelStartsAtATrimmedSliceChange()
@@ -4356,6 +4357,50 @@ void TestEditing::undoHistoryPanelStartsAtATrimmedSliceChange()
         QVERIFY2(row.kind == UndoHistoryPanel::Row::Kind::Start || row.target, qPrintable(row.label));
     }
     QVERIFY(g_mainWindow->undoHistoryPanel()->summaryText().contains(QStringLiteral("Undo steps: 1\nRedo steps: 0")));
+}
+
+/**
+ *
+ * Trimming to the undo memory limit never leaves a slice change as the
+ * oldest step. Undo takes a slice change and the start step after it as one
+ * press, so undoing through such an oldest step emptied the undo list (on
+ * the slice before), and the next edit could not be undone. Here the limit
+ * is set to exactly what the three newest steps hold (the edit, the start
+ * step on the new slice, the slice change), as an older, larger step can
+ * leave it: the slice change goes too, and Undo stays on the new slice.
+ *
+ **/
+void TestEditing::trimNeverLeavesASliceChangeOldest()
+{
+    QString error;
+    QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_trim_slice_change"), &error), qPrintable(error));
+    ProjectUndoHistory &history = requireProject()->undoHistory();
+    dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
+    const qint64 beforeMove = history.totalSize();
+    Harness::gotoSlice(6);
+    const QStringList loaded = sliceFiles();
+    dragStroke({QPoint(40, 70), QPoint(50, 72)}, false);
+    const QStringList edited = sliceFiles();
+    QVERIFY(edited != loaded);
+    QCOMPARE(history.undoSteps().at(2)->FileNumber, 5); // the slice change from slice 6 (index 5)
+    history.trimToMemoryLimit(history.totalSize() - beforeMove);
+    QVERIFY2(history.undoSteps().last()->FileNumber < 0, "the oldest step left is not a slice change");
+
+    invokeSlot("Undo");
+    QCOMPARE(requireProject()->currentFile(), 6);
+    QCOMPARE(sliceFiles(), loaded);
+    QVERIFY2(!history.undoSteps().isEmpty(), "the undo list is not emptied");
+    invokeSlot("Undo"); // nothing older is kept: stays on slice 7 (index 6) as loaded
+    QCOMPARE(requireProject()->currentFile(), 6);
+    QCOMPARE(sliceFiles(), loaded);
+    QVERIFY(!history.undoSteps().isEmpty());
+
+    invokeSlot("Redo");
+    QCOMPARE(sliceFiles(), edited);
+    dragStroke({QPoint(60, 30), QPoint(70, 32)}, false);
+    QVERIFY(sliceFiles() != edited);
+    invokeSlot("Undo"); // the edit after them can be undone
+    QCOMPARE(sliceFiles(), edited);
 }
 
 /**

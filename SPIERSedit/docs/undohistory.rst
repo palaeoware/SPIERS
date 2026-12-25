@@ -120,6 +120,9 @@ redone, the memory they use, the limit (*Maximum memory for undo* in
 much of the limit is used. When the history is over the limit the oldest
 steps are dropped, but the newest steps are always kept, so a large step
 such as a big 3D stroke can take the history over the limit for a while.
+If dropping steps leaves a move to another slice as the oldest step, it
+is dropped too: the history then starts on the slice you moved to, as it
+was when you arrived.
 
 *Clear History* deletes every undo and redo step, after asking; the
 current state becomes the start of the history. This frees the memory

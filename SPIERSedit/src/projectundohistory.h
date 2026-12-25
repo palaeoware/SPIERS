@@ -94,8 +94,8 @@ public:
     /// Redo steps, newest first
     const QList<Step> &redoSteps() const;
 
-    /// Add a new undo step holding dataSize bytes of stored data
-    void addUndo(const Step &step, qint64 dataSize);
+    /// Add a new undo step holding dataSize bytes of stored data; @p sliceChange marks a slice change (UndoEvent::FileNumber set)
+    void addUndo(const Step &step, qint64 dataSize, bool sliceChange = false);
     /// The newest undo step was changed in place (a run of setting changes extends it): views of the lists refresh
     void noteNewestStepChanged();
     /// As noteNewestStepChanged(), when the step now holds @p dataSize bytes of data (a run that merged pixel changes)
@@ -107,7 +107,9 @@ public:
     /// Delete the oldest undo step (the list must not be empty)
     void deleteOldestUndo();
     /// Delete the oldest undo steps until the memory in use is within limitBytes, but never the two newest
-    /// (the step Undo takes back and the one it restores): a 3D stroke's step may be over the limit alone
+    /// (the step Undo takes back and the one it restores): a 3D stroke's step may be over the limit alone.
+    /// Never leaves a slice change as the oldest step: Undo takes it with the start step after it as one press,
+    /// so with nothing older it would empty the list; it goes too, and the start step after it is the oldest.
     void trimToMemoryLimit(qint64 limitBytes);
     /// Delete every redo step
     void clearRedo();
@@ -177,6 +179,8 @@ private:
     QList<Step> m_undoSteps;                     /// Newest first
     QList<qint64> m_undoSizes;                      /// Stored data of each undo step, in the same order
     QList<Step> m_redoSteps;                     /// Newest first
+    QList<bool> m_undoSliceChanges;                 /// Whether each undo step is a slice change, in the same order
+    QList<bool> m_redoSliceChanges;                 /// Whether each redo step is a slice change, in the same order
     QList<qint64> m_redoSizes;                      /// Stored data of each redo step, in the same order
     PixelBaseline m_pixelBaseline;               /// The pixel buffers as the newest step left them
     CurveBaseline m_curveBaseline;               /// The curves as the newest step left them

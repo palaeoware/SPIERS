@@ -144,6 +144,7 @@ private slots:
     void undoHistoryPanelClearsHistory_data();
     void undoHistoryPanelClearsHistory();
     void undoHistoryPanelStartsAtATrimmedSliceChange();
+    void trimNeverLeavesASliceChangeOldest();
     void undoHistoryPanelRestoreStoresEditsFirst();
     void undoAndRedoWithUnstoredEdits();
     void redoAcrossASliceChangeWithUnstoredEdits();

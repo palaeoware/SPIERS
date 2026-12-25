@@ -977,6 +977,23 @@ void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
     history.clear();
     QCOMPARE(history.totalSize(), 0);
 
+    // Trimming never leaves a slice change as the oldest step (Undo takes it with the start step after it);
+    // it goes too, also when the steps moved to the redo list and back
+    history.addUndo(ProjectUndoHistory::Step(), 3000);      // an older, larger step
+    history.addUndo(ProjectUndoHistory::Step(), 10, true);  // a slice change
+    history.addUndo(ProjectUndoHistory::Step(), 10);        // the start step on the new slice
+    history.addUndo(ProjectUndoHistory::Step(), 10);        // an edit there
+    history.moveNewestUndoToRedo();
+    history.moveNewestRedoToUndo();
+    history.trimToMemoryLimit(30 + 3 * overhead);
+    QCOMPARE(history.undoSteps().count(), 2);
+    QCOMPARE(history.totalSize(), 20 + 2 * overhead);
+    history.clear();
+    history.addUndo(ProjectUndoHistory::Step(), 10, true); // alone, a slice change stays: nothing to undo past
+    history.trimToMemoryLimit(-1);
+    QCOMPARE(history.undoSteps().count(), 1);
+    history.clear();
+
     // A step's size is counted in 64 bits: a step over 2 GB adds up correctly
     history.addUndo(ProjectUndoHistory::Step(), qint64(3000) * 1024 * 1024);
     QCOMPARE(history.totalSize(), qint64(3000) * 1024 * 1024 + overhead);
