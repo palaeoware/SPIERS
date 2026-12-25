@@ -38,12 +38,14 @@ INCLUDEPATH += $$PWD
 
 HEADERS += \
     editcoretests.h \
+    exclusivefilelock.h \
     statedump.h \
     syntheticdataset.h \
     testharness.h
 
 SOURCES += \
     main.cpp \
+    exclusivefilelock.cpp \
     statedump.cpp \
     syntheticdataset.cpp \
     testharness.cpp \

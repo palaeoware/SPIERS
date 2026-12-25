@@ -57,6 +57,7 @@ private slots:
     void importLegacyDataset();
     void importStopsOnEscape();
     void missingSegmentFileLoadsEmpty();
+    void saveAsReportsAFailedCopy();
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
     void panelsStartDockedInTheForm();

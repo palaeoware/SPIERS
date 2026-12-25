@@ -23,6 +23,7 @@
 #include "progressdialog.h"
 #include "curves.h"
 #include "editcoretests.h"
+#include "exclusivefilelock.h"
 #include "fileio.h"
 #include "globals.h"
 #include "mainwindow.h"
@@ -1649,6 +1650,52 @@ void TestProjectLifecycle::missingSegmentFileLoadsEmpty()
     }
     Harness::gotoSlice(1);
     QVERIFY2(Harness::currentSliceFingerprint() != QString(), "the other slices load as before");
+}
+
+/**
+ *
+ * File > Save As stops when a working file cannot be copied (here another
+ * program holds it open): it says so, removes the part copied, and the
+ * dataset stays open under its old name. It used to ignore the failure and
+ * switch to a copy that lacked the file.
+ *
+ **/
+void TestProjectLifecycle::saveAsReportsAFailedCopy()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_save_as_failed_copy");
+    spec.slices = 4;
+    spec.seed = 90;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    requireProject()->sliceWriter().flush();
+    const QString settings = requireProject()->fullSettingsFileName();
+    const QString root = QFileInfo(settings).absolutePath();
+    const QDir folder(settings.left(settings.length() - 4));
+    const QString copyName = QStringLiteral("lifecycle_save_as_failed_copy_copy");
+    QDir(root + QStringLiteral("/") + copyName).removeRecursively();
+
+    const QStringList segmentFiles = folder.entryList({QStringLiteral("s1_*")}, QDir::Files, QDir::Name);
+    QVERIFY(!segmentFiles.isEmpty());
+    ExclusiveFileLock lock(folder.filePath(segmentFiles.at(1)));
+    if (!lock.locked()) QSKIP("cannot hold a file open on this platform");
+
+    DialogResponder::instance()->pushHandler([copyName](QWidget *widget) -> bool
+    {
+        QInputDialog *dialog = qobject_cast<QInputDialog *>(widget);
+        if (dialog == nullptr) return false;
+        dialog->setTextValue(copyName);
+        dialog->accept();
+        return true;
+    });
+    QMetaObject::invokeMethod(Harness::window(), "SaveAs", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QVERIFY2(!DialogResponder::instance()->messages().filter(segmentFiles.at(1)).isEmpty(),
+             qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+    QVERIFY2(!QDir(root + QStringLiteral("/") + copyName).exists(), "the part copied is removed");
+    QVERIFY(!QFile::exists(root + QStringLiteral("/") + copyName + QStringLiteral(".spe")));
+    QCOMPARE(requireProject()->fullSettingsFileName(), settings);
 }
 
 /**

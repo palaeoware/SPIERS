@@ -165,13 +165,14 @@ bool ProgressDialog::Copy(QDir source, QDir dest, bool cancellable)
  *
  * Copies the files of @p source into @p dest, one at a time, leaving out old
  * SPIERS curve files (named "curves..."; ImportLegacyCurves() reads them).
- * With @p cancellable, Escape stops it between files: it then returns false,
+ * With @p cancellable, Escape stops it between files. A file that cannot be
+ * copied stops it too, with a message naming it. Either way it returns false,
  * and the caller removes what it copied.
  *
  **/
 bool ProgressDialog::CopyFiles(QDir source, QDir dest, bool cancellable)
 {
-    const QStringList FilesToCopy = source.entryList();
+    const QStringList FilesToCopy = source.entryList(QDir::Files);
     const QString n1 = source.canonicalPath();
     const QString n2 = dest.canonicalPath();
 
@@ -187,7 +188,12 @@ bool ProgressDialog::CopyFiles(QDir source, QDir dest, bool cancellable)
     progressBar->setMaximum(FilesToCopy.count());
     for (const QString &str : FilesToCopy)
     {
-        if (str.left(6) != "curves") QFile::copy(n1 + "/" + str, n2 + "/" + str);
+        if (str.left(6) != "curves" && !QFile::copy(n1 + "/" + str, n2 + "/" + str))
+        {
+            Message(QStringLiteral("Could not copy %1 (is it open in another program, or the disk full?). The copy has been stopped and removed.").arg(str));
+            stopped = true;
+            break;
+        }
         progressBar->setValue(n++);
         if (stopRequested())
         {
