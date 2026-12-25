@@ -502,7 +502,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
         }
         else
         {
-            //qDebug()<<"It didn't exist - creating";
+            // No file: an empty segment (every pixel 0), as missing masks and locks are
             if (slot == nullptr) slot = new QImage;
             *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
             //set up the CLUT
@@ -511,6 +511,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
             for (int i = 0; i < 256; i++)
                 clut[i] = qRgb(i, i, i);
             slot->setColorTable(clut);
+            slot->fill(0);
         }
     }
 

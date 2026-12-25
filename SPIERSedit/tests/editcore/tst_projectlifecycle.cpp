@@ -1601,6 +1601,58 @@ void TestProjectLifecycle::importStopsOnEscape()
 
 /**
  *
+ * A slice whose segment file is missing loads that segment as empty (every
+ * pixel 0), as missing mask and lock files do. It used to get an image whose
+ * pixels were never set: whatever the memory held. Memory filled with 0xAB
+ * and freed first makes such leftovers show.
+ *
+ **/
+void TestProjectLifecycle::missingSegmentFileLoadsEmpty()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_missing_segment_file");
+    spec.slices = 4;
+    spec.seed = 89;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::pressGenerate(0); // grey in every slice, so an empty one stands out
+    Harness::gotoSlice(0);
+    requireProject()->sliceWriter().flush();
+    const QString settings = requireProject()->fullSettingsFileName();
+    const QDir folder(settings.left(settings.length() - 4));
+    const QStringList segmentFiles = folder.entryList({QStringLiteral("s1_*")}, QDir::Files, QDir::Name);
+    QCOMPARE(segmentFiles.count(), spec.slices);
+    QVERIFY(QFile::remove(folder.filePath(segmentFiles.at(2))));
+    ClearCache();
+
+    const ProjectGeometry geometry = requireProject()->geometry();
+    {
+        QList<QImage> garbage;
+        for (int i = 0; i < 16; i++)
+        {
+            QImage image(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+            image.fill(0xAB);
+            garbage.append(image);
+        }
+    }
+    Harness::gotoSlice(2);
+    {
+        PixelBuffersLocker pixelsLocker;
+        const QImage *grey = requireProject()->greyArrays().at(0);
+        int nonZero = 0;
+        for (int y = 0; y < grey->height(); y++)
+        {
+            const uchar *row = grey->constScanLine(y);
+            for (int x = 0; x < geometry.fwidth; x++) if (row[x] != 0) nonZero++;
+        }
+        QCOMPARE(nonZero, 0);
+    }
+    Harness::gotoSlice(1);
+    QVERIFY2(Harness::currentSliceFingerprint() != QString(), "the other slices load as before");
+}
+
+/**
+ *
  * File > New and File > Open each install a new Project, and the previous one
  * is destroyed once nothing holds it (it is deleted with deleteLater, after the
  * 3D preview build that may hold it has stopped).
