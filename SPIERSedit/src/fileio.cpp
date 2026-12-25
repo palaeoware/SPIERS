@@ -3024,9 +3024,8 @@ void ReadSettings()
     {
         requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
         {
-            in >> brushSettings.segmentAppliesLocks;
+            in >> brushSettings.segmentAppliesLocks; // an older file without it keeps the default, off
         });
-        g_mainWindow->actionSegment_brush_applies_locks->setChecked(requireProject()->brushSettings().segmentAppliesLocks);
     }
     if (!in.atEnd())
     {

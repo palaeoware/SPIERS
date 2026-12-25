@@ -945,6 +945,7 @@ void MainWindow::SetUpGUIFromSettings()
 
     actionHidden_masks_locked_for_generation->setChecked(requireProject()->generationSettings().hiddenMasksLocked);
     actionSegment_brush_applies_masks->setChecked(requireProject()->brushSettings().segmentAppliesMasks);
+    actionSegment_brush_applies_locks->setChecked(requireProject()->brushSettings().segmentAppliesLocks);
 
     actionSquare->setChecked(requireProject()->brushSettings().square);
     actionCurve_markers_as_crosses->setChecked(requireProject()->editingOptions().curveMarkersAsCrosses);

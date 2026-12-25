@@ -46,6 +46,7 @@ private slots:
     void refusedSettingsFileKeepsTheOpenProject();
     void eachNewAndOpenStartsAFreshProject();
     void olderFileWithoutZSamplingOpensUnsampled();
+    void olderFileWithoutSegmentBrushLocksUnticksIt();
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
     void panelsStartDockedInTheForm();

@@ -897,6 +897,85 @@ void TestProjectLifecycle::olderFileWithoutZSamplingOpensUnsampled()
 
 /**
  *
+ * A .spe written before "Segment brush applies locks" was added ends before
+ * that value. Opening one while another project has the option ticked gives
+ * the default, off, in the project and in the menu tick, as File > New does
+ * (the tick used to keep the other project's state while the project had it
+ * off).
+ *
+ **/
+void TestProjectLifecycle::olderFileWithoutSegmentBrushLocksUnticksIt()
+{
+    QString error;
+    MainWindow *window = Harness::window();
+    auto setAppliesLocks = [window](bool applies)
+    {
+        requireProject()->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
+        {
+            brushSettings.segmentAppliesLocks = applies;
+        });
+        window->actionSegment_brush_applies_locks->setChecked(applies);
+    };
+    auto readFile = [](const QString &name)
+    {
+        QFile file(name);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_old_no_brush_locks");
+    spec.slices = 3;
+    spec.seed = 61;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const QString speFile = requireProject()->fullSettingsFileName();
+    // The value's place in the file: the one byte that differs between saving it off and on
+    setAppliesLocks(false);
+    Harness::saveProject();
+    const QByteArray withoutLocks = readFile(speFile);
+    setAppliesLocks(true);
+    Harness::saveProject();
+    const QByteArray withLocks = readFile(speFile);
+    QCOMPARE(withLocks.size(), withoutLocks.size());
+    qsizetype valueAt = -1;
+    for (qsizetype i = 0; i < withLocks.size(); i++)
+    {
+        if (withLocks.at(i) != withoutLocks.at(i))
+        {
+            QCOMPARE(valueAt, qsizetype(-1)); // one byte only
+            valueAt = i;
+        }
+    }
+    QVERIFY(valueAt > 0);
+
+    // New and Open save the open project first, so switch to another project before cutting the file
+    DatasetSpec otherSpec;
+    otherSpec.name = QStringLiteral("lifecycle_old_no_brush_locks_other");
+    otherSpec.slices = 3;
+    otherSpec.seed = 62;
+    QVERIFY2(Harness::createProject(otherSpec, 1, &error), qPrintable(error));
+    setAppliesLocks(true);
+    QFile file(speFile);
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QCOMPARE(file.write(withLocks.left(valueAt)), valueAt);
+    file.close();
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    QCOMPARE(requireProject()->brushSettings().segmentAppliesLocks, false);
+    QCOMPARE(window->actionSegment_brush_applies_locks->isChecked(), false);
+
+    // File > New starts with it off too
+    setAppliesLocks(true);
+    DatasetSpec newSpec;
+    newSpec.name = QStringLiteral("lifecycle_old_no_brush_locks_new");
+    newSpec.slices = 3;
+    newSpec.seed = 63;
+    QVERIFY2(Harness::createProject(newSpec, 1, &error), qPrintable(error));
+    QCOMPARE(requireProject()->brushSettings().segmentAppliesLocks, false);
+    QCOMPARE(window->actionSegment_brush_applies_locks->isChecked(), false);
+}
+
+/**
+ *
  * File > New and File > Open each install a new Project, and the previous one
  * is destroyed once nothing holds it (it is deleted with deleteLater, after the
  * 3D preview build that may hold it has stopped).
