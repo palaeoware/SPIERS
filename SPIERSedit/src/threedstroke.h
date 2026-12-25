@@ -185,6 +185,16 @@ public:
 
     /// The record's changes and old values, uncompressed. Touches no project data: safe on any thread
     static ThreeDStrokeChanges decompress(const ThreeDStrokeSlice &record);
+    /**
+     *
+     * Adds @p more (records made after @p into's) to @p into: a record for a
+     * slice @p into already holds is combined with it (one record from the
+     * state before the first to the state after the second), others are
+     * appended. Returns false, changing nothing, if a record cannot be
+     * combined (same slice, but another area or other buffers).
+     *
+     **/
+    static bool mergeRecords(QList<ThreeDStrokeSlice> *into, const QList<ThreeDStrokeSlice> &more);
 
     /// For each buffer the record stores (masks, locks, then each segment), whether the stroke changed any byte of it
     static QList<bool> changedParts(const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes);

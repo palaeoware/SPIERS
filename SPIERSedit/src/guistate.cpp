@@ -82,6 +82,26 @@ void GuiState::setThreeDStrokeActive(bool active)
     m_threeDStrokeActive = active;
 }
 
+GuiState::LargeUndoRunAnswer GuiState::largeUndoRunAnswer() const
+{
+    return m_largeUndoRunAnswer;
+}
+
+void GuiState::setLargeUndoRunAnswer(const LargeUndoRunAnswer &answer)
+{
+    m_largeUndoRunAnswer = answer;
+}
+
+int GuiState::largeUndoQuestionsShown() const
+{
+    return m_largeUndoQuestionsShown;
+}
+
+void GuiState::noteLargeUndoQuestionShown()
+{
+    m_largeUndoQuestionsShown++;
+}
+
 GuiState::ThreeDUndoChoice GuiState::threeDUndoChoice() const
 {
     return m_threeDUndoChoice;

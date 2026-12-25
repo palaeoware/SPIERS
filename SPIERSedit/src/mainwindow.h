@@ -105,6 +105,9 @@ public:
     {
         bool currentSliceChanged = false;       /// The current slice's buffers were changed (the step compares them with the baseline)
         bool discardUndo = false;               /// The user chose no undo: the history is cleared when the command ends
+        QString label;                          /// The open step's label (for the run's large undo answer)
+        bool answered = false;                  /// The large undo question was answered (or its answer reused) in this step
+        bool keep = true;                       /// That answer: keep undo
         QList<ThreeDStrokeSlice> otherSlices;   /// What changed on each other slice, as a 3D stroke keeps it
     };
     /// The pixel work of the CommandStep that is open (empty when none is)

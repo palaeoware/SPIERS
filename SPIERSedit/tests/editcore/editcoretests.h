@@ -112,6 +112,8 @@ private slots:
     void generateOverSlicesIsOneUndoStep_data();
     void generateOverSlicesIsOneUndoStep();
     void generateAsksBeforeLargeUndo();
+    void generateAutoRunOverSlicesIsOneStep();
+    void rangeDragAsksOnceAndEndsIfReleasedDuringTheQuestion();
     void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();

@@ -3803,6 +3803,135 @@ void TestEditing::generateAsksBeforeLargeUndo()
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
 }
 
+namespace
+{
+/// Lowers the large undo threshold so Generate over the slices asks; the responder answers with the default button, Keep undo
+struct LargeUndoKeeper
+{
+    LargeUndoKeeper()
+    {
+        guiState().setThreeDUndoAskBytes(1);
+        guiState().setThreeDUndoChoice(GuiState::ThreeDUndoChoice::Ask);
+        DialogResponder::instance()->reset();
+    }
+    ~LargeUndoKeeper()
+    {
+        guiState().setThreeDUndoAskBytes(GuiState::THREE_D_UNDO_ASK_BYTES);
+        guiState().setThreeDUndoChoice(GuiState::ThreeDUndoChoice::Ask);
+        DialogResponder::instance()->reset();
+    }
+    /// The large undo questions asked so far
+    int asked() const
+    {
+        return static_cast<int>(DialogResponder::instance()->messages().filter(QStringLiteral("undoable")).count());
+    }
+};
+}
+
+/**
+ *
+ * With Generate auto on and every slice selected, a run of changes to one
+ * setting (a held arrow) is one step holding every slice, and the large undo
+ * question is asked once for the run, not for each change. Undo puts back
+ * the setting and every slice as before the run, Redo as after it.
+ *
+ **/
+void TestEditing::generateAutoRunOverSlicesIsOneStep()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_generate_undo_auto_run"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    window->GenerateAuto->setChecked(false);
+    window->tabWidget->setCurrentIndex(0);
+    writeEverySlice(5);
+    Harness::selectAllSlices(); //after moving through the slices, which selects the current one only
+    invokeSlot("UndoTimer");
+    const QStringList before = sliceFiles();
+    const QStringList settingsBefore = generationSettingLines();
+    const int stepsBefore = undoStepCount();
+
+    LargeUndoKeeper keeper;
+    window->GenerateAuto->setChecked(true);
+    auto autoOff = qScopeGuard([window]()
+    {
+        window->GenerateAuto->setChecked(false);
+    });
+    const int start = window->LinearRedSpinBox->value();
+    for (int i = 1; i <= 3; i++)
+    {
+        window->LinearRedSpinBox->setValue(start + 20 * i);
+        Harness::processEvents();
+    }
+    window->GenerateAuto->setChecked(false);
+    invokeSlot("UndoTimer");
+    const QStringList after = sliceFiles();
+    const QStringList settingsAfter = generationSettingLines();
+    QVERIFY(after != before);
+    QCOMPARE(keeper.asked(), 1);
+    QCOMPARE(undoStepCount(), stepsBefore + 1);
+
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == before, "Undo put back every slice as before the run");
+    QCOMPARE(generationSettingLines(), settingsBefore);
+    invokeSlot("Redo");
+    QVERIFY2(sliceFiles() == after, "Redo made the whole run again");
+    QCOMPARE(generationSettingLines(), settingsAfter);
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == before, "Undo again");
+}
+
+/**
+ *
+ * A range histogram drag with Generate auto on over every slice asks the
+ * large undo question once. If the mouse button was let go while the
+ * question was open (here it always is: the test's events hold no real
+ * button), the drag ends: later moves without a button do not move the
+ * range line.
+ *
+ **/
+void TestEditing::rangeDragAsksOnceAndEndsIfReleasedDuringTheQuestion()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_generate_undo_drag"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    window->GenerateAuto->setChecked(false);
+    window->tabWidget->setCurrentIndex(2);
+    Harness::selectAllSlices();
+    invokeSlot("UndoTimer");
+    LargeUndoKeeper keeper;
+    window->GenerateAuto->setChecked(true);
+    auto autoOff = qScopeGuard([window]()
+    {
+        window->GenerateAuto->setChecked(false);
+    });
+    const int top = requireProject()->segments()[requireProject()->currentSegment()]->RangeTop;
+    QGraphicsScene *scene = guiState().rangeScene();
+    auto send = [scene](QEvent::Type type, int x, Qt::MouseButton button)
+    {
+        QGraphicsSceneMouseEvent event(type);
+        event.setScenePos(QPointF(x, 100));
+        event.setButton(type == QEvent::GraphicsSceneMouseMove ? Qt::NoButton : button);
+        event.setButtons(type == QEvent::GraphicsSceneMouseRelease ? Qt::NoButton : Qt::MouseButtons(button));
+        QApplication::sendEvent(scene, &event);
+        Harness::processEvents();
+    };
+    send(QEvent::GraphicsSceneMousePress, top - 3, Qt::LeftButton);
+    const int afterPress = requireProject()->segments()[requireProject()->currentSegment()]->RangeTop;
+    QCOMPARE(keeper.asked(), 1);
+    // The button is not held (no real mouse): moves without a button must not drag the line
+    QGraphicsSceneMouseEvent move(QEvent::GraphicsSceneMouseMove);
+    for (int x = top - 10; x >= top - 40; x -= 10)
+    {
+        move.setScenePos(QPointF(x, 100));
+        move.setButtons(Qt::NoButton);
+        QApplication::sendEvent(scene, &move);
+        Harness::processEvents();
+    }
+    QCOMPARE(requireProject()->segments()[requireProject()->currentSegment()]->RangeTop, afterPress);
+    QCOMPARE(keeper.asked(), 1);
+    send(QEvent::GraphicsSceneMouseRelease, top - 40, Qt::LeftButton);
+}
+
 /**
  *
  * Each undo step records what made it, the slice and the time, for the undo

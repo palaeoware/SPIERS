@@ -22,6 +22,7 @@
 #include "display.h"
 #include "undo.h"
 
+#include <QApplication>
 #include <QList>
 #include <QPen>
 #include <QBrush>
@@ -225,8 +226,11 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
         }
 
 
+        const int questionsShown = guiState().largeUndoQuestionsShown();
         Refresh();
         if (g_mainWindow->GenerateAuto->checkState()) g_mainWindow->GenButton();
+        // A question box (large undo) took the mouse: if the button was let go meanwhile, the release never came here
+        if (guiState().largeUndoQuestionsShown() != questionsShown && QApplication::mouseButtons() == Qt::NoButton) MouseUp();
     }
 }
 

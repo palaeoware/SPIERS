@@ -63,9 +63,10 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
   radius, adjustment): changes to the generation settings. As for the Output
   panel, a run of changes to one setting, or one drag in the range
   histogram, is one step. With *Generate auto* ticked, the step also holds
-  the regenerated images, so Undo puts back both; when more slices than the
-  current one are selected, each change in a run is its own step. The
-  machine learning settings are not undo steps.
+  the regenerated images of every selected slice, so Undo puts back both,
+  and a run is still one step. If SPIERSedit asks about undo memory (see
+  *Generate* below), it asks once for the run or the drag. The machine
+  learning settings are not undo steps.
 - *Generate linear*, *Generate range*, *Generate LCE*, *Radial correction*,
   *Generate gradient*: pressing *Generate*. The step holds every selected
   slice the generation changed, so Undo puts them all back. Like the 3D

@@ -468,13 +468,22 @@ public:
         if (otherSlices == 0) return;
         // Each slice stores its changes and its old values for the segments it writes: at most twice the grey data
         const qint64 estimate = otherSlices * segments.count() * static_cast<qint64>(geometry.fwidth4) * geometry.fheight * 2;
-        if (!KeepLargeUndo(estimate, QStringLiteral("Generate Undo"),
+        // Asked once for a step, and once for a run of changes (a held arrow, a drag) that the step continues
+        MainWindow::CommandSliceWork &work = g_mainWindow->commandSliceWork();
+        const GuiState::LargeUndoRunAnswer run = guiState().largeUndoRunAnswer();
+        bool keep = true;
+        if (work.answered) keep = work.keep;
+        else if (run.valid && run.label == work.label && run.revision == requireProject()->undoHistory().revision()) keep = run.keep;
+        else keep = KeepLargeUndo(estimate, QStringLiteral("Generate Undo"),
                            QStringLiteral("Making this generation undoable may need up to %1 of memory (it changes %2 other slices).\n\n"
                                           "Keep undo: the generation can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
                                           "No undo: nothing is stored. The generation cannot be undone, and the undo history is cleared.")
-                           .arg(QLocale().formattedDataSize(estimate)).arg(otherSlices)))
+                           .arg(QLocale().formattedDataSize(estimate)).arg(otherSlices));
+        work.answered = true;
+        work.keep = keep;
+        if (!keep)
         {
-            g_mainWindow->commandSliceWork().discardUndo = true;
+            work.discardUndo = true;
             return;
         }
         m_recording = true;
@@ -519,7 +528,8 @@ public:
         }
         MainWindow::CommandSliceWork &work = g_mainWindow->commandSliceWork();
         work.currentSliceChanged = true;
-        work.otherSlices.append(m_records);
+        // A step that generates twice (a range drag also sets the range boxes, which generate) keeps one record a slice
+        if (!ThreeDStroke::mergeRecords(&work.otherSlices, m_records)) work.otherSlices.append(m_records);
         m_records.clear();
         m_compressing.clear();
     }

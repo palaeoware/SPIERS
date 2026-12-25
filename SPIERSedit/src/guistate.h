@@ -87,6 +87,28 @@ public:
     qint64 threeDUndoAskBytes() const;
     void setThreeDUndoAskBytes(qint64 bytes);
 
+    /**
+     *
+     * The large undo answer given during a run of changes (a held arrow, a
+     * range histogram drag, with Generate auto over several slices): the
+     * label of the step, and the history revision once it was stored. A
+     * change that continues the run (same label, revision unchanged) uses the
+     * answer rather than asking again.
+     *
+     **/
+    struct LargeUndoRunAnswer
+    {
+        QString label;          /// The step's label
+        quint64 revision = 0;   /// ProjectUndoHistory::revision() after the step
+        bool keep = true;       /// The answer: keep undo
+        bool valid = false;     /// An answer is remembered
+    };
+    LargeUndoRunAnswer largeUndoRunAnswer() const;
+    void setLargeUndoRunAnswer(const LargeUndoRunAnswer &answer);
+    /// The number of large undo questions shown so far (a drag ends if its button was let go meanwhile)
+    int largeUndoQuestionsShown() const;
+    void noteLargeUndoQuestionShown();
+
     static constexpr int SLOW_WORK_SHOW_AFTER_MS = 1000; /// Work running longer than this shows a progress dialog
     /// How long work runs before SlowWorkProgress shows its dialog (SLOW_WORK_SHOW_AFTER_MS; tests lower it)
     int slowWorkShowAfterMs() const;
@@ -140,6 +162,8 @@ private:
     bool m_threeDStrokeActive = false; /// A 3D brush stroke is being drawn
     ThreeDUndoChoice m_threeDUndoChoice = ThreeDUndoChoice::Ask; /// The answer to keep for this session
     qint64 m_threeDUndoAskBytes = THREE_D_UNDO_ASK_BYTES;        /// Ask above this much undo data
+    LargeUndoRunAnswer m_largeUndoRunAnswer;                     /// The answer for the run of changes going on
+    int m_largeUndoQuestionsShown = 0;                           /// Large undo questions shown so far
     int m_slowWorkShowAfterMs = SLOW_WORK_SHOW_AFTER_MS;          /// Show a progress dialog after this long
     SlowWorkProgress *m_slowWorkProgress = nullptr;              /// The outermost slow work running
     int m_lastMouseX = 0;          /// Cursor x over the slice

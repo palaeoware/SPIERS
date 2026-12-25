@@ -170,7 +170,13 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   `MainWindow::commandSliceWork()`; the outermost `CommandStep` stores them as the step's `OtherSlices` (Undo and Redo
   apply them as for a 3D stroke) and the current slice through the pixel baseline. Outside a `CommandStep` nothing is
   recorded. Above `GuiState::threeDUndoAskBytes()` the user is asked (`KeepLargeUndo()`, shared with the 3D brush);
-  no undo sets `discardUndo` and the step clears the history instead. A run with other-slice records never merges.
+  no undo sets `discardUndo` and the step clears the history instead.
+- A run with Generate auto over several slices merges like any other: `ThreeDStroke::mergeRecords()` combines each
+  slice's record with the step's (changes XOR; old value from the first where it changed the byte, else the second),
+  also within one step (a range drag generates twice). The large undo answer is asked once a step and reused by a
+  change that continues the run (`GuiState::largeUndoRunAnswer()`: label and history revision, as merging checks).
+  A question box during a range drag swallows the mouse release: `RangeHistogramScene::DoMouse()` ends the drag if a
+  question was shown (`largeUndoQuestionsShown()`) and no button is held.
 - "Move item to group" waits for a group to be picked (`m_outputRegroupMode`, objects marked `TempSelected`).
   `EndOutputRegroupMode()` ends the wait in Undo, Redo, `Start()` and `ReplaceWithFreshProject()`: anything that can
   replace the output objects must end it, or the next selection moves the wrong objects.

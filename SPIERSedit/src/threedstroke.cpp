@@ -332,6 +332,58 @@ ThreeDStrokeChanges ThreeDStroke::compress(const ThreeDStrokeChanges &uncompress
     return result;
 }
 
+bool ThreeDStroke::mergeRecords(QList<ThreeDStrokeSlice> *into, const QList<ThreeDStrokeSlice> &more)
+{
+    // Checked first, so a failure changes nothing
+    QList<int> matches;
+    for (const ThreeDStrokeSlice &record : more)
+    {
+        int match = -1;
+        for (int i = 0; i < into->count(); i++)
+        {
+            if (into->at(i).slice == record.slice) match = i;
+        }
+        if (match >= 0)
+        {
+            const ThreeDStrokeSlice &first = into->at(match);
+            if (first.area != record.area || first.masks != record.masks || first.locks != record.locks || first.segments != record.segments) return false;
+        }
+        matches.append(match);
+    }
+    for (int r = 0; r < more.count(); r++)
+    {
+        if (matches.at(r) < 0)
+        {
+            into->append(more.at(r));
+            continue;
+        }
+        ThreeDStrokeSlice &first = (*into)[matches.at(r)];
+        const ThreeDStrokeChanges earlier = decompress(first);
+        const ThreeDStrokeChanges later = decompress(more.at(r));
+        const qsizetype size = qMin(earlier.changes.size(), later.changes.size());
+        ThreeDStrokeChanges combined;
+        combined.changes = QByteArray(size, '\0');
+        combined.oldValues = QByteArray(size, '\0');
+        const char *change1 = earlier.changes.constData();
+        const char *old1 = earlier.oldValues.constData();
+        const char *change2 = later.changes.constData();
+        const char *old2 = later.oldValues.constData();
+        char *change = combined.changes.data();
+        char *old = combined.oldValues.data();
+        for (qsizetype i = 0; i < size; i++)
+        {
+            // Before the first XOR after the second; the old value is the first's where it changed the byte, else
+            // the second's (the byte was then as before the first); zero where the two cancel out
+            change[i] = static_cast<char>(change1[i] ^ change2[i]);
+            if (change[i] != 0) old[i] = change1[i] != 0 ? old1[i] : old2[i];
+        }
+        const ThreeDStrokeChanges compressed = compress(combined);
+        first.changes = compressed.changes;
+        first.oldValues = compressed.oldValues;
+    }
+    return true;
+}
+
 ThreeDStrokeChanges ThreeDStroke::decompress(const ThreeDStrokeSlice &record)
 {
     ThreeDStrokeChanges result;

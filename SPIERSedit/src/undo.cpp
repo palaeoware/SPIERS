@@ -23,6 +23,7 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScopeGuard>
 
 #include <QHash>
 #include <QSet>
@@ -513,6 +514,7 @@ bool KeepLargeUndo(qint64 estimate, const QString &title, const QString &questio
     if (guiState().threeDUndoChoice() == GuiState::ThreeDUndoChoice::Keep) return true;
     if (guiState().threeDUndoChoice() == GuiState::ThreeDUndoChoice::Discard) return false;
 
+    guiState().noteLargeUndoQuestionShown();
     QMessageBox box(QMessageBox::Question, title, question, QMessageBox::NoButton, g_mainWindow);
     QPushButton *keepButton = box.addButton(QStringLiteral("Keep undo"), QMessageBox::AcceptRole);
     box.addButton(QStringLiteral("No undo"), QMessageBox::RejectRole);
@@ -575,6 +577,7 @@ CommandStep::CommandStep(MainWindow *window, const QString &description, bool me
     : m_window(window), m_description(description), m_mergeRuns(mergeRuns)
 {
     m_recording = guiState().openCommandSteps() == 0 && (!mergeRuns || guiState().active());
+    if (guiState().openCommandSteps() == 0) m_window->commandSliceWork().label = description;
     guiState().setOpenCommandSteps(guiState().openCommandSteps() + 1);
     if (!m_recording) return;
     m_window->MakeUndo(); //edits not yet stored are a step of their own
@@ -592,6 +595,17 @@ CommandStep::~CommandStep()
     // The outermost step takes the pixel work done inside it (Generate over slices)
     MainWindow::CommandSliceWork sliceWork;
     if (guiState().openCommandSteps() == 0) sliceWork = std::exchange(m_window->commandSliceWork(), MainWindow::CommandSliceWork());
+    // The run's answer, kept with the revision the history has once this step is done with
+    auto rememberAnswer = qScopeGuard([&sliceWork]()
+    {
+        if (!sliceWork.answered) return;
+        GuiState::LargeUndoRunAnswer answer;
+        answer.label = sliceWork.label;
+        answer.revision = requireProject()->undoHistory().revision();
+        answer.keep = sliceWork.keep;
+        answer.valid = true;
+        guiState().setLargeUndoRunAnswer(answer);
+    });
     if (sliceWork.discardUndo)
     {
         m_window->ClearUndoHistory(QStringLiteral("%1 without undo").arg(m_description)); //nothing recorded: undoing past it would restore only this slice
@@ -638,14 +652,16 @@ CommandStep::~CommandStep()
     // slice's grey changed too: the step's pixel changes take this change in as well
     ProjectUndoHistory &history = requireProject()->undoHistory();
     const bool onlySettings = (settingsChanged || generationChanged) && !curvesChanged && !objectsChanged && !masksOrSegmentsChanged;
-    if (m_mergeRuns && onlySettings && sliceWork.otherSlices.isEmpty() && history.redoSteps().isEmpty() && !history.undoSteps().isEmpty())
+    if (m_mergeRuns && onlySettings && history.redoSteps().isEmpty() && !history.undoSteps().isEmpty())
     {
         UndoEvent *newest = history.undoSteps().first().data();
-        const bool sameRun = newest->Description == m_description && newest->MergeRevision == history.revision()
-                             && newest->Slice == requireProject()->currentFile() && newest->OtherSlices.isEmpty()
+        bool sameRun = newest->Description == m_description && newest->MergeRevision == history.revision()
+                             && newest->Slice == requireProject()->currentFile()
                              && newest->StoredOutputSettings == settingsChanged && newest->StoredGenerationSettings == generationChanged
                              && (!settingsChanged || newest->OutputSettingsAfter == m_settingsBefore)
                              && (!generationChanged || newest->GenerationSettingsAfter == m_generationBefore);
+        // Generate auto over several slices: each slice's records combine with the step's (first, as it may fail)
+        if (sameRun && !ThreeDStroke::mergeRecords(&newest->OtherSlices, sliceWork.otherSlices)) sameRun = false;
         if (sameRun)
         {
             if (settingsChanged) newest->OutputSettingsAfter = settingsNow;
@@ -685,7 +701,7 @@ CommandStep::~CommandStep()
             event.OutputObjectsAfter = objectsNow;
         }
     });
-    if (m_mergeRuns && onlySettings && sliceWork.otherSlices.isEmpty() && !history.undoSteps().isEmpty())
+    if (m_mergeRuns && onlySettings && !history.undoSteps().isEmpty())
     {
         UndoEvent *stored = history.undoSteps().first().data();
         if ((stored->StoredOutputSettings || stored->StoredGenerationSettings) && stored->Description == m_description)
