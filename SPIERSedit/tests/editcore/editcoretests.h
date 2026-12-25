@@ -50,6 +50,8 @@ private slots:
     void sourceRecompressionKeepsFilesItCannotWrite();
     void sourceRecompressionToGreyJpgWritesGreyFiles();
     void workingRecompressionStopsOnEscape();
+    void sourceRecompressionStopsOnEscape_data();
+    void sourceRecompressionStopsOnEscape();
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
     void panelsStartDockedInTheForm();

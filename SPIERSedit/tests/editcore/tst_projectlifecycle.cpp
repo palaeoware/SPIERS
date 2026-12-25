@@ -1145,6 +1145,88 @@ void TestProjectLifecycle::workingRecompressionStopsOnEscape()
     QCOMPARE(everySliceFingerprint(), before);
 }
 
+void TestProjectLifecycle::sourceRecompressionStopsOnEscape_data()
+{
+    QTest::addColumn<bool>("toGrey");
+    QTest::newRow("same colours") << false;
+    QTest::newRow("to greyscale") << true;
+}
+
+/**
+ *
+ * Escape stops Recompress source files between images. The images done so
+ * far are in the new format, the rest as they were; the project names each
+ * one where it is, also after saving and reopening, and every slice loads.
+ * With greyscale conversion the dataset then holds grey and colour images
+ * side by side, and is not marked greyscale. Escape used to be ignored.
+ *
+ **/
+void TestProjectLifecycle::sourceRecompressionStopsOnEscape()
+{
+    QFETCH(bool, toGrey);
+    QString error;
+    DatasetSpec spec;
+    spec.name = toGrey ? QStringLiteral("lifecycle_recompress_source_escape_grey") : QStringLiteral("lifecycle_recompress_source_escape");
+    spec.slices = 10;
+    spec.seed = 84;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    if (toGrey)
+    {
+        // Grey pixels saved as colour, as the question expects
+        for (const QString &file : requireProject()->slices().fullFiles)
+        {
+            QImage image(file);
+            QVERIFY(image.convertToFormat(QImage::Format_Grayscale8).convertToFormat(QImage::Format_RGB32).save(file));
+        }
+        ClearCache();
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr || box->windowTitle() != QStringLiteral("Convert to Greyscale?")) return false;
+            box->button(QMessageBox::Yes)->click();
+            return true;
+        });
+    }
+    const QStringList before = everySliceFingerprint();
+    const QStringList originals = requireProject()->slices().fullFiles;
+
+    {
+        ProgressInterrupter interrupter;
+        ProgressDialog recompress;
+        recompress.CompressAllSourceFiles(0); // the synthetic slices are PNGs: to BMP
+        QVERIFY(interrupter.sent());
+    }
+    QVERIFY(!guiState().timersPaused());
+    const QStringList files = requireProject()->slices().fullFiles;
+    QCOMPARE(files.count(), originals.count());
+    int converted = 0;
+    for (int slice = 0; slice < files.count(); slice++)
+    {
+        QVERIFY2(QFileInfo(files.at(slice)).isFile(), qPrintable(files.at(slice)));
+        if (files.at(slice) != originals.at(slice))
+        {
+            converted++;
+            QVERIFY(files.at(slice).endsWith(QStringLiteral(".bmp")));
+            QVERIFY(!QFile::exists(originals.at(slice)));
+            if (toGrey) QCOMPARE(QImage(files.at(slice)).format(), QImage::Format_Indexed8);
+        }
+    }
+    QVERIFY2(converted > 0 && converted < files.count(), qPrintable(QStringLiteral("%1 of %2 converted: stopped part-way").arg(converted).arg(files.count())));
+    QCOMPARE(requireProject()->slices().files, files); // every slice is a working slice here
+
+    // The .spe names each image where it is
+    const QString speFile = Harness::settingsFile();
+    DatasetSpec otherSpec;
+    otherSpec.name = spec.name + QStringLiteral("_other");
+    otherSpec.slices = 3;
+    otherSpec.seed = 85;
+    QVERIFY2(Harness::createProject(otherSpec, 1, &error), qPrintable(error));
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().fullFiles, files);
+    QCOMPARE(everySliceFingerprint(), before);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(), qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+}
+
 /**
  *
  * File > New and File > Open each install a new Project, and the previous one

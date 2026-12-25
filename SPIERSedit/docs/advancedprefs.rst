@@ -68,7 +68,9 @@ space once the user is confident that all generation operations have
 been completed.
 Each image is written in its new format before the original is
 deleted: an image that cannot be read or written is left as it was, and
-a message at the end says how many.
+a message at the end says how many. Pressing *Escape* stops it after the
+image in hand: the images done so far are in the new format, the others
+as they were, and the dataset works with both.
 
 *(Re)compress working files now:* Applies the current file compression
 level (see above) to all working files. Pressing *Escape* stops it after

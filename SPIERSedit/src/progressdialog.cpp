@@ -1086,6 +1086,10 @@ void ProgressDialog::CompressAllSourceFiles(int level)
     show();
     this->setWindowTitle("Recompressing Files...");
     copying = true;
+    // Each image is replaced whole, and the project names each where it is: stopping between images is safe
+    m_cancellable = true;
+    m_escapePressed = false;
+    const auto timersPaused = pauseTimersForWork();
     progressBar->setMaximum(requireProject()->slices().fullFiles.count());
     QImage image;
 
@@ -1108,6 +1112,7 @@ void ProgressDialog::CompressAllSourceFiles(int level)
     const char *format = level == 0 ? "BMP" : (level == 1 ? "PNG" : "JPG");
     const int quality = level == 0 ? 0 : (level == 1 ? 50 : 100);
     int failures = 0; /// Files left as they were: unreadable, or the new file could not be written
+    int done = 0;     /// Files dealt with before Escape stopped the work (all of them if it did not)
     for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
     {
         const QString source = requireProject()->slices().fullFiles.at(i);
@@ -1158,8 +1163,9 @@ void ProgressDialog::CompressAllSourceFiles(int level)
             });
         }
 
+        done++;
         progressBar->setValue(i);
-        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (stopRequested()) break;
     }
 
     requireProject()->updateSlices([](ProjectSlices &slices)
@@ -1176,7 +1182,8 @@ void ProgressDialog::CompressAllSourceFiles(int level)
         else slices.files = slices.fullFiles;
     });
 
-    if (GSflag && failures == 0)
+    // Stopped part-way, the dataset holds grey and colour images: each slice's own format is used as it loads
+    if (GSflag && failures == 0 && done == requireProject()->slices().fullFiles.count())
     {
         requireProject()->updateGeometry([](ProjectGeometry &geometry)
         {
