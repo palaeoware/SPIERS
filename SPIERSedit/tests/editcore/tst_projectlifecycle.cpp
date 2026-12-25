@@ -20,6 +20,7 @@
 #include "guistate.h"
 #include "mask.h"
 #include "paintbrush.h"
+#include "progressdialog.h"
 #include "curves.h"
 #include "editcoretests.h"
 #include "fileio.h"
@@ -972,6 +973,107 @@ void TestProjectLifecycle::olderFileWithoutSegmentBrushLocksUnticksIt()
     QVERIFY2(Harness::createProject(newSpec, 1, &error), qPrintable(error));
     QCOMPARE(requireProject()->brushSettings().segmentAppliesLocks, false);
     QCOMPARE(window->actionSegment_brush_applies_locks->isChecked(), false);
+}
+
+/**
+ *
+ * Recompress source files writes each slice's image in the new format and
+ * only then deletes the original. A slice whose new file cannot be written
+ * (here a folder stands in its way) keeps its original image, the project
+ * still names it, and one message says so. The original used to be deleted
+ * whether or not the new file was written, losing the source image.
+ *
+ **/
+void TestProjectLifecycle::sourceRecompressionKeepsFilesItCannotWrite()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_recompress_blocked");
+    spec.slices = 5;
+    spec.seed = 81;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const QStringList originals = requireProject()->slices().fullFiles;
+    const int blockedSlice = 2;
+    const QString blocked = originals.at(blockedSlice).left(originals.at(blockedSlice).lastIndexOf(QLatin1Char('.'))) + QStringLiteral(".bmp");
+    QVERIFY(QDir().mkpath(blocked));
+    auto removeBlock = qScopeGuard([blocked]()
+    {
+        QDir(blocked).removeRecursively();
+    });
+
+    {
+        ProgressDialog recompress;
+        recompress.CompressAllSourceFiles(0);
+    }
+    const QStringList files = requireProject()->slices().fullFiles;
+    QCOMPARE(files.count(), originals.count());
+    for (int slice = 0; slice < files.count(); slice++)
+    {
+        QVERIFY2(QFileInfo(files.at(slice)).isFile(), qPrintable(QStringLiteral("slice %1: %2 is a file").arg(slice).arg(files.at(slice))));
+        QVERIFY2(!QImage(files.at(slice)).isNull(), qPrintable(QStringLiteral("slice %1 loads").arg(slice)));
+        if (slice == blockedSlice)
+        {
+            QCOMPARE(files.at(slice), originals.at(slice));
+        }
+        else
+        {
+            QVERIFY(files.at(slice).endsWith(QStringLiteral(".bmp")));
+            QVERIFY2(!QFile::exists(originals.at(slice)), "a converted slice's original is removed");
+        }
+    }
+    QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("1 of 5 source files could not be converted")).count() == 1,
+             qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+}
+
+/**
+ *
+ * Recompress source files to JPG, answering Yes to converting the colour
+ * images to greyscale, writes greyscale JPGs. It used to write nothing for
+ * this combination while still deleting every original and naming the
+ * missing JPGs in the project.
+ *
+ **/
+void TestProjectLifecycle::sourceRecompressionToGreyJpgWritesGreyFiles()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_recompress_grey_jpg");
+    spec.slices = 3;
+    spec.seed = 82;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    // Grey pixels saved as colour, as the question expects
+    for (const QString &file : requireProject()->slices().fullFiles)
+    {
+        QImage image(file);
+        QVERIFY(!image.isNull());
+        QImage grey = image.convertToFormat(QImage::Format_Grayscale8).convertToFormat(QImage::Format_RGB32);
+        QVERIFY(grey.save(file));
+    }
+    ClearCache();
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr || box->windowTitle() != QStringLiteral("Convert to Greyscale?")) return false;
+        box->button(QMessageBox::Yes)->click();
+        return true;
+    });
+    const QStringList originals = requireProject()->slices().fullFiles;
+    {
+        ProgressDialog recompress;
+        recompress.CompressAllSourceFiles(2);
+    }
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    const QStringList files = requireProject()->slices().fullFiles;
+    for (int slice = 0; slice < files.count(); slice++)
+    {
+        QVERIFY2(files.at(slice).endsWith(QStringLiteral(".jpg")), qPrintable(files.at(slice)));
+        const QImage written(files.at(slice));
+        QVERIFY2(!written.isNull(), qPrintable(QStringLiteral("slice %1 was written").arg(slice)));
+        QVERIFY2(written.allGray(), qPrintable(QStringLiteral("slice %1 is grey").arg(slice)));
+        QVERIFY(!QFile::exists(originals.at(slice)));
+    }
+    QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("could not be converted")).isEmpty(),
+             qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
 }
 
 /**

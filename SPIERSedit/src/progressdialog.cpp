@@ -38,6 +38,7 @@
 #include <QVarLengthArray>
 #include <QStringList>
 #include <QFile>
+#include <QSaveFile>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -1064,8 +1065,6 @@ void ProgressDialog::CompressAllSourceFiles(int level)
     bool GSflag = false;
     image.load(requireProject()->slices().fullFiles[0]);
 
-    image.load(requireProject()->slices().fullFiles[0]);
-
     if (image.allGray() && image.format() != QImage::Format_Indexed8)
         if (QMessageBox::question(this, "Convert to Greyscale?",
                                   "The first image at least appears to be a greyscale image saved as colour.\nDo you want to convert all images to greyscale? This slow the conversion process, but will save space and increase performance.\nClick 'Yes' if you want to convert all images to greyscale, or 'No' to proceed as normal.\n"
@@ -1077,61 +1076,58 @@ void ProgressDialog::CompressAllSourceFiles(int level)
     for (int i = 0; i < 256; i++)
         clut[i] = qRgb(i, i, i);
 
+    const char *format = level == 0 ? "BMP" : (level == 1 ? "PNG" : "JPG");
+    const int quality = level == 0 ? 0 : (level == 1 ? 50 : 100);
+    int failures = 0; /// Files left as they were: unreadable, or the new file could not be written
     for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
     {
-        image.load(requireProject()->slices().fullFiles[i]);
-
-        int lastdot;
-        QString Fname = requireProject()->slices().fullFiles.at(i);
-        lastdot = Fname.lastIndexOf(".");
-        QString sfname = Fname.left(lastdot);
+        const QString source = requireProject()->slices().fullFiles.at(i);
+        const int lastdot = source.lastIndexOf(".");
+        QString sfname = source.left(lastdot);
         if (level == 0) sfname += ".bmp";
         if (level == 1) sfname += ".png";
         if (level == 2) sfname += ".jpg";
 
-
-        int w = image.width();
-        int h = image.height();
-        int w4;
-        if ((w % 4) == 0) w4 = w; // no problem with width
-        else w4 = (w / 4) * 4 + 4;
-
-        //convert to GS if necessary
-        if (GSflag)
+        // The original goes only once its replacement is safely written: the
+        // new file is written whole beside it (QSaveFile), even when it has
+        // the same name, so a failed write never loses the source image
+        bool written = false;
+        if (image.load(source))
         {
-            //Converting RGB to grey
-            QImage imageGS(w, h, QImage::Format_Indexed8);
-            imageGS.setColorTable(clut);
-            uchar *data1 = (uchar *) image.bits();
-            uchar *data2 = (uchar *) imageGS.bits();
-            for (int x = 0; x < w; x++)
+            QImage converted = image;
+            //convert to GS if necessary
+            if (GSflag)
+            {
+                //Converting RGB to grey
+                const QImage colour = image.convertToFormat(QImage::Format_RGB32);
+                const int w = colour.width();
+                const int h = colour.height();
+                QImage imageGS(w, h, QImage::Format_Indexed8);
+                imageGS.setColorTable(clut);
                 for (int y = 0; y < h; y++)
-                    data2[y * w4 + x] = RED(data1, 4 * (y * w + x));
-
-            if (level == 0) imageGS.save(sfname, "BMP", 0);
-            if (level == 1) imageGS.save(sfname, "PNG", 50);
+                {
+                    const uchar *data1 = colour.constScanLine(y);
+                    uchar *data2 = imageGS.scanLine(y);
+                    for (int x = 0; x < w; x++) data2[x] = RED(data1, 4 * x);
+                }
+                converted = imageGS;
+            }
+            QSaveFile out(sfname);
+            written = out.open(QIODevice::WriteOnly) && converted.save(&out, format, quality) && out.commit();
+        }
+        if (!written)
+        {
+            failures++;
         }
         else
         {
-            //Just write image back in new format
-            if (level == 0) image.save(sfname, "BMP", 0);
-            if (level == 1) image.save(sfname, "PNG", 50);
-
-            if (level == 2)
+            //remove old one if they are different
+            if (source.toLower() != sfname.toLower()) QFile::remove(source);
+            requireProject()->updateSlices([i, &sfname](ProjectSlices &slices)
             {
-                image.save(sfname, "JPG", 100);
-            }
+                slices.fullFiles[i] = sfname;
+            });
         }
-        //remove old one if they are different
-        if  (requireProject()->slices().fullFiles[i].toLower() != sfname.toLower())
-        {
-            QFile f(requireProject()->slices().fullFiles[i]);
-            f.remove();
-        }
-        requireProject()->updateSlices([i, &sfname](ProjectSlices &slices)
-        {
-            slices.fullFiles[i] = sfname;
-        });
 
         progressBar->setValue(i);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
@@ -1151,7 +1147,7 @@ void ProgressDialog::CompressAllSourceFiles(int level)
         else slices.files = slices.fullFiles;
     });
 
-    if (GSflag)
+    if (GSflag && failures == 0)
     {
         requireProject()->updateGeometry([](ProjectGeometry &geometry)
         {
@@ -1161,6 +1157,11 @@ void ProgressDialog::CompressAllSourceFiles(int level)
     if (GSflag) ClearCache();
     copying = false;
     WriteSettings();
+    if (failures > 0)
+    {
+        Message(QStringLiteral("%1 of %2 source files could not be converted (unreadable, or the new file could not be written); they were left as they were.")
+                .arg(failures).arg(requireProject()->slices().fullFiles.count()));
+    }
 }
 
 /**

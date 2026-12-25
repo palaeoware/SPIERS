@@ -47,6 +47,8 @@ private slots:
     void eachNewAndOpenStartsAFreshProject();
     void olderFileWithoutZSamplingOpensUnsampled();
     void olderFileWithoutSegmentBrushLocksUnticksIt();
+    void sourceRecompressionKeepsFilesItCannotWrite();
+    void sourceRecompressionToGreyJpgWritesGreyFiles();
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
     void panelsStartDockedInTheForm();
