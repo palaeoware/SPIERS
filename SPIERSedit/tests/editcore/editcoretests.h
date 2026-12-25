@@ -52,6 +52,7 @@ private slots:
     void workingRecompressionStopsOnEscape();
     void sourceRecompressionStopsOnEscape_data();
     void sourceRecompressionStopsOnEscape();
+    void addSegmentStopsOnEscape();
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
     void panelsStartDockedInTheForm();

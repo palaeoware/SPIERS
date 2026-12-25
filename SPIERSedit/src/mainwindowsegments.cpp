@@ -424,6 +424,12 @@ void MainWindow::on_SegmentAdd_pressed()
     // slice's unsaved painting first, as segment delete does.
     WriteAllData(requireProject()->currentFile());
 
+    // The files first (Escape stops their writing): the segment is added only once all exist
+    {
+        ProgressDialog cop;
+        if (!cop.MakeNewSegFiles(requireProject()->segmentCount())) return;
+    }
+
     QString s;
     QTextStream(&s) << "Segment " << requireProject()->segmentCount() + 1;
     Segment *m = new Segment(s);
@@ -438,9 +444,6 @@ void MainWindow::on_SegmentAdd_pressed()
     QTreeWidgetItem *item = new QTreeWidgetItem(strings);
     item->setFlags(Qt::ItemIsSelectable |  Qt::ItemIsEnabled);
     SegmentsTreeWidget->addTopLevelItem(item);
-
-    ProgressDialog cop;
-    cop.MakeNewSegFiles(requireProject()->segmentCount());
 
     greyArrays.append(nullptr);
 

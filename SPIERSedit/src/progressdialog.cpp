@@ -271,10 +271,14 @@ void ProgressDialog::Copy(QDir source, QDir dest)
 }
 
 /**
- * @brief ProgressDialog::MakeNewSegFiles create new files - snum is the new segment index (add 1 for filename index)
- * @param snum
- */
-void ProgressDialog::MakeNewSegFiles(int snum)
+ *
+ * Writes an empty working file for segment @p snum (its index; the files are
+ * numbered from 1) on every slice. Returns true when every file is written.
+ * Escape stops it, and a file that cannot be written ends it: the files it
+ * wrote are removed again, so the caller adds no segment and leaves nothing.
+ *
+ **/
+bool ProgressDialog::MakeNewSegFiles(int snum)
 {
     // Writes working files directly: queued writes first
     requireProject()->sliceWriter().flush();
@@ -283,6 +287,9 @@ void ProgressDialog::MakeNewSegFiles(int snum)
     show();
     this->setWindowTitle("Creating Files...");
     copying = true;
+    m_cancellable = true;
+    m_escapePressed = false;
+    const auto timersPaused = pauseTimersForWork();
     progressBar->setMaximum(slices.files.count());
 
     QImage tempimage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
@@ -296,6 +303,8 @@ void ProgressDialog::MakeNewSegFiles(int snum)
     tempimage.setColor(0, 1);
     tempimage.fill(0);
 
+    QStringList written; /// The files written so far, removed again if the work stops
+    bool failed = false;
     int lastsep, lastdot;
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -309,13 +318,27 @@ void ProgressDialog::MakeNewSegFiles(int snum)
                          .arg(snum + 1)
                          .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
 
-        tempimage.save(sfname);
+        if (!tempimage.save(sfname))
+        {
+            failed = true;
+            break;
+        }
+        written.append(sfname);
         progressBar->setValue(i);
-        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (stopRequested()) break;
+    }
+    const bool complete = !failed && written.count() == slices.files.count();
+    if (!complete)
+    {
+        for (const QString &file : std::as_const(written)) QFile::remove(file);
     }
     copying = false;
     hide();
-    return;
+    if (failed)
+    {
+        Message(QStringLiteral("Could not write the new segment's files; no segment was added. Check the disk has space and the folder is not read-only."));
+    }
+    return complete;
 }
 
 /**

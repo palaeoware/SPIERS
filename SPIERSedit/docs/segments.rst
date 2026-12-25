@@ -134,7 +134,9 @@ Menu.
 *New Segment* command in the *Segments* menu) creates a new segment;
 this will take an appreciable amount of time as new working images will
 need to be created for each source image. These are initially created
-blank (as are new working images for a new dataset).
+blank (as are new working images for a new dataset). Pressing *Escape*
+while they are created stops it: the images made so far are removed and
+no segment is added.
 
 *Renaming segments*: Double click on the Segment Name in the *Segments*
 panel to edit it.

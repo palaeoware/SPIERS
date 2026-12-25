@@ -1229,6 +1229,54 @@ void TestProjectLifecycle::sourceRecompressionStopsOnEscape()
 
 /**
  *
+ * Escape stops Add segment while it writes the new segment's empty file for
+ * each slice: the files written so far are removed and no segment is added
+ * (not in the project, its panel or the pixel buffers). Adding it again then
+ * works as usual. Escape used to be ignored.
+ *
+ **/
+void TestProjectLifecycle::addSegmentStopsOnEscape()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_add_segment_escape");
+    spec.slices = 10;
+    spec.seed = 86;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    const int segmentsBefore = requireProject()->segmentCount();
+    const QString settings = requireProject()->fullSettingsFileName();
+    const QDir folder(settings.left(settings.length() - 4));
+    requireProject()->sliceWriter().flush();
+    const QStringList filesBefore = folder.entryList(QDir::Files, QDir::Name);
+    const QStringList before = everySliceFingerprint();
+
+    {
+        ProgressInterrupter interrupter;
+        QMetaObject::invokeMethod(window, "on_SegmentAdd_pressed", Qt::DirectConnection);
+        QVERIFY(interrupter.sent());
+    }
+    Harness::processEvents();
+    QCOMPARE(requireProject()->segmentCount(), segmentsBefore);
+    QCOMPARE(requireProject()->segments().count(), segmentsBefore);
+    QCOMPARE(window->SegmentsTreeWidget->topLevelItemCount(), segmentsBefore);
+    {
+        PixelBuffersLocker pixelsLocker;
+        QCOMPARE(requireProject()->greyArrays().count(), segmentsBefore);
+    }
+    requireProject()->sliceWriter().flush();
+    QCOMPARE(folder.entryList(QDir::Files, QDir::Name), filesBefore);
+    QVERIFY(!guiState().timersPaused());
+    QCOMPARE(everySliceFingerprint(), before);
+
+    QMetaObject::invokeMethod(window, "on_SegmentAdd_pressed", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(requireProject()->segmentCount(), segmentsBefore + 1);
+    QCOMPARE(folder.entryList({QStringLiteral("s%1_*").arg(segmentsBefore + 1)}, QDir::Files).count(), spec.slices);
+}
+
+/**
+ *
  * File > New and File > Open each install a new Project, and the previous one
  * is destroyed once nothing holds it (it is deleted with deleteLater, after the
  * 3D preview build that may hold it has stopped).
