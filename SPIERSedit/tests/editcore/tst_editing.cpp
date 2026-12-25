@@ -988,6 +988,8 @@ QStringList expectedRangeHistogramBars(bool colour = true)
  * The range histogram shows one bar for each activated segment, over its
  * range in its colour, the current segment's stronger; none for a
  * deactivated or deleted segment, and none left from the project before.
+ * Activating or deactivating by the menu redraws it and marks every slice
+ * changed, as the double-click does.
  *
  **/
 void TestEditing::rangeHistogramShowsOneBarPerActivatedSegment()
@@ -1013,9 +1015,19 @@ void TestEditing::rangeHistogramShowsOneBarPerActivatedSegment()
     QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
 
     selectOnly(requireProject()->segments(), {1});
+    // The menu commands redraw the histogram and mark every slice changed, as the double-click does
+    requireProject()->clearAllDirtyFlags();
     invokeSlot("on_actionDeactivate_selected_segments_triggered");
-    guiState().rangeScene()->Refresh(); //the menu command does not redraw the histogram (double-click does): a known gap
     QCOMPARE(rangeHistogramBars().count(), 3);
+    QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
+    QVERIFY(!requireProject()->filesDirty().contains(false));
+    requireProject()->clearAllDirtyFlags();
+    invokeSlot("on_actionActivate_selected_segments_triggered");
+    QCOMPARE(rangeHistogramBars().count(), 4);
+    QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
+    QVERIFY(!requireProject()->filesDirty().contains(false));
+    invokeSlot("on_actionDeactivate_selected_segments_triggered");
+    guiState().rangeScene()->Refresh(); //for the colours (the harness changed them after the slot)
     QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
 
     selectOnly(requireProject()->segments(), {2});
