@@ -570,8 +570,6 @@ void ProgressDialog::GenerateLCE(QListWidget *SliceSelectorList)
 void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
 {
     const QList<Curve *> curves = requireProject()->curves();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int curveCount = 0;
     for (int i = 0; i < curves.count(); i++)
@@ -600,7 +598,7 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
         if ((SliceSelectorList->item(i))->isSelected())
         {
             recorder.before(i);
-            for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) ApplyGradient(requireProject()->currentSegment(), i);
+            ApplyGradient(requireProject()->currentSegment(), i); //once: it used to run once per activated segment, adding the gradient again each time
             recorder.after();
             item_count++;
             if (c > 1)

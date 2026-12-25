@@ -175,6 +175,7 @@ private slots:
     void legacyPolynomialOnlyForOlderProjects();
     void resampleChangesBinning();
     void gradientSkipsSlicesWithoutTheCurve();
+    void gradientAppliesOnceWhateverSegmentsAreActive();
     void greyscaleSourceGeneration();
     void generationSettingsReachGenerationAndFile();
     void gradientPreviewFollowsTheCheckBox();

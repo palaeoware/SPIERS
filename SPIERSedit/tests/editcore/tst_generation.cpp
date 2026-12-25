@@ -394,6 +394,61 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
 
 /**
  *
+ * Gradient generation changes the current segment once per slice: with a
+ * second segment activated the result is the same as with it deactivated.
+ * (It used to apply the gradient once per activated segment.)
+ *
+ **/
+void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_gradient_once"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+    QCOMPARE(requireProject()->segmentCount(), 2);
+    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    requireProject()->setSelectedCurve(0);
+    requireProject()->setCurrentMode(EditMode::Curve);
+    for (int slice : {4, 5})
+    {
+        Harness::gotoSlice(slice);
+        const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
+        for (const auto &point : points)
+        {
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1]);
+            AddNode();
+        }
+    }
+    requireProject()->curves()[0]->Closed = true;
+    requireProject()->curves()[0]->Filled = true;
+    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    requireProject()->setCurrentMode(EditMode::Brighten);
+    requireProject()->setCurrentSegment(0);
+    Harness::gotoSlice(4);
+    const QString before = Harness::currentSliceFingerprint();
+
+    // Both segments activated
+    QVERIFY(requireProject()->segments()[0]->Activated && requireProject()->segments()[1]->Activated);
+    Harness::pressGenerate(5);
+    const QString withTwoActive = Harness::currentSliceFingerprint();
+    QVERIFY2(withTwoActive != before, "the gradient changed nothing");
+
+    // The same with segment 1 deactivated, from the same start
+    QMetaObject::invokeMethod(Harness::window(), "Undo", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(Harness::currentSliceFingerprint(), before);
+    requireProject()->segments()[1]->Activated = false;
+    Harness::pressGenerate(5);
+    const QString withOneActive = Harness::currentSliceFingerprint();
+    requireProject()->segments()[1]->Activated = true;
+    QCOMPARE(withTwoActive, withOneActive);
+    const QStringList messages = DialogResponder::instance()->messages();
+    QVERIFY2(messages.filter(QStringLiteral("Cannot proceed")).isEmpty(), qPrintable(messages.join(QStringLiteral(" | ")))); //the gradient ran each time
+}
+
+/**
+ *
  * The generation settings at values other than their defaults, set through the
  * window as a user would: local contrast (radius, boost, adjust), range (hard
  * fill, selected slices only), hidden masks locked for generation, and the
