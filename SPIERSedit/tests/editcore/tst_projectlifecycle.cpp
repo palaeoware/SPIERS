@@ -46,6 +46,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
+#include <QFileDialog>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QListWidget>
@@ -1330,6 +1332,221 @@ void TestProjectLifecycle::saveAsStopsOnEscape()
     const QDir original(settings.left(settings.length() - 4));
     const QDir copy(root + QStringLiteral("/") + copyName);
     QCOMPARE(copy.entryList(QDir::Files, QDir::Name), original.entryList(QDir::Files, QDir::Name));
+}
+
+namespace
+{
+
+/**
+ *
+ * Writes a SPIERS 1.1 settings.dat (file version -6) as GetSettingsMinus6()
+ * reads it, field by field in its order: one segment, one mask, no curves,
+ * 1 pixel and 1 slice per mm, no downsampling. Strings end in two zero
+ * bytes; booleans are shorts, -1 for true (Visual Basic); colours are
+ * variants (a type short, then the value).
+ *
+ **/
+void writeLegacySettings(QDataStream &out)
+{
+    auto shorts = [&out](int count, int value)
+    {
+        for (int i = 0; i < count; i++) out << static_cast<qint16>(value);
+    };
+    auto ints = [&out](int count, int value)
+    {
+        for (int i = 0; i < count; i++) out << static_cast<qint32>(value);
+    };
+    auto bools = [&out](int count, bool value)
+    {
+        for (int i = 0; i < count; i++) out << static_cast<qint16>(value ? -1 : 0);
+    };
+    auto doubles = [&out](int count, double value)
+    {
+        for (int i = 0; i < count; i++) out << value;
+    };
+    auto strings = [&out](int count, const QByteArray &text)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            out.writeRawData(text.constData(), static_cast<int>(text.size()));
+            out << static_cast<qint8>(0) << static_cast<qint8>(0);
+        }
+    };
+    auto variants = [&out](int count, int value)
+    {
+        for (int i = 0; i < count; i++) out << static_cast<qint16>(2) << static_cast<qint16>(value);
+    };
+
+    shorts(1, -6);                 // file version
+    shorts(2, 10);                 // brighten up, down
+    shorts(1, 1);                  // segment count
+    strings(2, "x");               // two dummies
+    strings(1, "Bone");            // segment names
+    strings(7, "Unused");
+    variants(8, 200);              // segment colours: red
+    variants(1, 0);
+    variants(8, 120);              // green
+    variants(1, 0);
+    variants(8, 40);               // blue
+    shorts(24, 33);                // linear percentages
+    shorts(8, 100);                // linear global
+    bools(8, false);               // linear invert
+    doubles(8, 0.0);               // neighbour brightness
+    ints(8, 0);                    // neighbour sparseness
+    bools(8, false);               // neighbour single
+    ints(1, 0);                    // sample array size (no bytes follow)
+    strings(1, "x");               // dummy
+    strings(255, "Mask");          // mask names
+    ints(3 * 256, 255);            // mask foreground colours
+    ints(3 * 256, 0);              // mask background colours
+    bools(256, true);              // show
+    bools(256, true);              // write
+    shorts(256, 50);               // contrast
+    bools(256, false);             // lock
+    shorts(3, 0);                  // highest mask used, selected mask, selected right mask
+    doubles(3 * 10 * 8, 0.0);      // polynomial constants
+    doubles(8, 0.0);               // polynomial Kall
+    doubles(8, 0.0);               // polynomial order
+    shorts(8, 1);                  // polynomial sparse
+    shorts(8, 1);                  // retries
+    shorts(8, 1);                  // converge
+    doubles(8, 1.0);               // scale
+    shorts(8, 0);                  // contrast
+    shorts(1, 0);                  // curve count
+    strings(1, "x");               // dummy
+    strings(254, "Curve");         // curve names
+    ints(3 * 255, 0);              // curve colours
+    bools(255, false);             // closed
+    bools(255, false);             // filled
+    shorts(255, 0);                // segment
+    shorts(1, 0);                  // selected curve
+    shorts(201, 0);                // output keys
+    shorts(201, 1);                // output resampling
+    shorts(1, 0);                  // output object count (not kept)
+    bools(256 * 8 * 201, false);   // output object components
+    doubles(2, 1.0);               // pixels and slices per mm
+    doubles(2, 0.0);               // skew down, left
+    shorts(2, 0);                  // last, first output file
+    shorts(3 * 201, 128);          // output colours
+    bools(2, true);                // toolbox settings
+    shorts(14, 0);                 // zoom, brush and menu settings
+    ints(1, 2000);                 // maximum triangles
+    shorts(5, 0);                  // menu settings
+    shorts(1, 1);                  // colour to mono scale
+    shorts(1, 0);                  // dummy
+    shorts(8, 0);                  // range base
+    shorts(8, 255);                // range top
+    doubles(8, 128.0);             // range centre
+    doubles(8, 1.0);               // range gradient
+    bools(2, false);               // range hard fill, selected only
+    shorts(1, 0);                  // contrast minimum
+    shorts(1, 255);                // contrast maximum
+    shorts(2, 1);                  // z and xy downsampling
+    shorts(1, 1);                  // pixel sensitivity
+    bools(1, true);                // mirroring
+    bools(255 * 201, false);       // output curves
+}
+
+/**
+ *
+ * A small SPIERS 1.1 dataset in @p folder: @p slices colour BMPs, and in
+ * imed/ a settings.dat (writeLegacySettings()) and each slice's segment
+ * image, filled with the slice number times 10. Returns the slice files,
+ * sorted.
+ *
+ **/
+QStringList writeLegacyDataset(const QString &folder, int slices)
+{
+    QDir(folder).removeRecursively();
+    QDir().mkpath(folder + QStringLiteral("/imed"));
+    QStringList files;
+    for (int slice = 0; slice < slices; slice++)
+    {
+        const QString name = QStringLiteral("slice%1").arg(slice, 3, 10, QLatin1Char('0'));
+        QImage image(37, 29, QImage::Format_RGB32);
+        image.fill(qRgb(40 + slice * 5, 90, 160 - slice * 5));
+        const QString file = folder + QStringLiteral("/") + name + QStringLiteral(".bmp");
+        if (!image.save(file)) return {};
+        files.append(file);
+        QImage segment(37, 29, QImage::Format_Indexed8);
+        QVector<QRgb> grey(256);
+        for (int i = 0; i < 256; i++) grey[i] = qRgb(i, i, i);
+        segment.setColorTable(grey);
+        segment.fill(uint(slice * 10));
+        if (!segment.save(folder + QStringLiteral("/imed/s1_") + name + QStringLiteral(".bmp"))) return {};
+    }
+    QFile settings(folder + QStringLiteral("/imed/settings.dat"));
+    if (!settings.open(QIODevice::WriteOnly)) return {};
+    QDataStream out(&settings);
+    out.setByteOrder(QDataStream::LittleEndian);
+    writeLegacySettings(out);
+    return files;
+}
+
+/// Answers File > Import's two dialogs: the slice files, then the new dataset's name
+void answerImportDialogs(const QStringList &files, const QString &name)
+{
+    DialogResponder::instance()->pushHandler([files](QWidget *widget) -> bool
+    {
+        QFileDialog *fileDialog = qobject_cast<QFileDialog *>(widget);
+        if (fileDialog == nullptr) return false;
+        fileDialog->setDirectory(QFileInfo(files.first()).absolutePath());
+        QStringList quoted;
+        for (const QString &file : files) quoted << QStringLiteral("\"%1\"").arg(QFileInfo(file).fileName());
+        QLineEdit *edit = fileDialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+        if (edit == nullptr) return false;
+        edit->setText(quoted.join(QLatin1Char(' ')));
+        static_cast<QDialog *>(fileDialog)->accept();
+        return true;
+    });
+    DialogResponder::instance()->pushHandler([name](QWidget *widget) -> bool
+    {
+        NewProjectDialog *dialog = qobject_cast<NewProjectDialog *>(widget);
+        if (dialog == nullptr) return false;
+        dialog->lineEdit->setText(name);
+        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+        return true;
+    });
+}
+
+/// The grey value at the middle of the current slice's first segment
+int middleGrey()
+{
+    PixelBuffersLocker pixelsLocker;
+    const QImage *grey = requireProject()->greyArrays().value(0);
+    return grey ? grey->constScanLine(grey->height() / 2)[grey->width() / 2] : -1;
+}
+
+}
+
+/**
+ *
+ * File > Import SPIERSedit 1.1 makes a dataset from an old SPIERS 1.1 folder:
+ * the slice images, the settings in imed/settings.dat and the working files
+ * in imed/, copied into a new dataset folder beside them.
+ *
+ **/
+void TestProjectLifecycle::importLegacyDataset()
+{
+    const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_legacy");
+    const QStringList files = writeLegacyDataset(folder, 6);
+    QCOMPARE(files.count(), 6);
+    answerImportDialogs(files, QStringLiteral("imported"));
+    QMetaObject::invokeMethod(Harness::window(), "Menu_File_Import", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QVERIFY2(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty(),
+             qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+    QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("read errors")).isEmpty(), "the test's settings.dat is read whole");
+    QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
+    QCOMPARE(requireProject()->slices().fileCount, 6);
+    QCOMPARE(requireProject()->segmentCount(), 1);
+    QVERIFY(QFile::exists(folder + QStringLiteral("/imported/s1_slice003.bmp")));
+    for (int slice = 0; slice < 6; slice++)
+    {
+        Harness::gotoSlice(slice);
+        QCOMPARE(middleGrey(), slice * 10);
+    }
 }
 
 /**
