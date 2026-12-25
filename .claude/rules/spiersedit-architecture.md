@@ -133,6 +133,9 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   new step is the editor's buffers XOR that baseline. `Undo()` applies `undoSteps()[0]`'s changes (state of `[0]` to
   `[1]`); `Redo()` applies `redoSteps()[0]`'s changes. Before applying, the buffers are reset to the baseline (unsaved
   edits are dropped, as the old full copies overwrote them).
+- Grey images pad each row to a multiple of four bytes (`fwidth4`), and the padding is never written: a copy from
+  the compressed slice cache or a file has other bytes there. Compare or record grey images row by row over the
+  pixels only (`compressedImageXor()`, the 3D stroke's rows), never with `memcmp` over `sizeInBytes()`.
 - Curves work the same way across every slice: `ProjectUndoHistory::curveBaseline()` holds every curve's automatic
   range and its points on every stored slice (`SplinePoints` index, so z sampling needs no special case). A step
   records each (curve, stored slice) whose points differ, with the points before and after (`UndoCurveChange`).

@@ -4407,6 +4407,45 @@ void TestEditing::trimNeverLeavesASliceChangeOldest()
 
 /**
  *
+ * A grey image's rows are padded to a multiple of four bytes, and the padding
+ * is never written: a copy from the compressed slice cache or a file gets
+ * other bytes there. A command step compares pixels only, so Generate repeated
+ * with the same settings stores no step when only the padding differs. It
+ * used to compare the padding too, and with cache compression on
+ * generateOverSlicesIsOneUndoStep failed about half the time.
+ *
+ **/
+void TestEditing::greyRowPaddingIsNotAChange()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_grey_padding"), &error), qPrintable(error));
+    const ProjectGeometry geometry = requireProject()->geometry();
+    QVERIFY2(geometry.fwidth4 > geometry.fwidth, "the test slices need padded rows");
+    requireProject()->segments()[0]->LinPercent[0] += 40; //so the first Generate changes something
+    Harness::pressGenerate(0);
+    invokeSlot("UndoTimer");
+    const QStringList files = sliceFiles();
+    const int stepsBefore = undoStepCount();
+
+    // Other padding in the current slice's grey image, saved to the cache as an edit would be
+    {
+        PixelBuffersLocker pixelsLocker;
+        QImage *grey = requireProject()->greyArrays()[requireProject()->currentSegment()];
+        for (int y = 0; y < grey->height(); y++)
+        {
+            uchar *row = grey->scanLine(y);
+            for (int x = geometry.fwidth; x < grey->bytesPerLine(); x++) row[x] = uchar(row[x] + 77);
+        }
+    }
+    requireProject()->segments()[requireProject()->currentSegment()]->Dirty = true;
+    Harness::pressGenerate(0); //the same settings: the pixels come out the same
+    invokeSlot("UndoTimer");
+    QCOMPARE(undoStepCount(), stepsBefore);
+    QCOMPARE(sliceFiles(), files);
+}
+
+/**
+ *
  * Restore stores edits not yet in a step first: restoring an undo row undoes
  * them too (and they can be redone); after an Undo, new edits clear the redo
  * steps, so restoring a redo row then does nothing and keeps the edits.

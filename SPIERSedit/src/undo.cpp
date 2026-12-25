@@ -45,6 +45,36 @@ QByteArray compressedXor(const uchar *before, const uchar *after, qsizetype size
     return qCompress(difference, 1); //mostly zeros: the fastest level compresses them well
 }
 
+/**
+ *
+ * As compressedXor(), for two grey images of the same size and format: only
+ * the pixels are compared. The bytes that pad each row to a multiple of four
+ * are never written and differ between copies (an image loaded from the
+ * compressed slice cache or a file gets new ones), so they are left out: their
+ * XOR is zero, and applying the change leaves them as they are.
+ *
+ **/
+QByteArray compressedImageXor(const QImage &before, const QImage &after)
+{
+    const qsizetype rowBytes = (static_cast<qsizetype>(after.width()) * after.depth() + 7) / 8;
+    const qsizetype stride = after.bytesPerLine();
+    bool same = true;
+    for (int y = 0; y < after.height() && same; y++)
+    {
+        same = memcmp(before.constScanLine(y), after.constScanLine(y), static_cast<size_t>(rowBytes)) == 0;
+    }
+    if (same) return QByteArray();
+    QByteArray difference(after.sizeInBytes(), 0);
+    for (int y = 0; y < after.height(); y++)
+    {
+        const uchar *beforeRow = before.constScanLine(y);
+        const uchar *afterRow = after.constScanLine(y);
+        uchar *out = reinterpret_cast<uchar *>(difference.data()) + y * stride;
+        for (qsizetype i = 0; i < rowBytes; i++) out[i] = beforeRow[i] ^ afterRow[i];
+    }
+    return qCompress(difference, 1);
+}
+
 /// XORs @p change (as compressedXor() gave it) into @p target
 void applyXor(uchar *target, qsizetype size, const QByteArray &change)
 {
@@ -225,8 +255,17 @@ QList<UndoPixelChange> pixelChangesSinceBaseline()
         for (int segment = 0; segment < baseline.greys.count() && segment < greyArrays.count(); segment++)
         {
             if (!greyArrays[segment]) continue;
-            add(segment, baseline.greys[segment].constBits(), baseline.greys[segment].sizeInBytes(),
-                greyArrays[segment]->constBits(), greyArrays[segment]->sizeInBytes());
+            const QImage &before = baseline.greys[segment];
+            const QImage &after = *greyArrays[segment];
+            if (before.size() != after.size() || before.bytesPerLine() != after.bytesPerLine() || before.depth() != after.depth())
+            {
+                qWarning("Undo: grey image %d changed size or format; its change is not kept", segment);
+                continue;
+            }
+            UndoPixelChange change;
+            change.Type = segment;
+            change.Change = compressedImageXor(before, after);
+            if (!change.Change.isEmpty()) changes.append(change);
         }
     }
     else if (baseline.valid)
