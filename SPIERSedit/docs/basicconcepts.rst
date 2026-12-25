@@ -489,7 +489,9 @@ quickly use up all available system memory.
 The *Save As* command on the *File* menu creates a second copy of the
 entire working dataset for backup or other purposes. It does not
 duplicate the source data files, but creates a new '.spe' file and
-working dataset folder within the source dataset directory.
+working dataset folder within the source dataset directory. Pressing
+*Escape* while it copies stops it: the part copied is removed, and the
+dataset stays open under its old name.
 
 The *Import SPIERSedit 1.1* command on the *File* menu is not documented
 in this manual.

@@ -391,8 +391,14 @@ void MainWindow::SaveAs()
     }
 
     ProgressDialog cop;
-    cop.Copy(fromdir, todir);
+    const bool copied = cop.Copy(fromdir, todir, true);
     RefreshCurves(); //Copy may have reset the curves
+    if (!copied)
+    {
+        // Escape: the half copy goes, and the project keeps its name and folder
+        QDir(newdirname).removeRecursively();
+        return;
+    }
 
     requireProject()->setSettingsFileName(file);
     requireProject()->setFullSettingsFileName(newfilename);

@@ -146,11 +146,13 @@ bool ProgressDialog::stopRequested()
 }
 
 /**
- * @brief ProgressDialog::Copy
- * @param source
- * @param dest
- */
-void ProgressDialog::Copy(QDir source, QDir dest)
+ *
+ * Copies the files of @p source into @p dest, reading old SPIERS curve files
+ * into the curves instead. With @p cancellable, Escape stops it between files:
+ * it then returns false, and the caller removes what it copied.
+ *
+ **/
+bool ProgressDialog::Copy(QDir source, QDir dest, bool cancellable)
 {
     const int curveCount = requireProject()->curveCount();
     //this does file copying
@@ -161,6 +163,10 @@ void ProgressDialog::Copy(QDir source, QDir dest)
     this->setWindowTitle("Copying Files...");
 
     copying = true;
+    m_cancellable = cancellable;
+    m_escapePressed = false;
+    const auto timersPaused = pauseTimersForWork();
+    bool stopped = false;
     n2 = dest.canonicalPath();
     n1 = source.canonicalPath();
     //int lastsep=n1.lastIndexOf("\\");  //this is last separator in path
@@ -247,8 +253,11 @@ void ProgressDialog::Copy(QDir source, QDir dest)
 
 
         progressBar->setValue(n++);
-        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
-
+        if (stopRequested())
+        {
+            stopped = true;
+            break;
+        }
     }
 
     if (readErrors != 0)
@@ -267,7 +276,7 @@ void ProgressDialog::Copy(QDir source, QDir dest)
     }
     copying = false;
     hide();
-
+    return !stopped;
 }
 
 /**

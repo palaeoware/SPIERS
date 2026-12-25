@@ -1277,6 +1277,63 @@ void TestProjectLifecycle::addSegmentStopsOnEscape()
 
 /**
  *
+ * Escape stops File > Save As while it copies the working folder: the half
+ * copy is removed, no new .spe is left, and the project keeps its name and
+ * folder. Save As again then copies everything. Escape used to be ignored.
+ *
+ **/
+void TestProjectLifecycle::saveAsStopsOnEscape()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_save_as_escape");
+    spec.slices = 10;
+    spec.seed = 87;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    const QString settings = requireProject()->fullSettingsFileName();
+    const QString name = requireProject()->settingsFileName();
+    const QString root = QFileInfo(settings).absolutePath();
+    const QString copyName = QStringLiteral("lifecycle_save_as_escape_copy");
+    QDir(root + QStringLiteral("/") + copyName).removeRecursively();
+    QFile::remove(root + QStringLiteral("/") + copyName + QStringLiteral(".spe"));
+    auto answerName = [copyName]()
+    {
+        DialogResponder::instance()->pushHandler([copyName](QWidget *widget) -> bool
+        {
+            QInputDialog *dialog = qobject_cast<QInputDialog *>(widget);
+            if (dialog == nullptr) return false;
+            dialog->setTextValue(copyName);
+            dialog->accept();
+            return true;
+        });
+    };
+
+    answerName();
+    {
+        ProgressInterrupter interrupter;
+        QMetaObject::invokeMethod(window, "SaveAs", Qt::DirectConnection);
+        QVERIFY(interrupter.sent());
+    }
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QVERIFY2(!QDir(root + QStringLiteral("/") + copyName).exists(), "the half copy is removed");
+    QVERIFY(!QFile::exists(root + QStringLiteral("/") + copyName + QStringLiteral(".spe")));
+    QCOMPARE(requireProject()->fullSettingsFileName(), settings);
+    QCOMPARE(requireProject()->settingsFileName(), name);
+    QVERIFY(!guiState().timersPaused());
+
+    answerName();
+    QMetaObject::invokeMethod(window, "SaveAs", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(requireProject()->settingsFileName(), copyName);
+    const QDir original(settings.left(settings.length() - 4));
+    const QDir copy(root + QStringLiteral("/") + copyName);
+    QCOMPARE(copy.entryList(QDir::Files, QDir::Name), original.entryList(QDir::Files, QDir::Name));
+}
+
+/**
+ *
  * File > New and File > Open each install a new Project, and the previous one
  * is destroyed once nothing holds it (it is deleted with deleteLater, after the
  * 3D preview build that may hold it has stopped).
