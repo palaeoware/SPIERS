@@ -15,6 +15,10 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
+#include "mask.h"
+#include "outputobject.h"
+#include "segment.h"
 #include "statedump.h"
 #include "guistate.h"
 

@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
 #include "mainwindow.h"
 #include "../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../SPIERScommon/src/customstyletheme.h"
@@ -22,6 +23,9 @@
 #include "exportdxf.h"
 #include "exportspv.h"
 #include "guistate.h"
+#include "mask.h"
+#include "outputobject.h"
+#include "segment.h"
 #include "slicewriter.h"
 #include "undo.h"
 

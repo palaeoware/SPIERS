@@ -15,11 +15,13 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "mask.h"
 #include "paintbrush.h"
 #include "guistate.h"
 #include "projectmanager.h"
 #include "globals.h"
 #include "display.h"
+#include "segment.h"
 #include "stdlib.h"
 #include <math.h>
 #include "slicescene.h"  //for the scene

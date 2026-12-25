@@ -15,12 +15,15 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
 #include "exportspv.h"
 #include "globals.h"
 #include "fileio.h"
 #include "display.h"
 #include "output.h"
+#include "outputobject.h"
 #include "projectmanager.h"
+#include "segment.h"
 #include "slicewriter.h"
 #include "curves.h"
 #include "paintbrush.h"

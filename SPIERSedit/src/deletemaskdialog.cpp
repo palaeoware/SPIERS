@@ -18,6 +18,8 @@
 #include "globals.h"
 #include "fileio.h"
 #include "deletemaskdialog.h"
+#include "mask.h"
+#include "outputobject.h"
 
 DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)

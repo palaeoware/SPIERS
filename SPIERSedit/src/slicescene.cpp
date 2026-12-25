@@ -15,6 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
+#include "segment.h"
 #include "slicescene.h"
 #include "guistate.h"
 #include "globals.h"

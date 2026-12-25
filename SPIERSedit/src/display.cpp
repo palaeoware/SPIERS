@@ -15,13 +15,16 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
 #include "display.h"
 #include "guistate.h"
 #include "globals.h"
+#include "mask.h"
 #include "projectmanager.h"
 #include "fileio.h"
 #include "mainwindow.h"
 #include "histogramview.h"
+#include "segment.h"
 
 #include <QGraphicsPixmapItem>
 #include <QImage>

@@ -15,11 +15,13 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "outputobject.h"
 #include "previewwidget.h"
 #include "guistate.h"
 #include "appsettings.h"
 #include "globals.h"
 #include "fileio.h"
+#include "segment.h"
 
 #include <array>
 

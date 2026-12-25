@@ -15,11 +15,14 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
 #include "mainwindow.h"
 #include "../../SPIERScommon/src/colourswatchlabel.h"
 #include "curveresizedialog.h"
 #include "display.h"
 #include "guistate.h"
+#include "outputobject.h"
+#include "segment.h"
 #include "selectsegmentdialog.h"
 #include "undo.h"
 

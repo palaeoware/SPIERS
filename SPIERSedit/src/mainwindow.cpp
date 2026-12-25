@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
 #include "mainwindow.h"
 #include "../../SPIERScommon/src/crashdetector.h"
 #include "../../SPIERScommon/src/netmodule.h"
@@ -26,6 +27,7 @@
 #include "generatetestdata.h"
 #include "guistate.h"
 #include "histogramview.h"
+#include "outputobject.h"
 #include "paintbrush.h"
 #include "panelscrollarea.h"
 #include "rangehistogramscene.h"

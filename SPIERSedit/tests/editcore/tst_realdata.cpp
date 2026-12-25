@@ -15,6 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
+#include "mask.h"
 #include "progressdialog.h"
 #include "curves.h"
 #include "deletemaskdialog.h"
@@ -24,6 +26,7 @@
 #include "mainwindow.h"
 #include "mlfeaturepresets.h"
 #include "mlinterface.h"
+#include "segment.h"
 #include "slicescene.h"
 #include "previewwidget.h"
 #include "statedump.h"

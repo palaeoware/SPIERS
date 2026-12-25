@@ -15,10 +15,12 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
 #include "resampledialog.h"
 #include "guistate.h"
 #include "globals.h"
 #include "projectmanager.h"
+#include "segment.h"
 #include "slicewriter.h"
 #include "fileio.h"
 #include "display.h"

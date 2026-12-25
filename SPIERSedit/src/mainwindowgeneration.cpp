@@ -22,6 +22,7 @@
 #include "mlfeaturepresets.h"
 #include "progressdialog.h"
 #include "rangehistogramscene.h"
+#include "segment.h"
 #include "undo.h"
 
 #include <optional>

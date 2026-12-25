@@ -36,10 +36,6 @@
 #include "mlinterface.h"
 #include "pointlist.h"
 #include "mainwindow.h"
-#include "curve.h"
-#include "mask.h"
-#include "outputobject.h"
-#include "segment.h"
 
 // ============================================================================
 // COMPILE-TIME CONSTANTS

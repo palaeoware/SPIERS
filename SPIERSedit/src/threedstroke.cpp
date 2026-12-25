@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "segment.h"
 #include "threedstroke.h"
 
 #include "display.h"

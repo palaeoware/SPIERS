@@ -17,6 +17,8 @@
 
 #include "info.h"
 #include "globals.h"
+#include "mask.h"
+#include "segment.h"
 
 extern void ShowInfo(int x, int y)
 {

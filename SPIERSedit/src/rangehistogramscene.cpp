@@ -20,6 +20,7 @@
 #include "globals.h"
 #include "mainwindow.h"
 #include "display.h"
+#include "segment.h"
 #include "undo.h"
 
 #include <QApplication>

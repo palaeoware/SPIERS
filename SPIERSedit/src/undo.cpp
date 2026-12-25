@@ -15,8 +15,12 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
 #include "globals.h"
 #include "guistate.h"
+#include "mask.h"
+#include "outputobject.h"
+#include "segment.h"
 #include "undo.h"
 
 #include <QCheckBox>

@@ -15,9 +15,12 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
 #include "guistate.h"
 #include "appsettings.h"
 #include "../../../SPIERScommon/src/customstyletheme.h"
+#include "mask.h"
+#include "outputobject.h"
 #include "paintbrush.h"
 #include "progressdialog.h"
 #include "rangehistogramscene.h"
@@ -25,6 +28,7 @@
 #include "curves.h"
 #include "contrastdialog.h"
 #include "deletemaskdialog.h"
+#include "segment.h"
 #include "selectsegmentdialog.h"
 #include "display.h"
 #include "editcoretests.h"

@@ -16,7 +16,9 @@
  */
 
 #include "appsettings.h"
+#include "curve.h"
 #include "guistate.h"
+#include "mask.h"
 #include "paintbrush.h"
 #include "curves.h"
 #include "editcoretests.h"
@@ -27,6 +29,7 @@
 #include "mlinterface.h"
 #include "newprojectdialog.h"
 #include "resampledialog.h"
+#include "segment.h"
 #include "settingsdialog.h"
 #include "slicespacingdialog.h"
 #include "statedump.h"

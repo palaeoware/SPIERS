@@ -22,8 +22,10 @@
 #include "deletemaskdialog.h"
 #include "display.h"
 #include "guistate.h"
+#include "mask.h"
 #include "progressdialog.h"
 #include "rangehistogramscene.h"
+#include "segment.h"
 #include "undo.h"
 
 #include <QApplication>

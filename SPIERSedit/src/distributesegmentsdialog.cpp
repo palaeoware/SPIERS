@@ -17,6 +17,7 @@
 
 #include "distributesegmentsdialog.h"
 #include "globals.h"
+#include "segment.h"
 
 DistributeSegmentsDialog::DistributeSegmentsDialog( QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)

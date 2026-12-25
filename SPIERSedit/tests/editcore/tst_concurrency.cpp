@@ -24,6 +24,7 @@
 #include "mainwindow.h"
 #include "previewwidget.h"
 #include "projectmanager.h"
+#include "segment.h"
 #include "settingsdialog.h"
 #include "slicewriter.h"
 #include "statedump.h"

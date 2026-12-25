@@ -33,7 +33,8 @@ Rules:
   them in `clear()` and its destructor; one taken out (`take...()`, `remove...()`, or inside `with...()`) is the
   caller's to delete. The destructor runs on whichever thread lets go of the project last.
 - Their classes have a file each (`segment.h`, `mask.h`, `curve.h`, `outputobject.h`, with their `.cpp`), free of
-  widget headers (a tree item is only a forward-declared pointer); `globals.h` includes them for older code.
+  widget headers (a tree item is only a forward-declared pointer). Include the one a file uses; `globals.h` does
+  not include them, and headers forward-declare them.
 - The destructors of these objects must not reach the open project (`requireProject()`): a project's objects can be
   deleted while another project is open. A command that removes a segment-linked curve calls
   `Curve::markSegmentSlicesChanged()` itself.

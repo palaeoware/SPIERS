@@ -17,6 +17,7 @@
 
 #include "contrastdialog.h"
 #include "globals.h"
+#include "mask.h"
 #include <QPainter>
 #include <QPicture>
 

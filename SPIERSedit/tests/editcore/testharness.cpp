@@ -20,13 +20,16 @@
 #include "testharness.h"
 
 #include "../../SPIERScommon/src/customstyletheme.h"
+#include "curve.h"
 #include "curves.h"
 #include "globals.h"
 #include "mainwindow.h"
+#include "mask.h"
 #include "mlinterface.h"
 #include "slicescene.h"
 #include "newprojectdialog.h"
 #include "previewwidget.h"
+#include "segment.h"
 #include "statedump.h"
 
 #include <QAbstractButton>

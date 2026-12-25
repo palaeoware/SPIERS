@@ -19,6 +19,7 @@
 #include "display.h"
 #include "fileio.h"
 #include "guistate.h"
+#include "segment.h"
 #include "slicescene.h"
 #include "undo.h"
 

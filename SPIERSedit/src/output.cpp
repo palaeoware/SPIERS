@@ -15,10 +15,13 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "curve.h"
 #include "output.h"
 #include "globals.h"
 #include "curves.h"
 #include "fileio.h"
+#include "outputobject.h"
+#include "segment.h"
 
 uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry, const ProjectOutputSettings &output)
 {

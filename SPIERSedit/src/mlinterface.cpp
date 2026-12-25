@@ -14,7 +14,9 @@
  * your option) any later version. This program is distributed in the
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
+#include "mask.h"
 #include "mlinterface.h"
+#include "segment.h"
 
 #include "display.h"
 #include "globals.h"
