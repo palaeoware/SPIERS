@@ -164,6 +164,13 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   pixel changes (`mergePixelChangesIntoStep()`: XOR of XORs) and recounts the step's size
   (`noteNewestStepChanged(dataSize)`). `ApplyUndoGenerationSettings()` sets the controls with signals blocked, so
   Undo and Redo never generate.
+- Generate (every tab but machine learning) is a `CommandStep`. The generation loops in `ProgressDialog` record each
+  selected slice other than the current one with a `GenerationUndoRecorder` (whole-slice `ThreeDStrokeSlice` records
+  of the segments it writes, compressed on the pool threads) and hand them to the open step through
+  `MainWindow::commandSliceWork()`; the outermost `CommandStep` stores them as the step's `OtherSlices` (Undo and Redo
+  apply them as for a 3D stroke) and the current slice through the pixel baseline. Outside a `CommandStep` nothing is
+  recorded. Above `GuiState::threeDUndoAskBytes()` the user is asked (`KeepLargeUndo()`, shared with the 3D brush);
+  no undo sets `discardUndo` and the step clears the history instead. A run with other-slice records never merges.
 - "Move item to group" waits for a group to be picked (`m_outputRegroupMode`, objects marked `TempSelected`).
   `EndOutputRegroupMode()` ends the wait in Undo, Redo, `Start()` and `ReplaceWithFreshProject()`: anything that can
   replace the output objects must end it, or the next selection moves the wrong objects.

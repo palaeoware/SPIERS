@@ -24,6 +24,8 @@
 #include "rangehistogramscene.h"
 #include "undo.h"
 
+#include <optional>
+
 void MainWindow::BoostSpinBoxChanged(int v)
 {
     CommandStep undoStep(this, QStringLiteral("Set LCE boost"), true);
@@ -301,6 +303,14 @@ void MainWindow::on_GenerateButton_clicked()
 {
     const ProjectSlices slices = requireProject()->slices();
     if (slices.fileCount == 0) return;
+
+    // One undo step with every slice it changes (not machine learning's, whose generation is not undoable yet)
+    static const QStringList STEP_LABELS = {QStringLiteral("Generate linear"), QString(), QStringLiteral("Generate range"), QStringLiteral("Generate LCE"),
+                                            QStringLiteral("Radial correction"), QStringLiteral("Generate gradient")
+                                           };
+    std::optional<CommandStep> undoStep;
+    const int tab = tabWidget->currentIndex();
+    if (tab >= 0 && tab < STEP_LABELS.count() && !STEP_LABELS.at(tab).isEmpty()) undoStep.emplace(this, STEP_LABELS.at(tab));
 
     //save all my data
     ProgressDialog dialog;

@@ -79,13 +79,18 @@ void MainWindow::MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlice
     actionRedo->setEnabled(false);
 }
 
-void MainWindow::ClearUndoHistory()
+MainWindow::CommandSliceWork &MainWindow::commandSliceWork()
+{
+    return m_commandSliceWork;
+}
+
+void MainWindow::ClearUndoHistory(const QString &reason)
 {
     if (!guiState().active()) return;
     requireProject()->undoHistory().clear();
     requireProject()->setMasksUndoDirty(true);
     UndoEvent *start = new UndoEvent(-1, -1);
-    start->Description = QStringLiteral("Start (history cleared: 3D stroke without undo)");
+    start->Description = QStringLiteral("Start (history cleared: %1)").arg(reason);
     StoreUndoEvent(start);
     actionUndo->setEnabled(false);
     actionRedo->setEnabled(false);

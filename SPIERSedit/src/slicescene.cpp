@@ -25,6 +25,7 @@
 #include "progressdialog.h"
 #include "info.h"
 #include "fileio.h"
+#include "undo.h"
 
 #include <QCheckBox>
 #include <QGraphicsView>
@@ -348,29 +349,13 @@ void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
 bool SliceScene::keepThreeDStrokeUndo(const QList<QPoint> &path)
 {
     const qint64 estimate = ThreeDStroke::estimateUndoBytes(path);
-    if (estimate <= guiState().threeDUndoAskBytes()) return true;
-    if (guiState().threeDUndoChoice() == GuiState::ThreeDUndoChoice::Keep) return true;
-    if (guiState().threeDUndoChoice() == GuiState::ThreeDUndoChoice::Discard) return false;
-
-    QMessageBox box(QMessageBox::Question, QStringLiteral("3D Brush Undo"),
-                    QStringLiteral("Making this 3D stroke undoable may need up to %1 of memory (it reaches %2 other slices).\n\n"
-                                   "Keep undo: the stroke can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
-                                   "No undo: nothing is stored. The stroke cannot be undone, Escape stops it without removing what is done, "
-                                   "and the undo history is cleared.")
-                    .arg(QLocale().formattedDataSize(estimate)).arg(ThreeDStroke::otherSlicesReached()),
-                    QMessageBox::NoButton, g_mainWindow);
-    QPushButton *keepButton = box.addButton(QStringLiteral("Keep undo"), QMessageBox::AcceptRole);
-    box.addButton(QStringLiteral("No undo"), QMessageBox::RejectRole);
-    box.setDefaultButton(keepButton);
-    box.setEscapeButton(keepButton); //Escape or closing the box must not throw the undo history away
-    box.setCheckBox(new QCheckBox(QStringLiteral("Don't ask again this session")));
-    box.exec();
-    const bool keep = box.clickedButton() == keepButton;
-    if (box.checkBox()->isChecked())
-    {
-        guiState().setThreeDUndoChoice(keep ? GuiState::ThreeDUndoChoice::Keep : GuiState::ThreeDUndoChoice::Discard);
-    }
-    return keep;
+    if (estimate <= guiState().threeDUndoAskBytes()) return true; //before otherSlicesReached(), which resizes the brush
+    return KeepLargeUndo(estimate, QStringLiteral("3D Brush Undo"),
+                         QStringLiteral("Making this 3D stroke undoable may need up to %1 of memory (it reaches %2 other slices).\n\n"
+                                        "Keep undo: the stroke can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
+                                        "No undo: nothing is stored. The stroke cannot be undone, Escape stops it without removing what is done, "
+                                        "and the undo history is cleared.")
+                         .arg(QLocale().formattedDataSize(estimate)).arg(ThreeDStroke::otherSlicesReached()));
 }
 
 void SliceScene::finishThreeDStroke()

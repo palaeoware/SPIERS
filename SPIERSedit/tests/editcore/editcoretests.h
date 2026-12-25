@@ -109,6 +109,9 @@ private slots:
     void generationSettingsAreUndoSteps();
     void generationSettingsAutoGenerateKeepsTheSliceInTheStep();
     void generationSettingsRangeDragAndDistributeAreOneStep();
+    void generateOverSlicesIsOneUndoStep_data();
+    void generateOverSlicesIsOneUndoStep();
+    void generateAsksBeforeLargeUndo();
     void mainWindowInteractionState();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();

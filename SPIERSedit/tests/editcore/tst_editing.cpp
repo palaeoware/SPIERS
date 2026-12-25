@@ -3617,6 +3617,192 @@ void TestEditing::threeDStrokeAsksBeforeLargeUndo()
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
 }
 
+namespace
+{
+/// A curve drawn on slices 4 and 5, selected, closed and filled, for gradient generation
+void drawGradientCurve()
+{
+    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    requireProject()->setSelectedCurve(requireProject()->curveCount() - 1);
+    requireProject()->setCurrentMode(EditMode::Curve);
+    for (int slice : {4, 5})
+    {
+        Harness::gotoSlice(slice);
+        const int points[][2] = {{30, 20}, {70, 24}, {66, 60}, {32, 56}};
+        for (const auto &point : points)
+        {
+            guiState().setLastMouseX(point[0]);
+            guiState().setLastMouseY(point[1]);
+            AddNode();
+        }
+    }
+    Curve *curve = requireProject()->curves().last();
+    curve->Closed = true;
+    curve->Filled = true;
+    curve->widgetitem->setSelected(true);
+    requireProject()->setCurrentMode(EditMode::Brighten);
+}
+}
+
+void TestEditing::generateOverSlicesIsOneUndoStep_data()
+{
+    QTest::addColumn<QString>("method");
+    for (const char *method : {"linear", "range", "lce", "radial", "gradient", "linear auto"})
+    {
+        QTest::newRow(method) << QString::fromLatin1(method);
+    }
+}
+
+/**
+ *
+ * Generate over all the slices (each method but machine learning) is one
+ * undo step that holds every slice it changed: Undo puts back every slice's
+ * files as they were, Redo as Generate left them. "linear auto": a setting
+ * change with Generate auto on and all slices selected, one step with the
+ * setting and every slice. The slices are compared through their files, so
+ * nothing moves between slices.
+ *
+ **/
+void TestEditing::generateOverSlicesIsOneUndoStep()
+{
+    QFETCH(QString, method);
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_generate_undo_") + QString(method).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    window->GenerateAuto->setChecked(false);
+    // The radial controls are the window's, not the project's: put them back for the tests that follow
+    const int radialCentreX = window->CentreX->value();
+    const int radialCentreY = window->CentreY->value();
+    const int radialRadius = window->HardeningRadiusSpinBox->value();
+    const int radialAdjust = window->AdjustRadialSpinBox->value();
+    auto restoreRadial = qScopeGuard([=]()
+    {
+        window->CentreX->setValue(radialCentreX);
+        window->CentreY->setValue(radialCentreY);
+        window->HardeningRadiusSpinBox->setValue(radialRadius);
+        window->AdjustRadialSpinBox->setValue(radialAdjust);
+    });
+    invokeSlot("on_SegmentAdd_pressed");
+    Harness::pressGenerate(0); //grey to work on, for the methods that change what is there
+    if (method == QStringLiteral("gradient")) drawGradientCurve();
+    writeEverySlice(5);
+    requireProject()->setCurrentSegment(0);
+    if (method == QStringLiteral("radial"))
+    {
+        // Radial measures the pixels painted with the lock brush: the left half of every slice
+        const ProjectGeometry geometry = requireProject()->geometry();
+        for (int slice = 0; slice < requireProject()->slices().fileCount; slice++)
+        {
+            Harness::gotoSlice(slice);
+            {
+                PixelBuffersLocker pixelsLocker;
+                QByteArray &locks = requireProject()->locks();
+                for (int y = 0; y < geometry.fheight; y++) for (int x = 0; x < geometry.fwidth / 2; x++) locks[(y * geometry.fwidth + x) * 2] = char(255);
+            }
+            requireProject()->setLocksDirty(true);
+            WriteAllData(slice);
+        }
+        Harness::gotoSlice(5);
+        window->tabWidget->setCurrentIndex(4);
+        Harness::selectAllSlices();
+        window->HardeningRadiusSpinBox->setValue(20);
+        invokeSlot("on_SetCentre_clicked");
+        invokeSlot("on_Measure_clicked");
+        window->AdjustRadialSpinBox->setValue(50);
+    }
+    if (method == QStringLiteral("linear")) requireProject()->segments()[0]->LinPercent[0] += 40; //so Generate changes something
+    invokeSlot("UndoTimer");
+    const QStringList before = sliceFiles();
+    const QStringList settingsBefore = generationSettingLines();
+    const int stepsBefore = undoStepCount();
+
+    if (method == QStringLiteral("linear auto"))
+    {
+        window->tabWidget->setCurrentIndex(0);
+        Harness::selectAllSlices();
+        window->GenerateAuto->setChecked(true);
+        window->LinearRedSpinBox->setValue(window->LinearRedSpinBox->value() + 40);
+        window->GenerateAuto->setChecked(false);
+        Harness::processEvents();
+    }
+    else if (method == QStringLiteral("linear")) Harness::pressGenerate(0);
+    else if (method == QStringLiteral("range")) Harness::pressGenerate(2);
+    else if (method == QStringLiteral("lce")) Harness::pressGenerate(3);
+    else if (method == QStringLiteral("radial")) Harness::pressGenerate(4);
+    else if (method == QStringLiteral("gradient")) Harness::pressGenerate(5);
+    invokeSlot("UndoTimer");
+    const QStringList after = sliceFiles();
+    const QStringList settingsAfter = generationSettingLines();
+    int slicesChanged = 0;
+    for (int i = 0; i < before.count() && i < after.count(); i++) if (before.at(i) != after.at(i)) slicesChanged++;
+    QVERIFY2(slicesChanged > 1, qPrintable(QStringLiteral("Generate changed %1 file lines").arg(slicesChanged)));
+    QCOMPARE(undoStepCount(), stepsBefore + 1);
+    if (method == QStringLiteral("linear"))
+    {
+        Harness::pressGenerate(0); //the same settings again change nothing: no step
+        invokeSlot("UndoTimer");
+        QCOMPARE(undoStepCount(), stepsBefore + 1);
+        QVERIFY(sliceFiles() == after);
+    }
+
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == before, "Undo put back every slice");
+    QCOMPARE(generationSettingLines(), settingsBefore);
+    invokeSlot("Redo");
+    QVERIFY2(sliceFiles() == after, "Redo made the change again on every slice");
+    QCOMPARE(generationSettingLines(), settingsAfter);
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == before, "Undo again");
+    QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
+}
+
+/**
+ *
+ * Above the undo memory threshold (1 GB, lowered here) Generate asks first,
+ * as the 3D brush does. No undo: nothing is recorded, the slices stay
+ * generated, and the undo history is cleared.
+ *
+ **/
+void TestEditing::generateAsksBeforeLargeUndo()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_generate_undo_ask"), &error), qPrintable(error));
+    Harness::window()->GenerateAuto->setChecked(false);
+    guiState().setThreeDUndoAskBytes(1);
+    guiState().setThreeDUndoChoice(GuiState::ThreeDUndoChoice::Ask);
+    auto restore = qScopeGuard([]()
+    {
+        guiState().setThreeDUndoAskBytes(GuiState::THREE_D_UNDO_ASK_BYTES);
+        guiState().setThreeDUndoChoice(GuiState::ThreeDUndoChoice::Ask);
+    });
+    writeEverySlice(5);
+    invokeSlot("UndoTimer");
+    int asked = 0;
+    DialogResponder::instance()->pushHandler([&asked](QWidget *widget)
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (!box) return false;
+        asked++;
+        for (QAbstractButton *button : box->buttons())
+        {
+            if (box->buttonRole(button) == QMessageBox::RejectRole)
+            {
+                button->click();
+                return true;
+            }
+        }
+        return false;
+    });
+    requireProject()->segments()[0]->LinPercent[0] += 40;
+    Harness::pressGenerate(0);
+    QCOMPARE(asked, 1);
+    const QStringList after = sliceFiles();
+    QCOMPARE(undoStepCount(), 1);
+    invokeSlot("Undo");
+    QVERIFY2(sliceFiles() == after, "Generate without undo was undone");
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+}
+
 /**
  *
  * Each undo step records what made it, the slice and the time, for the undo

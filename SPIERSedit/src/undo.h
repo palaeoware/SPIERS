@@ -335,6 +335,17 @@ QList<UndoMaskProperties> CurrentMaskProperties();
 /// The generation settings as they are now
 UndoGenerationSettings CurrentGenerationSettings();
 
+/**
+ *
+ * Whether to keep undo for work whose undo data may need @p estimate bytes
+ * (a 3D stroke, Generate over many slices). At or below
+ * GuiState::threeDUndoAskBytes() (1 GB) it is kept; above it the user is
+ * asked @p question (it explains Keep undo and No undo) in a box titled
+ * @p title, unless "Don't ask again" was ticked earlier in the session.
+ *
+ **/
+bool KeepLargeUndo(qint64 estimate, const QString &title, const QString &question);
+
 /// Every segment's panel settings, by index
 QList<UndoSegmentProperties> CurrentSegmentProperties();
 

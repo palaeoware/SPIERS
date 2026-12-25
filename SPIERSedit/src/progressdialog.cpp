@@ -27,6 +27,7 @@
 #include "curves.h"
 #include "paintbrush.h"
 #include "threedstroke.h"
+#include "undo.h"
 
 #include <QProcess>
 #include <QMutexLocker>
@@ -442,10 +443,102 @@ void ProgressDialog::DeleteSegments(QList <int> list)
 
 //New generate for local contrast enhancement
 //Base is copy of generateLinear
+namespace
+{
+/**
+ *
+ * Records what Generate changes on each selected slice other than the
+ * current one, for its undo step (the current slice's change is in the step's
+ * pixel changes). Only inside a CommandStep, which takes the records when it
+ * ends; elsewhere (machine learning, test data) nothing is recorded. Above the
+ * undo memory threshold the user is asked first; no undo records nothing and
+ * the step clears the history instead. Use: before(slice), generate the
+ * slice, after(); finish() once the loop is done.
+ *
+ **/
+class GenerationUndoRecorder
+{
+public:
+    GenerationUndoRecorder(QListWidget *sliceList, const QList<int> &segments)
+    {
+        if (guiState().openCommandSteps() == 0 || segments.isEmpty()) return;
+        const ProjectGeometry geometry = requireProject()->geometry();
+        qint64 otherSlices = 0;
+        for (int i = 0; i < sliceList->count(); i++) if (sliceList->item(i)->isSelected() && i != requireProject()->currentFile()) otherSlices++;
+        if (otherSlices == 0) return;
+        // Each slice stores its changes and its old values for the segments it writes: at most twice the grey data
+        const qint64 estimate = otherSlices * segments.count() * static_cast<qint64>(geometry.fwidth4) * geometry.fheight * 2;
+        if (!KeepLargeUndo(estimate, QStringLiteral("Generate Undo"),
+                           QStringLiteral("Making this generation undoable may need up to %1 of memory (it changes %2 other slices).\n\n"
+                                          "Keep undo: the generation can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
+                                          "No undo: nothing is stored. The generation cannot be undone, and the undo history is cleared.")
+                           .arg(QLocale().formattedDataSize(estimate)).arg(otherSlices)))
+        {
+            g_mainWindow->commandSliceWork().discardUndo = true;
+            return;
+        }
+        m_recording = true;
+        m_area = QRect(0, 0, geometry.fwidth, geometry.fheight);
+        m_segments = segments;
+    }
+
+    /// Before @p slice is generated: loads it (generation loads it again, unchanged) and keeps what it writes
+    void before(int slice)
+    {
+        m_current = ThreeDStrokeSlice();
+        if (!m_recording || slice == requireProject()->currentFile()) return;
+        LoadAllData(slice);
+        m_current.slice = slice;
+        m_current.area = m_area;
+        m_current.segments = m_segments;
+        m_current.before = ThreeDStroke::pack(m_current);
+    }
+
+    /// After the slice given to before() was generated (it is still in the editor's buffers): keeps what changed
+    void after()
+    {
+        if (m_current.slice < 0) return;
+        ThreeDStrokeChanges uncompressed;
+        if (ThreeDStroke::recordChanges(&m_current, &uncompressed))
+        {
+            m_records.append(m_current);
+            m_compressing.append(QtConcurrent::run(&ThreeDStroke::compress, uncompressed));
+        }
+        m_current = ThreeDStrokeSlice();
+    }
+
+    /// Hands the finished records to the open CommandStep, and notes that the current slice may have changed
+    void finish()
+    {
+        if (guiState().openCommandSteps() == 0) return;
+        for (int i = 0; i < m_records.count(); i++) //complete once compressed
+        {
+            const ThreeDStrokeChanges compressed = m_compressing[i].result();
+            m_records[i].changes = compressed.changes;
+            m_records[i].oldValues = compressed.oldValues;
+        }
+        MainWindow::CommandSliceWork &work = g_mainWindow->commandSliceWork();
+        work.currentSliceChanged = true;
+        work.otherSlices.append(m_records);
+        m_records.clear();
+        m_compressing.clear();
+    }
+
+private:
+    bool m_recording = false;                           /// Recording: inside a CommandStep, and undo kept
+    QRect m_area;                                       /// The whole slice
+    QList<int> m_segments;                              /// The segments generation writes
+    ThreeDStrokeSlice m_current;                        /// The slice being generated (slice -1: none)
+    QList<ThreeDStrokeSlice> m_records;                 /// Each other slice that changed
+    QList<QFuture<ThreeDStrokeChanges>> m_compressing;  /// Each record's compression, on the pool threads
+};
+}
+
 void ProgressDialog::GenerateLCE(QListWidget *SliceSelectorList)
 {
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
+    GenerationUndoRecorder recorder(SliceSelectorList, {requireProject()->currentSegment()});
     if (c > 1) show(); //show progress dialog if multifile
     copying = true; //what does this do? Block GUI?
     m_cancellable = true;
@@ -458,11 +551,17 @@ void ProgressDialog::GenerateLCE(QListWidget *SliceSelectorList)
     for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
-        if ((SliceSelectorList->item(i))->isSelected()) ApplyLCE(requireProject()->currentSegment(), i, false);
+        if ((SliceSelectorList->item(i))->isSelected())
+        {
+            recorder.before(i);
+            ApplyLCE(requireProject()->currentSegment(), i, false);
+            recorder.after();
+        }
         if (c > 1) progressBar->setValue(item_count++);
         if (c > 1 && stopRequested()) break;
     }
     //restore setup
+    recorder.finish();
     LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close(); //close dialog
@@ -485,6 +584,7 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
     }
 
     int c = SliceSelectorList->selectedItems().count();
+    GenerationUndoRecorder recorder(SliceSelectorList, {requireProject()->currentSegment()});
     if (c > 1) show(); //show progress dialog if multifile
     copying = true; //what does this do? Block GUI?
     m_cancellable = true;
@@ -499,7 +599,9 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
         //for each file
         if ((SliceSelectorList->item(i))->isSelected())
         {
+            recorder.before(i);
             for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) ApplyGradient(requireProject()->currentSegment(), i);
+            recorder.after();
             item_count++;
             if (c > 1)
             {
@@ -509,6 +611,7 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
         }
     }
     //restore setup
+    recorder.finish();
     LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close(); //close dialog
@@ -523,6 +626,7 @@ void ProgressDialog::GenerateRadial(QListWidget *SliceSelectorList, BeamHardenin
 
     //qDebug()<<"... and Here";
     int c = SliceSelectorList->selectedItems().count();
+    GenerationUndoRecorder recorder(SliceSelectorList, {requireProject()->currentSegment()});
     if (c > 1) show(); //show progress dialog if multifile
     copying = true; //what does this do? Block GUI?
     m_cancellable = true;
@@ -535,11 +639,17 @@ void ProgressDialog::GenerateRadial(QListWidget *SliceSelectorList, BeamHardenin
     for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
-        if ((SliceSelectorList->item(i))->isSelected()) ApplyRadial(requireProject()->currentSegment(), i, bh, false);
+        if ((SliceSelectorList->item(i))->isSelected())
+        {
+            recorder.before(i);
+            ApplyRadial(requireProject()->currentSegment(), i, bh, false);
+            recorder.after();
+        }
         if (c > 1) progressBar->setValue(item_count++);
         if (c > 1 && stopRequested()) break;
     }
     //restore setup
+    recorder.finish();
     LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close(); //close dialog
@@ -549,6 +659,7 @@ void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
 {
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
+    GenerationUndoRecorder recorder(SliceSelectorList, {requireProject()->currentSegment()});
     if (c > 1) show();
     copying = true;
     m_cancellable = true;
@@ -560,10 +671,16 @@ void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
     for (int i = 0; i < slices.files.count(); i++)
     {
 
-        if ((SliceSelectorList->item(i))->isSelected()) MakeLinearGreyScale(requireProject()->currentSegment(), i, false);
+        if ((SliceSelectorList->item(i))->isSelected())
+        {
+            recorder.before(i);
+            MakeLinearGreyScale(requireProject()->currentSegment(), i, false);
+            recorder.after();
+        }
         if (c > 1) progressBar->setValue(item_count++);
         if (c > 1 && stopRequested()) break;
     }
+    recorder.finish();
     LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close();
@@ -611,6 +728,13 @@ void ProgressDialog::GenerateRange(QListWidget *SliceSelectorList)
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
+    // The segments it writes: the current one, or every activated one
+    QList<int> written;
+    for (int j = 0; j < segmentCount; j++)
+    {
+        if (requireProject()->generationSettings().rangeSelectedOnly ? j == requireProject()->currentSegment() : segments[j]->Activated) written.append(j);
+    }
+    GenerationUndoRecorder recorder(SliceSelectorList, written);
     if (c > 1) show();
     copying = true;
     m_cancellable = true;
@@ -621,13 +745,16 @@ void ProgressDialog::GenerateRange(QListWidget *SliceSelectorList)
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
+        if ((SliceSelectorList->item(i))->isSelected()) recorder.before(i);
         if (requireProject()->generationSettings().rangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected()) MakeRangeGreyScale(requireProject()->currentSegment(), i, false);
         if (!requireProject()->generationSettings().rangeSelectedOnly) if ((SliceSelectorList->item(i))->isSelected())
                 for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) MakeRangeGreyScale(j, i, false);
+        if ((SliceSelectorList->item(i))->isSelected()) recorder.after();
 
         if (c > 1) progressBar->setValue(item_count++);
         if (c > 1 && stopRequested()) break;
     }
+    recorder.finish();
     LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close();

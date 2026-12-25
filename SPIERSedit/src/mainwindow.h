@@ -31,6 +31,7 @@
 #include "beamhardeningcentericon.h"
 #include "beamhardening.h"
 #include "projectmanager.h"
+#include "threedstroke.h"
 #include "qelapsedtimer.h"
 
 #include <memory>
@@ -38,7 +39,6 @@
 class MLInterface;
 class UndoEvent;
 class UndoHistoryPanel;
-struct ThreeDStrokeSlice;
 
 /**
  * @brief The MainWindow class
@@ -83,6 +83,32 @@ public:
     QTimer *timer2; /// Secondary timer used for autosave and deferred UI updates
 
     /// Machine-learning generation (features, training, flood fill); null only if OpenCV failed MLInterface::TestML()
+    /**
+     *
+     * Empties the undo and redo history, keeping the slice as it is now as
+     * its start: after a 3D stroke stored without undo, undoing past it would
+     * restore only the slice it was drawn on (or Generate stored without undo).
+     *
+     **/
+    void ClearUndoHistory(const QString &reason = QStringLiteral("3D stroke without undo"));
+
+    /**
+     *
+     * Pixel work done inside a CommandStep on slices other than the current
+     * one (Generate over a slice range): the outermost CommandStep takes it
+     * when it ends and stores it in its step, or clears the history if the
+     * user chose no undo. Kept here, not in the step, because the work runs
+     * in functions that do not know which step is open.
+     *
+     **/
+    struct CommandSliceWork
+    {
+        bool currentSliceChanged = false;       /// The current slice's buffers were changed (the step compares them with the baseline)
+        bool discardUndo = false;               /// The user chose no undo: the history is cleared when the command ends
+        QList<ThreeDStrokeSlice> otherSlices;   /// What changed on each other slice, as a 3D stroke keeps it
+    };
+    /// The pixel work of the CommandStep that is open (empty when none is)
+    CommandSliceWork &commandSliceWork();
     MLInterface *mlInterface() const;
     /// The radial (beam hardening) correction: its parameters follow the Radial tab's controls
     const BeamHardening *beamHardening() const;
@@ -505,14 +531,6 @@ private:
      **/
     void MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlices);
 
-    /**
-     *
-     * Empties the undo and redo history, keeping the slice as it is now as
-     * its start: after a 3D stroke stored without undo, undoing past it would
-     * restore only the slice it was drawn on.
-     *
-     **/
-    void ClearUndoHistory();
 
     /**
      *
@@ -758,6 +776,7 @@ private:
     QHash<QDockWidget *, QAction *> m_panelMenuActions; /// Each panel and its Window menu item (for the close buttons)
     QDockWidget *m_undoHistoryDock = nullptr;           /// The Undo History panel (its Window menu item is its toggleViewAction)
     UndoHistoryPanel *m_undoHistoryPanel = nullptr;     /// Its contents
+    CommandSliceWork m_commandSliceWork;    /// Pixel work of the open CommandStep (see commandSliceWork())
     bool m_rebuildingLists = false;         /// True while RefreshMasks/Segments/OutputObjects/Curves rebuild their lists: the lists' selection handlers do nothing
     bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
     bool m_noSelectionUpdate = false;       /// True while an output object's parts are selected: the mask and segment lists keep the working ones
