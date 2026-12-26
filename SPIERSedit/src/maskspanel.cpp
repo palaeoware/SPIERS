@@ -76,6 +76,11 @@ QList<int> MasksPanel::selectedMasks() const
     return selected;
 }
 
+void MasksPanel::forgetRows()
+{
+    m_items.clear();
+}
+
 void MasksPanel::refreshMask(int index)
 {
     refreshItem(item(index), index);

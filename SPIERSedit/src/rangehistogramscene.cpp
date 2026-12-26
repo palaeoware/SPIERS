@@ -219,8 +219,8 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
 
         if (o != requireProject()->currentSegment()) //changed segment
         {
-            g_mainWindow->RefreshOneSegmentItem(segments[requireProject()->currentSegment()]->widgetitem, requireProject()->currentSegment());
-            g_mainWindow->RefreshOneSegmentItem(segments[o]->widgetitem, o);
+            g_mainWindow->segmentsPanel->refreshSegment(requireProject()->currentSegment());
+            g_mainWindow->segmentsPanel->refreshSegment(o);
             g_mainWindow->RefreshSegmentsBoxes();
             g_mainWindow->SetUpGenerationToolbox(requireProject()->currentSegment());
             ShowImage(g_mainWindow->graphicsView);

@@ -120,6 +120,13 @@ public:
     // Used by the panels too
     /**
      *
+     * Fully rebuilds the curves tree widget from the current Curves array.
+     *
+     **/
+    void RefreshCurves();
+
+    /**
+     *
      * Fully rebuilds the output objects tree widget from the current OutputObjects array.
      *
      **/
@@ -138,14 +145,6 @@ public:
      *
      **/
     void CleanseOutputObjects();
-
-    /**
-     *
-     * Rebuilds the tree widget row for segment @p i, updating its colour
-     * swatch, activation/lock icons, and selection marker.
-     *
-     **/
-    void RefreshOneSegmentItem(QTreeWidgetItem *item, int i);
 
     /**
      *
@@ -399,21 +398,12 @@ private slots:
     // ── Segment management ────────────────────────────────────────────────
     void on_actionCreate_new_segment_triggered();                    /// Creates a new segment with default settings.
     void on_actionDelete_selected_segments_triggered();              /// Deletes all currently selected segments.
-    void on_SegmentAdd_pressed();                                    /// Adds a new segment (toolbar button equivalent of Create Segment).
-    void on_SegmentDelete_pressed();                                 /// Deletes the selected segment (toolbar button).
-    void on_SegmentMoveUp_pressed();                                 /// Moves the selected segment up in the list order.
-    void on_SegmentMoveDown_pressed();                               /// Moves the selected segment down in the list order.
     void on_actionLock_selected_segments_triggered();                /// Locks all selected segments against activation.
     void on_actionUnlock_selected_segments_triggered();              /// Unlocks all selected segments.
     void on_actionActivate_selected_segments_triggered();            /// Activates (shows in display) all selected segments.
     void on_actionDeactivate_selected_segments_triggered();          /// Deactivates all selected segments from the display.
     void on_actionSegment_brush_applies_masks_triggered();           /// Toggles whether the segment brush also paints masks.
     void on_actionSegment_brush_applies_locks_triggered();           /// Toggles whether the segment brush also applies locks.
-    void on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column);     /// Handles a press on a segment tree item.
-    void on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column); /// Opens segment properties on double-click.
-    void on_SegmentsTreeWidget_pressed(QModelIndex index);           /// Low-level press handler for the segments tree.
-    void on_SegmentsTreeWidget_doubleClicked(QModelIndex index);     /// Low-level double-click handler for the segments tree.
-    void on_SegmentsTreeWidget_itemSelectionChanged();               /// Updates the active segment when the tree selection changes.
     void LeftSegChanged(int index);                                  /// Responds to the left-segment combo selection changing.
     void RightSegChanged(int index);                                 /// Responds to the right-segment combo selection changing.
 
@@ -542,19 +532,6 @@ private:
     void MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlices);
 
 
-    /**
-     *
-     * Fully rebuilds the segments tree widget from the current Segments array.
-     *
-     **/
-    void RefreshSegments();
-
-    /**
-     *
-     * Fully rebuilds the curves tree widget from the current Curves array.
-     *
-     **/
-    void RefreshCurves();
     /**
      *
      * Puts back the curves and output objects @p event added or deleted, as

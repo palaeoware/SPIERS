@@ -67,6 +67,5 @@ Segment::Segment(QString name)
     UndoDirty = false;
     ListOrder = requireProject()->segments().count();
     Locked = false;
-    widgetitem = nullptr;
     Activated = true;
 }

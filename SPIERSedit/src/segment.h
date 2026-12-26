@@ -20,7 +20,6 @@
 
 #include <QString>
 
-class QTreeWidgetItem;
 
 /**
  * @brief The Segment class — represents a 3D reconstructed anatomical structure
@@ -58,7 +57,6 @@ public:
     bool UndoDirty;                         /// Changed since last undo save
     bool Locked;                            /// Locked from editing
     bool Activated;                         /// Active/visible
-    QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
 };
 
 #endif // SEGMENT_H

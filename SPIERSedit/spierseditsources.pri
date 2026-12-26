@@ -39,7 +39,8 @@ FORMS += \
     $$PWD/ui/distribute.ui \
     $$PWD/ui/resample.ui \
     $$PWD/ui/about.ui \
-    $$PWD/ui/maskspanel.ui
+    $$PWD/ui/maskspanel.ui \
+    $$PWD/ui/segmentspanel.ui
 
 HEADERS += \
     $$PWD/src/display.h \
@@ -115,6 +116,7 @@ HEADERS += \
     $$PWD/src/threedstroke.h \
     $$PWD/src/undohistorypanel.h \
     $$PWD/src/maskspanel.h \
+    $$PWD/src/segmentspanel.h \
     $$PWD/src/sliceview.h \
     $$PWD/src/previewwidget.h \
     $$PWD/src/project.h \
@@ -217,6 +219,7 @@ SOURCES += \
     $$PWD/src/threedstroke.cpp \
     $$PWD/src/undohistorypanel.cpp \
     $$PWD/src/maskspanel.cpp \
+    $$PWD/src/segmentspanel.cpp \
     $$PWD/src/sliceview.cpp \
     $$PWD/src/previewwidget.cpp \
     $$PWD/src/project.cpp \

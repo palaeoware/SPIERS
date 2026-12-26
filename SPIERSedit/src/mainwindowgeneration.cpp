@@ -403,8 +403,8 @@ void MainWindow::on_actionDistribute_over_range_triggered()
     int count = 0;
     for (int i = 0; i < segmentCount; i++)
     {
-        if (segments[i]->Activated && segments[i]->widgetitem != nullptr)
-            if (segments[i]->widgetitem->isSelected()) count++;
+        if (segments[i]->Activated && segmentsPanel->item(i) != nullptr)
+            if (segmentsPanel->item(i)->isSelected()) count++;
     }
     if (count < 2) Message("Select as least two segments to distribute");
     else

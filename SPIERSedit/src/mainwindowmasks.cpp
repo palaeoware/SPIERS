@@ -198,7 +198,7 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     }
     if (!event.SegmentChanges.isEmpty())
     {
-        RefreshSegments();
+        segmentsPanel->refresh();
         RefreshSegmentsBoxes();
         RefreshCurves(); //curve rows name their segment
     }

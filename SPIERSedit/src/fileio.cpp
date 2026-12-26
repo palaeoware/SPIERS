@@ -2363,8 +2363,6 @@ void DumpSettings()
         qDebug() << seg->NeighbourSingle << seg->PolyKall << seg->PolyOrder << seg->PolySparse;
         qDebug() << seg->PolyRetries << seg->PolyConverge << seg->PolyScale << seg->PolyContrast;
         qDebug() << seg->RangeBase << seg->RangeTop << seg->RangeGradient << seg->RangeCenter;
-        qDebug() << seg->widgetitem;
-        if (seg->widgetitem) qDebug() << (seg->widgetitem)->text(2);
         //qDebug()<<"HERE";
         //for(n=0; n<10; n++) qDebug()<<seg->PolyRedConsts[n];
         //for(n=0; n<10; n++) qDebug()<<seg->PolyGreenConsts[n];

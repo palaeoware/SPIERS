@@ -53,6 +53,9 @@ public:
     void refreshMask(int index);
     /// Sets the column widths a newly opened project starts with
     void applyColumnWidths();
+    /// Forgets every row's mask: called when a fresh project replaces the open one, as its masks start with no row
+    /// (they reuse the old Ids), so refresh() keeps no selection from the old project
+    void forgetRows();
 
     /// The row of mask @p index, or nullptr before the rows are built
     QTreeWidgetItem *item(int index) const;

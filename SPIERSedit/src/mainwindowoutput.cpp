@@ -623,7 +623,7 @@ void MainWindow::on_OutputObjectNew_clicked()
 
     QString sname = "";
     for (int i = 0; i < segmentCount; i++)
-        if (segments[i]->widgetitem->isSelected() || (segmentCount == 1 && cflag == false))
+        if (segmentsPanel->item(i)->isSelected() || (segmentCount == 1 && cflag == false))
         {
             o->ComponentSegments.append(i);
             count++;
@@ -980,9 +980,9 @@ void MainWindow::on_OutputObjectsTreeWidget_itemSelectionChanged()
                 for (int j = 0; j < requireProject()->outputObjects()[i]->ComponentMasks.count(); j++)
                     masksPanel->item(requireProject()->outputObjects()[i]->ComponentMasks[j])->setSelected(true);
 
-                for (int j = 0; j < segmentCount; j++) if (segments[j]->widgetitem) segments[j]->widgetitem->setSelected(false);
+                for (int j = 0; j < segmentCount; j++) if (segmentsPanel->item(j)) segmentsPanel->item(j)->setSelected(false);
                 for (int j = 0; j < requireProject()->outputObjects()[i]->ComponentSegments.count(); j++)
-                    segments[requireProject()->outputObjects()[i]->ComponentSegments[j]]->widgetitem->setSelected(true);
+                    segmentsPanel->item(requireProject()->outputObjects()[i]->ComponentSegments[j])->setSelected(true);
 
 
                 for (int j = 0; j < curveCount; j++)

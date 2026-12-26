@@ -1262,7 +1262,7 @@ void TestProjectLifecycle::addSegmentStopsOnEscape()
     Harness::processEvents();
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore);
     QCOMPARE(requireProject()->segments().count(), segmentsBefore);
-    QCOMPARE(window->SegmentsTreeWidget->topLevelItemCount(), segmentsBefore);
+    QCOMPARE(window->segmentsPanel->SegmentsTreeWidget->topLevelItemCount(), segmentsBefore);
     {
         PixelBuffersLocker pixelsLocker;
         QCOMPARE(requireProject()->greyArrays().count(), segmentsBefore);
@@ -2119,7 +2119,7 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
         const QList<Segment *> segments = requireProject()->segments();
         for (int i = 0; i < segments.size(); i++)
         {
-            lines << QStringLiteral("Segment %1 = %2").arg(i).arg(segments[i]->widgetitem->text(0));
+            lines << QStringLiteral("Segment %1 = %2").arg(i).arg(window->segmentsPanel->item(i)->text(0));
         }
         lines << QStringLiteral("Boxes = %1 %2 %3 %4")
               .arg(window->MaskBoxLeft->currentData().toInt()).arg(window->MaskBoxRight->currentData().toInt())

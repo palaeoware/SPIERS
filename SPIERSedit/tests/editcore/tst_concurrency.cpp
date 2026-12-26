@@ -460,7 +460,7 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
         const QList<Segment *> segments = requireProject()->segments();
         for (int i = 0; i < segments.count(); i++)
         {
-            segments.at(i)->widgetitem->setSelected(i == 2);
+            Harness::window()->segmentsPanel->item(i)->setSelected(i == 2);
         }
         Harness::invokeWindowSlot("on_SegmentDelete_pressed");
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));

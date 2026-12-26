@@ -126,6 +126,17 @@ void selectOnly(const QList<Mask *> &masks, const QList<int> &rows)
     }
 }
 
+/// The segments overload: their rows are the Segments panel's
+void selectOnly(const QList<Segment *> &segments, const QList<int> &rows)
+{
+    for (int i = 0; i < segments.count(); i++)
+    {
+        QTreeWidgetItem *widgetItem = Harness::window()->segmentsPanel->item(i);
+        QVERIFY(widgetItem != nullptr);
+        widgetItem->setSelected(rows.contains(i));
+    }
+}
+
 }
 
 void TestEditing::initTestCase()
@@ -1773,7 +1784,7 @@ void TestEditing::generationSettingsRangeDragAndDistributeAreOneStep()
     QCOMPARE(undoStepCount(), stepsBefore + 1);
 
     // Distribute over range on both segments
-    for (const Segment *item : requireProject()->segments()) item->widgetitem->setSelected(true);
+    for (int i = 0; i < requireProject()->segmentCount(); i++) Harness::window()->segmentsPanel->item(i)->setSelected(true);
     DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
     {
         QDialog *dialog = qobject_cast<QDialog *>(widget);
@@ -2077,7 +2088,7 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
         Harness::processEvents();
     };
     QTreeWidgetItem *mask = window->masksPanel->item(1);
-    QTreeWidgetItem *segment = requireProject()->segments()[1]->widgetitem;
+    QTreeWidgetItem *segment = window->segmentsPanel->item(1);
     selectOnly(requireProject()->maskSettings(), {1});
     selectOnly(requireProject()->segments(), {1});
     // Rows that turn a flag on start with it off, and the reverse
@@ -2122,17 +2133,17 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
     else if (command == QStringLiteral("mask write on selected")) press("on_actionWrite_Selected_Masks_triggered");
     else if (command == QStringLiteral("mask move up")) press("on_MaskMoveUp_pressed");
     else if (command == QStringLiteral("mask move down")) press("on_MaskMoveDown_pressed");
-    else if (command == QStringLiteral("segment lock")) doubleClick(window->SegmentsTreeWidget, segment, 4);
-    else if (command == QStringLiteral("segment activate")) doubleClick(window->SegmentsTreeWidget, segment, 3);
+    else if (command == QStringLiteral("segment lock")) doubleClick(window->segmentsPanel->SegmentsTreeWidget, segment, 4);
+    else if (command == QStringLiteral("segment activate")) doubleClick(window->segmentsPanel->SegmentsTreeWidget, segment, 3);
     else if (command == QStringLiteral("segment rename"))
     {
         answerText(QStringLiteral("Renamed"));
-        doubleClick(window->SegmentsTreeWidget, segment, 1);
+        doubleClick(window->segmentsPanel->SegmentsTreeWidget, segment, 1);
     }
     else if (command == QStringLiteral("segment colour"))
     {
         answerColour();
-        doubleClick(window->SegmentsTreeWidget, segment, 2);
+        doubleClick(window->segmentsPanel->SegmentsTreeWidget, segment, 2);
     }
     else if (command == QStringLiteral("segment lock selected")) press("on_actionLock_selected_segments_triggered");
     else if (command == QStringLiteral("segment unlock selected")) press("on_actionUnlock_selected_segments_triggered");
@@ -2150,7 +2161,10 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
     {
         if (window->masksPanel->item(i)) QCOMPARE(window->masksPanel->item(i)->text(1), requireProject()->maskSettings()[i]->Name);
     }
-    for (const Segment *item : requireProject()->segments()) if (item->widgetitem) QCOMPARE(item->widgetitem->text(1), item->Name);
+    for (int i = 0; i < requireProject()->segmentCount(); i++)
+    {
+        if (window->segmentsPanel->item(i)) QCOMPARE(window->segmentsPanel->item(i)->text(1), requireProject()->segments()[i]->Name);
+    }
     press("Redo");
     QCOMPARE(state(), after);
     press("Undo");

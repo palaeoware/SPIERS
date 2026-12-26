@@ -17,6 +17,7 @@
 
 #include "distributesegmentsdialog.h"
 #include "globals.h"
+#include "mainwindow.h"
 #include "segment.h"
 
 DistributeSegmentsDialog::DistributeSegmentsDialog( QWidget *parent, Qt::WindowFlags f)
@@ -46,8 +47,8 @@ void DistributeSegmentsDialog::on_buttonBox_accepted()
     int count = 0;
     for (int i = 0; i < segmentCount; i++)
     {
-        if (segments[i]->Activated && segments[i]->widgetitem != nullptr)
-            if (segments[i]->widgetitem->isSelected()) count++;
+        if (segments[i]->Activated && g_mainWindow->segmentsPanel->item(i) != nullptr)
+            if (g_mainWindow->segmentsPanel->item(i)->isSelected()) count++;
     }
 
     range /= static_cast<double>(count);
@@ -61,7 +62,7 @@ void DistributeSegmentsDialog::on_buttonBox_accepted()
         int lowestindex = -1;
         for (int j = 0; j < segmentCount; j++)
         {
-            if (segments[j]->ListOrder < lowestval && usedflags[j] == false && segments[j]->Activated && segments[j]->widgetitem->isSelected())
+            if (segments[j]->ListOrder < lowestval && usedflags[j] == false && segments[j]->Activated && g_mainWindow->segmentsPanel->item(j)->isSelected())
             {
                 lowestval = segments[j]->ListOrder;
                 lowestindex = j;

@@ -33,7 +33,7 @@ Rules:
   them in `clear()` and its destructor; one taken out (`take...()`, `remove...()`, or inside `with...()`) is the
   caller's to delete. The destructor runs on whichever thread lets go of the project last.
 - Their classes have a file each (`segment.h`, `mask.h`, `curve.h`, `outputobject.h`, with their `.cpp`), free of
-  widget headers (a tree item is only a forward-declared pointer; `Mask` has none: the Masks panel keeps its rows).
+  widget headers (a tree item is only a forward-declared pointer; `Mask` and `Segment` have none: their panels keep the rows).
   Include the one a file uses; `globals.h` does
   not include them, and headers forward-declare them.
 - The destructors of these objects must not reach the open project (`requireProject()`): a project's objects can be
@@ -262,7 +262,9 @@ Panel classes (being split out of `MainWindow`, one at a time): `MasksPanel` (`m
 list, its buttons and their slots, `refresh()`, `refreshMask(index)`, and each mask's row by `Mask::Id`
 (`item(index)`, `selectedMasks()`); it clears the rows map whenever it clears the list (a fresh project reuses
 the Ids). The menu commands on selected masks, mask copying and the mask boxes stay in `MainWindow` and use that
-API. A panel's constructor runs inside `MainWindow::setupUi()`: it must not reach the project or `g_mainWindow`;
+API. `SegmentsPanel` (`segmentspanel.h/.cpp`, `ui/segmentspanel.ui`, `window->segmentsPanel`) is built the same
+way (`refreshSegment(index)`, `selectedSegments()`, rows by `Segment::Id`); the segment menu commands, the segment
+boxes and Distribute over range stay outside it. A panel's constructor runs inside `MainWindow::setupUi()`: it must not reach the project or `g_mainWindow`;
 `setMainWindow()` gives it the window afterwards. `MainWindow` must not keep a slot named for a panel's widget
 (`on_MaskAdd_pressed`): `connectSlotsByName` would connect it as well. The lists' shared click and rebuild state
 is in `GuiState` (`rebuildingLists()`, `noSelectionUpdate()`, `listPressIsDoubleClick()`). Tests call slots with

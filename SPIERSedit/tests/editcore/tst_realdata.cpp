@@ -582,10 +582,10 @@ void TestRealData::objectsAndCurves()
     doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 3);
     QCOMPARE(requireProject()->maskSettings()[mask]->ForeColour[1], 200);
     answerTextDialog(QStringLiteral("Test segment"));
-    doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 1);
+    doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 1);
     QCOMPARE(requireProject()->segments()[segment]->Name, QStringLiteral("Test segment"));
     answerColourDialog(QColor(220, 40, 50));
-    doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 2);
+    doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 2);
     QCOMPARE(requireProject()->segments()[segment]->Colour[0], 220);
     answerTextDialog(QStringLiteral("Test curve"));
     doubleClick(window->CurvesTreeWidget, requireProject()->curves()[curve]->widgetitem, 0);
@@ -604,10 +604,10 @@ void TestRealData::objectsAndCurves()
         doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 5);
         QCOMPARE(requireProject()->maskSettings()[mask]->Lock, !lock);
         const bool active = requireProject()->segments()[segment]->Activated;
-        doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 3);
+        doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 3);
         QCOMPARE(requireProject()->segments()[segment]->Activated, !active);
         const bool segmentLocked = requireProject()->segments()[segment]->Locked;
-        doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 4);
+        doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 4);
         QCOMPARE(requireProject()->segments()[segment]->Locked, !segmentLocked);
     }
 
@@ -666,7 +666,7 @@ void TestRealData::objectsAndCurves()
     QCOMPARE(requireProject()->maxUsedMask(), masksBefore);
     for (int i = 0; i < requireProject()->segmentCount(); i++)
     {
-        requireProject()->segments()[i]->widgetitem->setSelected(i == segment);
+        window->segmentsPanel->item(i)->setSelected(i == segment);
     }
     invoke("on_SegmentDelete_pressed");
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore);

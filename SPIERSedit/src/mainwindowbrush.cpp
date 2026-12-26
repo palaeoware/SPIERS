@@ -333,8 +333,8 @@ void MainWindow::LeftSegChanged(int index)
     {
         int old = requireProject()->currentSegment();
         requireProject()->setCurrentSegment((SegBoxLeft->itemData(index)).toInt());
-        if (old >= 0) RefreshOneSegmentItem(segments[old]->widgetitem,  old);
-        if (requireProject()->currentSegment() >= 0) RefreshOneSegmentItem(segments[requireProject()->currentSegment()]->widgetitem,  requireProject()->currentSegment());
+        if (old >= 0) segmentsPanel->refreshSegment(old);
+        if (requireProject()->currentSegment() >= 0) segmentsPanel->refreshSegment(requireProject()->currentSegment());
         SetUpGenerationToolbox(requireProject()->currentSegment());
         ShowImage(graphicsView); //might update if grey mode
         guiState().rangeScene()->Refresh();
@@ -349,8 +349,8 @@ void MainWindow::RightSegChanged(int index)
     {
         int old = requireProject()->currentRightSegment();
         requireProject()->setCurrentRightSegment((SegBoxRight->itemData(index)).toInt());
-        if (old >= 0)RefreshOneSegmentItem(segments[old]->widgetitem,  old);
-        if (requireProject()->currentRightSegment() >= 0) RefreshOneSegmentItem(segments[requireProject()->currentRightSegment()]->widgetitem,  requireProject()->currentRightSegment());
+        if (old >= 0) segmentsPanel->refreshSegment(old);
+        if (requireProject()->currentRightSegment() >= 0) segmentsPanel->refreshSegment(requireProject()->currentRightSegment());
         ShowImage(graphicsView); //might update if grey mode
     }
 }

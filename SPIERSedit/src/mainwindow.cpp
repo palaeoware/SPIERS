@@ -79,6 +79,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     });
     setupUi(this);
     masksPanel->setMainWindow(this);
+    segmentsPanel->setMainWindow(this);
     // The radial correction starts from its controls' values (the project's defaults); ShowRadialSettings() keeps it in step
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application
@@ -383,12 +384,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     SetThemedActionIcons();
 
-    SegmentsTreeWidget->headerItem()->setText(0, "");
-    SegmentsTreeWidget->headerItem()->setText(1, "Segment Name");
-    SegmentsTreeWidget->headerItem()->setText(2, "Col");
-    SegmentsTreeWidget->headerItem()->setText(3, "");
-    SegmentsTreeWidget->headerItem()->setText(4, "");
-
     OutputObjectsTreeWidget->headerItem()->setText(0, "Object Name");
     OutputObjectsTreeWidget->headerItem()->setText(1, "Col");
     OutputObjectsTreeWidget->headerItem()->setText(2, "Key");
@@ -406,11 +401,9 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     CurvesTreeWidget->header()->setSectionsMovable(false);
     OutputObjectsTreeWidget->header()->setSectionsMovable(false);
-    SegmentsTreeWidget->header()->setSectionsMovable(false);
 
     CurvesTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
     OutputObjectsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
-    SegmentsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
 
     //now set up the range graphics scene
     //RangeGraphicsView=(QGraphicsView *) new RangeHistogramView;
@@ -944,12 +937,8 @@ void MainWindow::SetUpGUIFromSettings()
     masksPanel->refresh();
     masksPanel->applyColumnWidths();
 
-    RefreshSegments();
-    SegmentsTreeWidget->setColumnWidth(0, 14);
-    SegmentsTreeWidget->setColumnWidth(2, 28);
-    SegmentsTreeWidget->setColumnWidth(3, 20);
-    SegmentsTreeWidget->setColumnWidth(4, 20);
-    SegmentsTreeWidget->setUniformRowHeights(true);
+    segmentsPanel->refresh();
+    segmentsPanel->applyColumnWidths();
 
     RefreshCurves();
 
@@ -1175,7 +1164,7 @@ void MainWindow::changeEvent(QEvent *event)
     if (event->type() == QEvent::StyleChange && guiState().active())
     {
         masksPanel->refresh();
-        RefreshSegments();
+        segmentsPanel->refresh();
         RefreshOutputObjects();
     }
     QMainWindow::changeEvent(event);

@@ -163,6 +163,8 @@ void MainWindow::ReplaceWithFreshProject()
     requireProject()->sliceWriter().flush();
     EndOutputRegroupMode(); //it would move the new project's objects
     m_projectManager->newProject(QStringList());
+    masksPanel->forgetRows();
+    segmentsPanel->forgetRows();
 }
 
 void MainWindow::Start()
