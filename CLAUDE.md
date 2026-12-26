@@ -136,6 +136,7 @@ Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
   Worker threads never show dialogs.
 - `MainWindow` is split by topic: `mainwindow.cpp`, `mainwindowfile.cpp`, `mainwindowview.cpp`, `mainwindowbrush.cpp`,
   `mainwindowmasks.cpp`, `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
+  The panels are being moved into classes of their own: `MasksPanel` (`maskspanel.h`) so far.
 - Class and file names match (`PaintBrush` in `paintbrush.h`, `SettingsDialog` in `settingsdialog.h`); dialogs end in `Dialog`, not `Impl`.
 - SPIERSedit sources are listed in `SPIERSedit/spierseditsources.pri`, shared by the application and the tests.
 - Regression tests: `SPIERSedit/tests/` (`tst_projectunit`, `tst_editcore` with golden files). See `.claude/rules/qmake-build.md`.

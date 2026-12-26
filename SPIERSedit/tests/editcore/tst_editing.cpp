@@ -115,6 +115,17 @@ void selectOnly(const QList<Item *> &items, const QList<int> &rows)
     }
 }
 
+/// The masks overload: their rows are the Masks panel's
+void selectOnly(const QList<Mask *> &masks, const QList<int> &rows)
+{
+    for (int i = 0; i < masks.count(); i++)
+    {
+        QTreeWidgetItem *widgetItem = Harness::window()->masksPanel->item(i);
+        QVERIFY(widgetItem != nullptr);
+        widgetItem->setSelected(rows.contains(i));
+    }
+}
+
 }
 
 void TestEditing::initTestCase()
@@ -2065,7 +2076,7 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
         Harness::invokeWindowSlot(slot);
         Harness::processEvents();
     };
-    QTreeWidgetItem *mask = requireProject()->maskSettings()[1]->widgetitem;
+    QTreeWidgetItem *mask = window->masksPanel->item(1);
     QTreeWidgetItem *segment = requireProject()->segments()[1]->widgetitem;
     selectOnly(requireProject()->maskSettings(), {1});
     selectOnly(requireProject()->segments(), {1});
@@ -2079,17 +2090,17 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
     invokeSlot("UndoTimer");
     const QStringList before = state();
 
-    if (command == QStringLiteral("mask show")) doubleClick(window->MasksTreeWidget, mask, 4);
-    else if (command == QStringLiteral("mask lock")) doubleClick(window->MasksTreeWidget, mask, 5);
+    if (command == QStringLiteral("mask show")) doubleClick(window->masksPanel->MasksTreeWidget, mask, 4);
+    else if (command == QStringLiteral("mask lock")) doubleClick(window->masksPanel->MasksTreeWidget, mask, 5);
     else if (command == QStringLiteral("mask rename"))
     {
         answerText(QStringLiteral("Renamed"));
-        doubleClick(window->MasksTreeWidget, mask, 1);
+        doubleClick(window->masksPanel->MasksTreeWidget, mask, 1);
     }
     else if (command == QStringLiteral("mask colour"))
     {
         answerColour();
-        doubleClick(window->MasksTreeWidget, mask, 3);
+        doubleClick(window->masksPanel->MasksTreeWidget, mask, 3);
     }
     else if (command == QStringLiteral("mask contrast"))
     {
@@ -2101,7 +2112,7 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
             dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
             return true;
         });
-        doubleClick(window->MasksTreeWidget, mask, 2);
+        doubleClick(window->masksPanel->MasksTreeWidget, mask, 2);
     }
     else if (command == QStringLiteral("mask lock selected")) press("on_actionLock_Selected_Masks_triggered");
     else if (command == QStringLiteral("mask unlock selected")) press("on_actionUnlock_Selected_Masks_triggered");
@@ -2135,7 +2146,10 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
 
     press("Undo");
     QCOMPARE(state(), before);
-    for (const Mask *item : requireProject()->maskSettings()) if (item->widgetitem) QCOMPARE(item->widgetitem->text(1), item->Name); //the panels show it
+    for (int i = 0; i < requireProject()->maskSettings().count(); i++) //the panels show it
+    {
+        if (window->masksPanel->item(i)) QCOMPARE(window->masksPanel->item(i)->text(1), requireProject()->maskSettings()[i]->Name);
+    }
     for (const Segment *item : requireProject()->segments()) if (item->widgetitem) QCOMPARE(item->widgetitem->text(1), item->Name);
     press("Redo");
     QCOMPARE(state(), after);
@@ -2227,7 +2241,7 @@ void TestEditing::mainWindowInteractionState()
         QStringList selectedMasks;
         for (int i = 0; i <= requireProject()->maxUsedMask(); i++)
         {
-            if (requireProject()->maskSettings()[i]->widgetitem->isSelected())
+            if (Harness::window()->masksPanel->item(i)->isSelected())
             {
                 selectedMasks << QString::number(i);
             }

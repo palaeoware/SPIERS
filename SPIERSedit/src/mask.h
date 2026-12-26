@@ -20,7 +20,6 @@
 
 #include <QString>
 
-class QTreeWidgetItem;
 
 /**
  * @brief The Mask class — overlay mask/layer
@@ -38,7 +37,6 @@ public:
     bool Write;                             /// Editable
     int Contrast;                           /// Display contrast
     bool Lock;                              /// Locked from editing
-    QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
     int ListOrder;                          /// Display list position
 };
 

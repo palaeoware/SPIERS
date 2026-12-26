@@ -43,6 +43,5 @@ Mask::Mask(QString name)
     Show = true;
     Write = true;
     Lock = false;
-    widgetitem = nullptr;
     ListOrder = requireProject()->maskSettings().count();
 }

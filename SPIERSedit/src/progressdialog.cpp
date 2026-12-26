@@ -922,14 +922,13 @@ void ProgressDialog::MaskCopy(int fromfile, MainWindow *mw)
     PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
     const ProjectSlices slices = requireProject()->slices();
     bool IsShow = false;
     int count = 0;
     if (mw->SliceSelectorList->selectedItems().count() > 1) IsShow = true;
-    QList <QTreeWidgetItem *> selitems = mw->MasksTreeWidget->selectedItems();
+    const QList<int> selectedMasks = mw->masksPanel->selectedMasks();
 
-    if (selitems.count() == 0) Message("No masks selected to copy");
+    if (selectedMasks.isEmpty()) Message("No masks selected to copy");
     else
     {
         if (IsShow)
@@ -955,20 +954,16 @@ void ProgressDialog::MaskCopy(int fromfile, MainWindow *mw)
 
                 bool dflag = false;
                 LoadMasks(k); //get mask info in
-                for (int i = 0; i < selitems.count(); i++)
-                    for (int j = 0;  j <= maxUsedMask; j++)
-                    {
-                        if ((maskSettings[j]->widgetitem) == selitems[i]) //found a selected mask
+                for (int j : selectedMasks)
+                {
+                    //OK, copy stored mask data to this mask array
+                    for (int n = 0; n < fsize; n++)
+                        if ((int)((quint8)FromMasks[n]) == j && maskSettings[(quint8)maskBuffer[n]]->Lock == false)
                         {
-                            //OK, copy stored mask data to this mask array
-                            for (int n = 0; n < fsize; n++)
-                                if ((int)((quint8)FromMasks[n]) == j && maskSettings[(quint8)maskBuffer[n]]->Lock == false)
-                                {
-                                    maskBuffer[n] = (uchar)j;
-                                    dflag = true;
-                                }
+                            maskBuffer[n] = (uchar)j;
+                            dflag = true;
                         }
-                    }
+                }
                 if (dflag) SaveMasks(k);
             }
         }
@@ -992,9 +987,8 @@ void ProgressDialog::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from
     PixelBuffersLocker pixelsLocker;
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    QList <QTreeWidgetItem *> selitems = mw->MasksTreeWidget->selectedItems();
-    if (selitems.count() == 0) Message("No masks selected to copy");
+    const QList<int> selectedMasks = mw->masksPanel->selectedMasks();
+    if (selectedMasks.isEmpty()) Message("No masks selected to copy");
     else
     {
         SaveMasks(requireProject()->currentFile());
@@ -1002,16 +996,12 @@ void ProgressDialog::MaskCopy2(int fromfile, MainWindow *mw) //this is copy from
         int fsize = maskBuffer.size();
 
         LoadMasks(fromfile); //get mask info in
-        for (int i = 0; i < selitems.count(); i++)
-            for (int j = 0;  j <= maxUsedMask; j++)
-            {
-                if ((maskSettings[j]->widgetitem) == selitems[i]) //found a selected mask
-                {
-                    //OK, copy stored mask data to this mask array
-                    for (int n = 0; n < fsize; n++)
-                        if ((int)((quint8)maskBuffer[n]) == j && maskSettings[(quint8)ToMasks[n]]->Lock == false) ToMasks[n] = (uchar)j;
-                }
-            }
+        for (int j : selectedMasks)
+        {
+            //OK, copy stored mask data to this mask array
+            for (int n = 0; n < fsize; n++)
+                if ((int)((quint8)maskBuffer[n]) == j && maskSettings[(quint8)ToMasks[n]]->Lock == false) ToMasks[n] = (uchar)j;
+        }
         maskBuffer = ToMasks;
         SaveMasks(requireProject()->currentFile());
         ShowImage(mw->graphicsView);

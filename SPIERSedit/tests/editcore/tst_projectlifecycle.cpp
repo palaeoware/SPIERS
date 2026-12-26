@@ -2115,7 +2115,7 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
         const QList<Mask *> masks = requireProject()->maskSettings();
         for (int i = 0; i < masks.size(); i++)
         {
-            lines << QStringLiteral("Mask %1 = %2").arg(i).arg(masks[i]->widgetitem->text(0));
+            lines << QStringLiteral("Mask %1 = %2").arg(i).arg(window->masksPanel->item(i)->text(0));
         }
         const QList<Segment *> segments = requireProject()->segments();
         for (int i = 0; i < segments.size(); i++)

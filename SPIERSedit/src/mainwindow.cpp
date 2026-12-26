@@ -78,6 +78,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
         Error(message);
     });
     setupUi(this);
+    masksPanel->setMainWindow(this);
     // The radial correction starts from its controls' values (the project's defaults); ShowRadialSettings() keeps it in step
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application
@@ -382,17 +383,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     SetThemedActionIcons();
 
-    //sort out mask headings issue
-    MasksTreeWidget->headerItem()->setText(0, "Btn.");
-    MasksTreeWidget->headerItem()->setText(1, "Mask Name");
-    MasksTreeWidget->headerItem()->setText(2, "Col A");
-    MasksTreeWidget->setColumnWidth(2, 20);
-    MasksTreeWidget->headerItem()->setText(3, "Col B");
-    MasksTreeWidget->setColumnWidth(3, 20);
-    MasksTreeWidget->headerItem()->setText(4, "Show");
-    MasksTreeWidget->headerItem()->setText(5, "Lock");
-    MasksTreeWidget->headerItem()->setText(6, "");
-
     SegmentsTreeWidget->headerItem()->setText(0, "");
     SegmentsTreeWidget->headerItem()->setText(1, "Segment Name");
     SegmentsTreeWidget->headerItem()->setText(2, "Col");
@@ -414,12 +404,10 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     CurvesTreeWidget->headerItem()->setText(5, "End");
     CurvesTreeWidget->headerItem()->setText(6, "Auto");
 
-    MasksTreeWidget->header()->setSectionsMovable(false);
     CurvesTreeWidget->header()->setSectionsMovable(false);
     OutputObjectsTreeWidget->header()->setSectionsMovable(false);
     SegmentsTreeWidget->header()->setSectionsMovable(false);
 
-    MasksTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
     CurvesTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
     OutputObjectsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
     SegmentsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
@@ -953,19 +941,8 @@ void MainWindow::SetUpGUIFromSettings()
     action3D_Brush->setChecked(requireProject()->brushSettings().threeD);
     RefreshMasksBoxes();
     RefreshSegmentsBoxes();
-    RefreshMasks();
-//  MasksTreeWidget->resizeColumnToContents(0); //do once only - user on their own after that
-//  MasksTreeWidget->resizeColumnToContents(1); //do once only - user on their own after that
-    MasksTreeWidget->setColumnWidth(0, 14);
-    MasksTreeWidget->setColumnWidth(2, 10);
-    MasksTreeWidget->setColumnWidth(3, 10);
-    MasksTreeWidget->setColumnWidth(4, 16);
-    MasksTreeWidget->setColumnWidth(5, 16);
-    //MasksTreeWidget->resizeColumnToContents(4);
-    //MasksTreeWidget->resizeColumnToContents(5);
-    //MasksTreeWidget->resizeColumnToContents(6);
-    MasksTreeWidget->setUniformRowHeights(true);
-    //MasksTreeWidget->setUniformItemSizes(true);
+    masksPanel->refresh();
+    masksPanel->applyColumnWidths();
 
     RefreshSegments();
     SegmentsTreeWidget->setColumnWidth(0, 14);
@@ -1197,7 +1174,7 @@ void MainWindow::changeEvent(QEvent *event)
     }
     if (event->type() == QEvent::StyleChange && guiState().active())
     {
-        RefreshMasks();
+        masksPanel->refresh();
         RefreshSegments();
         RefreshOutputObjects();
     }

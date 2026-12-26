@@ -642,7 +642,7 @@ void MainWindow::on_OutputObjectNew_clicked()
     count = 0;
     for (int j = 0; j <= maxUsedMask; j++)
     {
-        if (maskSettings[j]->widgetitem->isSelected())
+        if (masksPanel->item(j)->isSelected())
         {
             //this combo is in
             o->ComponentMasks.append(j);
@@ -976,9 +976,9 @@ void MainWindow::on_OutputObjectsTreeWidget_itemSelectionChanged()
                 //single selection - alter selections of other stuff
                 guiState().setNoSelectionUpdate(true); //stops selections changing the working mask
 
-                for (int j = 0; j <= maxUsedMask; j++) if (maskSettings[j]->widgetitem) maskSettings[j]->widgetitem->setSelected(false);
+                for (int j = 0; j <= maxUsedMask; j++) if (masksPanel->item(j)) masksPanel->item(j)->setSelected(false);
                 for (int j = 0; j < requireProject()->outputObjects()[i]->ComponentMasks.count(); j++)
-                    maskSettings[requireProject()->outputObjects()[i]->ComponentMasks[j]]->widgetitem->setSelected(true);
+                    masksPanel->item(requireProject()->outputObjects()[i]->ComponentMasks[j])->setSelected(true);
 
                 for (int j = 0; j < segmentCount; j++) if (segments[j]->widgetitem) segments[j]->widgetitem->setSelected(false);
                 for (int j = 0; j < requireProject()->outputObjects()[i]->ComponentSegments.count(); j++)

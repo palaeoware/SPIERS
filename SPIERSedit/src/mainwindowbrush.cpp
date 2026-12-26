@@ -303,27 +303,25 @@ void MainWindow::Redo()
 
 void MainWindow::LeftMaskChanged(int index)
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     if (m_refillingBoxes == false)
     {
         int old = requireProject()->selectedMask();
         requireProject()->setSelectedMask((MaskBoxLeft->itemData(index)).toInt());
 
-        RefreshOneMaskItem(maskSettings[old]->widgetitem,  old);
-        RefreshOneMaskItem(maskSettings[requireProject()->selectedMask()]->widgetitem,  requireProject()->selectedMask());
+        masksPanel->refreshMask(old);
+        masksPanel->refreshMask(requireProject()->selectedMask());
     }
     return;
 }
 
 void MainWindow::RightMaskChanged(int index)
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
     if (m_refillingBoxes == false)
     {
         int old = requireProject()->selectedRightMask();
         requireProject()->setSelectedRightMask((MaskBoxRight->itemData(index)).toInt());
-        RefreshOneMaskItem(maskSettings[old]->widgetitem,  old);
-        RefreshOneMaskItem(maskSettings[requireProject()->selectedRightMask()]->widgetitem,  requireProject()->selectedRightMask());
+        masksPanel->refreshMask(old);
+        masksPanel->refreshMask(requireProject()->selectedRightMask());
         return;
     }
 }

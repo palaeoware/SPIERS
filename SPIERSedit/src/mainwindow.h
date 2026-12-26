@@ -117,6 +117,28 @@ public:
     bool ApplyMaskFloodFill(int x, int y, int maskId);
     bool MaskFloodFillForAllClicks() const;
 
+    // Used by the panels too
+    /**
+     *
+     * Fully rebuilds the output objects tree widget from the current OutputObjects array.
+     *
+     **/
+    void RefreshOutputObjects();
+
+    /**
+     *
+     * Repopulates the left/right mask combo boxes from the current mask list.
+     *
+     **/
+    void RefreshMasksBoxes();
+
+    /**
+     *
+     * Removes output objects that no longer have any associated segment data.
+     *
+     **/
+    void CleanseOutputObjects();
+
     /**
      *
      * Rebuilds the tree widget row for segment @p i, updating its colour
@@ -358,10 +380,6 @@ private slots:
     // ── Mask management ───────────────────────────────────────────────────
     void on_actionNew_mask_triggered();                              /// Creates a new mask with default settings.
     void on_actionDelete_selected_mask_s_triggered();               /// Deletes all currently selected masks.
-    void on_MaskAdd_pressed();                                       /// Adds a new mask (toolbar button equivalent of New Mask).
-    void on_MaskDelete_pressed();                                    /// Deletes the selected mask (toolbar button).
-    void on_MaskMoveUp_pressed();                                    /// Moves the selected mask up in the list order.
-    void on_MaskMoveDown_pressed();                                  /// Moves the selected mask down in the list order.
     void on_actionLock_Selected_Masks_triggered();                   /// Locks all selected masks against painting.
     void on_actionUnlock_Selected_Masks_triggered();                 /// Unlocks all selected masks.
     void on_actionShow_Selected_Masks_triggered();                   /// Makes all selected masks visible in the display.
@@ -375,10 +393,6 @@ private slots:
     void on_actionMaskCopy_all_from_next_triggered();                /// Copies all mask data from the next slice.
     void on_actionMask_Advance_slice_after_copy_operation_toggled(bool); /// Toggles automatic slice advance after a mask copy.
     void on_actionMaskGo_back_one_slice_after_copy_toggled(bool);   /// Toggles automatic slice step-back after a mask copy.
-    void on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int column);   /// Handles a press on a mask tree item to select or toggle state.
-    void on_MasksTreeWidget_itemChanged(QTreeWidgetItem *item, int column);   /// Responds to an inline edit in the mask tree (e.g. name change).
-    void on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column); /// Opens the mask properties dialog on double-click.
-    void on_MasksTreeWidget_itemSelectionChanged();                  /// Updates the active mask when the tree selection changes.
     void LeftMaskChanged(int index);                                 /// Responds to the left-mask combo selection changing.
     void RightMaskChanged(int index);                                /// Responds to the right-mask combo selection changing.
 
@@ -530,24 +544,10 @@ private:
 
     /**
      *
-     * Fully rebuilds the masks tree widget from the current MasksSettings array.
-     *
-     **/
-    void RefreshMasks();
-
-    /**
-     *
      * Fully rebuilds the segments tree widget from the current Segments array.
      *
      **/
     void RefreshSegments();
-
-    /**
-     *
-     * Fully rebuilds the output objects tree widget from the current OutputObjects array.
-     *
-     **/
-    void RefreshOutputObjects();
 
     /**
      *
@@ -596,14 +596,6 @@ private:
 
     /**
      *
-     * Rebuilds the tree widget row for mask @p i, updating its colour swatches,
-     * show/lock icons, and selection marker.
-     *
-     **/
-    void RefreshOneMaskItem(QTreeWidgetItem *item, int i);
-
-    /**
-     *
      * Rebuilds the tree widget row for curve @p i, updating its colour swatch
      * and greyed-out state.
      *
@@ -617,13 +609,6 @@ private:
      *
      **/
     void RefreshOneOutputObjectItem(QTreeWidgetItem *item, int i);
-
-    /**
-     *
-     * Repopulates the left/right mask combo boxes from the current mask list.
-     *
-     **/
-    void RefreshMasksBoxes();
 
     /**
      *
@@ -656,13 +641,6 @@ private:
      *
      **/
     bool AmIMerged(int i);
-
-    /**
-     *
-     * Removes output objects that no longer have any associated segment data.
-     *
-     **/
-    void CleanseOutputObjects();
 
     /**
      *

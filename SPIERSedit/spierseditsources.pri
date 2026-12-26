@@ -38,7 +38,8 @@ FORMS += \
     $$PWD/ui/slicespacing.ui \
     $$PWD/ui/distribute.ui \
     $$PWD/ui/resample.ui \
-    $$PWD/ui/about.ui
+    $$PWD/ui/about.ui \
+    $$PWD/ui/maskspanel.ui
 
 HEADERS += \
     $$PWD/src/display.h \
@@ -113,6 +114,7 @@ HEADERS += \
     $$PWD/src/actionicons.h \
     $$PWD/src/threedstroke.h \
     $$PWD/src/undohistorypanel.h \
+    $$PWD/src/maskspanel.h \
     $$PWD/src/sliceview.h \
     $$PWD/src/previewwidget.h \
     $$PWD/src/project.h \
@@ -214,6 +216,7 @@ SOURCES += \
     $$PWD/src/actionicons.cpp \
     $$PWD/src/threedstroke.cpp \
     $$PWD/src/undohistorypanel.cpp \
+    $$PWD/src/maskspanel.cpp \
     $$PWD/src/sliceview.cpp \
     $$PWD/src/previewwidget.cpp \
     $$PWD/src/project.cpp \

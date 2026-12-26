@@ -576,10 +576,10 @@ void TestRealData::objectsAndCurves()
 
     // Rename and recolour through the tree widgets' double-click handlers
     answerTextDialog(QStringLiteral("Test mask"));
-    doubleClick(window->MasksTreeWidget, requireProject()->maskSettings()[mask]->widgetitem, 1);
+    doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 1);
     QCOMPARE(requireProject()->maskSettings()[mask]->Name, QStringLiteral("Test mask"));
     answerColourDialog(QColor(10, 200, 30));
-    doubleClick(window->MasksTreeWidget, requireProject()->maskSettings()[mask]->widgetitem, 3);
+    doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 3);
     QCOMPARE(requireProject()->maskSettings()[mask]->ForeColour[1], 200);
     answerTextDialog(QStringLiteral("Test segment"));
     doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 1);
@@ -598,10 +598,10 @@ void TestRealData::objectsAndCurves()
     for (int toggle = 0; toggle < 2; toggle++)
     {
         const bool show = requireProject()->maskSettings()[mask]->Show;
-        doubleClick(window->MasksTreeWidget, requireProject()->maskSettings()[mask]->widgetitem, 4);
+        doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 4);
         QCOMPARE(requireProject()->maskSettings()[mask]->Show, !show);
         const bool lock = requireProject()->maskSettings()[mask]->Lock;
-        doubleClick(window->MasksTreeWidget, requireProject()->maskSettings()[mask]->widgetitem, 5);
+        doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 5);
         QCOMPARE(requireProject()->maskSettings()[mask]->Lock, !lock);
         const bool active = requireProject()->segments()[segment]->Activated;
         doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 3);
@@ -648,7 +648,7 @@ void TestRealData::objectsAndCurves()
     // Delete the three new objects again
     for (int i = 0; i <= requireProject()->maxUsedMask(); i++)
     {
-        requireProject()->maskSettings()[i]->widgetitem->setSelected(i == mask);
+        window->masksPanel->item(i)->setSelected(i == mask);
     }
     DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
     {

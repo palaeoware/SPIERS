@@ -3359,7 +3359,7 @@ Interpreted Images:</string>
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_5">
+   <widget class="MasksPanel" name="masksPanel">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -3378,125 +3378,6 @@ Interpreted Images:</string>
       <height>16777215</height>
      </size>
     </property>
-    <layout class="QVBoxLayout">
-     <item>
-      <widget class="QTreeWidget" name="MasksTreeWidget">
-       <property name="editTriggers">
-        <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
-       </property>
-       <property name="alternatingRowColors">
-        <bool>false</bool>
-       </property>
-       <property name="selectionMode">
-        <enum>QAbstractItemView::SelectionMode::ExtendedSelection</enum>
-       </property>
-       <property name="selectionBehavior">
-        <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
-       </property>
-       <property name="textElideMode">
-        <enum>Qt::TextElideMode::ElideMiddle</enum>
-       </property>
-       <property name="rootIsDecorated">
-        <bool>false</bool>
-       </property>
-       <property name="uniformRowHeights">
-        <bool>true</bool>
-       </property>
-       <property name="columnCount">
-        <number>6</number>
-       </property>
-       <attribute name="headerMinimumSectionSize">
-        <number>28</number>
-       </attribute>
-       <column>
-        <property name="text">
-         <string>Bnt.</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Mask Name</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Off Col.</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>On Col.</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Show</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Lock</string>
-        </property>
-       </column>
-      </widget>
-     </item>
-     <item>
-      <layout class="QHBoxLayout">
-       <item>
-        <widget class="QPushButton" name="MaskAdd">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>New</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="MaskDelete">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Delete</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="MaskMoveUp">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Up</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="MaskMoveDown">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Down</string>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </item>
-    </layout>
    </widget>
   </widget>
   <widget class="QDockWidget" name="DockCurvesSettings">
@@ -5355,6 +5236,12 @@ Interpreted Images:</string>
    <class>PreviewWidget</class>
    <extends>QWidget</extends>
    <header>src/previewwidget.h</header>
+  </customwidget>
+  <customwidget>
+   <class>MasksPanel</class>
+   <extends>QWidget</extends>
+   <header>src/maskspanel.h</header>
+   <container>1</container>
   </customwidget>
  </customwidgets>
  <resources>
