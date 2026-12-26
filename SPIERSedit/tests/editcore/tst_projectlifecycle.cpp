@@ -1489,32 +1489,6 @@ QStringList writeLegacyDataset(const QString &folder, int slices, qint64 setting
     return files;
 }
 
-/// Answers File > Import's two dialogs: the slice files, then the new dataset's name
-void answerImportDialogs(const QStringList &files, const QString &name)
-{
-    DialogResponder::instance()->pushHandler([files](QWidget *widget) -> bool
-    {
-        QFileDialog *fileDialog = qobject_cast<QFileDialog *>(widget);
-        if (fileDialog == nullptr) return false;
-        fileDialog->setDirectory(QFileInfo(files.first()).absolutePath());
-        QStringList quoted;
-        for (const QString &file : files) quoted << QStringLiteral("\"%1\"").arg(QFileInfo(file).fileName());
-        QLineEdit *edit = fileDialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
-        if (edit == nullptr) return false;
-        edit->setText(quoted.join(QLatin1Char(' ')));
-        static_cast<QDialog *>(fileDialog)->accept();
-        return true;
-    });
-    DialogResponder::instance()->pushHandler([name](QWidget *widget) -> bool
-    {
-        NewProjectDialog *dialog = qobject_cast<NewProjectDialog *>(widget);
-        if (dialog == nullptr) return false;
-        dialog->lineEdit->setText(name);
-        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
-        return true;
-    });
-}
-
 /// The grey value at the middle of the current slice's first segment
 int middleGrey()
 {
@@ -1537,7 +1511,7 @@ void TestProjectLifecycle::importLegacyDataset()
     const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_legacy");
     const QStringList files = writeLegacyDataset(folder, 6);
     QCOMPARE(files.count(), 6);
-    answerImportDialogs(files, QStringLiteral("imported"));
+    Harness::answerImportDialogs(files, QStringLiteral("imported"));
     Harness::invokeWindowSlot("Menu_File_Import");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
@@ -1578,7 +1552,7 @@ void TestProjectLifecycle::importStopsOnEscape()
     const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_escape");
     const QStringList files = writeLegacyDataset(folder, 10);
     QCOMPARE(files.count(), 10);
-    answerImportDialogs(files, QStringLiteral("imported"));
+    Harness::answerImportDialogs(files, QStringLiteral("imported"));
     {
         ProgressInterrupter interrupter;
         Harness::invokeWindowSlot("Menu_File_Import");
@@ -1594,7 +1568,7 @@ void TestProjectLifecycle::importStopsOnEscape()
     QCOMPARE(requireProject()->fullSettingsFileName(), openSettings);
     QCOMPARE(everySliceFingerprint(), openSlices);
 
-    answerImportDialogs(files, QStringLiteral("imported"));
+    Harness::answerImportDialogs(files, QStringLiteral("imported"));
     Harness::invokeWindowSlot("Menu_File_Import");
     Harness::processEvents();
     QVERIFY(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty());
@@ -1655,7 +1629,7 @@ void TestProjectLifecycle::importAsksAboutADamagedSettingsFile()
     const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_damaged_") + row;
     const QStringList files = writeLegacyDataset(folder, 5, bytes);
     QCOMPARE(files.count(), 5);
-    answerImportDialogs(files, QStringLiteral("imported"));
+    Harness::answerImportDialogs(files, QStringLiteral("imported"));
     QString question;
     DialogResponder::instance()->pushHandler([importAnyway, &question](QWidget *widget) -> bool
     {

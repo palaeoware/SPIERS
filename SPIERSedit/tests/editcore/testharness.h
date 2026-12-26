@@ -163,6 +163,9 @@ public:
     /// Save the open project through File > Save
     static void saveProject();
 
+    /// Answer File > Import's two dialogs: the slice files @p files, then the new dataset's name @p name
+    static void answerImportDialogs(const QStringList &files, const QString &name);
+
     /// Move to @p slice (0-based) through the slice position spin box
     static void gotoSlice(int slice);
 

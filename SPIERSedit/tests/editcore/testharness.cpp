@@ -41,6 +41,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QLineEdit>
 #include <QGraphicsSceneMouseEvent>
 #include <QMessageBox>
 #include <QPushButton>
@@ -486,6 +488,31 @@ void Harness::saveProject()
 {
     Harness::invokeWindowSlot("SaveSettings");
     processEvents();
+}
+
+void Harness::answerImportDialogs(const QStringList &files, const QString &name)
+{
+    DialogResponder::instance()->pushHandler([files](QWidget *widget) -> bool
+    {
+        QFileDialog *fileDialog = qobject_cast<QFileDialog *>(widget);
+        if (fileDialog == nullptr) return false;
+        fileDialog->setDirectory(QFileInfo(files.first()).absolutePath());
+        QStringList quoted;
+        for (const QString &file : files) quoted << QStringLiteral("\"%1\"").arg(QFileInfo(file).fileName());
+        QLineEdit *edit = fileDialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+        if (edit == nullptr) return false;
+        edit->setText(quoted.join(QLatin1Char(' ')));
+        static_cast<QDialog *>(fileDialog)->accept();
+        return true;
+    });
+    DialogResponder::instance()->pushHandler([name](QWidget *widget) -> bool
+    {
+        NewProjectDialog *dialog = qobject_cast<NewProjectDialog *>(widget);
+        if (dialog == nullptr) return false;
+        dialog->lineEdit->setText(name);
+        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+        return true;
+    });
 }
 
 void Harness::gotoSlice(int slice)

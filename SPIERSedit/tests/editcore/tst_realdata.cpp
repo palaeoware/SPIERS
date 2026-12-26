@@ -1291,3 +1291,108 @@ void TestRealData::idleTimers()
     QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
              qPrintable(QStringLiteral("timers reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
 }
+
+/**
+ *
+ * File > Import SPIERSedit 1.1 on every mirrored SPIERS 1.1 dataset (a folder
+ * with imed/settings.dat and no .spe; the import writes only the copy in
+ * _work, which the next run's mirror removes). The settings file must be read
+ * whole, every slice must load and show the same data when the editor comes
+ * back to it, and the imported dataset must reopen as it was saved.
+ *
+ **/
+void TestRealData::importLegacyDatasets()
+{
+    const QString workRoot = realDataDir() + QStringLiteral("/_work");
+    QStringList legacyFolders;
+    const QStringList folders = QDir(workRoot).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QString &folder : folders)
+    {
+        const QString path = workRoot + QLatin1Char('/') + folder;
+        if (!folder.startsWith(QLatin1Char('_')) && QFile::exists(path + QStringLiteral("/imed/settings.dat"))
+                && QDir(path).entryList({QStringLiteral("*.spe")}, QDir::Files).isEmpty())
+        {
+            legacyFolders.append(path);
+        }
+    }
+    if (legacyFolders.isEmpty())
+    {
+        QSKIP("no SPIERS 1.1 dataset (a folder with imed/settings.dat and no .spe) under SPIERS_REALDATA_DIR");
+    }
+
+    for (const QString &folder : std::as_const(legacyFolders))
+    {
+        QStringList files;
+        const QStringList images = QDir(folder).entryList({QStringLiteral("*.bmp")}, QDir::Files, QDir::Name);
+        for (const QString &image : images)
+        {
+            files.append(folder + QLatin1Char('/') + image);
+        }
+        QVERIFY2(!files.isEmpty(), qPrintable(folder + QStringLiteral(" has no slice images")));
+
+        DialogResponder::instance()->reset();
+        Harness::answerImportDialogs(files, QStringLiteral("imported"));
+        QElapsedTimer timer;
+        timer.start();
+        Harness::invokeWindowSlot("Menu_File_Import");
+        Harness::processEvents();
+        const QString messages = DialogResponder::instance()->messages().join(QStringLiteral(" | "));
+        QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+        QVERIFY2(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty(), qPrintable(messages));
+        QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("read errors")).isEmpty(), qPrintable(messages));
+        QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("ends early")).isEmpty(), qPrintable(messages));
+        QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
+        QCOMPARE(requireProject()->slices().fileCount, files.count());
+
+        QStringList segmentNames;
+        for (const Segment *segment : requireProject()->segments())
+        {
+            segmentNames.append(segment->Name);
+        }
+        QStringList maskNames;
+        const QList<Mask *> masks = requireProject()->maskSettings();
+        for (int i = 0; i <= requireProject()->maxUsedMask() && i < masks.count(); i++)
+        {
+            maskNames.append(masks.at(i)->Name);
+        }
+        const ProjectGeometry geometry = requireProject()->geometry();
+        qInfo().noquote() << QStringLiteral("%1: imported %2 slices, %3 x %4 working, segments [%5], masks [%6], %7 curves, %8 pixels/mm, %9 slices/mm, in %10")
+                          .arg(QFileInfo(folder).fileName()).arg(files.count()).arg(geometry.fwidth).arg(geometry.fheight)
+                          .arg(segmentNames.join(QStringLiteral(", ")), maskNames.join(QStringLiteral(", ")))
+                          .arg(requireProject()->curveCount()).arg(requireProject()->pixPerMM()).arg(requireProject()->slicePerMM()).arg(seconds(timer));
+
+        // Every slice loads, and shows the same data when the editor comes back to it
+        const int count = requireProject()->slices().fileCount;
+        QStringList first;
+        for (int slice = 0; slice < count; slice++)
+        {
+            first.append(fingerprintOf(slice));
+        }
+        for (int slice = count - 1; slice >= 0; slice -= qMax(1, count / 7))
+        {
+            QCOMPARE(fingerprintOf(slice), first.at(slice));
+        }
+
+        // Saved, it reopens as it was
+        Harness::gotoSlice(count / 2);
+        Harness::saveProject();
+        const QString speFile = Harness::settingsFile();
+        const QStringList saved = dumpPersistentSettings(Harness::projectRoot());
+        QString error;
+        QVERIFY2(Harness::openProject(m_projects.first(), &error), qPrintable(error));
+        QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+        const QStringList reopened = dumpPersistentSettings(Harness::projectRoot());
+        QCOMPARE(reopened.count(), saved.count());
+        for (int i = 0; i < saved.count(); i++)
+        {
+            if (!saved.at(i).startsWith(QStringLiteral("SelectedCurve =")))  // reopening selects no curve
+            {
+                QCOMPARE(reopened.at(i), saved.at(i));
+            }
+        }
+        for (int slice = 0; slice < count; slice += qMax(1, count / 7))
+        {
+            QCOMPARE(fingerprintOf(slice), first.at(slice));
+        }
+    }
+}

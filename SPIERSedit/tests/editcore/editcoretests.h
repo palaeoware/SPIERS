@@ -275,7 +275,8 @@ private:
  * Opt-in tests on large real datasets (SPIERS_REALDATA_DIR), covering the
  * manual GUI smoke checklist: navigation, every brush, objects and curves,
  * every generation tab, ML, painting during 3D preview builds, every export,
- * save and reopen, and the idle timers. Run with --suite RealData.
+ * save and reopen, the idle timers, and File > Import of SPIERS 1.1 datasets.
+ * Run with --suite RealData.
  *
  **/
 class TestRealData : public QObject
@@ -296,6 +297,7 @@ private slots:
     void exportEverything();
     void saveCloseReopen();
     void idleTimers();
+    void importLegacyDatasets();
     void cleanup();
 
 private:

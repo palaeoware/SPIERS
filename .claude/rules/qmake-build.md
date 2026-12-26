@@ -120,6 +120,8 @@ Always run qmake (not just make) after changing `.pro`, `.pri`, or `.qrc` files.
   - `--suite RealData` (never run by default) runs the manual checklist below on real datasets: set `SPIERS_REALDATA_DIR`
     to a folder of dataset folders. It mirrors them into `<dir>/_work` with robocopy first, so the originals are never written.
     Allow `QTEST_FUNCTION_TIMEOUT=3600000`; a full run takes 15-30 minutes on large datasets.
+    A dataset folder with `imed/settings.dat` and no `.spe` is an old SPIERS 1.1 dataset: `importLegacyDatasets` imports
+    its `_work` copy through File > Import (the settings file must be read whole) and checks it saves and reopens.
 
 When moving a global into `Project`, update only `statedump.cpp` (and the harness, if it reads the variable). The golden files must not change.
 
