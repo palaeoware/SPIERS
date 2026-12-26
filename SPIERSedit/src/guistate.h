@@ -18,8 +18,10 @@
 #ifndef GUISTATE_H
 #define GUISTATE_H
 
+#include <QElapsedTimer>
 #include <QList>
 #include <QString>
+#include <QTime>
 
 class PaintBrush;
 class HistogramView;
@@ -28,6 +30,7 @@ class SliceScene;
 class SlowWorkProgress;
 class QGraphicsItem;
 class QGraphicsPixmapItem;
+class QTreeWidgetItem;
 
 /**
  *
@@ -123,6 +126,25 @@ public:
     bool redrawNeeded() const;
     void setRedrawNeeded(bool needed);
 
+    /// True while a panel rebuilds its list (masks, segments, curves, output objects): the lists' selection handlers do nothing
+    bool rebuildingLists() const;
+    void setRebuildingLists(bool rebuilding);
+    /// True while an output object's parts are selected: the mask and segment lists keep the working ones
+    bool noSelectionUpdate() const;
+    void setNoSelectionUpdate(bool noUpdate);
+    /**
+     *
+     * The lists' double-click detection (double clicks are not always
+     * reported): true if @p item was pressed in @p column less than 500 ms
+     * after the last press of the same item and column, in any list.
+     * Otherwise remembers this press and returns false. The item is compared,
+     * never dereferenced.
+     *
+     **/
+    bool listPressIsDoubleClick(const QTreeWidgetItem *item, int column);
+    /// Time since a list's last double-click was handled: a double click within 100 ms is ignored (avoids double calls)
+    QElapsedTimer &listDoubleClickTimer();
+
     /// The gradient generation preview box is ticked: the slice view shows the gradient (File > New turns it off and unticks the box)
     bool gradientPreview() const;
     void setGradientPreview(bool preview);
@@ -170,6 +192,12 @@ private:
     int m_lastMouseY = 0;          /// Cursor y over the slice
     bool m_mouseMoved = false;     /// The cursor moved since the last tick
     bool m_redrawNeeded = false;   /// The slice changed since the last tick
+    bool m_rebuildingLists = false;                   /// A panel is rebuilding its list
+    bool m_noSelectionUpdate = false;                 /// An output object's parts are being selected
+    const QTreeWidgetItem *m_lastItemPressed = nullptr; /// Last list item pressed (compared, never dereferenced)
+    QTime m_lastTimePressed;                          /// When it was pressed
+    int m_lastColumnPressed = 0;                      /// Column of that press
+    QElapsedTimer m_listDoubleClickTimer;             /// Since a list's last double-click was handled
     bool m_active = false;         /// A project is loaded and the editor is ready
     int m_openCommandSteps = 0;    /// Undo CommandSteps open now
     bool m_timersPaused = false;   /// The timers do nothing

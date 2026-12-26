@@ -71,7 +71,7 @@ void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
-    if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
+    if (guiState().listDoubleClickTimer().elapsed() < 100) return; //avoid double calls
     //invert a yes/no
     for (int i = 0; i <= maxUsedMask; i++)
         if (item == maskSettings[i]->widgetitem)   //found it
@@ -122,7 +122,7 @@ void MainWindow::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
             MasksTreeWidget->resizeColumnToContents(1); //resize text column
             ShowImage(graphicsView);
         }
-    DoubleClickTimer.restart();
+    guiState().listDoubleClickTimer().restart();
 }
 
 void MainWindow::on_MasksTreeWidget_itemChanged(QTreeWidgetItem *item, int column)
@@ -536,7 +536,7 @@ void MainWindow::RefreshMasks()
     if (maxUsedMask < 0 || maskSettings.isEmpty())
         return;
 
-    m_rebuildingLists = true;
+    guiState().setRebuildingLists(true);
     QElapsedTimer t;
     t.start();
 
@@ -606,7 +606,7 @@ void MainWindow::RefreshMasks()
     }
     MasksTreeWidget->resizeColumnToContents(1); //resize text column
     MasksTreeWidget->setUpdatesEnabled(true);
-    m_rebuildingLists = false;
+    guiState().setRebuildingLists(false);
     on_MasksTreeWidget_itemSelectionChanged();
 
 }
@@ -656,19 +656,11 @@ void MainWindow::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
-    QTime now = QTime::currentTime();
-    if (m_lastColumnClicked == column && m_lastItemClicked == item)
+    if (guiState().listPressIsDoubleClick(item, column))
     {
-        if (m_lastTimeClicked.msecsTo(now) < 500)   //double click
-        {
-            on_MasksTreeWidget_itemDoubleClicked(item, column);
-            return;
-        }
+        on_MasksTreeWidget_itemDoubleClicked(item, column);
+        return;
     }
-
-    m_lastItemClicked = item;
-    m_lastTimeClicked = now;
-    m_lastColumnClicked = column;
 
     if (column > 0) return;
     {
@@ -708,7 +700,7 @@ void MainWindow::on_MasksTreeWidget_itemSelectionChanged()
 {
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
-    if (m_rebuildingLists) return;
+    if (guiState().rebuildingLists()) return;
 
 
     //do the underlining trick
@@ -721,7 +713,7 @@ void MainWindow::on_MasksTreeWidget_itemSelectionChanged()
         t->setFont(1, f);
     }
 
-    if (MasksTreeWidget->selectedItems().count() == 1 && m_noSelectionUpdate == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
+    if (MasksTreeWidget->selectedItems().count() == 1 && guiState().noSelectionUpdate() == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
     {
         for (int i = 0;  i <= maxUsedMask; i++)
         {

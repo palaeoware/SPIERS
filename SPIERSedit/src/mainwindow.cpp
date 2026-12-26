@@ -457,7 +457,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     qApp->installEventFilter(graphicsView);
 
     ExportingImages = false;
-    DoubleClickTimer.start();
+    guiState().listDoubleClickTimer().start();
 
     centerIcon = new BeamHardeningCenterIcon();
 

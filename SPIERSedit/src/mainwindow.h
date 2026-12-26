@@ -767,19 +767,12 @@ private:
     bool DontRedoZoom;           /// Guard flag that prevents recursive zoom-change handling.
     bool ExportingImages;        /// True while an image-set export is in progress.
 
-    QElapsedTimer DoubleClickTimer; /// Measures inter-click time to distinguish double-clicks in the slice view.
-
     QHash<QDockWidget *, QAction *> m_panelMenuActions; /// Each panel and its Window menu item (for the close buttons)
     QDockWidget *m_undoHistoryDock = nullptr;           /// The Undo History panel (its Window menu item is its toggleViewAction)
     UndoHistoryPanel *m_undoHistoryPanel = nullptr;     /// Its contents
     CommandSliceWork m_commandSliceWork;    /// Pixel work of the open CommandStep (see commandSliceWork())
-    bool m_rebuildingLists = false;         /// True while RefreshMasks/Segments/OutputObjects/Curves rebuild their lists: the lists' selection handlers do nothing
     bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
-    bool m_noSelectionUpdate = false;       /// True while an output object's parts are selected: the mask and segment lists keep the working ones
     bool m_outputRegroupMode = false;       /// Move to Group is waiting for a group to be selected
-    QTreeWidgetItem *m_lastItemClicked = nullptr; /// Last list item pressed (manual double-click detection; compared, never dereferenced)
-    QTime m_lastTimeClicked;                /// When that item was pressed
-    int m_lastColumnClicked = 0;            /// Column of that press
 
     BeamHardeningCenterIcon *centerIcon; /// Overlay icon marking the beam-hardening correction centre on the slice view.
     BeamHardening *bh;                   /// Beam-hardening correction processing object.

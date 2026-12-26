@@ -182,6 +182,44 @@ void GuiState::setMouseMoved(bool moved)
     m_mouseMoved = moved;
 }
 
+bool GuiState::rebuildingLists() const
+{
+    return m_rebuildingLists;
+}
+
+void GuiState::setRebuildingLists(bool rebuilding)
+{
+    m_rebuildingLists = rebuilding;
+}
+
+bool GuiState::noSelectionUpdate() const
+{
+    return m_noSelectionUpdate;
+}
+
+void GuiState::setNoSelectionUpdate(bool noUpdate)
+{
+    m_noSelectionUpdate = noUpdate;
+}
+
+bool GuiState::listPressIsDoubleClick(const QTreeWidgetItem *item, int column)
+{
+    const QTime now = QTime::currentTime();
+    if (m_lastColumnPressed == column && m_lastItemPressed == item && m_lastTimePressed.msecsTo(now) < 500)
+    {
+        return true;
+    }
+    m_lastItemPressed = item;
+    m_lastTimePressed = now;
+    m_lastColumnPressed = column;
+    return false;
+}
+
+QElapsedTimer &GuiState::listDoubleClickTimer()
+{
+    return m_listDoubleClickTimer;
+}
+
 bool GuiState::redrawNeeded() const
 {
     return m_redrawNeeded;

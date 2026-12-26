@@ -163,14 +163,14 @@ void MainWindow::RefreshCurves()
     /// removes the stale final row after the last curve is deleted.
     if (curveCount <= 0 || curves.empty())
     {
-        m_rebuildingLists = true;
+        guiState().setRebuildingLists(true);
         CurvesTreeWidget->clear();
         requireProject()->setSelectedCurve(-1);
-        m_rebuildingLists = false;
+        guiState().setRebuildingLists(false);
         return;
     }
 
-    m_rebuildingLists = true;
+    guiState().setRebuildingLists(true);
 
     QList <bool> selflags;
 
@@ -240,7 +240,7 @@ void MainWindow::RefreshCurves()
     //qDebug()<<"RC5c";
 
     //qDebug()<<"RC5d";
-    m_rebuildingLists = false;
+    guiState().setRebuildingLists(false);
     //qDebug()<<"RC5e";
     on_CurvesTreeWidget_itemSelectionChanged();
     //qDebug()<<"RC6f";
@@ -253,7 +253,7 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
-    if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
+    if (guiState().listDoubleClickTimer().elapsed() < 100) return; //avoid double calls
     for (int i = 0; i < curveCount; i++)
         if (item == curves[i]->widgetitem)   //found it
         {
@@ -319,7 +319,7 @@ void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, in
             CurvesTreeWidget->resizeColumnToContents(0);
             ShowImage(graphicsView);
         }
-    DoubleClickTimer.restart();
+    guiState().listDoubleClickTimer().restart();
 }
 
 void MainWindow::on_CurvesTreeWidget_currentItemChanged(QTreeWidgetItem *current, QTreeWidgetItem *previous)
@@ -334,7 +334,7 @@ void MainWindow::on_CurvesTreeWidget_itemSelectionChanged()
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
     //qDebug()<<"ISC1";
-    if (m_rebuildingLists) return;
+    if (guiState().rebuildingLists()) return;
     //qDebug()<<"ISC2";
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems ();
     //qDebug()<<"ISC3";
@@ -1195,19 +1195,11 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
 
 void MainWindow::on_CurvesTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
-    QTime now = QTime::currentTime();
-    if (m_lastColumnClicked == column && m_lastItemClicked == item)
+    if (guiState().listPressIsDoubleClick(item, column))
     {
-        if (m_lastTimeClicked.msecsTo(now) < 500)   //double click
-        {
-            on_CurvesTreeWidget_itemDoubleClicked(item, column);
-            return;
-        }
+        on_CurvesTreeWidget_itemDoubleClicked(item, column);
+        return;
     }
-
-    m_lastItemClicked = item;
-    m_lastTimeClicked = now;
-    m_lastColumnClicked = column;
 
 }
 

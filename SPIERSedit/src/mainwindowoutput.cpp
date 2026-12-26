@@ -394,7 +394,7 @@ void MainWindow::RefreshOutputObjects()
     while (flag == true);   //Restart loop if we found one!
 
 
-    m_rebuildingLists = true;
+    guiState().setRebuildingLists(true);
     QList <bool> selflags;
 
     OutputObjectsTreeWidget->setUpdatesEnabled(false);
@@ -427,7 +427,7 @@ void MainWindow::RefreshOutputObjects()
 
     OutputObjectsTreeWidget->resizeColumnToContents(0);
     OutputObjectsTreeWidget->setUpdatesEnabled(true);
-    m_rebuildingLists = false;
+    guiState().setRebuildingLists(false);
     on_OutputObjectsTreeWidget_itemSelectionChanged();
 
     /*
@@ -454,19 +454,11 @@ void MainWindow::RefreshOutputObjects()
 
 void MainWindow::on_OutputObjectsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
-    QTime now = QTime::currentTime();
-    if (m_lastColumnClicked == column && m_lastItemClicked == item)
+    if (guiState().listPressIsDoubleClick(item, column))
     {
-        if (m_lastTimeClicked.msecsTo(now) < 500)   //double click
-        {
-            on_OutputObjectsTreeWidget_itemDoubleClicked(item, column);
-            return;
-        }
+        on_OutputObjectsTreeWidget_itemDoubleClicked(item, column);
+        return;
     }
-
-    m_lastItemClicked = item;
-    m_lastTimeClicked = now;
-    m_lastColumnClicked = column;
 
 }
 
@@ -474,7 +466,7 @@ void MainWindow::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidgetItem *i
 {
     const int outputObjectsCount = requireProject()->outputObjectsCount();
     const ProjectSlices slices = requireProject()->slices();
-    if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
+    if (guiState().listDoubleClickTimer().elapsed() < 100) return; //avoid double calls
     for (int i = 0; i < outputObjectsCount; i++)
         if (item == requireProject()->outputObjects()[i]->widgetitem)   //found it
         {
@@ -580,7 +572,7 @@ void MainWindow::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidgetItem *i
                 RefreshOutputObjects(); //refresh the whole thing
             }
         }
-    DoubleClickTimer.restart();
+    guiState().listDoubleClickTimer().restart();
 }
 
 void MainWindow::on_OutputObjectsTreeWidget_expanded(QModelIndex index)
@@ -922,7 +914,7 @@ void MainWindow::on_OutputObjectsTreeWidget_itemSelectionChanged()
     const int maxUsedMask = requireProject()->maxUsedMask();
     const int curveCount = requireProject()->curveCount();
     const int segmentCount = requireProject()->segmentCount();
-    if (m_rebuildingLists) return;
+    if (guiState().rebuildingLists()) return;
     //are we in the odd select mode?
     if (m_outputRegroupMode)
     {
@@ -982,7 +974,7 @@ void MainWindow::on_OutputObjectsTreeWidget_itemSelectionChanged()
             if (requireProject()->outputObjects()[i]->widgetitem == t[0])
             {
                 //single selection - alter selections of other stuff
-                m_noSelectionUpdate = true; //stops selections changing the working mask
+                guiState().setNoSelectionUpdate(true); //stops selections changing the working mask
 
                 for (int j = 0; j <= maxUsedMask; j++) if (maskSettings[j]->widgetitem) maskSettings[j]->widgetitem->setSelected(false);
                 for (int j = 0; j < requireProject()->outputObjects()[i]->ComponentMasks.count(); j++)
@@ -1000,7 +992,7 @@ void MainWindow::on_OutputObjectsTreeWidget_itemSelectionChanged()
                 for (int j = 0; j < requireProject()->outputObjects()[i]->CurveComponents.count(); j++)
                     curves[requireProject()->outputObjects()[i]->CurveComponents[j]]->widgetitem->setSelected(true);
 
-                m_noSelectionUpdate = false;
+                guiState().setNoSelectionUpdate(false);
 
             }
     }

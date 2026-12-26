@@ -285,7 +285,7 @@ void MainWindow::RefreshSegments()
         return;
 
     QList <bool> selflags;
-    m_rebuildingLists = true;
+    guiState().setRebuildingLists(true);
 
     /// Disable updates to prevent selection chaining event cascades
     SegmentsTreeWidget->setUpdatesEnabled(false);
@@ -357,7 +357,7 @@ void MainWindow::RefreshSegments()
     SegmentsTreeWidget->resizeColumnToContents(1);
     SegmentsTreeWidget->setUpdatesEnabled(true);
 
-    m_rebuildingLists = false;
+    guiState().setRebuildingLists(false);
     on_SegmentsTreeWidget_itemSelectionChanged();
 
     guiState().rangeScene()->Refresh();
@@ -521,19 +521,11 @@ void MainWindow::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int co
     const int segmentCount = requireProject()->segmentCount();
 
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
-    QTime now = QTime::currentTime();
-    if (m_lastColumnClicked == column && m_lastItemClicked == item)
+    if (guiState().listPressIsDoubleClick(item, column))
     {
-        if (m_lastTimeClicked.msecsTo(now) < 500)   //double click
-        {
-            on_SegmentsTreeWidget_itemDoubleClicked(item, column);
-            return;
-        }
+        on_SegmentsTreeWidget_itemDoubleClicked(item, column);
+        return;
     }
-
-    m_lastItemClicked = item;
-    m_lastTimeClicked = now;
-    m_lastColumnClicked = column;
 
     if (column != 0) return;
     {
@@ -574,7 +566,7 @@ void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, 
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
-    if (DoubleClickTimer.elapsed() < 100) return; //avoid double calls
+    if (guiState().listDoubleClickTimer().elapsed() < 100) return; //avoid double calls
     //invert a yes/no etc - code largely from masks version
     for (int i = 0; i < segmentCount; i++)
         if (item == segments[i]->widgetitem)   //found it
@@ -619,14 +611,14 @@ void MainWindow::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, 
             ShowImage(graphicsView);
             previewWidget3D->rebuildAll(); // colour is baked into texture
         }
-    DoubleClickTimer.restart();
+    guiState().listDoubleClickTimer().restart();
 }
 
 void MainWindow::on_SegmentsTreeWidget_itemSelectionChanged()
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
-    if (m_rebuildingLists) return; //do the underlining trick
+    if (guiState().rebuildingLists()) return; //do the underlining trick
     for (int i = 0; i < SegmentsTreeWidget->topLevelItemCount(); i++)
     {
         QTreeWidgetItem *t = SegmentsTreeWidget->topLevelItem(i);
@@ -638,7 +630,7 @@ void MainWindow::on_SegmentsTreeWidget_itemSelectionChanged()
 
     //if only one item selected, change the primary selection!
 
-    if (SegmentsTreeWidget->selectedItems().count() == 1 && m_noSelectionUpdate == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
+    if (SegmentsTreeWidget->selectedItems().count() == 1 && guiState().noSelectionUpdate() == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
     {
         for (int i = 0;  i < segmentCount; i++)
         {
