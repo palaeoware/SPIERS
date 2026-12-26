@@ -856,15 +856,15 @@ void ShowImage(QGraphicsView *gv)
     MainWindow *mw = static_cast<MainWindow *>(gv->parent()->parent());
     if (geometry.greyImage)
     {
-        mw->LinearRedSpinBox->setVisible(false);
-        mw->LinearGreenSpinBox->setVisible(false);
-        mw->LinearBlueSpinBox->setVisible(false);
+        mw->generationPanel->LinearRedSpinBox->setVisible(false);
+        mw->generationPanel->LinearGreenSpinBox->setVisible(false);
+        mw->generationPanel->LinearBlueSpinBox->setVisible(false);
     }
     else
     {
-        mw->LinearRedSpinBox->setVisible(true);
-        mw->LinearGreenSpinBox->setVisible(true);
-        mw->LinearBlueSpinBox->setVisible(true);
+        mw->generationPanel->LinearRedSpinBox->setVisible(true);
+        mw->generationPanel->LinearGreenSpinBox->setVisible(true);
+        mw->generationPanel->LinearBlueSpinBox->setVisible(true);
     }
 
 }
@@ -1355,7 +1355,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation)
 {
     //generate a pixel using whatever method
-    if (g_mainWindow->tabWidget->currentIndex() == 0)
+    if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 0)
     {
         uchar t = GreyScalePixel( x,  y,  segments[s]->LinPercent[0],
                                   segments[s]->LinPercent[1],  segments[s]->LinPercent[2],  segments[s]->LinGlobal, geometry, colourImage);
@@ -1364,12 +1364,12 @@ uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, c
         else return t;
     }
 
-    if (g_mainWindow->tabWidget->currentIndex() == 1)
+    if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 1)
     {
         qDebug() << "ERROR!!!";
     }
 
-    if (g_mainWindow->tabWidget->currentIndex() == 2)
+    if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 2)
     {
         int b = segments[s]->RangeBase;
         int t = segments[s]->RangeTop;
@@ -1382,7 +1382,7 @@ uchar GenPixel(int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, c
         return t2;
     }
 
-    if (g_mainWindow->tabWidget->currentIndex() == 3)
+    if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 3)
     {
         return LCEPixel(x, y, sample->data(), locks, geometry, generation);
     }

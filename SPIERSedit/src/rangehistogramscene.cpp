@@ -229,7 +229,7 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
 
         const int questionsShown = guiState().largeUndoQuestionsShown();
         Refresh();
-        if (g_mainWindow->GenerateAuto->checkState()) g_mainWindow->GenButton();
+        if (g_mainWindow->generationPanel->GenerateAuto->checkState()) g_mainWindow->GenButton();
         // A question box (large undo) took the mouse: if the button was let go meanwhile, the release never came here
         if (guiState().largeUndoQuestionsShown() != questionsShown && QApplication::mouseButtons() == Qt::NoButton) MouseUp();
     }
@@ -324,14 +324,14 @@ void RangeHistogramScene::Refresh()
 
     if (requireProject()->currentSegment() >= 0)
     {
-        g_mainWindow->SpinBoxRangeBase->setValue(segments[requireProject()->currentSegment()]->RangeBase);
-        g_mainWindow->SpinBoxRangeTop->setValue(segments[requireProject()->currentSegment()]->RangeTop);
-        g_mainWindow->SpinBoxRangeTop->setVisible(true);
-        g_mainWindow->SpinBoxRangeBase->setVisible(true);
+        g_mainWindow->generationPanel->SpinBoxRangeBase->setValue(segments[requireProject()->currentSegment()]->RangeBase);
+        g_mainWindow->generationPanel->SpinBoxRangeTop->setValue(segments[requireProject()->currentSegment()]->RangeTop);
+        g_mainWindow->generationPanel->SpinBoxRangeTop->setVisible(true);
+        g_mainWindow->generationPanel->SpinBoxRangeBase->setVisible(true);
     }
     else
     {
-        g_mainWindow->SpinBoxRangeTop->setVisible(false);
-        g_mainWindow->SpinBoxRangeBase->setVisible(false);
+        g_mainWindow->generationPanel->SpinBoxRangeTop->setVisible(false);
+        g_mainWindow->generationPanel->SpinBoxRangeBase->setVisible(false);
     }
 }

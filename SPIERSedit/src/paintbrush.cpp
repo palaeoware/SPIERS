@@ -922,7 +922,7 @@ void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByte
     int xoff, yoff;
     int ax, ay;
 
-    if (g_mainWindow->tabWidget->currentIndex() == 1) //Special case - recalc for ML - affects all segments
+    if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 1) //Special case - recalc for ML - affects all segments
     {
         recalcForML(x, y, locks);
         return;

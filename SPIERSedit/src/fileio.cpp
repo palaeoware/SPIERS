@@ -2592,10 +2592,10 @@ void WriteSettings()
     //ML stuff
     out << brushSettings.segmentAppliesLocks;
     out << g_mainWindow->actionIncremental_sampling->isChecked();
-    out << g_mainWindow->spinBoxMLSampling->value();
-    out << g_mainWindow->spinBoxMLDepth->value();
-    out << g_mainWindow->spinBoxMLTrees->value();
-    out << g_mainWindow->spinBoxMinSampleCount->value();
+    out << g_mainWindow->generationPanel->spinBoxMLSampling->value();
+    out << g_mainWindow->generationPanel->spinBoxMLDepth->value();
+    out << g_mainWindow->generationPanel->spinBoxMLTrees->value();
+    out << g_mainWindow->generationPanel->spinBoxMinSampleCount->value();
 
     out << g_mainWindow->mlInterface()->DumpFeaturesToByteArray();
 
@@ -3167,25 +3167,25 @@ void ReadSettings()
     if (!in.atEnd())
     {
         in >> tempInt;
-        g_mainWindow->spinBoxMLSampling->setValue(tempInt);
+        g_mainWindow->generationPanel->spinBoxMLSampling->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        g_mainWindow->spinBoxMLDepth->setValue(tempInt);
+        g_mainWindow->generationPanel->spinBoxMLDepth->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        g_mainWindow->spinBoxMLTrees->setValue(tempInt);
+        g_mainWindow->generationPanel->spinBoxMLTrees->setValue(tempInt);
     }
 
     if (!in.atEnd())
     {
         in >> tempInt;
-        g_mainWindow->spinBoxMinSampleCount->setValue(tempInt);
+        g_mainWindow->generationPanel->spinBoxMinSampleCount->setValue(tempInt);
     }
 
     if (!in.atEnd())

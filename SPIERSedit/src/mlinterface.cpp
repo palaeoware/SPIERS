@@ -589,7 +589,7 @@ void MLInterface::CreateSingletonsIfNeeded()
 
     if (uiManager == nullptr)
     {
-        uiManager = new MLFeatureUIManager(data, mainWin->tblMLFeatureList);
+        uiManager = new MLFeatureUIManager(data, mainWin->generationPanel->tblMLFeatureList);
         uiManager->Rebuild();
     }
 }

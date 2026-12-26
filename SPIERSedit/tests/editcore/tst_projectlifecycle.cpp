@@ -2249,15 +2249,15 @@ void TestProjectLifecycle::radialCorrectionFollowsTheProject()
     MainWindow *window = Harness::window();
     auto shown = [window]()
     {
-        return QStringLiteral("%1 %2 %3 %4").arg(window->CentreX->value()).arg(window->CentreY->value())
-               .arg(window->HardeningRadiusSpinBox->value()).arg(window->AdjustRadialSpinBox->value());
+        return QStringLiteral("%1 %2 %3 %4").arg(window->generationPanel->CentreX->value()).arg(window->generationPanel->CentreY->value())
+               .arg(window->generationPanel->HardeningRadiusSpinBox->value()).arg(window->generationPanel->AdjustRadialSpinBox->value());
     };
     auto restore = qScopeGuard([window]()
     {
-        window->CentreX->setValue(0);
-        window->CentreY->setValue(0);
-        window->HardeningRadiusSpinBox->setValue(5);
-        window->AdjustRadialSpinBox->setValue(0);
+        window->generationPanel->CentreX->setValue(0);
+        window->generationPanel->CentreY->setValue(0);
+        window->generationPanel->HardeningRadiusSpinBox->setValue(5);
+        window->generationPanel->AdjustRadialSpinBox->setValue(0);
     });
     DatasetSpec spec;
     spec.name = QStringLiteral("lifecycle_radial");
@@ -2265,10 +2265,10 @@ void TestProjectLifecycle::radialCorrectionFollowsTheProject()
     spec.seed = 53;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     QCOMPARE(shown(), QStringLiteral("0 0 5 0"));
-    window->CentreX->setValue(40);
-    window->CentreY->setValue(30);
-    window->HardeningRadiusSpinBox->setValue(12);
-    window->AdjustRadialSpinBox->setValue(7);
+    window->generationPanel->CentreX->setValue(40);
+    window->generationPanel->CentreY->setValue(30);
+    window->generationPanel->HardeningRadiusSpinBox->setValue(12);
+    window->generationPanel->AdjustRadialSpinBox->setValue(7);
     Harness::processEvents();
     Harness::saveProject();
     const QString saved = Harness::settingsFile();

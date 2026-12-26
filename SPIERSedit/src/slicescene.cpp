@@ -63,7 +63,7 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
 
     //if I'm in LCE mode and don't have a sample - grab one
     //MIGHT have swapped into this mode mid mouse-action - so not always on mousedown
-    if (!got_LCE_sample && g_mainWindow->tabWidget->currentIndex() == 3 && requireProject()->currentMode() == EditMode::Recalc && mouse_down)
+    if (!got_LCE_sample && g_mainWindow->generationPanel->tabWidget->currentIndex() == 3 && requireProject()->currentMode() == EditMode::Recalc && mouse_down)
     {
         //ensure correct size
         if (LCE_sample.size() != geometry.fwidth4 * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
@@ -185,7 +185,7 @@ void SliceScene::DoAction(int x, int y)
         if (!m_threeDStroke.active())
         {
             //ML recalc only predicts for the current slice, so would write wrong data to other slices
-            if (requireProject()->currentMode() == EditMode::Recalc && g_mainWindow->tabWidget->currentIndex() == 1)
+            if (requireProject()->currentMode() == EditMode::Recalc && g_mainWindow->generationPanel->tabWidget->currentIndex() == 1)
             {
                 Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
                 MouseUp();
@@ -298,7 +298,7 @@ void SliceScene::DoAction(int x, int y)
             else guiState().brush().segment(guiState().lastMouseX(), guiState().lastMouseY(),  0);
             break;
         case EditMode::Recalc:
-            if (g_mainWindow->tabWidget->currentIndex() != 3 || requireProject()->generationSettings().rangeSelectedOnly)
+            if (g_mainWindow->generationPanel->tabWidget->currentIndex() != 3 || requireProject()->generationSettings().rangeSelectedOnly)
                 guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), requireProject()->currentSegment(), &LCE_sample, &gen_locks);
             else
                 //all segs

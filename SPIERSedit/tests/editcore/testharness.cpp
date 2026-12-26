@@ -569,7 +569,7 @@ bool Harness::invokeWindowSlot(const char *slot)
 void Harness::pressGenerate(int tab)
 {
     MainWindow *mainWindow = window();
-    mainWindow->tabWidget->setCurrentIndex(tab);
+    mainWindow->generationPanel->tabWidget->setCurrentIndex(tab);
     processEvents();
     selectAllSlices();
     Harness::invokeWindowSlot("on_GenerateButton_clicked");

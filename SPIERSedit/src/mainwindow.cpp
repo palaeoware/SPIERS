@@ -82,8 +82,9 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     segmentsPanel->setMainWindow(this);
     curvesPanel->setMainWindow(this);
     outputObjectsPanel->setMainWindow(this);
+    generationPanel->setMainWindow(this);
     // The radial correction starts from its controls' values (the project's defaults); ShowRadialSettings() keeps it in step
-    bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
+    bh->SetParams(generationPanel->CentreX->value(), generationPanel->CentreY->value(), generationPanel->HardeningRadiusSpinBox->value(), generationPanel->AdjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application
     qApp->setWindowIcon(windowIcon());
     setStatusBar(nullptr);
@@ -188,9 +189,9 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     QObject::connect(SpinDown, SIGNAL(valueChanged(int)), this, SLOT(BrightDownChanged(int)));
     QObject::connect(SpinUp, SIGNAL(valueChanged(int)), this, SLOT(BrightUpChanged(int)));
 
-    QObject::connect(BoostSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostSpinBoxChanged(int)));
-    QObject::connect(BoostRadiusSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostRadiusSpinBoxChanged(int)));
-    QObject::connect(BoostAdjustSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostAdjustSpinBoxChanged(int)));
+    QObject::connect(generationPanel->BoostSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostSpinBoxChanged(int)));
+    QObject::connect(generationPanel->BoostRadiusSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostRadiusSpinBoxChanged(int)));
+    QObject::connect(generationPanel->BoostAdjustSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostAdjustSpinBoxChanged(int)));
 
     QObject::connect(SpinSoft, SIGNAL(valueChanged(int)), this, SLOT(SoftChanged(int)));
     QObject::connect(MaskBoxLeft, SIGNAL(currentIndexChanged(int)), this, SLOT(LeftMaskChanged(int)));
@@ -384,7 +385,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     //RangeGraphicsView=(QGraphicsView *) new RangeHistogramView;
     RangeHistogramView *n = new RangeHistogramView;
     RangeGraphicsView = (QGraphicsView *) n;
-    verticalLayoutRange->addWidget(RangeGraphicsView);
+    generationPanel->verticalLayoutRange->addWidget(RangeGraphicsView);
     guiState().setRangeScene(new RangeHistogramScene);
     QGraphicsRectItem *rect = new QGraphicsRectItem(0, 0, 255, 255);
     rect->setPen(Qt::NoPen);
@@ -888,9 +889,9 @@ void MainWindow::SetUpGUIFromSettings()
     SpinDown->setValue(requireProject()->brushSettings().brightenDown);
     SpinSoft->setValue(requireProject()->brushSettings().brightenSoft);
 
-    BoostRadiusSpinBox->setValue(requireProject()->generationSettings().lceRadius);
-    BoostSpinBox->setValue(requireProject()->generationSettings().lceBoost);
-    BoostAdjustSpinBox->setValue(requireProject()->generationSettings().lceAdjust);
+    generationPanel->BoostRadiusSpinBox->setValue(requireProject()->generationSettings().lceRadius);
+    generationPanel->BoostSpinBox->setValue(requireProject()->generationSettings().lceBoost);
+    generationPanel->BoostAdjustSpinBox->setValue(requireProject()->generationSettings().lceAdjust);
     TransSlider->setValue(requireProject()->displaySettings().transparency);
 
     actionThreshold->setChecked(requireProject()->displaySettings().showThreshold);
@@ -940,7 +941,7 @@ void MainWindow::SetUpGUIFromSettings()
     SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
     SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
     SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
-    chkGradientsPreview->setChecked(guiState().gradientPreview());
+    generationPanel->chkGradientsPreview->setChecked(guiState().gradientPreview());
     ShowRadialSettings(); //likewise the radial correction's
 
     //Enable Everything
@@ -1071,8 +1072,8 @@ void MainWindow::SetUpGUIFromSettings()
 
     actionShow_position_slice_selector->setChecked(requireProject()->displaySettings().showSlicePosition);
 
-    CheckBoxRangeSelectedOnly->setChecked(requireProject()->generationSettings().rangeSelectedOnly);
-    CheckBoxRangeHardFill->setChecked(requireProject()->generationSettings().rangeHardFill);
+    generationPanel->CheckBoxRangeSelectedOnly->setChecked(requireProject()->generationSettings().rangeSelectedOnly);
+    generationPanel->CheckBoxRangeHardFill->setChecked(requireProject()->generationSettings().rangeHardFill);
 //  BrushSizeY->setValue(BrushY);
 //  BrushSizeZ->setValue(BrushZ);
 //  Yaw->setValue(yaw);

@@ -536,17 +536,17 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     QVERIFY2(generationProject(QStringLiteral("generation_settings"), &error), qPrintable(error));
     MainWindow *window = Harness::window();
 
-    window->BoostRadiusSpinBox->setValue(3);
-    window->BoostSpinBox->setValue(14);
-    window->BoostAdjustSpinBox->setValue(2);
-    window->CheckBoxRangeHardFill->setChecked(true);
-    window->CheckBoxRangeSelectedOnly->setChecked(true);
+    window->generationPanel->BoostRadiusSpinBox->setValue(3);
+    window->generationPanel->BoostSpinBox->setValue(14);
+    window->generationPanel->BoostAdjustSpinBox->setValue(2);
+    window->generationPanel->CheckBoxRangeHardFill->setChecked(true);
+    window->generationPanel->CheckBoxRangeSelectedOnly->setChecked(true);
     window->actionHidden_masks_locked_for_generation->trigger();
-    window->spinGradientsDistMinEffect->setValue(3);
-    window->spinGradientsDistMaxEffect->setValue(20);
-    window->spinGradientsDistMin->setValue(5);
-    window->spinGradientsDistMax->setValue(40);
-    window->spinGradientsPointDensity->setValue(2);
+    window->generationPanel->spinGradientsDistMinEffect->setValue(3);
+    window->generationPanel->spinGradientsDistMaxEffect->setValue(20);
+    window->generationPanel->spinGradientsDistMin->setValue(5);
+    window->generationPanel->spinGradientsDistMax->setValue(40);
+    window->generationPanel->spinGradientsPointDensity->setValue(2);
     Harness::processEvents();
 
     // Local contrast over the linear result
@@ -591,22 +591,22 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
     Harness::fixRandomColours();
     VERIFY_GOLDEN(QStringLiteral("generation_settings_reopened_state"), dumpProjectState(Harness::projectRoot()));
-    QCOMPARE(window->BoostRadiusSpinBox->value(), 3);
-    QCOMPARE(window->BoostSpinBox->value(), 14);
-    QCOMPARE(window->BoostAdjustSpinBox->value(), 2);
-    QVERIFY(window->CheckBoxRangeHardFill->isChecked());
-    QVERIFY(window->CheckBoxRangeSelectedOnly->isChecked());
+    QCOMPARE(window->generationPanel->BoostRadiusSpinBox->value(), 3);
+    QCOMPARE(window->generationPanel->BoostSpinBox->value(), 14);
+    QCOMPARE(window->generationPanel->BoostAdjustSpinBox->value(), 2);
+    QVERIFY(window->generationPanel->CheckBoxRangeHardFill->isChecked());
+    QVERIFY(window->generationPanel->CheckBoxRangeSelectedOnly->isChecked());
     QVERIFY(window->actionHidden_masks_locked_for_generation->isChecked());
     QStringList gradientBoxes;
     gradientBoxes << QStringLiteral("Gradient boxes = %1 %2 %3 %4 %5")
-                  .arg(window->spinGradientsDistMinEffect->value()).arg(window->spinGradientsDistMaxEffect->value())
-                  .arg(window->spinGradientsDistMin->value()).arg(window->spinGradientsDistMax->value())
-                  .arg(window->spinGradientsPointDensity->value());
+                  .arg(window->generationPanel->spinGradientsDistMinEffect->value()).arg(window->generationPanel->spinGradientsDistMaxEffect->value())
+                  .arg(window->generationPanel->spinGradientsDistMin->value()).arg(window->generationPanel->spinGradientsDistMax->value())
+                  .arg(window->generationPanel->spinGradientsPointDensity->value());
     VERIFY_GOLDEN(QStringLiteral("generation_settings_reopened_boxes"), gradientBoxes);
 
     // Back to the defaults for the tests that follow
-    window->CheckBoxRangeHardFill->setChecked(false);
-    window->CheckBoxRangeSelectedOnly->setChecked(false);
+    window->generationPanel->CheckBoxRangeHardFill->setChecked(false);
+    window->generationPanel->CheckBoxRangeSelectedOnly->setChecked(false);
     window->actionHidden_masks_locked_for_generation->trigger();
 }
 
@@ -622,7 +622,7 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
     MainWindow *window = Harness::window();
     auto untick = qScopeGuard([window]
     {
-        window->chkGradientsPreview->setChecked(false);
+        window->generationPanel->chkGradientsPreview->setChecked(false);
     });
     auto makeProject = [window](const QString &name, QString *error)
     {
@@ -672,19 +672,19 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
     auto record = [&](const QString &label)
     {
         lines << QStringLiteral("%1: box %2, preview %3, view %4")
-                 .arg(label).arg(window->chkGradientsPreview->isChecked()).arg(guiState().gradientPreview())
+                 .arg(label).arg(window->generationPanel->chkGradientsPreview->isChecked()).arg(guiState().gradientPreview())
                  .arg(hashImage(GenerateThresh()));
     };
     record(QStringLiteral("start"));
-    window->chkGradientsPreview->setChecked(true);
+    window->generationPanel->chkGradientsPreview->setChecked(true);
     Harness::processEvents();
     record(QStringLiteral("box ticked"));
 
     QVERIFY2(makeProject(QStringLiteral("generation_gradient_preview_new"), &error), qPrintable(error));
     record(QStringLiteral("after File > New"));
 
-    window->chkGradientsPreview->setChecked(false);
-    window->chkGradientsPreview->setChecked(true);
+    window->generationPanel->chkGradientsPreview->setChecked(false);
+    window->generationPanel->chkGradientsPreview->setChecked(true);
     Harness::processEvents();
     record(QStringLiteral("box ticked again"));
     Harness::pressGenerate(5);
@@ -716,11 +716,11 @@ void TestGeneration::newProjectGradientBoxesShowItsValues()
         int (*value)(const ProjectGenerationSettings &); /// The project's value the box shows
     };
     const QList<Box> boxes = {
-        {window->spinGradientsPointDensity, [](const ProjectGenerationSettings &g) { return g.gradientDensity; }},
-        {window->spinGradientsDistMin, [](const ProjectGenerationSettings &g) { return g.gradientMinDist; }},
-        {window->spinGradientsDistMax, [](const ProjectGenerationSettings &g) { return g.gradientMaxDist; }},
-        {window->spinGradientsDistMinEffect, [](const ProjectGenerationSettings &g) { return g.gradientMinDistValue; }},
-        {window->spinGradientsDistMaxEffect, [](const ProjectGenerationSettings &g) { return g.gradientMaxDistValue; }},
+        {window->generationPanel->spinGradientsPointDensity, [](const ProjectGenerationSettings &g) { return g.gradientDensity; }},
+        {window->generationPanel->spinGradientsDistMin, [](const ProjectGenerationSettings &g) { return g.gradientMinDist; }},
+        {window->generationPanel->spinGradientsDistMax, [](const ProjectGenerationSettings &g) { return g.gradientMaxDist; }},
+        {window->generationPanel->spinGradientsDistMinEffect, [](const ProjectGenerationSettings &g) { return g.gradientMinDistValue; }},
+        {window->generationPanel->spinGradientsDistMaxEffect, [](const ProjectGenerationSettings &g) { return g.gradientMaxDistValue; }},
     };
     for (const Box &box : boxes)
     {

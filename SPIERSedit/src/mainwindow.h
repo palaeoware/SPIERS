@@ -120,6 +120,16 @@ public:
     // Used by the panels too
     /**
      *
+     * Triggers a recalculation and redisplay of the gradient generation overlay.
+     *
+     **/
+    void DoGradientsUpdate();
+
+    BeamHardeningCenterIcon *centerIcon; /// Overlay icon marking the beam-hardening correction centre on the slice view.
+    BeamHardening *bh;                   /// Beam-hardening correction processing object.
+
+    /**
+     *
      * Repopulates the left/right mask combo boxes from the current mask list.
      *
      **/
@@ -349,11 +359,7 @@ private slots:
     void on_CheckMirror_toggled(bool checked);                    /// Toggles horizontal mirroring of the slice display.
     void on_Pixels_Per_MM_valueChanged(double);                   /// Updates the pixel pitch (pixels per millimetre).
     void on_Slices_Per_MM_valueChanged(double);                   /// Updates the slice pitch (slices per millimetre).
-    void on_CheckBoxRangeSelectedOnly_toggled(bool checked);      /// Toggles generation to operate on selected slices only.
-    void on_CheckBoxRangeHardFill_toggled(bool checked);          /// Toggles hard-fill mode for range-based generation.
     void on_actionDistribute_over_range_triggered();              /// Distributes the current mask state across the selected range.
-    void on_SpinBoxRangeBase_valueChanged(int v);                 /// Updates the lower bound of the generation range.
-    void on_SpinBoxRangeTop_valueChanged(int v);                  /// Updates the upper bound of the generation range.
     void on_actionInterpolate_over_selected_slices_triggered();   /// Interpolates mask data across the selected slices.
     void on_actionChange_slice_spacing_triggered();               /// Opens the slice-spacing adjustment dialog.
     void on_actionSet_slice_position_triggered();                 /// Opens the slice absolute-position dialog.
@@ -419,47 +425,16 @@ private slots:
     void on_actionGrey_out_curves_not_no_current_slice_triggered();            /// Toggles greying-out of curves that have no data on the current slice.
 
     // ── Generation controls ───────────────────────────────────────────────
-    void on_tabWidget_currentChanged(int index);             /// Responds to the generation-mode tab changing.
-    void on_LinearGreenSpinBox_valueChanged(int);            /// Updates the green-channel linear generation threshold.
-    void on_LinearRedSpinBox_valueChanged(int);              /// Updates the red-channel linear generation threshold.
-    void on_LinearGreenSpinBox_editingFinished();            /// Commits a direct edit to the green-channel spin box.
-    void on_LinearBlueSpinBox_valueChanged(int);             /// Updates the blue-channel linear generation threshold.
-    void on_LinearGlobalSpinBox_valueChanged(int);           /// Updates the global (greyscale) linear generation threshold.
-    void on_GenInvert_toggled(bool checked);                 /// Toggles inversion of the generation result.
-    void on_GenerateAuto_toggled(bool checked);              /// Toggles automatic generation on every slice advance.
-    void on_GenerateButton_clicked();                        /// Manually triggers generation for the current slice.
 
     // ── Gradient generation ───────────────────────────────────────────────
-    void on_spinGradientsDistMinEffect_valueChanged(int);    /// Updates the minimum-effect distance for gradient generation.
-    void on_spinGradientsDistMaxEffect_valueChanged(int);    /// Updates the maximum-effect distance for gradient generation.
-    void on_spinGradientsDistMin_valueChanged(int);          /// Updates the inner distance bound for gradient generation.
-    void on_spinGradientsDistMax_valueChanged(int);          /// Updates the outer distance bound for gradient generation.
-    void on_chkGradientsPreview_toggled(bool checked);       /// Toggles live gradient preview overlay on/off.
-    void on_spinGradientsPointDensity_valueChanged(int);     /// Updates the point density for gradient sample generation.
 
     // ── Beam-hardening correction ─────────────────────────────────────────
-    void on_Measure_clicked();                               /// Samples the image to measure beam-hardening parameters.
-    void on_ShowCenter_stateChanged(int);                    /// Toggles display of the beam-hardening centre overlay.
-    void on_CentreX_valueChanged(int);                       /// Updates the beam-hardening correction centre X coordinate.
-    void on_CentreY_valueChanged(int);                       /// Updates the beam-hardening correction centre Y coordinate.
-    void on_HardeningRadiusSpinBox_valueChanged(int);        /// Updates the beam-hardening correction radius.
-    void on_AdjustRadialSpinBox_valueChanged(int);           /// Updates the beam-hardening radial adjustment value.
-    void on_SetCentre_clicked();                             /// Commits the current centre coordinates as the correction origin.
 
     // ── Histogram ─────────────────────────────────────────────────────────
     void on_actionHistogram_shows_selected_triggered(bool checked); /// Toggles the histogram to show only selected-mask pixels.
     void on_actionHistorgram_triggered(bool checked);               /// Toggles visibility of the histogram dock.
 
     // ── Machine learning ──────────────────────────────────────────────────
-    void on_trainML_clicked();                               /// Trains the random-forest classifier from the current samples.
-    void on_btnMLActivateFeature_clicked();                  /// Moves the selected feature from inactive to active.
-    void on_btnMLDeactivateFeature_clicked();                /// Moves the selected feature from active to inactive.
-    void on_btnMLAddFeature_clicked();                       /// Opens the add-feature dialog.
-    void on_btnMLRemoveFeature_clicked();                    /// Removes the selected feature from the feature set.
-    void on_spinBoxMinSampleCount_valueChanged(int);         /// Updates the minimum per-class sample count for training.
-    void on_spinBoxMLTrees_valueChanged(int);                /// Updates the number of trees in the random forest.
-    void on_spinBoxMLDepth_valueChanged(int);                /// Updates the maximum depth of each decision tree.
-    void on_spinBoxMLSampling_valueChanged(int);             /// Updates the feature-sampling fraction used during training.
     void on_actionCalculate_Features_triggered();            /// Runs feature extraction across the entire image stack.
     void on_actionSave_feature_set_triggered();              /// Saves the current feature set configuration to disk.
     void on_actionLoad_feature_set_triggered();              /// Loads a feature set configuration from disk.
@@ -622,12 +597,6 @@ private:
      **/
     void SetUpBrushEnabling();
 
-    /**
-     *
-     * Triggers a recalculation and redisplay of the gradient generation overlay.
-     *
-     **/
-    void DoGradientsUpdate();
 
     QAction *shortcutright;   /// Keyboard shortcut action for moving one slice forward.
     QAction *shortcutleft;    /// Keyboard shortcut action for moving one slice backward.
@@ -656,8 +625,6 @@ private:
     CommandSliceWork m_commandSliceWork;    /// Pixel work of the open CommandStep (see commandSliceWork())
     bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
 
-    BeamHardeningCenterIcon *centerIcon; /// Overlay icon marking the beam-hardening correction centre on the slice view.
-    BeamHardening *bh;                   /// Beam-hardening correction processing object.
     ProjectManager *m_projectManager;    /// Project manager singleton — owns current project data.
     std::unique_ptr<MLInterface> m_mlInterface; /// Machine-learning generation, made in the constructor if OpenCV works
 };

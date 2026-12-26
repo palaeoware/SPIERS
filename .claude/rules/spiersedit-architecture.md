@@ -257,7 +257,8 @@ calls `requireProject()->sliceWriter().flush()` first. A reader that misses the 
 `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
 Put a new handler in the file for its panel or menu.
 
-Panel classes (being split out of `MainWindow`, one at a time): `MasksPanel` (`maskspanel.h/.cpp`,
+Panel classes (split out of `MainWindow`; the Settings tab of the Output dock, the main toolbox, the 3D preview,
+the slice selector and the info panel are still in `mainwindow.ui`): `MasksPanel` (`maskspanel.h/.cpp`,
 `ui/maskspanel.ui`) is the Masks dock's contents, promoted in `mainwindow.ui` (`window->masksPanel`). It holds the
 list, its buttons and their slots, `refresh()`, `refreshMask(index)`, and each mask's row by `Mask::Id`
 (`item(index)`, `selectedMasks()`); it clears the rows map whenever it clears the list (a fresh project reuses
@@ -271,7 +272,18 @@ boxes and Distribute over range stay outside it. `CurvesPanel` (`curvespanel.h/.
 the Output dock's Objects tab page, promoted inside `OutputTabs` (the Settings tab stays in `MainWindow`): the
 tree, the new-object controls (resample, key, curves), the buttons, rows by `OutputObject::Id`
 (`Project::newOutputObjectId()`, run-time only) and the "Move item to group" wait. Ungroup, Move item to group and
-`CleanseOutputObjects()` stay in `MainWindow`. Each panel's
+`CleanseOutputObjects()` stay in `MainWindow`.
+`GenerationPanel` (`generationpanel.h/.cpp`, `ui/generationpanel.ui`, `window->generationPanel`) is the Generate
+dock's contents: the method tabs and every `on_<control>_<signal>` slot of them (they write the model as merging
+`CommandStep(m_window, ..., true)` steps and generate when Generate auto is on; `on_GenerateButton_clicked()` is
+public, `MainWindow::GenButton()` calls it). Staying in `MainWindow`, reaching the controls through
+`generationPanel->`: filling them (`SetUpGenerationToolbox()`, `ShowRadialSettings()`, the gradient setters),
+`ApplyUndoGenerationSettings()`, the LCE boxes' handlers (connected in the constructor), and the menu commands.
+Other files reach the controls as `g_mainWindow->generationPanel->tabWidget` and so on. When moving a panel, rewrite
+only prefixed uses (`g_mainWindow->X`, `mw->X`) and bare names inside `MainWindow` bodies: `Measure` and
+`ShowCenter` are also member names of other classes, and layouts (`verticalLayoutRange`) are used by name too.
+Check that no `on_*` slot name is in both `mainwindow.h` and a panel's header (`connectSlotsByName` on the window
+also finds the panels' children, so a slot on both runs twice). Each panel's
 `forgetRows()` runs in `ReplaceWithFreshProject()`: a fresh project reuses the Ids, and the old rows would carry
 their selection into it. A panel's constructor runs inside `MainWindow::setupUi()`: it must not reach the project or `g_mainWindow`;
 `setMainWindow()` gives it the window afterwards. `MainWindow` must not keep a slot named for a panel's widget

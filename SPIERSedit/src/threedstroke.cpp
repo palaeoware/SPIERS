@@ -471,7 +471,7 @@ void ThreeDStroke::prepareSlice(QVector<uchar> *lceSample, QByteArray *locks)
         return;
     }
     const ProjectGeometry geometry = requireProject()->geometry();
-    if (g_mainWindow->tabWidget->currentIndex() == 3) //LCE mode: the grey sample of the slice
+    if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 3) //LCE mode: the grey sample of the slice
     {
         lceSample->resize(geometry.fwidth4 * geometry.fheight);
         std::memcpy(lceSample->data(), requireProject()->greyArrays()[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
@@ -500,7 +500,7 @@ void ThreeDStroke::paintPoint(int x, int y, StrokeButton button, QVector<uchar> 
         break;
     case EditMode::Recalc:
     {
-        const int tab = g_mainWindow->tabWidget->currentIndex();
+        const int tab = g_mainWindow->generationPanel->tabWidget->currentIndex();
         if (tab < 2 || requireProject()->generationSettings().rangeSelectedOnly || tab > 2)
         {
             brush.recalc(x, y, requireProject()->currentSegment(), lceSample, locks);

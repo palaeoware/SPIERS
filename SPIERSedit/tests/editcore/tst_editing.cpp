@@ -1031,8 +1031,8 @@ void TestEditing::rangeHistogramShowsOneBarPerActivatedSegment()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_range_bars"), &error), qPrintable(error));
     MainWindow *window = Harness::window();
-    window->GenerateAuto->setChecked(false);
-    window->tabWidget->setCurrentIndex(2);
+    window->generationPanel->GenerateAuto->setChecked(false);
+    window->generationPanel->tabWidget->setCurrentIndex(2);
     for (int i = 0; i < 3; i++) invokeSlot("on_SegmentAdd_pressed");
     const int ranges[4][2] = {{10, 60}, {70, 120}, {130, 200}, {210, 250}};
     requireProject()->withSegments([&ranges](QList<Segment *> &segments)
@@ -1076,7 +1076,7 @@ void TestEditing::rangeHistogramShowsOneBarPerActivatedSegment()
     QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
 
     QVERIFY2(freshProject(QStringLiteral("editing_range_bars_next"), &error), qPrintable(error));
-    window->tabWidget->setCurrentIndex(2);
+    window->generationPanel->tabWidget->setCurrentIndex(2);
     Harness::processEvents();
     QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
     guiState().rangeScene()->Refresh();
@@ -1578,17 +1578,17 @@ QStringList generationSettingControls()
 {
     MainWindow *window = Harness::window();
     QStringList values;
-    for (const QSpinBox *box : {window->LinearRedSpinBox, window->LinearGreenSpinBox, window->LinearBlueSpinBox, window->LinearGlobalSpinBox,
-                                window->SpinBoxRangeBase, window->SpinBoxRangeTop, window->BoostSpinBox, window->BoostRadiusSpinBox, window->BoostAdjustSpinBox,
-                                window->spinGradientsPointDensity, window->spinGradientsDistMin, window->spinGradientsDistMax, window->spinGradientsDistMinEffect,
-                                window->spinGradientsDistMaxEffect, window->CentreX, window->CentreY,
-                                window->HardeningRadiusSpinBox, window->AdjustRadialSpinBox
+    for (const QSpinBox *box : {window->generationPanel->LinearRedSpinBox, window->generationPanel->LinearGreenSpinBox, window->generationPanel->LinearBlueSpinBox, window->generationPanel->LinearGlobalSpinBox,
+                                window->generationPanel->SpinBoxRangeBase, window->generationPanel->SpinBoxRangeTop, window->generationPanel->BoostSpinBox, window->generationPanel->BoostRadiusSpinBox, window->generationPanel->BoostAdjustSpinBox,
+                                window->generationPanel->spinGradientsPointDensity, window->generationPanel->spinGradientsDistMin, window->generationPanel->spinGradientsDistMax, window->generationPanel->spinGradientsDistMinEffect,
+                                window->generationPanel->spinGradientsDistMaxEffect, window->generationPanel->CentreX, window->generationPanel->CentreY,
+                                window->generationPanel->HardeningRadiusSpinBox, window->generationPanel->AdjustRadialSpinBox
                                })
     {
         values << QString::number(box->value());
     }
-    values << QString::number(window->GenInvert->isChecked()) << QString::number(window->CheckBoxRangeHardFill->isChecked())
-           << QString::number(window->CheckBoxRangeSelectedOnly->isChecked()) << QString::number(window->actionHidden_masks_locked_for_generation->isChecked());
+    values << QString::number(window->generationPanel->GenInvert->isChecked()) << QString::number(window->generationPanel->CheckBoxRangeHardFill->isChecked())
+           << QString::number(window->generationPanel->CheckBoxRangeSelectedOnly->isChecked()) << QString::number(window->actionHidden_masks_locked_for_generation->isChecked());
     return values;
 }
 
@@ -1639,7 +1639,7 @@ void TestEditing::generationSettingsAreUndoSteps()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_generation_undo_") + QString(setting).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
     MainWindow *window = Harness::window();
-    window->GenerateAuto->setChecked(false);
+    window->generationPanel->GenerateAuto->setChecked(false);
     invokeSlot("UndoTimer");
     const QStringList before = generationSettingLines();
     const QStringList controlsBefore = generationSettingControls();
@@ -1651,37 +1651,37 @@ void TestEditing::generationSettingsAreUndoSteps()
         Harness::processEvents();
     };
 
-    if (setting == QStringLiteral("linear red")) runSpinBox(window->LinearRedSpinBox);
-    else if (setting == QStringLiteral("linear green")) runSpinBox(window->LinearGreenSpinBox);
-    else if (setting == QStringLiteral("linear blue")) runSpinBox(window->LinearBlueSpinBox);
-    else if (setting == QStringLiteral("linear global")) runSpinBox(window->LinearGlobalSpinBox);
-    else if (setting == QStringLiteral("invert")) toggle(window->GenInvert);
-    else if (setting == QStringLiteral("range base")) runSpinBox(window->SpinBoxRangeBase);
+    if (setting == QStringLiteral("linear red")) runSpinBox(window->generationPanel->LinearRedSpinBox);
+    else if (setting == QStringLiteral("linear green")) runSpinBox(window->generationPanel->LinearGreenSpinBox);
+    else if (setting == QStringLiteral("linear blue")) runSpinBox(window->generationPanel->LinearBlueSpinBox);
+    else if (setting == QStringLiteral("linear global")) runSpinBox(window->generationPanel->LinearGlobalSpinBox);
+    else if (setting == QStringLiteral("invert")) toggle(window->generationPanel->GenInvert);
+    else if (setting == QStringLiteral("range base")) runSpinBox(window->generationPanel->SpinBoxRangeBase);
     else if (setting == QStringLiteral("range top"))
     {
-        const int start = window->SpinBoxRangeTop->value();
-        for (int i = 1; i <= 3; i++) window->SpinBoxRangeTop->setValue(start - i);
+        const int start = window->generationPanel->SpinBoxRangeTop->value();
+        for (int i = 1; i <= 3; i++) window->generationPanel->SpinBoxRangeTop->setValue(start - i);
         Harness::processEvents();
     }
-    else if (setting == QStringLiteral("lce boost")) runSpinBox(window->BoostSpinBox);
-    else if (setting == QStringLiteral("lce radius")) runSpinBox(window->BoostRadiusSpinBox);
-    else if (setting == QStringLiteral("lce adjust")) runSpinBox(window->BoostAdjustSpinBox);
-    else if (setting == QStringLiteral("range hard fill")) toggle(window->CheckBoxRangeHardFill);
-    else if (setting == QStringLiteral("range selected only")) toggle(window->CheckBoxRangeSelectedOnly);
+    else if (setting == QStringLiteral("lce boost")) runSpinBox(window->generationPanel->BoostSpinBox);
+    else if (setting == QStringLiteral("lce radius")) runSpinBox(window->generationPanel->BoostRadiusSpinBox);
+    else if (setting == QStringLiteral("lce adjust")) runSpinBox(window->generationPanel->BoostAdjustSpinBox);
+    else if (setting == QStringLiteral("range hard fill")) toggle(window->generationPanel->CheckBoxRangeHardFill);
+    else if (setting == QStringLiteral("range selected only")) toggle(window->generationPanel->CheckBoxRangeSelectedOnly);
     else if (setting == QStringLiteral("hidden masks locked"))
     {
         window->actionHidden_masks_locked_for_generation->trigger();
         Harness::processEvents();
     }
-    else if (setting == QStringLiteral("gradient density")) runSpinBox(window->spinGradientsPointDensity);
-    else if (setting == QStringLiteral("gradient min distance")) runSpinBox(window->spinGradientsDistMin);
-    else if (setting == QStringLiteral("gradient max distance")) runSpinBox(window->spinGradientsDistMax);
-    else if (setting == QStringLiteral("gradient min value")) runSpinBox(window->spinGradientsDistMinEffect);
-    else if (setting == QStringLiteral("gradient max value")) runSpinBox(window->spinGradientsDistMaxEffect);
-    else if (setting == QStringLiteral("radial centre x")) runSpinBox(window->CentreX);
-    else if (setting == QStringLiteral("radial centre y")) runSpinBox(window->CentreY);
-    else if (setting == QStringLiteral("radial radius")) runSpinBox(window->HardeningRadiusSpinBox);
-    else if (setting == QStringLiteral("radial adjust")) runSpinBox(window->AdjustRadialSpinBox);
+    else if (setting == QStringLiteral("gradient density")) runSpinBox(window->generationPanel->spinGradientsPointDensity);
+    else if (setting == QStringLiteral("gradient min distance")) runSpinBox(window->generationPanel->spinGradientsDistMin);
+    else if (setting == QStringLiteral("gradient max distance")) runSpinBox(window->generationPanel->spinGradientsDistMax);
+    else if (setting == QStringLiteral("gradient min value")) runSpinBox(window->generationPanel->spinGradientsDistMinEffect);
+    else if (setting == QStringLiteral("gradient max value")) runSpinBox(window->generationPanel->spinGradientsDistMaxEffect);
+    else if (setting == QStringLiteral("radial centre x")) runSpinBox(window->generationPanel->CentreX);
+    else if (setting == QStringLiteral("radial centre y")) runSpinBox(window->generationPanel->CentreY);
+    else if (setting == QStringLiteral("radial radius")) runSpinBox(window->generationPanel->HardeningRadiusSpinBox);
+    else if (setting == QStringLiteral("radial adjust")) runSpinBox(window->generationPanel->AdjustRadialSpinBox);
     else if (setting == QStringLiteral("radial set centre")) invokeSlot("on_SetCentre_clicked"); //sets x and y: one step
     invokeSlot("UndoTimer");
     const QStringList after = generationSettingLines();
@@ -1718,12 +1718,12 @@ void TestEditing::generationSettingsAutoGenerateKeepsTheSliceInTheStep()
     MainWindow *window = Harness::window();
     invokeSlot("on_SegmentAdd_pressed");
     requireProject()->segments()[1]->LinPercent[0] = 20; //differs from segment 0, so choosing it changes the controls
-    window->tabWidget->setCurrentIndex(0);
+    window->generationPanel->tabWidget->setCurrentIndex(0);
     selectOnlyCurrentSlice();
-    window->GenerateAuto->setChecked(true);
+    window->generationPanel->GenerateAuto->setChecked(true);
     auto cleanup = qScopeGuard([window]()
     {
-        window->GenerateAuto->setChecked(false);
+        window->generationPanel->GenerateAuto->setChecked(false);
     });
     Harness::processEvents();
     invokeSlot("UndoTimer");
@@ -1731,7 +1731,7 @@ void TestEditing::generationSettingsAutoGenerateKeepsTheSliceInTheStep()
     const QString pixelsBefore = Harness::currentSliceFingerprint();
     const int stepsBefore = undoStepCount();
 
-    runSpinBox(window->LinearRedSpinBox);
+    runSpinBox(window->generationPanel->LinearRedSpinBox);
     invokeSlot("UndoTimer");
     const QStringList after = generationSettingLines();
     const QString pixelsAfter = Harness::currentSliceFingerprint();
@@ -1747,12 +1747,12 @@ void TestEditing::generationSettingsAutoGenerateKeepsTheSliceInTheStep()
 
     // Choosing segment 1 sets the controls to its values: no step
     const int stepsBeforeChoosing = undoStepCount();
-    window->GenerateAuto->setChecked(false);
+    window->generationPanel->GenerateAuto->setChecked(false);
     requireProject()->setCurrentSegment(1);
     window->SetUpGenerationToolbox(1);
     Harness::processEvents();
     invokeSlot("UndoTimer");
-    QCOMPARE(window->LinearRedSpinBox->value(), 20);
+    QCOMPARE(window->generationPanel->LinearRedSpinBox->value(), 20);
     QCOMPARE(undoStepCount(), stepsBeforeChoosing);
     QCOMPARE(generationSettingLines(), after);
 }
@@ -1768,9 +1768,9 @@ void TestEditing::generationSettingsRangeDragAndDistributeAreOneStep()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_generation_undo_range"), &error), qPrintable(error));
     MainWindow *window = Harness::window();
-    window->GenerateAuto->setChecked(false);
+    window->generationPanel->GenerateAuto->setChecked(false);
     invokeSlot("on_SegmentAdd_pressed");
-    window->tabWidget->setCurrentIndex(2);
+    window->generationPanel->tabWidget->setCurrentIndex(2);
     Harness::processEvents();
     invokeSlot("UndoTimer");
     const QStringList before = generationSettingLines();
@@ -2785,7 +2785,7 @@ void TestEditing::threeDBrushEveryModeMatchesGolden()
     requireProject()->segments()[1]->RangeBase = 0;
     requireProject()->segments()[1]->RangeTop = 90;
     Harness::pressGenerate(2);
-    Harness::window()->tabWidget->setCurrentIndex(0);
+    Harness::window()->generationPanel->tabWidget->setCurrentIndex(0);
     requireProject()->setCurrentSegment(0);
     requireProject()->setSelectedMask(1);
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
@@ -3061,7 +3061,7 @@ void TestEditing::progressDialogStopsOnEscapeOrClose()
     ProgressInterrupter interrupter(closeButton);
     if (generation)
     {
-        Harness::window()->LinearRedSpinBox->setValue(70);
+        Harness::window()->generationPanel->LinearRedSpinBox->setValue(70);
         Harness::pressGenerate(0);
     }
     else
@@ -3140,7 +3140,7 @@ void TestEditing::threeDBrightenReachesTheSameSlices()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_3d_brighten_reach"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    Harness::window()->tabWidget->setCurrentIndex(0);
+    Harness::window()->generationPanel->tabWidget->setCurrentIndex(0);
     invokeSlot("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(1);
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
@@ -3889,18 +3889,18 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_generate_undo_") + QString(method).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
     MainWindow *window = Harness::window();
-    window->GenerateAuto->setChecked(false);
+    window->generationPanel->GenerateAuto->setChecked(false);
     // The radial controls are the window's, not the project's: put them back for the tests that follow
-    const int radialCentreX = window->CentreX->value();
-    const int radialCentreY = window->CentreY->value();
-    const int radialRadius = window->HardeningRadiusSpinBox->value();
-    const int radialAdjust = window->AdjustRadialSpinBox->value();
+    const int radialCentreX = window->generationPanel->CentreX->value();
+    const int radialCentreY = window->generationPanel->CentreY->value();
+    const int radialRadius = window->generationPanel->HardeningRadiusSpinBox->value();
+    const int radialAdjust = window->generationPanel->AdjustRadialSpinBox->value();
     auto restoreRadial = qScopeGuard([=]()
     {
-        window->CentreX->setValue(radialCentreX);
-        window->CentreY->setValue(radialCentreY);
-        window->HardeningRadiusSpinBox->setValue(radialRadius);
-        window->AdjustRadialSpinBox->setValue(radialAdjust);
+        window->generationPanel->CentreX->setValue(radialCentreX);
+        window->generationPanel->CentreY->setValue(radialCentreY);
+        window->generationPanel->HardeningRadiusSpinBox->setValue(radialRadius);
+        window->generationPanel->AdjustRadialSpinBox->setValue(radialAdjust);
     });
     invokeSlot("on_SegmentAdd_pressed");
     Harness::pressGenerate(0); //grey to work on, for the methods that change what is there
@@ -3923,12 +3923,12 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
             WriteAllData(slice);
         }
         Harness::gotoSlice(5);
-        window->tabWidget->setCurrentIndex(4);
+        window->generationPanel->tabWidget->setCurrentIndex(4);
         Harness::selectAllSlices();
-        window->HardeningRadiusSpinBox->setValue(20);
+        window->generationPanel->HardeningRadiusSpinBox->setValue(20);
         invokeSlot("on_SetCentre_clicked");
         invokeSlot("on_Measure_clicked");
-        window->AdjustRadialSpinBox->setValue(50);
+        window->generationPanel->AdjustRadialSpinBox->setValue(50);
     }
     if (method == QStringLiteral("linear")) requireProject()->segments()[0]->LinPercent[0] += 40; //so Generate changes something
     invokeSlot("UndoTimer");
@@ -3938,11 +3938,11 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
 
     if (method == QStringLiteral("linear auto"))
     {
-        window->tabWidget->setCurrentIndex(0);
+        window->generationPanel->tabWidget->setCurrentIndex(0);
         Harness::selectAllSlices();
-        window->GenerateAuto->setChecked(true);
-        window->LinearRedSpinBox->setValue(window->LinearRedSpinBox->value() + 40);
-        window->GenerateAuto->setChecked(false);
+        window->generationPanel->GenerateAuto->setChecked(true);
+        window->generationPanel->LinearRedSpinBox->setValue(window->generationPanel->LinearRedSpinBox->value() + 40);
+        window->generationPanel->GenerateAuto->setChecked(false);
         Harness::processEvents();
     }
     else if (method == QStringLiteral("linear")) Harness::pressGenerate(0);
@@ -3987,7 +3987,7 @@ void TestEditing::generateAsksBeforeLargeUndo()
 {
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_generate_undo_ask"), &error), qPrintable(error));
-    Harness::window()->GenerateAuto->setChecked(false);
+    Harness::window()->generationPanel->GenerateAuto->setChecked(false);
     guiState().setThreeDUndoAskBytes(1);
     guiState().setThreeDUndoChoice(GuiState::ThreeDUndoChoice::Ask);
     auto restore = qScopeGuard([]()
@@ -4061,8 +4061,8 @@ void TestEditing::generateAutoRunOverSlicesIsOneStep()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_generate_undo_auto_run"), &error), qPrintable(error));
     MainWindow *window = Harness::window();
-    window->GenerateAuto->setChecked(false);
-    window->tabWidget->setCurrentIndex(0);
+    window->generationPanel->GenerateAuto->setChecked(false);
+    window->generationPanel->tabWidget->setCurrentIndex(0);
     writeEverySlice(5);
     Harness::selectAllSlices(); //after moving through the slices, which selects the current one only
     invokeSlot("UndoTimer");
@@ -4071,18 +4071,18 @@ void TestEditing::generateAutoRunOverSlicesIsOneStep()
     const int stepsBefore = undoStepCount();
 
     LargeUndoKeeper keeper;
-    window->GenerateAuto->setChecked(true);
+    window->generationPanel->GenerateAuto->setChecked(true);
     auto autoOff = qScopeGuard([window]()
     {
-        window->GenerateAuto->setChecked(false);
+        window->generationPanel->GenerateAuto->setChecked(false);
     });
-    const int start = window->LinearRedSpinBox->value();
+    const int start = window->generationPanel->LinearRedSpinBox->value();
     for (int i = 1; i <= 3; i++)
     {
-        window->LinearRedSpinBox->setValue(start + 20 * i);
+        window->generationPanel->LinearRedSpinBox->setValue(start + 20 * i);
         Harness::processEvents();
     }
-    window->GenerateAuto->setChecked(false);
+    window->generationPanel->GenerateAuto->setChecked(false);
     invokeSlot("UndoTimer");
     const QStringList after = sliceFiles();
     const QStringList settingsAfter = generationSettingLines();
@@ -4114,15 +4114,15 @@ void TestEditing::rangeDragAsksOnceAndEndsIfReleasedDuringTheQuestion()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_generate_undo_drag"), &error), qPrintable(error));
     MainWindow *window = Harness::window();
-    window->GenerateAuto->setChecked(false);
-    window->tabWidget->setCurrentIndex(2);
+    window->generationPanel->GenerateAuto->setChecked(false);
+    window->generationPanel->tabWidget->setCurrentIndex(2);
     Harness::selectAllSlices();
     invokeSlot("UndoTimer");
     LargeUndoKeeper keeper;
-    window->GenerateAuto->setChecked(true);
+    window->generationPanel->GenerateAuto->setChecked(true);
     auto autoOff = qScopeGuard([window]()
     {
-        window->GenerateAuto->setChecked(false);
+        window->generationPanel->GenerateAuto->setChecked(false);
     });
     const int top = requireProject()->segments()[requireProject()->currentSegment()]->RangeTop;
     QGraphicsScene *scene = guiState().rangeScene();

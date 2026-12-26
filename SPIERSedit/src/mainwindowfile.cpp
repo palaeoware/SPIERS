@@ -267,11 +267,11 @@ void MainWindow::Start()
     //ML stuff
     if (m_mlInterface)
     {
-        m_mlInterface->Initialise(this, lblMLStatus);
-        m_mlInterface->SetMinSampleCount(spinBoxMinSampleCount->value());
-        m_mlInterface->SetSamplePercent(spinBoxMLSampling->value());
-        m_mlInterface->SetTreeCount(spinBoxMLTrees->value());
-        m_mlInterface->SetTreeDepth(spinBoxMLDepth->value());
+        m_mlInterface->Initialise(this, generationPanel->lblMLStatus);
+        m_mlInterface->SetMinSampleCount(generationPanel->spinBoxMinSampleCount->value());
+        m_mlInterface->SetSamplePercent(generationPanel->spinBoxMLSampling->value());
+        m_mlInterface->SetTreeCount(generationPanel->spinBoxMLTrees->value());
+        m_mlInterface->SetTreeDepth(generationPanel->spinBoxMLDepth->value());
         QByteArray features = requireProject()->mlFeatureList();
         m_mlInterface->RetrieveFeaturesFromByteArray(features);
     }

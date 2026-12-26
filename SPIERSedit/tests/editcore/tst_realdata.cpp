@@ -719,7 +719,7 @@ void TestRealData::generationEveryTab()
     const int outside = qMin(count - 1, count / 2 + 40);
     for (const auto &tab : tabs)
     {
-        window->tabWidget->setCurrentIndex(tab.first);
+        window->generationPanel->tabWidget->setCurrentIndex(tab.first);
         Harness::processEvents();
         const QString outsideBefore = fingerprintOf(outside);
 
@@ -740,7 +740,7 @@ void TestRealData::generationEveryTab()
                  qPrintable(tab.second + QStringLiteral(" reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
         QVERIFY2(fingerprintOf(outside) == outsideBefore, qPrintable(tab.second + QStringLiteral(" changed a slice outside the selection")));
     }
-    window->tabWidget->setCurrentIndex(0);
+    window->generationPanel->tabWidget->setCurrentIndex(0);
 }
 
 /**
@@ -803,7 +803,7 @@ void TestRealData::machineLearning()
     const int outside = qMin(count - 1, labelled.last() + 30);
     const QString outsideBefore = fingerprintOf(outside);
     const QString insideBefore = fingerprintOf(count / 2 + 3);
-    window->tabWidget->setCurrentIndex(1);
+    window->generationPanel->tabWidget->setCurrentIndex(1);
     selectSlices(labelled.first(), labelled.last());
     timer.restart();
     invoke("on_GenerateButton_clicked");
@@ -812,7 +812,7 @@ void TestRealData::machineLearning()
              qPrintable(QStringLiteral("generation reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
     QVERIFY2(fingerprintOf(count / 2 + 3) != insideBefore, "ML generation changed nothing in the selection");
     QVERIFY2(fingerprintOf(outside) == outsideBefore, "ML generation changed a slice outside the selection");
-    window->tabWidget->setCurrentIndex(0);
+    window->generationPanel->tabWidget->setCurrentIndex(0);
 
     // Mask flood fill: Ctrl+click in mask mode
     invoke("on_MaskAdd_pressed");
