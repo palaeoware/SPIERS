@@ -201,6 +201,8 @@ private slots:
     void generationSettingsReachGenerationAndFile();
     void gradientPreviewFollowsTheCheckBox();
     void newProjectGradientBoxesShowItsValues();
+    void generationPausesTheTimers_data();
+    void generationPausesTheTimers();
     void cleanup();
 
 private:

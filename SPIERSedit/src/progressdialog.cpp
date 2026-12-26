@@ -644,6 +644,7 @@ void ProgressDialog::GenerateLCE(QListWidget *SliceSelectorList)
     copying = true; //what does this do? Block GUI?
     m_cancellable = true;
     m_escapePressed = false;
+    const auto timersPaused = pauseTimersForWork();
 
     this->setWindowTitle("Perfoming Local Contrast Enhancement (LCE)...");
     WriteAllData(requireProject()->currentFile());
@@ -688,6 +689,7 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
     copying = true; //what does this do? Block GUI?
     m_cancellable = true;
     m_escapePressed = false;
+    const auto timersPaused = pauseTimersForWork();
 
     this->setWindowTitle("Applying gradient corrections ...");
     WriteAllData(requireProject()->currentFile());
@@ -730,6 +732,7 @@ void ProgressDialog::GenerateRadial(QListWidget *SliceSelectorList, BeamHardenin
     copying = true; //what does this do? Block GUI?
     m_cancellable = true;
     m_escapePressed = false;
+    const auto timersPaused = pauseTimersForWork();
 
     this->setWindowTitle("Perfoming radial corrections ...");
     WriteAllData(requireProject()->currentFile());
@@ -763,6 +766,7 @@ void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
     copying = true;
     m_cancellable = true;
     m_escapePressed = false;
+    const auto timersPaused = pauseTimersForWork();
     this->setWindowTitle("Generating linear segment files...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);
@@ -838,6 +842,7 @@ void ProgressDialog::GenerateRange(QListWidget *SliceSelectorList)
     copying = true;
     m_cancellable = true;
     m_escapePressed = false;
+    const auto timersPaused = pauseTimersForWork();
     this->setWindowTitle("Generating range segment files...");
     WriteAllData(requireProject()->currentFile());
     if (c > 1)  progressBar->setMaximum(c);

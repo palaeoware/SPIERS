@@ -24,13 +24,16 @@
 #include "globals.h"
 #include "mlfeaturepresets.h"
 #include "mlinterface.h"
+#include "progressdialog.h"
 #include "resampledialog.h"
 #include "segment.h"
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QApplication>
 #include <QScopeGuard>
 #include <QTest>
+#include <QTimer>
 
 extern QImage GenerateThresh();
 
@@ -741,4 +744,54 @@ void TestGeneration::newProjectGradientBoxesShowItsValues()
         }
     }
     QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
+void TestGeneration::generationPausesTheTimers_data()
+{
+    QTest::addColumn<int>("tab");
+    QTest::newRow("linear") << 0;
+    QTest::newRow("range") << 2;
+    QTest::newRow("lce") << 3;
+}
+
+/**
+ *
+ * Generate over several slices lets events through between slices, so that
+ * Escape can stop it; meanwhile the undo, autosave and screen update timers
+ * are paused, so none of them stores, saves or draws a half-done run. A probe
+ * timer looks each time events run while the progress dialog shows. The
+ * timers used to run on.
+ *
+ **/
+void TestGeneration::generationPausesTheTimers()
+{
+    QFETCH(int, tab);
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_pauses_timers_%1").arg(tab), &error), qPrintable(error));
+    Harness::pressGenerate(0); // grey for local contrast to work on
+    QVERIFY(!guiState().timersPaused());
+
+    int looks = 0;
+    int unpaused = 0;
+    QTimer probe;
+    probe.setInterval(0);
+    QObject::connect(&probe, &QTimer::timeout, [&looks, &unpaused]()
+    {
+        const QWidgetList windows = QApplication::topLevelWidgets();
+        for (QWidget *widget : windows)
+        {
+            if (qobject_cast<ProgressDialog *>(widget) && widget->isVisible())
+            {
+                looks++;
+                if (!guiState().timersPaused()) unpaused++;
+                return;
+            }
+        }
+    });
+    probe.start();
+    Harness::pressGenerate(tab);
+    probe.stop();
+    QVERIFY2(looks > 0, "the probe ran while Generate worked");
+    QCOMPARE(unpaused, 0);
+    QVERIFY2(!guiState().timersPaused(), "the timers run again afterwards");
 }
