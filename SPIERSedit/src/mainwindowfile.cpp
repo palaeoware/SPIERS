@@ -35,6 +35,8 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QInputDialog>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QTextStream>
 
 void MainWindow::SaveSettings()
@@ -481,6 +483,21 @@ void MainWindow::Menu_File_Import()
     //looks OK
     settings2.close();
     settings2.remove(); //delete test version
+
+    // A damaged settings file (it ends early): stop, or import with defaults for what it does not reach
+    if (LegacySettingsEndEarly(Fname.left(lastsep) + "/imed/settings.dat"))
+    {
+        QMessageBox question(QMessageBox::Warning, QStringLiteral("Damaged SPIERS 1.1 dataset"),
+                             QStringLiteral("imed/settings.dat ends early: the file is damaged. The settings it does not reach "
+                                            "can be given their default values, or the import stopped."),
+                             QMessageBox::NoButton, this);
+        QPushButton *stopButton = question.addButton(QStringLiteral("Stop the import"), QMessageBox::RejectRole);
+        question.addButton(QStringLiteral("Import with defaults"), QMessageBox::AcceptRole);
+        question.setDefaultButton(stopButton);
+        question.exec();
+        if (question.clickedButton() == stopButton) return;
+    }
+
     // The names are the open project's until the new project's folder exists
     const QString newFullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
     const QString newSettingsFileName = impdialog.fname;

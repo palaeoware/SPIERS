@@ -40,6 +40,8 @@
 #include <QThread>
 #include <QBuffer>
 
+#include <optional>
+
 
 namespace {
 QString speBackupDirectoryFor(const QString &fullSettingsFileName, const QString &settingsFileName)
@@ -1671,15 +1673,41 @@ void GetSettingsMinus6(QDataStream *in)
     double dtemp;
 
     int readErrors = 0; /// Reads that went past the end of the file
+    // A file that ends early (the user chose to import it anyway): a setting it does not
+    // reach keeps its default, rather than the 0 the stream gives past the end
+    auto reached = [in]()
+    {
+        return in->status() == QDataStream::Ok;
+    };
+    auto shortOr = [in, &readErrors](int fallback)
+    {
+        const int value = GetShort(in, readErrors);
+        return in->status() == QDataStream::Ok ? value : fallback;
+    };
+    auto intOr = [in, &readErrors](int fallback)
+    {
+        const int value = GetInt(in, readErrors);
+        return in->status() == QDataStream::Ok ? value : fallback;
+    };
+    auto boolOr = [in, &readErrors](bool fallback)
+    {
+        const bool value = GetBool(in, readErrors);
+        return in->status() == QDataStream::Ok ? value : fallback;
+    };
+    auto doubleOr = [in, &readErrors](double fallback)
+    {
+        const double value = GetDouble(in, readErrors);
+        return in->status() == QDataStream::Ok ? value : fallback;
+    };
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
-        brushSettings.brightenUp = GetShort(in, readErrors);
+        brushSettings.brightenUp = shortOr(brushSettings.brightenUp);
     });
     requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
-        brushSettings.brightenDown = GetShort(in, readErrors);
+        brushSettings.brightenDown = shortOr(brushSettings.brightenDown);
     });
-    requireProject()->setSegmentCount(GetShort(in, readErrors));
+    requireProject()->setSegmentCount(shortOr(requireProject()->segmentCount()));
 
     //set up segment structures - clear any existing
     qDeleteAll(requireProject()->takeSegments());
@@ -1697,7 +1725,7 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         stemp = GetString(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Name = stemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->Name = stemp;
     }
 
     //now seg colours - a 2D variant array - yuck! This seems to work...
@@ -1705,21 +1733,21 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Colour[0] = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->Colour[0] = itemp;
     }
 
     itemp = GetVariantInt(in, readErrors); //dummy - should be 0
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Colour[1] = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->Colour[1] = itemp;
     }
 
     itemp = GetVariantInt(in, readErrors); //dummy - should be 0
     for (n = 0; n < 8; n++)
     {
         itemp = GetVariantInt(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->Colour[2] = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->Colour[2] = itemp;
     }
 
     //now LinPercents
@@ -1727,43 +1755,45 @@ void GetSettingsMinus6(QDataStream *in)
         for (m = 0; m < 3; m++)
         {
             itemp = GetShort(in, readErrors);
-            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->LinPercent[m] = itemp;
+            if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->LinPercent[m] = itemp;
         }
 
 
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->LinGlobal = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->LinGlobal = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         temp = GetBool(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->LinInvert = temp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->LinInvert = temp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->NeighbourBright = dtemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->NeighbourBright = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetInt(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->NeighbourSparse = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->NeighbourSparse = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         temp = GetBool(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->NeighbourSingle = temp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->NeighbourSingle = temp;
     }
 
 
     const int sampleArraySize = GetInt(in, readErrors);
-    QByteArray sampleArray = requireProject()->sampleArray();
-    sampleArray.resize(sampleArraySize * 4);
-    GetBytes(in, sampleArray.data(), sampleArraySize * 4, readErrors);
-    requireProject()->setSampleArraySize(sampleArraySize);
-    requireProject()->setSampleArray(sampleArray);
+    QByteArray sampleArray(qMax(0, sampleArraySize) * 4, 0);
+    GetBytes(in, sampleArray.data(), static_cast<int>(sampleArray.size()), readErrors); // past the end: none, one read error as before
+    if (reached())
+    {
+        requireProject()->setSampleArraySize(sampleArraySize);
+        requireProject()->setSampleArray(sampleArray);
+    }
 
     //a dummy
     stemp = GetString(in, readErrors);
@@ -1775,54 +1805,69 @@ void GetSettingsMinus6(QDataStream *in)
     //No, stick to dynamic.
 
 
-    QString MaskNames[256];
-    int MaskForeColours[256][3];
-    int MaskBackColours[256][3];
-    bool MaskShow[256];
-    bool MaskWrite[256];
-    int MaskContrasts[256];
-    bool MaskLock[256];
+    // Each value read from the file; where the file ends early, empty: the new mask's own
+    std::optional<QString> MaskNames[256];
+    std::optional<int> MaskForeColours[256][3];
+    std::optional<int> MaskBackColours[256][3];
+    std::optional<bool> MaskShow[256];
+    std::optional<bool> MaskWrite[256];
+    std::optional<int> MaskContrasts[256];
+    std::optional<bool> MaskLock[256];
 
     for (n = 0; n < 255; n++) //Does only seem to want 255 - no idea why, but it works
     {
-        MaskNames[n] = GetString(in, readErrors);
+        stemp = GetString(in, readErrors);
+        if (reached()) MaskNames[n] = stemp;
     }
 
     for (m = 0; m < 3; m++) for (n = 0; n < 256; n++)
         {
-            MaskForeColours[n][m] = GetInt(in, readErrors);
+            itemp = GetInt(in, readErrors);
+            if (reached()) MaskForeColours[n][m] = itemp;
         }
     for (m = 0; m < 3; m++) for (n = 0; n < 256; n++)
         {
-            MaskBackColours[n][m] = GetInt(in, readErrors);
+            itemp = GetInt(in, readErrors);
+            if (reached()) MaskBackColours[n][m] = itemp;
         }
     for (n = 0; n < 256; n++)
     {
-        MaskShow[n] = GetBool(in, readErrors);
+        temp = GetBool(in, readErrors);
+        if (reached()) MaskShow[n] = temp;
     }
     for (n = 0; n < 256; n++)
-        MaskWrite[n] = GetBool(in, readErrors);
+    {
+        temp = GetBool(in, readErrors);
+        if (reached()) MaskWrite[n] = temp;
+    }
     for (n = 0; n < 256; n++)
-        MaskContrasts[n] = GetShort(in, readErrors);
+    {
+        itemp = GetShort(in, readErrors);
+        if (reached()) MaskContrasts[n] = itemp;
+    }
     for (n = 0; n < 256; n++)
-        MaskLock[n] = GetBool(in, readErrors);
+    {
+        temp = GetBool(in, readErrors);
+        if (reached()) MaskLock[n] = temp;
+    }
 
-    requireProject()->setMaxUsedMask(GetShort(in, readErrors));
-    requireProject()->setSelectedMask(GetShort(in, readErrors));
-    requireProject()->setSelectedRightMask(GetShort(in, readErrors));
+    requireProject()->setMaxUsedMask(shortOr(requireProject()->maxUsedMask()));
+    requireProject()->setSelectedMask(shortOr(requireProject()->selectedMask()));
+    requireProject()->setSelectedRightMask(shortOr(requireProject()->selectedRightMask()));
 
     //NOW we can put them into mask settings structure
     qDeleteAll(requireProject()->takeMaskSettings());
     for (n = 0; n <= requireProject()->maxUsedMask(); n++)
     {
         requireProject()->addMaskSetting(new Mask(QString::asprintf("Mask %d", n + 1)));
-        requireProject()->maskSettings()[n]->Name = MaskNames[n];
-        for (m = 0; m < 3; m++) requireProject()->maskSettings()[n]->ForeColour[m] = MaskForeColours[n][m]; //r,g,b
-        for (m = 0; m < 3; m++) requireProject()->maskSettings()[n]->BackColour[m] = MaskBackColours[n][m]; //r,g,b
-        requireProject()->maskSettings()[n]->Show = MaskShow[n];
-        requireProject()->maskSettings()[n]->Write = MaskWrite[n];
-        requireProject()->maskSettings()[n]->Contrast = MaskContrasts[n];
-        requireProject()->maskSettings()[n]->Lock = MaskLock[n];
+        Mask *mask = requireProject()->maskSettings()[n];
+        if (MaskNames[n]) mask->Name = *MaskNames[n];
+        for (m = 0; m < 3; m++) if (MaskForeColours[n][m]) mask->ForeColour[m] = *MaskForeColours[n][m]; //r,g,b
+        for (m = 0; m < 3; m++) if (MaskBackColours[n][m]) mask->BackColour[m] = *MaskBackColours[n][m]; //r,g,b
+        if (MaskShow[n]) mask->Show = *MaskShow[n];
+        if (MaskWrite[n]) mask->Write = *MaskWrite[n];
+        if (MaskContrasts[n]) mask->Contrast = *MaskContrasts[n];
+        if (MaskLock[n]) mask->Lock = *MaskLock[n];
         //MasksSettings[n]->ListOrder=n;
     }
 
@@ -1830,57 +1875,57 @@ void GetSettingsMinus6(QDataStream *in)
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in, readErrors);
-            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyRedConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolyRedConsts[m] = dtemp;
         }
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in, readErrors);
-            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyGreenConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolyGreenConsts[m] = dtemp;
         }
     for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
         {
             dtemp = GetDouble(in, readErrors);
-            if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyBlueConsts[m] = dtemp;
+            if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolyBlueConsts[m] = dtemp;
         }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyKall = dtemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolyKall = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyOrder = static_cast<int>(dtemp);
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolyOrder = static_cast<int>(dtemp);
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolySparse = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolySparse = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyRetries = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolyRetries = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyConverge = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolyConverge = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyScale = dtemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolyScale = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->PolyContrast = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->PolyContrast = itemp;
     }
     //all seems to work fine here... as if I care!
 
     //Curves. All easy I hope.
-    requireProject()->setCurveCount(GetShort(in, readErrors));
+    requireProject()->setCurveCount(shortOr(requireProject()->curveCount()));
     //qDeleteAll(Curves.begin(), Curves.end());
     //Curves.clear();
 
@@ -1898,31 +1943,31 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 254; n++) //Does only seem to want 255 - no idea why, but it works
     {
         stemp = GetString(in, readErrors);
-        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Name = stemp;
+        if (n < requireProject()->curveCount() && reached()) requireProject()->curves()[n]->Name = stemp;
     }
 
 
     for (m = 0; m < 3; m++) for (n = 0; n < 255; n++) //There are 255 not 256 curves
         {
             itemp = GetInt(in, readErrors);
-            if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Colour[m] = itemp;
+            if (n < requireProject()->curveCount() && reached()) requireProject()->curves()[n]->Colour[m] = itemp;
         }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in, readErrors);
-        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Closed = temp;
+        if (n < requireProject()->curveCount() && reached()) requireProject()->curves()[n]->Closed = temp;
     }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in, readErrors);
-        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Filled = temp;
+        if (n < requireProject()->curveCount() && reached()) requireProject()->curves()[n]->Filled = temp;
     }
     for (n = 0; n < 255; n++) //There are 255 not 256 curves
     {
         itemp = GetShort(in, readErrors);
-        if (n < requireProject()->curveCount()) requireProject()->curves()[n]->Segment = itemp;
+        if (n < requireProject()->curveCount() && reached()) requireProject()->curves()[n]->Segment = itemp;
     }
-    requireProject()->setSelectedCurve(GetShort(in, readErrors));
+    requireProject()->setSelectedCurve(shortOr(requireProject()->selectedCurve()));
 
     for (n = 0; n < requireProject()->curveCount(); n++) requireProject()->curves()[n]->ListOrder = n;
 
@@ -1972,18 +2017,18 @@ void GetSettingsMinus6(QDataStream *in)
                 */
             }
 
-    requireProject()->setPixPerMM(GetDouble(in, readErrors));
-    requireProject()->setSlicePerMM(GetDouble(in, readErrors));
+    requireProject()->setPixPerMM(doubleOr(requireProject()->pixPerMM()));
+    requireProject()->setSlicePerMM(doubleOr(requireProject()->slicePerMM()));
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
-        display.skewDown = GetDouble(in, readErrors);
-        display.skewLeft = GetDouble(in, readErrors);
+        display.skewDown = doubleOr(display.skewDown);
+        display.skewLeft = doubleOr(display.skewLeft);
     });
 
-    requireProject()->updateOutputSettings([&in, &readErrors](ProjectOutputSettings &output)
+    requireProject()->updateOutputSettings([&](ProjectOutputSettings &output)
     {
-        output.lastOutputFile = GetShort(in, readErrors);
-        output.firstOutputFile = GetShort(in, readErrors);
+        output.lastOutputFile = shortOr(output.lastOutputFile);
+        output.firstOutputFile = shortOr(output.firstOutputFile);
     });
 
     for (m = 0; m < 3; m++) for (n = 0; n < 201; n++)
@@ -2014,9 +2059,9 @@ void GetSettingsMinus6(QDataStream *in)
     itemp = GetShort(in, readErrors); //position in dataset
 
 
-    requireProject()->updateOutputSettings([&in, &readErrors](ProjectOutputSettings &output)
+    requireProject()->updateOutputSettings([&](ProjectOutputSettings &output)
     {
-        output.maxTriangles = GetInt(in, readErrors);
+        output.maxTriangles = intOr(output.maxTriangles);
         if (output.maxTriangles < 5) output.maxTriangles = 2000;
     });
 
@@ -2029,7 +2074,7 @@ void GetSettingsMinus6(QDataStream *in)
     itemp = GetShort(in, readErrors);
 
     //v4 now
-    const int colMonoScale = GetShort(in, readErrors);
+    const int colMonoScale = shortOr(1); // not reached: no binning (a new project's 0 would divide by zero)
     requireProject()->updateGeometry([colMonoScale](ProjectGeometry &geometry)
     {
         geometry.colMonoScale = colMonoScale;
@@ -2039,47 +2084,47 @@ void GetSettingsMinus6(QDataStream *in)
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeBase = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->RangeBase = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         itemp = GetShort(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeTop = itemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->RangeTop = itemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeCenter = dtemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->RangeCenter = dtemp;
     }
     for (n = 0; n < 8; n++)
     {
         dtemp = GetDouble(in, readErrors);
-        if (n < requireProject()->segmentCount()) requireProject()->segments()[n]->RangeGradient = dtemp;
+        if (n < requireProject()->segmentCount() && reached()) requireProject()->segments()[n]->RangeGradient = dtemp;
     }
 
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
-        generation.rangeHardFill = GetBool(in, readErrors);
+        generation.rangeHardFill = boolOr(generation.rangeHardFill);
     });
     requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
-        generation.rangeSelectedOnly = GetBool(in, readErrors);
+        generation.rangeSelectedOnly = boolOr(generation.rangeSelectedOnly);
     });
 
 
     //v5 now
     requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
-        display.contrastMin = GetShort(in, readErrors);
-        display.contrastMax = GetShort(in, readErrors);
+        display.contrastMin = shortOr(display.contrastMin);
+        display.contrastMax = shortOr(display.contrastMax);
     });
-    requireProject()->updateOutputSettings([&in, &readErrors](ProjectOutputSettings &output)
+    requireProject()->updateOutputSettings([&](ProjectOutputSettings &output)
     {
-        output.zDownsample = GetShort(in, readErrors);
-        output.xyDownsample = GetShort(in, readErrors);
-        output.pixelSensitivity = GetShort(in, readErrors);
+        output.zDownsample = shortOr(output.zDownsample);
+        output.xyDownsample = shortOr(output.xyDownsample);
+        output.pixelSensitivity = shortOr(output.pixelSensitivity);
 
-        output.mirroring = GetBool(in, readErrors);
+        output.mirroring = boolOr(output.mirroring);
     });
 
 
@@ -2172,6 +2217,93 @@ bool GetSettings(QDir srcdir)
     }
     file.close();
     return true;
+}
+
+/**
+ *
+ * Whether the SPIERS 1.1 settings file @p fileName (version -6) ends before
+ * everything GetSettingsMinus6() reads: it reads the file the same way, with
+ * the same helpers in the same order, and keeps nothing. Import asks before
+ * it changes anything (GetSettingsMinus6() would report read errors). False
+ * for a file it cannot open or of another version: those have their own
+ * messages.
+ *
+ **/
+bool LegacySettingsEndEarly(const QString &fileName)
+{
+    QFile file(fileName);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QDataStream stream(&file);
+    stream.setByteOrder(QDataStream::LittleEndian);
+    QDataStream *in = &stream;
+    int readErrors = 0;
+    if (GetShort(in, readErrors) != -6) return false;
+
+    auto shorts = [in, &readErrors](int count)
+    {
+        for (int i = 0; i < count; i++) GetShort(in, readErrors);
+    };
+    auto ints = [in, &readErrors](int count)
+    {
+        for (int i = 0; i < count; i++) GetInt(in, readErrors);
+    };
+    auto doubles = [in, &readErrors](int count)
+    {
+        for (int i = 0; i < count; i++) GetDouble(in, readErrors);
+    };
+    auto strings = [in, &readErrors](int count)
+    {
+        for (int i = 0; i < count; i++) GetString(in, readErrors);
+    };
+    auto variants = [in, &readErrors](int count)
+    {
+        for (int i = 0; i < count; i++) GetVariantInt(in, readErrors);
+    };
+    auto bools = shorts; // GetBool() reads a short
+
+    shorts(3);                 // brighten up, down, segment count
+    strings(2 + 8);            // two dummies, segment names
+    variants(8 + 1 + 8 + 1 + 8); // segment colours
+    shorts(8 * 3 + 8);         // linear percentages, global
+    bools(8);                  // linear invert
+    doubles(8);                // neighbour brightness
+    ints(8);                   // neighbour sparseness
+    bools(8);                  // neighbour single
+    const int sampleArraySize = GetInt(in, readErrors);
+    if (sampleArraySize > 0 && in->status() == QDataStream::Ok
+            && in->skipRawData(sampleArraySize * 4) != sampleArraySize * 4)
+    {
+        readErrors++;
+    }
+    strings(1 + 255);          // dummy, mask names
+    ints(3 * 256 * 2);         // mask colours
+    bools(256 * 2);            // show, write
+    shorts(256);               // contrast
+    bools(256);                // lock
+    shorts(3);                 // highest mask, selected masks
+    doubles(3 * 10 * 8 + 8 + 8); // polynomial constants, Kall, order
+    shorts(8 * 3);             // sparse, retries, converge
+    doubles(8);                // scale
+    shorts(8);                 // contrast
+    shorts(1);                 // curve count
+    strings(1 + 254);          // dummy, curve names
+    ints(3 * 255);             // curve colours
+    bools(255 * 2);            // closed, filled
+    shorts(255 + 1);           // segment, selected curve
+    shorts(201 * 2 + 1);       // output keys, resampling, count
+    bools(256 * 8 * 201);      // output object components
+    doubles(4);                // pixels and slices per mm, skews
+    shorts(2 + 3 * 201);       // last and first output file, output colours
+    bools(2);                  // toolbox settings
+    shorts(5 + 3 + 6);         // zoom, brush and menu settings
+    ints(1);                   // maximum triangles
+    shorts(5);                 // menu settings
+    shorts(2 + 8 + 8);         // colour scale, dummy, range base, top
+    doubles(8 * 2);            // range centre, gradient
+    bools(2);                  // range hard fill, selected only
+    shorts(2 + 3);             // contrast, downsampling, pixel sensitivity
+    bools(1 + 255 * 201);      // mirroring, output curves
+    return readErrors > 0;
 }
 
 void DumpSettings()

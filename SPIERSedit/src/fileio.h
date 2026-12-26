@@ -42,6 +42,7 @@ extern void SaveMasks(int fnum);
 extern void LoadLocks(int fnum);
 extern void SaveLocks(int fnum);
 extern bool GetSettings(QDir srcdir);
+extern bool LegacySettingsEndEarly(const QString &fileName);
 extern void WriteSettings();
 extern bool CheckSettingsFile(const QString &fullPath);
 extern void ReadSettings();

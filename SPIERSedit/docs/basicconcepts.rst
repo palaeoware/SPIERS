@@ -491,10 +491,18 @@ entire working dataset for backup or other purposes. It does not
 duplicate the source data files, but creates a new '.spe' file and
 working dataset folder within the source dataset directory. Pressing
 *Escape* while it copies stops it: the part copied is removed, and the
-dataset stays open under its old name.
+dataset stays open under its old name. The same happens, with a message
+naming the file, if a file cannot be copied (for example because another
+program has it open, or the disk is full).
 
-The *Import SPIERSedit 1.1* command on the *File* menu is not documented
-in this manual.
+The *Import SPIERSedit 1.1* command on the *File* menu converts a dataset
+made with the old SPIERSedit 1.1: choose its slice images, then a name
+for the new dataset. The old working files (in its 'imed' folder) are
+copied first, while any open dataset stays open; *Escape* stops the copy
+and removes it. If the old settings file ('imed/settings.dat') ends
+early, the file is damaged: SPIERSedit asks whether to stop the import,
+changing nothing, or to import it with default values for the settings
+the file does not reach.
 
 Settings File Backups
 ---------------------

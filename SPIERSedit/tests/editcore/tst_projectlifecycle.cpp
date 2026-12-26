@@ -1452,11 +1452,12 @@ void writeLegacySettings(QDataStream &out)
  *
  * A small SPIERS 1.1 dataset in @p folder: @p slices colour BMPs, and in
  * imed/ a settings.dat (writeLegacySettings()) and each slice's segment
- * image, filled with the slice number times 10. Returns the slice files,
- * sorted.
+ * image, filled with the slice number times 10. With @p settingsBytes 0 or
+ * more, settings.dat is cut to that many bytes (a damaged file). Returns the
+ * slice files, sorted.
  *
  **/
-QStringList writeLegacyDataset(const QString &folder, int slices)
+QStringList writeLegacyDataset(const QString &folder, int slices, qint64 settingsBytes = -1)
 {
     QDir(folder).removeRecursively();
     QDir().mkpath(folder + QStringLiteral("/imed"));
@@ -1478,9 +1479,14 @@ QStringList writeLegacyDataset(const QString &folder, int slices)
     }
     QFile settings(folder + QStringLiteral("/imed/settings.dat"));
     if (!settings.open(QIODevice::WriteOnly)) return {};
-    QDataStream out(&settings);
-    out.setByteOrder(QDataStream::LittleEndian);
-    writeLegacySettings(out);
+    QByteArray contents;
+    {
+        QDataStream out(&contents, QIODevice::WriteOnly);
+        out.setByteOrder(QDataStream::LittleEndian);
+        writeLegacySettings(out);
+    }
+    if (settingsBytes >= 0) contents.truncate(settingsBytes);
+    if (settings.write(contents) != contents.size()) return {};
     return files;
 }
 
@@ -1539,6 +1545,7 @@ void TestProjectLifecycle::importLegacyDataset()
     QVERIFY2(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty(),
              qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
     QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("read errors")).isEmpty(), "the test's settings.dat is read whole");
+    QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("ends early")).isEmpty(), "a whole file asks nothing");
     QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
     QCOMPARE(requireProject()->slices().fileCount, 6);
     QCOMPARE(requireProject()->segmentCount(), 1);
@@ -1594,6 +1601,101 @@ void TestProjectLifecycle::importStopsOnEscape()
     QVERIFY(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty());
     QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
     for (int slice = 0; slice < 10; slice++)
+    {
+        Harness::gotoSlice(slice);
+        QCOMPARE(middleGrey(), slice * 10);
+    }
+}
+
+void TestProjectLifecycle::importAsksAboutADamagedSettingsFile_data()
+{
+    // The bytes from the colour scale (the "v4" fields) to the end of writeLegacySettings()'s file
+    constexpr qint64 bytesFromColourScale = 2 + 2 + 8 * 2 + 8 * 2 + 8 * 8 + 8 * 8 + 2 * 2 + 2 + 2 + 2 * 2 + 2 + 2 + 255 * 201 * 2;
+    QByteArray whole;
+    {
+        QDataStream out(&whole, QIODevice::WriteOnly);
+        out.setByteOrder(QDataStream::LittleEndian);
+        writeLegacySettings(out);
+    }
+    QTest::addColumn<qint64>("bytes");
+    QTest::addColumn<bool>("importAnyway");
+    QTest::addColumn<QString>("segmentName");
+    QTest::newRow("after the segment count, stop") << qint64(8) << false << QString();
+    QTest::newRow("after the segment count, import") << qint64(8) << true << QStringLiteral("Segment 1");
+    QTest::newRow("before the colour scale, stop") << whole.size() - bytesFromColourScale << false << QString();
+    QTest::newRow("before the colour scale, import") << whole.size() - bytesFromColourScale << true << QStringLiteral("Bone");
+}
+
+/**
+ *
+ * File > Import SPIERSedit 1.1 with a settings.dat that ends early asks,
+ * before it changes anything, whether to stop or to import with default
+ * values for the settings the file does not reach. Stop leaves the open
+ * dataset as it was and makes no folder. Import goes on: a setting the file
+ * reaches is read (the segment name "Bone" when cut before the colour
+ * scale), one it does not keeps its default (the name "Segment 1", the
+ * colour scale 1). The old code imported without asking and divided by the
+ * colour scale read as 0: it crashed.
+ *
+ **/
+void TestProjectLifecycle::importAsksAboutADamagedSettingsFile()
+{
+    QFETCH(qint64, bytes);
+    QFETCH(bool, importAnyway);
+    QFETCH(QString, segmentName);
+    QString error;
+    DatasetSpec spec;
+    const QString row = QStringLiteral("%1_%2").arg(bytes).arg(importAnyway ? QStringLiteral("import") : QStringLiteral("stop"));
+    spec.name = QStringLiteral("lifecycle_import_damaged_open_") + row;
+    spec.slices = 4;
+    spec.seed = 91;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const QString openSettings = requireProject()->fullSettingsFileName();
+    const QStringList openSlices = everySliceFingerprint();
+
+    const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_damaged_") + row;
+    const QStringList files = writeLegacyDataset(folder, 5, bytes);
+    QCOMPARE(files.count(), 5);
+    answerImportDialogs(files, QStringLiteral("imported"));
+    QString question;
+    DialogResponder::instance()->pushHandler([importAnyway, &question](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr) return false;
+        question = box->text();
+        const QString wanted = importAnyway ? QStringLiteral("Import with defaults") : QStringLiteral("Stop the import");
+        const QList<QAbstractButton *> buttons = box->buttons();
+        for (QAbstractButton *button : buttons)
+        {
+            if (button->text() == wanted)
+            {
+                button->click();
+                return true;
+            }
+        }
+        return false;
+    });
+    QMetaObject::invokeMethod(Harness::window(), "Menu_File_Import", Qt::DirectConnection);
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QVERIFY2(question.contains(QStringLiteral("settings.dat")), qPrintable(question));
+
+    if (!importAnyway)
+    {
+        QVERIFY(DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty());
+        QVERIFY2(!QDir(folder + QStringLiteral("/imported")).exists(), "no folder made");
+        QVERIFY(!QFile::exists(folder + QStringLiteral("/imported.spe")));
+        QVERIFY(guiState().active());
+        QCOMPARE(requireProject()->fullSettingsFileName(), openSettings);
+        QCOMPARE(everySliceFingerprint(), openSlices);
+        return;
+    }
+    QVERIFY(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty());
+    QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
+    QCOMPARE(requireProject()->segmentCount(), 1);
+    QCOMPARE(requireProject()->segments().at(0)->Name, segmentName);
+    QCOMPARE(requireProject()->geometry().colMonoScale, 1);
+    for (int slice = 0; slice < 5; slice++)
     {
         Harness::gotoSlice(slice);
         QCOMPARE(middleGrey(), slice * 10);

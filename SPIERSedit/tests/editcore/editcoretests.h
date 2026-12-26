@@ -56,6 +56,8 @@ private slots:
     void saveAsStopsOnEscape();
     void importLegacyDataset();
     void importStopsOnEscape();
+    void importAsksAboutADamagedSettingsFile_data();
+    void importAsksAboutADamagedSettingsFile();
     void missingSegmentFileLoadsEmpty();
     void saveAsReportsAFailedCopy();
     void displaySettingsSurviveSaveAndReopen();
