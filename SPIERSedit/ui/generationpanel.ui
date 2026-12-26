@@ -1185,7 +1185,7 @@
   <customwidget>
    <class>KeysafeSpinBox</class>
    <extends>QSpinBox</extends>
-   <header>src/keysafespinbox.h</header>
+   <header>gui/widgets/keysafespinbox.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

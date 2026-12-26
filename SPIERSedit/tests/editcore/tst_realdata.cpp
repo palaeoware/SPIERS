@@ -15,23 +15,23 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "curve.h"
-#include "mask.h"
-#include "progressdialog.h"
-#include "curves.h"
-#include "deletemaskdialog.h"
-#include "guistate.h"
+#include "project/curve.h"
+#include "project/mask.h"
+#include "gui/dialogs/progressdialog.h"
+#include "processing/curves.h"
+#include "gui/dialogs/deletemaskdialog.h"
+#include "app/guistate.h"
 #include "editcoretests.h"
-#include "globals.h"
-#include "mainwindow.h"
-#include "mlfeaturepresets.h"
-#include "mlinterface.h"
-#include "segment.h"
-#include "slicescene.h"
-#include "previewwidget.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "ml/mlfeaturepresets.h"
+#include "ml/mlinterface.h"
+#include "project/segment.h"
+#include "gui/views/slicescene.h"
+#include "gui/views/previewwidget.h"
 #include "statedump.h"
 #include "testharness.h"
-#include "undo.h"
+#include "undo/undo.h"
 
 #include <QColorDialog>
 #include <QDialogButtonBox>

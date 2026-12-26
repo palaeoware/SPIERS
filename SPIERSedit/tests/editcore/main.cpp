@@ -33,7 +33,7 @@
  **/
 
 #include "editcoretests.h"
-#include "globals.h"
+#include "app/globals.h"
 #include "testharness.h"
 
 #include <QApplication>

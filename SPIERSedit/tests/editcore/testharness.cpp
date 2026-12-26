@@ -15,21 +15,21 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "appsettings.h"
-#include "guistate.h"
+#include "app/appsettings.h"
+#include "app/guistate.h"
 #include "testharness.h"
 
-#include "../../SPIERScommon/src/customstyletheme.h"
-#include "curve.h"
-#include "curves.h"
-#include "globals.h"
-#include "mainwindow.h"
-#include "mask.h"
-#include "mlinterface.h"
-#include "slicescene.h"
-#include "newprojectdialog.h"
-#include "previewwidget.h"
-#include "segment.h"
+#include "../../../SPIERScommon/src/customstyletheme.h"
+#include "project/curve.h"
+#include "processing/curves.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "project/mask.h"
+#include "ml/mlinterface.h"
+#include "gui/views/slicescene.h"
+#include "gui/dialogs/newprojectdialog.h"
+#include "gui/views/previewwidget.h"
+#include "project/segment.h"
 #include "statedump.h"
 
 #include <QAbstractButton>

@@ -33,9 +33,9 @@ OBJECTS_DIR += build
 
 include(spierseditsources.pri)
 
-macx: HEADERS += src/spierseditapplication.h
+macx: HEADERS += src/app/spierseditapplication.h
 
-SOURCES += src/main.cpp
+SOURCES += src/app/main.cpp
 
 # MacOS application bundle settings
 macx {

@@ -250,9 +250,35 @@ renames or rewrites working files (export, Save As, resample, segment changes, c
 calls `requireProject()->sliceWriter().flush()` first. A reader that misses the slice cache asks
 `pendingImage()` / `pendingBytes()` before reading the file.
 
+## Source folders
+
+`SPIERSedit/src` is split into folders by area. Includes name the folder from `src`
+(`#include "project/project.h"`; `src` is the one include path); forms stay in `SPIERSedit/ui/`, and a promoted
+widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`).
+
+| Folder | Holds |
+|--------|-------|
+| `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals` |
+| `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
+| `undo/` | `UndoEvent` and `CommandStep` (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke` |
+| `io/` | `.spe` reading and writing (`fileio`), SPV and DXF export, the output array (`output`), `SourceImageNormalizer` |
+| `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction |
+| `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list manager) |
+| `ml/features/` | `MLFeature` and one class per feature |
+| `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel |
+| `gui/panels/` | the docked panels' contents, `UndoHistoryPanel`, `PanelScrollArea` |
+| `gui/dialogs/` | every dialog, `ProgressDialog`, `SlowWorkProgress` |
+| `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon |
+| `gui/widgets/` | small widgets and helpers: `KeysafeSpinBox`, the themed action icons |
+
+Put a new file in the folder of its area and list it in `spierseditsources.pri` with its folder.
+Aim: nothing outside `gui/` includes a `gui/` header. Not yet true for `processing/display` and `processing/curves`
+(they draw as well as compute: split them), `undo/undo.h` (`CommandStep` takes the `MainWindow`), and
+`io/exportspv`, `io/output` and `processing/beamhardening` (widget headers). Do not add more.
+
 ## Source layout of MainWindow
 
-`MainWindow` is one class split by topic: `mainwindow.cpp` (construction, docks, menus, timers, help),
+`MainWindow` (`gui/mainwindow/`) is one class split by topic: `mainwindow.cpp` (construction, docks, menus, timers, help),
 `mainwindowfile.cpp`, `mainwindowview.cpp`, `mainwindowbrush.cpp`, `mainwindowmasks.cpp`,
 `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
 Put a new handler in the file for its panel or menu.

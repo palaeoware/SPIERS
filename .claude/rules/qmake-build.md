@@ -14,9 +14,11 @@ HEADERS += src/myfeature.h
 SOURCES += src/myfeature.cpp
 ```
 
-**SPIERSedit exception:** its forms, headers and sources (everything except `src/main.cpp`) are
+**SPIERSedit exception:** its forms, headers and sources (everything except `src/app/main.cpp`) are
 listed in `SPIERSedit/spierseditsources.pri`, which both `SPIERSedit.pro` and the test harness
 `SPIERSedit/tests/editcore/editcore.pro` include. Add new SPIERSedit files there, with a `$$PWD/` prefix.
+SPIERSedit sources sit in folders under `src/` by area (see "Source folders" in `spiersedit-architecture.md`);
+include them by their path from `src` (`#include "project/project.h"`).
 
 If a file is **shared** (belongs in `SPIERScommon/src/`), add it to the build file of **every app that uses it**
 (`SPIERSalign.pro`, `SPIERSview.pro`, and `SPIERSedit/spierseditsources.pri` with a `$$PWD/../SPIERScommon/src/` path;

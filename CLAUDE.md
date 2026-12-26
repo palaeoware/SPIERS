@@ -44,7 +44,7 @@ Each application follows the same internal layout:
 ```
 SPIERSxxxx/
 ├── SPIERSxxxx.pro
-├── src/          # .h and .cpp files
+├── src/          # .h and .cpp files (SPIERSedit: in folders by area, see below)
 ├── ui/           # Qt Designer .ui forms + generated headers
 ├── resources/    # App-specific icons, .rc file
 ├── bin/          # Output directory for compiled binary (DESTDIR)
@@ -83,7 +83,7 @@ All cross-app functionality lives here. Key files:
 | `semanticversion.h/.cpp` | SemVer parser |
 | `prereleasecomponent.h/.cpp` | Pre-release tag comparator |
 
-SPIERSedit (`SPIERSedit/src/settingsdialog.cpp`) and SPIERSview (`SPIERSview/src/settingsimpl.cpp`) have their own settings dialogs that embed `ThemeSelectorWidget` rather than using `AdvancedPreferencesDialog`.
+SPIERSedit (`SPIERSedit/src/gui/dialogs/settingsdialog.cpp`) and SPIERSview (`SPIERSview/src/settingsimpl.cpp`) have their own settings dialogs that embed `ThemeSelectorWidget` rather than using `AdvancedPreferencesDialog`.
 
 ---
 
@@ -123,6 +123,11 @@ enum class ThemeMode { Dark, Light, System };
 ## SPIERSedit Structure (summary)
 
 Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
+
+- `SPIERSedit/src` has folders by area: `app/`, `project/` (the data model), `undo/`, `io/`, `processing/`, `ml/`
+  (`ml/features/`), and `gui/` (`mainwindow/`, `panels/`, `dialogs/`, `views/`, `widgets/`). Include headers by their
+  path from `src`: `#include "project/project.h"`. Forms stay in `SPIERSedit/ui/`. Code outside `gui/` should not include
+  `gui/` headers (a few files still do; see the architecture rules).
 
 - **No global variables** apart from `g_mainWindow`. State lives in:
   - `Project` (`project.h`): everything about the open project; reached with `requireProject()` / `currentProject()`.

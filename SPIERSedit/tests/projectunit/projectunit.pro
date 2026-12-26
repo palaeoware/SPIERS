@@ -32,29 +32,29 @@ OBJECTS_DIR += build
 INCLUDEPATH += $$PWD/../../src
 
 HEADERS += \
-    ../../src/appsettings.h \
-    ../../src/curve.h \
-    ../../src/mask.h \
-    ../../src/outputobject.h \
-    ../../src/segment.h \
-    ../../src/guistate.h \
-    ../../src/project.h \
-    ../../src/projectmanager.h \
-    ../../src/pointlist.h \
-    ../../src/projectundohistory.h \
-    ../../src/slicecache.h \
-    ../../src/slicewriter.h
+    ../../src/app/appsettings.h \
+    ../../src/project/curve.h \
+    ../../src/project/mask.h \
+    ../../src/project/outputobject.h \
+    ../../src/project/segment.h \
+    ../../src/app/guistate.h \
+    ../../src/project/project.h \
+    ../../src/project/projectmanager.h \
+    ../../src/project/pointlist.h \
+    ../../src/undo/projectundohistory.h \
+    ../../src/project/slicecache.h \
+    ../../src/project/slicewriter.h
 
 SOURCES += \
-    ../../src/appsettings.cpp \
-    ../../src/curve.cpp \
-    ../../src/mask.cpp \
-    ../../src/outputobject.cpp \
-    ../../src/segment.cpp \
-    ../../src/guistate.cpp \
-    ../../src/project.cpp \
-    ../../src/projectmanager.cpp \
-    ../../src/projectundohistory.cpp \
-    ../../src/slicecache.cpp \
-    ../../src/slicewriter.cpp \
+    ../../src/app/appsettings.cpp \
+    ../../src/project/curve.cpp \
+    ../../src/project/mask.cpp \
+    ../../src/project/outputobject.cpp \
+    ../../src/project/segment.cpp \
+    ../../src/app/guistate.cpp \
+    ../../src/project/project.cpp \
+    ../../src/project/projectmanager.cpp \
+    ../../src/undo/projectundohistory.cpp \
+    ../../src/project/slicecache.cpp \
+    ../../src/project/slicewriter.cpp \
     tst_projectunit.cpp

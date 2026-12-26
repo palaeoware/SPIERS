@@ -3607,46 +3607,46 @@ Interpreted Images:</string>
   <customwidget>
    <class>KeysafeSpinBox</class>
    <extends>QSpinBox</extends>
-   <header>src/keysafespinbox.h</header>
+   <header>gui/widgets/keysafespinbox.h</header>
   </customwidget>
   <customwidget>
    <class>SliceView</class>
    <extends>QGraphicsView</extends>
-   <header>src/sliceview.h</header>
+   <header>gui/views/sliceview.h</header>
   </customwidget>
   <customwidget>
    <class>PreviewWidget</class>
    <extends>QWidget</extends>
-   <header>src/previewwidget.h</header>
+   <header>gui/views/previewwidget.h</header>
   </customwidget>
   <customwidget>
    <class>MasksPanel</class>
    <extends>QWidget</extends>
-   <header>src/maskspanel.h</header>
+   <header>gui/panels/maskspanel.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
    <class>SegmentsPanel</class>
    <extends>QWidget</extends>
-   <header>src/segmentspanel.h</header>
+   <header>gui/panels/segmentspanel.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
    <class>CurvesPanel</class>
    <extends>QWidget</extends>
-   <header>src/curvespanel.h</header>
+   <header>gui/panels/curvespanel.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
    <class>OutputObjectsPanel</class>
    <extends>QWidget</extends>
-   <header>src/outputobjectspanel.h</header>
+   <header>gui/panels/outputobjectspanel.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
    <class>GenerationPanel</class>
    <extends>QWidget</extends>
-   <header>src/generationpanel.h</header>
+   <header>gui/panels/generationpanel.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>

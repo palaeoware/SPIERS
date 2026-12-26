@@ -24,14 +24,14 @@
  *
  **/
 
-#include "appsettings.h"
-#include "curve.h"
-#include "guistate.h"
-#include "mask.h"
-#include "outputobject.h"
-#include "project.h"
-#include "projectmanager.h"
-#include "segment.h"
+#include "app/appsettings.h"
+#include "project/curve.h"
+#include "app/guistate.h"
+#include "project/mask.h"
+#include "project/outputobject.h"
+#include "project/project.h"
+#include "project/projectmanager.h"
+#include "project/segment.h"
 
 #include <QAtomicInt>
 #include <QCoreApplication>

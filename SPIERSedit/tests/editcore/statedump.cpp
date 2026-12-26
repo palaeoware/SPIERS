@@ -15,20 +15,20 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "curve.h"
-#include "mask.h"
-#include "outputobject.h"
-#include "segment.h"
+#include "project/curve.h"
+#include "project/mask.h"
+#include "project/outputobject.h"
+#include "project/segment.h"
 #include "statedump.h"
-#include "guistate.h"
+#include "app/guistate.h"
 
-#include "curves.h"
-#include "globals.h"
-#include "mainwindow.h"
-#include "mlinterface.h"
-#include "projectmanager.h"
-#include "slicewriter.h"
-#include "undo.h"
+#include "processing/curves.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "ml/mlinterface.h"
+#include "project/projectmanager.h"
+#include "project/slicewriter.h"
+#include "undo/undo.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>

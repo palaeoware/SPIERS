@@ -15,14 +15,14 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "curve.h"
-#include "guistate.h"
-#include "paintbrush.h"
-#include "curves.h"
+#include "project/curve.h"
+#include "app/guistate.h"
+#include "gui/views/paintbrush.h"
+#include "processing/curves.h"
 #include "editcoretests.h"
-#include "globals.h"
-#include "mainwindow.h"
-#include "segment.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "project/segment.h"
 #include "statedump.h"
 #include "testharness.h"
 

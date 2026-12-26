@@ -16,8 +16,8 @@
  */
 
 #include "editcoretests.h"
-#include "globals.h"
-#include "mainwindow.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
 #include "testharness.h"
 
 #include <QFile>

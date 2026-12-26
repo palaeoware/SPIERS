@@ -227,6 +227,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>KeysafeSpinBox</class>
+   <extends>QSpinBox</extends>
+   <header>gui/widgets/keysafespinbox.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>
