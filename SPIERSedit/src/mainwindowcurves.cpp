@@ -64,318 +64,18 @@ void MainWindow::on_actionLock_curve_shape_triggered(bool checked)
     });
 }
 
-/**
- * @brief MainWindow::RefreshOneCurveItem
- * Refreshes the visual representation of a single curve item in the curves tree widget.
- * Updates color swatch, open/closed/filled state icon, and associated segment information.
- * @param item  The QTreeWidgetItem to refresh
- * @param i     Index of the curve in the Curves array
- */
-void MainWindow::RefreshOneCurveItem(QTreeWidgetItem *item, int i)
-{
-    const QList<Curve *> curves = requireProject()->curves();
-    const QList<Segment *> segments = requireProject()->segments();
-    const ProjectSlices slices = requireProject()->slices();
-    /// Return early if index is out of range
-    if (i < 0) return;
-    /// Create color swatch for curve color
-    QLabel *test = new ColourSwatchLabel(QColor(curves[i]->Colour[0], curves[i]->Colour[1], curves[i]->Colour[2]));
-
-    CurvesTreeWidget->setItemWidget (item, 1, test);
-
-    item->setText(0, curves[i]->Name);
-
-    //Grey out name if appropriate
-    if (actionGrey_out_curves_not_no_current_slice->isChecked())
-    {
-        if (curves[i]->SplinePoints[requireProject()->currentFile()]->Count == 0)
-        {
-            item->setForeground(0, QBrush(QColor(Qt::gray)));
-        }
-        else
-        {
-            item->setForeground(0, QBrush(QColor(Qt::black)));
-        }
-    }
-    //now my tristate widget
-    QLabel *write = new QLabel();
-    if (curves[i]->Closed == false) write->setPixmap(QPixmap(":/icons/curve_open.bmp"));
-    else if (curves[i]->Closed && curves[i]->Filled == false) write->setPixmap(QPixmap(":/icons/curve_closed.bmp"));
-    else write->setPixmap(QPixmap(":/icons/curve_filled.bmp"));
-    CurvesTreeWidget->setItemWidget (item, 2, write);
-
-    if (curves[i]->Segment != 0)
-    {
-        item->setText(3, segments[(curves[i]->Segment - 1)]->Name);
-    }
-    else
-    {
-        item->setText(3, "[None]");
-    }
-    //Now do first and last curve items
-    item->setText(4, "n/a");
-    item->setText(5, "n/a");
-    item->setText(
-        6,
-        curves[i]->AutomaticallyInterpolated
-        ? QStringLiteral("\u2713")
-        : QString());
-    QString str;
-    QTextStream s(&str);
-    int temp = -1;
-    for (int j = 0; j < slices.fileCount; j++)
-    {
-        if (curves[i]->SplinePoints[j]->Count > 0)
-        {
-            s << j + 1;
-            item->setText(4, str);
-            temp = j;
-            break;
-        }
-    }
-
-    str = "";
-    for (int j = slices.fileCount - 1; j > 0; j--)
-    {
-        if (curves[i]->SplinePoints[j]->Count > 0)
-        {
-            //if only one slice, just one number will do
-            if (temp != j)
-            {
-                s << j + 1;
-                item->setText(5, str);
-            }
-            break;
-        }
-    }
-}
-
-/**
- * @brief MainWindow::RefreshCurves
- * Completely refreshes the curves tree widget display. Rebuilds all curve items,
- * preserving selection state and list order. Disables updates during refresh for performance.
- */
-void MainWindow::RefreshCurves()
-{
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    /// An empty curve model must also empty the view.  In particular, this
-    /// removes the stale final row after the last curve is deleted.
-    if (curveCount <= 0 || curves.empty())
-    {
-        guiState().setRebuildingLists(true);
-        CurvesTreeWidget->clear();
-        requireProject()->setSelectedCurve(-1);
-        guiState().setRebuildingLists(false);
-        return;
-    }
-
-    guiState().setRebuildingLists(true);
-
-    QList <bool> selflags;
-
-    /// Disable updates to prevent unnecessary redraws during rebuild
-    CurvesTreeWidget->setUpdatesEnabled(false);
-
-    /// Record which items are currently selected
-    for (int i = 0; i < curveCount; i++)
-    {
-        bool sf = false;
-        /// Skip if this curve entry is not initialized
-        if (!curves[i])
-            continue;
-        if (curves[i]->widgetitem)
-        {
-            if ((curves[i]->widgetitem)->isSelected()) sf = true;
-        }
-        selflags.append(sf);
-    }
-
-    //qDebug()<<"RC3";
-    CurvesTreeWidget->clear();
-    QTreeWidgetItem *item;
-
-    /// Find lowest listorder...
-    QList <bool> usedflags;
-    for (int i = 0; i < curveCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < curveCount; kloop++)
-    {
-        /// Find the curve with the lowest list order that hasn't been processed yet
-        int lowestval = 999999;
-        int lowestindex = -1;
-        for (int j = 0; j < curveCount; j++)
-        {
-            /// Skip null entries
-            if (!curves[j])
-                continue;
-            if (curves[j]->ListOrder < lowestval && usedflags[j] == false)
-            {
-                lowestval = curves[j]->ListOrder;
-                lowestindex = j;
-            }
-        }
-        int i = lowestindex;
-        usedflags[i] = true;
-
-        QStringList strings;
-        for (int j = 0; j < 5; j++) strings.append("");
-        item = new QTreeWidgetItem(strings);
-
-        item->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEnabled);
-        CurvesTreeWidget->addTopLevelItem(item);
-
-        RefreshOneCurveItem(item, i);
-        //create colours, BG first
-
-        if (selflags[i]) item->setSelected(true);
-        curves[i]->widgetitem = item; //store pointer
-
-    }
-    //qDebug()<<"RC5";
-    CurvesTreeWidget->resizeColumnToContents(0);
-    //qDebug()<<"RC5a";
-    CurvesTreeWidget->resizeColumnToContents(3);
-    //qDebug()<<"RC5b";
-    CurvesTreeWidget->setUpdatesEnabled(true);
-    //qDebug()<<"RC5c";
-
-    //qDebug()<<"RC5d";
-    guiState().setRebuildingLists(false);
-    //qDebug()<<"RC5e";
-    on_CurvesTreeWidget_itemSelectionChanged();
-    //qDebug()<<"RC6f";
-
-    return;
-}
-
-void MainWindow::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
-{
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
-    if (guiState().listDoubleClickTimer().elapsed() < 100) return; //avoid double calls
-    for (int i = 0; i < curveCount; i++)
-        if (item == curves[i]->widgetitem)   //found it
-        {
-            // One undo step (none if the dialog is cancelled or nothing changes)
-            static const QStringList STEP_LABELS = {QStringLiteral("Rename curve"), QStringLiteral("Recolour curve"),
-                                                    QStringLiteral("Change curve shape"), QStringLiteral("Link curve to segment")
-                                                   };
-            CommandStep undoStep(this, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change curve"));
-            if (column == 2)   //widget
-            {
-                if (curves[i]->Closed == false)
-                {
-                    curves[i]->Closed = true;
-                    curves[i]->Filled = false;
-                }
-                else if (curves[i]->Filled == false)
-                {
-                    curves[i]->Filled = true;
-                }
-                else
-                {
-                    curves[i]->Closed = false;
-                    curves[i]->Filled = false;
-                }
-                if (curves[i]->Segment != 0) for (int j = 0; j < slices.files.count(); j++) if (curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) requireProject()->setFileDirty(j, true);
-            }
-
-            if (column == 0)
-            {
-                QString temp =
-                    QInputDialog::getText (this, "", "", QLineEdit::Normal, curves[i]->Name);
-
-                if (temp != "") curves[i]->Name = temp;
-                RefreshOutputObjects();
-            }
-
-            if (column == 1)   //colour
-            {
-                QColor newcol;
-
-                newcol = QColorDialog::getColor(QColor(curves[i]->Colour[0], curves[i]->Colour[1], curves[i]->Colour[2]));
-                if (newcol.isValid())
-                {
-                    curves[i]->Colour[0] = newcol.red();
-                    curves[i]->Colour[1] = newcol.green();
-                    curves[i]->Colour[2] = newcol.blue();
-                }
-            }
-
-            if (column == 3)   //segment
-            {
-                SelectSegmentDialog dialog(curves[i]->Segment);
-                dialog.exec();
-                if (dialog.Cancelled == false)
-                {
-                    curves[i]->Segment = dialog.RetValue;
-                    for (int j = 0; j < slices.files.count(); j++) if (curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) requireProject()->setFileDirty(j, true);
-
-                }
-            }
-
-            RefreshOneCurveItem(curves[i]->widgetitem, i);
-            CurvesTreeWidget->resizeColumnToContents(0);
-            ShowImage(graphicsView);
-        }
-    guiState().listDoubleClickTimer().restart();
-}
-
-void MainWindow::on_CurvesTreeWidget_currentItemChanged(QTreeWidgetItem *current, QTreeWidgetItem *previous)
-{
-    Q_UNUSED(current);
-    Q_UNUSED(previous);
-    return; //now longer used
-}
-
-void MainWindow::on_CurvesTreeWidget_itemSelectionChanged()
-{
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    //qDebug()<<"ISC1";
-    if (guiState().rebuildingLists()) return;
-    //qDebug()<<"ISC2";
-    QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems ();
-    //qDebug()<<"ISC3";
-    if (selitems.count() != 1) requireProject()->setSelectedCurve(-1);
-    else
-    {
-        for (int i = 0; i < curveCount; i++)
-            if (selitems[0] == curves[i]->widgetitem)   //found it
-            {
-                requireProject()->setSelectedCurve(i);
-            }
-    }
-
-    //qDebug()<<"ISC4";
-
-    //do the underlining trick
-    for (int i = 0; i < CurvesTreeWidget->topLevelItemCount(); i++)
-    {
-        QTreeWidgetItem *t =    CurvesTreeWidget->topLevelItem(i);
-        QFont f = t->font(0);
-        if (t->isSelected())    f.setUnderline(true);
-        else  f.setUnderline(false);
-        t->setFont(0, f);
-    }
-    //qDebug()<<"ISC5";
-    ShowImage(graphicsView);
-    //qDebug()<<"ISC6";
-}
-
 void MainWindow::on_actionAdd_new_point_triggered()
 {
     AddNode();
     ShowImage(graphicsView);
-    RefreshCurves();
+    curvesPanel->refresh();
 }
 
 void MainWindow::on_actionRemove_node_under_cursor_triggered()
 {
     KillNode(this);
     ShowImage(graphicsView);
-    RefreshCurves();
+    curvesPanel->refresh();
 }
 
 void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
@@ -383,7 +83,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
     const QList<Curve *> curves = requireProject()->curves();
     const ProjectSlices slices = requireProject()->slices();
     const QList<QTreeWidgetItem *> selectedCurves =
-        CurvesTreeWidget->selectedItems();
+        curvesPanel->CurvesTreeWidget->selectedItems();
     if (selectedCurves.size() != 1)
     {
         Message("Select a single curve to automate");
@@ -393,7 +93,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
     int curveIndex = -1;
     for (int i = 0; i < curves.size(); i++)
     {
-        if (curves[i]->widgetitem == selectedCurves.first())
+        if (curvesPanel->item(i) == selectedCurves.first())
         {
             curveIndex = i;
             break;
@@ -471,7 +171,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
         Message(errorMessage);
         return;
     }
-    RefreshCurves();
+    curvesPanel->refresh();
     ShowImage(graphicsView);
 }
 
@@ -479,11 +179,11 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
 {
     const QList<Curve *> curves = requireProject()->curves();
     const QList<QTreeWidgetItem *> selectedItems =
-        CurvesTreeWidget->selectedItems();
+        curvesPanel->CurvesTreeWidget->selectedItems();
     QList<int> curveIndices;
     for (int curve = 0; curve < curves.size(); curve++)
     {
-        if (selectedItems.contains(curves[curve]->widgetitem)
+        if (selectedItems.contains(curvesPanel->item(curve))
                 && curves[curve]->AutomaticallyInterpolated)
         {
             curveIndices.append(curve);
@@ -498,7 +198,7 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
     CommandStep undoStep(this, QStringLiteral("Stop curve automation"));
     for (int curveIndex : curveIndices)
         DeautomateCurve(curveIndex);
-    RefreshCurves();
+    curvesPanel->refresh();
     ShowImage(graphicsView);
 }
 
@@ -541,7 +241,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
         Message(errorMessage);
         return;
     }
-    RefreshCurves();
+    curvesPanel->refresh();
     ShowImage(graphicsView);
 }
 
@@ -578,45 +278,8 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
         Message(errorMessage);
         return;
     }
-    RefreshCurves();
+    curvesPanel->refresh();
     ShowImage(graphicsView);
-}
-
-void MainWindow::on_Curve_Add_pressed()
-{
-    //New Curve
-    //Creates a new curve and adds it to the list
-    //Will need to (a) Create  structure and add it to list
-    //(b) redraw docker
-    CommandStep undoStep(this, QStringLiteral("Add curve"));
-
-    QString s;
-    QTextStream(&s) << "Curve " << requireProject()->curveCount() + 1;
-    Curve *c = new Curve(s);
-    //qDebug()<<"H1";
-    requireProject()->addCurve(c);
-    QStringList strings;
-    strings.append("");
-    strings.append("");
-    strings.append("");
-    strings.append("");
-    //qDebug()<<"H2";
-
-    QTreeWidgetItem *item = new QTreeWidgetItem(strings);
-    item->setFlags(Qt::ItemIsSelectable |  Qt::ItemIsEnabled);
-    CurvesTreeWidget->addTopLevelItem(item);
-    //qDebug()<<"H3";
-
-    requireProject()->adjustCurveCount(1);
-
-    //qDebug()<<"H4";
-    requireProject()->curves()[requireProject()->curveCount() - 1]->widgetitem = item; //store pointer
-    RefreshOneCurveItem(item, requireProject()->curveCount() - 1);
-    //qDebug()<<"H5";
-    RefreshCurves();
-    //qDebug()<<"H6";
-    ShowImage(graphicsView);
-    //qDebug()<<"H7";
 }
 
 bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
@@ -683,189 +346,9 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
         }
         CleanseOutputObjects();
     }
-    RefreshCurves();
+    curvesPanel->refresh();
     RefreshOutputObjects();
     return true;
-}
-
-void MainWindow::on_CurveDelete_pressed()
-{
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
-    QList <int> list;
-    for (int i = 0;  i < requireProject()->curveCount(); i++)
-    {
-        if ((requireProject()->curves()[i]->widgetitem) != nullptr)
-            if ((requireProject()->curves()[i]->widgetitem)->isSelected())
-            {
-                list.append(i);
-            }
-    }
-
-    if (list.count() == requireProject()->curveCount()) requireProject()->setSelectedCurve(-1);
-    if (list.count() > 0)
-    {
-        QString mstring;
-        if (list.count() == 1) mstring = "this curve";
-        else mstring = "these curves";
-        if (QMessageBox::question(this, "Delete Curves", "This will remove " + mstring + " and delete all associated points - are you sure?", QMessageBox::Ok | QMessageBox::Cancel)
-                == QMessageBox::Ok)
-        {
-            // One undo step: the curves, their points and the output objects (which may lose objects left empty)
-            CommandStep undoStep(this, list.count() == 1 ? QStringLiteral("Delete curve") : QStringLiteral("Delete curves"));
-            //now do actual removal. Complex as need to keep indices working properly
-
-            //First - work out a  conversion table.
-            QList <int> ToCurves;
-            int ToCurvePos = 0;
-
-            //get conversion table
-            for (int i = 0; i < requireProject()->curveCount(); i++)
-            {
-                if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
-                    ToCurves.append(ToCurvePos++);
-                else
-                    ToCurves.append(-1);//means delete
-            }
-
-            //OK, should now have correct conversion list
-
-            //fix selectedcurve
-            if (requireProject()->selectedCurve() >= 0) if (ToCurves[requireProject()->selectedCurve()] == -1) requireProject()->setSelectedCurve(0);
-
-            //Now hack apart the actual list - move pointers as above
-
-            //Shuffle the list back and drop the dead ones in one step, then delete them
-            //(outside the Project lock: a segment-linked curve marks its slices changed)
-            const int oldCurveCount = requireProject()->curveCount();
-            QList<Curve *> deadCurves;
-            requireProject()->withCurves([&list, &ToCurves, &deadCurves, oldCurveCount](QList<Curve *> &curves)
-            {
-                for (int i = 0; i < list.count(); i++) deadCurves.append(curves[list[i]]);
-
-                //shuffle list back
-                for (int i = 0; i < oldCurveCount; i++)
-                {
-                    if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
-                        curves[ToCurves[i]] = curves[i];
-                }
-
-                for (int i = 0; i < list.count(); i++) curves.removeLast();
-            });
-            for (const Curve *curve : std::as_const(deadCurves)) curve->markSegmentSlicesChanged(requireProject().data());
-            qDeleteAll(deadCurves);
-
-            requireProject()->adjustCurveCount(-list.count());
-
-            //the undo steps find curves by Curve::Id: the deleted curves' changes are skipped
-            ShowImage(graphicsView);
-            RefreshCurves();
-
-            //sort out output objects
-            for (int i = 0; i < outputObjectsCount; i++)
-                for (int j = 0; j < outputObjects[i]->CurveComponents.count(); j++)
-                    outputObjects[i]->CurveComponents[j] = ToCurves[outputObjects[i]->CurveComponents[j]];
-
-            CleanseOutputObjects();
-        }
-    }
-}
-
-void MainWindow::on_CurveMoveUp_pressed()
-{
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    CommandStep undoStep(this, QStringLiteral("Move curve up"));
-    //Move selected curve up
-    CurvesTreeWidget->setUpdatesEnabled(false);
-    if ((CurvesTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE curve");
-    else
-    {
-        for (int i = 0;  i < curveCount; i++)
-        {
-            if ((curves[i]->widgetitem) != nullptr)
-                if ((curves[i]->widgetitem)->isSelected())
-                {
-                    //found selected
-                    //swap with one above in list
-                    QTreeWidgetItem *search = CurvesTreeWidget->itemAbove(curves[i]->widgetitem);
-                    if (search)
-                        for (int j = 0;  j < curveCount; j++)
-                            if ((curves[j]->widgetitem) == search)
-                            {
-                                //found it
-                                int temp = curves[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = curves[i]->widgetitem;
-                                curves[i]->ListOrder = curves[j]->ListOrder;
-                                curves[i]->widgetitem = curves[j]->widgetitem;
-
-                                curves[j]->ListOrder = temp;
-                                curves[j]->widgetitem = temp2;
-
-                                CurvesTreeWidget->setFocus(Qt::OtherFocusReason);
-                                curves[i]->widgetitem->setSelected(true);
-                                curves[j]->widgetitem->setSelected(false);
-                                CurvesTreeWidget->scrollToItem(curves[j]->widgetitem);
-                                RefreshOneCurveItem(curves[i]->widgetitem, i);
-                                RefreshOneCurveItem(curves[j]->widgetitem, j);
-                                CurvesTreeWidget->setUpdatesEnabled(true);
-                                return;
-
-                            }
-                }
-        }
-    }
-    CurvesTreeWidget->setUpdatesEnabled(true);
-    RefreshCurves(); //added later to get graying to work - possibly some of the above now not needed?
-}
-
-void MainWindow::on_CurveMoveDown_pressed()
-{
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    CommandStep undoStep(this, QStringLiteral("Move curve down"));
-    CurvesTreeWidget->setUpdatesEnabled(false);
-
-    if ((CurvesTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE curve");
-    else
-    {
-        for (int i = 0;  i < curveCount; i++)
-        {
-            if ((curves[i]->widgetitem) != nullptr)
-                if ((curves[i]->widgetitem)->isSelected())
-                {
-                    //found selected
-                    //swap with one above in list
-                    QTreeWidgetItem *search = CurvesTreeWidget->itemBelow(curves[i]->widgetitem);
-                    if (search)
-                        for (int j = 0;  j < curveCount; j++)
-                            if ((curves[j]->widgetitem) == search)
-                            {
-                                //found it
-                                int temp = curves[i]->ListOrder;
-                                QTreeWidgetItem *temp2 = curves[i]->widgetitem;
-                                curves[i]->ListOrder = curves[j]->ListOrder;
-                                curves[i]->widgetitem = curves[j]->widgetitem;
-
-                                curves[j]->ListOrder = temp;
-                                curves[j]->widgetitem = temp2;
-
-                                //now do it in the widget
-                                CurvesTreeWidget->setFocus(Qt::OtherFocusReason);
-                                curves[i]->widgetitem->setSelected(true);
-                                curves[j]->widgetitem->setSelected(false);
-                                CurvesTreeWidget->scrollToItem(curves[j]->widgetitem);
-                                RefreshOneCurveItem(curves[i]->widgetitem, i);
-                                RefreshOneCurveItem(curves[j]->widgetitem, j);
-                                CurvesTreeWidget->setUpdatesEnabled(true);
-                                return;
-                            }
-                }
-        }
-    }
-    CurvesTreeWidget->setUpdatesEnabled(true);
 }
 
 void MainWindow::CurveCopy(int fromfile)
@@ -873,7 +356,7 @@ void MainWindow::CurveCopy(int fromfile)
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
-    QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0) Message("No curves selected to copy");
     else
     {
@@ -889,7 +372,7 @@ void MainWindow::CurveCopy(int fromfile)
 
         for (Curve *curve : curves)
         {
-            if (selitems.contains(curve->widgetitem)
+            if (selitems.contains(curvesPanel->itemFor(curve))
                     && curve->AutomaticallyInterpolated)
             {
                 if (destinationSlices.count() != 1)
@@ -921,7 +404,7 @@ void MainWindow::CurveCopy(int fromfile)
         {
             for (int j = 0;  j < curveCount; j++)
             {
-                if ((curves[j]->widgetitem) == selitems[i])   //found a selected curve
+                if (curvesPanel->item(j) == selitems[i])   //found a selected curve
                 {
                     for (int k = 0; k < slices.files.count(); k++)
                         if (SliceSelectorList->item(k)->isSelected() && k != fromfile)
@@ -963,7 +446,7 @@ void MainWindow::CurveCopy(int fromfile)
     }
     requireProject()->setCurvesDirty(true);
 
-    RefreshCurves();
+    curvesPanel->refresh();
 }
 
 void MainWindow::on_actionCopyCurvesFromPrevious_triggered()
@@ -971,7 +454,7 @@ void MainWindow::on_actionCopyCurvesFromPrevious_triggered()
     if (requireProject()->currentFile() == 0) Message("This is the first slice image in the dataset");
     else CurveCopy(requireProject()->currentFile() - 1);
     //ResetUndo();
-    RefreshCurves();
+    curvesPanel->refresh();
 }
 
 void MainWindow::on_actionCopyCurvesFromNext_triggered()
@@ -980,7 +463,7 @@ void MainWindow::on_actionCopyCurvesFromNext_triggered()
     if (requireProject()->currentFile() == slices.files.count() - 1) Message("This is the last slice image in the dataset");
     else CurveCopy(requireProject()->currentFile() + 1);
     //ResetUndo();
-    RefreshCurves();
+    curvesPanel->refresh();
 }
 
 void MainWindow::on_actionCopyCurvesToCurrent_triggered()
@@ -988,7 +471,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
-    QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
     QList <QListWidgetItem *> selslices = SliceSelectorList->selectedItems();
     if (selslices.count() != 1) Message("Select a single slice to copy curves from");
     else
@@ -1005,7 +488,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
 
         for (Curve *curve : curves)
         {
-            if (!selitems.contains(curve->widgetitem)
+            if (!selitems.contains(curvesPanel->itemFor(curve))
                     || !curve->AutomaticallyInterpolated)
             {
                 continue;
@@ -1034,7 +517,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
         {
             for (int j = 0;  j < curveCount; j++)
             {
-                if ((curves[j]->widgetitem) == selitems[i])   //found a selected curve
+                if (curvesPanel->item(j) == selitems[i])   //found a selected curve
                 {
                     for (int k = 0; k < slices.files.count(); k++)
                         if (SliceSelectorList->item(k)->isSelected() && k != requireProject()->currentFile())
@@ -1074,7 +557,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
         requireProject()->setCurvesDirty(true);
         requireProject()->setCurvesUndoDirty(true);
         requireProject()->setFileDirty(requireProject()->currentFile(), true);
-        RefreshCurves();
+        curvesPanel->refresh();
     }
 }
 
@@ -1082,7 +565,7 @@ void MainWindow::on_actionCopy_from_current_slice_to_selected_triggered()
 {
     CurveCopy(requireProject()->currentFile());
     //ResetUndo();
-    RefreshCurves();
+    curvesPanel->refresh();
 }
 
 void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered()
@@ -1090,10 +573,10 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
     const QList<Curve *> curves = requireProject()->curves();
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
-    QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
     for (Curve *curve : curves)
     {
-        if (selitems.contains(curve->widgetitem)
+        if (selitems.contains(curvesPanel->itemFor(curve))
                 && curve->AutomaticallyInterpolated)
         {
             Message(
@@ -1108,7 +591,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
     {
         for (int j = 0;  j < curveCount; j++)
         {
-            if ((curves[j]->widgetitem) == selitems[i])   //found a selected curve
+            if (curvesPanel->item(j) == selitems[i])   //found a selected curve
             {
                 for (int k = 0; k < slices.files.count(); k++)
                     if (SliceSelectorList->item(k)->isSelected())   //and a selected slice
@@ -1125,7 +608,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
     }
     //ResetUndo();
     ShowImage(graphicsView);
-    RefreshCurves();
+    curvesPanel->refresh();
 }
 
 void MainWindow::on_actionResize_keeping_curve_shape_triggered()
@@ -1134,13 +617,13 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     //this works on all selected slices
-    QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0) Message ("No curves selected");
     else
     {
         for (Curve *curve : curves)
         {
-            if (selitems.contains(curve->widgetitem)
+            if (selitems.contains(curvesPanel->itemFor(curve))
                     && curve->AutomaticallyInterpolated)
             {
                 Message(
@@ -1159,7 +642,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
             {
                 for (int j = 0;  j < curveCount; j++)
                 {
-                    if ((curves[j]->widgetitem) == selitems[i])   //found a selected curve
+                    if (curvesPanel->item(j) == selitems[i])   //found a selected curve
                     {
                         for (int k = 0; k < slices.files.count(); k++)
                             if (SliceSelectorList->item(k)->isSelected())   //and a selected slice
@@ -1193,19 +676,9 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
     }
 }
 
-void MainWindow::on_CurvesTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
-{
-    if (guiState().listPressIsDoubleClick(item, column))
-    {
-        on_CurvesTreeWidget_itemDoubleClicked(item, column);
-        return;
-    }
-
-}
-
 void MainWindow::on_actionGrey_out_curves_not_no_current_slice_triggered()
 {
-    RefreshCurves();
+    curvesPanel->refresh();
 }
 
 void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
@@ -1215,14 +688,14 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
     const ProjectSlices slices = requireProject()->slices();
 
     //Interpolate selected curve(s) from first to last selected slice
-    QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
 
     if (selitems.count() != 1) Message ("Select a single curve");
     else
     {
         int c = -1;
         for (int i = 0; i < curveCount; i++)
-            if (curves[i]->widgetitem == selitems[0]) c = i;
+            if (curvesPanel->item(i) == selitems[0]) c = i;
 
         qDebug() << "0";
         if (c == -1) Error("Oops, didn't find the selected curve!");
@@ -1299,7 +772,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
     }
 
     ShowImage(graphicsView);
-    RefreshCurves();
+    curvesPanel->refresh();
 }
 
 void MainWindow::on_actionExport_Curves_as_CSV_triggered()

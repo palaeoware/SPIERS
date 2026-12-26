@@ -2105,7 +2105,7 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
     window->MaskBoxRight->setCurrentIndex(window->MaskBoxRight->findData(2));
     window->SegBoxLeft->setCurrentIndex(window->SegBoxLeft->findData(1));
     window->SegBoxRight->setCurrentIndex(window->SegBoxRight->findData(2));
-    window->CurvesTreeWidget->setCurrentItem(requireProject()->curves()[1]->widgetitem);
+    window->curvesPanel->CurvesTreeWidget->setCurrentItem(Harness::window()->curvesPanel->item(1));
     Harness::processEvents();
 
     auto marks = [window]()
@@ -2125,12 +2125,12 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
               .arg(window->MaskBoxLeft->currentData().toInt()).arg(window->MaskBoxRight->currentData().toInt())
               .arg(window->SegBoxLeft->currentData().toInt()).arg(window->SegBoxRight->currentData().toInt());
         lines << QStringLiteral("Lock mode = %1").arg(window->actionLock->isChecked());
-        const QList<QTreeWidgetItem *> selectedCurves = window->CurvesTreeWidget->selectedItems();
+        const QList<QTreeWidgetItem *> selectedCurves = window->curvesPanel->CurvesTreeWidget->selectedItems();
         const QList<Curve *> curves = requireProject()->curves();
         int selectedCurve = -1;
         for (int i = 0; i < curves.size(); i++)
         {
-            if (selectedCurves.size() == 1 && selectedCurves[0] == curves[i]->widgetitem)
+            if (selectedCurves.size() == 1 && selectedCurves[0] == Harness::window()->curvesPanel->item(i))
             {
                 selectedCurve = i;
             }

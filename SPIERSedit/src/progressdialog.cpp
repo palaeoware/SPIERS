@@ -675,7 +675,7 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
     const ProjectSlices slices = requireProject()->slices();
     int curveCount = 0;
     for (int i = 0; i < curves.count(); i++)
-        if (curves[i]->widgetitem->isSelected())
+        if (g_mainWindow->curvesPanel->item(i)->isSelected())
             curveCount++;
     if (requireProject()->selectedCurve() == -1 || curveCount != 1)
     {
@@ -1022,7 +1022,7 @@ void ProgressDialog::CurvesToMasks(MainWindow *mw) //create a mask from a curve
     const int curveCount = requireProject()->curveCount();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
-    QList <QTreeWidgetItem *> selitems = mw->CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = mw->curvesPanel->CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0)
     {
         Message("No curves selected!");
@@ -1069,7 +1069,7 @@ void ProgressDialog::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 
                 for (int sn = 0; sn < curveCount; sn++)
                 {
-                    if (curves[sn]->widgetitem->isSelected())
+                    if (mw->curvesPanel->item(sn)->isSelected())
                         DrawCurveOutput(sn, i, (uchar *) array.data(), &UseMasks, false, maskBuffer);
                 }
 

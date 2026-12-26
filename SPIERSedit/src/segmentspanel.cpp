@@ -418,7 +418,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
 
             m_window->CleanseOutputObjects();
             refresh();
-            m_window->RefreshCurves();
+            m_window->curvesPanel->refresh();
             m_window->RefreshSegmentsBoxes();
             InvalidateAllGreyCaches();
             LoadAllData(requireProject()->currentFile());
@@ -505,7 +505,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
 
                 if (temp != "") segments[i]->Name = temp;
                 m_window->RefreshOutputObjects();
-                m_window->RefreshCurves();
+                m_window->curvesPanel->refresh();
             }
 
             if (column == 2)   //colour

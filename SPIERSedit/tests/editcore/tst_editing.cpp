@@ -126,6 +126,17 @@ void selectOnly(const QList<Mask *> &masks, const QList<int> &rows)
     }
 }
 
+/// The curves overload: their rows are the Curves panel's
+void selectOnly(const QList<Curve *> &curves, const QList<int> &rows)
+{
+    for (int i = 0; i < curves.count(); i++)
+    {
+        QTreeWidgetItem *widgetItem = Harness::window()->curvesPanel->item(i);
+        QVERIFY(widgetItem != nullptr);
+        widgetItem->setSelected(rows.contains(i));
+    }
+}
+
 /// The segments overload: their rows are the Segments panel's
 void selectOnly(const QList<Segment *> &segments, const QList<int> &rows)
 {
@@ -1242,8 +1253,8 @@ QStringList curveLines()
 void doubleClickCurve(int curve, int column)
 {
     Harness::processEvents(150);
-    QTreeWidget *tree = Harness::window()->CurvesTreeWidget;
-    emit tree->itemDoubleClicked(requireProject()->curves()[curve]->widgetitem, column);
+    QTreeWidget *tree = Harness::window()->curvesPanel->CurvesTreeWidget;
+    emit tree->itemDoubleClicked(Harness::window()->curvesPanel->item(curve), column);
     Harness::processEvents();
 }
 }
@@ -1334,7 +1345,7 @@ void TestEditing::curvePropertyChangesAreUndoSteps()
     };
     press("Undo");
     QCOMPARE(curveLines(), before);
-    for (const Curve *curve : requireProject()->curves()) QCOMPARE(curve->widgetitem->text(0), curve->Name); //the panel shows it
+    for (const Curve *curve : requireProject()->curves()) QCOMPARE(Harness::window()->curvesPanel->itemFor(curve)->text(0), curve->Name); //the panel shows it
     press("Redo");
     QCOMPARE(curveLines(), after);
     press("Undo");
@@ -2346,12 +2357,12 @@ void TestEditing::mainWindowInteractionState()
     // Presses on the curve list's closed/filled column
     invokeSlot("on_Curve_Add_pressed");
     Curve *curve = requireProject()->curves()[0];
-    QTreeWidgetItem *curveItem = curve->widgetitem;
+    QTreeWidgetItem *curveItem = Harness::window()->curvesPanel->itemFor(curve);
     QVERIFY(curveItem != nullptr);
     auto press = [&](int column, int waitMilliseconds, const QString &label)
     {
         QTest::qWait(waitMilliseconds);
-        emit window->CurvesTreeWidget->itemPressed(curveItem, column);
+        emit window->curvesPanel->CurvesTreeWidget->itemPressed(curveItem, column);
         lines << QStringLiteral("%1: closed %2, filled %3").arg(label).arg(curve->Closed).arg(curve->Filled);
     };
     press(2, 150, QStringLiteral("first press"));
@@ -2455,8 +2466,8 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     // Create mask from curve over every slice, into mask 1.
     requireProject()->setSelectedMask(1);
     Harness::selectAllSlices();
-    QVERIFY(requireProject()->curves()[0]->widgetitem != nullptr);
-    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    QVERIFY(Harness::window()->curvesPanel->item(0) != nullptr);
+    Harness::window()->curvesPanel->item(0)->setSelected(true);
     Harness::invokeWindowSlot("on_actionCreate_mask_from_curve_triggered");
     Harness::processEvents();
     WriteAllData(requireProject()->currentFile());
@@ -3846,7 +3857,7 @@ void drawGradientCurve()
     Curve *curve = requireProject()->curves().last();
     curve->Closed = true;
     curve->Filled = true;
-    curve->widgetitem->setSelected(true);
+    Harness::window()->curvesPanel->itemFor(curve)->setSelected(true);
     requireProject()->setCurrentMode(EditMode::Brighten);
 }
 }

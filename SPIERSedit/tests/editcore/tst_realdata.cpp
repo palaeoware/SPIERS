@@ -176,9 +176,9 @@ void addCurveNode(const QPoint &point)
  **/
 void selectCurve(int curve)
 {
-    QTreeWidget *tree = Harness::window()->CurvesTreeWidget;
+    QTreeWidget *tree = Harness::window()->curvesPanel->CurvesTreeWidget;
     tree->clearSelection();
-    requireProject()->curves()[curve]->widgetitem->setSelected(true);
+    Harness::window()->curvesPanel->item(curve)->setSelected(true);
     Harness::processEvents();
 }
 
@@ -588,10 +588,10 @@ void TestRealData::objectsAndCurves()
     doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 2);
     QCOMPARE(requireProject()->segments()[segment]->Colour[0], 220);
     answerTextDialog(QStringLiteral("Test curve"));
-    doubleClick(window->CurvesTreeWidget, requireProject()->curves()[curve]->widgetitem, 0);
+    doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 0);
     QCOMPARE(requireProject()->curves()[curve]->Name, QStringLiteral("Test curve"));
     answerColourDialog(QColor(30, 60, 250));
-    doubleClick(window->CurvesTreeWidget, requireProject()->curves()[curve]->widgetitem, 1);
+    doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 1);
     QCOMPARE(requireProject()->curves()[curve]->Colour[2], 250);
 
     // Hide and lock, then back
@@ -627,8 +627,8 @@ void TestRealData::objectsAndCurves()
         QVERIFY2(requireProject()->curves()[curve]->SplinePoints[slice * requireProject()->slices().zsparsity]->Count > 0,
                  qPrintable(QStringLiteral("no curve nodes on slice %1").arg(slice)));
     }
-    doubleClick(window->CurvesTreeWidget, requireProject()->curves()[curve]->widgetitem, 2);  // closed
-    doubleClick(window->CurvesTreeWidget, requireProject()->curves()[curve]->widgetitem, 2);  // filled
+    doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // closed
+    doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // filled
     QVERIFY(requireProject()->curves()[curve]->Closed);
     QVERIFY(requireProject()->curves()[curve]->Filled);
 
@@ -639,7 +639,7 @@ void TestRealData::objectsAndCurves()
     selectSlices(curveSlices.first(), curveSlices.last());
     for (int i = 0; i < requireProject()->curveCount(); i++)
     {
-        requireProject()->curves()[i]->widgetitem->setSelected(i == curve);
+        Harness::window()->curvesPanel->item(i)->setSelected(i == curve);
     }
     invoke("on_actionCreate_mask_from_curve_triggered");
     QVERIFY2(fingerprintOf(curveSlices.first()) != before, "Create mask from curve changed nothing");
@@ -672,7 +672,7 @@ void TestRealData::objectsAndCurves()
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore);
     for (int i = 0; i < requireProject()->curveCount(); i++)
     {
-        requireProject()->curves()[i]->widgetitem->setSelected(i == curve);
+        Harness::window()->curvesPanel->item(i)->setSelected(i == curve);
     }
     invoke("on_CurveDelete_pressed");
     QCOMPARE(requireProject()->curveCount(), curvesBefore);

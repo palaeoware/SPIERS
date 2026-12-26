@@ -165,6 +165,7 @@ void MainWindow::ReplaceWithFreshProject()
     m_projectManager->newProject(QStringList());
     masksPanel->forgetRows();
     segmentsPanel->forgetRows();
+    curvesPanel->forgetRows();
 }
 
 void MainWindow::Start()
@@ -396,7 +397,7 @@ void MainWindow::SaveAs()
 
     ProgressDialog cop;
     const bool copied = cop.Copy(fromdir, todir, true);
-    RefreshCurves(); //Copy may have reset the curves
+    curvesPanel->refresh(); //Copy may have reset the curves
     if (!copied)
     {
         // Escape: the half copy goes, and the project keeps its name and folder

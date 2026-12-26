@@ -611,7 +611,7 @@ void MainWindow::on_OutputObjectNew_clicked()
     {
         for (int i = 0; i < curveCount; i++)
         {
-            if (curves[i]->widgetitem->isSelected())
+            if (curvesPanel->item(i)->isSelected())
             {
                 o->CurveComponents.append(i);
                 qname = curves[i]->Name + " ";
@@ -987,10 +987,10 @@ void MainWindow::on_OutputObjectsTreeWidget_itemSelectionChanged()
 
                 for (int j = 0; j < curveCount; j++)
                 {
-                    if (curves[j]->widgetitem) curves[j]->widgetitem->setSelected(false);
+                    if (curvesPanel->item(j)) curvesPanel->item(j)->setSelected(false);
                 }
                 for (int j = 0; j < requireProject()->outputObjects()[i]->CurveComponents.count(); j++)
-                    curves[requireProject()->outputObjects()[i]->CurveComponents[j]]->widgetitem->setSelected(true);
+                    curvesPanel->item(requireProject()->outputObjects()[i]->CurveComponents[j])->setSelected(true);
 
                 guiState().setNoSelectionUpdate(false);
 

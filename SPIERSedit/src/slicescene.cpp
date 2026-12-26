@@ -414,7 +414,7 @@ void SliceScene::MouseUp()
                 "Automatic curve interpolation failed because "
                 "the curve data is inconsistent.");
         }
-        g_mainWindow->RefreshCurves();
+        g_mainWindow->curvesPanel->refresh();
         ShowImage(g_mainWindow->graphicsView);
     }
     automaticCurveDrag = false;

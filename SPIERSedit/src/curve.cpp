@@ -44,7 +44,6 @@ Curve::Curve(QString name)
         SplinePoints.append(new PointList());
     }
     ListOrder = requireProject()->curves().count();
-    widgetitem = nullptr;
 }
 
 Curve::~Curve()

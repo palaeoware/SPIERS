@@ -321,7 +321,7 @@ void MainWindow::Moveimage(int imageno)
 
     graphicsView->viewport()->repaint();
 
-    if (this->actionGrey_out_curves_not_no_current_slice->isChecked()) RefreshCurves();
+    if (this->actionGrey_out_curves_not_no_current_slice->isChecked()) curvesPanel->refresh();
 }
 
 void MainWindow::on_actionShow_position_slice_selector_toggled(bool tog)

@@ -3310,7 +3310,7 @@ Interpreted Images:</string>
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_4">
+   <widget class="CurvesPanel" name="curvesPanel">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -3329,115 +3329,6 @@ Interpreted Images:</string>
       <height>16777215</height>
      </size>
     </property>
-    <layout class="QVBoxLayout">
-     <item>
-      <widget class="QTreeWidget" name="CurvesTreeWidget">
-       <property name="selectionMode">
-        <enum>QAbstractItemView::SelectionMode::ExtendedSelection</enum>
-       </property>
-       <property name="textElideMode">
-        <enum>Qt::TextElideMode::ElideMiddle</enum>
-       </property>
-       <property name="rootIsDecorated">
-        <bool>false</bool>
-       </property>
-       <property name="uniformRowHeights">
-        <bool>true</bool>
-       </property>
-       <column>
-        <property name="text">
-         <string>Curve Name</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Col</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Mode</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Segment</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Start Slice</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>End Slice</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Auto</string>
-        </property>
-       </column>
-      </widget>
-     </item>
-     <item>
-      <layout class="QHBoxLayout">
-       <item>
-        <widget class="QPushButton" name="Curve_Add">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>New</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="CurveDelete">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Delete</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="CurveMoveUp">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Up</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="CurveMoveDown">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Down</string>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </item>
-    </layout>
    </widget>
   </widget>
   <widget class="QDockWidget" name="SliceSelector">
@@ -5140,6 +5031,12 @@ Interpreted Images:</string>
    <class>SegmentsPanel</class>
    <extends>QWidget</extends>
    <header>src/segmentspanel.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>CurvesPanel</class>
+   <extends>QWidget</extends>
+   <header>src/curvespanel.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>

@@ -80,6 +80,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     setupUi(this);
     masksPanel->setMainWindow(this);
     segmentsPanel->setMainWindow(this);
+    curvesPanel->setMainWindow(this);
     // The radial correction starts from its controls' values (the project's defaults); ShowRadialSettings() keeps it in step
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application
@@ -391,18 +392,8 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     OutputObjectsTreeWidget->headerItem()->setText(4, "");
     OutputObjectsTreeWidget->headerItem()->setText(5, "Merge");
 
-    CurvesTreeWidget->headerItem()->setText(0, "Curve Name");
-    CurvesTreeWidget->headerItem()->setText(1, "Col.");
-    CurvesTreeWidget->headerItem()->setText(2, "Mode");
-    CurvesTreeWidget->headerItem()->setText(3, "Segment");
-    CurvesTreeWidget->headerItem()->setText(4, "Start");
-    CurvesTreeWidget->headerItem()->setText(5, "End");
-    CurvesTreeWidget->headerItem()->setText(6, "Auto");
-
-    CurvesTreeWidget->header()->setSectionsMovable(false);
     OutputObjectsTreeWidget->header()->setSectionsMovable(false);
 
-    CurvesTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
     OutputObjectsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
 
     //now set up the range graphics scene
@@ -940,13 +931,8 @@ void MainWindow::SetUpGUIFromSettings()
     segmentsPanel->refresh();
     segmentsPanel->applyColumnWidths();
 
-    RefreshCurves();
-
-    CurvesTreeWidget->setColumnWidth(1, 28);
-    CurvesTreeWidget->setColumnWidth(2, 20);
-    CurvesTreeWidget->setUniformRowHeights(true);
-    CurvesTreeWidget->setColumnWidth(4, 30);
-    CurvesTreeWidget->setColumnWidth(5, 30);
+    curvesPanel->refresh();
+    curvesPanel->applyColumnWidths();
 
 
     RefreshOutputObjects();
@@ -1072,11 +1058,11 @@ void MainWindow::SetUpGUIFromSettings()
 
     //set the selected curve (if there is one)
     //qDebug()<<"MG5";
-    if (savedCurve >= 0 && savedCurve < curves.count() && curves[savedCurve]->widgetitem != nullptr)
+    if (savedCurve >= 0 && savedCurve < curves.count() && curvesPanel->item(savedCurve) != nullptr)
     {
         // Selecting the row records the selection (on_CurvesTreeWidget_itemSelectionChanged)
-        CurvesTreeWidget->clearSelection();
-        curves[savedCurve]->widgetitem->setSelected(true);
+        curvesPanel->CurvesTreeWidget->clearSelection();
+        curvesPanel->item(savedCurve)->setSelected(true);
     }
 
     //qDebug()<<"MG6";

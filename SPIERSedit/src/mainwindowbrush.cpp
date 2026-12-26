@@ -215,7 +215,7 @@ void MainWindow::Undo()
         ApplyUndoGenerationSettings(*undone, false);
         if (ApplyUndoCurveChanges(*undone, false)) //curves on any slice, as they were before the undone step
         {
-            RefreshCurves(); //a curve's name, colour, shape or place changed
+            curvesPanel->refresh(); //a curve's name, colour, shape or place changed
             RefreshOutputObjects();
         }
         ThreeDStroke::applyToSlices(undone->OtherSlices, false);
@@ -287,7 +287,7 @@ void MainWindow::Redo()
         }
         if (curvePropertiesChanged)
         {
-            RefreshCurves(); //a curve's name, colour, shape or place changed
+            curvesPanel->refresh(); //a curve's name, colour, shape or place changed
             RefreshOutputObjects();
         }
         CaptureUndoBaseline();

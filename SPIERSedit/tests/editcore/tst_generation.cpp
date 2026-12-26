@@ -368,7 +368,7 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
     }
     requireProject()->curves()[0]->Closed = true;
     requireProject()->curves()[0]->Filled = true;
-    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    Harness::window()->curvesPanel->item(0)->setSelected(true);
     requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
 
@@ -436,7 +436,7 @@ void TestGeneration::gradientUsesTheCurveOnAZSampledSlice()
     QVERIFY(requireProject()->curves()[0]->SplinePoints[1 * 3]->Count > 0);
     requireProject()->curves()[0]->Closed = true;
     requireProject()->curves()[0]->Filled = true;
-    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    Harness::window()->curvesPanel->item(0)->setSelected(true);
     requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
 
@@ -495,7 +495,7 @@ void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
     }
     requireProject()->curves()[0]->Closed = true;
     requireProject()->curves()[0]->Filled = true;
-    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    Harness::window()->curvesPanel->item(0)->setSelected(true);
     requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
     Harness::gotoSlice(4);
@@ -580,7 +580,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     }
     requireProject()->curves()[0]->Closed = true;
     requireProject()->curves()[0]->Filled = true;
-    requireProject()->curves()[0]->widgetitem->setSelected(true);
+    Harness::window()->curvesPanel->item(0)->setSelected(true);
     requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
     Harness::gotoSlice(0);
@@ -655,7 +655,7 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
         }
         requireProject()->curves()[0]->Closed = true;
         requireProject()->curves()[0]->Filled = true;
-        requireProject()->curves()[0]->widgetitem->setSelected(true);
+        Harness::window()->curvesPanel->item(0)->setSelected(true);
         requireProject()->setCurrentMode(EditMode::Brighten);
         requireProject()->setCurrentSegment(0);
         // The grey view shows the gradient directly

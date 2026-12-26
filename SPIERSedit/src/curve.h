@@ -24,7 +24,6 @@
 #include <QString>
 
 class Project;
-class QTreeWidgetItem;
 
 /**
  * @brief The Curve class — annotation curve (spline) across slices
@@ -55,7 +54,6 @@ public:
     int AutomaticEndSlice;                  /// Last managed SplinePoints index
     QList<PointList *> SplinePoints;        /// Points on each file/slice
     int ListOrder;                          /// Display list position
-    QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
 };
 
 #endif // CURVE_H

@@ -120,13 +120,6 @@ public:
     // Used by the panels too
     /**
      *
-     * Fully rebuilds the curves tree widget from the current Curves array.
-     *
-     **/
-    void RefreshCurves();
-
-    /**
-     *
      * Fully rebuilds the output objects tree widget from the current OutputObjects array.
      *
      **/
@@ -424,10 +417,6 @@ private slots:
     void on_OutputObjectsTreeWidget_itemSelectionChanged();                              /// Updates the active output object when the tree selection changes.
 
     // ── Curve management ──────────────────────────────────────────────────
-    void on_Curve_Add_pressed();                                               /// Adds a new curve annotation to the current slice.
-    void on_CurveDelete_pressed();                                             /// Deletes the selected curve.
-    void on_CurveMoveUp_pressed();                                             /// Moves the selected curve up in the list order.
-    void on_CurveMoveDown_pressed();                                           /// Moves the selected curve down in the list order.
     void on_actionCreate_mask_from_curve_triggered();                          /// Fills a mask region from the boundary of the selected curve.
     void on_actionResize_keeping_curve_shape_triggered();                      /// Resizes curve nodes while preserving the overall shape.
     void on_actionLock_curve_shape_triggered(bool checked);                    /// Locks the selected curve against node edits.
@@ -444,10 +433,6 @@ private slots:
     void on_actionCopyCurvesFromNext_triggered();                              /// Copies curves from the next slice to the current slice.
     void on_actionCopyCurvesToCurrent_triggered();                             /// Copies the clipboard curves to the current slice.
     void on_actionGrey_out_curves_not_no_current_slice_triggered();            /// Toggles greying-out of curves that have no data on the current slice.
-    void on_CurvesTreeWidget_itemPressed(QTreeWidgetItem *item, int column);   /// Handles a press on a curve tree item.
-    void on_CurvesTreeWidget_itemSelectionChanged();                           /// Updates the active curve when the tree selection changes.
-    void on_CurvesTreeWidget_currentItemChanged(QTreeWidgetItem *current, QTreeWidgetItem *previous); /// Responds to the current curve item changing.
-    void on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column); /// Opens curve properties on double-click.
 
     // ── Generation controls ───────────────────────────────────────────────
     void on_tabWidget_currentChanged(int index);             /// Responds to the generation-mode tab changing.
@@ -570,14 +555,6 @@ private:
     void ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after);
     /// Stops "Move item to group" waiting for a group to be picked (Undo, Redo, another project)
     void EndOutputRegroupMode();
-
-    /**
-     *
-     * Rebuilds the tree widget row for curve @p i, updating its colour swatch
-     * and greyed-out state.
-     *
-     **/
-    void RefreshOneCurveItem(QTreeWidgetItem *item, int i);
 
     /**
      *

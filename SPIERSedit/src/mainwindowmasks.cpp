@@ -200,7 +200,7 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     {
         segmentsPanel->refresh();
         RefreshSegmentsBoxes();
-        RefreshCurves(); //curve rows name their segment
+        curvesPanel->refresh(); //curve rows name their segment
     }
     if (activationChanged)
     {
