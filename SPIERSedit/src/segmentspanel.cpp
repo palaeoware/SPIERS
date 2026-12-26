@@ -140,7 +140,7 @@ void SegmentsPanel::on_SegmentMoveUp_pressed()
                 }
         }
     }
-    SegmentsTreeWidget->setUpdatesEnabled(false);
+    SegmentsTreeWidget->setUpdatesEnabled(true);
 }
 
 void SegmentsPanel::on_SegmentMoveDown_pressed()
@@ -190,7 +190,7 @@ void SegmentsPanel::on_SegmentMoveDown_pressed()
                 }
         }
     }
-    SegmentsTreeWidget->setUpdatesEnabled(false);
+    SegmentsTreeWidget->setUpdatesEnabled(true);
 }
 
 /**

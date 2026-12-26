@@ -2190,6 +2190,68 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
  * curve column within half a second count as a double click.
  *
  **/
+void TestEditing::listUpDownKeepsRepainting_data()
+{
+    QTest::addColumn<bool>("segmentsList");
+    QTest::addColumn<bool>("up");
+    QTest::addColumn<QList<int>>("selected");
+    QTest::addColumn<bool>("moves");
+
+    QTest::newRow("segments up, two selected") << true << true << QList<int> {1, 2} << false;
+    QTest::newRow("segments up, top row") << true << true << QList<int> {0} << false;
+    QTest::newRow("segments down, bottom row") << true << false << QList<int> {2} << false;
+    QTest::newRow("segments up, moves") << true << true << QList<int> {1} << true;
+    QTest::newRow("segments down, moves") << true << false << QList<int> {1} << true;
+    QTest::newRow("masks up, two selected") << false << true << QList<int> {1, 2} << false;
+    QTest::newRow("masks up, top row") << false << true << QList<int> {0} << false;
+    QTest::newRow("masks down, bottom row") << false << false << QList<int> {2} << false;
+    QTest::newRow("masks up, moves") << false << true << QList<int> {1} << true;
+}
+
+/**
+ *
+ * The Up and Down buttons of the Masks and Segments panels leave their list
+ * repainting, whether the row moves or not (two rows selected, or the top
+ * row moved up). Segments used to switch repainting off for good when
+ * nothing moved, so the list no longer showed changes.
+ *
+ **/
+void TestEditing::listUpDownKeepsRepainting()
+{
+    QFETCH(bool, segmentsList);
+    QFETCH(bool, up);
+    QFETCH(QList<int>, selected);
+    QFETCH(bool, moves);
+
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_updown_%1").arg(QTest::currentDataTag()).replace(QLatin1Char(' '), QLatin1Char('_'))
+                          .remove(QLatin1Char(',')), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    invokeSlot(segmentsList ? "on_SegmentAdd_pressed" : "on_MaskAdd_pressed");
+    invokeSlot(segmentsList ? "on_SegmentAdd_pressed" : "on_MaskAdd_pressed");
+
+    QTreeWidget *tree = segmentsList ? static_cast<QTreeWidget *>(window->segmentsPanel->SegmentsTreeWidget)
+                        : static_cast<QTreeWidget *>(window->masksPanel->MasksTreeWidget);
+    QCOMPARE(tree->topLevelItemCount(), 3);
+    if (segmentsList) selectOnly(requireProject()->segments(), selected);
+    else selectOnly(requireProject()->maskSettings(), selected);
+    QVERIFY(tree->updatesEnabled());
+
+    auto listOrders = [segmentsList]()
+    {
+        QList<int> orders;
+        if (segmentsList) for (const Segment *segment : requireProject()->segments()) orders << segment->ListOrder;
+        else for (int i = 0; i <= requireProject()->maxUsedMask(); i++) orders << requireProject()->maskSettings()[i]->ListOrder;
+        return orders;
+    };
+    const QList<int> before = listOrders();
+    if (segmentsList) invokeSlot(up ? "on_SegmentMoveUp_pressed" : "on_SegmentMoveDown_pressed");
+    else invokeSlot(up ? "on_MaskMoveUp_pressed" : "on_MaskMoveDown_pressed");
+
+    QCOMPARE(listOrders() != before, moves);
+    QVERIFY2(tree->updatesEnabled(), "the list no longer repaints");
+}
+
 void TestEditing::mainWindowInteractionState()
 {
     QString error;

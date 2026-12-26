@@ -132,6 +132,8 @@ private slots:
     void generateAutoRunOverSlicesIsOneStep();
     void rangeDragAsksOnceAndEndsIfReleasedDuringTheQuestion();
     void mainWindowInteractionState();
+    void listUpDownKeepsRepainting_data();
+    void listUpDownKeepsRepainting();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();
     void curvesRoundTripAndMaskFromCurve();
