@@ -190,6 +190,16 @@ public:
     /// Pick generation tab @p tab (0 linear, 2 range, 3 local contrast) and press Generate
     static void pressGenerate(int tab);
 
+    /**
+     *
+     * Calls the main window's slot @p slot (no arguments), or the slot of
+     * that name on one of its panels (a child whose class name ends in
+     * "Panel"), directly. A slot found nowhere, or on more than one panel,
+     * fails the test: a slot that moved is never skipped silently.
+     *
+     **/
+    static bool invokeWindowSlot(const char *slot);
+
     /// Hash of the in-memory buffers of the current slice: every grey array image, the masks and the locks
     static QString currentSliceFingerprint();
 

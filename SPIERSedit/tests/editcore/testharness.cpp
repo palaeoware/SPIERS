@@ -47,6 +47,7 @@
 #include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
+#include <QTest>
 #include <QWindow>
 #include <qpa/qwindowsysteminterface.h>
 #include <QThread>
@@ -436,7 +437,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
     });
 
     const int messagesBefore = DialogResponder::instance()->messages().count();
-    QMetaObject::invokeMethod(mainWindow, "Menu_File_New", Qt::DirectConnection);
+    Harness::invokeWindowSlot("Menu_File_New");
     stopBackgroundTimers();
     processEvents();
 
@@ -468,7 +469,7 @@ bool Harness::openProject(const QString &speFile, QString *errorMessage)
 {
     MainWindow *mainWindow = window();
     DialogResponder::instance()->answerNextFileDialog(speFile);
-    QMetaObject::invokeMethod(mainWindow, "FileOpen", Qt::DirectConnection);
+    Harness::invokeWindowSlot("FileOpen");
     stopBackgroundTimers();
     processEvents();
 
@@ -485,7 +486,7 @@ bool Harness::openProject(const QString &speFile, QString *errorMessage)
 
 void Harness::saveProject()
 {
-    QMetaObject::invokeMethod(window(), "SaveSettings", Qt::DirectConnection);
+    Harness::invokeWindowSlot("SaveSettings");
     processEvents();
 }
 
@@ -535,13 +536,45 @@ void Harness::selectAllSlices()
     processEvents();
 }
 
+bool Harness::invokeWindowSlot(const char *slot)
+{
+    MainWindow *mainWindow = window();
+    const QByteArray signature = QMetaObject::normalizedSignature(QByteArray(slot) + "()");
+    QObject *target = nullptr;
+    if (mainWindow->metaObject()->indexOfSlot(signature.constData()) >= 0)
+    {
+        target = mainWindow;
+    }
+    else
+    {
+        const QList<QWidget *> children = mainWindow->findChildren<QWidget *>();
+        for (QWidget *child : children)
+        {
+            if (!QByteArray(child->metaObject()->className()).endsWith("Panel")) continue;
+            if (child->metaObject()->indexOfSlot(signature.constData()) < 0) continue;
+            if (target != nullptr)
+            {
+                QTest::qFail(qPrintable(QStringLiteral("slot %1 is on more than one panel").arg(QLatin1String(slot))), __FILE__, __LINE__);
+                return false;
+            }
+            target = child;
+        }
+    }
+    if (target == nullptr)
+    {
+        QTest::qFail(qPrintable(QStringLiteral("no slot %1 on the main window or its panels").arg(QLatin1String(slot))), __FILE__, __LINE__);
+        return false;
+    }
+    return QMetaObject::invokeMethod(target, slot, Qt::DirectConnection);
+}
+
 void Harness::pressGenerate(int tab)
 {
     MainWindow *mainWindow = window();
     mainWindow->tabWidget->setCurrentIndex(tab);
     processEvents();
     selectAllSlices();
-    QMetaObject::invokeMethod(mainWindow, "on_GenerateButton_clicked", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_GenerateButton_clicked");
     processEvents();
 }
 

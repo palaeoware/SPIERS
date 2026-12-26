@@ -224,7 +224,7 @@ void setAction(QAction *action, bool checked)
 
 void invoke(const char *slot)
 {
-    QMetaObject::invokeMethod(Harness::window(), slot, Qt::DirectConnection);
+    Harness::invokeWindowSlot(slot);
     Harness::processEvents();
 }
 
@@ -1180,7 +1180,7 @@ void TestRealData::exportEverything()
         DialogResponder::instance()->answerNextFileDialog(path);
         QElapsedTimer timer;
         timer.start();
-        QMetaObject::invokeMethod(window, "on_actionOutput_SPIERSview_triggered", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_actionOutput_SPIERSview_triggered");
         Harness::processEvents();
         window->actionUse_Old_Exporting_Code->setChecked(false);
         qInfo().noquote() << QStringLiteral("%1 export took %2, %3 bytes").arg(name, seconds(timer)).arg(QFileInfo(path).size());
@@ -1226,7 +1226,7 @@ void TestRealData::exportEverything()
         if (QDir(imageFolder).entryList({QStringLiteral("*.png")}, QDir::Files).count() >= 15)
         {
             cancel.stop();
-            QMetaObject::invokeMethod(window, "on_actionOutput_visible_image_set_triggered", Qt::DirectConnection);
+            Harness::invokeWindowSlot("on_actionOutput_visible_image_set_triggered");
         }
     });
     cancel.start(20);

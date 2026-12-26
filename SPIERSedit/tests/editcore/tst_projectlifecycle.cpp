@@ -531,8 +531,8 @@ void TestProjectLifecycle::switchingProjectsResetsState()
     first.seed = 53;
     QString error;
     QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
-    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
-    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+    Harness::invokeWindowSlot("on_MaskAdd_pressed");
     Harness::processEvents();
     Harness::fixRandomColours();
     QCOMPARE(requireProject()->segmentCount(), 2);
@@ -1256,7 +1256,7 @@ void TestProjectLifecycle::addSegmentStopsOnEscape()
 
     {
         ProgressInterrupter interrupter;
-        QMetaObject::invokeMethod(window, "on_SegmentAdd_pressed", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
         QVERIFY(interrupter.sent());
     }
     Harness::processEvents();
@@ -1272,7 +1272,7 @@ void TestProjectLifecycle::addSegmentStopsOnEscape()
     QVERIFY(!guiState().timersPaused());
     QCOMPARE(everySliceFingerprint(), before);
 
-    QMetaObject::invokeMethod(window, "on_SegmentAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
     Harness::processEvents();
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore + 1);
     QCOMPARE(folder.entryList({QStringLiteral("s%1_*").arg(segmentsBefore + 1)}, QDir::Files).count(), spec.slices);
@@ -1315,7 +1315,7 @@ void TestProjectLifecycle::saveAsStopsOnEscape()
     answerName();
     {
         ProgressInterrupter interrupter;
-        QMetaObject::invokeMethod(window, "SaveAs", Qt::DirectConnection);
+        Harness::invokeWindowSlot("SaveAs");
         QVERIFY(interrupter.sent());
     }
     Harness::processEvents();
@@ -1327,7 +1327,7 @@ void TestProjectLifecycle::saveAsStopsOnEscape()
     QVERIFY(!guiState().timersPaused());
 
     answerName();
-    QMetaObject::invokeMethod(window, "SaveAs", Qt::DirectConnection);
+    Harness::invokeWindowSlot("SaveAs");
     Harness::processEvents();
     QCOMPARE(requireProject()->settingsFileName(), copyName);
     const QDir original(settings.left(settings.length() - 4));
@@ -1539,7 +1539,7 @@ void TestProjectLifecycle::importLegacyDataset()
     const QStringList files = writeLegacyDataset(folder, 6);
     QCOMPARE(files.count(), 6);
     answerImportDialogs(files, QStringLiteral("imported"));
-    QMetaObject::invokeMethod(Harness::window(), "Menu_File_Import", Qt::DirectConnection);
+    Harness::invokeWindowSlot("Menu_File_Import");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QVERIFY2(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty(),
@@ -1582,7 +1582,7 @@ void TestProjectLifecycle::importStopsOnEscape()
     answerImportDialogs(files, QStringLiteral("imported"));
     {
         ProgressInterrupter interrupter;
-        QMetaObject::invokeMethod(Harness::window(), "Menu_File_Import", Qt::DirectConnection);
+        Harness::invokeWindowSlot("Menu_File_Import");
         QVERIFY(interrupter.sent());
     }
     Harness::processEvents();
@@ -1596,7 +1596,7 @@ void TestProjectLifecycle::importStopsOnEscape()
     QCOMPARE(everySliceFingerprint(), openSlices);
 
     answerImportDialogs(files, QStringLiteral("imported"));
-    QMetaObject::invokeMethod(Harness::window(), "Menu_File_Import", Qt::DirectConnection);
+    Harness::invokeWindowSlot("Menu_File_Import");
     Harness::processEvents();
     QVERIFY(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty());
     QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
@@ -1675,7 +1675,7 @@ void TestProjectLifecycle::importAsksAboutADamagedSettingsFile()
         }
         return false;
     });
-    QMetaObject::invokeMethod(Harness::window(), "Menu_File_Import", Qt::DirectConnection);
+    Harness::invokeWindowSlot("Menu_File_Import");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QVERIFY2(question.contains(QStringLiteral("settings.dat")), qPrintable(question));
@@ -1790,7 +1790,7 @@ void TestProjectLifecycle::saveAsReportsAFailedCopy()
         dialog->accept();
         return true;
     });
-    QMetaObject::invokeMethod(Harness::window(), "SaveAs", Qt::DirectConnection);
+    Harness::invokeWindowSlot("SaveAs");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QVERIFY2(!DialogResponder::instance()->messages().filter(segmentFiles.at(1)).isEmpty(),
@@ -1881,7 +1881,7 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
         dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
         return true;
     });
-    QMetaObject::invokeMethod(Harness::window(), "on_actionChange_slice_spacing_triggered", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_actionChange_slice_spacing_triggered");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
 
@@ -1898,7 +1898,7 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
         dialog->accept();
         return true;
     });
-    QMetaObject::invokeMethod(Harness::window(), "on_actionSet_slice_position_triggered", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_actionSet_slice_position_triggered");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     sliceList->clearSelection();
@@ -2095,9 +2095,9 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
     MainWindow *window = Harness::window();
     for (int i = 0; i < 2; i++)
     {
-        QMetaObject::invokeMethod(window, "on_MaskAdd_pressed", Qt::DirectConnection);
-        QMetaObject::invokeMethod(window, "on_SegmentAdd_pressed", Qt::DirectConnection);
-        QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_MaskAdd_pressed");
+        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+        Harness::invokeWindowSlot("on_Curve_Add_pressed");
     }
     Harness::fixRandomColours();
 
@@ -2388,7 +2388,7 @@ void TestProjectLifecycle::refusedNewKeepsTheOpenProjectName()
         return true;
     });
     const int messagesBefore = DialogResponder::instance()->messages().count();
-    QMetaObject::invokeMethod(Harness::window(), "Menu_File_New", Qt::DirectConnection);
+    Harness::invokeWindowSlot("Menu_File_New");
     Harness::processEvents();
     const QStringList messages = DialogResponder::instance()->messages().mid(messagesBefore);
     QVERIFY2(messages.join(QLatin1Char(' ')).contains(QStringLiteral("ERROR")), qPrintable(messages.join(QStringLiteral(" | "))));
@@ -2616,7 +2616,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     {
         appSettings().setRecentFiles(listBefore);
         WriteSuperGlobals();
-        QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
+        Harness::invokeWindowSlot("BuildRecentFiles");
     });
     appSettings().clearRecentFiles();
 
@@ -2684,7 +2684,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     QList<RecentFiles> withMissing = appSettings().recentFiles();
     withMissing.prepend(RecentFiles{missing, QStringLiteral("gone")});
     appSettings().setRecentFiles(withMissing);
-    QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
+    Harness::invokeWindowSlot("BuildRecentFiles");
     recordMenu(QStringLiteral("with a missing file"));
     QAction *missingAction = nullptr;
     const QList<QAction *> actions = window->menuOpen_Recent->actions();
@@ -2710,7 +2710,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
         twelve.append(RecentFiles{Harness::workRoot() + QStringLiteral("/extra/extra_%1.spe").arg(i), QString()});
     }
     appSettings().setRecentFiles(twelve);
-    QMetaObject::invokeMethod(window, "BuildRecentFiles", Qt::DirectConnection);
+    Harness::invokeWindowSlot("BuildRecentFiles");
     recordMenu(QStringLiteral("with twelve files"));
 
     // Saved and read back as at the next start
@@ -2776,7 +2776,7 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
         DialogResponder::instance()->reset();
         guiState().setLaunchFile(launchFile);
         guiState().setActive(false);
-        QMetaObject::invokeMethod(window, "ScreenUpdate", Qt::DirectConnection);
+        Harness::invokeWindowSlot("ScreenUpdate");
         Harness::processEvents();
         Harness::stopBackgroundTimers();
         QStringList messages = DialogResponder::instance()->messages();

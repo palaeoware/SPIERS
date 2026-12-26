@@ -154,7 +154,7 @@ void TestGeneration::displayComposite()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_display"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_MaskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
@@ -218,7 +218,7 @@ void TestGeneration::machineLearningTrainAndGenerate()
 
     // Segment 0: bright material (linear); segment 1: everything darker (range).
     Harness::pressGenerate(0);
-    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
     Harness::fixRandomColours();
     QCOMPARE(requireProject()->segmentCount(), 2);
     requireProject()->setCurrentSegment(1);
@@ -246,7 +246,7 @@ void TestGeneration::machineLearningTrainAndGenerate()
 
     DialogResponder::instance()->reset();
     Harness::selectAllSlices();
-    QMetaObject::invokeMethod(Harness::window(), "on_trainML_clicked", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_trainML_clicked");
     Harness::processEvents(200);
     QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
              qPrintable(QStringLiteral("training reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
@@ -317,7 +317,7 @@ void TestGeneration::resampleChangesBinning()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_resample"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_MaskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
@@ -350,7 +350,7 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_gradient"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_Curve_Add_pressed");
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
@@ -417,7 +417,7 @@ void TestGeneration::gradientUsesTheCurveOnAZSampledSlice()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     QCOMPARE(requireProject()->slices().fileCount, 4);
     Harness::pressGenerate(0);
-    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_Curve_Add_pressed");
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
@@ -477,9 +477,9 @@ void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_gradient_once"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
     QCOMPARE(requireProject()->segmentCount(), 2);
-    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_Curve_Add_pressed");
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
     for (int slice : {4, 5})
@@ -508,7 +508,7 @@ void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
     QVERIFY2(withTwoActive != before, "the gradient changed nothing");
 
     // The same with segment 1 deactivated, from the same start
-    QMetaObject::invokeMethod(Harness::window(), "Undo", Qt::DirectConnection);
+    Harness::invokeWindowSlot("Undo");
     Harness::processEvents();
     QCOMPARE(Harness::currentSliceFingerprint(), before);
     requireProject()->segments()[1]->Activated = false;
@@ -562,7 +562,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     VERIFY_GOLDEN(QStringLiteral("generation_settings_range_files"), dumpWorkingFiles(Harness::projectRoot()));
 
     // Gradient from a closed curve on two slices
-    QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_Curve_Add_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
@@ -641,7 +641,7 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
             generation.gradientMaxDist = 40;
             generation.gradientDensity = 2;
         });
-        QMetaObject::invokeMethod(window, "on_Curve_Add_pressed", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_Curve_Add_pressed");
         Harness::fixRandomColours();
         requireProject()->setSelectedCurve(0);
         requireProject()->setCurrentMode(EditMode::Curve);

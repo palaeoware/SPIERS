@@ -71,7 +71,7 @@ bool concurrencyProject(const QString &name, QString *error)
  **/
 void runEditScript(bool withPreviewBuilds)
 {
-    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_MaskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
@@ -446,8 +446,8 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
     for (int round = 0; round < rounds; round++)
     {
         QVERIFY2(concurrencyProject(QStringLiteral("concurrency_segment_delete_%1").arg(round), &error), qPrintable(error));
-        QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
-        QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
         Harness::fixRandomColours();
         QCOMPARE(requireProject()->segmentCount(), 3);
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
@@ -462,7 +462,7 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
         {
             segments.at(i)->widgetitem->setSelected(i == 2);
         }
-        QMetaObject::invokeMethod(Harness::window(), "on_SegmentDelete_pressed", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_SegmentDelete_pressed");
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
         QCOMPARE(requireProject()->segmentCount(), 2);
         QCOMPARE(requireProject()->segments().count(), 2);
@@ -515,8 +515,8 @@ void TestConcurrency::previewWorkerSlices()
 {
     QString error;
     QVERIFY2(concurrencyProject(QStringLiteral("concurrency_worker_slices"), &error), qPrintable(error));
-    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
-    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+    Harness::invokeWindowSlot("on_MaskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(8, PaintBrush::Shape::Square, 0);

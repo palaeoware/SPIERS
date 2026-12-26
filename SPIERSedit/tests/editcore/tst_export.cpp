@@ -47,7 +47,7 @@ void TestExport::initTestCase()
     requireProject()->segments()[0]->LinPercent[1] = 30;
     requireProject()->segments()[0]->LinPercent[2] = 10;
     Harness::pressGenerate(0);
-    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_MaskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(10, PaintBrush::Shape::Square, 0);
@@ -77,7 +77,7 @@ QString TestExport::exportTo(const QString &fileName, bool legacy)
     QFile::remove(path);
     Harness::window()->actionUse_Old_Exporting_Code->setChecked(legacy);
     DialogResponder::instance()->answerNextFileDialog(path);
-    QMetaObject::invokeMethod(Harness::window(), "on_actionOutput_SPIERSview_triggered", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_actionOutput_SPIERSview_triggered");
     Harness::processEvents();
     Harness::window()->actionUse_Old_Exporting_Code->setChecked(false);
     return path;
@@ -111,7 +111,7 @@ void TestExport::legacySpvExportMatchesGolden()
 void TestExport::measureVolumes()
 {
     DialogResponder::instance()->reset();
-    QMetaObject::invokeMethod(Harness::window(), "on_actionMeasure_Volumes_triggered", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_actionMeasure_Volumes_triggered");
     Harness::processEvents();
     QStringList messages = DialogResponder::instance()->messages();
     QVERIFY2(!messages.isEmpty(), "Measure Volumes showed no result");
@@ -131,7 +131,7 @@ void TestExport::measureVolumes()
  **/
 void TestExport::spvExportWithSegmentCurve()
 {
-    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_Curve_Add_pressed");
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);

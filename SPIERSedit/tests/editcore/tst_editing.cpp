@@ -93,7 +93,7 @@ bool freshProject(const QString &name, QString *error)
 
 void invokeSlot(const char *slot)
 {
-    QMetaObject::invokeMethod(Harness::window(), slot, Qt::DirectConnection);
+    Harness::invokeWindowSlot(slot);
     Harness::processEvents();
     Harness::fixRandomColours();
 }
@@ -1307,7 +1307,7 @@ void TestEditing::curvePropertyChangesAreUndoSteps()
     // invokeSlot() would reset the curve colours to the test's fixed ones: press Undo and Redo directly
     auto press = [](const char *slot)
     {
-        QMetaObject::invokeMethod(Harness::window(), slot, Qt::DirectConnection);
+        Harness::invokeWindowSlot(slot);
         Harness::processEvents();
     };
     press("Undo");
@@ -2062,7 +2062,7 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
     // invokeSlot() would reset the colours to the test's fixed ones: commands and Undo/Redo are invoked directly
     auto press = [window](const char *slot)
     {
-        QMetaObject::invokeMethod(window, slot, Qt::DirectConnection);
+        Harness::invokeWindowSlot(slot);
         Harness::processEvents();
     };
     QTreeWidgetItem *mask = requireProject()->maskSettings()[1]->widgetitem;
@@ -2367,7 +2367,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     Harness::selectAllSlices();
     QVERIFY(requireProject()->curves()[0]->widgetitem != nullptr);
     requireProject()->curves()[0]->widgetitem->setSelected(true);
-    QMetaObject::invokeMethod(Harness::window(), "on_actionCreate_mask_from_curve_triggered", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_actionCreate_mask_from_curve_triggered");
     Harness::processEvents();
     WriteAllData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_curves_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
@@ -2896,7 +2896,7 @@ void TestEditing::undoTimerDuringThreeDBrush()
     QObject::connect(&undoTimer, &QTimer::timeout, Harness::window(), [&fired]
     {
         fired++;
-        QMetaObject::invokeMethod(Harness::window(), "UndoTimer", Qt::DirectConnection);
+        Harness::invokeWindowSlot("UndoTimer");
     });
     undoTimer.start(0);
     applyThreeDStroke(EditMode::Mask, 40, 30);
@@ -3739,7 +3739,7 @@ namespace
 /// A curve drawn on slices 4 and 5, selected, closed and filled, for gradient generation
 void drawGradientCurve()
 {
-    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_Curve_Add_pressed");
     requireProject()->setSelectedCurve(requireProject()->curveCount() - 1);
     requireProject()->setCurrentMode(EditMode::Curve);
     for (int slice : {4, 5})
