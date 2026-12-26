@@ -1293,7 +1293,6 @@ void TestProjectLifecycle::saveAsStopsOnEscape()
     spec.slices = 10;
     spec.seed = 87;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
-    MainWindow *window = Harness::window();
     const QString settings = requireProject()->fullSettingsFileName();
     const QString name = requireProject()->settingsFileName();
     const QString root = QFileInfo(settings).absolutePath();
@@ -2754,7 +2753,6 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
  **/
 void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
 {
-    MainWindow *window = Harness::window();
     QString error;
     DatasetSpec spec;
     spec.name = QStringLiteral("lifecycle_launch_file");

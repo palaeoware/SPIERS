@@ -403,7 +403,6 @@ void Harness::processEvents(int milliseconds)
 
 bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *errorMessage)
 {
-    MainWindow *mainWindow = window();
 
     const QString root = workRoot() + QLatin1Char('/') + spec.name;
     QDir(root).removeRecursively();
@@ -467,7 +466,6 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
 
 bool Harness::openProject(const QString &speFile, QString *errorMessage)
 {
-    MainWindow *mainWindow = window();
     DialogResponder::instance()->answerNextFileDialog(speFile);
     Harness::invokeWindowSlot("FileOpen");
     stopBackgroundTimers();
