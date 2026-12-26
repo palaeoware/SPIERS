@@ -20,6 +20,7 @@
 
 OutputObject::OutputObject(QString name)
 {
+    Id = requireProject()->newOutputObjectId();
     Name = name;
     Resample = 100;
     Colour[0] = 255;
@@ -30,7 +31,6 @@ OutputObject::OutputObject(QString name)
     Parent = -1;
     Show = true;
     Merge = false;
-    widgetitem = nullptr;
     Expanded = false;
     TempSelected = false;
     ComponentMasks.clear();

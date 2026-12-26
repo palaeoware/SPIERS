@@ -172,7 +172,7 @@ void MainWindow::UndoTimer()
 
 void MainWindow::Undo()
 {
-    EndOutputRegroupMode(); //the objects it waits to move may change
+    outputObjectsPanel->endRegroupMode(); //the objects it waits to move may change
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     bool OK = false;
@@ -216,7 +216,7 @@ void MainWindow::Undo()
         if (ApplyUndoCurveChanges(*undone, false)) //curves on any slice, as they were before the undone step
         {
             curvesPanel->refresh(); //a curve's name, colour, shape or place changed
-            RefreshOutputObjects();
+            outputObjectsPanel->refresh();
         }
         ThreeDStroke::applyToSlices(undone->OtherSlices, false);
         CaptureUndoBaseline();
@@ -235,7 +235,7 @@ void MainWindow::Undo()
 
 void MainWindow::Redo()
 {
-    EndOutputRegroupMode(); //the objects it waits to move may change
+    outputObjectsPanel->endRegroupMode(); //the objects it waits to move may change
     if (guiState().active())
     {
         ProjectUndoHistory &history = requireProject()->undoHistory();
@@ -288,7 +288,7 @@ void MainWindow::Redo()
         if (curvePropertiesChanged)
         {
             curvesPanel->refresh(); //a curve's name, colour, shape or place changed
-            RefreshOutputObjects();
+            outputObjectsPanel->refresh();
         }
         CaptureUndoBaseline();
         CaptureCurveUndoBaseline();

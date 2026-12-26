@@ -125,7 +125,7 @@ void MasksPanel::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
                     QInputDialog::getText (this, "", "", QLineEdit::Normal, maskSettings[i]->Name);
 
                 if (temp != "") maskSettings[i]->Name = temp;
-                m_window->RefreshOutputObjects();
+                m_window->outputObjectsPanel->refresh();
             }
 
             if (column == 3)   //foreground

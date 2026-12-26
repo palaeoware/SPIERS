@@ -445,6 +445,8 @@ public:
     int newMaskId();
     /// A segment identity never given before in this project (run-time only, not saved): the undo history finds segments by it
     int newSegmentId();
+    /// An output object identity never given before in this project (run-time only, not saved): the Output panel finds an object's row by it
+    int newOutputObjectId();
 
     /// Get highest used mask index
     int maxUsedMask() const;
@@ -747,6 +749,8 @@ private:
     int m_nextMaskId = 0;
     /// The identity newSegmentId() gives next
     int m_nextSegmentId = 0;
+    /// The identity newOutputObjectId() gives next
+    int m_nextOutputObjectId = 0;
     /// Highest mask index in use
     int m_maxUsedMask;
     /// Total number of output objects

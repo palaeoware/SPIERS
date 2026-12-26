@@ -381,6 +381,12 @@ int Project::newSegmentId()
     return m_nextSegmentId++;
 }
 
+int Project::newOutputObjectId()
+{
+    QWriteLocker locker(&m_objectsLock);
+    return m_nextOutputObjectId++;
+}
+
 int Project::maxUsedMask() const
 {
     QReadLocker locker(&m_objectsLock);

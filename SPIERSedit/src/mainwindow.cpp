@@ -81,6 +81,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     masksPanel->setMainWindow(this);
     segmentsPanel->setMainWindow(this);
     curvesPanel->setMainWindow(this);
+    outputObjectsPanel->setMainWindow(this);
     // The radial correction starts from its controls' values (the project's defaults); ShowRadialSettings() keeps it in step
     bh->SetParams(CentreX->value(), CentreY->value(), HardeningRadiusSpinBox->value(), AdjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application
@@ -374,27 +375,10 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     BuildRecentFiles();  //do the menus
     InitStates();
 
-    //set up key combo for outputitems
-    QStringList items;
-    items << "[-]" << "A" << "B" << "C" << "D" << "E" << "F" << "G" << "H" << "I" << "J" << "K" << "L" << "M" << "N" << "O" << "P" << "Q" << "R" << "S" << "T" << "U" << "V" << "W" << "X" << "Y" << "Z";
-    items << "0" << "1" << "2" << "3" << "4" << "5" << "6" << "7" << "8" << "9";
-
-    NextKey->clear();
-    NextKey->addItems(items);
-    NextKey->setCurrentIndex(1);
-
     SetThemedActionIcons();
 
-    OutputObjectsTreeWidget->headerItem()->setText(0, "Object Name");
-    OutputObjectsTreeWidget->headerItem()->setText(1, "Col");
-    OutputObjectsTreeWidget->headerItem()->setText(2, "Key");
-    OutputObjectsTreeWidget->headerItem()->setText(3, "Fidelity");
-    OutputObjectsTreeWidget->headerItem()->setText(4, "");
-    OutputObjectsTreeWidget->headerItem()->setText(5, "Merge");
 
-    OutputObjectsTreeWidget->header()->setSectionsMovable(false);
 
-    OutputObjectsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
 
     //now set up the range graphics scene
     //RangeGraphicsView=(QGraphicsView *) new RangeHistogramView;
@@ -422,7 +406,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     //Disable copy segments
     actionCopy_segment_from_previous_slice->setVisible(false);
     actionCopy_segment_from_next_slice->setVisible(false);
-    DirectCurves->setVisible(false);
 
     //Install event handler at application level - this catches all wheel events and
     //sends them to the graphics view
@@ -822,7 +805,7 @@ void MainWindow::on_actionTEST_triggered()
     {
         o->ComponentSegments.append(1);
     }
-    RefreshOutputObjects();
+    outputObjectsPanel->refresh();
 }
 
 void MainWindow::SetUpGUIFromSettings()
@@ -935,14 +918,8 @@ void MainWindow::SetUpGUIFromSettings()
     curvesPanel->applyColumnWidths();
 
 
-    RefreshOutputObjects();
-    OutputObjectsTreeWidget->setColumnWidth(1, 28);
-    OutputObjectsTreeWidget->resizeColumnToContents(0);
-    OutputObjectsTreeWidget->setColumnWidth(2, 32);
-    OutputObjectsTreeWidget->setColumnWidth(3, 56);
-    OutputObjectsTreeWidget->setColumnWidth(4, 20);
-    OutputObjectsTreeWidget->setColumnWidth(5, 64);
-    OutputObjectsTreeWidget->setUniformRowHeights(true);
+    outputObjectsPanel->refresh();
+    outputObjectsPanel->applyColumnWidths();
 
     //GUI elements for generation toolbox
     Slices_Per_MM->setValue(requireProject()->slicePerMM());
@@ -1151,7 +1128,7 @@ void MainWindow::changeEvent(QEvent *event)
     {
         masksPanel->refresh();
         segmentsPanel->refresh();
-        RefreshOutputObjects();
+        outputObjectsPanel->refresh();
     }
     QMainWindow::changeEvent(event);
 }

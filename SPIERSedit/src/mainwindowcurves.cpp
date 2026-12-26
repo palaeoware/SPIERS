@@ -347,7 +347,7 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
         CleanseOutputObjects();
     }
     curvesPanel->refresh();
-    RefreshOutputObjects();
+    outputObjectsPanel->refresh();
     return true;
 }
 

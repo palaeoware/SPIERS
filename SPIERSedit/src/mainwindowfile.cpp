@@ -161,18 +161,19 @@ void MainWindow::ReplaceWithFreshProject()
 {
     // The old project's queued writes go to its own files: finish them first
     requireProject()->sliceWriter().flush();
-    EndOutputRegroupMode(); //it would move the new project's objects
+    outputObjectsPanel->endRegroupMode(); //it would move the new project's objects
     m_projectManager->newProject(QStringList());
     masksPanel->forgetRows();
     segmentsPanel->forgetRows();
     curvesPanel->forgetRows();
+    outputObjectsPanel->forgetRows();
 }
 
 void MainWindow::Start()
 //runs after new dataset loaded
 {
     PixelBuffersLocker pixelsLocker;
-    EndOutputRegroupMode(); //after a resample too
+    outputObjectsPanel->endRegroupMode(); //after a resample too
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -725,7 +726,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     requireProject()->addOutputObject(o);
     requireProject()->adjustOutputObjectsCount(1);
 
-    RefreshOutputObjects();
+    outputObjectsPanel->refresh();
 
     //set up greyscale files - use progress bar window
     ProgressDialog cop;

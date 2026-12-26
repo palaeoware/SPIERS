@@ -33,7 +33,7 @@ Rules:
   them in `clear()` and its destructor; one taken out (`take...()`, `remove...()`, or inside `with...()`) is the
   caller's to delete. The destructor runs on whichever thread lets go of the project last.
 - Their classes have a file each (`segment.h`, `mask.h`, `curve.h`, `outputobject.h`, with their `.cpp`), free of
-  widget headers (a tree item is only a forward-declared pointer; `Mask`, `Segment` and `Curve` have none: their panels keep the rows).
+  widget headers (a tree item is only a forward-declared pointer; none has one any more: the panels keep the rows).
   Include the one a file uses; `globals.h` does
   not include them, and headers forward-declare them.
 - The destructors of these objects must not reach the open project (`requireProject()`): a project's objects can be
@@ -193,10 +193,10 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   change that continues the run (`GuiState::largeUndoRunAnswer()`: label and history revision, as merging checks).
   A question box during a range drag swallows the mouse release: `RangeHistogramScene::DoMouse()` ends the drag if a
   question was shown (`largeUndoQuestionsShown()`) and no button is held.
-- "Move item to group" waits for a group to be picked (`m_outputRegroupMode`, objects marked `TempSelected`).
-  `EndOutputRegroupMode()` ends the wait in Undo, Redo, `Start()` and `ReplaceWithFreshProject()`: anything that can
+- "Move item to group" waits for a group to be picked (`OutputObjectsPanel::beginRegroupMode()`, objects marked
+  `TempSelected`). `outputObjectsPanel->endRegroupMode()` ends the wait in Undo, Redo, `Start()` and `ReplaceWithFreshProject()`: anything that can
   replace the output objects must end it, or the next selection moves the wrong objects.
-- Never rebuild a tree or list (`RefreshOutputObjects()`, `RefreshCurves()`, ...) inside that widget's own selection-change
+- Never rebuild a tree or list (`OutputObjectsPanel::refresh()`, `CurvesPanel::refresh()`, ...) inside that widget's own selection-change
   signal: it deletes the items and cell widgets Qt is still handling (the move to group crash, about one run in three).
   Defer it with `QTimer::singleShot(0, this, ...)`.
 - The Output panel's settings (`UndoOutputSettings`: slices and pixels per mm, edges, mirror, first and last output
@@ -266,7 +266,12 @@ API. `SegmentsPanel` (`segmentspanel.h/.cpp`, `ui/segmentspanel.ui`, `window->se
 way (`refreshSegment(index)`, `selectedSegments()`, rows by `Segment::Id`); the segment menu commands, the segment
 boxes and Distribute over range stay outside it. `CurvesPanel` (`curvespanel.h/.cpp`, `ui/curvespanel.ui`,
 `window->curvesPanel`) likewise (`refreshCurve(index)`, `selectedCurves()`, and `itemFor(curve)` for loops over
-`Curve *`); the curve menu commands stay in `mainwindowcurves.cpp` and read the panel's list. Each panel's
+`Curve *`); the curve menu commands stay in `mainwindowcurves.cpp` and read the panel's list.
+`OutputObjectsPanel` (`outputobjectspanel.h/.cpp`, `ui/outputobjectspanel.ui`, `window->outputObjectsPanel`) is
+the Output dock's Objects tab page, promoted inside `OutputTabs` (the Settings tab stays in `MainWindow`): the
+tree, the new-object controls (resample, key, curves), the buttons, rows by `OutputObject::Id`
+(`Project::newOutputObjectId()`, run-time only) and the "Move item to group" wait. Ungroup, Move item to group and
+`CleanseOutputObjects()` stay in `MainWindow`. Each panel's
 `forgetRows()` runs in `ReplaceWithFreshProject()`: a fresh project reuses the Ids, and the old rows would carry
 their selection into it. A panel's constructor runs inside `MainWindow::setupUi()`: it must not reach the project or `g_mainWindow`;
 `setMainWindow()` gives it the window afterwards. `MainWindow` must not keep a slot named for a panel's widget

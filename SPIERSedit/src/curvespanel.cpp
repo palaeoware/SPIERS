@@ -321,7 +321,7 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
                     QInputDialog::getText (this, "", "", QLineEdit::Normal, curves[i]->Name);
 
                 if (temp != "") curves[i]->Name = temp;
-                m_window->RefreshOutputObjects();
+                m_window->outputObjectsPanel->refresh();
             }
 
             if (column == 1)   //colour

@@ -207,7 +207,7 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
         ResetFilesDirty();
         guiState().rangeScene()->Refresh();
     }
-    RefreshOutputObjects(); //output object names come from masks and segments
+    outputObjectsPanel->refresh(); //output object names come from masks and segments
     ShowImage(graphicsView);
     if (previewChanged) previewWidget3D->rebuildAll();
 }

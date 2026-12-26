@@ -504,7 +504,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
                     QInputDialog::getText (this, "", "", QLineEdit::Normal, segments[i]->Name);
 
                 if (temp != "") segments[i]->Name = temp;
-                m_window->RefreshOutputObjects();
+                m_window->outputObjectsPanel->refresh();
                 m_window->curvesPanel->refresh();
             }
 

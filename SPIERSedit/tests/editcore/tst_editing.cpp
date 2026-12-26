@@ -104,12 +104,11 @@ void invokeSlot(const char *slot)
  * segments, curves or output objects), as clicks in the list would.
  *
  **/
-template <typename Item>
-void selectOnly(const QList<Item *> &items, const QList<int> &rows)
+void selectOnly(const QList<OutputObject *> &objects, const QList<int> &rows)
 {
-    for (int i = 0; i < items.count(); i++)
+    for (int i = 0; i < objects.count(); i++)
     {
-        QTreeWidgetItem *widgetItem = items.at(i)->widgetitem;
+        QTreeWidgetItem *widgetItem = Harness::window()->outputObjectsPanel->item(i);
         QVERIFY(widgetItem != nullptr);
         widgetItem->setSelected(rows.contains(i));
     }
@@ -970,7 +969,7 @@ void deleteCurves(const QList<int> &rows)
 /// A new output object of the curves in @p rows only
 void newCurveOutputObject(const QList<int> &rows)
 {
-    Harness::window()->DirectCurves->setChecked(true);
+    Harness::window()->outputObjectsPanel->DirectCurves->setChecked(true);
     selectOnly(requireProject()->maskSettings(), {});
     selectOnly(requireProject()->segments(), {});
     selectOnly(requireProject()->outputObjects(), {});
@@ -1095,10 +1094,10 @@ void TestEditing::removingASegmentCurveMarksItsSlices()
 {
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_curve_remove_marks"), &error), qPrintable(error));
-    const int nextKey = Harness::window()->NextKey->currentIndex();
+    const int nextKey = Harness::window()->outputObjectsPanel->NextKey->currentIndex();
     const auto restoreControls = qScopeGuard([nextKey]
     {
-        Harness::window()->NextKey->setCurrentIndex(nextKey);
+        Harness::window()->outputObjectsPanel->NextKey->setCurrentIndex(nextKey);
     });
     invokeSlot("on_Curve_Add_pressed");
     invokeSlot("on_Curve_Add_pressed");
@@ -1155,12 +1154,12 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_curve_add_delete"), &error), qPrintable(error));
     // Window controls outlive the project: put back the ones this test moves, so later tests see what they expect
-    const int nextKey = Harness::window()->NextKey->currentIndex();
-    const bool directCurves = Harness::window()->DirectCurves->isChecked();
+    const int nextKey = Harness::window()->outputObjectsPanel->NextKey->currentIndex();
+    const bool directCurves = Harness::window()->outputObjectsPanel->DirectCurves->isChecked();
     const auto restoreControls = qScopeGuard([nextKey, directCurves]
     {
-        Harness::window()->NextKey->setCurrentIndex(nextKey);
-        Harness::window()->DirectCurves->setChecked(directCurves);
+        Harness::window()->outputObjectsPanel->NextKey->setCurrentIndex(nextKey);
+        Harness::window()->outputObjectsPanel->DirectCurves->setChecked(directCurves);
     });
     for (int i = 0; i < 3; i++) invokeSlot("on_Curve_Add_pressed");
     drawNodes(0, {QPoint(20, 20), QPoint(70, 22), QPoint(72, 60)});
@@ -1366,8 +1365,8 @@ QStringList outputObjectLines()
 void doubleClickOutputObject(int object, int column)
 {
     Harness::processEvents(150);
-    QTreeWidget *tree = Harness::window()->OutputObjectsTreeWidget;
-    emit tree->itemDoubleClicked(requireProject()->outputObjects()[object]->widgetitem, column);
+    QTreeWidget *tree = Harness::window()->outputObjectsPanel->OutputObjectsTreeWidget;
+    emit tree->itemDoubleClicked(Harness::window()->outputObjectsPanel->item(object), column);
     Harness::processEvents();
 }
 
@@ -1412,10 +1411,10 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
     QFETCH(QString, command);
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_output_undo_") + QString(command).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
-    const int nextKey = Harness::window()->NextKey->currentIndex();
+    const int nextKey = Harness::window()->outputObjectsPanel->NextKey->currentIndex();
     const auto restoreControls = qScopeGuard([nextKey]
     {
-        Harness::window()->NextKey->setCurrentIndex(nextKey);
+        Harness::window()->outputObjectsPanel->NextKey->setCurrentIndex(nextKey);
     });
     invokeSlot("on_MaskAdd_pressed");
     invokeSlot("on_MaskAdd_pressed");
@@ -1511,7 +1510,10 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
 
     invokeSlot("Undo");
     QCOMPARE(outputObjectLines(), before);
-    for (const OutputObject *object : requireProject()->outputObjects()) QCOMPARE(object->widgetitem->text(0), object->Name); //the panel shows it
+    for (int i = 0; i < requireProject()->outputObjectsCount(); i++) //the panel shows it
+    {
+        QCOMPARE(Harness::window()->outputObjectsPanel->item(i)->text(0), requireProject()->outputObjects()[i]->Name);
+    }
     invokeSlot("Redo");
     QCOMPARE(outputObjectLines(), after);
     invokeSlot("Undo");
@@ -1972,10 +1974,10 @@ void TestEditing::moveToGroupModeEndsOnUndoAndNewProject()
 {
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_regroup_mode_undo"), &error), qPrintable(error));
-    const int nextKey = Harness::window()->NextKey->currentIndex();
+    const int nextKey = Harness::window()->outputObjectsPanel->NextKey->currentIndex();
     const auto restoreControls = qScopeGuard([nextKey]
     {
-        Harness::window()->NextKey->setCurrentIndex(nextKey); //window controls outlive the project: later tests expect it
+        Harness::window()->outputObjectsPanel->NextKey->setCurrentIndex(nextKey); //window controls outlive the project: later tests expect it
     });
     invokeSlot("on_MaskAdd_pressed");
     invokeSlot("on_MaskAdd_pressed");
@@ -2269,10 +2271,10 @@ void TestEditing::mainWindowInteractionState()
     QVERIFY2(freshProject(QStringLiteral("editing_interaction"), &error), qPrintable(error));
     MainWindow *window = Harness::window();
     // New output objects advance the key box, which File > New does not reset
-    const int keyIndex = window->NextKey->currentIndex();
+    const int keyIndex = window->outputObjectsPanel->NextKey->currentIndex();
     auto restoreKey = qScopeGuard([window, keyIndex]
     {
-        window->NextKey->setCurrentIndex(keyIndex);
+        window->outputObjectsPanel->NextKey->setCurrentIndex(keyIndex);
     });
     invokeSlot("on_MaskAdd_pressed");
     invokeSlot("on_MaskAdd_pressed");
@@ -2335,12 +2337,12 @@ void TestEditing::mainWindowInteractionState()
         }
         lines << QStringLiteral("%1: parents %2, selected masks %3, working mask %4, cursor %5")
                  .arg(label, parents.join(QLatin1Char(' ')), selectedMasks.join(QLatin1Char(' ')))
-                 .arg(requireProject()->selectedMask()).arg(window->OutputObjectsTreeWidget->cursor().shape());
+                 .arg(requireProject()->selectedMask()).arg(window->outputObjectsPanel->OutputObjectsTreeWidget->cursor().shape());
     };
     auto selectObject = [&](int index)
     {
         // One selection change, as a click gives
-        window->OutputObjectsTreeWidget->setCurrentItem(requireProject()->outputObjects()[index]->widgetitem, 0,
+        window->outputObjectsPanel->OutputObjectsTreeWidget->setCurrentItem(Harness::window()->outputObjectsPanel->item(index), 0,
                                              QItemSelectionModel::ClearAndSelect);
         Harness::processEvents();
     };

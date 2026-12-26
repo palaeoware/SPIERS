@@ -23,7 +23,6 @@
 #include <QString>
 #include <QtGlobal>
 
-class QTreeWidgetItem;
 
 /**
  * @brief The OutputObject class — 3D object component for export
@@ -34,6 +33,7 @@ public:
     OutputObject(QString name);
     ~OutputObject();
 
+    int Id;                                 /// Run-time identity (Project::newOutputObjectId()), not saved: the Output panel finds the object's row by it
     QString Name;
     int Resample;                           /// Resample percentage
     int Colour[3];                          /// RGB color
@@ -41,7 +41,6 @@ public:
     QList<int> ComponentSegments;           /// Included segments
     QList<int> CurveComponents;             /// Included curves
     int ListOrder;                          /// Display list position
-    QTreeWidgetItem *widgetitem;            /// Tree widget item pointer
     bool IsGroup;                           /// Is a group container
     int Parent;                             /// Parent object index (-1 = root)
     uchar Key;                              /// Hotkey

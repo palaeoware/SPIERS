@@ -120,13 +120,6 @@ public:
     // Used by the panels too
     /**
      *
-     * Fully rebuilds the output objects tree widget from the current OutputObjects array.
-     *
-     **/
-    void RefreshOutputObjects();
-
-    /**
-     *
      * Repopulates the left/right mask combo boxes from the current mask list.
      *
      **/
@@ -406,15 +399,6 @@ private slots:
     void on_actionDelete_Output_Object_triggered();                           /// Deletes the selected output object(s).
     void on_actionMove_item_to_Group_triggered();                             /// Moves the selected output object into a group.
     void on_actionUngroup_triggered();                                        /// Removes the selected output object from its group.
-    void on_OutputObjectNew_clicked();                                                  /// Toolbar button: creates a new output object.
-    void on_OutputObjectGroup_clicked();                                                /// Toolbar button: creates a new output object group.
-    void on_OutputObjectDelete_clicked();                                               /// Toolbar button: deletes the selected output object.
-    void on_OutputObjectUp_clicked();                                                   /// Toolbar button: moves the selected output object up.
-    void on_OutputObjectDown_clicked();                                                 /// Toolbar button: moves the selected output object down.
-    void on_OutputObjectsTreeWidget_itemPressed(QTreeWidgetItem *item, int column);      /// Handles a press on an output object tree item.
-    void on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column); /// Opens output object properties on double-click.
-    void on_OutputObjectsTreeWidget_expanded(QModelIndex index);                         /// Responds to a group node being expanded in the output objects tree.
-    void on_OutputObjectsTreeWidget_itemSelectionChanged();                              /// Updates the active output object when the tree selection changes.
 
     // ── Curve management ──────────────────────────────────────────────────
     void on_actionCreate_mask_from_curve_triggered();                          /// Fills a mask region from the boundary of the selected curve.
@@ -553,16 +537,6 @@ private:
      *
      **/
     void ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after);
-    /// Stops "Move item to group" waiting for a group to be picked (Undo, Redo, another project)
-    void EndOutputRegroupMode();
-
-    /**
-     *
-     * Rebuilds the tree widget row for output object @p i, updating its colour
-     * swatch, key label, and merge icon.
-     *
-     **/
-    void RefreshOneOutputObjectItem(QTreeWidgetItem *item, int i);
 
     /**
      *
@@ -572,29 +546,6 @@ private:
      **/
     void CurveCopy(int fromfile);
 
-
-    /**
-     *
-     * Recursively draws child output objects under @p parent into the output objects tree
-     * according to @p selflags.
-     *
-     **/
-    void DrawOutputObjectChildren(QList<bool> selflags, int parent);
-
-    /**
-     *
-     * Recursively underlines the names of all child items under @p par in the
-     * output objects tree to indicate merged state.
-     *
-     **/
-    void UnderlineOutputObjectChildren(QTreeWidgetItem *par);
-
-    /**
-     *
-     * Returns true if output object @p i contributes to any merged group.
-     *
-     **/
-    bool AmIMerged(int i);
 
     /**
      *
@@ -704,7 +655,6 @@ private:
     UndoHistoryPanel *m_undoHistoryPanel = nullptr;     /// Its contents
     CommandSliceWork m_commandSliceWork;    /// Pixel work of the open CommandStep (see commandSliceWork())
     bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
-    bool m_outputRegroupMode = false;       /// Move to Group is waiting for a group to be selected
 
     BeamHardeningCenterIcon *centerIcon; /// Overlay icon marking the beam-hardening correction centre on the slice view.
     BeamHardening *bh;                   /// Beam-hardening correction processing object.
