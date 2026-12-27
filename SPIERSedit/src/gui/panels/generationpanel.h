@@ -47,6 +47,15 @@ public:
     /// The main window, for undo steps, the slice list and generation; set once after its setupUi()
     void setMainWindow(MainWindow *window);
 
+    /**
+     *
+     * Moves each slider to its spin box's value. The form connects each pair,
+     * but a spin box set with its signals blocked (undo, opening a project)
+     * leaves its slider behind: call this afterwards.
+     *
+     **/
+    void showSpinBoxValuesOnSliders();
+
 public slots:
     void on_GenerateButton_clicked();
 

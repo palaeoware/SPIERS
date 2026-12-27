@@ -124,7 +124,7 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
         SetGradientMaxDistValue(settings.Project.gradientMaxDistValue);
         guiState().rangeScene()->Refresh(); //sets the range boxes too
     }
-    ShowRadialSettings(); //the radial values came back with the project's generation settings
+    ShowRadialSettings(); //the radial values came back with the project's generation settings; moves the sliders too
     DoGradientsUpdate();
 }
 
@@ -234,6 +234,7 @@ void MainWindow::ShowRadialSettings()
         generationPanel->HardeningRadiusSpinBox->setValue(generation.radialRadius);
         generationPanel->AdjustRadialSpinBox->setValue(generation.radialAdjust);
     }
+    generationPanel->showSpinBoxValuesOnSliders(); //blocked, the spin boxes did not move them
     centerIcon->PlaceCenter(generation.radialCentreX, generation.radialCentreY, generation.radialRadius);
     bh->SetParams(generation.radialCentreX, generation.radialCentreY, generation.radialRadius, generation.radialAdjust);
 }

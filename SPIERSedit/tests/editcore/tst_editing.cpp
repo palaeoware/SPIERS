@@ -1762,6 +1762,45 @@ void TestEditing::generationSlidersFollowTheirSpinBoxes()
     QCOMPARE(sliderWidget->value(), typed);
 }
 
+void TestEditing::generationSlidersFollowUndoAndRedo_data()
+{
+    generationSlidersFollowTheirSpinBoxes_data();
+}
+
+/**
+ *
+ * Undo and Redo of a generation setting set its spin box with signals blocked
+ * (they must not make a step or generate); its slider shows the value too.
+ *
+ **/
+void TestEditing::generationSlidersFollowUndoAndRedo()
+{
+    QFETCH(QString, slider);
+    QFETCH(QString, spinBox);
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_generation_sliders_undo_") + slider, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    window->generationPanel->GenerateAuto->setChecked(false);
+    QSlider *sliderWidget = window->generationPanel->findChild<QSlider *>(slider);
+    QSpinBox *spinBoxWidget = window->generationPanel->findChild<QSpinBox *>(spinBox);
+    QVERIFY(sliderWidget);
+    QVERIFY(spinBoxWidget);
+    invokeSlot("UndoTimer");
+    const int before = spinBoxWidget->value();
+    const int changed = before + 2 <= qMin(sliderWidget->maximum(), spinBoxWidget->maximum()) ? before + 2 : before - 2;
+    spinBoxWidget->setValue(changed);
+    Harness::processEvents();
+    QCOMPARE(sliderWidget->value(), changed);
+    invokeSlot("UndoTimer");
+
+    invokeSlot("Undo");
+    QCOMPARE(spinBoxWidget->value(), before);
+    QCOMPARE(sliderWidget->value(), before);
+    invokeSlot("Redo");
+    QCOMPARE(spinBoxWidget->value(), changed);
+    QCOMPARE(sliderWidget->value(), changed);
+}
+
 /**
  *
  * With Generate auto on, a linear setting change regenerates the current

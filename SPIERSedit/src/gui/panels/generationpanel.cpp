@@ -28,6 +28,9 @@
 #include "project/segment.h"
 #include "undo/undo.h"
 
+#include <QPair>
+#include <QSignalBlocker>
+
 #include <optional>
 
 GenerationPanel::GenerationPanel(QWidget *parent)
@@ -39,6 +42,22 @@ GenerationPanel::GenerationPanel(QWidget *parent)
 void GenerationPanel::setMainWindow(MainWindow *window)
 {
     m_window = window;
+}
+
+void GenerationPanel::showSpinBoxValuesOnSliders()
+{
+    const QList<QPair<QSlider *, QSpinBox *>> pairs =
+    {
+        {LinearGlobalSlider, LinearGlobalSpinBox}, {SliderBoost, BoostSpinBox}, {SliderBoostRadius, BoostRadiusSpinBox},
+        {SliderBoostAdjust, BoostAdjustSpinBox}, {SliderHardeningRadius, HardeningRadiusSpinBox}, {SliderBoostAdjust_2, AdjustRadialSpinBox},
+        {SliderBoost_4, spinGradientsDistMinEffect}, {SliderBoost_5, spinGradientsDistMaxEffect}, {SliderBoost_6, spinGradientsDistMin},
+        {SliderBoost_7, spinGradientsDistMax}, {SliderBoost_8, spinGradientsPointDensity}
+    };
+    for (const QPair<QSlider *, QSpinBox *> &pair : pairs)
+    {
+        const QSignalBlocker blocker(pair.first); //the spin box already has the value
+        pair.first->setValue(pair.second->value());
+    }
 }
 
 void GenerationPanel::on_CheckBoxRangeSelectedOnly_toggled(bool checked)
