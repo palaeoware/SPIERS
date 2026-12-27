@@ -261,7 +261,7 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals` |
 | `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
 | `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke` |
-| `io/` | `.spe` reading and writing (`fileio`), SPV export, the output array (`output`), `SourceImageNormalizer` |
+| `io/` | `.spe` reading and writing (`fileio`), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer` |
 | `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction |
 | `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list manager); `MLProgress` (`mlprogress.h`), how ML work shows progress without knowing the dialog |
 | `ml/features/` | `MLFeature` and one class per feature |
@@ -277,7 +277,7 @@ Aim: nothing outside `gui/` includes a `gui/` header. `processing/display` and `
 as in `KillNode()` and `GenerateLabels()`). `app/globals.h` includes no widget or window header:
 include what a file uses (`project/projectmanager.h` for `requireProject()`, `mainwindow.h` for `g_mainWindow`).
 Not yet true for: `undo/threedstroke.cpp` (the brush, the Generation
-panel, `SlowWorkProgress`), `io/exportspv` (the export dialog is the exporter), `io/output` and
+panel, `SlowWorkProgress`),
 `processing/beamhardening` (widget parameters), and `ml/` (`MLInterface` reaches the window and includes `mainwindow.h`, `sliceimage.h` and
 `mladdfeature.h`; `MLCachedAccess` reaches the window). ML work reports progress through `MLProgress`
 (`ml/mlprogress.h`); `MainWindow` sets its listener, the ML dialog, at start, as it sets `SliceWriter`'s failure handler. Do not add more.

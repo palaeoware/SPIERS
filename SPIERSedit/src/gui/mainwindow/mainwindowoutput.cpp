@@ -23,6 +23,7 @@
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
 #include "gui/dialogs/exportdxfdialog.h"
+#include "gui/dialogs/exportspvdialog.h"
 #include "io/exportspv.h"
 #include "app/guistate.h"
 #include "project/mask.h"
@@ -209,21 +210,24 @@ void MainWindow::CleanseOutputObjects()
 
 void MainWindow::on_actionOutput_SPIERSview_triggered()
 {
-    ExportSPV exp;
+    ExportSPVDialog dialog;
+    ExportSPV exp(dialog);
     if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(0);
     else exp.Run(0);
 }
 
 void MainWindow::on_actionExport_SPIERSview_and_Launch_triggered()
 {
-    ExportSPV exp;
+    ExportSPVDialog dialog;
+    ExportSPV exp(dialog);
     if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(1);
     else exp.Run(1);
 }
 
 void MainWindow::on_actionView_in_SPIERSview_triggered()
 {
-    ExportSPV exp;
+    ExportSPVDialog dialog;
+    ExportSPV exp(dialog);
     if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(2);
     else exp.Run(2);
 }
@@ -238,7 +242,8 @@ void MainWindow::on_actionExport_DXF_triggered()
 
 void MainWindow::on_actionMeasure_Volumes_triggered()
 {
-    ExportSPV exp;
+    ExportSPVDialog dialog;
+    ExportSPV exp(dialog);
     exp.MeasureVols();
 }
 

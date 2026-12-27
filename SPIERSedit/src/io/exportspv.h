@@ -18,13 +18,11 @@
 #ifndef EXPORTSPV_H
 #define EXPORTSPV_H
 
-#include <QDialog>
 #include <QList>
 #include <QVector>
 #include <QDataStream>
 
-#include "ui_copying.h"
-
+class ExportProgress;
 class OutputObject;
 
 /**
@@ -41,27 +39,21 @@ class OutputObject;
  *    parallelised across objects.
  *  - The zflag (empty-slice) check is folded into the grid-building loop,
  *    eliminating a redundant full-grid scan.
+ *
+ * It shows its progress, asks for the file name and learns whether to stop
+ * through @p progress (ExportSPVDialog in the GUI).
  */
-class ExportSPV : public QDialog, public Ui::Copying
+class ExportSPV
 {
-    Q_OBJECT
 public:
-    explicit ExportSPV(QWidget *parent = nullptr);
+    explicit ExportSPV(ExportProgress &progress);
 
     void Run(int flag);        ///< Current optimised export path
     void RunLegacy(int flag);  ///< Original export path (kept for comparison)
     void MeasureVols();        ///< Count voxels without writing output
 
-    bool copying;
-
-protected:
-    void closeEvent(QCloseEvent *event) override;
-
-private slots:
-    void escape();
-
 private:
-    bool m_escapePressed = false; /// Escape pressed or the dialog closed during Run(), which then stops and deletes its file
+    ExportProgress &m_progress; /// Shows progress; asked whether the user wants the export stopped (which then deletes its file)
 
     // Object-tree helpers
     bool AmIMerged(int n);

@@ -98,6 +98,8 @@ HEADERS += \
     $$PWD/src/gui/views/slicescene.h \
     $$PWD/src/gui/dialogs/progressdialog.h \
     $$PWD/src/io/exportspv.h \
+    $$PWD/src/io/exportprogress.h \
+    $$PWD/src/gui/dialogs/exportspvdialog.h \
     $$PWD/src/gui/dialogs/moredialog.h \
     $$PWD/src/undo/undo.h \
     $$PWD/src/gui/dialogs/contrastdialog.h \
@@ -201,6 +203,7 @@ SOURCES += \
     $$PWD/src/gui/views/slicescene.cpp \
     $$PWD/src/gui/dialogs/progressdialog.cpp \
     $$PWD/src/io/exportspv.cpp \
+    $$PWD/src/gui/dialogs/exportspvdialog.cpp \
     $$PWD/src/gui/dialogs/moredialog.cpp \
     $$PWD/src/undo/undo.cpp \
     $$PWD/src/gui/dialogs/contrastdialog.cpp \

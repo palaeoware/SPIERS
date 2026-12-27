@@ -17,6 +17,7 @@
 
 #include "project/curve.h"
 #include "io/output.h"
+#include "io/exportprogress.h"
 #include "app/globals.h"
 #include "processing/curves.h"
 #include "io/fileio.h"
@@ -66,7 +67,7 @@ bool freached(int f, int to, int from)
 }
 
 
-void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, QLabel *pb)
+void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, ExportProgress *progress)
 {
     PixelBuffersLocker pixelsLocker;
     const ProjectOutputSettings output = requireProject()->outputSettings();
@@ -134,7 +135,7 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
         QTextStream ms(&message);
 
         ms << "File: " << f;
-        pb->setText(message);
+        progress->setText(message);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
 
         bigpos = 0;

@@ -17,6 +17,7 @@
 
 #include "project/curve.h"
 #include "io/exportspv.h"
+#include "io/exportprogress.h"
 #include "app/globals.h"
 #include "io/fileio.h"
 #include "processing/display.h"
@@ -26,7 +27,6 @@
 #include "project/segment.h"
 #include "project/slicewriter.h"
 #include "processing/curves.h"
-#include "gui/views/paintbrush.h"
 
 #include <QtConcurrent/QtConcurrentMap>
 #include <QProcess>
@@ -36,46 +36,19 @@
 #include <QFile>
 #include <QDir>
 #include <QEventLoop>
-#include <QCloseEvent>
 #include <QtGlobal>
-#include <QListWidget>
-#include <QFileDialog>
+#include <QCoreApplication>
 #include <QDesktopServices>
 #include <QUrl>
-#include <QMessageBox>
-#include <QShortcut>
 
 // ============================================================
 // Construction / dialog boilerplate
 // ============================================================
 
-ExportSPV::ExportSPV(QWidget *parent)
-    : QDialog(parent)
+ExportSPV::ExportSPV(ExportProgress &progress)
+    : m_progress(progress)
 {
-    setupUi(this);
     CountMessage = "";
-    copying = false;
-
-    new QShortcut(QKeySequence(Qt::Key_Escape), this, SLOT(escape()));
-}
-
-void ExportSPV::closeEvent(QCloseEvent *event)
-{
-    // The close button stops the export; the dialog stays until it has stopped
-    if (copying)
-    {
-        m_escapePressed = true;
-        event->ignore();
-    }
-    else
-    {
-        event->accept();
-    }
-}
-
-void ExportSPV::escape()
-{
-    m_escapePressed = true;
 }
 
 // ============================================================
@@ -239,7 +212,7 @@ void ExportSPV::MakeMergeObject(int *FullOutArrayCount, QByteArray *FullOutArray
             }
             else
             {
-                PopulateOutputArray(FullOutArrayCount, FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, label);
+                PopulateOutputArray(FullOutArrayCount, FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
                 if (out != nullptr) PopulateTriangleList(i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
             }
         }
@@ -304,11 +277,10 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
         int i = lowestindex;
         usedflags[i] = true;
 
-        progressBar->setValue((*nexttransentry) + 1);
+        m_progress.setValue((*nexttransentry) + 1);
         if (out != nullptr) //an export (not Measure volumes): let Escape and the close button reach the dialog, which is application modal
         {
-            qApp->processEvents();
-            if (m_escapePressed) return;
+            if (m_progress.stopRequested()) return;
         }
         else
         {
@@ -366,7 +338,7 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
                 if (out == nullptr) Count = 0;
                 else Count = -1;
 
-                PopulateOutputArray(&FullOutArrayCount, &FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, label);
+                PopulateOutputArray(&FullOutArrayCount, &FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
 
                 QVector<double> TrigArray;
                 int TrigCount = 0;
@@ -484,13 +456,11 @@ void ExportSPV::MeasureVols()
     awidth = (geometry.fwidth - geometry.fwidth % output.xyDownsample) / output.xyDownsample;
     filesused = (filesused - filesused % output.zDownsample) / output.zDownsample;
 
-    show();
-    this->setWindowTitle("Counting voxels in volume...");
-    copying = true;
+    m_progress.begin("Counting voxels in volume...");
 
     WriteAllData(requireProject()->currentFile());
     WriteSettings();
-    progressBar->setMaximum(ActualOutputObjectCount);
+    m_progress.setMaximum(ActualOutputObjectCount);
 
     QList<int> translationtable;
     for (int i = 0; i < outputObjectsCount; i++) translationtable.append(0);
@@ -504,8 +474,7 @@ void ExportSPV::MeasureVols()
     DoOutputRecursive(&translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1, asize, filesused, awidth, aheight, static_cast<QDataStream *>(nullptr), &stretches);
 
     LoadAllData(requireProject()->currentFile());
-    copying = false;
-    close();
+    m_progress.end();
     Message(CountMessage);
 }
 
@@ -531,7 +500,7 @@ void ExportSPV::RunLegacy(int flag)
     Q_UNUSED(flen);
     int awidth, aheight;
 
-    label->setFixedWidth(60);
+    m_progress.fixTextWidth(60);
 
     QList<int> translationtable1;
     StupidBodgyFunction(&translationtable1, -1);
@@ -553,7 +522,7 @@ void ExportSPV::RunLegacy(int flag)
 
     if (flag < 2)
     {
-        outputfile = QFileDialog::getSaveFileName(nullptr, "SPIERSview File Name", "", "SPIERSview files (*.spv)");
+        outputfile = m_progress.askOutputFile();
     }
     else
     {
@@ -636,14 +605,11 @@ void ExportSPV::RunLegacy(int flag)
 
     for (n = 0; n <= (filesused + 1); n++) out << stretches2[n];
 
-    show();
-    this->setWindowTitle("Creating SPIERSview file...");
-    copying = true;
-    m_escapePressed = false;
+    m_progress.begin("Creating SPIERSview file...");
 
     WriteAllData(requireProject()->currentFile());
     WriteSettings();
-    progressBar->setMaximum(ActualOutputObjectCount);
+    m_progress.setMaximum(ActualOutputObjectCount);
 
     QList<int> translationtable;
     for (int i = 0; i < outputObjectsCount; i++) translationtable.append(0);
@@ -654,14 +620,12 @@ void ExportSPV::RunLegacy(int flag)
     DoOutputRecursive(&translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1,
                       asize, filesused, awidth, aheight, &out, &stretches2);
     // Escape stops the legacy export between output objects; the unfinished file is deleted
-    qApp->processEvents();
-    if (m_escapePressed)
+    if (m_progress.stopRequested())
     {
         File.close();
         File.remove();
         LoadAllData(requireProject()->currentFile());
-        copying = false;
-        close();
+        m_progress.end();
         return;
     }
 
@@ -695,8 +659,7 @@ void ExportSPV::RunLegacy(int flag)
 
     File.close();
     LoadAllData(requireProject()->currentFile());
-    copying = false;
-    close();
+    m_progress.end();
 
     qDebug() << "file:" + outputfile;
 
@@ -771,9 +734,7 @@ void ExportSPV::Run(int flag)
     Q_UNUSED(flen);
     int awidth, aheight;
 
-    m_escapePressed = false;
-
-    label->setFixedWidth(60);
+    m_progress.fixTextWidth(60);
 
     QList<int> translationtable1;
     StupidBodgyFunction(&translationtable1, -1);
@@ -796,7 +757,7 @@ void ExportSPV::Run(int flag)
 
     if (flag < 2)
     {
-        outputfile = QFileDialog::getSaveFileName(nullptr, "SPIERSview File Name", "", "SPIERSview files (*.spv)");
+        outputfile = m_progress.askOutputFile();
     }
     else
     {
@@ -889,9 +850,7 @@ void ExportSPV::Run(int flag)
 
     WriteAllData(requireProject()->currentFile());
     WriteSettings();
-    show();
-    this->setWindowTitle("Creating SPIERSview file...");
-    copying = true;
+    m_progress.begin("Creating SPIERSview file...");
 
     QList<int> translationtable;
     for (int i = 0; i < outputObjectsCount; i++) translationtable.append(0);
@@ -902,7 +861,7 @@ void ExportSPV::Run(int flag)
     QList<OutputObject *> outlist;
     GetOutputList(&outlist, &translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1);
 
-    progressBar->setMaximum(filesused);
+    m_progress.setMaximum(filesused);
 
     // Set up per-object working arrays
     foreach (OutputObject *Object, outlist)
@@ -942,14 +901,13 @@ void ExportSPV::Run(int flag)
 
     for (int f = loopfrom; freached(f, loopto, loopfrom); f += loopstep)
     {
-        qApp->processEvents();
-        if (m_escapePressed) break;
-        progressBar->setValue(count++);
+        if (m_progress.stopRequested()) break;
+        m_progress.setValue(count++);
 
         QString message;
         QTextStream ms(&message);
         ms << "File: " << f;
-        label->setText(message);
+        m_progress.setText(message);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
 
         // Check whether any z-sub-slices for this output slice are dirty
@@ -1210,10 +1168,9 @@ void ExportSPV::Run(int flag)
 
     File.close();
     LoadAllData(requireProject()->currentFile());
-    copying = false;
-    close();
+    m_progress.end();
 
-    if (m_escapePressed)
+    if (m_progress.stopped())
     {
         File.remove();
         return;

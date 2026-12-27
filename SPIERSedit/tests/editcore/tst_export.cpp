@@ -229,7 +229,7 @@ void TestExport::spvExportStopsOnEscape()
             const QWidgetList widgets = QApplication::topLevelWidgets();
             for (QWidget *widget : widgets)
             {
-                if (widget->inherits("ExportSPV") && widget->isVisible() && widget->windowHandle())
+                if (widget->inherits("ExportSPVDialog") && widget->isVisible() && widget->windowHandle())
                 {
                     QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(widget->windowHandle(), QEvent::KeyPress, Qt::Key_Escape,
                             Qt::NoModifier);

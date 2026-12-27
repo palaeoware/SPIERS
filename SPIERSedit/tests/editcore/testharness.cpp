@@ -162,7 +162,7 @@ void DialogResponder::poll()
 
     // SPIERSedit's progress windows (copying.ui) are window-modal while they
     // work; closing one would cancel the operation under test.
-    if (modal->inherits("ProgressDialog") || modal->inherits("ExportSPV") || modal->inherits("QProgressDialog")
+    if (modal->inherits("ProgressDialog") || modal->inherits("ExportSPVDialog") || modal->inherits("QProgressDialog")
             || modal->inherits("MLUpdateBlockingDialog"))
     {
         return;
