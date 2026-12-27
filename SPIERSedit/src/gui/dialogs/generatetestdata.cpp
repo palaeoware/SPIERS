@@ -180,7 +180,6 @@ void GenerateTestData::generateDataset(const QString &outputPath)
     int dimX = dimXSpinBox->value();
     int dimY = dimYSpinBox->value();
     int dimZ = dimZSpinBox->value();
-    int numObjects = numObjectsSpinBox->value();
     bool isGrayscale = grayscaleRadio->isChecked();
     bool allowIntersections = allowIntersectionCheckBox->isChecked();
     QString extension = formatComboBox->currentIndex() == 0 ? QStringLiteral("jpg") : QStringLiteral("png");

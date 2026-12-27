@@ -48,8 +48,8 @@ extern void ShowInfo(int x, int y)
     {
         o << "(" << x << "," << y << ") ";
         o << "[" << lx << "," << ly << "]\n";
-        qDebug() << "Pos" << (geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len" << maskBuffer.count();
-        if (maskBuffer.count() == 0)
+        qDebug() << "Pos" << (geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len" << maskBuffer.size();
+        if (maskBuffer.isEmpty())
         {
             label->setText(QString("Masks empty!"));
             return;

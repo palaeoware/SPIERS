@@ -154,7 +154,7 @@ private:
     QComboBox *formatComboBox;   /// Output format (.jpg or .png)
     QRadioButton *grayscaleRadio; /// Grayscale mode selector
     QRadioButton *rgbRadio;      /// RGB mode selector
-    QSpinBox *numObjectsSpinBox; /// Number of shapes (default 6, max 6)
+    QSpinBox *numObjectsSpinBox; /// Number of shapes (default 10, max 100)
     QCheckBox *allowIntersectionCheckBox; /// Allow shapes to overlap
     QPushButton *bgColorButton;  /// Background color selector button
     QLabel *bgColorLabel;        /// Background color display

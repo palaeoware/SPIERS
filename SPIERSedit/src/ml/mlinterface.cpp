@@ -568,7 +568,6 @@ void MLInterface::CreateSingletonsIfNeeded()
     if (data == nullptr)
     {
         bool isGrey = false;
-        auto format = colourBuffer.format();
         if (colourBuffer.format() == QImage::Format_Indexed8)
         {
             if (colourBuffer.allGray()) isGrey = true;
