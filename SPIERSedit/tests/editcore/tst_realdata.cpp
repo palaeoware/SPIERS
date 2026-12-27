@@ -1196,7 +1196,7 @@ void TestRealData::exportEverything()
     // DXF export: the dialog has no settings and writes nothing yet; it must open and close cleanly
     DialogResponder::instance()->pushHandler([](QWidget *widget)
     {
-        if (!widget->inherits("ExportDXF"))
+        if (!widget->inherits("ExportDXFDialog"))
         {
             return false;
         }

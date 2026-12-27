@@ -22,7 +22,7 @@
 #include "../../../../SPIERScommon/src/customstyletheme.h"
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
-#include "io/exportdxf.h"
+#include "gui/dialogs/exportdxfdialog.h"
 #include "io/exportspv.h"
 #include "app/guistate.h"
 #include "project/mask.h"
@@ -232,7 +232,7 @@ void MainWindow::on_actionExport_DXF_triggered()
 {
     // Reads the whole stack: queued writes first
     requireProject()->sliceWriter().flush();
-    ExportDXF dialog(this);
+    ExportDXFDialog dialog(this);
     dialog.exec();
 }
 

@@ -1,6 +1,6 @@
 /**
  * @file
- * Source: ExportDXF
+ * Header: Export DXF dialog
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -15,12 +15,31 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "io/exportdxf.h"
+#ifndef EXPORTDXFDIALOG_H
+#define EXPORTDXFDIALOG_H
 
-ExportDXF::ExportDXF( MainWindow *mwp, QWidget *parent, Qt::WindowFlags f)
-    : QDialog(parent, f)
+#include <QDialog>
+
+#include "ui_copying.h"
+
+class MainWindow;
+
+/**
+ *
+ * The Export DXF dialog. It has no settings and writes nothing yet.
+ *
+ **/
+class ExportDXFDialog : public QDialog, public Ui::Copying
 {
-    setupUi(this);
+    Q_OBJECT
+public:
+    ExportDXFDialog( MainWindow *mwp, QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    MainWindow *mw;
+};
 
-    mw = mwp;
-}
+#endif
+
+
+
+
+

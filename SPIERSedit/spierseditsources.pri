@@ -107,7 +107,7 @@ HEADERS += \
     $$PWD/src/gui/dialogs/selectsegmentdialog.h \
     $$PWD/src/gui/dialogs/curveresizedialog.h \
     $$PWD/src/io/output.h \
-    $$PWD/src/io/exportdxf.h \
+    $$PWD/src/gui/dialogs/exportdxfdialog.h \
     $$PWD/src/gui/mainwindow/info.h \
     $$PWD/src/gui/dialogs/slicespacingdialog.h \
     $$PWD/src/gui/views/rangehistogramscene.h \
@@ -218,7 +218,7 @@ SOURCES += \
     $$PWD/src/gui/dialogs/selectsegmentdialog.cpp \
     $$PWD/src/gui/dialogs/curveresizedialog.cpp \
     $$PWD/src/io/output.cpp \
-    $$PWD/src/io/exportdxf.cpp \
+    $$PWD/src/gui/dialogs/exportdxfdialog.cpp \
     $$PWD/src/gui/mainwindow/info.cpp \
     $$PWD/src/gui/dialogs/slicespacingdialog.cpp \
     $$PWD/src/gui/views/rangehistogramscene.cpp \
