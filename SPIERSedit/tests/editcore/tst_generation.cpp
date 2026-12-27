@@ -403,6 +403,90 @@ void TestGeneration::radialMeasureSamplesTheSelectedSlices()
     VERIFY_GOLDEN(QStringLiteral("generation_radial_measure"), lines);
 }
 
+namespace
+{
+/// Locks a square of pixels on @p slice with the 3D brush off, then goes back to slice 0
+void lockPixelsOnSlice(int slice)
+{
+    requireProject()->setCurrentMode(EditMode::Lock);
+    guiState().brush().resize(4, PaintBrush::Shape::Square, 0);
+    Harness::gotoSlice(slice);
+    guiState().brush().lock(60, 37, 255);
+    Harness::gotoSlice(0);
+}
+
+/// Selects only @p slices in the slice list and presses the radial correction's Measure, centred on lockPixelsOnSlice()'s square
+void measureRadialOn(const QList<int> &slices)
+{
+    MainWindow *window = Harness::window();
+    window->SliceSelectorList->clearSelection();
+    for (int slice : slices)
+    {
+        window->SliceSelectorList->item(slice)->setSelected(true);
+    }
+    Harness::processEvents();
+    // The centre on the locked square, so the middle region is sampled
+    window->generationPanel->CentreX->setValue(60);
+    window->generationPanel->CentreY->setValue(37);
+    window->generationPanel->HardeningRadiusSpinBox->setValue(5);
+    Harness::invokeWindowSlot("on_Measure_clicked");
+    Harness::processEvents();
+}
+}
+
+/**
+ *
+ * Measure with no slices selected forgets the sample it had: there is no
+ * correction to apply, and a later Measure starts afresh (it once freed the
+ * sample's memory but kept using it, and freed it again on the next Measure).
+ *
+ **/
+void TestGeneration::radialMeasureWithNoSlicesSelectedForgetsTheSample()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_radial_none"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    lockPixelsOnSlice(3);
+
+    measureRadialOn({3});
+    QVERIFY(window->bh->HasSample());
+
+    measureRadialOn({});
+    QCOMPARE(window->generationPanel->labelHardeningData->text(), QStringLiteral("No files with locked (selected) pixels are selected. No measurements made."));
+    QVERIFY(!window->bh->HasSample());
+
+    measureRadialOn({3});
+    QVERIFY(window->bh->HasSample());
+    QVERIFY(window->generationPanel->labelHardeningData->text().startsWith(QStringLiteral("Measurement completed.")));
+}
+
+/**
+ *
+ * Measure on slices with no locked pixels measures nothing and leaves the
+ * current slice in the editor (it once left the last slice it read there).
+ *
+ **/
+void TestGeneration::radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_radial_nolocks"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    lockPixelsOnSlice(0); // the current slice only
+    const QString before = Harness::currentSliceFingerprint();
+    QString colourBefore;
+    {
+        PixelBuffersLocker pixelsLocker;
+        colourBefore = shortHash(QByteArray(reinterpret_cast<const char *>(requireProject()->colourArray().constBits()), requireProject()->colourArray().sizeInBytes()));
+    }
+
+    measureRadialOn({3, 7});
+    QCOMPARE(window->generationPanel->labelHardeningData->text(), QStringLiteral("No files with locked (selected) pixels are selected. No measurements made."));
+    QVERIFY(!window->bh->HasSample());
+    QCOMPARE(Harness::currentSliceFingerprint(), before);
+    PixelBuffersLocker pixelsLocker;
+    QCOMPARE(shortHash(QByteArray(reinterpret_cast<const char *>(requireProject()->colourArray().constBits()), requireProject()->colourArray().sizeInBytes())), colourBefore);
+}
+
 /**
  *
  * Legacy polynomial generation runs only for a segment carrying a fitted

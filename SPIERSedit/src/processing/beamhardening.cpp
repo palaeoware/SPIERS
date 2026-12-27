@@ -49,6 +49,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
     {
         free(sampleBuffer); //kill old ones - unless first time
         free(sampleCountBuffer);
+        sampleBufferSize = -1; //no data until this measurement gives some
     }
 
     if (fileCount == 0)
@@ -82,6 +83,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
+        LoadAllData(requireProject()->currentFile()); //Sample() loaded other slices: the current one back
         return;
     }
 
@@ -110,6 +112,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
+        LoadAllData(requireProject()->currentFile()); //Sample() loaded other slices: the current one back
         return;
     }
 

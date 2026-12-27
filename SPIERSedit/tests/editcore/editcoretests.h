@@ -207,6 +207,8 @@ private slots:
     void machineLearningTrainAndGenerate();
     void machineLearningShowsProgressAndCanBeCancelled();
     void radialMeasureSamplesTheSelectedSlices();
+    void radialMeasureWithNoSlicesSelectedForgetsTheSample();
+    void radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice();
     void legacyPolynomialOnlyForOlderProjects();
     void resampleChangesBinning();
     void gradientSkipsSlicesWithoutTheCurve();
