@@ -16,6 +16,7 @@
  */
 
 #include "gui/panels/segmentspanel.h"
+#include "gui/widgets/namecolumnfitter.h"
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../../../SPIERScommon/src/customstyletheme.h"
 #include "processing/display.h"
@@ -48,6 +49,8 @@ SegmentsPanel::SegmentsPanel(QWidget *parent)
     SegmentsTreeWidget->headerItem()->setText(4, "");
     SegmentsTreeWidget->header()->setSectionsMovable(false);
     SegmentsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
+    SegmentsTreeWidget->setColumnHidden(5, true); // an empty column that only took the spare width
+    NameColumnFitter::install(SegmentsTreeWidget, 1); // the names take the spare width
 }
 
 void SegmentsPanel::setMainWindow(MainWindow *window)

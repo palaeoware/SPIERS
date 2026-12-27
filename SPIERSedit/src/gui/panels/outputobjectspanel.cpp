@@ -16,6 +16,7 @@
  */
 
 #include "gui/panels/outputobjectspanel.h"
+#include "gui/widgets/namecolumnfitter.h"
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../../../SPIERScommon/src/customstyletheme.h"
 #include "project/curve.h"
@@ -59,6 +60,7 @@ OutputObjectsPanel::OutputObjectsPanel(QWidget *parent)
     OutputObjectsTreeWidget->headerItem()->setText(5, "Merge");
     OutputObjectsTreeWidget->header()->setSectionsMovable(false);
     OutputObjectsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
+    NameColumnFitter::install(OutputObjectsTreeWidget, 0); // the names take the spare width
     DirectCurves->setVisible(false);
 }
 

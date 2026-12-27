@@ -16,6 +16,7 @@
  */
 
 #include "gui/panels/curvespanel.h"
+#include "gui/widgets/namecolumnfitter.h"
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "project/curve.h"
 #include "processing/display.h"
@@ -46,6 +47,7 @@ CurvesPanel::CurvesPanel(QWidget *parent)
     CurvesTreeWidget->headerItem()->setText(6, "Auto");
     CurvesTreeWidget->header()->setSectionsMovable(false);
     CurvesTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
+    NameColumnFitter::install(CurvesTreeWidget, 0); // the names take the spare width
 }
 
 void CurvesPanel::setMainWindow(MainWindow *window)
@@ -94,6 +96,7 @@ void CurvesPanel::applyColumnWidths()
     CurvesTreeWidget->setUniformRowHeights(true);
     CurvesTreeWidget->setColumnWidth(4, 30);
     CurvesTreeWidget->setColumnWidth(5, 30);
+    CurvesTreeWidget->setColumnWidth(6, CurvesTreeWidget->header()->sectionSizeHint(6)); // a tick: as wide as its heading
 }
 
 /**

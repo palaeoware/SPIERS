@@ -113,6 +113,7 @@ HEADERS += \
     $$PWD/src/gui/dialogs/resampledialog.h \
     $$PWD/src/gui/dialogs/aboutdialog.h \
     $$PWD/src/gui/widgets/keysafespinbox.h \
+    $$PWD/src/gui/widgets/namecolumnfitter.h \
     $$PWD/src/gui/panels/panelscrollarea.h \
     $$PWD/src/gui/dialogs/slowworkprogress.h \
     $$PWD/src/gui/widgets/actionicons.h \
@@ -219,6 +220,7 @@ SOURCES += \
     $$PWD/src/gui/dialogs/resampledialog.cpp \
     $$PWD/src/gui/dialogs/aboutdialog.cpp \
     $$PWD/src/gui/widgets/keysafespinbox.cpp \
+    $$PWD/src/gui/widgets/namecolumnfitter.cpp \
     $$PWD/src/gui/panels/panelscrollarea.cpp \
     $$PWD/src/gui/dialogs/slowworkprogress.cpp \
     $$PWD/src/gui/widgets/actionicons.cpp \

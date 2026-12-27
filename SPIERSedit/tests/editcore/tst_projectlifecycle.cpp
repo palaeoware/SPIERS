@@ -27,6 +27,10 @@
 #include "io/fileio.h"
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
+#include "gui/panels/outputobjectspanel.h"
+#include "gui/panels/curvespanel.h"
+#include "gui/panels/segmentspanel.h"
+#include "gui/panels/maskspanel.h"
 #include "ml/mlfeaturepresets.h"
 #include "ml/mlinterface.h"
 #include "gui/dialogs/newprojectdialog.h"
@@ -44,6 +48,9 @@
 #include <QDataStream>
 #include <QDialogButtonBox>
 #include <QDockWidget>
+#include <QTabWidget>
+#include <QTreeWidget>
+#include <QHeaderView>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -359,6 +366,110 @@ void TestProjectLifecycle::dockPanelsFillTheirColumn()
             }
         }
     }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
+/**
+ *
+ * In the Masks, Segments, Curves and Output panels the name column takes the
+ * tree's spare width, so the columns fill the tree, also after the panel is
+ * widened; it is never narrower than its names (a long one scrolls the tree
+ * sideways rather than being cut). Before, the last column took the spare
+ * width.
+ *
+ **/
+void TestProjectLifecycle::panelTreeNameColumnsFillTheTree()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_tree_columns");
+    spec.slices = 3;
+    spec.seed = 83;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    QList<QDockWidget *> docks = {window->DockMasksSettings, window->DockSegmentsSettings, window->DockCurvesSettings, window->DockOutputSettings};
+    QList<bool> wasVisible;
+    for (QDockWidget *dock : std::as_const(docks))
+    {
+        wasVisible << dock->isVisible();
+        dock->setVisible(true);
+    }
+    const int outputTab = window->OutputTabs->currentIndex();
+    auto restore = qScopeGuard([&docks, &wasVisible, window, outputTab]()
+    {
+        for (int i = 0; i < docks.count(); i++)
+        {
+            docks[i]->setVisible(wasVisible[i]);
+        }
+        window->OutputTabs->setCurrentIndex(outputTab);
+        QCoreApplication::processEvents();
+    });
+    window->OutputTabs->setCurrentWidget(window->outputObjectsPanel);
+    auto settle = []()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            QCoreApplication::processEvents();
+        }
+    };
+    settle();
+    const QList<QPair<QTreeWidget *, int>> trees = {{window->masksPanel->MasksTreeWidget, 1}, {window->segmentsPanel->SegmentsTreeWidget, 1},
+        {window->curvesPanel->CurvesTreeWidget, 0}, {window->outputObjectsPanel->OutputObjectsTreeWidget, 0}
+    };
+    QStringList problems;
+    auto check = [&trees, &problems](const QString &when)
+    {
+        for (const QPair<QTreeWidget *, int> &tree : trees)
+        {
+            QHeaderView *header = tree.first->header();
+            int columns = 0;
+            for (int i = 0; i < header->count(); i++)
+            {
+                if (!header->isSectionHidden(i)) columns += header->sectionSize(i);
+            }
+            const int names = qMax(static_cast<QAbstractItemView *>(tree.first)->sizeHintForColumn(tree.second), header->sectionSizeHint(tree.second));
+            const int viewport = tree.first->viewport()->width();
+            if (columns < viewport || (columns > viewport && header->sectionSize(tree.second) > names))
+            {
+                problems << QStringLiteral("%1 %2: columns %3 px wide in a %4 px tree").arg(when, tree.first->objectName()).arg(columns).arg(viewport);
+            }
+            if (header->sectionSize(tree.second) < names)
+            {
+                problems << QStringLiteral("%1 %2: name column %3 px, names need %4").arg(when, tree.first->objectName()).arg(header->sectionSize(tree.second)).arg(names);
+            }
+        }
+    };
+    check(QStringLiteral("at first:"));
+    QList<QList<int>> widthsBefore;
+    for (const QPair<QTreeWidget *, int> &tree : trees)
+    {
+        QList<int> widths;
+        for (int i = 0; i < tree.first->header()->count(); i++) widths << tree.first->header()->sectionSize(i);
+        widthsBefore << widths;
+    }
+    QDockWidget *right = window->DockMasksSettings;
+    window->resizeDocks({right}, {right->width() + 120}, Qt::Horizontal);
+    settle();
+    check(QStringLiteral("widened:"));
+    for (int t = 0; t < trees.count(); t++)
+    {
+        // The name column takes the new width; the others keep theirs
+        QHeaderView *header = trees[t].first->header();
+        for (int i = 0; i < header->count(); i++)
+        {
+            if (i == trees[t].second && header->sectionSize(i) <= widthsBefore[t][i])
+            {
+                problems << QStringLiteral("widened: %1: name column stayed %2 px").arg(trees[t].first->objectName()).arg(header->sectionSize(i));
+            }
+            if (i != trees[t].second && !header->isSectionHidden(i) && header->sectionSize(i) != widthsBefore[t][i])
+            {
+                problems << QStringLiteral("widened: %1: column %2 went from %3 to %4 px").arg(trees[t].first->objectName()).arg(i).arg(widthsBefore[t][i]).arg(header->sectionSize(i));
+            }
+        }
+    }
+    window->masksPanel->MasksTreeWidget->topLevelItem(0)->setText(1, QString(80, QLatin1Char('W')));
+    settle();
+    check(QStringLiteral("long name:"));
     QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
 }
 

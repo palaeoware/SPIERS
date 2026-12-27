@@ -79,6 +79,7 @@ private slots:
     void settingsMemoryBoxesHaveSafeRanges();
     void dockPanelsScrollRatherThanSquash();
     void dockPanelsFillTheirColumn();
+    void panelTreeNameColumnsFillTheTree();
     void panelGetsItsHeightBackWhenShownAgain();
     void panelCloseButtonUnticksItsMenuItem();
     void cleanup();

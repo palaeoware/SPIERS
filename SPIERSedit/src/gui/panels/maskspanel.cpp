@@ -16,6 +16,7 @@
  */
 
 #include "gui/panels/maskspanel.h"
+#include "gui/widgets/namecolumnfitter.h"
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../../../SPIERScommon/src/customstyletheme.h"
 #include "gui/dialogs/contrastdialog.h"
@@ -50,6 +51,8 @@ MasksPanel::MasksPanel(QWidget *parent)
     MasksTreeWidget->headerItem()->setText(6, "");
     MasksTreeWidget->header()->setSectionsMovable(false);
     MasksTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
+    MasksTreeWidget->setColumnHidden(6, true); // an empty column that only took the spare width
+    NameColumnFitter::install(MasksTreeWidget, 1); // the names take the spare width
 }
 
 void MasksPanel::setMainWindow(MainWindow *window)

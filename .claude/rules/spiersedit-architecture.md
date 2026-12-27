@@ -269,7 +269,7 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `gui/panels/` | the docked panels' contents, `UndoHistoryPanel`, `PanelScrollArea` |
 | `gui/dialogs/` | every dialog, `ProgressDialog`, `SlowWorkProgress` |
 | `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon |
-| `gui/widgets/` | small widgets and helpers: `KeysafeSpinBox`, the themed action icons |
+| `gui/widgets/` | small widgets and helpers: `KeysafeSpinBox`, the themed action icons, `NameColumnFitter` |
 
 Put a new file in the folder of its area and list it in `spierseditsources.pri` with its folder.
 Aim: nothing outside `gui/` includes a `gui/` header. Not yet true for `processing/display` and `processing/curves`
@@ -327,6 +327,10 @@ A panel's width in its form (350 px, 180 px on the left) is a minimum only, rais
 panels of a side share its width and fill it, and the user can drag a side wider (saved with the window layout in
 the `.spe`). Do not give a dock or its contents a maximum width again: a side widened by another panel then leaves
 a gap beside it (`TestProjectLifecycle::dockPanelsFillTheirColumn`).
+Inside, the trees of the Masks, Segments, Curves and Output panels give the spare width to their name column
+(`NameColumnFitter::install(tree, column)`, in each panel's constructor; the last column no longer stretches). The
+column is never narrower than its names, and it refits on resizes, row changes and `resizeColumnToContents()`.
+Give a new column a width of its own (`setColumnWidth()`): an unset one keeps Qt's default 100 px.
 
 ## SPE file format
 
