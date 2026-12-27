@@ -23,6 +23,7 @@
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/views/paintbrush.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "processing/curves.h"
 #include "gui/dialogs/progressdialog.h"
 #include "gui/mainwindow/info.h"

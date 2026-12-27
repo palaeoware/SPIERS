@@ -20,6 +20,7 @@
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "project/segment.h"
 #include "undo/undo.h"
 

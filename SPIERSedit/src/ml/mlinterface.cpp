@@ -19,6 +19,7 @@
 #include "project/segment.h"
 
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "app/globals.h"
 #include "project/projectmanager.h"
 #include "project/labelledpoint.h"

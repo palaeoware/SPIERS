@@ -19,6 +19,7 @@
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../../../SPIERScommon/src/customstyletheme.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "io/fileio.h"
 #include "app/guistate.h"
 #include "gui/dialogs/progressdialog.h"

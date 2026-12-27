@@ -22,31 +22,19 @@
 #include "project/mask.h"
 #include "project/projectmanager.h"
 #include "io/fileio.h"
-#include "gui/mainwindow/mainwindow.h"
-#include "gui/views/histogramview.h"
 #include "project/segment.h"
 
-#include <QGraphicsPixmapItem>
 #include <QImage>
 #include <QColor>
 #include <QTime>
-#include <QTransform>
 #include <math.h>
 #include "processing/curves.h"
-#include "gui/views/slicescene.h"
-#include "gui/views/curvemarkers.h"
-#include "gui/views/paintbrush.h"
-#include "gui/mainwindow/mainwindow.h"
 #include "gui/dialogs/mlupdateblockingdialog.h"
 
 #include <QDebug>
 
 //add these to scene at some point!
 
-void SaveMainImage(QString fname)
-{
-    guiState().mainImage()->pixmap().save(fname);
-}
 
 
 // Calculate the distance between
@@ -583,47 +571,21 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
 }
 
 
-void ClearImages()
-{
-    //called to reset on a reload
-    delete guiState().mainImage();
-    delete guiState().scene();
-}
 
-void InitImage(QGraphicsView *gv)
+
+
+void ResetGreyArrays()
 {
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    //Set up all display objects after a load
-    int i;
-
-//  if (Active==false) return;
-
-    QGraphicsPixmapItem *mainImage = new QGraphicsPixmapItem(slices.files.at(0));
-    guiState().setMainImage(mainImage);
-    guiState().setScene(new SliceScene);
-
     //the project owns its grey array images (the cache keeps copies of its own)
     qDeleteAll(greyArrays);
     greyArrays.clear();
 
     if (guiState().active()) ClearCache();
-    for (i = 0; i < segmentCount; i++) greyArrays.append(nullptr); //sets up segment arrays
-
-    // The source image size (the main image's pixmap) is stored by the caller,
-    // MainWindow::Start(), together with the working size in one step.
-
-    mainImage->setCursor(Qt::BlankCursor);
-    mainImage->setZValue(0);
-    guiState().scene()->addItem(mainImage);
-
-    gv->setScene(guiState().scene());
-    gv->show();
-
+    for (int i = 0; i < segmentCount; i++) greyArrays.append(nullptr); //sets up segment arrays
 }
-
 
 void AlterImage(QImage *myimage)
 {
@@ -824,51 +786,6 @@ void AlterImage(QImage *myimage)
 }
 
 
-void ShowImage(QGraphicsView *gv)
-{
-    const ProjectGeometry geometry = requireProject()->geometry();
-    //qDebug()<<"Here in Graphics View2";
-    QTransform identity; //will default to this
-    if (guiState().active() == false) return;
-    QImage myimage(geometry.cwidth, geometry.cheight, QImage::Format_RGB32);
-
-    //qDebug()<<cwidth;
-    //qDebug()<<cheight;
-
-    AlterImage(&myimage); //Preprocess original image (contrast, transparency), add new one
-    guiState().mainImage()->setPixmap(QPixmap::fromImage(myimage));
-
-    gv->setSceneRect(myimage.rect()); //keep scene size to this image - in case of curve markers for instance dragging it out
-    const double zoom = requireProject()->displaySettings().zoom;
-    if (guiState().viewZoom() != zoom)
-    {
-        gv->setTransform(identity);
-        gv->scale(zoom, zoom);
-        guiState().setViewZoom(zoom);
-    }
-
-
-    guiState().histogram()->Refresh();
-
-    //Do curve markers
-
-    DrawCurveMarkers(gv->scene());
-
-    MainWindow *mw = static_cast<MainWindow *>(gv->parent()->parent());
-    if (geometry.greyImage)
-    {
-        mw->generationPanel->LinearRedSpinBox->setVisible(false);
-        mw->generationPanel->LinearGreenSpinBox->setVisible(false);
-        mw->generationPanel->LinearBlueSpinBox->setVisible(false);
-    }
-    else
-    {
-        mw->generationPanel->LinearRedSpinBox->setVisible(true);
-        mw->generationPanel->LinearGreenSpinBox->setVisible(true);
-        mw->generationPanel->LinearBlueSpinBox->setVisible(true);
-    }
-
-}
 
 
 QByteArray DoMaskLocking()

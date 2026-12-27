@@ -19,6 +19,7 @@
 #include "processing/beamhardening.h"
 #include "gui/views/beamhardeningcentericon.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "app/guistate.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "ml/mlinterface.h"

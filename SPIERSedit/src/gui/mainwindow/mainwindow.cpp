@@ -23,6 +23,7 @@
 #include "gui/widgets/actionicons.h"
 #include "app/appsettings.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "io/fileio.h"
 #include "gui/dialogs/generatetestdata.h"
 #include "app/guistate.h"

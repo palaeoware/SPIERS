@@ -21,6 +21,7 @@
 #include "gui/dialogs/contrastdialog.h"
 #include "gui/dialogs/deletemaskdialog.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "app/guistate.h"
 #include "project/mask.h"
 #include "gui/panels/maskspanel.h"

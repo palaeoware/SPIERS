@@ -24,6 +24,7 @@
 #include "project/slicewriter.h"
 #include "io/fileio.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/views/paintbrush.h"
 

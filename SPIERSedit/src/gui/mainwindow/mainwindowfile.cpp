@@ -18,6 +18,7 @@
 #include "gui/mainwindow/mainwindow.h"
 #include "app/appsettings.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "io/fileio.h"
 #include "app/guistate.h"
 #include "gui/dialogs/moredialog.h"

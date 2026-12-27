@@ -17,6 +17,7 @@
 
 #include "gui/mainwindow/mainwindow.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "gui/dialogs/distributesegmentsdialog.h"
 #include "app/guistate.h"
 #include "ml/mlfeaturepresets.h"

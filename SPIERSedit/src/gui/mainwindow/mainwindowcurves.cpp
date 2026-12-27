@@ -20,6 +20,7 @@
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "gui/dialogs/curveresizedialog.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "app/guistate.h"
 #include "project/outputobject.h"
 #include "project/segment.h"

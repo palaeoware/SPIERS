@@ -268,11 +268,11 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel |
 | `gui/panels/` | the docked panels' contents, `UndoHistoryPanel`, `PanelScrollArea` |
 | `gui/dialogs/` | every dialog, `ProgressDialog`, `SlowWorkProgress` |
-| `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon, the curve node markers (`DrawCurveMarkers()`) |
+| `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon, the curve node markers (`DrawCurveMarkers()`), the slice image in the main view (`sliceimage.h`: `InitImage()`, `ShowImage()`) |
 | `gui/widgets/` | small widgets and helpers: `KeysafeSpinBox`, the themed action icons, `NameColumnFitter` |
 
 Put a new file in the folder of its area and list it in `spierseditsources.pri` with its folder.
-Aim: nothing outside `gui/` includes a `gui/` header. Not yet true for `processing/display` (it draws as well as computes: split it), `undo/undo.h` (`CommandStep` takes the `MainWindow`), and
+Aim: nothing outside `gui/` includes a `gui/` header. Not yet true for `processing/display` (`GenerateLabels()` reads the slice list and the ML dialog), `undo/undo.h` (`CommandStep` takes the `MainWindow`), and
 `io/exportspv`, `io/output` and `processing/beamhardening` (widget headers). Do not add more.
 
 ## Source layout of MainWindow

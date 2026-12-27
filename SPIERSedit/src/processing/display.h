@@ -18,8 +18,7 @@
 #ifndef __DISPLAY_H__
 #define __DISPLAY_H__
 
-#include <QGraphicsView>
-#include <QGraphicsScene>
+#include <QImage>
 #include <QString>
 #include "app/globals.h"
 #include "project/bytearray2d.h"
@@ -28,10 +27,11 @@
 #include "project/labelledpoint.h"
 #include "processing/generationmethod.h"
 
-extern void ShowImage(QGraphicsView *gv);
-extern void InitImage(QGraphicsView *gv);
 extern QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage);
-extern void ClearImages();
+/// Empties the project's grey arrays (one empty entry per segment) and, once running, the slice cache
+extern void ResetGreyArrays();
+/// Makes the slice image shown in the main view (source data, masks, segments) into @p myimage
+extern void AlterImage(QImage *myimage);
 extern void MakeLinearGreyScale(int seg, int fnum, bool flag);
 extern void ApplyLCE(int seg, int fnum, bool flag);
 extern void ApplyGradient(int seg, int fnum);
@@ -48,7 +48,6 @@ extern uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, 
 /// One pixel of a segment's grey levels made by @p method (linear, range or LCE; 0 otherwise)
 extern uchar GenPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation);
 extern double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg);
-extern void SaveMainImage(QString fname);
 extern QByteArray DoMaskLocking();
 extern QVector<int> GetSegmentMap();
 

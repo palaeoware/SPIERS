@@ -31,6 +31,7 @@
 #include "project/segment.h"
 #include "gui/dialogs/selectsegmentdialog.h"
 #include "processing/display.h"
+#include "gui/views/sliceimage.h"
 #include "editcoretests.h"
 #include "io/fileio.h"
 #include "app/globals.h"
