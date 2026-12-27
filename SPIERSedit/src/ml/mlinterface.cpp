@@ -698,7 +698,18 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
         labels.clear();
     }
 
-    auto newLabels = GenerateLabels(mainWin, samplePercent);
+    QList<int> selectedSlices;
+    for (int k = 0; k < mainWin->SliceSelectorList->count(); k++)
+    {
+        if (mainWin->SliceSelectorList->item(k)->isSelected())
+        {
+            selectedSlices << k;
+        }
+    }
+    auto newLabels = GenerateLabels(selectedSlices, samplePercent, [](int slice)
+    {
+        MLUpdateBlockingDialog::updateDetailText(QString("Slice %1").arg(slice));
+    });
     labels.append(newLabels);
     return true;
 

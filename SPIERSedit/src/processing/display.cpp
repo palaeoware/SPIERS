@@ -29,7 +29,6 @@
 #include <QTime>
 #include <math.h>
 #include "processing/curves.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
 
 #include <QDebug>
 
@@ -495,13 +494,12 @@ uint32_t SampleHash(int x, int y, int z)
 
 //Modified GenerateThresh to generate a byte array of segment numbers (=labels for ML)
 //A few other simplfications too
-QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
+QList<LabelledPoint> GenerateLabels(const QList<int> &sliceIndexes, int percentage, const std::function<void(int)> &sliceStarted)
 {
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
     SaveLocks(requireProject()->currentFile());
     // The loop below reads every selected slice, the current one included,
@@ -511,54 +509,51 @@ QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage)
     //First - work out segments at each point
     QList<LabelledPoint> labels;
 
-    for (int k = 0; k < slices.files.count(); k++)
+    for (const int k : sliceIndexes)
     {
-        if (mw->SliceSelectorList->item(k)->isSelected())
+        sliceStarted(k);
+        for (int n = 0; n < segmentCount; n++)
         {
-            MLUpdateBlockingDialog::updateDetailText(QString("Slice %1").arg(k));
-            for (int n = 0; n < segmentCount; n++)
+            LoadGreyData(k, n);
+        }
+        LoadLocks(k);
+
+
+        QList <uchar *> GApointers;
+        //set up my pointers - an optimisation to point straight to data
+        for (int n = 0; n < segmentCount; n++)
+            GApointers.append(greyArrays[n]->bits());
+
+        uchar *ldata = (uchar *) lockBuffer.data(); //ditto locks
+
+        for (int jx = 0; jx < geometry.fwidth; jx++)
+            for (int jy = 0; jy < geometry.fheight; jy++)
             {
-                LoadGreyData(k, n);
-            }
-            LoadLocks(k);
-
-
-            QList <uchar *> GApointers;
-            //set up my pointers - an optimisation to point straight to data
-            for (int n = 0; n < segmentCount; n++)
-                GApointers.append(greyArrays[n]->bits());
-
-            uchar *ldata = (uchar *) lockBuffer.data(); //ditto locks
-
-            for (int jx = 0; jx < geometry.fwidth; jx++)
-                for (int jy = 0; jy < geometry.fheight; jy++)
+                if (ldata[((geometry.fheight - jy - 1) * geometry.fwidth + jx) * 2] > 0) //if locked
                 {
-                    if (ldata[((geometry.fheight - jy - 1) * geometry.fwidth + jx) * 2] > 0) //if locked
+                    //qDebug()<<"Pixel locked "<<k<<jx<<jy;
+                    int high = 128;
+                    int seg = -1;
+                    //n=j*4;
+                    for (int i = 0; i < segmentCount; i++)
                     {
-                        //qDebug()<<"Pixel locked "<<k<<jx<<jy;
-                        int high = 128;
-                        int seg = -1;
-                        //n=j*4;
-                        for (int i = 0; i < segmentCount; i++)
-                        {
-                            int temp = (int)  * ((greyArrays[i]->bits()) + jy * geometry.fwidth4 + jx);
-                            if (temp > 255) temp = 255;
-                            if (temp < 0) temp = 0;
+                        int temp = (int)  * ((greyArrays[i]->bits()) + jy * geometry.fwidth4 + jx);
+                        if (temp > 255) temp = 255;
+                        if (temp < 0) temp = 0;
 
-                            if (temp >= high)
-                            {
-                                high = temp;
-                                seg = i;
-                            }
-                        }
-                        if (seg != -1)
+                        if (temp >= high)
                         {
-                            if ((int)(SampleHash(jx, jy, k) % 100) < percentage)
-                                labels.append(LabelledPoint(jx, jy, k, seg));
+                            high = temp;
+                            seg = i;
                         }
                     }
+                    if (seg != -1)
+                    {
+                        if ((int)(SampleHash(jx, jy, k) % 100) < percentage)
+                            labels.append(LabelledPoint(jx, jy, k, seg));
+                    }
                 }
-        }
+            }
     }
 
     //Restore data for normal operation

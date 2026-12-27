@@ -272,8 +272,13 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `gui/widgets/` | small widgets and helpers: `KeysafeSpinBox`, the themed action icons, `NameColumnFitter` |
 
 Put a new file in the folder of its area and list it in `spierseditsources.pri` with its folder.
-Aim: nothing outside `gui/` includes a `gui/` header. Not yet true for `processing/display` (`GenerateLabels()` reads the slice list and the ML dialog), `undo/undo.h` (`CommandStep` takes the `MainWindow`), and
-`io/exportspv`, `io/output` and `processing/beamhardening` (widget headers). Do not add more.
+Aim: nothing outside `gui/` includes a `gui/` header. `processing/display` and `processing/curves` now compute only
+(their drawing is in `gui/views/sliceimage` and `gui/views/curvemarkers`; questions and progress come in as callbacks,
+as in `KillNode()` and `GenerateLabels()`). Not yet true for: `app/globals.h` (includes `mainwindow.h`, so nearly every
+file does), `undo/undo.h` (`CommandStep` takes the `MainWindow`), `undo/threedstroke.cpp` (the brush, the Generation
+panel, `SlowWorkProgress`), `io/exportdxf` and `io/exportspv` (dialogs in `io/`), `io/output` and
+`processing/beamhardening` (widget parameters), and `ml/` (`MLUpdateBlockingDialog` in every feature, `MLInterface`
+reaches the window). Do not add more.
 
 ## Source layout of MainWindow
 

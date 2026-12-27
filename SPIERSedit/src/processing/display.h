@@ -24,10 +24,14 @@
 #include "project/bytearray2d.h"
 #include "processing/beamhardening.h"
 #include <QList>
+
+#include <functional>
 #include "project/labelledpoint.h"
 #include "processing/generationmethod.h"
 
-extern QList<LabelledPoint> GenerateLabels(MainWindow *mw, int percentage);
+/// The machine-learning training labels of the given working slices (in order): a sample of @p percentage of
+/// each slice's locked pixels, labelled with the segment brightest there. @p sliceStarted is told each slice.
+extern QList<LabelledPoint> GenerateLabels(const QList<int> &sliceIndexes, int percentage, const std::function<void(int)> &sliceStarted);
 /// Empties the project's grey arrays (one empty entry per segment) and, once running, the slice cache
 extern void ResetGreyArrays();
 /// Makes the slice image shown in the main view (source data, masks, segments) into @p myimage
