@@ -205,6 +205,7 @@ private slots:
     void localContrastGeneration();
     void displayComposite();
     void machineLearningTrainAndGenerate();
+    void machineLearningShowsProgressAndCanBeCancelled();
     void legacyPolynomialOnlyForOlderProjects();
     void resampleChangesBinning();
     void gradientSkipsSlicesWithoutTheCurve();

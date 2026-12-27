@@ -31,7 +31,11 @@
 #include "testharness.h"
 
 #include <QApplication>
+#include <QLabel>
+#include <QPushButton>
+#include <QRegularExpression>
 #include <QScopeGuard>
+#include <QSet>
 #include <QTest>
 #include <QTimer>
 
@@ -47,6 +51,48 @@ bool generationProject(const QString &name, QString *error)
     spec.seed = 202;
     return Harness::createProject(spec, 1, error);
 }
+
+/**
+ *
+ * Watches the machine-learning progress dialog: the title of each one shown,
+ * and the slices its "Slice N Feature: ..." text names as it is drawn. With
+ * cancelOnShow, presses the dialog's Cancel as soon as it is shown.
+ *
+ **/
+class MLProgressWatcher : public QObject
+{
+public:
+    QStringList titles;   /// The window title of each dialog shown
+    QSet<int> slices;     /// The slices named in the dialog's text
+    bool cancelOnShow = false;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::Show && watched->inherits("MLUpdateBlockingDialog"))
+        {
+            QWidget *dialog = static_cast<QWidget *>(watched);
+            titles.append(dialog->windowTitle());
+            QPushButton *cancel = dialog->findChild<QPushButton *>();
+            if (cancelOnShow && cancel != nullptr)
+            {
+                // Queued: the dialog takes it while it processes events during the work
+                QMetaObject::invokeMethod(cancel, &QPushButton::click, Qt::QueuedConnection);
+            }
+        }
+        else if (event->type() == QEvent::Paint && watched->parent() != nullptr && watched->parent()->inherits("MLUpdateBlockingDialog"))
+        {
+            QLabel *label = qobject_cast<QLabel *>(watched);
+            static const QRegularExpression slicePattern(QStringLiteral("^Slice (\\d+) Feature"));
+            const QRegularExpressionMatch match = label != nullptr ? slicePattern.match(label->text()) : QRegularExpressionMatch();
+            if (match.hasMatch())
+            {
+                slices.insert(match.captured(1).toInt());
+            }
+        }
+        return false;
+    }
+};
 
 }
 
@@ -257,6 +303,44 @@ void TestGeneration::machineLearningTrainAndGenerate()
              qPrintable(QStringLiteral("generation reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
 
     VERIFY_GOLDEN(QStringLiteral("generation_ml_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Machine-learning work shows its progress in the ML dialog, and the dialog's
+ * Cancel stops it: Calculate features goes through every selected slice,
+ * but stops after the first when Cancel is pressed.
+ *
+ **/
+void TestGeneration::machineLearningShowsProgressAndCanBeCancelled()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_ml_progress"), &error), qPrintable(error));
+    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::processEvents(200);
+    Harness::selectAllSlices();
+    const int sliceCount = requireProject()->slices().files.count();
+    QVERIFY(sliceCount > 2);
+
+    MLProgressWatcher watcher;
+    qApp->installEventFilter(&watcher);
+    auto removeWatcher = qScopeGuard([&watcher]
+    {
+        qApp->removeEventFilter(&watcher);
+    });
+
+    Harness::invokeWindowSlot("on_actionCalculate_Features_triggered");
+    Harness::processEvents(100);
+    QCOMPARE(watcher.titles, QStringList{QStringLiteral("Calculating Feature Data")});
+    QCOMPARE(watcher.slices.size(), sliceCount);
+
+    watcher.titles.clear();
+    watcher.slices.clear();
+    watcher.cancelOnShow = true;
+    Harness::invokeWindowSlot("on_actionCalculate_Features_triggered");
+    Harness::processEvents(100);
+    QCOMPARE(watcher.titles, QStringList{QStringLiteral("Calculating Feature Data")});
+    QCOMPARE(watcher.slices, QSet<int>{0});
 }
 
 /**
