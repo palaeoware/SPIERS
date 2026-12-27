@@ -522,13 +522,6 @@ private:
 
     /**
      *
-     * Low-level Qt event handler; currently a passthrough to QWidget::event().
-     *
-     **/
-    bool event(QEvent *event) override;
-
-    /**
-     *
      * Watches the panels for their close button (a Close event): the panel's
      * Window menu item is unticked through the same path as the menu.
      *

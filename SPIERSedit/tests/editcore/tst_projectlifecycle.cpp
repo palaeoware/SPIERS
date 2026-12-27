@@ -47,7 +47,10 @@
 #include <QComboBox>
 #include <QDataStream>
 #include <QDialogButtonBox>
+#include <QApplication>
 #include <QDockWidget>
+#include <QMouseEvent>
+#include <QStyle>
 #include <QTabWidget>
 #include <QTreeWidget>
 #include <QHeaderView>
@@ -365,6 +368,98 @@ void TestProjectLifecycle::dockPanelsFillTheirColumn()
                          .arg(scrollArea->widget()->width()).arg(scrollArea->viewport()->width());
             }
         }
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
+/**
+ *
+ * Each side of docked panels can be made wider and narrower by dragging the
+ * separator between it and the slice view with the mouse, as the user does.
+ * The side is first widened by code (resizeDocks()), so that it can also be
+ * dragged narrower, and put back at the end.
+ *
+ **/
+void TestProjectLifecycle::dockSidesCanBeDraggedWiderAndNarrower()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_dock_drag");
+    spec.slices = 3;
+    spec.seed = 97;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    auto settle = []()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            QCoreApplication::processEvents();
+        }
+    };
+    // A panel on screen on the side (a panel tabbed behind another is "visible" but off screen)
+    auto shownOn = [window](Qt::DockWidgetArea area) -> QDockWidget *
+    {
+        for (QDockWidget *dock : window->findChildren<QDockWidget *>())
+        {
+            if (dock->isVisible() && !dock->isFloating() && window->dockWidgetArea(dock) == area && !dock->visibleRegion().isEmpty())
+            {
+                return dock;
+            }
+        }
+        return nullptr;
+    };
+    settle();
+    const int separatorWidth = window->style()->pixelMetric(QStyle::PM_DockWidgetSeparatorExtent, nullptr, window);
+    QStringList problems;
+    for (const Qt::DockWidgetArea area : {Qt::LeftDockWidgetArea, Qt::RightDockWidgetArea})
+    {
+        QDockWidget *dock = shownOn(area);
+        QVERIFY(dock != nullptr);
+        const QString side = area == Qt::LeftDockWidgetArea ? QStringLiteral("left") : QStringLiteral("right");
+        const int startWidth = dock->width();
+        window->resizeDocks({dock}, {startWidth + 100}, Qt::Horizontal);
+        settle();
+        // The separator between the side and the slice view, in window coordinates
+        auto separatorPoint = [window, dock, area, separatorWidth]()
+        {
+            const QRect geometry = dock->geometry();
+            const int x = area == Qt::LeftDockWidgetArea ? geometry.right() + 1 + separatorWidth / 2 : geometry.left() - 1 - separatorWidth / 2;
+            return QPoint(x, geometry.center().y());
+        };
+        // Mouse events with the left button held throughout (QTest::mouseMove() sends no buttons)
+        auto drag = [window, &separatorPoint, &settle](int dx)
+        {
+            const QPoint from = separatorPoint();
+            auto send = [window](QEvent::Type type, const QPoint &at, Qt::MouseButton button, Qt::MouseButtons held)
+            {
+                QMouseEvent event(type, QPointF(at), QPointF(window->mapToGlobal(at)), button, held, Qt::NoModifier);
+                QApplication::sendEvent(window, &event);
+            };
+            send(QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
+            for (int step = 1; step <= 4; step++)
+            {
+                send(QEvent::MouseMove, from + QPoint(dx * step / 4, 0), Qt::NoButton, Qt::LeftButton);
+                settle();
+            }
+            send(QEvent::MouseButtonRelease, from + QPoint(dx, 0), Qt::LeftButton, Qt::NoButton);
+            settle();
+        };
+        const int outward = area == Qt::LeftDockWidgetArea ? 1 : -1;
+        const int before = dock->width();
+        drag(-40 * outward);
+        const int narrowed = dock->width();
+        if (narrowed >= before)
+        {
+            problems << QStringLiteral("%1 side: dragging its separator inwards left it %2 px (was %3)").arg(side).arg(narrowed).arg(before);
+        }
+        drag(40 * outward);
+        const int widened = dock->width();
+        if (widened <= narrowed)
+        {
+            problems << QStringLiteral("%1 side: dragging its separator outwards left it %2 px (was %3)").arg(side).arg(widened).arg(narrowed);
+        }
+        window->resizeDocks({dock}, {startWidth}, Qt::Horizontal);
+        settle();
     }
     QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
 }

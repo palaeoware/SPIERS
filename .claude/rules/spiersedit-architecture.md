@@ -334,6 +334,9 @@ A panel's width in its form (350 px, 180 px on the left) is a minimum only, rais
 panels of a side share its width and fill it, and the user can drag a side wider (saved with the window layout in
 the `.spe`). Do not give a dock or its contents a maximum width again: a side widened by another panel then leaves
 a gap beside it (`TestProjectLifecycle::dockPanelsFillTheirColumn`).
+The separators between the sides and the slice view are drawn, show the resize cursor and are dragged by
+`QMainWindow::event()`: `MainWindow` must not override `event()` without passing events on to it (an override
+that called `QWidget::event()` left the sides fixed until 2026; `TestProjectLifecycle::dockSidesCanBeDraggedWiderAndNarrower`).
 Inside, the trees of the Masks, Segments, Curves and Output panels give the spare width to their name column
 (`NameColumnFitter::install(tree, column)`, in each panel's constructor; the last column no longer stretches). The
 column is never narrower than its names, and it refits on resizes, row changes and `resizeColumnToContents()`.

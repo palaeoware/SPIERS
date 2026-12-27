@@ -1081,14 +1081,6 @@ void MainWindow::SetUpGUIFromSettings()
     //qDebug()<<"Done mgui";
 }
 
-bool MainWindow::event ( QEvent *event )
-{
-    //new event handler
-    bool b;
-    b = QWidget::event(event);
-    return b;
-};
-
 /**
  *
  * Gives the editing modes, Undo and Redo their icons in the colours of the
