@@ -18,6 +18,7 @@
 #include "gui/dialogs/contrastdialog.h"
 #include "app/globals.h"
 #include "project/mask.h"
+#include "project/projectmanager.h"
 #include <QPainter>
 #include <QPicture>
 

@@ -20,6 +20,8 @@
 #include "gui/dialogs/mlupdateblockingdialog.h"
 #include "ml/features/mlfeaturegaussian.h"
 #include "ml/mlroislice.h"
+#include "ml/mlcachedaccess.h"
+#include "project/projectmanager.h"
 
 #include <cmath>
 

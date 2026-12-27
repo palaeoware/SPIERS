@@ -32,6 +32,7 @@
 #include "gui/dialogs/slicespacingdialog.h"
 #include "project/slicewriter.h"
 #include "undo/undo.h"
+#include "ml/mlinterface.h"
 
 #include <QFileDialog>
 #include <QFileInfo>

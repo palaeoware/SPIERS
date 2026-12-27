@@ -18,6 +18,8 @@
 #include "ml/features/mlfeaturetensorcomponentlocal.h"
 #include "app/globals.h"
 #include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlcachedaccess.h"
+#include "project/projectmanager.h"
 #include <cmath>
 
 MLFeatureTensorCoherenceLocal::MLFeatureTensorCoherenceLocal(Channel channel, int arg1)

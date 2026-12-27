@@ -19,6 +19,8 @@
 #include "gui/dialogs/mlupdateblockingdialog.h"
 #include "ml/features/mlfeatureintensity.h"
 #include "ml/mlroislice.h"
+#include "ml/mlcachedaccess.h"
+#include "project/projectmanager.h"
 
 MLFeatureSquareIntensity::MLFeatureSquareIntensity(Channel channel)
     : MLFeature(FeatureType::Square, channel, false, 0, 0)

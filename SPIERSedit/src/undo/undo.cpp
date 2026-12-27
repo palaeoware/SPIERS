@@ -22,6 +22,7 @@
 #include "project/outputobject.h"
 #include "project/segment.h"
 #include "undo/undo.h"
+#include "project/projectmanager.h"
 
 #include <QLocale>
 #include <QScopeGuard>

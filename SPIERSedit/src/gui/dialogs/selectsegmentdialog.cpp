@@ -18,6 +18,7 @@
 #include "project/segment.h"
 #include "gui/dialogs/selectsegmentdialog.h"
 #include "app/globals.h"
+#include "project/projectmanager.h"
 
 SelectSegmentDialog::SelectSegmentDialog( int seg, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)

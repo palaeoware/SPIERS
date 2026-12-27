@@ -19,6 +19,10 @@
 #include "app/globals.h"
 #include "project/mask.h"
 #include "project/segment.h"
+#include "project/projectmanager.h"
+#include "gui/mainwindow/mainwindow.h"
+
+#include <QLabel>
 
 extern void ShowInfo(int x, int y)
 {

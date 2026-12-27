@@ -22,8 +22,10 @@
 #include "app/globals.h"
 #include "gui/dialogs/progressdialog.h"
 #include "../../../../SPIERScommon/src/themeselectorwidget.h"
+#include "ml/mlinterface.h"
 
 #include <QVBoxLayout>
+#include <QMessageBox>
 
 SettingsDialog::SettingsDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)

@@ -20,6 +20,8 @@
 #include "ml/features/mlfeatureintensity.h"
 #include "ml/features/mlfeaturesquareintensity.h"
 #include "ml/mlroislice.h"
+#include "ml/mlcachedaccess.h"
+#include "project/projectmanager.h"
 
 #include <cmath>
 

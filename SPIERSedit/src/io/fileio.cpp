@@ -39,6 +39,7 @@
 #include <QDateTime>
 #include <QThread>
 #include <QBuffer>
+#include <QMessageBox>
 
 #include <optional>
 

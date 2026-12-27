@@ -30,6 +30,7 @@
 #include "app/globals.h"
 #include "ml/mlroislice.h"
 #include "gui/dialogs/mlupdateblockingdialog.h"
+#include "project/projectmanager.h"
 
 MLFileIO::MLFileIO()
 {}

@@ -21,6 +21,7 @@
 
 #include <cstdlib>
 #include <QSettings>
+#include <QMessageBox>
 
 // ============================================================================
 // UTILITY FUNCTIONS

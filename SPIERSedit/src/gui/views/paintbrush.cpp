@@ -23,6 +23,8 @@
 #include "processing/display.h"
 #include "project/segment.h"
 #include "stdlib.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "ml/mlinterface.h"
 #include <math.h>
 #include "gui/views/slicescene.h"  //for the scene
 #include <QPen>

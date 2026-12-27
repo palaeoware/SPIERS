@@ -22,6 +22,7 @@
 #include "project/mask.h"
 #include "project/outputobject.h"
 #include "project/segment.h"
+#include "project/projectmanager.h"
 #include <math.h>
 
 #include <QImage>

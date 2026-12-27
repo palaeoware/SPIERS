@@ -22,6 +22,7 @@
 #include "app/globals.h"
 
 #include "gui/dialogs/mlupdateblockingdialog.h"
+#include "project/projectmanager.h"
 //Slice data class constructor
 MLCachedSlice::MLCachedSlice(int featureCount, int zIndex, MLCachedAccess *parent)
 {

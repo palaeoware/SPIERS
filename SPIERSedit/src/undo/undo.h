@@ -26,6 +26,7 @@
 #include <functional>
 
 #include "app/globals.h"
+#include "project/project.h"
 #include "processing/curves.h"
 #include "undo/projectundohistory.h"
 #include "undo/threedstroke.h"

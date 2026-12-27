@@ -24,18 +24,11 @@
 #include <QByteArray>
 #include <QDir>
 #include <QImage>
-#include <QMessageBox>
 #include <QColor>
 #include <QtDebug>
-#include <QTreeWidgetItem>
-#include <QTabWidget>
 #include <QMutex>
-#include <QGraphicsRectItem>
-#include <QGraphicsTextItem>
 #include <QTime>
-#include "ml/mlinterface.h"
 #include "project/pointlist.h"
-#include "gui/mainwindow/mainwindow.h"
 
 // ============================================================================
 // COMPILE-TIME CONSTANTS

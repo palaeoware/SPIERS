@@ -27,8 +27,10 @@
 #include "gui/views/sliceimage.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/views/paintbrush.h"
+#include "ml/mlinterface.h"
 
 #include <QMutexLocker>
+#include <QMessageBox>
 
 ResampleDialog::ResampleDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)

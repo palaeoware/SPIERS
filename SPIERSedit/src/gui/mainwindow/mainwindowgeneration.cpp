@@ -26,6 +26,7 @@
 #include "gui/views/rangehistogramscene.h"
 #include "project/segment.h"
 #include "undo/undo.h"
+#include "ml/mlinterface.h"
 
 #include <optional>
 

@@ -274,8 +274,9 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 Put a new file in the folder of its area and list it in `spierseditsources.pri` with its folder.
 Aim: nothing outside `gui/` includes a `gui/` header. `processing/display` and `processing/curves` now compute only
 (their drawing is in `gui/views/sliceimage` and `gui/views/curvemarkers`; questions and progress come in as callbacks,
-as in `KillNode()` and `GenerateLabels()`). Not yet true for: `app/globals.h` (includes `mainwindow.h`, so nearly every
-file does), `undo/threedstroke.cpp` (the brush, the Generation
+as in `KillNode()` and `GenerateLabels()`). `app/globals.h` includes no widget or window header:
+include what a file uses (`project/projectmanager.h` for `requireProject()`, `mainwindow.h` for `g_mainWindow`).
+Not yet true for: `undo/threedstroke.cpp` (the brush, the Generation
 panel, `SlowWorkProgress`), `io/exportdxf` and `io/exportspv` (dialogs in `io/`), `io/output` and
 `processing/beamhardening` (widget parameters), and `ml/` (`MLUpdateBlockingDialog` in every feature, `MLInterface`
 reaches the window). Do not add more.

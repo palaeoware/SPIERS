@@ -19,6 +19,8 @@
 #include "gui/dialogs/mlupdateblockingdialog.h"
 #include "ml/features/mlfeaturegaussian.h"
 #include "ml/mlroislice.h"
+#include "ml/mlcachedaccess.h"
+#include "project/projectmanager.h"
 
 MLFeatureLoG::MLFeatureLoG(Channel channel, bool is3D, int arg1)
     : MLFeature(FeatureType::Laplacian_of_gaussian, channel, is3D, arg1, 0)

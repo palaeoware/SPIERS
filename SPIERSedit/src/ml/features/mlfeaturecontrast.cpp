@@ -18,6 +18,7 @@
 #include "ml/features/mlfeatureintensity.h"
 #include "ml/features/mlfeaturegaussian.h"
 #include "app/globals.h"
+#include "ml/mlcachedaccess.h"
 
 MLFeatureContrast::MLFeatureContrast(Channel channel, bool is3D, int arg1)
     : MLFeature(FeatureType::Contrast, channel, is3D, arg1, 0)

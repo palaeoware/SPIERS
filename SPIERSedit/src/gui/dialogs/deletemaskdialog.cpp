@@ -20,6 +20,7 @@
 #include "gui/dialogs/deletemaskdialog.h"
 #include "project/mask.h"
 #include "project/outputobject.h"
+#include "project/projectmanager.h"
 
 DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)

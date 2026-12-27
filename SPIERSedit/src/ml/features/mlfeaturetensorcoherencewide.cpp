@@ -18,6 +18,8 @@
 #include "ml/features/mlfeaturetensorcomponentwide.h"
 #include "app/globals.h"
 #include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlcachedaccess.h"
+#include "project/projectmanager.h"
 #include <cmath>
 
 MLFeatureTensorCoherenceWide::MLFeatureTensorCoherenceWide(Channel channel, int arg1)

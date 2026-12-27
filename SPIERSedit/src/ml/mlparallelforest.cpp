@@ -18,6 +18,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <QDebug>
 #include "app/globals.h"
+#include "project/projectmanager.h"
 
 MLParallelForest::MLParallelForest()
 {

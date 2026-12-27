@@ -22,6 +22,8 @@
 #include "ml/mlfileio.h"
 
 #include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "ml/mlinterface.h"
 
 #include <functional>
 #include <limits>

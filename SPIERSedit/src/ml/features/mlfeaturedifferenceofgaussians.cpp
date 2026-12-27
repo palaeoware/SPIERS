@@ -17,6 +17,7 @@
 #include "ml/features/mlfeaturedifferenceofgaussians.h"
 #include "ml/features/mlfeaturegaussian.h"
 #include "app/globals.h"
+#include "ml/mlcachedaccess.h"
 
 MLFeatureDifferenceOfGaussians::MLFeatureDifferenceOfGaussians(Channel channel, bool is3D, int arg1, int arg2)
     : MLFeature(FeatureType::Difference_of_gaussians, channel, is3D, arg1, arg2)

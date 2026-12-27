@@ -36,6 +36,7 @@
 #include "gui/dialogs/settingsdialog.h"
 #include "project/slicewriter.h"
 #include "gui/panels/undohistorypanel.h"
+#include "ml/mlinterface.h"
 
 #include <QActionGroup>
 #include <QApplication>
@@ -50,6 +51,7 @@
 #include <QScrollBar>
 #include <QStandardItemModel>
 #include <QTimer>
+#include <QMessageBox>
 
 static constexpr int PANEL_MINIMUM_HEIGHT = 30; /// Smallest height of a panel's scrolling contents (below its title bar)
 

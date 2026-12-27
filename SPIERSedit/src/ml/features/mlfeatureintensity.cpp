@@ -18,6 +18,7 @@
 #include "gui/dialogs/mlupdateblockingdialog.h"
 #include "ml/mlcachedaccess.h"
 #include "ml/mlroislice.h"
+#include "project/projectmanager.h"
 
 MLFeatureIntensity::MLFeatureIntensity(Channel channel)
     : MLFeature(FeatureType::Intensity, channel, false, 0, 0)

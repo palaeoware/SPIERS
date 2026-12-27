@@ -19,6 +19,8 @@
 #include "app/globals.h"
 #include "ml/features/mlfeaturegradientcomponent.h"
 #include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlcachedaccess.h"
+#include "project/projectmanager.h"
 
 #include <cmath>
 

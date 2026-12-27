@@ -51,6 +51,7 @@
 #include <QFileDialog>
 #include <QShortcut>
 #include <QtConcurrent/QtConcurrentRun>
+#include <QMessageBox>
 
 namespace
 {

@@ -17,8 +17,11 @@
 #include "app/globals.h"
 #include "processing/beamhardening.h"
 #include "io/fileio.h"
+#include "project/projectmanager.h"
 #include <QList>
 #include <QtMath>
+#include <QCoreApplication>
+#include <QEventLoop>
 
 BeamHardening::BeamHardening()
 {

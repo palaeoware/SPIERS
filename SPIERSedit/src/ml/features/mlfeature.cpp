@@ -40,6 +40,8 @@
 #include "ml/features/mlfeaturetensorcoherencelocal.h"
 #include "ml/features/mlfeaturetensorcoherencewide.h"
 #include "ml/mlroislice.h"
+#include "ml/mlcachedaccess.h"
+#include "project/projectmanager.h"
 
 MLFeature::MLFeature(FeatureType type, Channel channel, bool is3D, int arg1, int arg2)
 {

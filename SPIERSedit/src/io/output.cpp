@@ -22,6 +22,10 @@
 #include "io/fileio.h"
 #include "project/outputobject.h"
 #include "project/segment.h"
+#include "project/projectmanager.h"
+
+#include <QCoreApplication>
+#include <QEventLoop>
 
 uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry, const ProjectOutputSettings &output)
 {
