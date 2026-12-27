@@ -148,6 +148,9 @@ public:
     /// Build the MainWindow once per process; safe to call repeatedly
     static MainWindow *window();
 
+    /// The menus and docks that were enabled when the window was built, before any project was open (object names)
+    static QStringList enabledBeforeAnyProject();
+
     /// Root folder for this run's datasets (deleted at the end of the run)
     static QString workRoot();
 

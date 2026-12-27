@@ -39,10 +39,13 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QLineEdit>
+#include <QMenu>
+#include <QMenuBar>
 #include <QGraphicsSceneMouseEvent>
 #include <QMessageBox>
 #include <QPushButton>
@@ -57,6 +60,7 @@
 static constexpr int TEST_WINDOW_MARGIN = 20;              /// Gap between the screen corner and the test window
 static constexpr QSize TEST_WINDOW_SIZE = QSize(1840, 1000); /// The test window's size on every screen
 static MainWindow *s_window = nullptr;
+static QStringList s_enabledBeforeAnyProject;
 static QString s_workRoot;
 
 // ---------------------------------------------------------------------------
@@ -359,6 +363,20 @@ MainWindow *Harness::window()
     // Deliberately never deleted: ~MainWindow() writes the settings file and
     // the global preferences, which the tests must not do behind their back.
     s_window = new MainWindow();
+    for (const QAction *action : s_window->menuBar()->actions())
+    {
+        if (action->menu() != nullptr && action->isEnabled() && action->menu()->isEnabled())
+        {
+            s_enabledBeforeAnyProject << action->menu()->objectName();
+        }
+    }
+    for (const QDockWidget *dock : s_window->findChildren<QDockWidget *>())
+    {
+        if (dock->isEnabled())
+        {
+            s_enabledBeforeAnyProject << dock->objectName();
+        }
+    }
     // The window opens maximized, so its size would follow the screen the tests run on (layout and
     // scroll results with it): give it the same size everywhere, small enough for a 1920 x 1080 screen
     s_window->setWindowState(Qt::WindowNoState);
@@ -368,6 +386,12 @@ MainWindow *Harness::window()
     stopBackgroundTimers();
     processEvents(50);
     return s_window;
+}
+
+QStringList Harness::enabledBeforeAnyProject()
+{
+    window();
+    return s_enabledBeforeAnyProject;
 }
 
 void Harness::stopBackgroundTimers()

@@ -371,6 +371,59 @@ void TestProjectLifecycle::dockPanelsFillTheirColumn()
 
 /**
  *
+ * Before a project is open, the menus and panels that work on one are
+ * disabled; opening a project enables them. Before, the Masks menu and every
+ * panel but Generate could be used with no project open.
+ *
+ **/
+void TestProjectLifecycle::projectControlsWaitForAProject()
+{
+    const QStringList projectMenus = {QStringLiteral("menuMode"), QStringLiteral("menuSlice_Spacing"), QStringLiteral("menuOutput"),
+                                      QStringLiteral("menuUndo"), QStringLiteral("menuBrush"), QStringLiteral("menuMasks"),
+                                      QStringLiteral("menuSegments"), QStringLiteral("menuCurves"), QStringLiteral("menuML")
+                                     };
+    const QStringList projectDocks = {QStringLiteral("dockWidget_Main"), QStringLiteral("dockWidget_Generate"), QStringLiteral("SliceSelector"),
+                                      QStringLiteral("DockMasksSettings"), QStringLiteral("DockSegmentsSettings"),
+                                      QStringLiteral("DockCurvesSettings"), QStringLiteral("DockOutputSettings")
+                                     };
+    const QStringList enabledAtStart = Harness::enabledBeforeAnyProject();
+    QStringList problems;
+    for (const QString &name : projectMenus + projectDocks)
+    {
+        if (enabledAtStart.contains(name))
+        {
+            problems << name + QStringLiteral(" was enabled with no project open");
+        }
+    }
+
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_project_controls");
+    spec.slices = 3;
+    spec.seed = 89;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    for (const QString &name : projectMenus)
+    {
+        const QMenu *menu = window->findChild<QMenu *>(name);
+        if (menu == nullptr || !menu->isEnabled())
+        {
+            problems << name + QStringLiteral(" is not enabled with a project open");
+        }
+    }
+    for (const QString &name : projectDocks)
+    {
+        const QDockWidget *dock = window->findChild<QDockWidget *>(name);
+        if (dock == nullptr || !dock->isEnabled())
+        {
+            problems << name + QStringLiteral(" is not enabled with a project open");
+        }
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
+/**
+ *
  * In the Masks, Segments, Curves and Output panels the name column takes the
  * tree's spare width, so the columns fill the tree, also after the panel is
  * widened; it is never narrower than its names (a long one scrolls the tree

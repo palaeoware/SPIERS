@@ -418,7 +418,14 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     centerIcon = new BeamHardeningCenterIcon();
 
+    // The panels that work on a project wait for one: Start() enables them
+    dockWidget_Main->setEnabled(false);
     dockWidget_Generate->setEnabled(false);
+    SliceSelector->setEnabled(false);
+    DockMasksSettings->setEnabled(false);
+    DockSegmentsSettings->setEnabled(false);
+    DockCurvesSettings->setEnabled(false);
+    DockOutputSettings->setEnabled(false);
 }
 
 // ============================================================================
