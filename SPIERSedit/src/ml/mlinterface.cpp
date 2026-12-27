@@ -35,7 +35,7 @@
 #include "ml/mlparallelforest.h"
 #include "ml/mlroislice.h"
 #include "ml/mlsegmentvalues.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "io/fileio.h"
 
 #include <QDebug>
@@ -132,13 +132,13 @@ void MLInterface::RemoveAllCacheFiles(bool override)
                                   QMessageBox::No)
                 == QMessageBox::Yes)
         {
-            MLUpdateBlockingDialog::showDialog(g_mainWindow, "", "", "Deleting files");
+            MLProgress::show("", "", "Deleting files");
 
             for (const QString &file : files)
             {
                 dir.remove(file);
             }
-            MLUpdateBlockingDialog::hideDialog();
+            MLProgress::hide();
         }
     }
 }
@@ -324,15 +324,15 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
             return;
     }
 
-    MLUpdateBlockingDialog::showDialog(g_mainWindow, "", "", "Creating segments using ML data");
+    MLProgress::show("", "", "Creating segments using ML data");
 
     for (int i = 0; i < slices.files.count(); i++)
     {
 
         if ((SliceSelectorList->item(i))->isSelected())
         {
-            MLUpdateBlockingDialog::updateHighLevelText(QString("Slice %1").arg(i));
-            MLUpdateBlockingDialog::updateDetailText(QString("Fetching slice data"));
+            MLProgress::setHighLevelText(QString("Slice %1").arg(i));
+            MLProgress::setDetailText(QString("Fetching slice data"));
             LoadLocks(i);
             LoadMasks(i);
             for (int s = 0; s < segmentCount; s++)
@@ -342,7 +342,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
 
             ComputeSliceProbabilitiesFromVotes(i);
 
-            MLUpdateBlockingDialog::updateDetailText(QString("Storing slice data"));
+            MLProgress::setDetailText(QString("Storing slice data"));
             for (int s = 0; s < segmentCount; s++)
             {
                 if (writable.at(s))
@@ -350,13 +350,13 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
             }
         }
 
-        if (MLUpdateBlockingDialog::isCancelled())
+        if (MLProgress::isCancelled())
             break;
 
     }
 
     LoadAllData(requireProject()->currentFile());
-    MLUpdateBlockingDialog::hideDialog();
+    MLProgress::hide();
 }
 
 void MLInterface::UIActivateSelectedFeatures(bool activate)
@@ -439,7 +439,7 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
     if (!rf || !rf->IsValid())
         return;
 
-    MLUpdateBlockingDialog::updateDetailText(QString("Running ML model"));
+    MLProgress::setDetailText(QString("Running ML model"));
 
     MLROISlice roi(geometry.fwidth, geometry.fheight, DoMaskLocking());
     if (!roi.isValid())
@@ -452,7 +452,7 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
     if (!EnsureSliceProbabilityCache(sliceID, &roi))
         return;
 
-    MLUpdateBlockingDialog::updateDetailText(QString("Calculating segments from model outputs"));
+    MLProgress::setDetailText(QString("Calculating segments from model outputs"));
 
     //Segments absent from the model get 0; locked segments are never written
     const QVector<bool> writable = writableSegments();
@@ -601,7 +601,7 @@ void MLInterface::CalculateFeatureData()
     CreateSingletonsIfNeeded();
     WriteAllData(requireProject()->currentFile());
 
-    MLUpdateBlockingDialog::showDialog(mainWin, "Initialising", "", "Calculating Feature Data");
+    MLProgress::show("Initialising", "", "Calculating Feature Data");
     int featureCount = data->GetFeatureCount();
     for (int k = 0; k < slices.files.count(); k++)
     {
@@ -609,16 +609,16 @@ void MLInterface::CalculateFeatureData()
         {
             for (int i = 0; i < featureCount; i++)
             {
-                MLUpdateBlockingDialog::updateHighLevelText(QString("Slice %1 Feature: %2").arg(k).arg(data->GetFeature(i)->GetPrettyFullName()));
+                MLProgress::setHighLevelText(QString("Slice %1 Feature: %2").arg(k).arg(data->GetFeature(i)->GetPrettyFullName()));
 
                 float dummy = data->GetFeatureValueAt(0, 0, k, i);
                 Q_UNUSED(dummy);
             }
         }
-        if (MLUpdateBlockingDialog::isCancelled())
+        if (MLProgress::isCancelled())
             break;
     }
-    MLUpdateBlockingDialog::hideDialog();
+    MLProgress::hide();
 }
 
 void MLInterface::AutoSampleTrainAndGenerate()
@@ -648,7 +648,7 @@ void MLInterface::AutoSampleTrainAndGenerate()
 
     ShowImage(mainWin->graphicsView);
     UpdateStatusLabel();
-    MLUpdateBlockingDialog::hideDialog();
+    MLProgress::hide();
 }
 
 void MLInterface::ResizeCache()
@@ -676,7 +676,7 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
         return false;
     }
 
-    MLUpdateBlockingDialog::showDialog(mainWin, "Collecting training data", "", "Train");
+    MLProgress::show("Collecting training data", "", "Train");
 
     if (incremental)
     {
@@ -708,7 +708,7 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
     }
     auto newLabels = GenerateLabels(selectedSlices, samplePercent, [](int slice)
     {
-        MLUpdateBlockingDialog::updateDetailText(QString("Slice %1").arg(slice));
+        MLProgress::setDetailText(QString("Slice %1").arg(slice));
     });
     labels.append(newLabels);
     return true;
@@ -726,7 +726,7 @@ bool MLInterface::Train(bool noMessages)
     const QVector<bool> active = activeSegments();
     if (active.count(true) < 2)
     {
-        MLUpdateBlockingDialog::hideDialog();
+        MLProgress::hide();
         if (!noMessages) Message("At least two visible segments are required for ML training. Hidden segments are treated as absent.");
         return false;
     }
@@ -749,7 +749,7 @@ bool MLInterface::Train(bool noMessages)
             for (int s : shortSegments)
                 names.append(segments[s]->Name);
 
-            MLUpdateBlockingDialog::hideDialog();
+            MLProgress::hide();
             if (!noMessages)
                 Message(QString("You need at least two samples in each visible segment to perform training. Too few samples: %1. "
                                 "Add samples, or hide any segment that is absent from the region of interest.")
@@ -824,7 +824,7 @@ bool MLInterface::Train(bool noMessages)
                 excludedPixels);
             if (!roi.isValid())
             {
-                MLUpdateBlockingDialog::hideDialog();
+                MLProgress::hide();
                 if (!noMessages)
                 {
                     Message(
@@ -842,12 +842,12 @@ bool MLInterface::Train(bool noMessages)
             trainingPossibleTiles += roi.totalTileCount();
             trainingTileSize = roi.tileSize();
 
-            MLUpdateBlockingDialog::updateHighLevelText(
+            MLProgress::setHighLevelText(
                 QString("Fetching features for training %1%")
                 .arg(
                     (processedSampleCount * 100)
                     / trainingLabels.count()));
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString(
                     "Slice %1: %2 samples in %3 feature tiles")
                 .arg(sliceID + 1)
@@ -893,8 +893,8 @@ bool MLInterface::Train(bool noMessages)
              << "across" << sampledSliceCount << "slices"
              << "- tile size:" << trainingTileSize;
 
-    MLUpdateBlockingDialog::updateHighLevelText(QString("Training..."));
-    MLUpdateBlockingDialog::updateDetailText(QString(""));
+    MLProgress::setHighLevelText(QString("Training..."));
+    MLProgress::setDetailText(QString(""));
 
     InvalidateProbabilityCache();
 
@@ -909,7 +909,7 @@ bool MLInterface::Train(bool noMessages)
         m_trainedSegments.clear();
         m_trainedDescription.clear();
         UpdateStatusLabel();
-        if (!noMessages) MLUpdateBlockingDialog::hideDialog();
+        if (!noMessages) MLProgress::hide();
         if (!noMessages) Message("Training failed");
         return false;
     }
@@ -978,7 +978,7 @@ void MLInterface::SampleAndTrain(bool autoGen)
 
         //zero all old importances
         DoImportances();
-        MLUpdateBlockingDialog::hideDialog();
+        MLProgress::hide();
     }
 }
 
@@ -1158,7 +1158,7 @@ bool MLInterface::EnsureSliceProbabilityCache(
     cv::Mat probabilities;
     if (samples.rows > 0)
     {
-        MLUpdateBlockingDialog::updateDetailText(
+        MLProgress::setDetailText(
             QStringLiteral("Running ML model on %1 of %2 pixels")
             .arg(samples.rows)
             .arg(geometry.fwidth * geometry.fheight));

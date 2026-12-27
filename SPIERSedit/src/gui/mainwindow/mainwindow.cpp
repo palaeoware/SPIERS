@@ -37,6 +37,8 @@
 #include "project/slicewriter.h"
 #include "gui/panels/undohistorypanel.h"
 #include "ml/mlinterface.h"
+#include "ml/mlprogress.h"
+#include "gui/dialogs/mlupdateblockingdialog.h"
 
 #include <QActionGroup>
 #include <QApplication>
@@ -80,6 +82,8 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     {
         Error(message);
     });
+    // Machine-learning work shows its progress in the ML dialog
+    MLProgress::setListener(MLUpdateBlockingDialog::progressListener());
     setupUi(this);
     masksPanel->setMainWindow(this);
     segmentsPanel->setMainWindow(this);

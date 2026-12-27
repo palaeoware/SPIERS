@@ -17,7 +17,7 @@
 #include "ml/features/mlfeaturehessian.h"
 
 #include "app/globals.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "ml/features/mlfeaturegaussian.h"
 #include "ml/mlroislice.h"
 #include "ml/mlcachedaccess.h"
@@ -224,7 +224,7 @@ void MLFeatureHessian::CalcFeaturePrimitive2D(cv::Mat &mat, int sliceID, MLCache
     int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, 0);
     cv::Mat slice = data->GetWholeSliceFeature(sliceID, gauIndex);
 
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Calculating %1")
         .arg(GetPrettyFullName())
     );
@@ -273,7 +273,7 @@ void MLFeatureHessian::CalcFeaturePrimitive3D(cv::Mat &mat, int sliceID, MLCache
 
     const cv::Mat &cur = slices[1];
 
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Calculating %1")
         .arg(GetPrettyFullName())
     );
@@ -333,7 +333,7 @@ void MLFeatureHessian::CalcFeatureDeterminant2D(cv::Mat &mat, int sliceID, MLCac
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating %1 %2%")
                 .arg(GetPrettyFullName())
                 .arg((y * 100) / geometry.fheight)
@@ -381,7 +381,7 @@ void MLFeatureHessian::CalcFeatureDeterminant3D(cv::Mat &mat, int sliceID, MLCac
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating %1 %2%")
                 .arg(GetPrettyFullName())
                 .arg((y * 100) / geometry.fheight)

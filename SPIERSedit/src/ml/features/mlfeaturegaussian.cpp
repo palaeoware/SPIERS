@@ -16,7 +16,7 @@
  */
 #include "ml/features/mlfeaturegaussian.h"
 #include "app/globals.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "ml/features/mlfeatureintensity.h"
 #include "ml/mlroislice.h"
 #include "ml/mlcachedaccess.h"
@@ -136,7 +136,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
         float *outRow = temp.ptr<float>(y);
 
         if (y % 150 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
                 .arg(GetPrettyFullName())
                 .arg((y * 50) / geometry.fheight)
@@ -162,7 +162,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
     {
 
         if (y % 150 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
                 .arg(GetPrettyFullName())
                 .arg((y * 50) / geometry.fheight)
@@ -239,7 +239,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 150 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
                 .arg(GetPrettyFullName())
                 .arg((y * 100) / geometry.fheight)

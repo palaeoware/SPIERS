@@ -17,7 +17,7 @@
 #include "ml/features/mlfeaturetensorcoherencewide.h"
 #include "ml/features/mlfeaturetensorcomponentwide.h"
 #include "app/globals.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "ml/mlcachedaccess.h"
 #include "project/projectmanager.h"
 #include <cmath>
@@ -49,7 +49,7 @@ void MLFeatureTensorCoherenceWide::CalculateFeature(cv::Mat &mat, int sliceID, M
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating %1 %2%").arg(GetPrettyFullName()).arg((y * 100) / geometry.fheight));
 
         const float *xxRow = xx.ptr<float>(y);

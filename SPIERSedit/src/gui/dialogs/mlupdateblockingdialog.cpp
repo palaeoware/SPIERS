@@ -19,6 +19,8 @@
 //A ChatGPT special!
 
 #include "gui/dialogs/mlupdateblockingdialog.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "ml/mlprogress.h"
 
 #include <QCoreApplication>
 #include <QEventLoop>
@@ -220,4 +222,39 @@ bool MLUpdateBlockingDialog::isCancelled()
 
     return s_instance->cancelled;
 
+}
+
+namespace
+{
+/// Shows MLProgress in the dialog, over the main window
+class DialogProgressListener : public MLProgressListener
+{
+public:
+    void show(const QString &highLevelText, const QString &detailText, const QString &windowTitle) override
+    {
+        MLUpdateBlockingDialog::showDialog(g_mainWindow, highLevelText, detailText, windowTitle);
+    }
+    void setHighLevelText(const QString &text) override
+    {
+        MLUpdateBlockingDialog::updateHighLevelText(text);
+    }
+    void setDetailText(const QString &text) override
+    {
+        MLUpdateBlockingDialog::updateDetailText(text);
+    }
+    void hide() override
+    {
+        MLUpdateBlockingDialog::hideDialog();
+    }
+    bool isCancelled() const override
+    {
+        return MLUpdateBlockingDialog::isCancelled();
+    }
+};
+}
+
+MLProgressListener *MLUpdateBlockingDialog::progressListener()
+{
+    static DialogProgressListener listener;
+    return &listener;
 }

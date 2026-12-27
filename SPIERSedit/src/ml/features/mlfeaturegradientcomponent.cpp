@@ -19,7 +19,7 @@
 #include "app/globals.h"
 #include "ml/features/mlfeaturegaussian.h"
 #include "ml/mlroislice.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "ml/mlcachedaccess.h"
 #include "project/projectmanager.h"
 
@@ -67,7 +67,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < sliceList.fileCount);
 
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Calculating %1")
         .arg(GetPrettyFullName())
     );

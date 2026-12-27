@@ -16,7 +16,7 @@
  */
 #include "ml/features/mlfeaturesquareintensity.h"
 #include "app/globals.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "ml/features/mlfeatureintensity.h"
 #include "ml/mlroislice.h"
 #include "ml/mlcachedaccess.h"
@@ -41,7 +41,7 @@ void MLFeatureSquareIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCac
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
                 .arg(GetPrettyFullName())
                 .arg((y * 100) / geometry.fheight)

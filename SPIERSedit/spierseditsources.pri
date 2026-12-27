@@ -49,6 +49,7 @@ FORMS += \
 HEADERS += \
     $$PWD/src/processing/display.h \
     $$PWD/src/processing/generationmethod.h \
+    $$PWD/src/ml/mlprogress.h \
     $$PWD/src/processing/beamhardening.h \
     $$PWD/src/gui/views/beamhardeningcentericon.h \
     $$PWD/src/gui/views/paintbrush.h \
@@ -242,6 +243,7 @@ SOURCES += \
     $$PWD/src/gui/views/curvemarkers.cpp \
     $$PWD/src/gui/views/sliceimage.cpp \
     $$PWD/src/gui/mainwindow/commandstep.cpp \
+    $$PWD/src/ml/mlprogress.cpp \
     $$PWD/src/gui/views/previewwidget.cpp \
     $$PWD/src/project/project.cpp \
     $$PWD/src/project/slicecache.cpp \

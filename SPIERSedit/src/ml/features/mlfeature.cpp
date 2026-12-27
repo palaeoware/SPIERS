@@ -17,7 +17,7 @@
 #include "ml/features/mlfeature.h"
 #include <QDebug>
 #include "app/globals.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include <QString>
 #include <cmath>
 #include "opencv2/imgproc.hpp"
@@ -321,7 +321,7 @@ void MLFeature::CalcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Calculating %1")
         .arg(GetPrettyFullName())
     );
@@ -713,7 +713,7 @@ void MLFeature::CalcLocalMean2D(cv::Mat &out, const cv::Mat &in, int radiusLog2)
     {
 
         if (y % 150 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating 2D mean: %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -766,7 +766,7 @@ void MLFeature::CalcZMean(cv::Mat &out,
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating mean Z %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -804,7 +804,7 @@ void MLFeature::CalcLaplacian2D(cv::Mat &out, const cv::Mat &in, float scaleFact
     Q_ASSERT(in.cols == geometry.fwidth);
     Q_ASSERT(in.rows == geometry.fheight);
 
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Calculating Laplacian XY")
     );
 
@@ -824,7 +824,7 @@ void MLFeature::CalcSecondDerivativeXX(cv::Mat &out, const cv::Mat &in, float sc
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating second derivative XX %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -855,7 +855,7 @@ void MLFeature::CalcSecondDerivativeYY(cv::Mat &out, const cv::Mat &in, float sc
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating second derivative YY %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -886,7 +886,7 @@ void MLFeature::CalcSecondDerivativeXY(cv::Mat &out, const cv::Mat &in, float sc
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating second derivative XY %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -947,7 +947,7 @@ void MLFeature::CalcSecondDerivativeZZ(cv::Mat &out,
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating second derivative ZZ %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -989,7 +989,7 @@ void MLFeature::CalcSecondDerivativeXZ(cv::Mat &out,
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating second derivative XZ %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -1041,7 +1041,7 @@ void MLFeature::CalcSecondDerivativeYZ(cv::Mat &out,
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating second derivative YZ %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -1113,7 +1113,7 @@ void MLFeature::CalcGaussian2D(cv::Mat &out, const cv::Mat &in, float sigma)
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating Gaussian 2D: %1%")
                 .arg((y * 50) / geometry.fheight)
             );
@@ -1141,7 +1141,7 @@ void MLFeature::CalcGaussian2D(cv::Mat &out, const cv::Mat &in, float sigma)
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating Gaussian 2D: %1%")
                 .arg(50 + (y * 50) / geometry.fheight)
             );
@@ -1176,7 +1176,7 @@ void MLFeature::CalcFirstDerivativeX(cv::Mat &out, const cv::Mat &in, float scal
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating first derivative X %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -1206,7 +1206,7 @@ void MLFeature::CalcFirstDerivativeY(cv::Mat &out, const cv::Mat &in, float scal
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating first derivative Y %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -1249,7 +1249,7 @@ void MLFeature::CalcFirstDerivativeZ(cv::Mat &out,
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating first derivative Z %1%")
                 .arg((y * 100) / geometry.fheight)
             );
@@ -1273,7 +1273,7 @@ void MLFeature::CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Calculating %1")
         .arg(GetPrettyFullName())
     );

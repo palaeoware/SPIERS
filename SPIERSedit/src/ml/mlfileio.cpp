@@ -29,7 +29,7 @@
 #include <QtGlobal>
 #include "app/globals.h"
 #include "ml/mlroislice.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "project/projectmanager.h"
 
 MLFileIO::MLFileIO()
@@ -242,7 +242,7 @@ bool CreateTileFile(
 
 void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int fileIndex)
 {
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Writing cache file for feature %1 for slice %2").arg(featurename)
         .arg(fileIndex));
 
@@ -674,7 +674,7 @@ QString MLFileIO::GetWorkingPath()
 
 cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fileIndex,  bool &ok)
 {
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Loading cache file for feature %1 for slice %2").arg(featureName)
         .arg(fileIndex));
 
@@ -770,7 +770,7 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
 cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
 {
     const ProjectSlices slices = requireProject()->slices();
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Converting source file for slice %1").arg(sliceIndex)
     );
     QString filename = slices.files[sliceIndex];

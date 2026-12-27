@@ -18,7 +18,7 @@
 
 #include "app/globals.h"
 #include "ml/features/mlfeaturegradientcomponent.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "ml/mlcachedaccess.h"
 #include "project/projectmanager.h"
 
@@ -74,7 +74,7 @@ void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, M
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Calculating %1")
         .arg(GetPrettyFullName())
     );

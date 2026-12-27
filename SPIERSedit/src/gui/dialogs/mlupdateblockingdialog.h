@@ -21,6 +21,7 @@
 
 #include <QDialog>
 
+class MLProgressListener;
 class QLabel;
 
 class MLUpdateBlockingDialog : public QDialog
@@ -39,6 +40,9 @@ public:
     static void updateDetailText(const QString &text);
     static void hideDialog();
     static bool isCancelled();
+
+    /// The listener that shows MLProgress in this dialog, over the main window (MainWindow sets it at start)
+    static MLProgressListener *progressListener();
 
 private:
     QLabel *m_highLevelLabel;

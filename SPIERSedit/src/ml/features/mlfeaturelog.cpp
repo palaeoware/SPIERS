@@ -16,7 +16,7 @@
  */
 #include "ml/features/mlfeaturelog.h"
 #include "app/globals.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "ml/features/mlfeaturegaussian.h"
 #include "ml/mlroislice.h"
 #include "ml/mlcachedaccess.h"
@@ -181,7 +181,7 @@ void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *d
     int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, 0);
     cv::Mat slice = data->GetWholeSliceFeature(sliceID, gauIndex);
 
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Calculating %1")
         .arg(GetPrettyFullName())
     );
@@ -218,7 +218,7 @@ void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *d
     CalcLaplacian2D(xyTerm, slices[centralSliceIndex], scaleFactor);
     CalcSecondDerivativeZZ(zTerm, slices, centralSliceIndex, scaleFactor);
 
-    MLUpdateBlockingDialog::updateDetailText(
+    MLProgress::setDetailText(
         QString("Combining %1")
         .arg(GetPrettyFullName())
     );

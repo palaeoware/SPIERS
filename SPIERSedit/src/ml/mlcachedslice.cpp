@@ -21,7 +21,7 @@
 #include "ml/mlfileio.h"
 #include "app/globals.h"
 
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "project/projectmanager.h"
 //Slice data class constructor
 MLCachedSlice::MLCachedSlice(int featureCount, int zIndex, MLCachedAccess *parent)
@@ -241,7 +241,7 @@ void MLCachedSlice::FetchFeatureData(
                 MLFileIO::RemoveMatTiles(
                     featureName,
                     sliceIndex);
-                MLUpdateBlockingDialog::updateDetailText(
+                MLProgress::setDetailText(
                     QString(
                         "Loaded feature %1 for slice %2 "
                         "from file cache")
@@ -341,7 +341,7 @@ void MLCachedSlice::FetchFeatureData(
                       cache->GetXSize(),
                       CV_32F);
         }
-        MLUpdateBlockingDialog::updateDetailText(
+        MLProgress::setDetailText(
             QString("Calculating feature %1 for slice %2")
             .arg(
                 cache->GetFeature(feature)
@@ -449,7 +449,7 @@ void MLCachedSlice::FetchSourceData()
     else
     {
         //Load image from source file
-        MLUpdateBlockingDialog::updateDetailText(
+        MLProgress::setDetailText(
             QString("Fetching raw data slice %1 from source image")
             .arg(sliceIndex));
         sourceImage = MLFileIO::LoadMatFromImageFile(sliceIndex, cache->GetSourceColour());
@@ -462,7 +462,7 @@ void MLCachedSlice::FetchSourceData()
         else
         {
             //Do downsampling
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Binning raw data"));
             cv::Mat binned;
 

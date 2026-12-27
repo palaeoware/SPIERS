@@ -16,7 +16,7 @@
  */
 #include "ml/features/mlfeaturevariance.h"
 #include "app/globals.h"
-#include "gui/dialogs/mlupdateblockingdialog.h"
+#include "ml/mlprogress.h"
 #include "ml/features/mlfeatureintensity.h"
 #include "ml/features/mlfeaturesquareintensity.h"
 #include "ml/mlroislice.h"
@@ -243,7 +243,7 @@ void MLFeatureVariance::CalcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCache
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
                 .arg(GetPrettyFullName())
                 .arg((y * 100) / geometry.fheight)
@@ -316,7 +316,7 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
-            MLUpdateBlockingDialog::updateDetailText(
+            MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
                 .arg(GetPrettyFullName())
                 .arg((y * 100) / geometry.fheight)
