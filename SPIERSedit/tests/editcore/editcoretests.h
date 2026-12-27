@@ -78,6 +78,7 @@ private slots:
     void testMenuOnlyInDebugBuilds();
     void settingsMemoryBoxesHaveSafeRanges();
     void dockPanelsScrollRatherThanSquash();
+    void dockPanelsFillTheirColumn();
     void panelGetsItsHeightBackWhenShownAgain();
     void panelCloseButtonUnticksItsMenuItem();
     void cleanup();

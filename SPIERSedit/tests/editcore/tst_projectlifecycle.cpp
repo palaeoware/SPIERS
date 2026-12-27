@@ -281,6 +281,89 @@ void TestProjectLifecycle::dockPanelsScrollRatherThanSquash()
 
 /**
  *
+ * The panels of one side share its width: each fills it, and so do its
+ * contents (a panel is at least as wide as its form and its controls need,
+ * never capped). Widening a side with the mouse widens every panel on it.
+ * Before, a panel kept the fixed width of its form (350 px, 180 px on the
+ * left), so a side widened by another panel left a gap beside it, and a
+ * panel widened for its controls left its contents at the form width.
+ *
+ **/
+void TestProjectLifecycle::dockPanelsFillTheirColumn()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_dock_widths");
+    spec.slices = 3;
+    spec.seed = 79;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    auto settle = []()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            QCoreApplication::processEvents();
+        }
+    };
+    // The panels on screen on one side (a panel tabbed behind another is "visible" but off screen)
+    auto shownOn = [window](Qt::DockWidgetArea area)
+    {
+        QList<QDockWidget *> docks;
+        for (QDockWidget *dock : window->findChildren<QDockWidget *>())
+        {
+            if (dock->isVisible() && !dock->isFloating() && window->dockWidgetArea(dock) == area && !dock->visibleRegion().isEmpty())
+            {
+                docks << dock;
+            }
+        }
+        return docks;
+    };
+    settle();
+    const QList<Qt::DockWidgetArea> areas = {Qt::LeftDockWidgetArea, Qt::RightDockWidgetArea};
+    QList<QDockWidget *> widened;
+    QList<int> widthsBefore;
+    for (const Qt::DockWidgetArea area : areas)
+    {
+        const QList<QDockWidget *> docks = shownOn(area);
+        QVERIFY(!docks.isEmpty());
+        widened << docks.first();
+        widthsBefore << docks.first()->width();
+    }
+    window->resizeDocks(widened, {widthsBefore[0] + 120, widthsBefore[1] + 120}, Qt::Horizontal);
+    settle();
+
+    QStringList problems;
+    for (int side = 0; side < areas.count(); side++)
+    {
+        if (widened[side]->width() <= widthsBefore[side])
+        {
+            problems << widened[side]->objectName() + QStringLiteral(": its side did not widen");
+        }
+        const QList<QDockWidget *> docks = shownOn(areas[side]);
+        int sideWidth = 0;
+        for (QDockWidget *dock : docks)
+        {
+            sideWidth = qMax(sideWidth, dock->width());
+        }
+        for (QDockWidget *dock : docks)
+        {
+            if (dock->width() != sideWidth)
+            {
+                problems << QStringLiteral("%1: %2 px wide on a %3 px side").arg(dock->objectName()).arg(dock->width()).arg(sideWidth);
+            }
+            QScrollArea *scrollArea = qobject_cast<QScrollArea *>(dock->widget());
+            if (scrollArea && scrollArea->widget()->width() != scrollArea->viewport()->width())
+            {
+                problems << QStringLiteral("%1: contents %2 px wide in a %3 px view").arg(dock->objectName())
+                         .arg(scrollArea->widget()->width()).arg(scrollArea->viewport()->width());
+            }
+        }
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
+/**
+ *
  * Closing a panel gives its height to the others on that side; showing it
  * again gives it back, so the 3D preview (or any panel) returns to the
  * height it had rather than keeping the space it was lent.

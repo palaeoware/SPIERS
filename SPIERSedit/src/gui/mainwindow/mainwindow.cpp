@@ -1354,18 +1354,21 @@ void MainWindow::MakeDockScrollable(QDockWidget *dock)
     contents->setMinimumHeight(0);
     if (dock->minimumWidth() == dock->maximumWidth())
     {
-        // A panel with a fixed width in the form keeps it: its contents fit inside, beside the vertical scroll bar
+        // A panel with a fixed width in the form is at least that wide, its contents beside the vertical scroll bar
         scrollArea->ensurePolished(); // the style sheet's border sets frameWidth()
         const int besideContents = scrollArea->verticalScrollBar()->sizeHint().width() + 2 * scrollArea->frameWidth();
-        // unless its controls need more: the theme's larger font on screens wider than 1920 px made spin boxes clip
+        // or wider if its controls need it: the theme's larger font on screens wider than 1920 px made spin boxes clip
         const int needed = contents->minimumSizeHint().width() + besideContents;
-        if (needed > dock->maximumWidth())
-        {
-            dock->setMinimumWidth(needed);
-            dock->setMaximumWidth(needed);
-        }
-        const int roomForContents = dock->maximumWidth() - besideContents;
+        dock->setMinimumWidth(qMax(dock->minimumWidth(), needed));
+        const int roomForContents = dock->minimumWidth() - besideContents;
         contents->setMinimumWidth(qMin(contents->minimumWidth(), roomForContents));
+        // but never capped: the panels of a side share its width (the widest panel's, or as the user drags it),
+        // and each panel and its contents fill it rather than leaving a gap beside them
+        dock->setMaximumWidth(QWIDGETSIZE_MAX);
+        contents->setMaximumWidth(QWIDGETSIZE_MAX);
+        QSizePolicy policy = contents->sizePolicy();
+        policy.setHorizontalPolicy(QSizePolicy::Preferred);
+        contents->setSizePolicy(policy);
     }
     else
     {

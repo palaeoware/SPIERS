@@ -322,6 +322,11 @@ is in `GuiState` (`rebuildingLists()`, `noSelectionUpdate()`, `listPressIsDouble
 Panels (dock widgets): `SetUpDocks()` puts every panel's contents except the 3D preview in a scroll area
 (`MakeDockScrollable()`), so a crowded side scrolls inside each panel rather than squashing controls or growing
 the window. A new panel created in code must be made before that loop runs, or be passed to `MakeDockScrollable()`.
+A panel's width in its form (350 px, 180 px on the left) is a minimum only, raised to what its controls need
+(the larger font on wide screens): `MakeDockScrollable()` removes the maximum from the dock and its contents, so the
+panels of a side share its width and fill it, and the user can drag a side wider (saved with the window layout in
+the `.spe`). Do not give a dock or its contents a maximum width again: a side widened by another panel then leaves
+a gap beside it (`TestProjectLifecycle::dockPanelsFillTheirColumn`).
 
 ## SPE file format
 
