@@ -44,6 +44,11 @@ void GenerationPanel::setMainWindow(MainWindow *window)
     m_window = window;
 }
 
+GenerationMethod GenerationPanel::method() const
+{
+    return static_cast<GenerationMethod>(tabWidget->currentIndex());
+}
+
 void GenerationPanel::showSpinBoxValuesOnSliders()
 {
     const QList<QPair<QSlider *, QSpinBox *>> pairs =
@@ -173,12 +178,12 @@ void GenerationPanel::on_GenerateButton_clicked()
 
     //save all my data
     ProgressDialog dialog;
-    if (tabWidget->currentIndex() == 0) dialog.GenerateLinear(m_window->SliceSelectorList);
-    if (tabWidget->currentIndex() == 1) m_window->mlInterface()->Generate(m_window->SliceSelectorList);
-    if (tabWidget->currentIndex() == 2) dialog.GenerateRange(m_window->SliceSelectorList);
-    if (tabWidget->currentIndex() == 3) dialog.GenerateLCE(m_window->SliceSelectorList);
-    if (tabWidget->currentIndex() == 4) dialog.GenerateRadial(m_window->SliceSelectorList, m_window->bh);
-    if (tabWidget->currentIndex() == 5)
+    if (method() == GenerationMethod::Linear) dialog.GenerateLinear(m_window->SliceSelectorList);
+    if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->Generate(m_window->SliceSelectorList);
+    if (method() == GenerationMethod::Range) dialog.GenerateRange(m_window->SliceSelectorList);
+    if (method() == GenerationMethod::LCE) dialog.GenerateLCE(m_window->SliceSelectorList);
+    if (method() == GenerationMethod::Radial) dialog.GenerateRadial(m_window->SliceSelectorList, m_window->bh);
+    if (method() == GenerationMethod::Gradient)
     {
         dialog.GenerateGradient(m_window->SliceSelectorList);
         chkGradientsPreview->setChecked(false); //always turn off preview after a generate

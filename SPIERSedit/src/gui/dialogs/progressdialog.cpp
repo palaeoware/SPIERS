@@ -1263,7 +1263,7 @@ void ProgressDialog::CompressAllSourceFiles(int level)
 void ProgressDialog::Apply3DBrush(StrokeButton button)
 {
     //ML recalc only predicts for the current slice, so would write wrong data to other slices
-    if (requireProject()->currentMode() == EditMode::Recalc && g_mainWindow->generationPanel->tabWidget->currentIndex() == 1)
+    if (requireProject()->currentMode() == EditMode::Recalc && g_mainWindow->generationPanel->method() == GenerationMethod::MachineLearning)
     {
         Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
         return;

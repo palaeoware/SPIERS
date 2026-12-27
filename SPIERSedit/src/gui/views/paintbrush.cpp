@@ -922,7 +922,8 @@ void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByte
     int xoff, yoff;
     int ax, ay;
 
-    if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 1) //Special case - recalc for ML - affects all segments
+    const GenerationMethod method = g_mainWindow->generationPanel->method(); // read once, not per pixel
+    if (method == GenerationMethod::MachineLearning) //Special case - recalc for ML - affects all segments
     {
         recalcForML(x, y, locks);
         return;
@@ -947,7 +948,7 @@ void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByte
                         int pos4 = ay * geometry.fwidth4 + ax;
                         if (locks->at(pos) == 0)
                         {
-                            data[pos4] = GenPixel(ax, ay, segment, sample, locks, geometry, segments, colourImage, generation);
+                            data[pos4] = GenPixel(method, ax, ay, segment, sample, locks, geometry, segments, colourImage, generation);
                             dirtyBuffer[pos] = 1;
                         }
                     }

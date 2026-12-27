@@ -295,17 +295,17 @@ void ResampleDialog::on_buttonBox_accepted()
 //                      qDebug()<<"About to load";
                         SimpleLoadColourData(requireProject()->slices().files[i]);
 
-                        if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 0) MakeLinearGreyScale(seg, i, true);
+                        if (g_mainWindow->generationPanel->method() == GenerationMethod::Linear) MakeLinearGreyScale(seg, i, true);
                         // Tab 1 was the old Polynomial tab and is now Machine Learning,
                         // which resampling cannot run. Only segments from older projects
                         // with a fitted polynomial keep the legacy behaviour; others are
                         // left empty rather than given a meaningless polynomial result.
-                        if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 1)
+                        if (g_mainWindow->generationPanel->method() == GenerationMethod::MachineLearning)
                         {
                             if (HasLegacyPolynomial(segments[seg])) MakePolyGreyScale(seg, i, true);
                             else greyArrays[seg]->fill(0);
                         }
-                        if (g_mainWindow->generationPanel->tabWidget->currentIndex() == 2) MakeRangeGreyScale(seg, i, true);
+                        if (g_mainWindow->generationPanel->method() == GenerationMethod::Range) MakeRangeGreyScale(seg, i, true);
 
                         SimpleSaveGreyData(requireProject()->slices().fullFiles.indexOf(NewFiles[i]), seg, *greyArrays[seg]);
 //                      qDebug()<<"Saved";

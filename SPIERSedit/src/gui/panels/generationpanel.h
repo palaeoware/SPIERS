@@ -18,6 +18,7 @@
 #ifndef GENERATIONPANEL_H
 #define GENERATIONPANEL_H
 
+#include "processing/generationmethod.h"
 #include "ui_generationpanel.h"
 
 #include <QWidget>
@@ -46,6 +47,9 @@ public:
 
     /// The main window, for undo steps, the slice list and generation; set once after its setupUi()
     void setMainWindow(MainWindow *window);
+
+    /// The generation method of the tab shown
+    GenerationMethod method() const;
 
     /**
      *

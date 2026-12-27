@@ -48,6 +48,7 @@ FORMS += \
 
 HEADERS += \
     $$PWD/src/processing/display.h \
+    $$PWD/src/processing/generationmethod.h \
     $$PWD/src/processing/beamhardening.h \
     $$PWD/src/gui/views/beamhardeningcentericon.h \
     $$PWD/src/gui/views/paintbrush.h \
