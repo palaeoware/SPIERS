@@ -260,12 +260,12 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 |--------|-------|
 | `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals` |
 | `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
-| `undo/` | `UndoEvent` and `CommandStep` (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke` |
+| `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke` |
 | `io/` | `.spe` reading and writing (`fileio`), SPV and DXF export, the output array (`output`), `SourceImageNormalizer` |
 | `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction |
 | `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list manager) |
 | `ml/features/` | `MLFeature` and one class per feature |
-| `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel |
+| `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel, `CommandStep` and `KeepLargeUndo()` (`commandstep.h`) |
 | `gui/panels/` | the docked panels' contents, `UndoHistoryPanel`, `PanelScrollArea` |
 | `gui/dialogs/` | every dialog, `ProgressDialog`, `SlowWorkProgress` |
 | `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon, the curve node markers (`DrawCurveMarkers()`), the slice image in the main view (`sliceimage.h`: `InitImage()`, `ShowImage()`) |
@@ -275,7 +275,7 @@ Put a new file in the folder of its area and list it in `spierseditsources.pri` 
 Aim: nothing outside `gui/` includes a `gui/` header. `processing/display` and `processing/curves` now compute only
 (their drawing is in `gui/views/sliceimage` and `gui/views/curvemarkers`; questions and progress come in as callbacks,
 as in `KillNode()` and `GenerateLabels()`). Not yet true for: `app/globals.h` (includes `mainwindow.h`, so nearly every
-file does), `undo/undo.h` (`CommandStep` takes the `MainWindow`), `undo/threedstroke.cpp` (the brush, the Generation
+file does), `undo/threedstroke.cpp` (the brush, the Generation
 panel, `SlowWorkProgress`), `io/exportdxf` and `io/exportspv` (dialogs in `io/`), `io/output` and
 `processing/beamhardening` (widget parameters), and `ml/` (`MLUpdateBlockingDialog` in every feature, `MLInterface`
 reaches the window). Do not add more.

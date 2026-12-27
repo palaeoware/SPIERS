@@ -16,6 +16,7 @@
  */
 
 #include "gui/panels/generationpanel.h"
+#include "gui/mainwindow/commandstep.h"
 #include "processing/beamhardening.h"
 #include "gui/views/beamhardeningcentericon.h"
 #include "processing/display.h"

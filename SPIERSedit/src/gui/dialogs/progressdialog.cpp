@@ -16,6 +16,7 @@
  */
 
 #include "project/curve.h"
+#include "gui/mainwindow/commandstep.h"
 #include "app/guistate.h"
 #include "app/appsettings.h"
 #include "app/globals.h"

@@ -16,6 +16,7 @@
  */
 
 #include "gui/panels/segmentspanel.h"
+#include "gui/mainwindow/commandstep.h"
 #include "gui/widgets/namecolumnfitter.h"
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../../../SPIERScommon/src/customstyletheme.h"

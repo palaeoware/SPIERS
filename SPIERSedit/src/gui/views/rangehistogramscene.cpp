@@ -16,6 +16,7 @@
  */
 
 #include "gui/views/rangehistogramscene.h"
+#include "gui/mainwindow/commandstep.h"
 #include "app/guistate.h"
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"

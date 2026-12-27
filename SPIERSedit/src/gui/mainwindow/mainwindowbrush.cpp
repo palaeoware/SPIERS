@@ -173,6 +173,11 @@ void MainWindow::UndoTimer()
 
 void MainWindow::Undo()
 {
+    // A slice change step moves back (or on) through the slider, as the user would
+    const auto goToSliceWithSlider = [this](int slice)
+    {
+        SliderPos->setValue(slice + 1);
+    };
     outputObjectsPanel->endRegroupMode(); //the objects it waits to move may change
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -209,7 +214,7 @@ void MainWindow::Undo()
         {
             ApplyUndoPixelChanges(*undone);
         }
-        restoring->Undo(this); //its flags, or the slice change
+        restoring->Undo(goToSliceWithSlider); //its flags, or the slice change
         ApplyUndoCurveListChanges(*undone, false); //curves it added or deleted, and the output objects
         ApplyUndoOutputSettings(*undone, false);
         ApplyUndoMaskSegmentChanges(*undone, false);
@@ -236,6 +241,11 @@ void MainWindow::Undo()
 
 void MainWindow::Redo()
 {
+    // A slice change step moves back (or on) through the slider, as the user would
+    const auto goToSliceWithSlider = [this](int slice)
+    {
+        SliderPos->setValue(slice + 1);
+    };
     outputObjectsPanel->endRegroupMode(); //the objects it waits to move may change
     if (guiState().active())
     {
@@ -265,7 +275,7 @@ void MainWindow::Redo()
         {
             ApplyUndoPixelChanges(*restoring);
         }
-        restoring->Redo(this);
+        restoring->Redo(goToSliceWithSlider);
         ApplyUndoCurveListChanges(*restoring, true); //curves it added or deleted, and the output objects
         ApplyUndoOutputSettings(*restoring, true);
         ApplyUndoMaskSegmentChanges(*restoring, true);
@@ -278,7 +288,7 @@ void MainWindow::Redo()
         {
             restoring = history.redoSteps()[0];
             if (!restoring->PixelChanges.isEmpty() && ResetToUndoBaseline()) ApplyUndoPixelChanges(*restoring); //the step after a slice change: normally none
-            restoring->Redo(this);
+            restoring->Redo(goToSliceWithSlider);
             ApplyUndoCurveListChanges(*restoring, true);
             ApplyUndoOutputSettings(*restoring, true);
             ApplyUndoMaskSegmentChanges(*restoring, true);

@@ -16,6 +16,7 @@
  */
 
 #include "project/curve.h"
+#include "gui/mainwindow/commandstep.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "gui/dialogs/curveresizedialog.h"

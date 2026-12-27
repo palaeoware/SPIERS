@@ -16,6 +16,7 @@
  */
 
 #include "gui/mainwindow/mainwindow.h"
+#include "gui/mainwindow/commandstep.h"
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../../../SPIERScommon/src/customstyletheme.h"
 #include "gui/dialogs/contrastdialog.h"

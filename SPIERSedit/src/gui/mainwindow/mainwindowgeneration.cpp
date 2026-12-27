@@ -16,6 +16,7 @@
  */
 
 #include "gui/mainwindow/mainwindow.h"
+#include "gui/mainwindow/commandstep.h"
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
 #include "gui/dialogs/distributesegmentsdialog.h"

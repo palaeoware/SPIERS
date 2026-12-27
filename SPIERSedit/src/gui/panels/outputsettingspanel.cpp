@@ -16,6 +16,7 @@
  */
 
 #include "gui/panels/outputsettingspanel.h"
+#include "gui/mainwindow/commandstep.h"
 #include "app/globals.h"
 #include "app/guistate.h"
 #include "gui/mainwindow/mainwindow.h"

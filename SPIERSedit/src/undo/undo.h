@@ -23,7 +23,8 @@
 #include <QDateTime>
 #include <QList>
 
-#include "gui/mainwindow/mainwindow.h"
+#include <functional>
+
 #include "app/globals.h"
 #include "processing/curves.h"
 #include "undo/projectundohistory.h"
@@ -249,8 +250,10 @@ public:
     UndoEvent(int Dfrom, int Dto);
     /// Bytes of data stored by this step (the undo history counts them)
     qint64 dataSize() const;
-    void Undo(MainWindow *m);
-    void Redo(MainWindow *m);
+    /// Marks this step's state changed, or, for a slice change, goes back to its slice through @p goToSlice (the slice index)
+    void Undo(const std::function<void(int)> &goToSlice);
+    /// As Undo(), forward: a slice change goes to the slice it moved to
+    void Redo(const std::function<void(int)> &goToSlice);
     int FileNumber; //if this ISN'T -1 then it's index of file moved to - a move event in fact
     int FileTo; //move To this (for redo)
     QList<UndoCurveChange> CurveChanges;    /// How the curves changed since the step before (on any slice)
@@ -334,58 +337,13 @@ QList<UndoMaskProperties> CurrentMaskProperties();
 /// The generation settings as they are now
 UndoGenerationSettings CurrentGenerationSettings();
 
-/**
- *
- * Whether to keep undo for work whose undo data may need @p estimate bytes
- * (a 3D stroke, Generate over many slices). At or below
- * GuiState::threeDUndoAskBytes() (1 GB) it is kept; above it the user is
- * asked @p question (it explains Keep undo and No undo) in a box titled
- * @p title, unless "Don't ask again" was ticked earlier in the session.
- *
- **/
-bool KeepLargeUndo(qint64 estimate, const QString &title, const QString &question);
+/// How the editor's buffers differ from the pixel baseline (empty if it is of another slice)
+QList<UndoPixelChange> pixelChangesSinceBaseline();
+
+/// Adds how the editor's buffers differ from the baseline to @p step's pixel changes (a run of one setting)
+void mergePixelChangesIntoStep(UndoEvent *step);
 
 /// Every segment's panel settings, by index
 QList<UndoSegmentProperties> CurrentSegmentProperties();
-
-/**
- *
- * A command (on curves or output objects) as one undo step. Made before the command changes
- * anything, it stores edits not yet stored as their own step and notes the
- * curves and output objects; when it goes out of scope, it stores what the
- * command changed (points on every slice, curves added or deleted, the output
- * objects, the output settings, mask and segment settings) as a step
- * labelled @p description (no step
- * if nothing changed). Undo and Redo then work as for any edit.
- *
- * With @p mergeRuns (a setting changed by a spin box), a change that only
- * changes the output settings and follows a step of the same label, with
- * nothing in between, extends that step instead: a drag is one step. Such a
- * step records nothing while the program is not active (a project being
- * set up fills in the controls).
- *
- * A step made while another is open (one command calling another, or a
- * control changing another) records nothing: the outer step has it all.
- *
- **/
-class CommandStep
-{
-public:
-    CommandStep(MainWindow *window, const QString &description, bool mergeRuns = false);
-    ~CommandStep();
-
-private:
-    Q_DISABLE_COPY(CommandStep)
-    MainWindow *m_window;   /// Stores the steps
-    QString m_description;  /// The command's step label
-    bool m_mergeRuns;       /// A run of changes with this label is one step
-    bool m_recording;       /// False inside another step, or for a merging step while the program is not active
-    UndoOutputSettings m_settingsBefore;                    /// The output settings before the command
-    QList<UndoMaskProperties> m_masksBefore;                /// The masks' settings before the command
-    QList<UndoSegmentProperties> m_segmentsBefore;          /// The segments' settings before the command
-    UndoGenerationSettings m_generationBefore;              /// The generation settings before the command
-    QList<UndoCurveRecord> m_curvesBefore;                  /// The curves before the command
-    QList<UndoOutputObjectRecord> m_outputObjectsBefore;    /// The output objects before the command
-};
 
 #endif // __UNDO_H__

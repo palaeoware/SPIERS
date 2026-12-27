@@ -130,6 +130,7 @@ HEADERS += \
     $$PWD/src/gui/views/sliceview.h \
     $$PWD/src/gui/views/curvemarkers.h \
     $$PWD/src/gui/views/sliceimage.h \
+    $$PWD/src/gui/mainwindow/commandstep.h \
     $$PWD/src/gui/views/previewwidget.h \
     $$PWD/src/project/project.h \
     $$PWD/src/project/slicecache.h \
@@ -240,6 +241,7 @@ SOURCES += \
     $$PWD/src/gui/views/sliceview.cpp \
     $$PWD/src/gui/views/curvemarkers.cpp \
     $$PWD/src/gui/views/sliceimage.cpp \
+    $$PWD/src/gui/mainwindow/commandstep.cpp \
     $$PWD/src/gui/views/previewwidget.cpp \
     $$PWD/src/project/project.cpp \
     $$PWD/src/project/slicecache.cpp \

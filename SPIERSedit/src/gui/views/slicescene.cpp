@@ -16,6 +16,7 @@
  */
 
 #include "project/curve.h"
+#include "gui/mainwindow/commandstep.h"
 #include "project/segment.h"
 #include "gui/views/slicescene.h"
 #include "app/guistate.h"
