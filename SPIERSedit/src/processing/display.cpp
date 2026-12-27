@@ -34,6 +34,7 @@
 #include <math.h>
 #include "processing/curves.h"
 #include "gui/views/slicescene.h"
+#include "gui/views/curvemarkers.h"
 #include "gui/views/paintbrush.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/dialogs/mlupdateblockingdialog.h"

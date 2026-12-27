@@ -29,6 +29,7 @@
 #include <QColorDialog>
 #include <QFileDialog>
 #include <QInputDialog>
+#include <QMessageBox>
 #include <QTextStream>
 #include <QTime>
 
@@ -73,7 +74,11 @@ void MainWindow::on_actionAdd_new_point_triggered()
 
 void MainWindow::on_actionRemove_node_under_cursor_triggered()
 {
-    KillNode(this);
+    KillNode([this]()
+    {
+        return QMessageBox::question(this, "Remove Nodes", "Minimum of four points required - do you want to remove all curve points from this image?",
+                                     QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok;
+    });
     ShowImage(graphicsView);
     curvesPanel->refresh();
 }

@@ -18,16 +18,20 @@
 #ifndef __CURVES_H__
 #define __CURVES_H__
 
+#include <QByteArray>
 #include <QImage>
-#include <QGraphicsScene>
+#include <QList>
+#include <QVector>
 
-#include "gui/mainwindow/mainwindow.h"
+#include <functional>
 
 //maybe oneday make this modifyable?
 #define TRIANGLE_DENSITY 100
 
 extern void AddNode();
-extern void KillNode(MainWindow *th);
+/// Removes the node of the selected curve nearest the mouse on the current slice. With only four
+/// nodes left it removes them all if @p confirmRemoveAllPoints returns true, and none otherwise.
+extern void KillNode(const std::function<bool()> &confirmRemoveAllPoints);
 extern int FindClosestNode(double X, double Y);
 extern bool AutomateCurve(
     int curveIndex,
@@ -66,7 +70,6 @@ extern void DrawCurve(int c, CurveColours colours, int file, QImage *Thresh);
 /// buffer accessor, so the SPV exporter can call it from its worker threads: the caller
 /// holds the pixel buffers lock and passes the buffer in.
 extern void DrawCurveOutput(int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer);
-extern void DrawCurveMarkers(QGraphicsScene *scene);
 extern void PopulateTriangleList(int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount);
 extern void GetPointsOnSpline(int curveIndex, QList<int> *xPos, QList<int> *yPos);
 #endif // __CURVES_H__
