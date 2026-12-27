@@ -19,6 +19,7 @@
 #include "app/guistate.h"
 #include "gui/views/paintbrush.h"
 #include "processing/curves.h"
+#include "processing/beamhardening.h"
 #include "processing/display.h"
 #include "editcoretests.h"
 #include "app/globals.h"
@@ -341,6 +342,65 @@ void TestGeneration::machineLearningShowsProgressAndCanBeCancelled()
     Harness::processEvents(100);
     QCOMPARE(watcher.titles, QStringList{QStringLiteral("Calculating Feature Data")});
     QCOMPARE(watcher.slices, QSet<int>{0});
+}
+
+/**
+ *
+ * The radial correction's Measure samples the locked pixels of the selected
+ * slices only: it reports what it measured in the panel's label, works out
+ * the correction for each distance from the centre, and leaves the current
+ * slice as it was.
+ *
+ **/
+void TestGeneration::radialMeasureSamplesTheSelectedSlices()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_radial_measure"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+
+    // Locked pixels at several distances from the centre, on slices 3 and 7; slice 5 is locked but not selected
+    requireProject()->setCurrentMode(EditMode::Lock);
+    guiState().brush().resize(4, PaintBrush::Shape::Square, 0);
+    const int lockedSlices[] = {3, 5, 7};
+    for (int slice : lockedSlices)
+    {
+        Harness::gotoSlice(slice);
+        guiState().brush().lock(49, 37, 255);
+        guiState().brush().lock(60 + slice, 37, 255);
+        guiState().brush().lock(20, 10 + slice, 255);
+        guiState().brush().lock(85, 66, 255);
+    }
+    Harness::gotoSlice(0);
+    const QString before = Harness::currentSliceFingerprint();
+
+    window->SliceSelectorList->clearSelection();
+    window->SliceSelectorList->item(3)->setSelected(true);
+    window->SliceSelectorList->item(7)->setSelected(true);
+    Harness::processEvents();
+    window->generationPanel->CentreX->setValue(49);
+    window->generationPanel->CentreY->setValue(37);
+    window->generationPanel->HardeningRadiusSpinBox->setValue(5);
+    Harness::invokeWindowSlot("on_Measure_clicked");
+    Harness::processEvents();
+
+    QStringList lines;
+    lines << QStringLiteral("Label %1").arg(window->generationPanel->labelHardeningData->text());
+    lines << QStringLiteral("HasSample %1").arg(window->bh->HasSample() ? 1 : 0);
+    const ProjectGeometry geometry = requireProject()->geometry();
+    QStringList row;
+    for (int x = 0; x < geometry.fwidth; x += 2)
+    {
+        row << QString::number(window->bh->GetCorrectionAtWorkingImageCoordinates(x, 37, geometry));
+    }
+    lines << QStringLiteral("Row 37: %1").arg(row.join(QLatin1Char(' ')));
+    QStringList column;
+    for (int y = 0; y < geometry.fheight; y += 2)
+    {
+        column << QString::number(window->bh->GetCorrectionAtWorkingImageCoordinates(20, y, geometry));
+    }
+    lines << QStringLiteral("Column 20: %1").arg(column.join(QLatin1Char(' ')));
+    lines << QStringLiteral("Current slice unchanged %1").arg(Harness::currentSliceFingerprint() == before ? 1 : 0);
+    VERIFY_GOLDEN(QStringLiteral("generation_radial_measure"), lines);
 }
 
 /**

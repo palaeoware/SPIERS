@@ -206,6 +206,7 @@ private slots:
     void displayComposite();
     void machineLearningTrainAndGenerate();
     void machineLearningShowsProgressAndCanBeCancelled();
+    void radialMeasureSamplesTheSelectedSlices();
     void legacyPolynomialOnlyForOlderProjects();
     void resampleChangesBinning();
     void gradientSkipsSlicesWithoutTheCurve();
