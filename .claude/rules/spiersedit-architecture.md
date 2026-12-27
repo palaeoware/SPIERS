@@ -100,10 +100,11 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   slicePerMM. A pixel is painted when half or more of it lies inside the slice's section
   (`PaintBrush::threeDBrushSection()`), so the clicked slice matches the 2D brush of the same shape. Golden
   `editing_brush_shapes` pins every footprint.
-- During a drag only the current slice is painted (`SliceScene::m_threeDStroke` records the path); on release
+- During a drag only the current slice is painted (`SliceScene::m_threeDStroke`, a `ThreeDStrokePainter` in `gui/views`, records the path); on release
   `ProgressDialog::Apply3DStroke()` replays the path on every other slice the brush reaches.
 - Each other slice changed gets a `ThreeDStrokeSlice` record: the rectangle around the path, only the buffers
-  the mode writes, kept as compressed XOR changes plus old values (`ThreeDStroke::recordChanges()`/`restore()`).
+  the mode writes, kept as compressed XOR changes plus old values (`ThreeDStroke::recordChanges()`/`restore()`;
+  `undo/threedstroke` holds only these records, the painting is `ThreeDStrokePainter`'s).
   Escape uses them to remove the whole stroke; the stroke's single undo step holds them (`UndoEvent::OtherSlices`).
   The segment brush's records hold masks and locks only when it applies them. Undo and Redo
   (`ThreeDStroke::applyToSlices()`) load, restore and save only the buffers with changes (`changedParts()`); the
@@ -113,10 +114,10 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - The release (`Apply3DStroke()`) loads only what the mode's brush reads (segment mode: masks and locks only when
   applied), never loads a slice the brush does not reach (it sizes the brush for the next slice first), and
   compresses each record on the pool threads (`ThreeDStroke::compress()`), waiting for them after the loop.
-- `ThreeDStroke::estimateUndoBytes()` is an upper bound taken before any record is made. Above
+- `ThreeDStrokePainter::estimateUndoBytes()` is an upper bound taken before any record is made. Above
   `GuiState::threeDUndoAskBytes()` (1 GB) the user chooses keep undo or no undo (session answer in `GuiState`).
   No undo records nothing and calls `MainWindow::ClearUndoHistory()`.
-- Undo and Redo of a stroke (`applyToSlices()`) and the panel's Restore use `SlowWorkProgress`: a progress dialog
+- Undo and Redo of a stroke (`applyToSlices()`, given its progress by `MainWindow`) and the panel's Restore use `SlowWorkProgress`: a progress dialog
   that appears only after `GuiState::slowWorkShowAfterMs()` (1 s; tests lower it). It processes events other than
   user input while shown (input waits until the work is done), so the timers must be paused around the work. Keep
   it non-modal: `QProgressDialog::setValue()` on a modal dialog processes user input too. One inside another keeps the outer dialog
@@ -268,7 +269,7 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel, `CommandStep` and `KeepLargeUndo()` (`commandstep.h`) |
 | `gui/panels/` | the docked panels' contents, `UndoHistoryPanel`, `PanelScrollArea` |
 | `gui/dialogs/` | every dialog, `ProgressDialog`, `SlowWorkProgress` |
-| `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon, the curve node markers (`DrawCurveMarkers()`), the slice image in the main view (`sliceimage.h`: `InitImage()`, `ShowImage()`) |
+| `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon, the curve node markers (`DrawCurveMarkers()`), the slice image in the main view (`sliceimage.h`: `InitImage()`, `ShowImage()`), `ThreeDStrokePainter` (the 3D brush stroke) |
 | `gui/widgets/` | small widgets and helpers: `KeysafeSpinBox`, the themed action icons, `NameColumnFitter` |
 
 Put a new file in the folder of its area and list it in `spierseditsources.pri` with its folder.
@@ -276,8 +277,7 @@ Aim: nothing outside `gui/` includes a `gui/` header. `processing/display` and `
 (their drawing is in `gui/views/sliceimage` and `gui/views/curvemarkers`; questions and progress come in as callbacks,
 as in `KillNode()`, `GenerateLabels()` and `BeamHardening::Measure()`). `app/globals.h` includes no widget or window header:
 include what a file uses (`project/projectmanager.h` for `requireProject()`, `mainwindow.h` for `g_mainWindow`).
-Not yet true for: `undo/threedstroke.cpp` (the brush, the Generation
-panel, `SlowWorkProgress`), and `ml/` (`MLInterface` reaches the window and includes `mainwindow.h`, `sliceimage.h` and
+Not yet true for `ml/` (`MLInterface` reaches the window and includes `mainwindow.h`, `sliceimage.h` and
 `mladdfeature.h`; `MLCachedAccess` reaches the window). ML work reports progress through `MLProgress`
 (`ml/mlprogress.h`); `MainWindow` sets its listener, the ML dialog, at start, as it sets `SliceWriter`'s failure handler. Do not add more.
 

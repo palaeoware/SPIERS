@@ -19,7 +19,7 @@
 #define SLICESCENE_H
 
 #include "qelapsedtimer.h"
-#include "undo/threedstroke.h"
+#include "gui/views/threedstrokepainter.h"
 
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
@@ -65,7 +65,7 @@ private:
     int m_dragMoves = 0;   /// Moves with a button held since the last press: a mask flood fill runs only at the press (0)
     int m_panLastX = 0;    /// Cursor position of the last middle-button pan step, x
     int m_panLastY = 0;    /// Cursor position of the last middle-button pan step, y
-    ThreeDStroke m_threeDStroke; /// The 3D brush stroke being drawn
+    ThreeDStrokePainter m_threeDStroke; /// The 3D brush stroke being drawn
 private slots:
     void ScreenUpdate();
 };

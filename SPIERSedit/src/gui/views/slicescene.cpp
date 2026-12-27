@@ -352,14 +352,14 @@ void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
  **/
 bool SliceScene::keepThreeDStrokeUndo(const QList<QPoint> &path)
 {
-    const qint64 estimate = ThreeDStroke::estimateUndoBytes(path);
+    const qint64 estimate = ThreeDStrokePainter::estimateUndoBytes(path);
     if (estimate <= guiState().threeDUndoAskBytes()) return true; //before otherSlicesReached(), which resizes the brush
     return KeepLargeUndo(estimate, QStringLiteral("3D Brush Undo"),
                          QStringLiteral("Making this 3D stroke undoable may need up to %1 of memory (it reaches %2 other slices).\n\n"
                                         "Keep undo: the stroke can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
                                         "No undo: nothing is stored. The stroke cannot be undone, Escape stops it without removing what is done, "
                                         "and the undo history is cleared.")
-                         .arg(QLocale().formattedDataSize(estimate)).arg(ThreeDStroke::otherSlicesReached()));
+                         .arg(QLocale().formattedDataSize(estimate)).arg(ThreeDStrokePainter::otherSlicesReached()));
 }
 
 void SliceScene::finishThreeDStroke()

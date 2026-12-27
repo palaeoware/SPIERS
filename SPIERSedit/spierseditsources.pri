@@ -123,6 +123,7 @@ HEADERS += \
     $$PWD/src/gui/dialogs/slowworkprogress.h \
     $$PWD/src/gui/widgets/actionicons.h \
     $$PWD/src/undo/threedstroke.h \
+    $$PWD/src/gui/views/threedstrokepainter.h \
     $$PWD/src/gui/panels/undohistorypanel.h \
     $$PWD/src/gui/panels/maskspanel.h \
     $$PWD/src/gui/panels/segmentspanel.h \
@@ -235,6 +236,7 @@ SOURCES += \
     $$PWD/src/gui/dialogs/slowworkprogress.cpp \
     $$PWD/src/gui/widgets/actionicons.cpp \
     $$PWD/src/undo/threedstroke.cpp \
+    $$PWD/src/gui/views/threedstrokepainter.cpp \
     $$PWD/src/gui/panels/undohistorypanel.cpp \
     $$PWD/src/gui/panels/maskspanel.cpp \
     $$PWD/src/gui/panels/segmentspanel.cpp \

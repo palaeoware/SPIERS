@@ -24,6 +24,8 @@
 #include <QRect>
 #include <QVector>
 
+#include <functional>
+
 /**
  *
  * The mouse button a stroke paints with in the slice view. Left paints (adds
@@ -79,43 +81,14 @@ struct ThreeDStrokeChanges
 
 /**
  *
- * A stroke of the 3D brush. While the button is held, each point of the path
- * is painted on the current slice only, and recorded; on release the whole
- * path is applied to the other slices the brush reaches
- * (ProgressDialog::Apply3DStroke()). The static functions paint one point on
- * the slice held in the editor's buffers, with the brush already sized for
- * that slice; they are shared by the drag and by the work on release.
+ * The undo records of a 3D brush stroke: what it changed on each slice other
+ * than the current one, and how to put that back (Undo) or on again (Redo).
+ * The stroke itself is painted by ThreeDStrokePainter (gui/views).
  *
  **/
 class ThreeDStroke
 {
 public:
-    bool active() const;
-    StrokeButton button() const;
-    const QList<QPoint> &path() const;
-
-    /**
-     *
-     * Starts a stroke with the given button (1 left, 2 right) on the current
-     * slice: sizes the brush for it and gets what a recalc stroke reads.
-     *
-     **/
-    void begin(StrokeButton button);
-
-    /**
-     *
-     * Adds a point of the path and paints it on the current slice. A point
-     * equal to the last one is skipped. Returns whether it was added.
-     *
-     **/
-    bool addPoint(int x, int y);
-
-    /// Ends the stroke and clears its path
-    void end();
-
-    /// The whole current slice as it was when the stroke began, for cancelling it
-    const ThreeDStrokeSlice &currentSliceBefore() const;
-
     /// The path's bounding rectangle in working image pixels, grown by the brush size and clipped to the slice
     static QRect pathArea(const QList<QPoint> &path);
 
@@ -134,19 +107,6 @@ public:
      *
      **/
     static ThreeDStrokeSlice capture(int slice, const QRect &area);
-
-    /**
-     *
-     * The most memory the undo records of a stroke along @p path can need
-     * before compression: for each other slice the brush reaches, the
-     * rectangle around the path in each buffer the mode writes, twice (the
-     * changes and the old values). What is stored is usually far less.
-     *
-     **/
-    static qint64 estimateUndoBytes(const QList<QPoint> &path);
-
-    /// The number of slices other than the current one that the 3D brush reaches
-    static int otherSlicesReached();
 
     /// The record's buffers, within its area, as they are in the editor's buffers now
     static QByteArray pack(const ThreeDStrokeSlice &record);
@@ -209,29 +169,11 @@ public:
      *
      * Puts the records' slices as they were before the stroke (Undo) or after
      * it (Redo) into their files. The current slice's buffers are saved first and reloaded after.
+     * @p progress is told how many records are done.
      *
      **/
-    static void applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after);
+    static void applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after, const std::function<void(int)> &progress);
 
-    /**
-     *
-     * What a recalc stroke reads on the slice in the editor's buffers: the
-     * locks from the masks, and in LCE generation the grey sample. Other
-     * modes need nothing.
-     *
-     **/
-    static void prepareSlice(QVector<uchar> *lceSample, QByteArray *locks);
-
-    /// Paints one point of a path on the slice in the editor's buffers, in the current brush mode
-    static void paintPoint(int x, int y, StrokeButton button, QVector<uchar> *lceSample, QByteArray *locks);
-
-private:
-    bool m_active = false;      /// A 3D stroke is in progress (the button is held)
-    StrokeButton m_button = StrokeButton::None; /// Button of the stroke: left or right
-    QList<QPoint> m_path;       /// Points of the path, in working image pixels
-    QVector<uchar> m_lceSample; /// Recalc in LCE generation: the current slice's grey sample
-    QByteArray m_locks;         /// Recalc: the current slice's locks from its masks
-    ThreeDStrokeSlice m_currentSliceBefore; /// The whole current slice when the stroke began
 };
 
 #endif // THREEDSTROKE_H

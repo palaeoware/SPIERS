@@ -21,10 +21,7 @@
 #include "processing/display.h"
 #include "io/fileio.h"
 #include "app/guistate.h"
-#include "gui/mainwindow/mainwindow.h"
-#include "gui/views/paintbrush.h"
 #include "project/projectmanager.h"
-#include "gui/dialogs/slowworkprogress.h"
 #include "app/globals.h"
 
 #include <QThread>
@@ -33,61 +30,6 @@
 #include <cstring>
 
 static constexpr int DECOMPRESS_BATCH = 8; /// Most 3D stroke records Undo or Redo decompresses at once
-
-bool ThreeDStroke::active() const
-{
-    return m_active;
-}
-
-StrokeButton ThreeDStroke::button() const
-{
-    return m_button;
-}
-
-const QList<QPoint> &ThreeDStroke::path() const
-{
-    return m_path;
-}
-
-void ThreeDStroke::begin(StrokeButton button)
-{
-    PixelBuffersLocker pixelsLocker;
-    m_active = true;
-    m_button = button;
-    m_path.clear();
-    requireProject()->dirtyPixels().fill(0);
-    guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true), 0);
-    prepareSlice(&m_lceSample, &m_locks);
-    const ProjectGeometry geometry = requireProject()->geometry();
-    m_currentSliceBefore = capture(requireProject()->currentFile(), QRect(0, 0, geometry.fwidth, geometry.fheight));
-}
-
-bool ThreeDStroke::addPoint(int x, int y)
-{
-    const QPoint point(x, y);
-    if (!m_path.isEmpty() && m_path.last() == point)
-    {
-        return false;
-    }
-    m_path.append(point);
-    paintPoint(x, y, m_button, &m_lceSample, &m_locks);
-    return true;
-}
-
-void ThreeDStroke::end()
-{
-    m_active = false;
-    m_button = StrokeButton::None;
-    m_path.clear();
-    m_lceSample.clear();
-    m_locks.clear();
-    m_currentSliceBefore = ThreeDStrokeSlice();
-}
-
-const ThreeDStrokeSlice &ThreeDStroke::currentSliceBefore() const
-{
-    return m_currentSliceBefore;
-}
 
 QRect ThreeDStroke::pathArea(const QList<QPoint> &path)
 {
@@ -108,30 +50,6 @@ ThreeDStrokeSlice ThreeDStroke::capture(int slice, const QRect &area)
     ThreeDStrokeSlice record = describe(slice, area);
     record.before = pack(record);
     return record;
-}
-
-int ThreeDStroke::otherSlicesReached()
-{
-    const ProjectSlices slices = requireProject()->slices();
-    const int current = requireProject()->currentFile();
-    int reached = 0;
-    for (int direction : {1, -1})
-    {
-        for (int file = current + direction; file >= 0 && file < slices.files.count(); file += direction) //as Apply3DStroke()
-        {
-            if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - slices.stretches[current]),
-                                                         PaintBrush::shapeFor(requireProject()->brushSettings().square, true))) break;
-            reached++;
-        }
-    }
-    return reached;
-}
-
-qint64 ThreeDStroke::estimateUndoBytes(const QList<QPoint> &path)
-{
-    const ThreeDStrokeSlice record = describe(requireProject()->currentFile(), pathArea(path));
-    const qint64 bytesPerPixel = (record.masks ? 1 : 0) + (record.locks ? 2 : 0) + record.segments.count();
-    return 2 * static_cast<qint64>(otherSlicesReached()) * record.area.width() * record.area.height() * bytesPerPixel;
 }
 
 ThreeDStrokeSlice ThreeDStroke::describe(int slice, const QRect &area)
@@ -248,7 +166,7 @@ void ThreeDStroke::unpack(const ThreeDStrokeSlice &record, const QByteArray &dat
     });
 }
 
-void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after)
+void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after, const std::function<void(int)> &progress)
 {
     PixelBuffersLocker pixelsLocker;
     if (records.isEmpty()) return;
@@ -257,9 +175,6 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
     guiState().setTimersPaused(true);
     EditorWorkScope editorWork;
     const int current = requireProject()->currentFile();
-    // Usually quick, but slices not in the cache are read from disk: a dialog shows after a second
-    SlowWorkProgress progress(QStringLiteral("%1 the 3D stroke on %2 other slices...").arg(after ? QStringLiteral("Redoing") : QStringLiteral("Undoing")).arg(records.count()),
-                              static_cast<int>(records.count()));
     WriteAllData(current);
     // Decompressing touches no project data, so a batch of records is decompressed at once on the
     // pool threads; the batch limits the memory held (two buffers the size of each record's area)
@@ -271,7 +186,7 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
         for (int i = 0; i < batch.count(); i++)
         {
             const ThreeDStrokeSlice &record = batch[i];
-            progress.setProgress(start + i);
+            progress(start + i);
             // Only the buffers the stroke changed on this slice are loaded, restored and saved: the
             // others keep another slice's data meanwhile, but are not marked changed, so nothing
             // writes them, and the current slice is loaded again below
@@ -281,7 +196,7 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
             WriteAllData(record.slice);
         }
     }
-    progress.setProgress(static_cast<int>(records.count()));
+    progress(static_cast<int>(records.count()));
     LoadAllData(current);
     guiState().setTimersPaused(timersWerePaused);
 }
@@ -460,64 +375,5 @@ void ThreeDStroke::loadSlice(const ThreeDStrokeSlice &record, const QList<bool> 
     for (int segment : record.segments)
     {
         if (included()) LoadGreyData(record.slice, segment);
-    }
-}
-
-void ThreeDStroke::prepareSlice(QVector<uchar> *lceSample, QByteArray *locks)
-{
-    PixelBuffersLocker pixelsLocker;
-    if (requireProject()->currentMode() != EditMode::Recalc)
-    {
-        return;
-    }
-    const ProjectGeometry geometry = requireProject()->geometry();
-    if (g_mainWindow->generationPanel->method() == GenerationMethod::LCE) //LCE mode: the grey sample of the slice
-    {
-        lceSample->resize(geometry.fwidth4 * geometry.fheight);
-        std::memcpy(lceSample->data(), requireProject()->greyArrays()[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
-    }
-    //recalc reads a lock entry for every brushed pixel, in every mode
-    *locks = DoMaskLocking();
-}
-
-void ThreeDStroke::paintPoint(int x, int y, StrokeButton button, QVector<uchar> *lceSample, QByteArray *locks)
-{
-    PaintBrush &brush = guiState().brush();
-    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-    switch (requireProject()->currentMode())
-    {
-    case EditMode::Brighten:
-        brush.brighten(x, y, requireProject()->currentSegment(), button == StrokeButton::Left ? brushSettings.brightenUp : 0 - brushSettings.brightenDown);
-        break;
-    case EditMode::Mask:
-        brush.mask(x, y, button == StrokeButton::Left ? requireProject()->selectedMask() : requireProject()->selectedRightMask());
-        break;
-    case EditMode::Lock:
-        brush.lock(x, y, button == StrokeButton::Left ? 255 : 0);
-        break;
-    case EditMode::Segment:
-        brush.segment(x, y, button == StrokeButton::Left ? 255 : 0);
-        break;
-    case EditMode::Recalc:
-    {
-        if (g_mainWindow->generationPanel->method() != GenerationMethod::Range || requireProject()->generationSettings().rangeSelectedOnly)
-        {
-            brush.recalc(x, y, requireProject()->currentSegment(), lceSample, locks);
-        }
-        else //range generation: all activated segments
-        {
-            const QList<Segment *> segments = requireProject()->segments();
-            for (int i = 0; i < segments.count(); i++)
-            {
-                if (segments[i]->Activated)
-                {
-                    brush.recalc(x, y, i, lceSample, locks);
-                }
-            }
-        }
-        break;
-    }
-    default:
-        break;
     }
 }

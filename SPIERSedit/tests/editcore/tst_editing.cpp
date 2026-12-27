@@ -37,6 +37,7 @@
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/views/slicescene.h"
+#include "gui/views/threedstrokepainter.h"
 #include "project/slicewriter.h"
 #include "statedump.h"
 #include "testharness.h"
@@ -3638,7 +3639,7 @@ void TestEditing::threeDDragIsOneUndoStep()
             raw += 2 * static_cast<qint64>(slice.area.width()) * slice.area.height() * bytesPerPixel;
         }
         QVERIFY(raw > 0);
-        QCOMPARE(requireProject()->undoHistory().undoSteps()[0]->OtherSlices.count(), ThreeDStroke::otherSlicesReached());
+        QCOMPARE(requireProject()->undoHistory().undoSteps()[0]->OtherSlices.count(), ThreeDStrokePainter::otherSlicesReached());
         QVERIFY2(stored * 2 < raw, qPrintable(QStringLiteral("%1 bytes stored for %2 raw").arg(stored).arg(raw)));
         qInfo("3D stroke undo data: %lld bytes stored for %lld raw", stored, raw);
     }

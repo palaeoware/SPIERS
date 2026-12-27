@@ -35,6 +35,27 @@
 #include <QScopeGuard>
 #include <QStringList>
 
+/**
+ *
+ * Puts a 3D stroke's other slices as they were before it (Undo, @p after
+ * false) or after it (Redo). Usually quick, but slices not in the cache are
+ * read from disk: a progress dialog shows after a second.
+ *
+ **/
+static void applyStrokeToOtherSlices(const QList<ThreeDStrokeSlice> &records, bool after)
+{
+    if (records.isEmpty())
+    {
+        return;
+    }
+    SlowWorkProgress progress(QStringLiteral("%1 the 3D stroke on %2 other slices...").arg(after ? QStringLiteral("Redoing") : QStringLiteral("Undoing")).arg(records.count()),
+                              static_cast<int>(records.count()));
+    ThreeDStroke::applyToSlices(records, after, [&progress](int done)
+    {
+        progress.setProgress(done);
+    });
+}
+
 void MainWindow::MakeUndo(const QString &description, const std::function<void(UndoEvent &)> &addToStep)
 {
     const QList<Segment *> segments = requireProject()->segments();
@@ -224,7 +245,7 @@ void MainWindow::Undo()
             curvesPanel->refresh(); //a curve's name, colour, shape or place changed
             outputObjectsPanel->refresh();
         }
-        ThreeDStroke::applyToSlices(undone->OtherSlices, false);
+        applyStrokeToOtherSlices(undone->OtherSlices, false);
         CaptureUndoBaseline();
         CaptureCurveUndoBaseline();
 
@@ -281,7 +302,7 @@ void MainWindow::Redo()
         ApplyUndoMaskSegmentChanges(*restoring, true);
         ApplyUndoGenerationSettings(*restoring, true);
         bool curvePropertiesChanged = ApplyUndoCurveChanges(*restoring, true); //curves on any slice, as the step left them
-        ThreeDStroke::applyToSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
+        applyStrokeToOtherSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
         history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         if (history.undoSteps()[0]->FileNumber >= 0 && history.redoSteps().count() > 0 ) // we just did a move event - redo next too
             //second condition is just a sanity check

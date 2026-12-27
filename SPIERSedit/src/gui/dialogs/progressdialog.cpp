@@ -33,6 +33,7 @@
 #include "processing/curves.h"
 #include "gui/views/paintbrush.h"
 #include "undo/threedstroke.h"
+#include "gui/views/threedstrokepainter.h"
 #include "undo/undo.h"
 
 #include <QProcess>
@@ -1388,10 +1389,10 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, StrokeButton butto
             ThreeDStrokeSlice record;
             if (keepRecords) record = ThreeDStroke::capture(wfile, area);
             QByteArray sliceLocks;
-            ThreeDStroke::prepareSlice(&LCE_sample, &sliceLocks);
+            ThreeDStrokePainter::prepareSlice(&LCE_sample, &sliceLocks);
             for (const QPoint &point : path)
             {
-                ThreeDStroke::paintPoint(point.x(), point.y(), button, &LCE_sample, &sliceLocks);
+                ThreeDStrokePainter::paintPoint(point.x(), point.y(), button, &LCE_sample, &sliceLocks);
             }
             ThreeDStrokeChanges uncompressed;
             if (keepRecords && ThreeDStroke::recordChanges(&record, &uncompressed))
