@@ -283,7 +283,7 @@ Aim: nothing outside `gui/` includes a `gui/` header. Not yet true for `processi
 `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
 Put a new handler in the file for its panel or menu.
 
-Panel classes (split out of `MainWindow`; the Settings tab of the Output dock, the main toolbox, the 3D preview,
+Panel classes (split out of `MainWindow`; the main toolbox, the 3D preview,
 the slice selector and the info panel are still in `mainwindow.ui`): `MasksPanel` (`maskspanel.h/.cpp`,
 `ui/maskspanel.ui`) is the Masks dock's contents, promoted in `mainwindow.ui` (`window->masksPanel`). It holds the
 list, its buttons and their slots, `refresh()`, `refreshMask(index)`, and each mask's row by `Mask::Id`
@@ -295,10 +295,15 @@ boxes and Distribute over range stay outside it. `CurvesPanel` (`curvespanel.h/.
 `window->curvesPanel`) likewise (`refreshCurve(index)`, `selectedCurves()`, and `itemFor(curve)` for loops over
 `Curve *`); the curve menu commands stay in `mainwindowcurves.cpp` and read the panel's list.
 `OutputObjectsPanel` (`outputobjectspanel.h/.cpp`, `ui/outputobjectspanel.ui`, `window->outputObjectsPanel`) is
-the Output dock's Objects tab page, promoted inside `OutputTabs` (the Settings tab stays in `MainWindow`): the
+the Output dock's Objects tab page, promoted inside `OutputTabs`: the
 tree, the new-object controls (resample, key, curves), the buttons, rows by `OutputObject::Id`
 (`Project::newOutputObjectId()`, run-time only) and the "Move item to group" wait. Ungroup, Move item to group and
 `CleanseOutputObjects()` stay in `MainWindow`.
+`OutputSettingsPanel` (`outputsettingspanel.h/.cpp`, `ui/outputsettingspanel.ui`, `window->outputSettingsPanel`) is
+the Settings tab page beside it: the scale, edge, mirror, output slice, downsampling and sensitivity controls and
+their slots (merging `CommandStep`s). `showProjectSettings()` fills them when a project opens (their slots run);
+`showSettings()` shows an undo step's values with signals blocked, for `MainWindow::ApplyUndoOutputSettings()`.
+A slices per mm change relabels the slice list through `MainWindow::RefreshSliceSelectorLabels()`.
 `GenerationPanel` (`generationpanel.h/.cpp`, `ui/generationpanel.ui`, `window->generationPanel`) is the Generate
 dock's contents: the method tabs and every `on_<control>_<signal>` slot of them (they write the model as merging
 `CommandStep(m_window, ..., true)` steps and generate when Generate auto is on; `on_GenerateButton_clicked()` is

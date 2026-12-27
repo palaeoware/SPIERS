@@ -143,7 +143,8 @@ Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
   `mainwindowmasks.cpp`, `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
   The docked panels' contents are classes of their own, each with its form: `MasksPanel` (`maskspanel.h`),
   `SegmentsPanel` (`segmentspanel.h`), `CurvesPanel` (`curvespanel.h`), `OutputObjectsPanel` (`outputobjectspanel.h`,
-  the Output dock's Objects tab) and `GenerationPanel` (`generationpanel.h`).
+  the Output dock's Objects tab), `OutputSettingsPanel` (`outputsettingspanel.h`, its Settings tab) and
+  `GenerationPanel` (`generationpanel.h`).
 - Class and file names match (`PaintBrush` in `paintbrush.h`, `SettingsDialog` in `settingsdialog.h`); dialogs end in `Dialog`, not `Impl`.
 - SPIERSedit sources are listed in `SPIERSedit/spierseditsources.pri`, shared by the application and the tests.
 - Regression tests: `SPIERSedit/tests/` (`tst_projectunit`, `tst_editcore` with golden files). See `.claude/rules/qmake-build.md`.

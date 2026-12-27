@@ -171,13 +171,13 @@ void TestExport::spvExportWithSegmentCurve()
 void TestExport::outputSettingsReachExportAndFile()
 {
     MainWindow *window = Harness::window();
-    const bool mirrored = window->CheckMirror->isChecked();
-    window->FirstFile->setValue(3);
-    window->LastFile->setValue(10);
-    window->DownsampleXY->setValue(2);
-    window->DownsampleZ->setValue(2);
-    window->PixelSensitivity->setValue(2);
-    window->CheckMirror->setChecked(!mirrored);
+    const bool mirrored = window->outputSettingsPanel->CheckMirror->isChecked();
+    window->outputSettingsPanel->FirstFile->setValue(3);
+    window->outputSettingsPanel->LastFile->setValue(10);
+    window->outputSettingsPanel->DownsampleXY->setValue(2);
+    window->outputSettingsPanel->DownsampleZ->setValue(2);
+    window->outputSettingsPanel->PixelSensitivity->setValue(2);
+    window->outputSettingsPanel->CheckMirror->setChecked(!mirrored);
 
     QStringList exported;
     for (bool legacy : {false, true})
@@ -194,19 +194,19 @@ void TestExport::outputSettingsReachExportAndFile()
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
     Harness::fixRandomColours(); // the curve added by spvExportWithSegmentCurve has a random colour
     VERIFY_GOLDEN(QStringLiteral("export_output_settings_reopened_state"), dumpProjectState(Harness::projectRoot()));
-    QCOMPARE(window->FirstFile->value(), 3);
-    QCOMPARE(window->LastFile->value(), 10);
-    QCOMPARE(window->DownsampleXY->value(), 2);
-    QCOMPARE(window->DownsampleZ->value(), 2);
-    QCOMPARE(window->PixelSensitivity->value(), 2);
-    QCOMPARE(window->CheckMirror->isChecked(), !mirrored);
+    QCOMPARE(window->outputSettingsPanel->FirstFile->value(), 3);
+    QCOMPARE(window->outputSettingsPanel->LastFile->value(), 10);
+    QCOMPARE(window->outputSettingsPanel->DownsampleXY->value(), 2);
+    QCOMPARE(window->outputSettingsPanel->DownsampleZ->value(), 2);
+    QCOMPARE(window->outputSettingsPanel->PixelSensitivity->value(), 2);
+    QCOMPARE(window->outputSettingsPanel->CheckMirror->isChecked(), !mirrored);
 
-    window->FirstFile->setValue(1);
-    window->LastFile->setValue(requireProject()->slices().fileCount);
-    window->DownsampleXY->setValue(1);
-    window->DownsampleZ->setValue(1);
-    window->PixelSensitivity->setValue(1);
-    window->CheckMirror->setChecked(mirrored);
+    window->outputSettingsPanel->FirstFile->setValue(1);
+    window->outputSettingsPanel->LastFile->setValue(requireProject()->slices().fileCount);
+    window->outputSettingsPanel->DownsampleXY->setValue(1);
+    window->outputSettingsPanel->DownsampleZ->setValue(1);
+    window->outputSettingsPanel->PixelSensitivity->setValue(1);
+    window->outputSettingsPanel->CheckMirror->setChecked(mirrored);
 }
 
 /**

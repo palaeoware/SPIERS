@@ -217,6 +217,13 @@ void MainWindow::on_action1_x_1_triggered()
 
 }
 
+void MainWindow::RefreshSliceSelectorLabels()
+{
+    const ProjectSlices slices = requireProject()->slices();
+    for (int i = 0; i < slices.fileCount; i++)
+        SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
+}
+
 QString MainWindow::TextForSliceSelectorBox(int i)
 {
     const ProjectSlices slices = requireProject()->slices();

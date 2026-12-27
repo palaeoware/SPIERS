@@ -1537,9 +1537,9 @@ QStringList outputSettingControls()
 {
     MainWindow *window = Harness::window();
     QStringList values;
-    for (const QDoubleSpinBox *box : {window->Slices_Per_MM, window->Pixels_Per_MM, window->Edge_Down_MM, window->Edge_Left_MM}) values << QString::number(box->value());
-    for (const QSpinBox *box : {window->FirstFile, window->LastFile, window->DownsampleXY, window->DownsampleZ, window->PixelSensitivity}) values << QString::number(box->value());
-    values << QString::number(window->CheckMirror->isChecked());
+    for (const QDoubleSpinBox *box : {window->outputSettingsPanel->Slices_Per_MM, window->outputSettingsPanel->Pixels_Per_MM, window->outputSettingsPanel->Edge_Down_MM, window->outputSettingsPanel->Edge_Left_MM}) values << QString::number(box->value());
+    for (const QSpinBox *box : {window->outputSettingsPanel->FirstFile, window->outputSettingsPanel->LastFile, window->outputSettingsPanel->DownsampleXY, window->outputSettingsPanel->DownsampleZ, window->outputSettingsPanel->PixelSensitivity}) values << QString::number(box->value());
+    values << QString::number(window->outputSettingsPanel->CheckMirror->isChecked());
     return values;
 }
 
@@ -1960,36 +1960,36 @@ void TestEditing::outputSettingsAreUndoSteps()
             Harness::processEvents();
         }
     };
-    if (setting == QStringLiteral("slices per mm")) run(window->Slices_Per_MM, {2, 3, 4});
-    else if (setting == QStringLiteral("pixels per mm")) run(window->Pixels_Per_MM, {2, 3, 4});
-    else if (setting == QStringLiteral("edge down")) run(window->Edge_Down_MM, {1, 2, 3});
-    else if (setting == QStringLiteral("edge left")) run(window->Edge_Left_MM, {1, 2, 3});
+    if (setting == QStringLiteral("slices per mm")) run(window->outputSettingsPanel->Slices_Per_MM, {2, 3, 4});
+    else if (setting == QStringLiteral("pixels per mm")) run(window->outputSettingsPanel->Pixels_Per_MM, {2, 3, 4});
+    else if (setting == QStringLiteral("edge down")) run(window->outputSettingsPanel->Edge_Down_MM, {1, 2, 3});
+    else if (setting == QStringLiteral("edge left")) run(window->outputSettingsPanel->Edge_Left_MM, {1, 2, 3});
     else if (setting == QStringLiteral("mirror"))
     {
-        window->CheckMirror->setChecked(!window->CheckMirror->isChecked());
+        window->outputSettingsPanel->CheckMirror->setChecked(!window->outputSettingsPanel->CheckMirror->isChecked());
         Harness::processEvents();
     }
-    else if (setting == QStringLiteral("first slice")) run(window->FirstFile, {2, 3, 4});
-    else if (setting == QStringLiteral("last slice")) run(window->LastFile, {9, 8, 7});
+    else if (setting == QStringLiteral("first slice")) run(window->outputSettingsPanel->FirstFile, {2, 3, 4});
+    else if (setting == QStringLiteral("last slice")) run(window->outputSettingsPanel->LastFile, {9, 8, 7});
     else if (setting == QStringLiteral("first past last"))
     {
-        run(window->LastFile, {5});
+        run(window->outputSettingsPanel->LastFile, {5});
         invokeSlot("UndoTimer");
         const int stepsAfterLast = undoStepCount();
-        run(window->FirstFile, {8}); //moves the last slice to 8 too
-        QCOMPARE(window->LastFile->value(), 8);
+        run(window->outputSettingsPanel->FirstFile, {8}); //moves the last slice to 8 too
+        QCOMPARE(window->outputSettingsPanel->LastFile->value(), 8);
         QCOMPARE(undoStepCount(), stepsAfterLast + 1);
         invokeSlot("Undo");
-        QCOMPARE(window->FirstFile->value(), 1);
-        QCOMPARE(window->LastFile->value(), 5);
+        QCOMPARE(window->outputSettingsPanel->FirstFile->value(), 1);
+        QCOMPARE(window->outputSettingsPanel->LastFile->value(), 5);
         invokeSlot("Undo");
         QCOMPARE(outputSettingLines(), before);
         QCOMPARE(outputSettingControls(), controlsBefore);
         return;
     }
-    else if (setting == QStringLiteral("xy downsample")) run(window->DownsampleXY, {2, 3, 4});
-    else if (setting == QStringLiteral("z downsample")) run(window->DownsampleZ, {2, 3, 4});
-    else if (setting == QStringLiteral("pixel sensitivity")) run(window->PixelSensitivity, {2, 3, 4});
+    else if (setting == QStringLiteral("xy downsample")) run(window->outputSettingsPanel->DownsampleXY, {2, 3, 4});
+    else if (setting == QStringLiteral("z downsample")) run(window->outputSettingsPanel->DownsampleZ, {2, 3, 4});
+    else if (setting == QStringLiteral("pixel sensitivity")) run(window->outputSettingsPanel->PixelSensitivity, {2, 3, 4});
     invokeSlot("UndoTimer");
     const QStringList after = outputSettingLines();
     const QStringList controlsAfter = outputSettingControls();
@@ -2021,44 +2021,44 @@ void TestEditing::outputSettingsStepsMergeOnlyRunsOfOneSetting()
     MainWindow *window = Harness::window();
     invokeSlot("UndoTimer");
     const int stepsBefore = undoStepCount();
-    const double slicesBefore = window->Slices_Per_MM->value();
-    const double pixelsBefore = window->Pixels_Per_MM->value();
-    window->Slices_Per_MM->setValue(2);
-    window->Slices_Per_MM->setValue(3); //merges with the change to 2
-    window->Pixels_Per_MM->setValue(5);
-    window->Slices_Per_MM->setValue(4); //another setting came between: a new step
+    const double slicesBefore = window->outputSettingsPanel->Slices_Per_MM->value();
+    const double pixelsBefore = window->outputSettingsPanel->Pixels_Per_MM->value();
+    window->outputSettingsPanel->Slices_Per_MM->setValue(2);
+    window->outputSettingsPanel->Slices_Per_MM->setValue(3); //merges with the change to 2
+    window->outputSettingsPanel->Pixels_Per_MM->setValue(5);
+    window->outputSettingsPanel->Slices_Per_MM->setValue(4); //another setting came between: a new step
     QCOMPARE(undoStepCount(), stepsBefore + 3);
     invokeSlot("on_Curve_Add_pressed"); //a step
-    window->Slices_Per_MM->setValue(6); //another edit came between: a new step
+    window->outputSettingsPanel->Slices_Per_MM->setValue(6); //another edit came between: a new step
     QCOMPARE(undoStepCount(), stepsBefore + 5);
     invokeSlot("Undo");
-    QCOMPARE(window->Slices_Per_MM->value(), 4.0);
-    window->Slices_Per_MM->setValue(7); //after Undo: a new step, and the redo steps go
+    QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 4.0);
+    window->outputSettingsPanel->Slices_Per_MM->setValue(7); //after Undo: a new step, and the redo steps go
     QCOMPARE(undoStepCount(), stepsBefore + 5);
     QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
     invokeSlot("Undo");
-    QCOMPARE(window->Slices_Per_MM->value(), 4.0);
+    QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 4.0);
     invokeSlot("Undo"); //the curve
     invokeSlot("Undo");
-    QCOMPARE(window->Slices_Per_MM->value(), 3.0);
-    QCOMPARE(window->Pixels_Per_MM->value(), 5.0);
+    QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 3.0);
+    QCOMPARE(window->outputSettingsPanel->Pixels_Per_MM->value(), 5.0);
     invokeSlot("Undo");
-    QCOMPARE(window->Pixels_Per_MM->value(), pixelsBefore);
-    QCOMPARE(window->Slices_Per_MM->value(), 3.0);
+    QCOMPARE(window->outputSettingsPanel->Pixels_Per_MM->value(), pixelsBefore);
+    QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 3.0);
     invokeSlot("Undo");
-    QCOMPARE(window->Slices_Per_MM->value(), slicesBefore);
+    QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), slicesBefore);
     QCOMPARE(undoStepCount(), stepsBefore);
 
     // Undo and Redo end a run: a change after them is a step of its own
-    window->Slices_Per_MM->setValue(9);
+    window->outputSettingsPanel->Slices_Per_MM->setValue(9);
     QCOMPARE(undoStepCount(), stepsBefore + 1);
     invokeSlot("Undo");
     invokeSlot("Redo");
-    QCOMPARE(window->Slices_Per_MM->value(), 9.0);
-    window->Slices_Per_MM->setValue(10);
+    QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 9.0);
+    window->outputSettingsPanel->Slices_Per_MM->setValue(10);
     QCOMPARE(undoStepCount(), stepsBefore + 2);
     invokeSlot("Undo");
-    QCOMPARE(window->Slices_Per_MM->value(), 9.0);
+    QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 9.0);
 }
 
 /**

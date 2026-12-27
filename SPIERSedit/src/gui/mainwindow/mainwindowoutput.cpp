@@ -32,106 +32,9 @@
 #include <QColorDialog>
 #include <QFileDialog>
 #include <QInputDialog>
-#include <QSignalBlocker>
 #include <QTextStream>
 #include <QTime>
 #include <QTimer>
-
-void MainWindow::on_Slices_Per_MM_valueChanged(double value)
-{
-    CommandStep undoStep(this, QStringLiteral("Set slices per mm"), true);
-    const ProjectSlices slices = requireProject()->slices();
-    requireProject()->setSlicePerMM(value);
-    if (guiState().active())
-        for (int i = 0; i < slices.fileCount; i++)
-            SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
-}
-
-void MainWindow::on_Pixels_Per_MM_valueChanged(double value)
-{
-    CommandStep undoStep(this, QStringLiteral("Set pixels per mm"), true);
-    requireProject()->setPixPerMM(value);
-}
-
-void MainWindow::on_Edge_Down_MM_valueChanged(double value)
-{
-    CommandStep undoStep(this, QStringLiteral("Set edge down"), true);
-    requireProject()->updateDisplaySettings([value](ProjectDisplaySettings &display)
-    {
-        display.skewDown = value;
-    });
-}
-
-void MainWindow::on_Edge_Left_MM_valueChanged(double value )
-{
-    CommandStep undoStep(this, QStringLiteral("Set edge left"), true);
-    requireProject()->updateDisplaySettings([value](ProjectDisplaySettings &display)
-    {
-        display.skewLeft = value;
-    });
-}
-
-void MainWindow::on_CheckMirror_toggled(bool checked)
-{
-    CommandStep undoStep(this, QStringLiteral("Mirror output"));
-    ResetFilesDirty();
-    requireProject()->updateOutputSettings([checked](ProjectOutputSettings &output)
-    {
-        output.mirroring = checked;
-    });
-}
-
-void MainWindow::on_FirstFile_valueChanged(int value)
-{
-    CommandStep undoStep(this, QStringLiteral("Set first output slice"), true);
-    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
-    {
-        output.firstOutputFile = value - 1;
-    });
-    const ProjectOutputSettings output = requireProject()->outputSettings();
-    if (output.firstOutputFile > output.lastOutputFile) LastFile->setValue(output.firstOutputFile + 1);
-}
-
-void MainWindow::on_LastFile_valueChanged(int value)
-{
-    CommandStep undoStep(this, QStringLiteral("Set last output slice"), true);
-    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
-    {
-        output.lastOutputFile = value - 1;
-    });
-    const ProjectOutputSettings output = requireProject()->outputSettings();
-    if (output.lastOutputFile < output.firstOutputFile) FirstFile->setValue(output.lastOutputFile + 1);
-}
-
-void MainWindow::on_DownsampleXY_valueChanged(int value)
-{
-    CommandStep undoStep(this, QStringLiteral("Set XY downsampling"), true);
-    ResetFilesDirty();
-    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
-    {
-        output.xyDownsample = value;
-    });
-}
-
-void MainWindow::on_DownsampleZ_valueChanged(int value)
-{
-    CommandStep undoStep(this, QStringLiteral("Set Z downsampling"), true);
-    ResetFilesDirty();
-    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
-    {
-        output.zDownsample = value;
-    });
-}
-
-void MainWindow::on_PixelSensitivity_valueChanged(int value)
-{
-    CommandStep undoStep(this, QStringLiteral("Set pixel sensitivity"), true);
-    ResetFilesDirty();
-    requireProject()->updateOutputSettings([value](ProjectOutputSettings &output)
-    {
-        output.pixelSensitivity = value;
-    });
-}
 
 void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
 {
@@ -155,34 +58,11 @@ void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
         output.zDownsample = settings.zDownsample;
         output.pixelSensitivity = settings.pixelSensitivity;
     });
-    {
-        // The controls show the values; blocked, so they make no step and change nothing more
-        const QSignalBlocker slicesBlocker(Slices_Per_MM);
-        const QSignalBlocker pixelsBlocker(Pixels_Per_MM);
-        const QSignalBlocker downBlocker(Edge_Down_MM);
-        const QSignalBlocker leftBlocker(Edge_Left_MM);
-        const QSignalBlocker mirrorBlocker(CheckMirror);
-        const QSignalBlocker firstBlocker(FirstFile);
-        const QSignalBlocker lastBlocker(LastFile);
-        const QSignalBlocker xyBlocker(DownsampleXY);
-        const QSignalBlocker zBlocker(DownsampleZ);
-        const QSignalBlocker sensitivityBlocker(PixelSensitivity);
-        Slices_Per_MM->setValue(settings.slicePerMM);
-        Pixels_Per_MM->setValue(settings.pixPerMM);
-        Edge_Down_MM->setValue(settings.skewDown);
-        Edge_Left_MM->setValue(settings.skewLeft);
-        CheckMirror->setChecked(settings.mirroring);
-        FirstFile->setValue(settings.firstOutputFile + 1);
-        LastFile->setValue(settings.lastOutputFile + 1);
-        DownsampleXY->setValue(settings.xyDownsample);
-        DownsampleZ->setValue(settings.zDownsample);
-        PixelSensitivity->setValue(settings.pixelSensitivity);
-    }
+    outputSettingsPanel->showSettings(settings); // blocked: no step, nothing more changes
     // What the controls' own handlers do
     if (settings.slicePerMM != current.slicePerMM && guiState().active())
     {
-        const ProjectSlices slices = requireProject()->slices();
-        for (int i = 0; i < slices.fileCount; i++) SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
+        RefreshSliceSelectorLabels();
     }
     if (settings.mirroring != current.mirroring || settings.xyDownsample != current.xyDownsample || settings.zDownsample != current.zDownsample
             || settings.pixelSensitivity != current.pixelSensitivity)

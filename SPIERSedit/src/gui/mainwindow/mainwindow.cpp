@@ -82,6 +82,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     segmentsPanel->setMainWindow(this);
     curvesPanel->setMainWindow(this);
     outputObjectsPanel->setMainWindow(this);
+    outputSettingsPanel->setMainWindow(this);
     generationPanel->setMainWindow(this);
     // The radial correction starts from its controls' values (the project's defaults); ShowRadialSettings() keeps it in step
     bh->SetParams(generationPanel->CentreX->value(), generationPanel->CentreY->value(), generationPanel->HardeningRadiusSpinBox->value(), generationPanel->AdjustRadialSpinBox->value());
@@ -922,19 +923,9 @@ void MainWindow::SetUpGUIFromSettings()
     outputObjectsPanel->refresh();
     outputObjectsPanel->applyColumnWidths();
 
+    outputSettingsPanel->showProjectSettings();
+
     //GUI elements for generation toolbox
-    Slices_Per_MM->setValue(requireProject()->slicePerMM());
-    Pixels_Per_MM->setValue(requireProject()->pixPerMM());
-    Edge_Down_MM->setValue(requireProject()->displaySettings().skewDown);
-    Edge_Left_MM->setValue(requireProject()->displaySettings().skewLeft);
-    FirstFile->setMaximum(slices.fileCount);
-    LastFile->setMaximum(slices.fileCount);
-    // Setting a spin box can change the settings (its slot), so each value is read just before
-    FirstFile->setValue(requireProject()->outputSettings().firstOutputFile + 1);
-    LastFile->setValue(requireProject()->outputSettings().lastOutputFile + 1);
-    PixelSensitivity->setValue(requireProject()->outputSettings().pixelSensitivity);
-    DownsampleZ->setValue(requireProject()->outputSettings().zDownsample);
-    DownsampleXY->setValue(requireProject()->outputSettings().xyDownsample);
     // The gradient boxes and preview tick follow the project (File > New resets them; Open reads them)
     SetGradientDensity(requireProject()->generationSettings().gradientDensity);
     SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
@@ -945,7 +936,6 @@ void MainWindow::SetUpGUIFromSettings()
     ShowRadialSettings(); //likewise the radial correction's
 
     //Enable Everything
-    CheckMirror->setChecked(requireProject()->outputSettings().mirroring);
     actionSave_Settings->setEnabled(true);
     actionChange_downsampling->setEnabled(true);
     actionSave_As->setEnabled(true);

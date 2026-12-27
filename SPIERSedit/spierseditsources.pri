@@ -43,6 +43,7 @@ FORMS += \
     $$PWD/ui/segmentspanel.ui \
     $$PWD/ui/curvespanel.ui \
     $$PWD/ui/outputobjectspanel.ui \
+    $$PWD/ui/outputsettingspanel.ui \
     $$PWD/ui/generationpanel.ui
 
 HEADERS += \
@@ -123,6 +124,7 @@ HEADERS += \
     $$PWD/src/gui/panels/segmentspanel.h \
     $$PWD/src/gui/panels/curvespanel.h \
     $$PWD/src/gui/panels/outputobjectspanel.h \
+    $$PWD/src/gui/panels/outputsettingspanel.h \
     $$PWD/src/gui/panels/generationpanel.h \
     $$PWD/src/gui/views/sliceview.h \
     $$PWD/src/gui/views/previewwidget.h \
@@ -230,6 +232,7 @@ SOURCES += \
     $$PWD/src/gui/panels/segmentspanel.cpp \
     $$PWD/src/gui/panels/curvespanel.cpp \
     $$PWD/src/gui/panels/outputobjectspanel.cpp \
+    $$PWD/src/gui/panels/outputsettingspanel.cpp \
     $$PWD/src/gui/panels/generationpanel.cpp \
     $$PWD/src/gui/views/sliceview.cpp \
     $$PWD/src/gui/views/previewwidget.cpp \

@@ -2108,8 +2108,8 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     window->actionShowMasks->trigger();
     window->actionShowSegs->trigger();
     window->actionShow_position_slice_selector->trigger();
-    window->Edge_Down_MM->setValue(1.5);
-    window->Edge_Left_MM->setValue(-2.25);
+    window->outputSettingsPanel->Edge_Down_MM->setValue(1.5);
+    window->outputSettingsPanel->Edge_Left_MM->setValue(-2.25);
     requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
     {
         display.yaw = 12.5;
@@ -2131,8 +2131,8 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     QCOMPARE(window->TransSlider->value(), 15);
     QCOMPARE(window->MinSlider->value(), 20);
     QCOMPARE(window->MaxSlider->value(), 200);
-    QCOMPARE(window->Edge_Down_MM->value(), 1.5);
-    QCOMPARE(window->Edge_Left_MM->value(), -2.25);
+    QCOMPARE(window->outputSettingsPanel->Edge_Down_MM->value(), 1.5);
+    QCOMPARE(window->outputSettingsPanel->Edge_Left_MM->value(), -2.25);
 }
 
 /**

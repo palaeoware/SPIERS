@@ -196,6 +196,14 @@ public:
      **/
     void ShowRadialSettings();
 
+    /**
+     *
+     * Rewrites the label of every slice in the slice selector list
+     * (TextForSliceSelectorBox()), for a change to what the labels show.
+     *
+     **/
+    void RefreshSliceSelectorLabels();
+
     /** @name Gradient generation controls
      *  Relay values between the gradient-mode spin boxes and the generation
      *  subsystem.
@@ -349,16 +357,6 @@ private slots:
     void left_pressed();    /// Keyboard shortcut: nudge selection left.
 
     // ── Slice range controls ──────────────────────────────────────────────
-    void on_FirstFile_valueChanged(int);                          /// Updates the first-slice index of the active range.
-    void on_LastFile_valueChanged(int);                           /// Updates the last-slice index of the active range.
-    void on_DownsampleXY_valueChanged(int);                       /// Updates the XY downsampling factor.
-    void on_DownsampleZ_valueChanged(int);                        /// Updates the Z (slice) downsampling factor.
-    void on_PixelSensitivity_valueChanged(int);                   /// Updates the pixel-sensitivity threshold value.
-    void on_Edge_Down_MM_valueChanged(double);                    /// Updates the bottom crop edge in millimetres.
-    void on_Edge_Left_MM_valueChanged(double);                    /// Updates the left crop edge in millimetres.
-    void on_CheckMirror_toggled(bool checked);                    /// Toggles horizontal mirroring of the slice display.
-    void on_Pixels_Per_MM_valueChanged(double);                   /// Updates the pixel pitch (pixels per millimetre).
-    void on_Slices_Per_MM_valueChanged(double);                   /// Updates the slice pitch (slices per millimetre).
     void on_actionDistribute_over_range_triggered();              /// Distributes the current mask state across the selected range.
     void on_actionInterpolate_over_selected_slices_triggered();   /// Interpolates mask data across the selected slices.
     void on_actionChange_slice_spacing_triggered();               /// Opens the slice-spacing adjustment dialog.
