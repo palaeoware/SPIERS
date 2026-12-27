@@ -206,6 +206,7 @@ private slots:
     void displayComposite();
     void machineLearningTrainAndGenerate();
     void machineLearningShowsProgressAndCanBeCancelled();
+    void machineLearningPanelFollowsTheModel();
     void radialMeasureSamplesTheSelectedSlices();
     void radialMeasureWithNoSlicesSelectedForgetsTheSample();
     void radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice();

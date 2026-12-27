@@ -24,6 +24,7 @@
 #include "editcoretests.h"
 #include "app/globals.h"
 #include "ml/mlfeaturepresets.h"
+#include "ml/mlfileio.h"
 #include "ml/mlinterface.h"
 #include "gui/dialogs/progressdialog.h"
 #include "gui/dialogs/resampledialog.h"
@@ -32,7 +33,11 @@
 #include "testharness.h"
 
 #include <QApplication>
+#include <QDir>
+#include <QFile>
 #include <QLabel>
+#include <QMessageBox>
+#include <QTableWidget>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScopeGuard>
@@ -51,6 +56,44 @@ bool generationProject(const QString &name, QString *error)
     spec.slices = 12;
     spec.seed = 202;
     return Harness::createProject(spec, 1, error);
+}
+
+/**
+ *
+ * Two segments (bright material by linear generation, the rest by range),
+ * locked training labels on slices 2, 6 and 9, and the Colour (simple)
+ * preset: a project ready to train. Leaves slice 0 current.
+ *
+ **/
+void setUpMachineLearningLabels()
+{
+    // Segment 0: bright material (linear); segment 1: everything darker (range).
+    Harness::pressGenerate(0);
+    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+    Harness::fixRandomColours();
+    QCOMPARE(requireProject()->segmentCount(), 2);
+    requireProject()->setCurrentSegment(1);
+    requireProject()->segments()[1]->RangeBase = 0;
+    requireProject()->segments()[1]->RangeTop = 90;
+    Harness::pressGenerate(2);
+    requireProject()->setCurrentSegment(0);
+
+    // Locked pixels are the training labels.
+    requireProject()->setCurrentMode(EditMode::Lock);
+    guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
+    const int slices[] = {2, 6, 9};
+    for (int slice : slices)
+    {
+        Harness::gotoSlice(slice);
+        guiState().brush().lock(40, 40, 255);    // inside the sphere
+        guiState().brush().lock(8, 8, 255);      // background corner
+        guiState().brush().lock(90, 68, 255);    // other background corner
+    }
+    Harness::gotoSlice(0);
+
+    // A new project has no ML features; use the Colour (simple) preset from the ML menu.
+    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::processEvents(200);
 }
 
 /**
@@ -263,33 +306,7 @@ void TestGeneration::machineLearningTrainAndGenerate()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_ml"), &error), qPrintable(error));
 
-    // Segment 0: bright material (linear); segment 1: everything darker (range).
-    Harness::pressGenerate(0);
-    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
-    Harness::fixRandomColours();
-    QCOMPARE(requireProject()->segmentCount(), 2);
-    requireProject()->setCurrentSegment(1);
-    requireProject()->segments()[1]->RangeBase = 0;
-    requireProject()->segments()[1]->RangeTop = 90;
-    Harness::pressGenerate(2);
-    requireProject()->setCurrentSegment(0);
-
-    // Locked pixels are the training labels.
-    requireProject()->setCurrentMode(EditMode::Lock);
-    guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
-    const int slices[] = {2, 6, 9};
-    for (int slice : slices)
-    {
-        Harness::gotoSlice(slice);
-        guiState().brush().lock(40, 40, 255);    // inside the sphere
-        guiState().brush().lock(8, 8, 255);      // background corner
-        guiState().brush().lock(90, 68, 255);    // other background corner
-    }
-    Harness::gotoSlice(0);
-
-    // A new project has no ML features; use the Colour (simple) preset from the ML menu.
-    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
-    Harness::processEvents(200);
+    setUpMachineLearningLabels();
 
     DialogResponder::instance()->reset();
     Harness::selectAllSlices();
@@ -342,6 +359,154 @@ void TestGeneration::machineLearningShowsProgressAndCanBeCancelled()
     Harness::processEvents(100);
     QCOMPARE(watcher.titles, QStringList{QStringLiteral("Calculating Feature Data")});
     QCOMPARE(watcher.slices, QSet<int>{0});
+}
+
+/**
+ *
+ * The machine-learning controls show what the model holds: the feature table
+ * (activation, names, importances) and the status line follow a preset, a
+ * refused and an accepted second preset, training, deactivating and deleting
+ * a feature, and saving and loading the feature set. Generate changes only
+ * the selected slices, and Remove feature files asks first.
+ *
+ **/
+void TestGeneration::machineLearningPanelFollowsTheModel()
+{
+    if (Harness::window()->mlInterface() == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_ml_panel"), &error), qPrintable(error));
+    setUpMachineLearningLabels();
+    MainWindow *window = Harness::window();
+    QTableWidget *table = window->generationPanel->tblMLFeatureList;
+    DialogResponder *responder = DialogResponder::instance();
+    responder->reset();
+
+    QStringList lines;
+    const auto record = [&](const QString &stage)
+    {
+        lines << QStringLiteral("== %1").arg(stage);
+        lines << QStringLiteral("Status: %1").arg(window->generationPanel->lblMLStatus->text());
+        for (int row = 0; row < table->rowCount(); row++)
+        {
+            QStringList cells;
+            cells << (table->item(row, 0) != nullptr && table->item(row, 0)->checkState() == Qt::Checked ? QStringLiteral("on") : QStringLiteral("off"));
+            for (int column = 1; column < table->columnCount() - 1; column++)
+            {
+                cells << (table->item(row, column) != nullptr ? table->item(row, column)->text() : QStringLiteral("-"));
+            }
+            // The importance's value depends on the forest's random state, which earlier tests move on: only whether one is shown
+            const QTableWidgetItem *importance = table->item(row, table->columnCount() - 1);
+            cells << (importance != nullptr && importance->text() != QStringLiteral("-") ? QStringLiteral("importance") : QStringLiteral("-"));
+            lines << QStringLiteral("Row %1: %2").arg(row).arg(cells.join(QStringLiteral(" | ")));
+        }
+        for (const QString &message : responder->messages())
+        {
+            lines << QStringLiteral("Message: %1").arg(message);
+        }
+        responder->reset();
+    };
+    const auto answer = [responder](QMessageBox::StandardButton button)
+    {
+        responder->pushHandler([button](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr || box->button(button) == nullptr) return false;
+            box->button(button)->click();
+            return true;
+        });
+    };
+    record(QStringLiteral("preset"));
+
+    // A preset over existing features asks first
+    answer(QMessageBox::No);
+    Harness::invokeWindowSlot("on_actionCT_simpl_triggered");
+    Harness::processEvents(100);
+    QCOMPARE(responder->pendingHandlers(), 0);
+    record(QStringLiteral("second preset refused"));
+    // (Not Colour complex: it lists a feature twice, which DoPreset() mishandles; see the deferred bugs)
+    answer(QMessageBox::Yes);
+    Harness::invokeWindowSlot("on_actionColour_simple_triggered");
+    Harness::processEvents(100);
+    QCOMPARE(responder->pendingHandlers(), 0);
+    record(QStringLiteral("second preset accepted"));
+
+    Harness::selectAllSlices();
+    Harness::invokeWindowSlot("on_trainML_clicked");
+    Harness::processEvents(200);
+    record(QStringLiteral("trained"));
+
+    const QString featureFile = Harness::projectRoot() + QStringLiteral("/panel.feat");
+    responder->answerNextFileDialog(featureFile);
+    Harness::invokeWindowSlot("on_actionSave_feature_set_triggered");
+    Harness::processEvents(100);
+    QVERIFY(QFile::exists(featureFile));
+
+    table->clearSelection();
+    table->selectRow(1);
+    Harness::invokeWindowSlot("on_btnMLDeactivateFeature_clicked");
+    Harness::processEvents(100);
+    record(QStringLiteral("second feature deactivated"));
+    table->clearSelection();
+    table->selectRow(table->rowCount() - 1);
+    Harness::invokeWindowSlot("on_btnMLRemoveFeature_clicked");
+    Harness::processEvents(100);
+    record(QStringLiteral("last feature deleted"));
+
+    responder->answerNextFileDialog(featureFile);
+    Harness::invokeWindowSlot("on_actionLoad_feature_set_triggered");
+    Harness::processEvents(100);
+    record(QStringLiteral("feature set loaded"));
+
+    // Generate on slices 2 and 6 only
+    Harness::selectAllSlices();
+    Harness::invokeWindowSlot("on_trainML_clicked");
+    Harness::processEvents(200);
+    const QStringList before = dumpWorkingFiles(Harness::projectRoot());
+    window->SliceSelectorList->clearSelection();
+    window->SliceSelectorList->item(2)->setSelected(true);
+    window->SliceSelectorList->item(6)->setSelected(true);
+    window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
+    Harness::processEvents();
+    Harness::invokeWindowSlot("on_GenerateButton_clicked");
+    Harness::processEvents(200);
+    const QStringList after = dumpWorkingFiles(Harness::projectRoot());
+    QCOMPARE(after.count(), before.count());
+    QSet<QString> changedSlices;
+    for (int i = 0; i < after.count(); i++)
+    {
+        if (after[i] != before[i])
+        {
+            changedSlices.insert(after[i].section(QLatin1Char('.'), 0, 0));
+        }
+    }
+    QStringList changed(changedSlices.begin(), changedSlices.end());
+    changed.sort();
+    record(QStringLiteral("generated on slices 2 and 6"));
+    lines << QStringLiteral("Changed: %1").arg(changed.join(QLatin1Char(' ')));
+
+    // Remove feature files asks first; No keeps them
+    const int cacheFiles = static_cast<int>(QDir(MLFileIO::GetWorkingPath()).entryList({QStringLiteral("ml_*")}, QDir::Files).count());
+    QString question;
+    responder->pushHandler([&question](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr) return false;
+        question = box->text();
+        box->button(QMessageBox::No)->click();
+        return true;
+    });
+    Harness::invokeWindowSlot("on_actionRemove_feature_files_triggered");
+    Harness::processEvents(100);
+    QCOMPARE(responder->pendingHandlers(), 0);
+    QCOMPARE(question, QStringLiteral("This will remove %1 feature cache files - proceed?").arg(cacheFiles));
+    QCOMPARE(static_cast<int>(QDir(MLFileIO::GetWorkingPath()).entryList({QStringLiteral("ml_*")}, QDir::Files).count()), cacheFiles);
+    lines << QStringLiteral("Feature cache files kept: %1").arg(cacheFiles > 0 ? QStringLiteral("some") : QStringLiteral("none"));
+
+    QVERIFY2(responder->unexpectedDialogs().isEmpty(), qPrintable(responder->unexpectedDialogs().join(QStringLiteral(" | "))));
+    VERIFY_GOLDEN(QStringLiteral("generation_ml_panel"), lines);
 }
 
 /**
