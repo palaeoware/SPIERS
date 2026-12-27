@@ -110,6 +110,7 @@ private slots:
     void undoMemoryLimitAboveTwoGigabytes();
     void curveUndoRestoresEveryCurveCommand_data();
     void curveUndoRestoresEveryCurveCommand();
+    void removeNodeAsksBeforeEmptyingASlice();
     void curveUndoAfterDeletingACurve();
     void curveUndoKeepsToEachCurveAfterDeleteAndAdd();
     void curveAddAndDeleteAreUndoSteps();

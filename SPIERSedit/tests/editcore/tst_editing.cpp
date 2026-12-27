@@ -802,6 +802,64 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
 
 /**
  *
+ * Remove node takes the node nearest the mouse off the selected curve. With
+ * four nodes left (the fewest a curve may have) it asks whether to remove
+ * every node from the slice instead: Cancel leaves the four, Ok removes them.
+ *
+ **/
+void TestEditing::removeNodeAsksBeforeEmptyingASlice()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("editing_remove_node_question");
+    spec.slices = 3;
+    spec.seed = 103;
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    invokeSlot("on_Curve_Add_pressed");
+    drawNodes(0, {QPoint(20, 20), QPoint(70, 22)}); // the first click makes four nodes, the second a fifth
+    const auto nodeCount = []()
+    {
+        return requireProject()->curves()[0]->SplinePoints[0]->Count;
+    };
+    QCOMPARE(nodeCount(), 5);
+    const auto removeNodeAt = [](int x, int y)
+    {
+        requireProject()->setSelectedCurve(0);
+        guiState().setLastMouseX(x);
+        guiState().setLastMouseY(y);
+        invokeSlot("on_actionRemove_node_under_cursor_triggered");
+    };
+    const auto answer = [](QMessageBox::StandardButton button)
+    {
+        DialogResponder::instance()->pushHandler([button](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr || !box->text().startsWith(QStringLiteral("Minimum of four points"))) return false;
+            box->button(button)->click();
+            return true;
+        });
+    };
+
+    DialogResponder::instance()->reset();
+    removeNodeAt(70, 22); // five nodes: no question
+    QCOMPARE(nodeCount(), 4);
+    QVERIFY(DialogResponder::instance()->messages().isEmpty());
+
+    answer(QMessageBox::Cancel);
+    removeNodeAt(20, 20);
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(nodeCount(), 4);
+
+    answer(QMessageBox::Ok);
+    removeNodeAt(20, 20);
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(nodeCount(), 0);
+    QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
+    DialogResponder::instance()->reset();
+}
+
+/**
+ *
  * Deleting a curve renumbers the curves after it, and is an undo step. Undo
  * of the delete puts the deleted curve back at its place (curve 0), so the
  * other is curve 1 again with every point it had; each further Undo gives
