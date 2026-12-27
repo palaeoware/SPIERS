@@ -278,7 +278,18 @@ void GenerationPanel::on_Measure_clicked()
     if (slices.fileCount == 0) return;
     const ProjectGenerationSettings generation = requireProject()->generationSettings();
     m_window->bh->SetParams(generation.radialCentreX, generation.radialCentreY, generation.radialRadius, generation.radialAdjust); //just in case
-    m_window->bh->Measure(m_window->SliceSelectorList, generation.radialCentreX, generation.radialCentreY, labelHardeningData, generation.radialRadius);
+    QList<int> selectedSlices;
+    for (int i = 0; i < slices.files.count(); i++)
+    {
+        if (m_window->SliceSelectorList->item(i)->isSelected())
+        {
+            selectedSlices.append(i);
+        }
+    }
+    m_window->bh->Measure(selectedSlices, generation.radialCentreX, generation.radialCentreY, [this](const QString &text)
+    {
+        labelHardeningData->setText(text);
+    }, generation.radialRadius);
 }
 
 void GenerationPanel::on_ShowCenter_stateChanged(int arg1)

@@ -37,21 +37,14 @@ void BeamHardening::SetParams(int x, int y, int radius, int adjust)
 }
 
 //Get the sample, and compute the correction buffer
-void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLabel *label, int radius)
+void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, const std::function<void(const QString &)> &showText, int radius)
 {
-    const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     WriteAllData(requireProject()->currentFile());
 
     long pixelCount = 0;
-    int fileCount = 0;
-
-
-    for (int i = 0; i < slices.files.count(); i++)
-    {
-        if ((SliceSelectorList->item(i))->isSelected()) fileCount++;
-    }
+    const int fileCount = static_cast<int>(selectedSlices.count());
     if (sampleBufferSize != -1)
     {
         free(sampleBuffer); //kill old ones - unless first time
@@ -60,7 +53,7 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
 
     if (fileCount == 0)
     {
-        label->setText("No files with locked (selected) pixels are selected. No measurements made.");
+        showText("No files with locked (selected) pixels are selected. No measurements made.");
         return;
     }
 
@@ -75,20 +68,17 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
     }
 
     int thisFcount = 0;
-    for (int i = 0; i < slices.files.count(); i++)
+    for (int i : selectedSlices)
     {
         //for each file
-        if ((SliceSelectorList->item(i))->isSelected())
-        {
-            label->setText(QString("Measuring file %1 of %2").arg(++thisFcount).arg(fileCount));
-            qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
-            pixelCount += Sample(i, cX, cY);
-        }
+        showText(QString("Measuring file %1 of %2").arg(++thisFcount).arg(fileCount));
+        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        pixelCount += Sample(i, cX, cY);
     }
 
     if (pixelCount == 0)
     {
-        label->setText("No files with locked (selected) pixels are selected. No measurements made.");
+        showText("No files with locked (selected) pixels are selected. No measurements made.");
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
@@ -104,7 +94,7 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
         }
     }
 
-    label->setText(QString("Measurement completed. %1 pixels sampled over %2 slices").arg(pixelCount).arg(fileCount));
+    showText(QString("Measurement completed. %1 pixels sampled over %2 slices").arg(pixelCount).arg(fileCount));
 
     //work out mean value in middle region
     long total = 0;
@@ -116,7 +106,7 @@ void BeamHardening::Measure(QListWidget *SliceSelectorList, int cX, int cY, QLab
     }
     if (totalDivisor == 0)
     {
-        label->setText("No data selected. No measurements made.");
+        showText("No data selected. No measurements made.");
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
