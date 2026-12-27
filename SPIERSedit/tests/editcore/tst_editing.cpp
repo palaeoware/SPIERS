@@ -66,6 +66,7 @@
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSet>
+#include <QSlider>
 #include <QTest>
 #include <QTimer>
 #include <QTreeWidgetItem>
@@ -1700,6 +1701,65 @@ void TestEditing::generationSettingsAreUndoSteps()
     invokeSlot("Undo");
     QCOMPARE(generationSettingLines(), before);
     QCOMPARE(Harness::currentSliceFingerprint(), pixelsBefore);
+}
+
+void TestEditing::generationSlidersFollowTheirSpinBoxes_data()
+{
+    QTest::addColumn<QString>("slider");
+    QTest::addColumn<QString>("spinBox");
+    const char *pairs[][2] = {{"LinearGlobalSlider", "LinearGlobalSpinBox"}, {"SliderBoost", "BoostSpinBox"}, {"SliderBoostRadius", "BoostRadiusSpinBox"},
+        {"SliderBoostAdjust", "BoostAdjustSpinBox"}, {"SliderHardeningRadius", "HardeningRadiusSpinBox"}, {"SliderBoostAdjust_2", "AdjustRadialSpinBox"},
+        {"SliderBoost_4", "spinGradientsDistMinEffect"}, {"SliderBoost_5", "spinGradientsDistMaxEffect"}, {"SliderBoost_6", "spinGradientsDistMin"},
+        {"SliderBoost_7", "spinGradientsDistMax"}, {"SliderBoost_8", "spinGradientsPointDensity"}
+    };
+    for (const auto &pair : pairs)
+    {
+        QTest::newRow(pair[0]) << QString::fromLatin1(pair[0]) << QString::fromLatin1(pair[1]);
+    }
+}
+
+/**
+ *
+ * Each slider of the Generate panel and its spin box show one value: dragging
+ * the slider sets the spin box, and typing in the spin box moves the slider.
+ * The forms connect them (generationpanel.ui).
+ *
+ **/
+void TestEditing::generationSlidersFollowTheirSpinBoxes()
+{
+    QFETCH(QString, slider);
+    QFETCH(QString, spinBox);
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_generation_sliders_") + slider, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    window->generationPanel->GenerateAuto->setChecked(false);
+    QSlider *sliderWidget = window->generationPanel->findChild<QSlider *>(slider);
+    QSpinBox *spinBoxWidget = window->generationPanel->findChild<QSpinBox *>(spinBox);
+    QVERIFY(sliderWidget);
+    QVERIFY(spinBoxWidget);
+    const int lowest = qMax(sliderWidget->minimum(), spinBoxWidget->minimum());
+    const int highest = qMin(sliderWidget->maximum(), spinBoxWidget->maximum());
+    QVERIFY(highest - lowest >= 2);
+
+    int dragged = lowest + (highest - lowest) / 3;
+    while (dragged == spinBoxWidget->value() || dragged == sliderWidget->value()) //a drag to where the slider is moves nothing
+    {
+        dragged++;
+    }
+    sliderWidget->setSliderDown(true); //a drag: sliderMoved as well as valueChanged
+    sliderWidget->setSliderPosition(dragged);
+    sliderWidget->setSliderDown(false);
+    Harness::processEvents();
+    QCOMPARE(spinBoxWidget->value(), dragged);
+
+    int typed = lowest + 2 * (highest - lowest) / 3;
+    if (typed == dragged)
+    {
+        typed++;
+    }
+    spinBoxWidget->setValue(typed);
+    Harness::processEvents();
+    QCOMPARE(sliderWidget->value(), typed);
 }
 
 /**

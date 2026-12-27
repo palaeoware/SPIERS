@@ -124,6 +124,8 @@ private slots:
     void maskAndSegmentChangesAreUndoSteps();
     void generationSettingsAreUndoSteps_data();
     void generationSettingsAreUndoSteps();
+    void generationSlidersFollowTheirSpinBoxes_data();
+    void generationSlidersFollowTheirSpinBoxes();
     void generationSettingsAutoGenerateKeepsTheSliceInTheStep();
     void generationSettingsRangeDragAndDistributeAreOneStep();
     void generateOverSlicesIsOneUndoStep_data();

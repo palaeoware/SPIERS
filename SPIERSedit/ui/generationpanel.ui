@@ -1189,5 +1189,358 @@
   </customwidget>
  </customwidgets>
  <resources/>
- <connections/>
+ <connections>
+  <connection>
+   <sender>LinearGlobalSlider</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>LinearGlobalSpinBox</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>910</x>
+     <y>273</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>949</x>
+     <y>273</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>LinearGlobalSpinBox</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>LinearGlobalSlider</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>949</x>
+     <y>273</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>910</x>
+     <y>273</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderBoost</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>BoostSpinBox</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>904</x>
+     <y>154</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>938</x>
+     <y>154</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderBoostRadius</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>BoostRadiusSpinBox</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>904</x>
+     <y>216</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>943</x>
+     <y>216</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>BoostSpinBox</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderBoost</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>938</x>
+     <y>154</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>904</x>
+     <y>154</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>BoostRadiusSpinBox</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderBoostRadius</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>943</x>
+     <y>216</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>904</x>
+     <y>216</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderBoostAdjust</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>BoostAdjustSpinBox</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>904</x>
+     <y>278</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>947</x>
+     <y>278</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>BoostAdjustSpinBox</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderBoostAdjust</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>947</x>
+     <y>278</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>904</x>
+     <y>278</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderHardeningRadius</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>HardeningRadiusSpinBox</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>902</x>
+     <y>287</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>946</x>
+     <y>287</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>HardeningRadiusSpinBox</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderHardeningRadius</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>946</x>
+     <y>287</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>902</x>
+     <y>287</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderBoostAdjust_2</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>AdjustRadialSpinBox</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>903</x>
+     <y>314</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>946</x>
+     <y>314</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>AdjustRadialSpinBox</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderBoostAdjust_2</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>946</x>
+     <y>314</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>903</x>
+     <y>314</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderBoost_4</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>spinGradientsDistMinEffect</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>902</x>
+     <y>119</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>945</x>
+     <y>119</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>spinGradientsDistMinEffect</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderBoost_4</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>945</x>
+     <y>119</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>902</x>
+     <y>119</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderBoost_8</sender>
+   <signal>sliderMoved(int)</signal>
+   <receiver>spinGradientsPointDensity</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>784</x>
+     <y>260</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>925</x>
+     <y>263</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>spinGradientsPointDensity</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderBoost_8</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>930</x>
+     <y>248</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>822</x>
+     <y>253</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderBoost_7</sender>
+   <signal>sliderMoved(int)</signal>
+   <receiver>spinGradientsDistMax</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>758</x>
+     <y>209</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>911</x>
+     <y>220</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>spinGradientsDistMax</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderBoost_7</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>921</x>
+     <y>204</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>832</x>
+     <y>211</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderBoost_6</sender>
+   <signal>sliderMoved(int)</signal>
+   <receiver>spinGradientsDistMin</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>783</x>
+     <y>180</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>925</x>
+     <y>185</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>spinGradientsDistMin</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderBoost_6</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>937</x>
+     <y>175</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>791</x>
+     <y>188</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>SliderBoost_5</sender>
+   <signal>sliderMoved(int)</signal>
+   <receiver>spinGradientsDistMaxEffect</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>808</x>
+     <y>138</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>921</x>
+     <y>140</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>spinGradientsDistMaxEffect</sender>
+   <signal>valueChanged(int)</signal>
+   <receiver>SliderBoost_5</receiver>
+   <slot>setValue(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>923</x>
+     <y>129</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>796</x>
+     <y>143</y>
+    </hint>
+   </hints>
+  </connection>
+ </connections>
 </ui>

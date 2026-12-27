@@ -308,6 +308,8 @@ public, `MainWindow::GenButton()` calls it). Staying in `MainWindow`, reaching t
 Other files reach the controls as `g_mainWindow->generationPanel->tabWidget` and so on. When moving a panel, rewrite
 only prefixed uses (`g_mainWindow->X`, `mw->X`) and bare names inside `MainWindow` bodies: `Measure` and
 `ShowCenter` are also member names of other classes, and layouts (`verticalLayoutRange`) are used by name too.
+Move the form's `<connection>`s between the panel's widgets into the panel's form too: uic drops one whose widgets
+are not in its form, with only a build warning ("Invalid signal/slot connection"), and the controls stop following each other.
 Check that no `on_*` slot name is in both `mainwindow.h` and a panel's header (`connectSlotsByName` on the window
 also finds the panels' children, so a slot on both runs twice). Each panel's
 `forgetRows()` runs in `ReplaceWithFreshProject()`: a fresh project reuses the Ids, and the old rows would carry
