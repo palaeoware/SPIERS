@@ -22,12 +22,26 @@
 #include <QColor>
 
 #include <functional>
+#include <stdexcept>
 
 #include "opencv2/core.hpp"
 #include "ml/features/mlfeature.h"
 
 class MLCachedSlice;
 class MLROISlice;
+
+/**
+ *
+ * Thrown when the machine-learning cache has no free slice for a feature
+ * the work in hand needs (the features in use reach more slices than the
+ * cache holds). MLInterface's runs catch it and stop.
+ *
+ **/
+class MLCacheTooSmall : public std::runtime_error
+{
+public:
+    MLCacheTooSmall();
+};
 
 class MLCachedAccess
 {

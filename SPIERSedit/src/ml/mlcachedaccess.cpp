@@ -30,6 +30,12 @@
 
 //Public API
 
+
+MLCacheTooSmall::MLCacheTooSmall()
+    : std::runtime_error("The machine-learning cache is too small for the features in use")
+{
+}
+
 MLCachedAccess::MLCachedAccess(int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin)
 {
 
@@ -570,9 +576,7 @@ int MLCachedAccess::FindReusableCacheSlot()
 
     if (useCacheIndex < 0)
     {
-        throw std::runtime_error(
-            "The ML cache is too small for the active feature dependency chain. "
-            "Increase the ML cache size or reduce the feature radii.");
+        throw MLCacheTooSmall();
     }
 
     if (slicesByCacheIndex[useCacheIndex] != -1)

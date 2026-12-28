@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/appsettings.h"
 #include "project/curve.h"
 #include "app/guistate.h"
 #include "gui/views/paintbrush.h"
@@ -1482,4 +1483,49 @@ void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
     QVERIFY2(seen[0].startsWith(QStringLiteral("Could not read the source image %1 for machine learning").arg(source)), qPrintable(seen[0]));
     QVERIFY2(DialogResponder::instance()->messages().isEmpty(), qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
     QCOMPARE(folder.entryList(slice4Pattern, QDir::Files), QStringList());
+}
+
+/**
+ *
+ * With the machine-learning cache too small for the features in use (here
+ * one slice, for 3D features that need three), Train and Generate stop
+ * with a message and the program carries on, the current slice as it was.
+ * The exception used to end the program.
+ *
+ **/
+void TestGeneration::machineLearningStopsWhenItsCacheIsTooSmall()
+{
+    if (Harness::window()->mlInterface() == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_ml_small"), &error), qPrintable(error));
+    setUpMachineLearningLabels();
+    MainWindow *window = Harness::window();
+    const int oldCacheGB = appSettings().mlCacheMemoryGB();
+    const auto restoreCache = qScopeGuard([window, oldCacheGB]()
+    {
+        appSettings().setMlCacheMemoryGB(oldCacheGB);
+        window->mlInterface()->ResetCachedData();
+        window->mlInterface()->ResizeCache();
+    });
+    appSettings().setMlCacheMemoryGB(0); // one slice
+    window->mlInterface()->ResetCachedData();
+    window->mlInterface()->ResizeCache();
+
+    Harness::gotoSlice(5);
+    const QString before = Harness::currentSliceFingerprint();
+    DialogResponder::instance()->reset();
+    Harness::selectAllSlices();
+    Harness::invokeWindowSlot("on_trainML_clicked");
+    Harness::processEvents(200);
+
+    const QStringList messages = DialogResponder::instance()->messages();
+    QCOMPARE(messages.size(), 1);
+    QVERIFY2(messages[0].contains(QStringLiteral("The machine-learning cache is too small")), qPrintable(messages[0]));
+    QCOMPARE(requireProject()->currentFile(), 5);
+    QCOMPARE(Harness::currentSliceFingerprint(), before);
+    QVERIFY(QApplication::activeModalWidget() == nullptr);
 }

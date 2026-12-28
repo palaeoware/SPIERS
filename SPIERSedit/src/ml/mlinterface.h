@@ -124,6 +124,18 @@ private:
     bool EnsureSliceProbabilityCache(
         int sliceID,
         const MLROISlice *roi = nullptr);
+    int m_probabilitiesTooBigFor = -1; /// The slice the recalc brush could not work out (cache too small); -1 none
+
+    /**
+     *
+     * Runs @p work. If the machine-learning cache proves too small for it
+     * (MLCacheTooSmall), stops it: the cache is emptied, the current slice
+     * loaded again when @p reloadCurrentSlice (for work that saves it first
+     * and may load other slices into the editor), and the user told. False
+     * then.
+     *
+     **/
+    bool RunStoppingIfCacheTooSmall(const std::function<void()> &work, bool reloadCurrentSlice);
 };
 
 #endif // MLINTERFACE_H

@@ -266,6 +266,9 @@ written, `reportReadFailure()` for a slice file that cannot be read (Retry now, 
 file is removed and the feature computed again. Inside a `CacheFailureBatch` (each `MLInterface` run opens one) the
 failures are collected and the user warned once at its end, unless they ticked "Don't warn me again" (this session).
 A new machine-learning run that reads or writes cache files opens a batch too.
+`MLCachedAccess` throws `MLCacheTooSmall` when the features in use reach more slices than the cache holds; every
+`MLInterface` run catches it (`RunStoppingIfCacheTooSmall()`, the flood fill, the recalc brush's probability cache)
+and stops with a message. A new run must catch it too: nothing else does, and an uncaught one ends the program.
 Tests reach them with `DialogResponder` (the `Failures` suite; machine learning in `Generation`).
 
 Continue without it gives a stand-in (a black source image, blank masks or locks) that is never cached, and

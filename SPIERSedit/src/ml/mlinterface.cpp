@@ -219,8 +219,16 @@ void MLInterface::LoadFeaturesFromFile(const QString &filename)
 
 }
 
+/// What the user is told when the machine-learning cache is too small for the features in use
+static QString cacheTooSmallMessage()
+{
+    return QStringLiteral("The machine-learning cache is too small for the features in use, so machine learning stopped. "
+                          "Raise the machine-learning cache size in Settings, or use features with smaller radii.");
+}
+
 void MLInterface::ResetRFAndSample()
 {
+    m_probabilitiesTooBigFor = -1;
     CreateSingletonsIfNeeded();
     //reset rf
     rf->Clear();
@@ -261,72 +269,75 @@ bool MLInterface::TestML()
 void MLInterface::Generate(const QList<int> &selectedSlices, const std::function<bool(const QStringList &)> &confirmZeroing)
 {
     CacheFailureBatch cacheFailures; // one warning for the run
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    CreateSingletonsIfNeeded();
-    WriteAllData(requireProject()->currentFile());
-
-    if (!rf->IsValid())
+    RunStoppingIfCacheTooSmall([&]()
     {
-        Message("ML model is not trained");
-        return;
-    }
+        const QList<Segment *> segments = requireProject()->segments();
+        const int segmentCount = requireProject()->segmentCount();
+        const ProjectSlices slices = requireProject()->slices();
+        CreateSingletonsIfNeeded();
+        WriteAllData(requireProject()->currentFile());
 
-    if (!visibilityMatchesTrainedSegments())
-    {
-        Message("Segment visibility has changed since the ML model was trained. Retrain (Sample/Train) before generating.");
-        return;
-    }
-
-    //Hidden segments are absent from the model - warn that generation will zero them
-    const QVector<bool> writable = writableSegments();
-    QStringList zeroedNames;
-    for (int s = 0; s < segmentCount; s++)
-    {
-        if (!m_trainedSegments.at(s) && writable.at(s))
-            zeroedNames.append(segments[s]->Name);
-    }
-
-    if (!zeroedNames.isEmpty())
-    {
-        if (!confirmZeroing(zeroedNames))
-            return;
-    }
-
-    MLProgress::show("", "", "Creating segments using ML data");
-
-    for (int i = 0; i < slices.files.count(); i++)
-    {
-
-        if (selectedSlices.contains(i))
+        if (!rf->IsValid())
         {
-            MLProgress::setHighLevelText(QString("Slice %1").arg(i));
-            MLProgress::setDetailText(QString("Fetching slice data"));
-            LoadLocks(i);
-            LoadMasks(i);
-            for (int s = 0; s < segmentCount; s++)
-            {
-                LoadGreyData(i, s);
-            }
-
-            ComputeSliceProbabilitiesFromVotes(i);
-
-            MLProgress::setDetailText(QString("Storing slice data"));
-            for (int s = 0; s < segmentCount; s++)
-            {
-                if (writable.at(s))
-                    SaveGreyData(i, s);
-            }
+            Message("ML model is not trained");
+            return;
         }
 
-        if (MLProgress::isCancelled())
-            break;
+        if (!visibilityMatchesTrainedSegments())
+        {
+            Message("Segment visibility has changed since the ML model was trained. Retrain (Sample/Train) before generating.");
+            return;
+        }
 
-    }
+        //Hidden segments are absent from the model - warn that generation will zero them
+        const QVector<bool> writable = writableSegments();
+        QStringList zeroedNames;
+        for (int s = 0; s < segmentCount; s++)
+        {
+            if (!m_trainedSegments.at(s) && writable.at(s))
+                zeroedNames.append(segments[s]->Name);
+        }
 
-    LoadAllData(requireProject()->currentFile());
-    MLProgress::hide();
+        if (!zeroedNames.isEmpty())
+        {
+            if (!confirmZeroing(zeroedNames))
+                return;
+        }
+
+        MLProgress::show("", "", "Creating segments using ML data");
+
+        for (int i = 0; i < slices.files.count(); i++)
+        {
+
+            if (selectedSlices.contains(i))
+            {
+                MLProgress::setHighLevelText(QString("Slice %1").arg(i));
+                MLProgress::setDetailText(QString("Fetching slice data"));
+                LoadLocks(i);
+                LoadMasks(i);
+                for (int s = 0; s < segmentCount; s++)
+                {
+                    LoadGreyData(i, s);
+                }
+
+                ComputeSliceProbabilitiesFromVotes(i);
+
+                MLProgress::setDetailText(QString("Storing slice data"));
+                for (int s = 0; s < segmentCount; s++)
+                {
+                    if (writable.at(s))
+                        SaveGreyData(i, s);
+                }
+            }
+
+            if (MLProgress::isCancelled())
+                break;
+
+        }
+
+        LoadAllData(requireProject()->currentFile());
+        MLProgress::hide();
+    }, true);
 }
 
 void MLInterface::AddFeatureInUse(MLFeature *feature)
@@ -553,68 +564,95 @@ void MLInterface::CreateSingletonsIfNeeded()
 void MLInterface::CalculateFeatureData(const QList<int> &selectedSlices)
 {
     CacheFailureBatch cacheFailures; // one warning for the run
-    const ProjectSlices slices = requireProject()->slices();
-    CreateSingletonsIfNeeded();
-    WriteAllData(requireProject()->currentFile());
-
-    MLProgress::show("Initialising", "", "Calculating Feature Data");
-    int featureCount = data->GetFeatureCount();
-    for (int k = 0; k < slices.files.count(); k++)
+    RunStoppingIfCacheTooSmall([&]()
     {
-        if (selectedSlices.contains(k))
-        {
-            for (int i = 0; i < featureCount; i++)
-            {
-                MLProgress::setHighLevelText(QString("Slice %1 Feature: %2").arg(k).arg(data->GetFeature(i)->GetPrettyFullName()));
+        const ProjectSlices slices = requireProject()->slices();
+        CreateSingletonsIfNeeded();
+        WriteAllData(requireProject()->currentFile());
 
-                float dummy = data->GetFeatureValueAt(0, 0, k, i);
-                Q_UNUSED(dummy);
+        MLProgress::show("Initialising", "", "Calculating Feature Data");
+        int featureCount = data->GetFeatureCount();
+        for (int k = 0; k < slices.files.count(); k++)
+        {
+            if (selectedSlices.contains(k))
+            {
+                for (int i = 0; i < featureCount; i++)
+                {
+                    MLProgress::setHighLevelText(QString("Slice %1 Feature: %2").arg(k).arg(data->GetFeature(i)->GetPrettyFullName()));
+
+                    float dummy = data->GetFeatureValueAt(0, 0, k, i);
+                    Q_UNUSED(dummy);
+                }
             }
+            if (MLProgress::isCancelled())
+                break;
         }
-        if (MLProgress::isCancelled())
-            break;
-    }
-    MLProgress::hide();
+        MLProgress::hide();
+    }, true);
 }
 
 void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
 {
     CacheFailureBatch cacheFailures; // one warning for the run
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    if (selectedSlices.count() != 1)
-        return;
-
-    if (!selectedSlices.contains(requireProject()->currentFile()))
-        return;
-
-
-    if (!Sample(selectedSlices, true, false))
-        return;
-
-    if (!Train(false))
-        return;
-
-    ComputeSliceProbabilitiesFromVotes(requireProject()->currentFile());
-
-    for (int i = 0; i < segmentCount; i++)
+    RunStoppingIfCacheTooSmall([&]()
     {
-        if (!segments[i]->Locked)
-            SaveGreyData(requireProject()->currentFile(), i);
-    }
+        const QList<Segment *> segments = requireProject()->segments();
+        const int segmentCount = requireProject()->segmentCount();
+        if (selectedSlices.count() != 1)
+            return;
 
-    if (m_listener)
-    {
-        m_listener->currentSliceGenerated();
-    }
-    UpdateStatusLabel();
-    MLProgress::hide();
+        if (!selectedSlices.contains(requireProject()->currentFile()))
+            return;
+
+
+        if (!Sample(selectedSlices, true, false))
+            return;
+
+        if (!Train(false))
+            return;
+
+        ComputeSliceProbabilitiesFromVotes(requireProject()->currentFile());
+
+        for (int i = 0; i < segmentCount; i++)
+        {
+            if (!segments[i]->Locked)
+                SaveGreyData(requireProject()->currentFile(), i);
+        }
+
+        if (m_listener)
+        {
+            m_listener->currentSliceGenerated();
+        }
+        UpdateStatusLabel();
+        MLProgress::hide();
+    }, true);
 }
 
 void MLInterface::ResizeCache()
 {
+    m_probabilitiesTooBigFor = -1; // a larger cache may hold it now
     if (data != nullptr)
         data->ResizeCache();
+}
+
+bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, bool reloadCurrentSlice)
+{
+    try
+    {
+        work();
+        return true;
+    }
+    catch (const MLCacheTooSmall &)
+    {
+        MLProgress::hide();
+        ResetCachedData(); // no slice left half worked out
+        if (reloadCurrentSlice)
+        {
+            LoadAllData(requireProject()->currentFile());
+        }
+        Message(cacheTooSmallMessage());
+        return false;
+    }
 }
 
 
@@ -924,27 +962,30 @@ void MLInterface::DoImportances()
 void MLInterface::SampleAndTrain(const QList<int> &selectedSlices, bool incremental, bool autoGen)
 {
     CacheFailureBatch cacheFailures; // one warning for the run
-    CreateSingletonsIfNeeded();
-    WriteAllData(requireProject()->currentFile());
-
-    if (autoGen)
+    RunStoppingIfCacheTooSmall([&]()
     {
-        AutoSampleTrainAndGenerate(selectedSlices);
-    }
-    else
-    {
-        if (!Sample(selectedSlices, incremental, false))
-            return;
+        CreateSingletonsIfNeeded();
+        WriteAllData(requireProject()->currentFile());
 
-        if (!Train(false))
-            return;
+        if (autoGen)
+        {
+            AutoSampleTrainAndGenerate(selectedSlices);
+        }
+        else
+        {
+            if (!Sample(selectedSlices, incremental, false))
+                return;
 
-        UpdateStatusLabel();
+            if (!Train(false))
+                return;
 
-        //zero all old importances
-        DoImportances();
-        MLProgress::hide();
-    }
+            UpdateStatusLabel();
+
+            //zero all old importances
+            DoImportances();
+            MLProgress::hide();
+        }
+    }, true);
 }
 
 void MLInterface::DoPreset(int presetCode, const std::function<bool()> &confirmReplace)
@@ -1095,13 +1136,26 @@ bool MLInterface::EnsureSliceProbabilityCache(
         }
     }
 
+    if (sliceID == m_probabilitiesTooBigFor)
+        return false; // already found too big for the cache: the user has been told
+
     //Read only on a cache miss: the brush calls this once per pixel
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
 
     cv::Mat samples;
-    if (!BuildSliceSampleMatrix(sliceID, samples, roi))
+    try
+    {
+        if (!BuildSliceSampleMatrix(sliceID, samples, roi))
+            return false;
+    }
+    catch (const MLCacheTooSmall &)
+    {
+        ResetCachedData();
+        m_probabilitiesTooBigFor = sliceID;
+        Message(cacheTooSmallMessage());
         return false;
+    }
 
     if (restricted)
     {
@@ -1236,250 +1290,266 @@ bool MLInterface::FloodFillMask(
     QString *errorMessage)
 {
     CacheFailureBatch cacheFailures; // one warning for the run
-    PixelBuffersLocker pixelsLocker;
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QImage &colourBuffer = requireProject()->colourArray();
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
-    if (errorMessage != nullptr)
+    const auto fill = [&]() -> bool
     {
-        errorMessage->clear();
-    }
-
-    if (x < 0 || x >= geometry.fwidth || y < 0 || y >= geometry.fheight)
-    {
-        return false;
-    }
-    if (maskId < 0 || maskId > maxUsedMask || maskId >= maskSettings.count())
-    {
+        PixelBuffersLocker pixelsLocker;
+        QList<QImage *> &greyArrays = requireProject()->greyArrays();
+        QImage &colourBuffer = requireProject()->colourArray();
+        QByteArray &maskBuffer = requireProject()->masks();
+        const QList<Mask *> maskSettings = requireProject()->maskSettings();
+        const int maxUsedMask = requireProject()->maxUsedMask();
+        const int segmentCount = requireProject()->segmentCount();
+        const ProjectGeometry geometry = requireProject()->geometry();
         if (errorMessage != nullptr)
         {
-            *errorMessage = QStringLiteral("The destination mask is invalid");
+            errorMessage->clear();
         }
-        return false;
-    }
-    if (maskBuffer.size() != geometry.fwidth * geometry.fheight
-            || greyArrays.count() != segmentCount
-            || colourBuffer.isNull())
-    {
-        if (errorMessage != nullptr)
-        {
-            *errorMessage = QStringLiteral("The current slice data is unavailable");
-        }
-        return false;
-    }
 
-    cv::Mat sourceProbability = cv::Mat::zeros(geometry.fheight, geometry.fwidth, CV_8UC1);
-    QImage ctImage;
-    int sourceSegment = -1;
-    {
-        const QVector<int> segmentAssignments = GetSegmentMap();
-        sourceSegment = segmentAssignments.at(y * geometry.fwidth + x);
-        if (sourceSegment < 0 || sourceSegment >= segmentCount)
+        if (x < 0 || x >= geometry.fwidth || y < 0 || y >= geometry.fheight)
+        {
+            return false;
+        }
+        if (maskId < 0 || maskId > maxUsedMask || maskId >= maskSettings.count())
         {
             if (errorMessage != nullptr)
             {
-                *errorMessage = QStringLiteral("The clicked pixel is not assigned to an active segment");
+                *errorMessage = QStringLiteral("The destination mask is invalid");
+            }
+            return false;
+        }
+        if (maskBuffer.size() != geometry.fwidth * geometry.fheight
+                || greyArrays.count() != segmentCount
+                || colourBuffer.isNull())
+        {
+            if (errorMessage != nullptr)
+            {
+                *errorMessage = QStringLiteral("The current slice data is unavailable");
             }
             return false;
         }
 
+        cv::Mat sourceProbability = cv::Mat::zeros(geometry.fheight, geometry.fwidth, CV_8UC1);
+        QImage ctImage;
+        int sourceSegment = -1;
+        {
+            const QVector<int> segmentAssignments = GetSegmentMap();
+            sourceSegment = segmentAssignments.at(y * geometry.fwidth + x);
+            if (sourceSegment < 0 || sourceSegment >= segmentCount)
+            {
+                if (errorMessage != nullptr)
+                {
+                    *errorMessage = QStringLiteral("The clicked pixel is not assigned to an active segment");
+                }
+                return false;
+            }
+
+            for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
+            {
+                const uchar *sourceRow = greyArrays[sourceSegment]->constScanLine(rowIndex);
+                memcpy(
+                    sourceProbability.ptr<uchar>(rowIndex),
+                    sourceRow,
+                    static_cast<size_t>(geometry.fwidth));
+            }
+
+            ctImage = colourBuffer.convertToFormat(QImage::Format_Grayscale8).scaled(
+                          geometry.fwidth,
+                          geometry.fheight,
+                          Qt::IgnoreAspectRatio,
+                          Qt::SmoothTransformation);
+        }
+
+        if (ctImage.isNull())
+        {
+            if (errorMessage != nullptr)
+            {
+                *errorMessage = QStringLiteral("The current CT image could not be prepared");
+            }
+            return false;
+        }
+
+        cv::Mat ctIntensity = cv::Mat::zeros(geometry.fheight, geometry.fwidth, CV_8UC1);
         for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
         {
-            const uchar *sourceRow = greyArrays[sourceSegment]->constScanLine(rowIndex);
             memcpy(
-                sourceProbability.ptr<uchar>(rowIndex),
-                sourceRow,
+                ctIntensity.ptr<uchar>(rowIndex),
+                ctImage.constScanLine(rowIndex),
                 static_cast<size_t>(geometry.fwidth));
         }
 
-        ctImage = colourBuffer.convertToFormat(QImage::Format_Grayscale8).scaled(
-                      geometry.fwidth,
-                      geometry.fheight,
-                      Qt::IgnoreAspectRatio,
-                      Qt::SmoothTransformation);
-    }
-
-    if (ctImage.isNull())
-    {
-        if (errorMessage != nullptr)
-        {
-            *errorMessage = QStringLiteral("The current CT image could not be prepared");
-        }
-        return false;
-    }
-
-    cv::Mat ctIntensity = cv::Mat::zeros(geometry.fheight, geometry.fwidth, CV_8UC1);
-    for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
-    {
-        memcpy(
-            ctIntensity.ptr<uchar>(rowIndex),
-            ctImage.constScanLine(rowIndex),
-            static_cast<size_t>(geometry.fwidth));
-    }
-
-    const int influence = qBound(0, segmentationInfluencePercent, 100);
-    cv::Mat weightedProbability = cv::Mat::zeros(geometry.fheight, geometry.fwidth, CV_8UC1);
-    for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
-    {
-        const uchar *sourceRow = sourceProbability.ptr<uchar>(rowIndex);
-        uchar *weightedRow = weightedProbability.ptr<uchar>(rowIndex);
-        for (int columnIndex = 0; columnIndex < geometry.fwidth; columnIndex++)
-        {
-            const int centredValue = static_cast<int>(sourceRow[columnIndex]) - 128;
-            weightedRow[columnIndex] = static_cast<uchar>(
-                                           qBound(0, 128 + qRound(centredValue * influence / 100.0), 255));
-        }
-    }
-
-    cv::Mat smoothedProbability;
-    cv::GaussianBlur(
-        weightedProbability,
-        smoothedProbability,
-        cv::Size(),
-        1.2,
-        1.2,
-        cv::BORDER_REPLICATE);
-
-    std::vector<cv::Mat> grabCutChannels
-    {
-        ctIntensity,
-        weightedProbability,
-        smoothedProbability
-    };
-    cv::Mat grabCutImage;
-    cv::merge(grabCutChannels, grabCutImage);
-
-    cv::Mat grabCutMask(
-        geometry.fheight,
-        geometry.fwidth,
-        CV_8UC1,
-        cv::Scalar(cv::GC_PR_BGD));
-    cv::circle(
-        grabCutMask,
-        cv::Point(x, y),
-        qMax(2, seedRadius * 3),
-        cv::Scalar(cv::GC_PR_FGD),
-        cv::FILLED);
-    for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
-    {
-        const uchar *sourceRow = sourceProbability.ptr<uchar>(rowIndex);
-        uchar *maskRow = grabCutMask.ptr<uchar>(rowIndex);
-        for (int columnIndex = 0; columnIndex < geometry.fwidth; columnIndex++)
-        {
-            if (sourceRow[columnIndex] <= 25)
-            {
-                maskRow[columnIndex] = cv::GC_BGD;
-            }
-        }
-    }
-
-    grabCutMask.row(0).setTo(cv::GC_BGD);
-    grabCutMask.row(geometry.fheight - 1).setTo(cv::GC_BGD);
-    grabCutMask.col(0).setTo(cv::GC_BGD);
-    grabCutMask.col(geometry.fwidth - 1).setTo(cv::GC_BGD);
-    cv::circle(
-        grabCutMask,
-        cv::Point(x, y),
-        qMax(1, seedRadius),
-        cv::Scalar(cv::GC_FGD),
-        cv::FILLED);
-
-    cv::Mat backgroundModel;
-    cv::Mat foregroundModel;
-    try
-    {
-        cv::grabCut(
-            grabCutImage,
-            grabCutMask,
-            cv::Rect(),
-            backgroundModel,
-            foregroundModel,
-            qMax(1, grabCutIterations),
-            cv::GC_INIT_WITH_MASK);
-    }
-    catch (const cv::Exception &exception)
-    {
-        if (errorMessage != nullptr)
-        {
-            *errorMessage = QStringLiteral("The flood fill failed: %1")
-                            .arg(QString::fromUtf8(exception.what()));
-        }
-        return false;
-    }
-
-    cv::Mat foregroundPixels;
-    cv::compare(grabCutMask, cv::GC_FGD, foregroundPixels, cv::CMP_EQ);
-    cv::Mat probableForeground;
-    cv::compare(grabCutMask, cv::GC_PR_FGD, probableForeground, cv::CMP_EQ);
-    cv::bitwise_or(foregroundPixels, probableForeground, foregroundPixels);
-
-    cv::Mat componentLabels;
-    cv::connectedComponents(foregroundPixels, componentLabels, 8, CV_32S);
-    const int componentLabel = componentLabels.at<int>(y, x);
-    if (componentLabel == 0)
-    {
-        if (errorMessage != nullptr)
-        {
-            *errorMessage = QStringLiteral("The flood fill did not retain the clicked position");
-        }
-        return false;
-    }
-
-    cv::Mat selectedComponent;
-    cv::compare(componentLabels, componentLabel, selectedComponent, cv::CMP_EQ);
-    if (fillHoles)
-    {
-        std::vector<std::vector<cv::Point>> contours;
-        cv::findContours(
-            selectedComponent.clone(),
-            contours,
-            cv::RETR_EXTERNAL,
-            cv::CHAIN_APPROX_SIMPLE);
-        selectedComponent.setTo(0);
-        cv::drawContours(
-            selectedComponent,
-            contours,
-            -1,
-            cv::Scalar(255),
-            cv::FILLED);
-    }
-
-    bool changed = false;
-    {
-        uchar *maskData = reinterpret_cast<uchar *>(maskBuffer.data());
+        const int influence = qBound(0, segmentationInfluencePercent, 100);
+        cv::Mat weightedProbability = cv::Mat::zeros(geometry.fheight, geometry.fwidth, CV_8UC1);
         for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
         {
-            const uchar *componentRow = selectedComponent.ptr<uchar>(rowIndex);
-            const int maskRow = geometry.fheight - rowIndex - 1;
+            const uchar *sourceRow = sourceProbability.ptr<uchar>(rowIndex);
+            uchar *weightedRow = weightedProbability.ptr<uchar>(rowIndex);
             for (int columnIndex = 0; columnIndex < geometry.fwidth; columnIndex++)
             {
-                if (componentRow[columnIndex] == 0)
-                {
-                    continue;
-                }
+                const int centredValue = static_cast<int>(sourceRow[columnIndex]) - 128;
+                weightedRow[columnIndex] = static_cast<uchar>(
+                                               qBound(0, 128 + qRound(centredValue * influence / 100.0), 255));
+            }
+        }
 
-                const int maskPosition = maskRow * geometry.fwidth + columnIndex;
-                const int oldMaskId = maskData[maskPosition];
-                if (oldMaskId <= maxUsedMask
-                        && !maskSettings[oldMaskId]->Lock
-                        && oldMaskId != maskId)
+        cv::Mat smoothedProbability;
+        cv::GaussianBlur(
+            weightedProbability,
+            smoothedProbability,
+            cv::Size(),
+            1.2,
+            1.2,
+            cv::BORDER_REPLICATE);
+
+        std::vector<cv::Mat> grabCutChannels
+        {
+            ctIntensity,
+            weightedProbability,
+            smoothedProbability
+        };
+        cv::Mat grabCutImage;
+        cv::merge(grabCutChannels, grabCutImage);
+
+        cv::Mat grabCutMask(
+            geometry.fheight,
+            geometry.fwidth,
+            CV_8UC1,
+            cv::Scalar(cv::GC_PR_BGD));
+        cv::circle(
+            grabCutMask,
+            cv::Point(x, y),
+            qMax(2, seedRadius * 3),
+            cv::Scalar(cv::GC_PR_FGD),
+            cv::FILLED);
+        for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
+        {
+            const uchar *sourceRow = sourceProbability.ptr<uchar>(rowIndex);
+            uchar *maskRow = grabCutMask.ptr<uchar>(rowIndex);
+            for (int columnIndex = 0; columnIndex < geometry.fwidth; columnIndex++)
+            {
+                if (sourceRow[columnIndex] <= 25)
                 {
-                    maskData[maskPosition] = static_cast<uchar>(maskId);
-                    changed = true;
+                    maskRow[columnIndex] = cv::GC_BGD;
                 }
             }
         }
 
-        if (changed)
-        {
-            requireProject()->setMasksDirty(true);
-            requireProject()->setMasksUndoDirty(true);
-        }
-    }
+        grabCutMask.row(0).setTo(cv::GC_BGD);
+        grabCutMask.row(geometry.fheight - 1).setTo(cv::GC_BGD);
+        grabCutMask.col(0).setTo(cv::GC_BGD);
+        grabCutMask.col(geometry.fwidth - 1).setTo(cv::GC_BGD);
+        cv::circle(
+            grabCutMask,
+            cv::Point(x, y),
+            qMax(1, seedRadius),
+            cv::Scalar(cv::GC_FGD),
+            cv::FILLED);
 
-    return changed;
+        cv::Mat backgroundModel;
+        cv::Mat foregroundModel;
+        try
+        {
+            cv::grabCut(
+                grabCutImage,
+                grabCutMask,
+                cv::Rect(),
+                backgroundModel,
+                foregroundModel,
+                qMax(1, grabCutIterations),
+                cv::GC_INIT_WITH_MASK);
+        }
+        catch (const cv::Exception &exception)
+        {
+            if (errorMessage != nullptr)
+            {
+                *errorMessage = QStringLiteral("The flood fill failed: %1")
+                                .arg(QString::fromUtf8(exception.what()));
+            }
+            return false;
+        }
+
+        cv::Mat foregroundPixels;
+        cv::compare(grabCutMask, cv::GC_FGD, foregroundPixels, cv::CMP_EQ);
+        cv::Mat probableForeground;
+        cv::compare(grabCutMask, cv::GC_PR_FGD, probableForeground, cv::CMP_EQ);
+        cv::bitwise_or(foregroundPixels, probableForeground, foregroundPixels);
+
+        cv::Mat componentLabels;
+        cv::connectedComponents(foregroundPixels, componentLabels, 8, CV_32S);
+        const int componentLabel = componentLabels.at<int>(y, x);
+        if (componentLabel == 0)
+        {
+            if (errorMessage != nullptr)
+            {
+                *errorMessage = QStringLiteral("The flood fill did not retain the clicked position");
+            }
+            return false;
+        }
+
+        cv::Mat selectedComponent;
+        cv::compare(componentLabels, componentLabel, selectedComponent, cv::CMP_EQ);
+        if (fillHoles)
+        {
+            std::vector<std::vector<cv::Point>> contours;
+            cv::findContours(
+                selectedComponent.clone(),
+                contours,
+                cv::RETR_EXTERNAL,
+                cv::CHAIN_APPROX_SIMPLE);
+            selectedComponent.setTo(0);
+            cv::drawContours(
+                selectedComponent,
+                contours,
+                -1,
+                cv::Scalar(255),
+                cv::FILLED);
+        }
+
+        bool changed = false;
+        {
+            uchar *maskData = reinterpret_cast<uchar *>(maskBuffer.data());
+            for (int rowIndex = 0; rowIndex < geometry.fheight; rowIndex++)
+            {
+                const uchar *componentRow = selectedComponent.ptr<uchar>(rowIndex);
+                const int maskRow = geometry.fheight - rowIndex - 1;
+                for (int columnIndex = 0; columnIndex < geometry.fwidth; columnIndex++)
+                {
+                    if (componentRow[columnIndex] == 0)
+                    {
+                        continue;
+                    }
+
+                    const int maskPosition = maskRow * geometry.fwidth + columnIndex;
+                    const int oldMaskId = maskData[maskPosition];
+                    if (oldMaskId <= maxUsedMask
+                            && !maskSettings[oldMaskId]->Lock
+                            && oldMaskId != maskId)
+                    {
+                        maskData[maskPosition] = static_cast<uchar>(maskId);
+                        changed = true;
+                    }
+                }
+            }
+
+            if (changed)
+            {
+                requireProject()->setMasksDirty(true);
+                requireProject()->setMasksUndoDirty(true);
+            }
+        }
+
+        return changed;
+    };
+    try
+    {
+        return fill();
+    }
+    catch (const MLCacheTooSmall &)
+    {
+        ResetCachedData();
+        if (errorMessage != nullptr)
+        {
+            *errorMessage = cacheTooSmallMessage();
+        }
+        return false;
+    }
 }
