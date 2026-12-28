@@ -296,7 +296,7 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 
 | Folder | Holds |
 |--------|-------|
-| `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals` |
+| `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals`, the failure reports (`failurereport`), `WorkProgress` (how long work shows progress; `ProgressDialog` is the GUI's) |
 | `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
 | `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke`, `SliceChangeRecorder` (how generation records other slices for its step) |
 | `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer`, copying a dataset (`datasetcopy`), recompressing every working or source file (`recompression`), creating and deleting segment files (`segmentfiles`); work moved out of `ProgressDialog` takes a `WorkProgress &` |

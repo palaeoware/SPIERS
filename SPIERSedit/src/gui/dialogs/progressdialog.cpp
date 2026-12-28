@@ -151,11 +151,3 @@ bool ProgressDialog::ask(const QString &title, const QString &text, WorkQuestion
     }
     return false;
 }
-
-/**
- * @brief ProgressDialog::GenerateLinear
- * @param SliceSelectorList
- */
-
-//New generate for local contrast enhancement
-//Base is copy of generateLinear
