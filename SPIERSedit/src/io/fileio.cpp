@@ -878,6 +878,35 @@ void SaveGreyData(int fnum, int seg)
  * loadGreyInto(). Call with the project's slice cache mutex held.
  *
  **/
+/**
+ *
+ * Reads every mask number in @p masks that names no mask of the project
+ * (fewer than @p maskCount masks: a damaged file, or masks from another
+ * project) as mask 0. The display and the panels index the mask list by
+ * these numbers.
+ *
+ **/
+static void clampMaskNumbers(QByteArray &masks, int maskCount)
+{
+    const uchar *data = reinterpret_cast<const uchar *>(masks.constData());
+    const qsizetype size = masks.size();
+    for (qsizetype i = 0; i < size; i++)
+    {
+        if (data[i] >= maskCount)
+        {
+            uchar *writable = reinterpret_cast<uchar *>(masks.data()); // detaches only when something changes
+            for (qsizetype j = i; j < size; j++)
+            {
+                if (writable[j] >= maskCount)
+                {
+                    writable[j] = 0;
+                }
+            }
+            return;
+        }
+    }
+}
+
 static void loadMasksInto(Project &project, const QString &workingFolder, bool interactive, int fnum, QByteArray &maskBuffer)
 {
     QList<Cache *> &Caches = project.sliceCache().entries;
@@ -993,6 +1022,7 @@ past:  //so can get here with a valid cache entry but no grey file
         }
         Caches[newcache]->CalcMySize();
     }
+    clampMaskNumbers(maskBuffer, project.maskSettings().size());
 }
 
 void LoadMasks(int fnum)
@@ -1225,6 +1255,7 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
     }
 
     if (array->size() != expectedsize) *array = qUncompress(*array);
+    clampMaskNumbers(*array, requireProject()->maskSettings().size());
     return true;
 }
 

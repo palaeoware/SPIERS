@@ -367,7 +367,11 @@ void TestFailures::directMaskWriteFailureCanBeRetriedOrStopped()
         QVERIFY(QFile::rename(path, moved));
     }
     const ProjectGeometry geometry = requireProject()->geometry();
-    const QByteArray masks(geometry.fwidth * geometry.fheight, 7);
+    if (requireProject()->maskSettings().size() < 2)
+    {
+        Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1 must exist, or reading treats it as mask 0
+    }
+    const QByteArray masks(geometry.fwidth * geometry.fheight, 1);
 
     QVERIFY(QDir().mkpath(path));
     QStringList seen;
@@ -598,4 +602,41 @@ void TestFailures::workingFileReadFailureProtectsTheFile()
     QCOMPARE(seen.size(), 2);
     QCOMPARE(shownBuffer(locks), stored);
     Harness::gotoSlice(0);
+}
+
+/**
+ *
+ * A masks file naming masks the project does not have (damaged, or copied
+ * from another project) reads them as mask 0, in the editor and in the
+ * direct loads resample uses. Drawing the slice used to read past the mask
+ * list and crash about half the time.
+ *
+ **/
+void TestFailures::unknownMaskNumbersReadAsMaskZero()
+{
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const int maskCount = requireProject()->maskSettings().size();
+    QVERIFY(maskCount < 200);
+    QByteArray stored(geometry.fwidth * geometry.fheight, 0);
+    stored[0] = static_cast<char>(200);                  // unknown
+    stored[1] = static_cast<char>(maskCount - 1);        // the last known mask
+    stored[stored.size() - 1] = static_cast<char>(255);  // unknown
+
+    Harness::gotoSlice(0);
+    SimpleSaveMasks(1, stored);
+    ClearCache();
+
+    QByteArray expected = stored;
+    expected[0] = 0;
+    expected[expected.size() - 1] = 0;
+
+    QByteArray direct;
+    QVERIFY(SimpleLoadMasks(1, stored.size(), &direct));
+    QCOMPARE(direct, expected);
+
+    LoadMasks(1); // not drawn: the old code would read past the mask list
+    QCOMPARE(shownBuffer(false), expected);
+    LoadMasks(0);
+    ClearCache();
+    SimpleSaveMasks(1, QByteArray(stored.size(), 0));
 }

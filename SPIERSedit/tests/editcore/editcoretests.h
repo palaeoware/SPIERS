@@ -335,6 +335,7 @@ private slots:
     void sourceImageReadFailureCanBeRetriedOrSkipped();
     void workingFileReadFailureProtectsTheFile_data();
     void workingFileReadFailureProtectsTheFile();
+    void unknownMaskNumbersReadAsMaskZero();
 };
 
 /**
