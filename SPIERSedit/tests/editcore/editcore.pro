@@ -55,7 +55,8 @@ SOURCES += \
     tst_export.cpp \
     tst_generation.cpp \
     tst_projectlifecycle.cpp \
-    tst_realdata.cpp
+    tst_realdata.cpp \
+    tst_spefile.cpp
 
 DISTFILES += \
     golden/*.txt

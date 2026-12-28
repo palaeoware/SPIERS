@@ -289,6 +289,24 @@ private:
 
 /**
  *
+ * The .spe file: the bytes written, and what is read from the whole file,
+ * from the file cut short at every byte of its optional tail, and with older
+ * version numbers.
+ *
+ **/
+class TestSpeFile : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void writtenFileIsPinned();
+    void fileCutShortKeepsWhatItReached();
+    void olderVersionNumbersReadTheSameBytes();
+};
+
+/**
+ *
  * Opt-in tests on large real datasets (SPIERS_REALDATA_DIR), covering the
  * manual GUI smoke checklist: navigation, every brush, objects and curves,
  * every generation tab, ML, painting during 3D preview builds, every export,
