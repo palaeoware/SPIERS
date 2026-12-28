@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/failurereport.h"
 #include "project/curve.h"
 #include "gui/mainwindow/commandstep.h"
 #include "app/guistate.h"
@@ -474,8 +475,16 @@ void ProgressDialog::DeleteSegments(QList <int> list)
                         else
                             sfname2.append(".bmp");
 
-                        if (!oldfile.rename(sfname2))
-                            Error("Failed to rename segment file from " + sfname + " to " + sfname2);
+                        while (!oldfile.rename(sfname2))
+                        {
+                            const QString message = QStringLiteral("Could not rename the segment file %1 to %2. Check it is not open in another program. "
+                                                                   "If you stop trying, it keeps its old name, and its data shows in the wrong segment.")
+                                                    .arg(oldfile.fileName(), sfname2);
+                            if (reportWriteFailure(message, false) != WriteFailureChoice::RetryNow)
+                            {
+                                break;
+                            }
+                        }
                     }
                 }
             }

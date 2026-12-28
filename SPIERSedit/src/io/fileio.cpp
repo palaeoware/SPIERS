@@ -17,6 +17,7 @@
 
 #include "project/curve.h"
 #include "io/fileio.h"
+#include "app/failurereport.h"
 #include "app/guistate.h"
 #include "app/appsettings.h"
 #include "app/globals.h"
@@ -1009,6 +1010,32 @@ void SaveMasks(int fnum)
     cacheMutex.unlock();
 }
 
+/**
+ *
+ * Writes @p contents to the working file @p path at once (not through the
+ * background writer), asking the user (reportWriteFailure()) whether to try
+ * again while it fails. @p kind names the file in the message ("masks").
+ * Returns whether it was written.
+ *
+ **/
+static bool writeWorkingFileNow(const QString &path, const QByteArray &contents, const QString &kind)
+{
+    for (;;)
+    {
+        QFile file(path);
+        if (file.open(QIODevice::WriteOnly) && file.write(contents) == contents.size())
+        {
+            return true;
+        }
+        const QString message = QStringLiteral("Could not write the %1 file %2. Check the disk has space and the file is not read-only. "
+                                               "If you stop trying, this slice's %1 file is not updated.").arg(kind, path);
+        if (reportWriteFailure(message, false) != WriteFailureChoice::RetryNow)
+        {
+            return false;
+        }
+    }
+}
+
 void SimpleSaveLocks(int fnum, QByteArray array)
 {
     const ProjectSlices slices = requireProject()->slices();
@@ -1023,18 +1050,8 @@ void SimpleSaveLocks(int fnum, QByteArray array)
     temp.append(".bmp");
     sfname.append(temp);
 
-    QFile file(sfname);
-    if (!file.open(QIODevice::WriteOnly)) Error("Can't open locks file for writing");
-
-    QByteArray *OutData;
-    OutData = new QByteArray;
-    if (appSettings().fileCompressionLevel() > 0)
-    {
-        *OutData = qCompress(array, appSettings().fileCompressionLevel());
-        file.write(OutData->data(), static_cast<qint64>(OutData->size()));
-    }
-    else file.write(array.data(), static_cast<qint64>(array.size()));
-    delete OutData;
+    const QByteArray contents = appSettings().fileCompressionLevel() > 0 ? qCompress(array, appSettings().fileCompressionLevel()) : array;
+    writeWorkingFileNow(sfname, contents, QStringLiteral("locks"));
 }
 
 void SimpleSaveMasks(int fnum, QByteArray array)
@@ -1051,23 +1068,8 @@ void SimpleSaveMasks(int fnum, QByteArray array)
     temp.append(".bmp");
     sfname.append(temp);
 
-    QFile file(sfname);
-    if (!file.open(QIODevice::WriteOnly)) Error("Can't open masks file for writing");
-
-    QByteArray *OutData;
-    OutData = new QByteArray;
-    if (appSettings().fileCompressionLevel() > 0)
-    {
-
-        *OutData = qCompress(array, appSettings().fileCompressionLevel());
-
-        file.write(OutData->data(), static_cast<qint64>(OutData->size()));
-    }
-    else
-    {
-        file.write(array.data(), static_cast<qint64>(array.size()));
-    }
-    delete OutData;
+    const QByteArray contents = appSettings().fileCompressionLevel() > 0 ? qCompress(array, appSettings().fileCompressionLevel()) : array;
+    writeWorkingFileNow(sfname, contents, QStringLiteral("masks"));
 }
 
 

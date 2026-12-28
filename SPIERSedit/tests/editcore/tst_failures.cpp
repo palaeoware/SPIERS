@@ -18,6 +18,7 @@
 #include "app/failurereport.h"
 #include "editcoretests.h"
 #include "gui/mainwindow/mainwindow.h"
+#include "gui/panels/segmentspanel.h"
 #include "io/fileio.h"
 #include "project/projectmanager.h"
 #include "project/slicewriter.h"
@@ -26,9 +27,11 @@
 #include <QAbstractButton>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QMessageBox>
 #include <QTest>
 #include <QThread>
+#include <QTreeWidgetItem>
 
 namespace
 {
@@ -84,6 +87,16 @@ QString blockedPath(const QString &name)
     const QString path = Harness::projectRoot() + QStringLiteral("/") + name;
     QDir().mkpath(path);
     return path;
+}
+
+/// The working file @p prefix + slice @p slice's name + @p extension (as fileio.cpp names them)
+QString workingFile(const QString &prefix, int slice, const QString &extension)
+{
+    const QString source = requireProject()->slices().fullFiles.at(slice);
+    const int lastSeparator = qMax(source.lastIndexOf(QLatin1Char('\\')), source.lastIndexOf(QLatin1Char('/')));
+    const int lastDot = source.lastIndexOf(QLatin1Char('.'));
+    return source.left(lastSeparator) + QStringLiteral("/") + requireProject()->settingsFileName() + QStringLiteral("/") + prefix
+           + source.mid(lastSeparator + 1, lastDot - lastSeparator - 1) + extension;
 }
 
 /// The bytes of the saved .spe file
@@ -242,4 +255,105 @@ void TestFailures::newerWriteReplacesAHeldOne()
     QVERIFY(QDir(path).removeRecursively());
     writer.flush();
     QCOMPARE(fileContents(path), QByteArray("newer"));
+}
+
+/**
+ *
+ * Masks written straight to their file (as resample does) when a folder is
+ * in the way: Retry now writes them once the way is clear; Stop trying
+ * leaves the file unwritten. It used to quit.
+ *
+ **/
+void TestFailures::directMaskWriteFailureCanBeRetriedOrStopped()
+{
+    requireProject()->sliceWriter().flush();
+    const QString path = workingFile(QStringLiteral("m_"), 1, QStringLiteral(".bmp"));
+    const QString moved = path + QStringLiteral(".moved");
+    QFile::remove(moved);
+    const bool hadFile = QFile::exists(path); // a slice with no masks yet has none
+    if (hadFile)
+    {
+        QVERIFY(QFile::rename(path, moved));
+    }
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const QByteArray masks(geometry.fwidth * geometry.fheight, 7);
+
+    QVERIFY(QDir().mkpath(path));
+    QStringList seen;
+    answerNextBox(QStringLiteral("Retry now"), &seen, [path]()
+    {
+        QDir(path).removeRecursively();
+    });
+    SimpleSaveMasks(1, masks);
+    QCOMPARE(seen.size(), 1);
+    QVERIFY2(seen[0].contains(QStringLiteral("Could not write the masks file")), qPrintable(seen[0]));
+    QByteArray read;
+    QVERIFY(SimpleLoadMasks(1, masks.size(), &read));
+    QCOMPARE(read, masks);
+
+    QVERIFY(QFile::remove(path));
+    QVERIFY(QDir().mkpath(path));
+    answerNextBox(QStringLiteral("Stop trying"), &seen);
+    SimpleSaveMasks(1, masks);
+    QCOMPARE(seen.size(), 2);
+    QVERIFY(QFileInfo(path).isDir());
+
+    QVERIFY(QDir(path).removeRecursively());
+    if (hadFile)
+    {
+        QVERIFY(QFile::rename(moved, path));
+    }
+}
+
+/**
+ *
+ * Deleting a segment renames the later segments' files. One that cannot be
+ * renamed (held open here) is reported; Retry now renames it once it is
+ * free. It used to quit, part way through.
+ *
+ **/
+void TestFailures::segmentFileRenameFailureCanBeRetried()
+{
+    while (requireProject()->segmentCount() < 3)
+    {
+        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+    }
+    WriteAllData(requireProject()->currentFile());
+    requireProject()->sliceWriter().flush();
+    QString third = workingFile(QStringLiteral("s3_"), 0, QStringLiteral(".bmp"));
+    if (!QFile::exists(third))
+    {
+        third = workingFile(QStringLiteral("s3_"), 0, QStringLiteral(".png"));
+    }
+    QVERIFY2(QFile::exists(third), qPrintable(third));
+    const QByteArray thirdBytes = fileContents(third);
+    const QString second = QString(third).replace(QStringLiteral("/s3_"), QStringLiteral("/s2_"));
+
+    for (int i = 0; i < requireProject()->segmentCount(); i++)
+    {
+        Harness::window()->segmentsPanel->item(i)->setSelected(i == 1);
+    }
+    QFile holder(third);
+    QVERIFY(holder.open(QIODevice::ReadOnly)); // Windows does not rename an open file
+    DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr || box->windowTitle() != QStringLiteral("Delete Segments"))
+        {
+            return false;
+        }
+        box->button(QMessageBox::Ok)->click();
+        return true;
+    });
+    QStringList seen;
+    answerNextBox(QStringLiteral("Retry now"), &seen, [&holder]()
+    {
+        holder.close();
+    });
+    Harness::invokeWindowSlot("on_SegmentDelete_pressed");
+    QCOMPARE(seen.size(), 1);
+    QVERIFY2(seen[0].contains(QStringLiteral("Could not rename the segment file")), qPrintable(seen[0]));
+    QCOMPARE(requireProject()->segmentCount(), 2);
+    QVERIFY(!QFile::exists(third));
+    QCOMPARE(fileContents(second), thirdBytes);
 }

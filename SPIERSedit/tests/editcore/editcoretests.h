@@ -328,6 +328,8 @@ private slots:
     void writeFailureCanBeRetriedNow();
     void writeFailureCanBeStopped();
     void newerWriteReplacesAHeldOne();
+    void directMaskWriteFailureCanBeRetriedOrStopped();
+    void segmentFileRenameFailureCanBeRetried();
 };
 
 /**
