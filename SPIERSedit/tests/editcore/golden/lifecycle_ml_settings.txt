@@ -1,0 +1,15 @@
+new ML = incremental 0, sampling 100, depth 10, trees 50, minimum 2
+new features = 
+new docks = DockCurvesSettings:2 DockGenerateTestData:2 DockHist:2 DockInfo:2 DockMLFloodFill:2 DockMasksSettings:2 DockOutputSettings:2 DockPreview3D:2 DockSegmentsSettings:2 DockUndoHistory:1 SliceSelector:1 dockWidget_Generate:2 dockWidget_Main:1
+changed ML = incremental 1, sampling 35, depth 17, trees 120, minimum 7
+changed features = -intensity, -gaussian, +gaussian, +gradient, +contrast, -square, +variance, +variance, -intensity, +gaussian, +gaussian, +gradient, +contrast, -square, +variance, +variance, -intensity, +gaussian, +gaussian, +gradient, +contrast, -square, +variance, +variance, -intensity, +gaussian, +gaussian, +gradient, +contrast, -square, +variance, +variance, +intensity, +gaussian, +gradient, +contrast, -square, +variance, +variance, +intensity, +gaussian, +gradient, +contrast, -square, +variance, +variance, +gaussian, +gaussian, -gaussian, +gaussian, +gradient
+changed docks = DockCurvesSettings:1 DockGenerateTestData:2 DockHist:2 DockInfo:2 DockMLFloodFill:2 DockMasksSettings:2 DockOutputSettings:2 DockPreview3D:2 DockSegmentsSettings:2 DockUndoHistory:1 SliceSelector:1 dockWidget_Generate:2 dockWidget_Main:1
+other-new ML = incremental 1, sampling 35, depth 17, trees 120, minimum 7
+other-new features = 
+other-new docks = DockCurvesSettings:1 DockGenerateTestData:2 DockHist:2 DockInfo:2 DockMLFloodFill:2 DockMasksSettings:2 DockOutputSettings:2 DockPreview3D:2 DockSegmentsSettings:2 DockUndoHistory:1 SliceSelector:1 dockWidget_Generate:2 dockWidget_Main:1
+other-changed ML = incremental 0, sampling 60, depth 25, trees 300, minimum 12
+other-changed features = 
+other-changed docks = DockCurvesSettings:2 DockGenerateTestData:2 DockHist:2 DockInfo:2 DockMLFloodFill:2 DockMasksSettings:2 DockOutputSettings:2 DockPreview3D:2 DockSegmentsSettings:2 DockUndoHistory:1 SliceSelector:1 dockWidget_Generate:2 dockWidget_Main:1
+reopened ML = incremental 1, sampling 35, depth 17, trees 120, minimum 7
+reopened features = -intensity, -gaussian, +gaussian, +gradient, +contrast, -square, +variance, +variance, -intensity, +gaussian, +gaussian, +gradient, +contrast, -square, +variance, +variance, -intensity, +gaussian, +gaussian, +gradient, +contrast, -square, +variance, +variance, -intensity, +gaussian, +gaussian, +gradient, +contrast, -square, +variance, +variance, +intensity, +gaussian, +gradient, +contrast, -square, +variance, +variance, +intensity, +gaussian, +gradient, +contrast, -square, +variance, +variance, +gaussian, +gaussian, -gaussian, +gaussian, +gradient
+reopened docks = DockCurvesSettings:1 DockGenerateTestData:2 DockHist:2 DockInfo:2 DockMLFloodFill:2 DockMasksSettings:2 DockOutputSettings:2 DockPreview3D:2 DockSegmentsSettings:2 DockUndoHistory:1 SliceSelector:1 dockWidget_Generate:2 dockWidget_Main:1

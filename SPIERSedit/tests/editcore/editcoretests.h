@@ -38,6 +38,8 @@ private slots:
     void saveAndReopenRoundTrip();
     void switchingProjectsResetsState();
     void notesFollowTheProject();
+    void machineLearningSettingsAndLayoutFollowTheProject();
+    void segmentImageThatFailsToLoadIsRetried();
     void fileNotesFollowTheProject();
     void sampleArrayFollowsTheProject();
     void zSamplingFollowsTheProject();

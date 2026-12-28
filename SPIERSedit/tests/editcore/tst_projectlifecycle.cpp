@@ -27,6 +27,7 @@
 #include "io/fileio.h"
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
+#include "gui/panels/generationpanel.h"
 #include "gui/panels/outputobjectspanel.h"
 #include "gui/panels/curvespanel.h"
 #include "gui/panels/segmentspanel.h"
@@ -52,6 +53,7 @@
 #include <QMouseEvent>
 #include <QStyle>
 #include <QTabWidget>
+#include <QTableWidget>
 #include <QTreeWidget>
 #include <QHeaderView>
 #include <QDir>
@@ -932,6 +934,174 @@ void TestProjectLifecycle::notesFollowTheProject()
     lines += notesState(QStringLiteral("reopened"));
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_notes"), lines);
+}
+
+/**
+ *
+ * The machine-learning settings (incremental sampling, sample percentage,
+ * tree depth, tree count, minimum sample count, the feature list) and the
+ * window layout: saved with the project, shown again on reopen. Records what
+ * File > New does to them for the next project, so moving them out of the
+ * controls cannot change it unnoticed.
+ *
+ **/
+void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
+{
+    MainWindow *window = Harness::window();
+    if (window->mlInterface() == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+    GenerationPanel *panel = window->generationPanel;
+    const QByteArray layoutBefore = window->saveState();
+    const bool incrementalBefore = window->actionIncremental_sampling->isChecked();
+    const int samplingBefore = panel->spinBoxMLSampling->value();
+    const int depthBefore = panel->spinBoxMLDepth->value();
+    const int treesBefore = panel->spinBoxMLTrees->value();
+    const int minimumBefore = panel->spinBoxMinSampleCount->value();
+
+    const auto state = [&](const QString &when) -> QStringList
+    {
+        QStringList features;
+        for (int row = 0; row < panel->tblMLFeatureList->rowCount(); row++)
+        {
+            QTableWidgetItem *active = panel->tblMLFeatureList->item(row, 0);
+            features << QStringLiteral("%1%2").arg(active != nullptr && active->checkState() == Qt::Checked ? QStringLiteral("+") : QStringLiteral("-"),
+                                                   panel->tblMLFeatureList->item(row, 1) != nullptr ? panel->tblMLFeatureList->item(row, 1)->text() : QString());
+        }
+        QStringList docks;
+        for (QDockWidget *dock : window->findChildren<QDockWidget *>())
+        {
+            docks << QStringLiteral("%1:%2").arg(dock->objectName()).arg(static_cast<int>(window->dockWidgetArea(dock)));
+        }
+        docks.sort();
+        return {
+            when + QStringLiteral(" ML = incremental %1, sampling %2, depth %3, trees %4, minimum %5")
+            .arg(window->actionIncremental_sampling->isChecked()).arg(panel->spinBoxMLSampling->value()).arg(panel->spinBoxMLDepth->value())
+            .arg(panel->spinBoxMLTrees->value()).arg(panel->spinBoxMinSampleCount->value()),
+            when + QStringLiteral(" features = ") + features.join(QStringLiteral(", ")),
+            when + QStringLiteral(" docks = ") + docks.join(QStringLiteral(" "))};
+    };
+
+    DatasetSpec first;
+    first.name = QStringLiteral("lifecycle_ml_settings_first");
+    first.slices = 4;
+    first.seed = 33;
+    QString error;
+    QVERIFY2(Harness::createProject(first, 2, &error), qPrintable(error));
+    QStringList lines = state(QStringLiteral("new"));
+
+    window->actionIncremental_sampling->setChecked(!incrementalBefore);
+    panel->spinBoxMLSampling->setValue(35);
+    panel->spinBoxMLDepth->setValue(17);
+    panel->spinBoxMLTrees->setValue(120);
+    panel->spinBoxMinSampleCount->setValue(7);
+    window->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
+    panel->tblMLFeatureList->clearSelection();
+    panel->tblMLFeatureList->selectRow(1);
+    Harness::invokeWindowSlot("on_btnMLDeactivateFeature_clicked");
+    window->addDockWidget(Qt::LeftDockWidgetArea, window->DockCurvesSettings);
+    Harness::processEvents(50);
+    lines += state(QStringLiteral("changed"));
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+
+    DatasetSpec second;
+    second.name = QStringLiteral("lifecycle_ml_settings_second");
+    second.slices = 3;
+    second.seed = 34;
+    QVERIFY2(Harness::createProject(second, 2, &error), qPrintable(error));
+    lines += state(QStringLiteral("other-new"));
+    // Other values in the other project, so reopening has to restore them
+    window->actionIncremental_sampling->setChecked(incrementalBefore);
+    panel->spinBoxMLSampling->setValue(60);
+    panel->spinBoxMLDepth->setValue(25);
+    panel->spinBoxMLTrees->setValue(300);
+    panel->spinBoxMinSampleCount->setValue(12);
+    window->addDockWidget(Qt::RightDockWidgetArea, window->DockCurvesSettings);
+    Harness::processEvents(50);
+    lines += state(QStringLiteral("other-changed"));
+    Harness::saveProject();
+
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    Harness::processEvents(50);
+    lines += state(QStringLiteral("reopened"));
+
+    // Back to how the window was, for the tests that follow
+    window->restoreState(layoutBefore);
+    window->actionIncremental_sampling->setChecked(incrementalBefore);
+    panel->spinBoxMLSampling->setValue(samplingBefore);
+    panel->spinBoxMLDepth->setValue(depthBefore);
+    panel->spinBoxMLTrees->setValue(treesBefore);
+    panel->spinBoxMinSampleCount->setValue(minimumBefore);
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_ml_settings"), lines);
+}
+
+/**
+ *
+ * A segment image that cannot be read when its slice is shown: the user is
+ * told, may fix the file, and it is read again until it loads.
+ *
+ **/
+void TestProjectLifecycle::segmentImageThatFailsToLoadIsRetried()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_segment_retry");
+    spec.slices = 4;
+    spec.seed = 35;
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    Harness::gotoSlice(2);
+    const QString before = Harness::currentSliceFingerprint();
+    Harness::gotoSlice(0);
+    Harness::saveProject();
+    requireProject()->sliceWriter().flush();
+
+    const QString baseName = QFileInfo(requireProject()->slices().fullFiles.at(2)).completeBaseName();
+    QString path = QDir::fromNativeSeparators(Harness::projectRoot()) + QLatin1Char('/') + requireProject()->settingsFileName() + QStringLiteral("/s1_") + baseName;
+    path += QFile::exists(path + QStringLiteral(".bmp")) ? QStringLiteral(".bmp") : QStringLiteral(".png");
+    QFile file(path);
+    QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(path));
+    const QByteArray good = file.readAll();
+    file.close();
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    file.write("not an image");
+    file.close();
+
+    QStringList lines;
+    int warnings = 0;
+    // Answers a warning; with @p repair, the user fixes the file first
+    const auto answer = [&](bool repair)
+    {
+        DialogResponder::instance()->pushHandler([&, repair](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr) return false;
+            warnings++;
+            lines << box->windowTitle() + QStringLiteral(": ") + box->text().replace(QDir::toNativeSeparators(path), QStringLiteral("<file>")).replace(path, QStringLiteral("<file>")).replace(QLatin1Char('\n'), QStringLiteral("\\n"));
+            if (repair)
+            {
+                QFile repaired(path);
+                if (repaired.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                {
+                    repaired.write(good);
+                }
+            }
+            box->accept();
+            return true;
+        });
+    };
+    answer(false);
+    answer(true);
+    ClearCache();
+    Harness::gotoSlice(2);
+    lines << QStringLiteral("answers left = %1").arg(DialogResponder::instance()->pendingHandlers());
+    DialogResponder::instance()->reset();
+    lines << QStringLiteral("warnings = %1").arg(warnings);
+    lines << QStringLiteral("slice matches = %1").arg(Harness::currentSliceFingerprint() == before);
+
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_segment_retry"), lines);
 }
 
 /**
