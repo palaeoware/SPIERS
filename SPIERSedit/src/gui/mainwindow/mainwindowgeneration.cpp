@@ -27,8 +27,27 @@
 #include "project/segment.h"
 #include "undo/undo.h"
 #include "ml/mlinterface.h"
+#include "ml/mlfileio.h"
+
+#include <QFileDialog>
+#include <QMessageBox>
 
 #include <optional>
+
+/**
+ *
+ * Replaces the ML features with @p preset's, asking first if there are
+ * features already.
+ *
+ **/
+void MainWindow::ApplyMLPreset(MLFeaturePresets::Preset preset)
+{
+    m_mlInterface->DoPreset(static_cast<int>(preset), [this]()
+    {
+        return QMessageBox::question(this, "Confirm", "This will remove all features and replace them with a predefined set. Are you sure?",
+                                     QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
+    });
+}
 
 void MainWindow::BoostSpinBoxChanged(int v)
 {
@@ -138,17 +157,36 @@ void MainWindow::on_actionCalculate_Features_triggered()
 
 void MainWindow::on_actionSave_feature_set_triggered()
 {
-    m_mlInterface->SaveFeaturesToFile();
+    const QString filename = QFileDialog::getSaveFileName(this, "Save feature-set", MLFileIO::GetWorkingPath(), "FEAT files (*.feat)");
+    if (filename.isEmpty())
+    {
+        return;
+    }
+    m_mlInterface->SaveFeaturesToFile(filename);
 }
 
 void MainWindow::on_actionLoad_feature_set_triggered()
 {
-    m_mlInterface->LoadFeaturesFromFile();
+    const QString filename = QFileDialog::getOpenFileName(this, "Load feature-set", MLFileIO::GetWorkingPath(), "FEAT files (*.feat)");
+    if (filename.isEmpty())
+    {
+        return;
+    }
+    m_mlInterface->LoadFeaturesFromFile(filename);
 }
 
 void MainWindow::on_actionRemove_feature_files_triggered()
 {
-    m_mlInterface->RemoveAllCacheFiles(false);
+    m_mlInterface->RemoveAllCacheFiles(false, [this](int fileCount)
+    {
+        return QMessageBox::question(this,
+                                     "Confirm",
+                                     QString("This will remove %1 feature cache files - proceed?")
+                                     .arg(fileCount),
+                                     QMessageBox::Yes | QMessageBox::No,
+                                     QMessageBox::No)
+               == QMessageBox::Yes;
+    });
 }
 
 void MainWindow::on_actionClear_sample_triggered()
@@ -158,22 +196,22 @@ void MainWindow::on_actionClear_sample_triggered()
 
 void MainWindow::on_actionCT_simpl_triggered()
 {
-    m_mlInterface->DoPreset((int)MLFeaturePresets::Preset::CT_Simple);
+    ApplyMLPreset(MLFeaturePresets::Preset::CT_Simple);
 }
 
 void MainWindow::on_actionCT_complex_triggered()
 {
-    m_mlInterface->DoPreset((int)MLFeaturePresets::Preset::CT_Complex);
+    ApplyMLPreset(MLFeaturePresets::Preset::CT_Complex);
 }
 
 void MainWindow::on_actionColour_simple_triggered()
 {
-    m_mlInterface->DoPreset((int)MLFeaturePresets::Preset::Colour_Simple);
+    ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
 }
 
 void MainWindow::on_actionColour_complex_triggered()
 {
-    m_mlInterface->DoPreset((int)MLFeaturePresets::Preset::Colour_Complex);
+    ApplyMLPreset(MLFeaturePresets::Preset::Colour_Complex);
 }
 
 void MainWindow::on_actionMLAuto_Update_triggered()

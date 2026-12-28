@@ -19,12 +19,9 @@
 #include "project/segment.h"
 
 #include "processing/display.h"
-#include "gui/views/sliceimage.h"
 #include "app/globals.h"
 #include "project/projectmanager.h"
 #include "project/labelledpoint.h"
-#include "gui/mainwindow/mainwindow.h"
-#include "gui/dialogs/mladdfeature.h"
 #include "ml/features/mlfeaturecontrast.h"
 #include "ml/features/mlfeaturedifferenceofgaussians.h"
 #include "ml/features/mlfeaturegaussian.h"
@@ -43,7 +40,6 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFile>
-#include <QFileDialog>
 #include <QFormLayout>
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
@@ -51,7 +47,6 @@
 #include <QHBoxLayout>
 #include <QImage>
 #include <QLabel>
-#include <QMessageBox>
 #include <QMutexLocker>
 #include <QPixmap>
 #include <QPushButton>
@@ -76,8 +71,6 @@ bool MLInterface::enabled;
 MLInterface::MLInterface()
 {
     data = nullptr;
-    uiManager = nullptr;
-    addFeatureDialog = nullptr;
     rf = std::make_unique<MLParallelForest>();
 }
 
@@ -85,20 +78,23 @@ MLInterface::~MLInterface() = default;
 
 //This should be called after new dataset is loaded or created
 //Or after operations that break everything, e.g. change to resampling
-void MLInterface::Initialise(MainWindow *mw, QLabel *statusLabel)
+void MLInterface::SetListener(MLInterfaceListener *listener)
 {
-    lblStatus = statusLabel;
-    mainWin = mw;
+    m_listener = listener;
+}
 
+void MLInterface::Initialise()
+{
     if (data != nullptr)
         delete data;
 
-    if (uiManager != nullptr)
-        delete uiManager;
+    if (m_listener)
+    {
+        m_listener->featureDataReplaced();
+    }
 
     //remake things - nullptr triggers this
     data = nullptr;
-    uiManager = nullptr;
     CreateSingletonsIfNeeded();
     ResetRFAndSample();
     UpdateStatusLabel();
@@ -106,7 +102,7 @@ void MLInterface::Initialise(MainWindow *mw, QLabel *statusLabel)
     InvalidateProbabilityCache();
 }
 
-void MLInterface::RemoveAllCacheFiles(bool override)
+void MLInterface::RemoveAllCacheFiles(bool override, const std::function<bool(int)> &confirm)
 {
     QDir dir(MLFileIO::GetWorkingPath());
 
@@ -124,13 +120,7 @@ void MLInterface::RemoveAllCacheFiles(bool override)
     }
     else
     {
-        if (QMessageBox::question(mainWin,
-                                  "Confirm",
-                                  QString("This will remove %1 feature cache files - proceed?")
-                                  .arg(files.count()),
-                                  QMessageBox::Yes | QMessageBox::No,
-                                  QMessageBox::No)
-                == QMessageBox::Yes)
+        if (confirm && confirm(static_cast<int>(files.count())))
         {
             MLProgress::show("", "", "Deleting files");
 
@@ -198,21 +188,15 @@ void MLInterface::RetrieveFeaturesFromByteArray(QByteArray &byteArray)
     }
 
     data->SetFeatures(newFeatures);
-    uiManager->Rebuild();
+    if (m_listener)
+    {
+        m_listener->featuresChanged();
+    }
     ResetRFAndSample();
 }
 
-void MLInterface::SaveFeaturesToFile()
+void MLInterface::SaveFeaturesToFile(const QString &filename)
 {
-    QString filename = QFileDialog::getSaveFileName(
-                           mainWin,
-                           "Save feature-set",
-                           MLFileIO::GetWorkingPath(),
-                           "FEAT files (*.feat)");
-
-    if (filename.isEmpty())
-        return;
-
     QFile file(filename);
     if (!file.open(QIODevice::WriteOnly)) return;
 
@@ -221,17 +205,8 @@ void MLInterface::SaveFeaturesToFile()
     file.close();
 }
 
-void MLInterface::LoadFeaturesFromFile()
+void MLInterface::LoadFeaturesFromFile(const QString &filename)
 {
-    QString filename = QFileDialog::getOpenFileName(
-                           mainWin,
-                           "Load feature-set",
-                           MLFileIO::GetWorkingPath(),
-                           "FEAT files (*.feat)");
-
-    if (filename.isEmpty())
-        return;
-
     QFile file(filename);
     if (!file.open(QIODevice::ReadOnly)) return;
 
@@ -283,7 +258,7 @@ bool MLInterface::TestML()
     }
 }
 
-void MLInterface::Generate(const QList<int> &selectedSlices)
+void MLInterface::Generate(const QList<int> &selectedSlices, const std::function<bool(const QStringList &)> &confirmZeroing)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -314,13 +289,7 @@ void MLInterface::Generate(const QList<int> &selectedSlices)
 
     if (!zeroedNames.isEmpty())
     {
-        if (QMessageBox::question(mainWin,
-                                  "Hidden segments",
-                                  QString("The following hidden segments will be set to 0 in the region being generated: %1. Continue?")
-                                  .arg(zeroedNames.join(", ")),
-                                  QMessageBox::Yes | QMessageBox::No,
-                                  QMessageBox::No)
-                != QMessageBox::Yes)
+        if (!confirmZeroing(zeroedNames))
             return;
     }
 
@@ -359,34 +328,13 @@ void MLInterface::Generate(const QList<int> &selectedSlices)
     MLProgress::hide();
 }
 
-void MLInterface::UIActivateSelectedFeatures(bool activate)
+void MLInterface::AddFeatureInUse(MLFeature *feature)
 {
-    CreateSingletonsIfNeeded();
-    uiManager->ActivateSelectedFeatures(activate);
+    data->SetFeatureInUse(data->AddFeature(feature), true);
     ResetRFAndSample();
-}
-
-void MLInterface::UIDeleteSelectedFeatures()
-{
-    CreateSingletonsIfNeeded();
-    if (uiManager->DeleteSelectedFeatures() > 0)
-        ResetRFAndSample();
-}
-
-void MLInterface::UIAddFeature()
-{
-    CreateSingletonsIfNeeded();
-    if (addFeatureDialog == nullptr)
-        addFeatureDialog = new MLAddFeature(g_mainWindow);
-
-    addFeatureDialog->Show();
-    MLFeature *feature = addFeatureDialog->GetResult();
-
-    if (feature != nullptr)
+    if (m_listener)
     {
-        data->SetFeatureInUse(data->AddFeature(feature), true);
-        ResetRFAndSample();
-        uiManager->Rebuild();
+        m_listener->featuresChanged();
     }
 }
 
@@ -553,10 +501,14 @@ QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels
 
 void MLInterface::UpdateStatusLabel()
 {
+    if (!m_listener)
+    {
+        return;
+    }
     if (rf->IsValid())
-        lblStatus->setText(QString("Trained on ") + m_trainedDescription);
+        m_listener->statusChanged(QString("Trained on ") + m_trainedDescription);
     else
-        lblStatus->setText("Not trained, no sample");
+        m_listener->statusChanged("Not trained, no sample");
 }
 
 
@@ -584,17 +536,15 @@ void MLInterface::CreateSingletonsIfNeeded()
             ResetRFAndSample();
         });
 
-        if (uiManager != nullptr)
+        if (m_listener)
         {
-            delete uiManager;
-            uiManager = nullptr;
+            m_listener->featureDataReplaced();
         }
     }
 
-    if (uiManager == nullptr)
+    if (m_listener)
     {
-        uiManager = new MLFeatureUIManager(data, mainWin->generationPanel->tblMLFeatureList);
-        uiManager->Rebuild();
+        m_listener->featureTableNeeded(data);
     }
 }
 
@@ -650,7 +600,10 @@ void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
             SaveGreyData(requireProject()->currentFile(), i);
     }
 
-    ShowImage(mainWin->graphicsView);
+    if (m_listener)
+    {
+        m_listener->currentSliceGenerated();
+    }
     UpdateStatusLabel();
     MLProgress::hide();
 }
@@ -923,21 +876,30 @@ void MLInterface::DoImportances()
 
     if (!rf || !rf->IsValid())
     {
-        uiManager->RefreshImportance();
+        if (m_listener)
+        {
+            m_listener->importancesChanged();
+        }
         return;
     }
 
     cv::Mat importances = rf->GetVarImportance();
     if (importances.empty())
     {
-        uiManager->RefreshImportance();
+        if (m_listener)
+        {
+            m_listener->importancesChanged();
+        }
         return;
     }
 
     double total = cv::sum(importances)[0];
     if (total <= 0.0)
     {
-        uiManager->RefreshImportance();
+        if (m_listener)
+        {
+            m_listener->importancesChanged();
+        }
         return;
     }
 
@@ -950,7 +912,10 @@ void MLInterface::DoImportances()
         data->GetFeature(featureIDs[i])->SetImportance((int)pct);
     }
 
-    uiManager->RefreshImportance();
+    if (m_listener)
+    {
+        m_listener->importancesChanged();
+    }
 }
 
 void MLInterface::SampleAndTrain(const QList<int> &selectedSlices, bool incremental, bool autoGen)
@@ -978,7 +943,7 @@ void MLInterface::SampleAndTrain(const QList<int> &selectedSlices, bool incremen
     }
 }
 
-void MLInterface::DoPreset(int presetCode)
+void MLInterface::DoPreset(int presetCode, const std::function<bool()> &confirmReplace)
 {
     MLFeaturePresets::Preset preset = (MLFeaturePresets::Preset)presetCode;
 
@@ -986,8 +951,7 @@ void MLInterface::DoPreset(int presetCode)
 
     if (data->GetFeatureCount() != 0)
     {
-        if (QMessageBox::question
-                (mainWin, "Confirm", "This will remove all features and replace them with a predefined set. Are you sure?", QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+        if (!confirmReplace())
             return;
     }
 
@@ -1008,7 +972,10 @@ void MLInterface::DoPreset(int presetCode)
     {
         data->SetFeatureInUse(featureIndex, true);
     }
-    uiManager->Rebuild();
+    if (m_listener)
+    {
+        m_listener->featuresChanged();
+    }
 
     ResetRFAndSample();
 }

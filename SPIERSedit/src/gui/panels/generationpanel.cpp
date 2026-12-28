@@ -23,6 +23,8 @@
 #include "gui/views/sliceimage.h"
 #include "app/guistate.h"
 #include "gui/mainwindow/mainwindow.h"
+#include "gui/dialogs/mladdfeature.h"
+#include "ml/mlfeatureuimanager.h"
 #include "ml/mlinterface.h"
 #include "gui/dialogs/progressdialog.h"
 #include "project/projectmanager.h"
@@ -31,6 +33,7 @@
 #include "undo/undo.h"
 
 #include <QPair>
+#include <QMessageBox>
 #include <QSignalBlocker>
 
 #include <optional>
@@ -113,22 +116,78 @@ void GenerationPanel::on_trainML_clicked()
 
 void GenerationPanel::on_btnMLActivateFeature_clicked()
 {
-    m_window->mlInterface()->UIActivateSelectedFeatures(true);
+    m_window->mlInterface()->CreateSingletonsIfNeeded();
+    m_featureTable->ActivateSelectedFeatures(true);
+    m_window->mlInterface()->ResetRFAndSample();
 }
 
 void GenerationPanel::on_btnMLDeactivateFeature_clicked()
 {
-    m_window->mlInterface()->UIActivateSelectedFeatures(false);
+    m_window->mlInterface()->CreateSingletonsIfNeeded();
+    m_featureTable->ActivateSelectedFeatures(false);
+    m_window->mlInterface()->ResetRFAndSample();
 }
 
 void GenerationPanel::on_btnMLAddFeature_clicked()
 {
-    m_window->mlInterface()->UIAddFeature();
+    m_window->mlInterface()->CreateSingletonsIfNeeded();
+    if (m_addFeatureDialog == nullptr)
+    {
+        m_addFeatureDialog = new MLAddFeature(m_window);
+    }
+
+    m_addFeatureDialog->Show();
+    MLFeature *feature = m_addFeatureDialog->GetResult();
+
+    if (feature != nullptr)
+    {
+        m_window->mlInterface()->AddFeatureInUse(feature);
+    }
 }
 
 void GenerationPanel::on_btnMLRemoveFeature_clicked()
 {
-    m_window->mlInterface()->UIDeleteSelectedFeatures();
+    m_window->mlInterface()->CreateSingletonsIfNeeded();
+    if (m_featureTable->DeleteSelectedFeatures() > 0)
+    {
+        m_window->mlInterface()->ResetRFAndSample();
+    }
+}
+
+GenerationPanel::~GenerationPanel() = default;
+
+void GenerationPanel::featureDataReplaced()
+{
+    m_featureTable.reset();
+}
+
+void GenerationPanel::featureTableNeeded(MLCachedAccess *data)
+{
+    if (m_featureTable == nullptr)
+    {
+        m_featureTable = std::make_unique<MLFeatureUIManager>(data, tblMLFeatureList);
+        m_featureTable->Rebuild();
+    }
+}
+
+void GenerationPanel::featuresChanged()
+{
+    m_featureTable->Rebuild();
+}
+
+void GenerationPanel::importancesChanged()
+{
+    m_featureTable->RefreshImportance();
+}
+
+void GenerationPanel::statusChanged(const QString &status)
+{
+    lblMLStatus->setText(status);
+}
+
+void GenerationPanel::currentSliceGenerated()
+{
+    ShowImage(m_window->graphicsView);
 }
 
 void GenerationPanel::on_spinBoxMinSampleCount_valueChanged(int arg1)
@@ -181,7 +240,16 @@ void GenerationPanel::on_GenerateButton_clicked()
     //save all my data
     ProgressDialog dialog;
     if (method() == GenerationMethod::Linear) dialog.GenerateLinear(m_window->SliceSelectorList);
-    if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->Generate(m_window->selectedSlices());
+    if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->Generate(m_window->selectedSlices(), [this](const QStringList &zeroedNames)
+    {
+        return QMessageBox::question(m_window,
+                                     "Hidden segments",
+                                     QString("The following hidden segments will be set to 0 in the region being generated: %1. Continue?")
+                                     .arg(zeroedNames.join(", ")),
+                                     QMessageBox::Yes | QMessageBox::No,
+                                     QMessageBox::No)
+               == QMessageBox::Yes;
+    });
     if (method() == GenerationMethod::Range) dialog.GenerateRange(m_window->SliceSelectorList);
     if (method() == GenerationMethod::LCE) dialog.GenerateLCE(m_window->SliceSelectorList);
     if (method() == GenerationMethod::Radial) dialog.GenerateRadial(m_window->SliceSelectorList, m_window->bh);

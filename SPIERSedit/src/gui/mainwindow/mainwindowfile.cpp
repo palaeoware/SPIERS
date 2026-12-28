@@ -269,7 +269,7 @@ void MainWindow::Start()
     //ML stuff
     if (m_mlInterface)
     {
-        m_mlInterface->Initialise(this, generationPanel->lblMLStatus);
+        m_mlInterface->Initialise();
         m_mlInterface->SetMinSampleCount(generationPanel->spinBoxMinSampleCount->value());
         m_mlInterface->SetSamplePercent(generationPanel->spinBoxMLSampling->value());
         m_mlInterface->SetTreeCount(generationPanel->spinBoxMLTrees->value());

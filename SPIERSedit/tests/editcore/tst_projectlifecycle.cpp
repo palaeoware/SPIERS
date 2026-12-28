@@ -2737,7 +2737,7 @@ void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
     const QByteArray noFeatures = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
-    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
     const QByteArray applied = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
     QVERIFY(applied != noFeatures);

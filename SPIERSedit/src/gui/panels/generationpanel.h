@@ -18,12 +18,17 @@
 #ifndef GENERATIONPANEL_H
 #define GENERATIONPANEL_H
 
+#include "ml/mlinterfacelistener.h"
 #include "processing/generationmethod.h"
 #include "ui_generationpanel.h"
 
 #include <QWidget>
 
+#include <memory>
+
 class MainWindow;
+class MLAddFeature;
+class MLFeatureUIManager;
 
 /**
  *
@@ -38,12 +43,21 @@ class MainWindow;
  * LCE boxes' handlers and the menu commands.
  *
  **/
-class GenerationPanel : public QWidget, public Ui::GenerationPanel
+class GenerationPanel : public QWidget, public Ui::GenerationPanel, public MLInterfaceListener
 {
     Q_OBJECT
 
 public:
     explicit GenerationPanel(QWidget *parent = nullptr);
+    ~GenerationPanel() override;
+
+    // MLInterfaceListener: the feature table, the status line and the slice image
+    void featureDataReplaced() override;
+    void featureTableNeeded(MLCachedAccess *data) override;
+    void featuresChanged() override;
+    void importancesChanged() override;
+    void statusChanged(const QString &status) override;
+    void currentSliceGenerated() override;
 
     /// The main window, for undo steps, the slice list and generation; set once after its setupUi()
     void setMainWindow(MainWindow *window);
@@ -101,6 +115,8 @@ private slots:
 
 private:
     MainWindow *m_window = nullptr;            /// The main window (not owned)
+    std::unique_ptr<MLFeatureUIManager> m_featureTable; /// Fills the ML feature table from the feature data, once there is some
+    MLAddFeature *m_addFeatureDialog = nullptr; /// The Add feature dialog, made when first needed (a child of the window)
 };
 
 #endif // GENERATIONPANEL_H

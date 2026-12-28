@@ -21,10 +21,11 @@
 #include <opencv2/core.hpp>
 #include <opencv2/ml.hpp>
 #include "ml/mlcachedaccess.h"
+#include "ml/mlinterfacelistener.h"
+
+#include <functional>
 #include "gui/mainwindow/mainwindow.h"
 
-class MLFeatureUIManager;
-class MLAddFeature;
 class LabelledPoint;
 class MLParallelForest;
 class MLROISlice;
@@ -42,11 +43,12 @@ public:
     void CalculateFeatureData(const QList<int> &selectedSlices);
     bool GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer, const ProjectGeometry &geometry,
                                      const QList<Segment *> &segments, int segmentCount);
-    /// Generates @p selectedSlices (ascending) from the trained model
-    void Generate(const QList<int> &selectedSlices);
-    void UIActivateSelectedFeatures(bool activate);
-    void UIDeleteSelectedFeatures();
-    void UIAddFeature();
+    /// Generates @p selectedSlices (ascending) from the trained model; hidden segments it would set to 0 are named to @p confirmZeroing first, which must agree
+    void Generate(const QList<int> &selectedSlices, const std::function<bool(const QStringList &)> &confirmZeroing);
+    /// Adds @p feature (owned from now on) and sets it in use
+    void AddFeatureInUse(MLFeature *feature);
+    /// Makes the feature data and the feature table if there are none yet
+    void CreateSingletonsIfNeeded();
     void SetSamplePercent(int v);
     void SetMinSampleCount(int v);
     void SetTreeCount(int v);
@@ -56,18 +58,22 @@ public:
     int GetTreeCount();
     int GetTreeDepth();
 
-    void Initialise(MainWindow *mw, QLabel *statusLabel);
-    void RemoveAllCacheFiles(bool override);
+    /// Who shows the model to the user (not owned); set once, before Initialise()
+    void SetListener(MLInterfaceListener *listener);
+    void Initialise();
+    /// Removes the feature cache files; unless @p override, only if @p confirm (given their number) agrees
+    void RemoveAllCacheFiles(bool override, const std::function<bool(int)> &confirm = nullptr);
     QByteArray DumpFeaturesToByteArray();
     void RetrieveFeaturesFromByteArray(QByteArray &byteArray);
-    void SaveFeaturesToFile();
-    void LoadFeaturesFromFile();
+    void SaveFeaturesToFile(const QString &filename);
+    void LoadFeaturesFromFile(const QString &filename);
     void ResetRFAndSample();
     void ResetCachedData();
     /// With only the current slice selected (@p selectedSlices), samples it, trains and generates it
     void AutoSampleTrainAndGenerate(const QList<int> &selectedSlices);
     void ResizeCache();
-    void DoPreset(int presetCode);
+    /// Replaces the features with a preset's; over existing features, only if @p confirmReplace agrees
+    void DoPreset(int presetCode, const std::function<bool()> &confirmReplace);
     bool FloodFillMask(
         int x,
         int y,
@@ -82,10 +88,8 @@ private:
     int currentSlice;
     std::unique_ptr<MLParallelForest> rf;
     MLCachedAccess *data;
-    void CreateSingletonsIfNeeded();
     void ComputeSliceProbabilitiesFromVotes(int sliceID);
-    MLFeatureUIManager *uiManager;
-    MLAddFeature *addFeatureDialog;
+    MLInterfaceListener *m_listener = nullptr; /// Shows the model to the user (not owned)
     int samplePercent, minSampleCount, treeCount, treeDepth;
     void UpdateStatusLabel();
 
@@ -97,8 +101,6 @@ private:
     bool visibilityMatchesTrainedSegments() const;
     bool visibilityMatchesTrainedSegments(const QList<Segment *> &segments, int segmentCount) const;
 
-    QLabel *lblStatus;
-    MainWindow *mainWin;
     QString DescribeSample(const QVector<LabelledPoint> &trainingLabels, const QVector<bool> &trained) const;
     QVector<LabelledPoint> labels;
     bool Sample(const QList<int> &selectedSlices, bool incremental, bool noMessages);

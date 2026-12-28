@@ -33,6 +33,7 @@
 #include "project/projectmanager.h"
 #include "undo/threedstroke.h"
 #include "qelapsedtimer.h"
+#include "ml/mlfeaturepresets.h"
 
 #include <memory>
 
@@ -205,6 +206,8 @@ public:
     void RefreshSliceSelectorLabels();
     /// The slices selected in the slice list, ascending
     QList<int> selectedSlices() const;
+    /// Replaces the ML features with @p preset's, asking first if there are features already
+    void ApplyMLPreset(MLFeaturePresets::Preset preset);
 
     /** @name Gradient generation controls
      *  Relay values between the gradient-mode spin boxes and the generation

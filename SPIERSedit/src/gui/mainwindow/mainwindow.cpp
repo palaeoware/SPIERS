@@ -91,6 +91,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     outputObjectsPanel->setMainWindow(this);
     outputSettingsPanel->setMainWindow(this);
     generationPanel->setMainWindow(this);
+    if (m_mlInterface)
+    {
+        // The Generation panel shows the ML model: its feature table, status line and the slice it generates
+        m_mlInterface->SetListener(generationPanel);
+    }
     // The radial correction starts from its controls' values (the project's defaults); ShowRadialSettings() keeps it in step
     bh->SetParams(generationPanel->CentreX->value(), generationPanel->CentreY->value(), generationPanel->HardeningRadiusSpinBox->value(), generationPanel->AdjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application

@@ -790,7 +790,7 @@ void TestRealData::machineLearning()
     }
     requireProject()->setCurrentSegment(0);
 
-    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
     selectSlices(labelled.first(), labelled.last());
     QElapsedTimer timer;

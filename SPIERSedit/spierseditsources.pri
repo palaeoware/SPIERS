@@ -91,6 +91,7 @@ HEADERS += \
     $$PWD/src/ml/features/mlfeaturevariance.h \
     $$PWD/src/ml/mlfileio.h \
     $$PWD/src/ml/mlinterface.h \
+    $$PWD/src/ml/mlinterfacelistener.h \
     $$PWD/src/ml/mlparallelforest.h \
     $$PWD/src/ml/mlroislice.h \
     $$PWD/src/ml/mlsegmentvalues.h \

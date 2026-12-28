@@ -93,7 +93,7 @@ void setUpMachineLearningLabels()
     Harness::gotoSlice(0);
 
     // A new project has no ML features; use the Colour (simple) preset from the ML menu.
-    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
 }
 
@@ -335,7 +335,7 @@ void TestGeneration::machineLearningShowsProgressAndCanBeCancelled()
 {
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_ml_progress"), &error), qPrintable(error));
-    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
     Harness::selectAllSlices();
     const int sliceCount = requireProject()->slices().files.count();
@@ -427,7 +427,7 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
     Harness::processEvents(100);
     QCOMPARE(responder->pendingHandlers(), 0);
     record(QStringLiteral("second preset refused"));
-    // (Not Colour complex: it lists a feature twice, which DoPreset() mishandles; see the deferred bugs)
+    // (Colour simple again: Colour complex is checked by machineLearningPresetsActivateEveryFeature)
     answer(QMessageBox::Yes);
     Harness::invokeWindowSlot("on_actionColour_simple_triggered");
     Harness::processEvents(100);
