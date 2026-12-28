@@ -368,7 +368,10 @@ The current `.spe` format lives in `io/spe/`:
   length, bytes) to the end of the file. No chunk is known yet. Unknown chunks whose id has `SPE_CHUNK_COPY_SAFE` set
   are kept (`SpeData::keptChunks`, `Project::keptSpeChunks()`) and written back; the others are skipped. Reading
   stops quietly at anything that is not a whole chunk. The unit tests (`tst_projectunit`, `spe*`) build
-  `speformat.cpp` without widgets: keep it free of project and widget code.
+  `speformat.cpp` without widgets: it may use the project's value types (`project.h`), but never `requireProject()`,
+  `Segment`/`Curve` objects or widgets. The first real chunk must also change `writeChunks()` (it writes nothing
+  while `keptChunks` is empty) and be read in `readChunks()` before the copy-safe branch, so it never lands in
+  `keptChunks`.
 - `speproject.h/.cpp`: `speDataFromProject()` and `applySpeData()`, between `SpeData` and `Project`.
   `ReadSettings()` reads over the project as it is (`speDataFromProject()` first), so a field an older file does
   not reach keeps its value, as it always did.

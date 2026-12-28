@@ -838,7 +838,8 @@ static void readChunks(QDataStream &in, SpeData &data)
             continue; // the first of the same id is used
         }
         seenIds.append(id);
-        // No chunk is known yet: a known id would be read here from its own stream (setUpSpeStream())
+        // No chunk is known yet: a known id would be read here from its own stream (setUpSpeStream()), before the
+        // copy-safe branch so it never lands in keptChunks; writeChunks() must then write it even with no kept chunks
         if ((id & SPE_CHUNK_COPY_SAFE) != 0)
         {
             data.keptChunks.append({id, payload});
