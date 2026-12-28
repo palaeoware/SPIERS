@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/failurereport.h"
 #include "project/curve.h"
 #include "gui/dialogs/resampledialog.h"
 #include "app/guistate.h"
@@ -59,7 +60,11 @@ int ResampleDialog::ClosestTo(QString NewFileString)
     //find the closest entry in Files to this
     int i = slices.fullFiles.indexOf(NewFileString);
 
-    if (i == -1) Error("Error in ClosestTo");
+    if (i == -1)
+    {
+        reportProgramError(QStringLiteral("Resample: a new slice is not among the source slices. Its curves are copied from the first slice."));
+        return 0;
+    }
 
     bool up = false;
     int posup = i;
@@ -85,7 +90,7 @@ int ResampleDialog::ClosestTo(QString NewFileString)
         up = !up;
     }
     while (posup < slices.fullFiles.count() || posdown >= 0);
-    Error ("Fell off while loop in ClosestTo");
+    reportProgramError(QStringLiteral("Resample: no kept slice to copy a new slice's curves from. They are copied from the first slice."));
     return 0;
 }
 void ResampleDialog::on_buttonBox_accepted()

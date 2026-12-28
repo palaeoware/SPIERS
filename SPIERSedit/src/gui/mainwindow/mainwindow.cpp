@@ -22,6 +22,7 @@
 #include "gui/dialogs/aboutdialog.h"
 #include "gui/widgets/actionicons.h"
 #include "app/appsettings.h"
+#include "app/failurereport.h"
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
 #include "io/fileio.h"
@@ -54,6 +55,7 @@
 #include <QStandardItemModel>
 #include <QTimer>
 #include <QMessageBox>
+#include <QPushButton>
 
 static constexpr int PANEL_MINIMUM_HEIGHT = 30; /// Smallest height of a panel's scrolling contents (below its title bar)
 
@@ -81,6 +83,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     SliceWriter::setFailureHandler([](const QString &message)
     {
         Error(message);
+    });
+    // A program bug is reported to the user, who chooses whether to carry on
+    setProgramErrorHandler([this](const QString &message)
+    {
+        ShowProgramError(message);
     });
     // Machine-learning work shows its progress in the ML dialog
     MLProgress::setListener(MLUpdateBlockingDialog::progressListener());
@@ -599,6 +606,31 @@ void MainWindow::ScreenUpdate()
 MLInterface *MainWindow::mlInterface() const
 {
     return m_mlInterface.get();
+}
+
+void MainWindow::ShowProgramError(const QString &message)
+{
+    QMessageBox box(QMessageBox::Critical, QStringLiteral("Program error"),
+                    QStringLiteral("SPIERSedit has found an internal error:\n\n%1\n\n"
+                                   "This is a bug in SPIERSedit; please report it. What was being done has been left undone "
+                                   "or finished with a safe default. Saving keeps your work, but check it afterwards.").arg(message),
+                    QMessageBox::NoButton, this);
+    QPushButton *carryOn = box.addButton(QStringLiteral("Carry on"), QMessageBox::AcceptRole);
+    QPushButton *carryOnAndSave = box.addButton(QStringLiteral("Carry on and save"), QMessageBox::AcceptRole);
+    QPushButton *saveAndQuit = box.addButton(QStringLiteral("Save and quit"), QMessageBox::DestructiveRole);
+    QPushButton *quitWithoutSaving = box.addButton(QStringLiteral("Quit without saving"), QMessageBox::DestructiveRole);
+    box.setDefaultButton(carryOn);
+    box.setEscapeButton(carryOn);
+    box.exec();
+    if (box.clickedButton() == carryOnAndSave || box.clickedButton() == saveAndQuit)
+    {
+        SaveProject();
+        requireProject()->sliceWriter().flush();
+    }
+    if (box.clickedButton() == saveAndQuit || box.clickedButton() == quitWithoutSaving)
+    {
+        exit(EXIT_FAILURE); // as a fatal error always has: a failure code for whoever started the program
+    }
 }
 
 MainWindow::~MainWindow()

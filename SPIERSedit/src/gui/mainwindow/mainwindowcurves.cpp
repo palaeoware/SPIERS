@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/failurereport.h"
 #include "project/curve.h"
 #include "gui/mainwindow/commandstep.h"
 #include "gui/mainwindow/mainwindow.h"
@@ -705,7 +706,11 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
             if (curvesPanel->item(i) == selitems[0]) c = i;
 
         qDebug() << "0";
-        if (c == -1) Error("Oops, didn't find the selected curve!");
+        if (c == -1)
+        {
+            reportProgramError(QStringLiteral("Interpolate over selected slices: the selected curve is not in the curve list. Nothing was interpolated."));
+            return;
+        }
         if (curves[c]->AutomaticallyInterpolated)
         {
             Message(

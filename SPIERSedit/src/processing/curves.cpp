@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/failurereport.h"
 #include "project/curve.h"
 #include "processing/curves.h"
 #include "app/guistate.h"
@@ -768,7 +769,11 @@ void ScanlineFill(int c, CurveColours colours, QImage *Thresh, class PointList *
             }
         }
         //sanity check
-        if (intercount % 2 != 0) Error ("Error in draw scanline - hit odd number of edges (should be impossible)");
+        if (intercount % 2 != 0)
+        {
+            reportProgramError(QStringLiteral("Filling a curve: a scan line crosses its edge an odd number of times. That line is left unfilled."));
+            continue;
+        }
 
         if (intercount > 0)
         {
@@ -875,7 +880,11 @@ void ScanlineFillOutput(int c, uchar *data, class PointList *LPointList, QList <
             }
         }
         //sanity check
-        if (intercount % 2 != 0) Error ("Error in draw scanline - hit odd number of edges (should be impossible)");
+        if (intercount % 2 != 0)
+        {
+            reportProgramError(QStringLiteral("Filling a curve: a scan line crosses its edge an odd number of times. That line is left unfilled."));
+            continue;
+        }
 
         if (intercount > 0)
         {

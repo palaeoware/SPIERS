@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/failurereport.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "app/appsettings.h"
 #include "processing/display.h"
@@ -44,10 +45,15 @@
 
 void MainWindow::SaveSettings()
 {
+    SaveProject();
+    Message("Settings saved");
+}
+
+void MainWindow::SaveProject()
+{
     WriteAllData(requireProject()->currentFile());
     WriteSettings();
     WriteSuperGlobals();
-    Message("Settings saved");
 }
 
 void MainWindow::FileOpen()
@@ -859,7 +865,11 @@ void MainWindow::on_actionSet_slice_position_triggered()
             break;
         }
 
-    if (firstsel == -1) Error ("Internal error - failed to find selected slice");
+    if (firstsel == -1)
+    {
+        reportProgramError(QStringLiteral("Change slice position: no selected slice was found. No slice was moved."));
+        return;
+    }
     if (firstsel == 0) lowvalue = 0;
     else lowvalue = requireProject()->slices().fullStretches[(firstsel - 1) * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
 

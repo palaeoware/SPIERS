@@ -308,6 +308,25 @@ private slots:
 
 /**
  *
+ * Failures reported without quitting: program errors (a check that should
+ * never fail), working files that cannot be read or written, and ML cache
+ * files.
+ *
+ **/
+class TestFailures : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void cleanup();
+    void programErrorCanCarryOn();
+    void programErrorCanCarryOnAndSave();
+    void programErrorOffTheGuiThreadIsOnlyLogged();
+};
+
+/**
+ *
  * Opt-in tests on large real datasets (SPIERS_REALDATA_DIR), covering the
  * manual GUI smoke checklist: navigation, every brush, objects and curves,
  * every generation tab, ML, painting during 3D preview builds, every export,

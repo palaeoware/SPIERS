@@ -53,6 +53,7 @@ SOURCES += \
     tst_concurrency.cpp \
     tst_editing.cpp \
     tst_export.cpp \
+    tst_failures.cpp \
     tst_generation.cpp \
     tst_projectlifecycle.cpp \
     tst_realdata.cpp \

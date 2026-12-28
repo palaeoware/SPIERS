@@ -148,6 +148,7 @@ HEADERS += \
     $$PWD/src/project/pointlist.h \
     $$PWD/src/undo/projectundohistory.h \
     $$PWD/src/app/appsettings.h \
+    $$PWD/src/app/failurereport.h \
     $$PWD/src/app/guistate.h \
     $$PWD/../SPIERScommon/src/customstyletheme.h \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.h \
@@ -264,6 +265,7 @@ SOURCES += \
     $$PWD/src/project/projectmanager.cpp \
     $$PWD/src/undo/projectundohistory.cpp \
     $$PWD/src/app/appsettings.cpp \
+    $$PWD/src/app/failurereport.cpp \
     $$PWD/src/app/guistate.cpp \
     $$PWD/../SPIERScommon/src/customstyletheme.cpp \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.cpp \

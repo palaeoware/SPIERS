@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/failurereport.h"
 #include "project/mask.h"
 #include "gui/views/paintbrush.h"
 #include "app/guistate.h"
@@ -456,7 +457,10 @@ void PaintBrush::resize(int size, Shape shape, double offset)
             Dist.append(0); //might have to be a high number - but essentially we want to disable soft brushing
 
     }
-    else Error("Unknown shape in Resize Brush");
+    else
+    {
+        reportProgramError(QStringLiteral("Resize brush: unknown brush shape. The brush paints nothing."));
+    }
 
 }
 

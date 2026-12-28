@@ -172,6 +172,17 @@ public:
     void SetUpGUIFromSettings();
     /// Copies what only the window holds (notes, layout, ML settings) into the project; WriteSettings() calls it first
     void CaptureSettingsForSaving();
+    /// Saves the project as File > Save does (the shown slice, the .spe, the preferences), without its message
+    void SaveProject();
+
+    /**
+     *
+     * Tells the user about a program bug (reportProgramError()) and lets
+     * them carry on, carry on and save, save and quit, or quit without
+     * saving. Quitting ends the program with a failure code.
+     *
+     **/
+    void ShowProgramError(const QString &message);
 
     /**
      *

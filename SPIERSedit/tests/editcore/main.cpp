@@ -118,6 +118,7 @@ int main(int argc, char **argv)
     TestGeneration generation;
     TestExport exportTests;
     TestSpeFile speFile;
+    TestFailures failureTests;
     TestConcurrency concurrency;
     TestBenchmarks benchmarkTests;
     TestRealData realData;
@@ -135,6 +136,7 @@ int main(int argc, char **argv)
         {QStringLiteral("Generation"), &generation, true},
         {QStringLiteral("Export"), &exportTests, true},
         {QStringLiteral("SpeFile"), &speFile, true},
+        {QStringLiteral("Failures"), &failureTests, true},
         {QStringLiteral("Concurrency"), &concurrency, true},
         {QStringLiteral("Benchmarks"), &benchmarkTests, false},
         {QStringLiteral("RealData"), &realData, false},
