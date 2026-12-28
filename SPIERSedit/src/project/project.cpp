@@ -894,6 +894,30 @@ void Project::setMlFeatureList(const QByteArray &features)
     m_mlFeatureList = features;
 }
 
+ProjectMLSettings Project::mlSettings() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_mlSettings;
+}
+
+void Project::setMlSettings(const ProjectMLSettings &settings)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_mlSettings = settings;
+}
+
+QByteArray Project::windowLayout() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_windowLayout;
+}
+
+void Project::setWindowLayout(const QByteArray &layout)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_windowLayout = layout;
+}
+
 QString Project::settingsFileName() const
 {
     QReadLocker locker(&m_viewLock);
@@ -1001,6 +1025,8 @@ void Project::clearLocked(QList<Segment *> *segments, QList<Mask *> *maskSetting
     m_sampleArray.clear();
     m_sampleArraySize = 0;
     m_mlFeatureList.clear();
+    m_mlSettings = ProjectMLSettings();
+    m_windowLayout.clear();
     m_undoHistory.clear();
     m_undoHistory.setStoringSuppressed(false);
     m_settingsFileName.clear();

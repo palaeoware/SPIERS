@@ -26,6 +26,8 @@
 #include <QByteArray>
 #include <QDir>
 
+#include <functional>
+
 class Project;
 
 extern void LoadAllData(int fnum);
@@ -44,6 +46,12 @@ extern void SaveLocks(int fnum);
 extern bool GetSettings(QDir srcdir);
 extern bool LegacySettingsEndEarly(const QString &fileName);
 extern void WriteSettings();
+/// Called by WriteSettings() before it writes anything: the GUI copies what only it holds (notes, window layout, ML settings) into the project
+void setSettingsWriteHandler(const std::function<void()> &handler);
+/// Gives WriteSettings() the ML feature list to save (the ML code's current one); without one, the list read from the file is saved again
+void setMlFeaturesForSaving(const std::function<QByteArray()> &features);
+/// Called when a segment image of the shown slice cannot be read, with its file; the loader then reads it again, until it loads. Without one, the segment is blank.
+void setSegmentImageLoadFailedHandler(const std::function<void(const QString &file)> &handler);
 extern bool CheckSettingsFile(const QString &fullPath);
 extern void ReadSettings();
 extern void DumpSettings();

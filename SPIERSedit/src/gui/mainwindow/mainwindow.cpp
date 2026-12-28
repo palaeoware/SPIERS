@@ -84,6 +84,24 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     });
     // Machine-learning work shows its progress in the ML dialog
     MLProgress::setListener(MLUpdateBlockingDialog::progressListener());
+    // Saving the .spe takes what only the window holds into the project first
+    setSettingsWriteHandler([this]()
+    {
+        CaptureSettingsForSaving();
+    });
+    // The ML code's features are saved; the project keeps the list read from the file
+    if (m_mlInterface)
+    {
+        setMlFeaturesForSaving([this]()
+        {
+            return m_mlInterface->DumpFeaturesToByteArray();
+        });
+    }
+    // A segment image that cannot be read: the user may fix the file before it is read again
+    setSegmentImageLoadFailedHandler([this](const QString &file)
+    {
+        QMessageBox::warning(this, "Problem opening file", "Couldn't load segment image, oh dear!  " + file + "\nWill try again - perhaps you can fix the file?");
+    });
     setupUi(this);
     masksPanel->setMainWindow(this);
     segmentsPanel->setMainWindow(this);
@@ -829,6 +847,62 @@ void MainWindow::on_actionTEST_triggered()
     outputObjectsPanel->refresh();
 }
 
+/**
+ *
+ * Copies what only the window holds into the project, for WriteSettings():
+ * the notes, the window layout and the ML settings.
+ *
+ **/
+void MainWindow::CaptureSettingsForSaving()
+{
+    requireProject()->setNotes(plainTextEdit->toPlainText());
+    requireProject()->setWindowLayout(saveState(SPEFILEVERSION));
+    ProjectMLSettings mlSettings;
+    mlSettings.incrementalSampling = actionIncremental_sampling->isChecked();
+    mlSettings.samplePercent = generationPanel->spinBoxMLSampling->value();
+    mlSettings.treeDepth = generationPanel->spinBoxMLDepth->value();
+    mlSettings.treeCount = generationPanel->spinBoxMLTrees->value();
+    mlSettings.minSampleCount = generationPanel->spinBoxMinSampleCount->value();
+    requireProject()->setMlSettings(mlSettings);
+}
+
+/**
+ *
+ * Shows the window layout and the ML settings read from the .spe; a new
+ * project has none, and the window keeps what it shows.
+ *
+ **/
+void MainWindow::ShowSavedLayoutAndMLSettings()
+{
+    const QByteArray layout = requireProject()->windowLayout();
+    if (!layout.isEmpty())
+    {
+        restoreState(layout, SPEFILEVERSION);
+    }
+    // Setting a box runs its slot, which passes the value to the ML code
+    const ProjectMLSettings mlSettings = requireProject()->mlSettings();
+    if (mlSettings.incrementalSampling)
+    {
+        actionIncremental_sampling->setChecked(*mlSettings.incrementalSampling);
+    }
+    if (mlSettings.samplePercent)
+    {
+        generationPanel->spinBoxMLSampling->setValue(*mlSettings.samplePercent);
+    }
+    if (mlSettings.treeDepth)
+    {
+        generationPanel->spinBoxMLDepth->setValue(*mlSettings.treeDepth);
+    }
+    if (mlSettings.treeCount)
+    {
+        generationPanel->spinBoxMLTrees->setValue(*mlSettings.treeCount);
+    }
+    if (mlSettings.minSampleCount)
+    {
+        generationPanel->spinBoxMinSampleCount->setValue(*mlSettings.minSampleCount);
+    }
+}
+
 void MainWindow::SetUpGUIFromSettings()
 {
     const QList<Curve *> curves = requireProject()->curves();
@@ -837,6 +911,7 @@ void MainWindow::SetUpGUIFromSettings()
     // with no row selected and records that, so keep the saved value to select
     // its row afterwards.
     const int savedCurve = requireProject()->selectedCurve();
+    ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when ReadSettings() restored it
     //qDebug()<<QImageReader::supportedImageFormats ();
     //qDebug()<<QImageWriter::supportedImageFormats ();
     ClearCache(); //make sure cache is empty

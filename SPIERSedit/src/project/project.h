@@ -32,6 +32,7 @@
 
 #include <atomic>
 #include <functional>
+#include <optional>
 
 class Curve;
 class Mask;
@@ -150,6 +151,23 @@ struct ProjectPanelSettings
     bool histogramSelectedOnly = false; /// Histogram counts only the selected masks
     bool showInfo = false;              /// Info dock
     bool show3DPreview = false;         /// 3D preview dock
+};
+
+/**
+ *
+ * The machine-learning settings saved in the .spe (the ML feature list is
+ * kept apart, as mlFeatureList()). A value not set is not known: a new
+ * project, or a file written before it was saved; the controls then keep
+ * what they show.
+ *
+ **/
+struct ProjectMLSettings
+{
+    std::optional<bool> incrementalSampling; /// ML > Incremental sampling
+    std::optional<int> samplePercent;        /// Percentage of labelled pixels sampled for training
+    std::optional<int> treeDepth;            /// Maximum depth of each tree
+    std::optional<int> treeCount;            /// Number of trees in the forest
+    std::optional<int> minSampleCount;       /// Minimum samples a tree node splits
 };
 
 /**
@@ -680,6 +698,16 @@ public:
     /// Set the machine learning feature list read from the .spe file
     void setMlFeatureList(const QByteArray &features);
 
+    /// Get the machine learning settings, as stored in the .spe file
+    ProjectMLSettings mlSettings() const;
+    /// Set the machine learning settings
+    void setMlSettings(const ProjectMLSettings &settings);
+
+    /// Get the window layout (docks and toolbars, QMainWindow::saveState()) saved in the .spe file; empty if none
+    QByteArray windowLayout() const;
+    /// Set the window layout
+    void setWindowLayout(const QByteArray &layout);
+
     /// Get settings file name (relative)
     QString settingsFileName() const;
     /// Set settings file name
@@ -831,6 +859,10 @@ private:
     int m_sampleArraySize;
     /// Machine learning feature list read from the .spe file, handed to the ML code after loading
     QByteArray m_mlFeatureList;
+    /// Machine learning settings saved in the .spe file
+    ProjectMLSettings m_mlSettings;
+    /// Window layout saved in the .spe file
+    QByteArray m_windowLayout;
     /// Current project settings file name (relative)
     QString m_settingsFileName;
     /// Full path to current project settings file

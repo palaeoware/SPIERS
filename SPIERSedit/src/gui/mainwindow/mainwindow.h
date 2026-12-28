@@ -170,6 +170,8 @@ public:
      *
      **/
     void SetUpGUIFromSettings();
+    /// Copies what only the window holds (notes, layout, ML settings) into the project; WriteSettings() calls it first
+    void CaptureSettingsForSaving();
 
     /**
      *
@@ -208,6 +210,8 @@ public:
     QList<int> selectedSlices() const;
     /// Replaces the ML features with @p preset's, asking first if there are features already
     void ApplyMLPreset(MLFeaturePresets::Preset preset);
+    /// Shows the window layout and ML settings read from the .spe, if any (SetUpGUIFromSettings() calls it)
+    void ShowSavedLayoutAndMLSettings();
 
     /** @name Gradient generation controls
      *  Relay values between the gradient-mode spin boxes and the generation

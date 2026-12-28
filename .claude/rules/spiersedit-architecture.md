@@ -281,8 +281,13 @@ ML work reports progress through `MLProgress` (`ml/mlprogress.h`); `MainWindow` 
 start, as it sets `SliceWriter`'s failure handler. `MLInterface` takes the selected slices and options as values, asks
 its questions through callbacks (`DoPreset()`, `Generate()`, `RemoveAllCacheFiles()`) and tells an `MLInterfaceListener`
 (the `GenerationPanel`, set by `MainWindow`) when the feature table, the status line or the slice image need redrawing.
-Not yet true for `io/fileio.cpp`: it saves the window layout, the notes and the ML settings from the controls
-(`g_mainWindow->...`), sets them back on loading, and shows a warning box. Do not add more.
+`io/fileio.cpp` reads the `.spe` into `Project` only (notes, `windowLayout()`, `mlSettings()`, `mlFeatureList()`);
+`MainWindow::SetUpGUIFromSettings()` shows them (`ShowSavedLayoutAndMLSettings()`: an empty layout or an unset ML value,
+as in a new project, leaves the window as it is). Before writing, `WriteSettings()` calls the handler `MainWindow` sets
+(`setSettingsWriteHandler()` → `CaptureSettingsForSaving()`), which copies what only the window holds into `Project`;
+the ML features come from `MLInterface` through `setMlFeaturesForSaving()` (`mlFeatureList()` stays the list read from the file).
+An unreadable segment image is reported through `setSegmentImageLoadFailedHandler()` (the warning box, then read again).
+Only `app/main.cpp` reaches the window from outside `gui/`. Do not add more.
 
 ## Source layout of MainWindow
 

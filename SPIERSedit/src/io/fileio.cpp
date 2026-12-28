@@ -21,7 +21,6 @@
 #include "app/appsettings.h"
 #include "app/globals.h"
 #include "project/mask.h"
-#include "gui/mainwindow/mainwindow.h"
 #include "ml/mlinterface.h"
 #include "project/outputobject.h"
 #include "project/projectmanager.h"
@@ -40,9 +39,27 @@
 #include <QDateTime>
 #include <QThread>
 #include <QBuffer>
-#include <QMessageBox>
 
 #include <optional>
+
+static std::function<QByteArray()> s_mlFeaturesForSaving;                    /// See setMlFeaturesForSaving()
+static std::function<void()> s_settingsWriteHandler;                         /// See setSettingsWriteHandler()
+static std::function<void(const QString &)> s_segmentImageLoadFailedHandler; /// See setSegmentImageLoadFailedHandler()
+
+void setSettingsWriteHandler(const std::function<void()> &handler)
+{
+    s_settingsWriteHandler = handler;
+}
+
+void setMlFeaturesForSaving(const std::function<QByteArray()> &features)
+{
+    s_mlFeaturesForSaving = features;
+}
+
+void setSegmentImageLoadFailedHandler(const std::function<void(const QString &file)> &handler)
+{
+    s_segmentImageLoadFailedHandler = handler;
+}
 
 
 namespace {
@@ -487,9 +504,9 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
 
             bool r = slot->load(sfname);
 
-            if (!interactive && (r == false || slot->isNull()))
+            if ((!interactive || !s_segmentImageLoadFailedHandler) && (r == false || slot->isNull()))
             {
-                //no dialogs off the GUI thread: give a blank image, and cache nothing
+                //no dialogs off the GUI thread (or no GUI): give a blank image, and cache nothing
                 *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
                 slot->fill(0);
                 return;
@@ -499,7 +516,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
             while (r == false || slot->isNull())
             {
                 //qDebug()<<"In warning";
-                QMessageBox::warning(g_mainWindow, "Problem opening file", "Couldn't load segment image, oh dear!  " + sfname + "\nWill try again - perhaps you can fix the file?");
+                s_segmentImageLoadFailedHandler(sfname);
                 r = slot->load(sfname);
                 //qDebug()<<"Tried again, now OK. tbuff is "<<tbuff;
             }
@@ -2404,6 +2421,10 @@ void DumpSettings()
 void WriteSettings()
 //Write Settings File
 {
+    if (s_settingsWriteHandler)
+    {
+        s_settingsWriteHandler(); // the notes, window layout and ML settings the window holds, into the project
+    }
     const ProjectDisplaySettings display = requireProject()->displaySettings();
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
     const ProjectGenerationSettings generation = requireProject()->generationSettings();
@@ -2423,7 +2444,6 @@ void WriteSettings()
     const ProjectGeometry geometry = requireProject()->geometry();
     //DumpSettings();
 
-    requireProject()->setNotes(g_mainWindow->plainTextEdit->toPlainText());
     int n;
     QString Fname = slices.files.at(0);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
@@ -2544,8 +2564,7 @@ void WriteSettings()
         out << o->Merge;
     }
 
-    QByteArray b =  g_mainWindow->saveState(SPEFILEVERSION);
-    out << b;
+    out << requireProject()->windowLayout();
 
     out << panels.showGeneration;
     out << panels.showMasks;
@@ -2593,13 +2612,15 @@ void WriteSettings()
 
     //ML stuff
     out << brushSettings.segmentAppliesLocks;
-    out << g_mainWindow->actionIncremental_sampling->isChecked();
-    out << g_mainWindow->generationPanel->spinBoxMLSampling->value();
-    out << g_mainWindow->generationPanel->spinBoxMLDepth->value();
-    out << g_mainWindow->generationPanel->spinBoxMLTrees->value();
-    out << g_mainWindow->generationPanel->spinBoxMinSampleCount->value();
+    // A value not known (no GUI has set it) is written as the controls' default
+    const ProjectMLSettings mlSettings = requireProject()->mlSettings();
+    out << mlSettings.incrementalSampling.value_or(false);
+    out << mlSettings.samplePercent.value_or(100);
+    out << mlSettings.treeDepth.value_or(10);
+    out << mlSettings.treeCount.value_or(50);
+    out << mlSettings.minSampleCount.value_or(2);
 
-    out << g_mainWindow->mlInterface()->DumpFeaturesToByteArray();
+    out << (s_mlFeaturesForSaving ? s_mlFeaturesForSaving() : requireProject()->mlFeatureList());
 
     out << panels.show3DPreview;
 
@@ -2983,9 +3004,9 @@ void ReadSettings()
         in >> o->Merge;
     }
 
-    QByteArray b;
-    in >> b;
-    g_mainWindow->restoreState(b, SPEFILEVERSION);
+    QByteArray layout;
+    in >> layout;
+    requireProject()->setWindowLayout(layout); // SetUpGUIFromSettings() restores it
 
     requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
     {
@@ -3114,12 +3135,7 @@ void ReadSettings()
         if (!in.atEnd()) in >> generation.gradientMinDistValue;
     });
 
-    // Setting a box runs its slot, which writes the settings, so each value is read just before
-    g_mainWindow->SetGradientDensity(requireProject()->generationSettings().gradientDensity);
-    g_mainWindow->SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
-    g_mainWindow->SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
-    g_mainWindow->SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
-    g_mainWindow->SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
+    // SetUpGUIFromSettings() shows the gradient settings in their boxes
 
     //now doctor Files array using zsparsity, if necessary
     requireProject()->updateSlices([](ProjectSlices &slices)
@@ -3160,35 +3176,34 @@ void ReadSettings()
             in >> brushSettings.segmentAppliesLocks; // an older file without it keeps the default, off
         });
     }
+    // Older files stop before some of these: those stay unknown, and the controls keep what they show
+    ProjectMLSettings mlSettings;
     if (!in.atEnd())
     {
         in >> tempBool;
-        g_mainWindow->actionIncremental_sampling->setChecked(tempBool);
+        mlSettings.incrementalSampling = tempBool;
     }
-
     if (!in.atEnd())
     {
         in >> tempInt;
-        g_mainWindow->generationPanel->spinBoxMLSampling->setValue(tempInt);
+        mlSettings.samplePercent = tempInt;
     }
-
     if (!in.atEnd())
     {
         in >> tempInt;
-        g_mainWindow->generationPanel->spinBoxMLDepth->setValue(tempInt);
+        mlSettings.treeDepth = tempInt;
     }
-
     if (!in.atEnd())
     {
         in >> tempInt;
-        g_mainWindow->generationPanel->spinBoxMLTrees->setValue(tempInt);
+        mlSettings.treeCount = tempInt;
     }
-
     if (!in.atEnd())
     {
         in >> tempInt;
-        g_mainWindow->generationPanel->spinBoxMinSampleCount->setValue(tempInt);
+        mlSettings.minSampleCount = tempInt;
     }
+    requireProject()->setMlSettings(mlSettings); // SetUpGUIFromSettings() shows them
 
     if (!in.atEnd())
     {
