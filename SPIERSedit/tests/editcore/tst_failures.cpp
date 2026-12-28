@@ -21,6 +21,7 @@
 #include "gui/panels/segmentspanel.h"
 #include "io/fileio.h"
 #include "project/projectmanager.h"
+#include "project/segment.h"
 #include "project/slicewriter.h"
 #include "testharness.h"
 
@@ -29,9 +30,15 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QMessageBox>
+#include <QScopeGuard>
 #include <QTest>
 #include <QThread>
 #include <QTreeWidgetItem>
+
+#ifdef Q_OS_WIN
+#define NOMINMAX
+#include <windows.h>
+#endif
 
 namespace
 {
@@ -97,6 +104,90 @@ QString workingFile(const QString &prefix, int slice, const QString &extension)
     const int lastDot = source.lastIndexOf(QLatin1Char('.'));
     return source.left(lastSeparator) + QStringLiteral("/") + requireProject()->settingsFileName() + QStringLiteral("/") + prefix
            + source.mid(lastSeparator + 1, lastDot - lastSeparator - 1) + extension;
+}
+
+/// Writes @p contents to @p path, replacing it
+void writeFile(const QString &path, const QByteArray &contents)
+{
+    QFile file(path);
+    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    {
+        file.write(contents);
+    }
+}
+
+/**
+ *
+ * Holds a file open so that nothing else can open it, until released or
+ * destroyed (Windows only: elsewhere held() is false).
+ *
+ **/
+class ExclusiveHold
+{
+public:
+    explicit ExclusiveHold(const QString &path)
+    {
+#ifdef Q_OS_WIN
+        m_handle = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(path).utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, nullptr);
+#else
+        Q_UNUSED(path);
+#endif
+    }
+    ~ExclusiveHold()
+    {
+        release();
+    }
+    ExclusiveHold(const ExclusiveHold &) = delete;
+    ExclusiveHold &operator=(const ExclusiveHold &) = delete;
+    bool held() const
+    {
+#ifdef Q_OS_WIN
+        return m_handle != INVALID_HANDLE_VALUE;
+#else
+        return false;
+#endif
+    }
+    void release()
+    {
+#ifdef Q_OS_WIN
+        if (m_handle != INVALID_HANDLE_VALUE)
+        {
+            CloseHandle(m_handle);
+            m_handle = INVALID_HANDLE_VALUE;
+        }
+#endif
+    }
+
+private:
+#ifdef Q_OS_WIN
+    HANDLE m_handle = INVALID_HANDLE_VALUE; /// The open file
+#endif
+};
+
+/// Whether the shown slice's source image is all black (what Continue without it shows)
+bool sourceImageIsBlank()
+{
+    PixelBuffersLocker pixelsLocker;
+    const QImage &image = requireProject()->colourArray();
+    for (int y = 0; y < image.height(); y++)
+    {
+        for (int x = 0; x < image.width(); x++)
+        {
+            if (qGray(image.pixel(x, y)) != 0)
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/// A copy of the shown slice's masks (@p locks false) or locks
+QByteArray shownBuffer(bool locks)
+{
+    PixelBuffersLocker pixelsLocker;
+    return locks ? QByteArray(requireProject()->locks()) : QByteArray(requireProject()->masks());
 }
 
 /// The bytes of the saved .spe file
@@ -356,4 +447,155 @@ void TestFailures::segmentFileRenameFailureCanBeRetried()
     QCOMPARE(requireProject()->segmentCount(), 2);
     QVERIFY(!QFile::exists(third));
     QCOMPARE(fileContents(second), thirdBytes);
+}
+
+/**
+ *
+ * A source image that cannot be read (here not an image at all): Retry now
+ * reads it once it is good again; Continue without it shows the slice
+ * blank, and a later visit tries again without asking. It used to quit.
+ *
+ **/
+void TestFailures::sourceImageReadFailureCanBeRetriedOrSkipped()
+{
+    const QString source = requireProject()->slices().files.at(2);
+    const QByteArray original = fileContents(source);
+    const auto restoreSource = qScopeGuard([source, original]()
+    {
+        writeFile(source, original); // the later suites need it whole
+    });
+    QStringList seen;
+
+    Harness::gotoSlice(0);
+    writeFile(source, QByteArray("not an image"));
+    ClearCache();
+    answerNextBox(QStringLiteral("Retry now"), &seen, [source, original]()
+    {
+        writeFile(source, original);
+    });
+    Harness::gotoSlice(2);
+    QCOMPARE(seen.size(), 1);
+    QVERIFY2(seen[0].startsWith(QStringLiteral("Could not read a file: Could not read the source image")), qPrintable(seen[0]));
+    QVERIFY(!sourceImageIsBlank());
+
+    Harness::gotoSlice(0);
+    writeFile(source, QByteArray("not an image"));
+    ClearCache();
+    answerNextBox(QStringLiteral("Continue without it"), &seen);
+    Harness::gotoSlice(2);
+    QCOMPARE(seen.size(), 2);
+    QVERIFY(sourceImageIsBlank());
+
+    // Segments generated from the black stand-in never replace the slice's segment file
+    const QString segmentBmp = workingFile(QStringLiteral("s1_"), 2, QStringLiteral(".bmp"));
+    const QString segmentPng = workingFile(QStringLiteral("s1_"), 2, QStringLiteral(".png"));
+    const QByteArray segmentBmpBefore = fileContents(segmentBmp);
+    const QByteArray segmentPngBefore = fileContents(segmentPng);
+    {
+        PixelBuffersLocker pixelsLocker;
+        requireProject()->greyArrays().at(0)->fill(200); // as a Generate on the black slice might leave it
+    }
+    requireProject()->segments().at(0)->Dirty = true;
+    WriteAllData(2);
+    requireProject()->sliceWriter().flush();
+    QCOMPARE(fileContents(segmentBmp), segmentBmpBefore);
+    QCOMPARE(fileContents(segmentPng), segmentPngBefore);
+
+    Harness::gotoSlice(0);
+    ClearCache();
+    Harness::gotoSlice(2);
+    QCOMPARE(seen.size(), 2); // already known: blank again, without asking
+    QVERIFY(sourceImageIsBlank());
+
+    writeFile(source, original);
+    Harness::gotoSlice(0);
+    ClearCache();
+    Harness::gotoSlice(2);
+    QCOMPARE(seen.size(), 2);
+    QVERIFY(!sourceImageIsBlank());
+}
+
+void TestFailures::workingFileReadFailureProtectsTheFile_data()
+{
+    QTest::addColumn<bool>("locks");
+    QTest::newRow("masks") << false;
+    QTest::newRow("locks") << true;
+}
+
+/**
+ *
+ * A masks or locks file that cannot be opened (held by another program):
+ * Continue without it shows the slice's masks or locks blank, and saving
+ * the slice leaves the file alone, so the blank never replaces it; once it
+ * can be read again it is. Retry now reads it once it is free. It used to
+ * quit.
+ *
+ **/
+void TestFailures::workingFileReadFailureProtectsTheFile()
+{
+#ifndef Q_OS_WIN
+    QSKIP("Holding a file so it cannot be read needs Windows");
+#endif
+    QFETCH(bool, locks);
+    const ProjectGeometry geometry = requireProject()->geometry();
+    if (requireProject()->maskSettings().size() < 2)
+    {
+        Harness::invokeWindowSlot("on_MaskAdd_pressed"); // stored masks name mask 1: it must exist to be drawn
+    }
+    const QByteArray stored(geometry.fwidth * geometry.fheight * (locks ? 2 : 1), 1);
+    const QString path = workingFile(locks ? QStringLiteral("l_") : QStringLiteral("m_"), 1, QStringLiteral(".bmp"));
+    const QString kind = locks ? QStringLiteral("locks") : QStringLiteral("masks");
+    QStringList seen;
+
+    Harness::gotoSlice(0);
+    if (locks)
+    {
+        SimpleSaveLocks(1, stored);
+    }
+    else
+    {
+        SimpleSaveMasks(1, stored);
+    }
+    const QByteArray onDisk = fileContents(path);
+    ClearCache();
+    {
+        ExclusiveHold hold(path);
+        QVERIFY(hold.held());
+        answerNextBox(QStringLiteral("Continue without it"), &seen);
+        Harness::gotoSlice(1);
+        QCOMPARE(seen.size(), 1);
+        QVERIFY2(seen[0].startsWith(QStringLiteral("Could not read a file: Could not read the %1 file").arg(kind)), qPrintable(seen[0]));
+        QCOMPARE(shownBuffer(locks), QByteArray(stored.size(), 0));
+
+        if (locks)
+        {
+            requireProject()->setLocksDirty(true);
+        }
+        else
+        {
+            requireProject()->setMasksDirty(true);
+        }
+        WriteAllData(1);
+        requireProject()->sliceWriter().flush();
+    }
+    QCOMPARE(fileContents(path), onDisk);
+
+    Harness::gotoSlice(0);
+    ClearCache();
+    Harness::gotoSlice(1);
+    QCOMPARE(seen.size(), 1);
+    QCOMPARE(shownBuffer(locks), stored);
+
+    Harness::gotoSlice(0);
+    ClearCache();
+    ExclusiveHold hold(path);
+    QVERIFY(hold.held());
+    answerNextBox(QStringLiteral("Retry now"), &seen, [&hold]()
+    {
+        hold.release();
+    });
+    Harness::gotoSlice(1);
+    QCOMPARE(seen.size(), 2);
+    QCOMPARE(shownBuffer(locks), stored);
+    Harness::gotoSlice(0);
 }

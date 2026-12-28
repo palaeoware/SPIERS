@@ -23,6 +23,7 @@
 
 static std::function<void(const QString &)> s_programErrorHandler;                  /// See setProgramErrorHandler()
 static std::function<WriteFailureChoice(const QString &, bool)> s_writeFailureHandler; /// See setWriteFailureHandler()
+static std::function<ReadFailureChoice(const QString &)> s_readFailureHandler;         /// See setReadFailureHandler()
 
 bool onGuiThread()
 {
@@ -60,4 +61,19 @@ WriteFailureChoice reportWriteFailure(const QString &message, bool canRetryLater
         }
     }
     return canRetryLater ? WriteFailureChoice::RetryLater : WriteFailureChoice::StopTrying;
+}
+
+void setReadFailureHandler(const std::function<ReadFailureChoice(const QString &message)> &handler)
+{
+    s_readFailureHandler = handler;
+}
+
+ReadFailureChoice reportReadFailure(const QString &message)
+{
+    qWarning().noquote() << message;
+    if (s_readFailureHandler && onGuiThread())
+    {
+        return s_readFailureHandler(message);
+    }
+    return ReadFailureChoice::NotAsked;
 }

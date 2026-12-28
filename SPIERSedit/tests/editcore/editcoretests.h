@@ -330,6 +330,9 @@ private slots:
     void newerWriteReplacesAHeldOne();
     void directMaskWriteFailureCanBeRetriedOrStopped();
     void segmentFileRenameFailureCanBeRetried();
+    void sourceImageReadFailureCanBeRetriedOrSkipped();
+    void workingFileReadFailureProtectsTheFile_data();
+    void workingFileReadFailureProtectsTheFile();
 };
 
 /**

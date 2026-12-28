@@ -40,6 +40,7 @@
 class MLInterface;
 class UndoEvent;
 class UndoHistoryPanel;
+enum class ReadFailureChoice;
 enum class WriteFailureChoice;
 
 /**
@@ -193,6 +194,15 @@ public:
      *
      **/
     WriteFailureChoice ShowWriteFailure(const QString &message, bool canRetryLater);
+
+    /**
+     *
+     * Tells the user a file could not be read (reportReadFailure()) and
+     * asks: Retry now, or Continue without it. One box at a time; the timers
+     * wait while it is open.
+     *
+     **/
+    ReadFailureChoice ShowReadFailure(const QString &message);
 
     /// Before the open project closes: writes still held after failing are tried again or, if the user says so, given up
     void ResolveHeldWrites();

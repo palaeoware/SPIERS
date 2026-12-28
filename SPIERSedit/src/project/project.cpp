@@ -23,6 +23,7 @@
 #include "project/slicecache.h"
 #include "project/slicewriter.h"
 
+#include <QDir>
 #include <QMutexLocker>
 #include <QReadLocker>
 #include <QThread>
@@ -894,6 +895,35 @@ void Project::setMlFeatureList(const QByteArray &features)
     m_mlFeatureList = features;
 }
 
+/// @p path as the unreadable files are keyed: forward slashes, cleaned, and on Windows lower case
+static QString unreadableKey(const QString &path)
+{
+    QString key = QDir::cleanPath(QDir::fromNativeSeparators(path));
+#ifdef Q_OS_WIN
+    key = key.toLower();
+#endif
+    return key;
+}
+
+bool Project::fileUnreadable(const QString &path) const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_unreadableFiles.contains(unreadableKey(path));
+}
+
+void Project::setFileUnreadable(const QString &path, bool unreadable)
+{
+    QWriteLocker locker(&m_viewLock);
+    if (unreadable)
+    {
+        m_unreadableFiles.insert(unreadableKey(path));
+    }
+    else
+    {
+        m_unreadableFiles.remove(unreadableKey(path));
+    }
+}
+
 QList<SpeChunk> Project::keptSpeChunks() const
 {
     QReadLocker locker(&m_viewLock);
@@ -1038,6 +1068,7 @@ void Project::clearLocked(QList<Segment *> *segments, QList<Mask *> *maskSetting
     m_sampleArraySize = 0;
     m_mlFeatureList.clear();
     m_keptSpeChunks.clear();
+    m_unreadableFiles.clear();
     m_mlSettings = ProjectMLSettings();
     m_windowLayout.clear();
     m_undoHistory.clear();

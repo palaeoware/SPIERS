@@ -261,7 +261,14 @@ until that is answered. A newer write of the same file replaces a held one. Befo
 `Error()` quits the program; use it for nothing new. Report through `app/failurereport.h` instead (the GUI
 sets the handlers; off the GUI thread a report is only logged): `reportProgramError()` for a check that
 should never fail (then carry on with a safe default), `reportWriteFailure()` for a file that cannot be
-written. Tests reach them with `DialogResponder` (the `Failures` suite).
+written, `reportReadFailure()` for a slice file that cannot be read (Retry now, or Continue without it).
+Tests reach them with `DialogResponder` (the `Failures` suite).
+
+Continue without it gives a stand-in (a black source image, blank masks or locks) that is never cached, and
+marks the file in `Project::fileUnreadable()`: later reads give the stand-in without asking, and nothing writes
+that file (`SaveMasks()`, `SaveLocks()`) or, for a source image, the slice's segment files (`SaveGreyData()`),
+until it reads again. Only the user's answer marks a file: `NotAsked` (no handler, another thread, a box
+already open) gives the stand-in once. A new writer of slice files checks `fileUnreadable()` too.
 
 ## Source folders
 

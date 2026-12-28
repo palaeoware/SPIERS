@@ -238,28 +238,95 @@ void LoadAllData(int fnum)
     return;
 }
 
+/**
+ *
+ * What is wrong with @p image as a source image of a project of
+ * @p geometry (null: it could not be read); empty if nothing.
+ *
+ **/
+static QString sourceImageProblem(const QImage &image, const ProjectGeometry &geometry)
+{
+    if (image.isNull())
+    {
+        return QStringLiteral("it is missing, damaged or not an image");
+    }
+    if (image.width() != geometry.cwidth || image.height() != geometry.cheight)
+    {
+        return QStringLiteral("it has the wrong dimensions - all source images dimensions need to be the same");
+    }
+    const QImage::Format format = image.format();
+    if (format != QImage::Format_RGB32 && format != QImage::Format_ARGB32 && format != QImage::Format_Indexed8 && format != QImage::Format_Grayscale8)
+    {
+        return QStringLiteral("it is not in a valid format");
+    }
+    return QString();
+}
+
+/**
+ *
+ * After @p path could not be read: whether to try again. The first time
+ * the user is asked (reportReadFailure()); their going on without it marks
+ * it unreadable in @p project, and later failures go on without asking.
+ *
+ **/
+static bool retryRead(Project &project, const QString &path, const QString &message)
+{
+    if (project.fileUnreadable(path))
+    {
+        return false; // the user already chose to go on without it
+    }
+    switch (reportReadFailure(message))
+    {
+    case ReadFailureChoice::RetryNow:
+        return true;
+    case ReadFailureChoice::ContinueWithout:
+        project.setFileUnreadable(path, true);
+        return false;
+    case ReadFailureChoice::NotAsked:
+        return false;
+    }
+    return false;
+}
+
+/**
+ *
+ * Reads the source image @p path of a project of @p geometry into
+ * @p image, asking while it fails (retryRead()). False if the user went on
+ * without it: @p image is then a black image of the right size.
+ *
+ **/
+static bool readSourceImage(Project &project, const QString &path, const ProjectGeometry &geometry, QImage &image)
+{
+    for (;;)
+    {
+        image = QImage(path);
+        const QString problem = sourceImageProblem(image, geometry);
+        if (problem.isEmpty())
+        {
+            project.setFileUnreadable(path, false);
+            return true;
+        }
+        const QString message = QStringLiteral("Could not read the source image %1: %2. If you continue without it, this slice shows black.").arg(path, problem);
+        if (!retryRead(project, path, message))
+        {
+            image = QImage(geometry.cwidth, geometry.cheight, geometry.greyImage ? QImage::Format_Grayscale8 : QImage::Format_RGB32);
+            image.fill(Qt::black);
+            return false;
+        }
+    }
+}
+
 bool SimpleLoadColourData(QString fname)
 {
     PixelBuffersLocker pixelsLocker;
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectGeometry geometry = requireProject()->geometry();
 
-    QImage Data(fname); //load
-    if (Data.isNull()) Error("Couldn't load source data file in SimpleLoadColourData " + fname);
-    if (Data.width() != geometry.cwidth || Data.height() != geometry.cheight)
-    {
-        Error ("Source file has wrong dimensions - all source images dimensions need to be the same ");
-    }
-
-    int d = Data.format();
-    if (d != QImage::Format_RGB32 && d != QImage::Format_ARGB32 && d != QImage::Format_Indexed8 && d != QImage::Format_Grayscale8)
-        Error("File is not in a valid format");
-    else
-    {
-        normalizeIndexedSourceImage(Data);
-        colourBuffer = Data;
-    }
-    return true;
+    QImage Data;
+    const bool read = readSourceImage(*requireProject(), fname, geometry, Data);
+    normalizeIndexedSourceImage(Data);
+    colourBuffer = Data;
+    return read;
 }
 void LoadColourData(int fnum)
 //Get info from colour file
@@ -301,28 +368,12 @@ void LoadColourData(int fnum)
 past:  //so can get here with a valid cache entry but no colour file
 //      qDebug()<<"Didn't find cache entry, loading from disk";
 
-        QImage Data(slices.files.at(fnum)); //load
-        if (Data.isNull())
-            Error("Couldn't load source data file in LoadColourData: " + slices.files.at(fnum));
-        if (Data.width() != geometry.cwidth || Data.height() != geometry.cheight)
-        {
-            Error ("Source file has wrong dimensions - all source images dimensions need to be the same ");
-        }
+        QImage Data;
+        const bool read = readSourceImage(*requireProject(), slices.files.at(fnum), geometry, Data);
+        normalizeIndexedSourceImage(Data);
+        colourBuffer = Data;
 
-
-
-        int d = Data.format();
-        if (d != QImage::Format_RGB32 && d != QImage::Format_ARGB32 && d != QImage::Format_Indexed8 && d != QImage::Format_Grayscale8)
-        {
-            Error("File is not in a valid format");
-        }
-        else
-        {
-            normalizeIndexedSourceImage(Data);
-            colourBuffer = Data;
-        }
-
-        if (!appSettings().renderCache())
+        if (read && !appSettings().renderCache()) // a black stand-in is not cached: the next visit reads the file again
         {
             //Store a copy in cache
 
@@ -783,6 +834,11 @@ void SaveGreyData(int fnum, int seg)
     temp.append(t2);
     temp.append(actfn);
     sfname.append(temp);
+    if (requireProject()->fileUnreadable(Fname))
+    {
+        cacheMutex.unlock();
+        return; // generated from the black stand-in for an unreadable source image: never written over the segment
+    }
 
     //the file is written in the background (.bmp uncompressed, .png compressed)
     requireProject()->sliceWriter().writeImage(sfname, *greyArrays[seg], appSettings().fileCompressionLevel());
@@ -881,16 +937,21 @@ past:  //so can get here with a valid cache entry but no grey file
         }
         else
         {
-            if (!file.open(QIODevice::ReadOnly))
+            const QString message = QStringLiteral("Could not read the masks file %1. Check it is not open in another program. If you continue without it, "
+                                                   "this slice's masks show blank and are not saved until the file can be read again.").arg(sfname);
+            while (!file.open(QIODevice::ReadOnly))
             {
-                if (!interactive)
+                // No dialogs off the GUI thread: empty masks, cached nowhere
+                if (!interactive || !retryRead(project, sfname, message))
                 {
-                    //no dialogs off the GUI thread: give empty masks, and cache nothing
                     delete m;
                     maskBuffer = QByteArray(geometry.fwidth * geometry.fheight, 0);
                     return;
                 }
-                Error("Can't open masks file");
+            }
+            if (interactive)
+            {
+                project.setFileUnreadable(sfname, false);
             }
             //Use read to read directly into the byte array
             *m = file.readAll();
@@ -973,6 +1034,11 @@ void SaveMasks(int fnum)
     temp.append(actfn);
     temp.append(".bmp");
     sfname.append(temp);
+    if (requireProject()->fileUnreadable(sfname))
+    {
+        cacheMutex.unlock();
+        return; // the user went on without the file: the blank stand-in must never replace it
+    }
 
     //the file is written in the background
     QByteArray *OutData;
@@ -1096,7 +1162,16 @@ bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
     }
     else
     {
-        if (!file.open(QIODevice::ReadOnly)) Error("Can't open locks file");
+        const QString message = QStringLiteral("Could not read the locks file %1. Check it is not open in another program. If you continue without it, "
+                                               "this slice's locks are left as they are.").arg(sfname);
+        while (!file.open(QIODevice::ReadOnly))
+        {
+            if (!retryRead(*requireProject(), sfname, message))
+            {
+                return false; // as if there were none: the caller leaves the file alone
+            }
+        }
+        requireProject()->setFileUnreadable(sfname, false);
         //Use read to read directly into the byte array
 
         (*array) = file.readAll();//these are short ints irritatingly
@@ -1134,7 +1209,16 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
     }
     else
     {
-        if (!file.open(QIODevice::ReadOnly)) Error("Can't open masks file");
+        const QString message = QStringLiteral("Could not read the masks file %1. Check it is not open in another program. If you continue without it, "
+                                               "this slice's masks are left as they are.").arg(sfname);
+        while (!file.open(QIODevice::ReadOnly))
+        {
+            if (!retryRead(*requireProject(), sfname, message))
+            {
+                return false; // as if there were none: the caller leaves the file alone
+            }
+        }
+        requireProject()->setFileUnreadable(sfname, false);
         //Use read to read directly into the byte array
 
         (*array) = file.readAll();//these are short ints irritatingly
@@ -1209,7 +1293,19 @@ past:  //so can get here with a valid cache entry but no grey file
         }
         else
         {
-            if (!file.open(QIODevice::ReadOnly)) Error("Can't open locks file");
+            const QString message = QStringLiteral("Could not read the locks file %1. Check it is not open in another program. If you continue without it, "
+                                                   "this slice's locks show blank and are not saved until the file can be read again.").arg(sfname);
+            while (!file.open(QIODevice::ReadOnly))
+            {
+                if (!retryRead(*requireProject(), sfname, message))
+                {
+                    delete m;
+                    lockBuffer = QByteArray(geometry.fwidth * geometry.fheight * 2, 0); // cached nowhere
+                    cacheMutex.unlock();
+                    return;
+                }
+            }
+            requireProject()->setFileUnreadable(sfname, false);
             //Use read to read directly into the byte array
 
             (*m) = file.readAll();//these are short ints irritatingly
@@ -1292,6 +1388,11 @@ void SaveLocks(int fnum)
     temp.append(actfn);
     temp.append(".bmp");
     sfname.append(temp);
+    if (requireProject()->fileUnreadable(sfname))
+    {
+        cacheMutex.unlock();
+        return; // the user went on without the file: the blank stand-in must never replace it
+    }
 
     //the file is written in the background
     QByteArray *OutData;

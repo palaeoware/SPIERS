@@ -79,6 +79,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // which replaces it with a fresh one (see ReplaceWithFreshProject()).
     m_projectManager->newProject(QStringList());
     ReadSuperGlobals();
+    // A file that cannot be read: the user chooses to retry, or to go on without it
+    setReadFailureHandler([this](const QString &message)
+    {
+        return ShowReadFailure(message);
+    });
     // A file that cannot be written: the user chooses to retry now, later, or give it up
     setWriteFailureHandler([this](const QString &message, bool canRetryLater)
     {
@@ -674,6 +679,29 @@ WriteFailureChoice MainWindow::ShowWriteFailure(const QString &message, bool can
     }
     Q_UNUSED(stopTrying);
     return WriteFailureChoice::StopTrying;
+}
+
+ReadFailureChoice MainWindow::ShowReadFailure(const QString &message)
+{
+    static bool showing = false; /// A box is open: another failure meanwhile goes on without its file this time
+    if (showing)
+    {
+        return ReadFailureChoice::NotAsked;
+    }
+    showing = true;
+    const bool timersWerePaused = guiState().timersPaused();
+    guiState().setTimersPaused(true); // no autosave or undo step while the box is open
+
+    QMessageBox box(QMessageBox::Warning, QStringLiteral("Could not read a file"), message, QMessageBox::NoButton, this);
+    QPushButton *retryNow = box.addButton(QStringLiteral("Retry now"), QMessageBox::AcceptRole);
+    QPushButton *continueWithout = box.addButton(QStringLiteral("Continue without it"), QMessageBox::RejectRole);
+    box.setDefaultButton(retryNow);
+    box.setEscapeButton(continueWithout);
+    box.exec();
+
+    guiState().setTimersPaused(timersWerePaused);
+    showing = false;
+    return box.clickedButton() == retryNow ? ReadFailureChoice::RetryNow : ReadFailureChoice::ContinueWithout;
 }
 
 void MainWindow::ResolveHeldWrites()

@@ -27,6 +27,7 @@
 #include <QReadWriteLock>
 #include <QRecursiveMutex>
 #include <QSharedPointer>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -711,6 +712,10 @@ public:
     QByteArray mlFeatureList() const;
     /// Set the machine learning feature list read from the .spe file
     void setMlFeatureList(const QByteArray &features);
+    /// Whether the user chose to go on without the file @p path, which could not be read: it is never written until it is read again
+    bool fileUnreadable(const QString &path) const;
+    /// Marks @p path as unreadable (the user went on without it) or, once read, readable again
+    void setFileUnreadable(const QString &path, bool unreadable);
     /// Get the .spe chunks this build does not know but keeps (safe to copy), to write back on saving
     QList<SpeChunk> keptSpeChunks() const;
     /// Set the unknown .spe chunks to keep
@@ -881,6 +886,8 @@ private:
     ProjectMLSettings m_mlSettings;
     /// Unknown .spe chunks marked safe to copy, written back on saving
     QList<SpeChunk> m_keptSpeChunks;
+    /// Files the user went on without when they could not be read (cleaned paths): never written until read again
+    QSet<QString> m_unreadableFiles;
     /// Window layout saved in the .spe file
     QByteArray m_windowLayout;
     /// Current project settings file name (relative)

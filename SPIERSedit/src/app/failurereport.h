@@ -69,6 +69,31 @@ WriteFailureChoice reportWriteFailure(const QString &message, bool canRetryLater
 /// Sets the handler reportWriteFailure() calls on the GUI thread
 void setWriteFailureHandler(const std::function<WriteFailureChoice(const QString &message, bool canRetryLater)> &handler);
 
+/**
+ *
+ * What to do about a file that could not be read. Only used while the
+ * program runs.
+ *
+ **/
+enum class ReadFailureChoice
+{
+    RetryNow,        /// Try to read it again at once
+    ContinueWithout, /// Go on without it: what it holds shows blank, and it is not written until it reads again
+    NotAsked         /// Nobody was asked (no handler, another thread, or a box already open): blank this time only
+};
+
+/**
+ *
+ * Reports that a file could not be read and asks what to do. With no
+ * handler, or off the GUI thread, it is logged and the answer is
+ * NotAsked.
+ *
+ **/
+ReadFailureChoice reportReadFailure(const QString &message);
+
+/// Sets the handler reportReadFailure() calls on the GUI thread
+void setReadFailureHandler(const std::function<ReadFailureChoice(const QString &message)> &handler);
+
 /// Whether this is the GUI thread (the application's), where handlers may show dialogs
 bool onGuiThread();
 
