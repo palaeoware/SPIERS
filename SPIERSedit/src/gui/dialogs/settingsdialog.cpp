@@ -18,6 +18,7 @@
 #include "gui/dialogs/settingsdialog.h"
 #include "app/guistate.h"
 #include "io/fileio.h"
+#include "io/recompression.h"
 #include "app/appsettings.h"
 #include "app/globals.h"
 #include "gui/dialogs/progressdialog.h"
@@ -130,7 +131,7 @@ void SettingsDialog::on_RecompressFiles_pressed()
             == QMessageBox::Ok)
     {
         ProgressDialog cop;
-        cop.CompressAllWorkingFiles(SliderFileCompression->value());
+        recompressWorkingFiles(cop, SliderFileCompression->value());
     }//Do it!
 }
 
@@ -148,6 +149,6 @@ void SettingsDialog::on_RecompressSourceFiles_pressed()
             == QMessageBox::Ok)
     {
         ProgressDialog cop;
-        cop.CompressAllSourceFiles(SliderFileCompression->value());
+        recompressSourceFiles(cop, SliderFileCompression->value());
     }
 }

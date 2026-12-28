@@ -25,6 +25,7 @@
 #include "editcoretests.h"
 #include "exclusivefilelock.h"
 #include "io/fileio.h"
+#include "io/recompression.h"
 #include "io/spe/legacysettings.h"
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
@@ -1521,7 +1522,7 @@ void TestProjectLifecycle::sourceRecompressionKeepsFilesItCannotWrite()
 
     {
         ProgressDialog recompress;
-        recompress.CompressAllSourceFiles(0);
+        recompressSourceFiles(recompress, 0);
     }
     const QStringList files = requireProject()->slices().fullFiles;
     QCOMPARE(files.count(), originals.count());
@@ -1578,7 +1579,7 @@ void TestProjectLifecycle::sourceRecompressionToGreyJpgWritesGreyFiles()
     const QStringList originals = requireProject()->slices().fullFiles;
     {
         ProgressDialog recompress;
-        recompress.CompressAllSourceFiles(2);
+        recompressSourceFiles(recompress, 2);
     }
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     const QStringList files = requireProject()->slices().fullFiles;
@@ -1640,7 +1641,7 @@ void TestProjectLifecycle::workingRecompressionConvertsEverySlice()
     Harness::gotoSlice(2);
     {
         ProgressDialog recompress;
-        recompress.CompressAllWorkingFiles(1);
+        recompressWorkingFiles(recompress, 1);
     }
     requireProject()->sliceWriter().flush();
     QCOMPARE(workingFileCount(QStringLiteral("s1_"), QStringLiteral("png")), spec.slices);
@@ -1679,7 +1680,7 @@ void TestProjectLifecycle::workingRecompressionStopsOnEscape()
     {
         ProgressInterrupter interrupter;
         ProgressDialog recompress;
-        recompress.CompressAllWorkingFiles(1);
+        recompressWorkingFiles(recompress, 1);
         QVERIFY(interrupter.sent());
     }
     requireProject()->sliceWriter().flush();
@@ -1744,7 +1745,7 @@ void TestProjectLifecycle::sourceRecompressionStopsOnEscape()
     {
         ProgressInterrupter interrupter;
         ProgressDialog recompress;
-        recompress.CompressAllSourceFiles(0); // the synthetic slices are PNGs: to BMP
+        recompressSourceFiles(recompress, 0); // the synthetic slices are PNGs: to BMP
         QVERIFY(interrupter.sent());
     }
     QVERIFY(!guiState().timersPaused());

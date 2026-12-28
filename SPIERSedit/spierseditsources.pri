@@ -55,6 +55,7 @@ HEADERS += \
     $$PWD/src/gui/views/paintbrush.h \
     $$PWD/src/project/bytearray2d.h \
     $$PWD/src/processing/curves.h \
+    $$PWD/src/io/datasetcopy.h \
     $$PWD/src/io/fileio.h \
     $$PWD/src/io/sourceimagenormalizer.h \
     $$PWD/src/io/spe/legacysettings.h \
@@ -114,6 +115,7 @@ HEADERS += \
     $$PWD/src/gui/dialogs/selectsegmentdialog.h \
     $$PWD/src/gui/dialogs/curveresizedialog.h \
     $$PWD/src/io/output.h \
+    $$PWD/src/io/recompression.h \
     $$PWD/src/gui/dialogs/exportdxfdialog.h \
     $$PWD/src/gui/mainwindow/info.h \
     $$PWD/src/gui/dialogs/slicespacingdialog.h \
@@ -169,6 +171,7 @@ SOURCES += \
     $$PWD/src/gui/views/paintbrush.cpp \
     $$PWD/src/project/bytearray2d.cpp \
     $$PWD/src/processing/curves.cpp \
+    $$PWD/src/io/datasetcopy.cpp \
     $$PWD/src/io/fileio.cpp \
     $$PWD/src/io/spe/legacysettings.cpp \
     $$PWD/src/io/spe/speformat.cpp \
@@ -232,6 +235,7 @@ SOURCES += \
     $$PWD/src/gui/dialogs/selectsegmentdialog.cpp \
     $$PWD/src/gui/dialogs/curveresizedialog.cpp \
     $$PWD/src/io/output.cpp \
+    $$PWD/src/io/recompression.cpp \
     $$PWD/src/gui/dialogs/exportdxfdialog.cpp \
     $$PWD/src/gui/mainwindow/info.cpp \
     $$PWD/src/gui/dialogs/slicespacingdialog.cpp \

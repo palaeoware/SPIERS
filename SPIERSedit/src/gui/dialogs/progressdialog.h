@@ -39,9 +39,6 @@ class ProgressDialog : public QDialog, public Ui::Copying, public WorkProgress
     Q_OBJECT
 public:
     ProgressDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-    bool Copy(QDir source, QDir dest, bool cancellable = false);
-    bool CopyFiles(QDir source, QDir dest, bool cancellable);
-    void ImportLegacyCurves(QDir source);
     bool MakeNewSegFiles(int snum);
     void DeleteSegments(QList <int> list);
     void GenerateLCE(QListWidget *SliceSelectorList);
@@ -52,8 +49,6 @@ public:
     void MaskCopy(int fromfile, MainWindow *mw);
     void MaskCopy2(int fromfile, MainWindow *mw);
     void CurvesToMasks(MainWindow *mw);
-    void CompressAllWorkingFiles(int level);
-    void CompressAllSourceFiles(int level);
     bool Apply3DStroke(const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes = nullptr,
                        bool keepRecords = true);
     bool copying;

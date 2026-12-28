@@ -20,6 +20,7 @@
 #include "app/appsettings.h"
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
+#include "io/datasetcopy.h"
 #include "io/fileio.h"
 #include "io/spe/legacysettings.h"
 #include "app/guistate.h"
@@ -406,7 +407,7 @@ void MainWindow::SaveAs()
     }
 
     ProgressDialog cop;
-    const bool copied = cop.Copy(fromdir, todir, true);
+    const bool copied = copyDataset(cop, fromdir, todir, true);
     curvesPanel->refresh(); //Copy may have reset the curves
     if (!copied)
     {
@@ -541,7 +542,7 @@ void MainWindow::Menu_File_Import()
     // stops the copy, and the half copy goes, leaving that project as it was
     {
         ProgressDialog copier;
-        if (!copier.CopyFiles(fromdir, todir, true))
+        if (!copyDatasetFiles(copier, fromdir, todir, true))
         {
             QDir(todir.absolutePath()).removeRecursively();
             return;
@@ -569,7 +570,7 @@ void MainWindow::Menu_File_Import()
 
 
     ProgressDialog cop;
-    cop.ImportLegacyCurves(fromdir); //the curves GetSettings() made, from the old curve files
+    importLegacyCurves(cop, fromdir); //the curves GetSettings() made, from the old curve files
 
 
     SetUpGUIFromSettings();

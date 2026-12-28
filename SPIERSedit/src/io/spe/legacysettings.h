@@ -21,6 +21,7 @@
 class QDataStream;
 class QDir;
 class QString;
+class WorkProgress;
 
 /**
  *
@@ -36,6 +37,16 @@ QString legacySettingsUnsupported(const QString &fileName);
 
 /// Whether the SPIERS 1.1 settings file @p fileName ends before everything GetSettings() reads (Import asks first)
 bool LegacySettingsEndEarly(const QString &fileName);
+
+/**
+ *
+ * Reads the old SPIERS curve files in @p source (named "curves...", one a
+ * slice, in name order) into the open project's curves: a file of the wrong
+ * size blanks every curve on its slice. If the files were damaged, asks
+ * whether to delete the curves.
+ *
+ **/
+void importLegacyCurves(WorkProgress &progress, QDir source);
 
 /// A 16-bit value of an old SPIERS file; @p readErrors counts reads past the end
 int GetShort(QDataStream *in, int &readErrors);

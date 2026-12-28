@@ -16,6 +16,7 @@
  */
 
 #include "app/globals.h"
+#include "app/workprogress.h"
 #include "io/fileio.h"
 #include "io/spe/legacysettings.h"
 #include "project/curve.h"
@@ -810,4 +811,94 @@ bool LegacySettingsEndEarly(const QString &fileName)
     shorts(2 + 3);             // contrast, downsampling, pixel sensitivity
     bools(1 + 255 * 201);      // mirroring, output curves
     return readErrors > 0;
+}
+
+void importLegacyCurves(WorkProgress &progress, QDir source)
+{
+    const int curveCount = requireProject()->curveCount();
+    const QStringList FilesToCopy = source.entryList();
+    const QString n1 = source.canonicalPath();
+    int counter = 0; //for curves
+    int readErrors = 0; /// Curve file reads that went past the end of the file
+    for (const QString &str : FilesToCopy)
+    {
+        if (str.left(6) != "curves") continue;
+        QFile f(n1 + "/" + str);
+        if (f.size() == 408518)
+        {
+
+            if (!f.open(QIODevice::ReadOnly)) continue;
+            QDataStream in(&f);    // Set up the datastream object
+            in.setByteOrder(QDataStream::LittleEndian);  //Windows is LE, so will keep ALL our datafiles LE
+            double dummy;
+            in >> dummy; //should be -100000 - don't bother to check!
+            //now read splinex (0 to 254, 0 to 99)
+            //temp arrays first
+            double SplineX[255][100];
+            double SplineY[255][100];
+            int SplineCount[255];
+
+
+            for (int j = 0; j < 100; j++)
+                for (int i = 0; i < 255; i++)
+                {
+                    in >> SplineX[i][j];
+                }
+
+            for (int j = 0; j < 100; j++)
+                for (int i = 0; i < 255; i++)
+                {
+                    in >> SplineY[i][j];
+                }
+
+            for (int i = 0; i < 255; i++)
+                SplineCount[i] = GetShort(&in, readErrors);
+
+
+            //OK, now we can try filling
+
+            for (int i = 0; i < curveCount; i++)
+            {
+
+
+                requireProject()->curves()[i]->SplinePoints[counter]->Count = SplineCount[i];
+
+                for (int j = 0; j < SplineCount[i]; j++)
+                {
+                    requireProject()->curves()[i]->SplinePoints[counter]->X.append(SplineX[i][j]);
+                    requireProject()->curves()[i]->SplinePoints[counter]->Y.append(SplineY[i][j]);
+                }
+            }
+            counter++;
+
+        }
+        else
+        {
+
+            //Curve files the wrong size - need to just blank all the curves
+            for (int i = 0; i < curveCount; i++)
+            {
+                if (counter < requireProject()->curves()[i]->SplinePoints.count())
+                {
+                    requireProject()->curves()[i]->SplinePoints[counter]->Count = 0;
+                    requireProject()->curves()[i]->SplinePoints[counter]->X.clear();
+                    requireProject()->curves()[i]->SplinePoints[counter]->Y.clear();
+                }
+            }
+            counter++;
+        }
+    }
+
+    if (readErrors != 0)
+    {
+        if (progress.ask(QStringLiteral("Import Curves"), QStringLiteral("Errors encountered with curve import - should I reset curves to avoid crashes?"), WorkQuestion::YesNo))
+            //clear all curves
+        {
+            const QList<Curve *> dead = requireProject()->takeCurves();
+            for (const Curve *curve : dead) curve->markSegmentSlicesChanged(requireProject().data());
+            qDeleteAll(dead);
+            requireProject()->setCurveCount(0);
+            requireProject()->setSelectedCurve(-1);
+        }
+    }
 }
