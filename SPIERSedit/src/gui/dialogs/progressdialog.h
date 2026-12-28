@@ -46,16 +46,13 @@ public:
     void GenerateLCE(QListWidget *SliceSelectorList);
     void GenerateGradient(QListWidget *SliceSelectorList);
     void GenerateLinear(QListWidget *SliceSelectorList);
-    void GenerateML(QListWidget *SliceSelectorList);
     void GenerateRange(QListWidget *SliceSelectorList);
-    void GenerateAllLinear();
     void GenerateAllBlank();
     void MaskCopy(int fromfile, MainWindow *mw);
     void MaskCopy2(int fromfile, MainWindow *mw);
     void CurvesToMasks(MainWindow *mw);
     void CompressAllWorkingFiles(int level);
     void CompressAllSourceFiles(int level);
-    void Apply3DBrush(StrokeButton button);
     bool Apply3DStroke(const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes = nullptr,
                        bool keepRecords = true);
     bool copying;

@@ -805,37 +805,6 @@ void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
 
 
 /**
- * @brief ProgressDialog::GeneratePoly
- * @param SliceSelectorList
- *
- * Despite its name this runs the legacy polynomial generation, not machine
- * learning (ML generation is MLInterface::Generate). Nothing calls it; it is
- * kept until the polynomial code is retired. MakePolyGreyScale() does nothing
- * for segments without a polynomial from an older project.
- */
-void ProgressDialog::GenerateML(QListWidget *SliceSelectorList)
-{
-    const ProjectSlices slices = requireProject()->slices();
-    int c = SliceSelectorList->selectedItems().count();
-    if (c > 1) show();
-    copying = true;
-    this->setWindowTitle("Generating machine learning predictions...");
-    WriteAllData(requireProject()->currentFile());
-    if (c > 1)  progressBar->setMaximum(c);
-    int item_count = 0;
-    for (int i = 0; i < slices.files.count(); i++)
-    {
-        if ((SliceSelectorList->item(i))->isSelected()) MakePolyGreyScale(requireProject()->currentSegment(), i, false);
-        if (c > 1) progressBar->setValue(item_count++);
-        if (c > 1) qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
-    }
-    LoadAllData(requireProject()->currentFile());
-    copying = false;
-    if (c > 1) close();
-}
-
-
-/**
  * @brief ProgressDialog::GenerateRange
  * @param SliceSelectorList
  */
@@ -876,30 +845,6 @@ void ProgressDialog::GenerateRange(QListWidget *SliceSelectorList)
     LoadAllData(requireProject()->currentFile());
     copying = false;
     if (c > 1) close();
-}
-
-/**
- * @brief ProgressDialog::GenerateAllLinear
- */
-void ProgressDialog::GenerateAllLinear()
-{
-
-    const ProjectSlices slices = requireProject()->slices();
-    show();
-    this->setWindowTitle("Creating initial segment files...");
-    copying = true;
-    //WriteAllData(CurrentFile);
-    progressBar->setMaximum(slices.files.count());
-    for (int i = 0; i < slices.files.count(); i++)
-    {
-        MakeLinearGreyScale(requireProject()->currentSegment(), i, false);
-        progressBar->setValue(i);
-        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
-    }
-
-    LoadAllData(requireProject()->currentFile());
-    copying = false;
-    close();
 }
 
 /**
@@ -1266,23 +1211,6 @@ void ProgressDialog::CompressAllSourceFiles(int level)
         Message(QStringLiteral("%1 of %2 source files could not be converted (unreadable, or the new file could not be written); they were left as they were.")
                 .arg(failures).arg(requireProject()->slices().fullFiles.count()));
     }
-}
-
-/**
- *
- * A 3D click: the stroke of one point at the cursor, on the current slice and
- * the slices around it.
- *
- **/
-void ProgressDialog::Apply3DBrush(StrokeButton button)
-{
-    //ML recalc only predicts for the current slice, so would write wrong data to other slices
-    if (requireProject()->currentMode() == EditMode::Recalc && g_mainWindow->generationPanel->method() == GenerationMethod::MachineLearning)
-    {
-        Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
-        return;
-    }
-    Apply3DStroke({QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, button, nullptr);
 }
 
 /**
