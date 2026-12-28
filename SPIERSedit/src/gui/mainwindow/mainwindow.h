@@ -203,6 +203,8 @@ public:
      *
      **/
     void RefreshSliceSelectorLabels();
+    /// The slices selected in the slice list, ascending
+    QList<int> selectedSlices() const;
 
     /** @name Gradient generation controls
      *  Relay values between the gradient-mode spin boxes and the generation

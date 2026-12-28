@@ -36,11 +36,14 @@ public:
     ~MLInterface(); /// Defined in mlinterface.cpp, where MLParallelForest is a complete type
     static bool TestML();
     static bool enabled;
-    void SampleAndTrain(bool autoGen = false);
-    void CalculateFeatureData();
+    /// Samples the labels of @p selectedSlices (ascending; with @p incremental, keeping other slices' labels) and trains; with @p autoGen, see AutoSampleTrainAndGenerate()
+    void SampleAndTrain(const QList<int> &selectedSlices, bool incremental, bool autoGen = false);
+    /// Works out every active feature on @p selectedSlices (ascending), so later work finds them cached
+    void CalculateFeatureData(const QList<int> &selectedSlices);
     bool GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer, const ProjectGeometry &geometry,
                                      const QList<Segment *> &segments, int segmentCount);
-    void Generate(QListWidget *SliceSelectorList);
+    /// Generates @p selectedSlices (ascending) from the trained model
+    void Generate(const QList<int> &selectedSlices);
     void UIActivateSelectedFeatures(bool activate);
     void UIDeleteSelectedFeatures();
     void UIAddFeature();
@@ -61,7 +64,8 @@ public:
     void LoadFeaturesFromFile();
     void ResetRFAndSample();
     void ResetCachedData();
-    void AutoSampleTrainAndGenerate();
+    /// With only the current slice selected (@p selectedSlices), samples it, trains and generates it
+    void AutoSampleTrainAndGenerate(const QList<int> &selectedSlices);
     void ResizeCache();
     void DoPreset(int presetCode);
     bool FloodFillMask(
@@ -97,7 +101,7 @@ private:
     MainWindow *mainWin;
     QString DescribeSample(const QVector<LabelledPoint> &trainingLabels, const QVector<bool> &trained) const;
     QVector<LabelledPoint> labels;
-    bool Sample(bool incremental, bool noMessages);
+    bool Sample(const QList<int> &selectedSlices, bool incremental, bool noMessages);
     bool Train(bool noMessages);
     void DoImportances();
 

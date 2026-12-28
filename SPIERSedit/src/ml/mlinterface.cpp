@@ -283,7 +283,7 @@ bool MLInterface::TestML()
     }
 }
 
-void MLInterface::Generate(QListWidget *SliceSelectorList)
+void MLInterface::Generate(const QList<int> &selectedSlices)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -329,7 +329,7 @@ void MLInterface::Generate(QListWidget *SliceSelectorList)
     for (int i = 0; i < slices.files.count(); i++)
     {
 
-        if ((SliceSelectorList->item(i))->isSelected())
+        if (selectedSlices.contains(i))
         {
             MLProgress::setHighLevelText(QString("Slice %1").arg(i));
             MLProgress::setDetailText(QString("Fetching slice data"));
@@ -599,7 +599,7 @@ void MLInterface::CreateSingletonsIfNeeded()
 }
 
 
-void MLInterface::CalculateFeatureData()
+void MLInterface::CalculateFeatureData(const QList<int> &selectedSlices)
 {
     const ProjectSlices slices = requireProject()->slices();
     CreateSingletonsIfNeeded();
@@ -609,7 +609,7 @@ void MLInterface::CalculateFeatureData()
     int featureCount = data->GetFeatureCount();
     for (int k = 0; k < slices.files.count(); k++)
     {
-        if (mainWin->SliceSelectorList->item(k)->isSelected())
+        if (selectedSlices.contains(k))
         {
             for (int i = 0; i < featureCount; i++)
             {
@@ -625,18 +625,18 @@ void MLInterface::CalculateFeatureData()
     MLProgress::hide();
 }
 
-void MLInterface::AutoSampleTrainAndGenerate()
+void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
-    if (mainWin->SliceSelectorList->selectedItems().count() != 1)
+    if (selectedSlices.count() != 1)
         return;
 
-    if (!mainWin->SliceSelectorList->item(requireProject()->currentFile())->isSelected())
+    if (!selectedSlices.contains(requireProject()->currentFile()))
         return;
 
 
-    if (!Sample(true, false))
+    if (!Sample(selectedSlices, true, false))
         return;
 
     if (!Train(false))
@@ -663,7 +663,7 @@ void MLInterface::ResizeCache()
 
 
 
-bool MLInterface::Sample(bool incremental, bool noMessages)
+bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, bool noMessages)
 {
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -687,7 +687,7 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
         //remove any labels in selected files
         for (int k = 0; k < slices.files.count(); k++)
         {
-            if (mainWin->SliceSelectorList->item(k)->isSelected())
+            if (selectedSlices.contains(k))
             {
                 labels.removeIf([k](const LabelledPoint & item)
                 {
@@ -702,14 +702,6 @@ bool MLInterface::Sample(bool incremental, bool noMessages)
         labels.clear();
     }
 
-    QList<int> selectedSlices;
-    for (int k = 0; k < mainWin->SliceSelectorList->count(); k++)
-    {
-        if (mainWin->SliceSelectorList->item(k)->isSelected())
-        {
-            selectedSlices << k;
-        }
-    }
     auto newLabels = GenerateLabels(selectedSlices, samplePercent, [](int slice)
     {
         MLProgress::setDetailText(QString("Slice %1").arg(slice));
@@ -961,18 +953,18 @@ void MLInterface::DoImportances()
     uiManager->RefreshImportance();
 }
 
-void MLInterface::SampleAndTrain(bool autoGen)
+void MLInterface::SampleAndTrain(const QList<int> &selectedSlices, bool incremental, bool autoGen)
 {
     CreateSingletonsIfNeeded();
     WriteAllData(requireProject()->currentFile());
 
     if (autoGen)
     {
-        AutoSampleTrainAndGenerate();
+        AutoSampleTrainAndGenerate(selectedSlices);
     }
     else
     {
-        if (!Sample(mainWin->actionIncremental_sampling->isChecked(), false))
+        if (!Sample(selectedSlices, incremental, false))
             return;
 
         if (!Train(false))

@@ -108,7 +108,7 @@ void GenerationPanel::on_tabWidget_currentChanged(int index)
 
 void GenerationPanel::on_trainML_clicked()
 {
-    m_window->mlInterface()->SampleAndTrain();
+    m_window->mlInterface()->SampleAndTrain(m_window->selectedSlices(), m_window->actionIncremental_sampling->isChecked());
 }
 
 void GenerationPanel::on_btnMLActivateFeature_clicked()
@@ -181,7 +181,7 @@ void GenerationPanel::on_GenerateButton_clicked()
     //save all my data
     ProgressDialog dialog;
     if (method() == GenerationMethod::Linear) dialog.GenerateLinear(m_window->SliceSelectorList);
-    if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->Generate(m_window->SliceSelectorList);
+    if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->Generate(m_window->selectedSlices());
     if (method() == GenerationMethod::Range) dialog.GenerateRange(m_window->SliceSelectorList);
     if (method() == GenerationMethod::LCE) dialog.GenerateLCE(m_window->SliceSelectorList);
     if (method() == GenerationMethod::Radial) dialog.GenerateRadial(m_window->SliceSelectorList, m_window->bh);

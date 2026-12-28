@@ -218,6 +218,19 @@ void MainWindow::on_action1_x_1_triggered()
 
 }
 
+QList<int> MainWindow::selectedSlices() const
+{
+    QList<int> selected;
+    for (int i = 0; i < SliceSelectorList->count(); i++)
+    {
+        if (SliceSelectorList->item(i)->isSelected())
+        {
+            selected.append(i);
+        }
+    }
+    return selected;
+}
+
 void MainWindow::RefreshSliceSelectorLabels()
 {
     const ProjectSlices slices = requireProject()->slices();

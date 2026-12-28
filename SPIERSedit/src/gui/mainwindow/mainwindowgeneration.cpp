@@ -133,7 +133,7 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
 
 void MainWindow::on_actionCalculate_Features_triggered()
 {
-    m_mlInterface->CalculateFeatureData();
+    m_mlInterface->CalculateFeatureData(selectedSlices());
 }
 
 void MainWindow::on_actionSave_feature_set_triggered()
@@ -178,7 +178,7 @@ void MainWindow::on_actionColour_complex_triggered()
 
 void MainWindow::on_actionMLAuto_Update_triggered()
 {
-    m_mlInterface->SampleAndTrain(true);
+    m_mlInterface->SampleAndTrain(selectedSlices(), actionIncremental_sampling->isChecked(), true);
 }
 
 void MainWindow::SetUpGenerationToolbox(int s)
