@@ -21,7 +21,8 @@
 #include <QThread>
 #include <QtDebug>
 
-static std::function<void(const QString &)> s_programErrorHandler; /// See setProgramErrorHandler()
+static std::function<void(const QString &)> s_programErrorHandler;                  /// See setProgramErrorHandler()
+static std::function<WriteFailureChoice(const QString &, bool)> s_writeFailureHandler; /// See setWriteFailureHandler()
 
 bool onGuiThread()
 {
@@ -40,4 +41,23 @@ void reportProgramError(const QString &message)
     {
         s_programErrorHandler(message);
     }
+}
+
+void setWriteFailureHandler(const std::function<WriteFailureChoice(const QString &message, bool canRetryLater)> &handler)
+{
+    s_writeFailureHandler = handler;
+}
+
+WriteFailureChoice reportWriteFailure(const QString &message, bool canRetryLater)
+{
+    qWarning().noquote() << message;
+    if (s_writeFailureHandler && onGuiThread())
+    {
+        const WriteFailureChoice choice = s_writeFailureHandler(message, canRetryLater);
+        if (choice != WriteFailureChoice::RetryLater || canRetryLater)
+        {
+            return choice;
+        }
+    }
+    return canRetryLater ? WriteFailureChoice::RetryLater : WriteFailureChoice::StopTrying;
 }

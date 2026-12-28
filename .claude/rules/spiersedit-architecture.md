@@ -250,6 +250,18 @@ These were plain ints; use the enums, and add one rather than a new int code (ru
 renames or rewrites working files (export, Save As, resample, segment changes, compression, closing a project)
 calls `requireProject()->sliceWriter().flush()` first. A reader that misses the slice cache asks
 `pendingImage()` / `pendingBytes()` before reading the file.
+A write that fails is held, not dropped: readers still find it through `pendingImage()` / `pendingBytes()`,
+and each `flush()` tries it once more (never waiting for it to work). The first failure is reported through
+`reportWriteFailure()` (`app/failurereport`): Retry now, Keep trying later or Stop trying; no other report
+until that is answered. A newer write of the same file replaces a held one. Before a project closes,
+`MainWindow::ResolveHeldWrites()` asks about any still held.
+
+## Failures do not quit
+
+`Error()` quits the program; use it for nothing new. Report through `app/failurereport.h` instead (the GUI
+sets the handlers; off the GUI thread a report is only logged): `reportProgramError()` for a check that
+should never fail (then carry on with a safe default), `reportWriteFailure()` for a file that cannot be
+written. Tests reach them with `DialogResponder` (the `Failures` suite).
 
 ## Source folders
 

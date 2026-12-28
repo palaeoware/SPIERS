@@ -40,6 +40,7 @@
 class MLInterface;
 class UndoEvent;
 class UndoHistoryPanel;
+enum class WriteFailureChoice;
 
 /**
  * @brief The MainWindow class
@@ -183,6 +184,18 @@ public:
      *
      **/
     void ShowProgramError(const QString &message);
+
+    /**
+     *
+     * Tells the user a file could not be written (reportWriteFailure()) and
+     * asks: Retry now, Keep trying later (if @p canRetryLater) or Stop
+     * trying. One box at a time; the timers wait while it is open.
+     *
+     **/
+    WriteFailureChoice ShowWriteFailure(const QString &message, bool canRetryLater);
+
+    /// Before the open project closes: writes still held after failing are tried again or, if the user says so, given up
+    void ResolveHeldWrites();
 
     /**
      *

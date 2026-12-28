@@ -20,9 +20,11 @@
 #include "gui/mainwindow/mainwindow.h"
 #include "io/fileio.h"
 #include "project/projectmanager.h"
+#include "project/slicewriter.h"
 #include "testharness.h"
 
 #include <QAbstractButton>
+#include <QDir>
 #include <QFile>
 #include <QMessageBox>
 #include <QTest>
@@ -37,9 +39,9 @@ namespace
  * @p seen (newlines as \\n) and clicks its button labelled @p button.
  *
  **/
-void answerNextBox(const QString &button, QStringList *seen)
+void answerNextBox(const QString &button, QStringList *seen, const std::function<void()> &beforeClicking = nullptr)
 {
-    DialogResponder::instance()->pushHandler([button, seen](QWidget *widget) -> bool
+    DialogResponder::instance()->pushHandler([button, seen, beforeClicking](QWidget *widget) -> bool
     {
         QMessageBox *box = qobject_cast<QMessageBox *>(widget);
         if (box == nullptr)
@@ -51,6 +53,10 @@ void answerNextBox(const QString &button, QStringList *seen)
         {
             if (candidate->text() == button)
             {
+                if (beforeClicking)
+                {
+                    beforeClicking();
+                }
                 candidate->click();
                 return true;
             }
@@ -59,6 +65,25 @@ void answerNextBox(const QString &button, QStringList *seen)
         box->reject();
         return true;
     });
+}
+
+/// The contents of @p path, or "(none)" if it is not a readable file
+QByteArray fileContents(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        return QByteArray("(none)");
+    }
+    return file.readAll();
+}
+
+/// A working file path that cannot be written: a folder of that name is in its way
+QString blockedPath(const QString &name)
+{
+    const QString path = Harness::projectRoot() + QStringLiteral("/") + name;
+    QDir().mkpath(path);
+    return path;
 }
 
 /// The bytes of the saved .spe file
@@ -138,4 +163,83 @@ void TestFailures::programErrorOffTheGuiThreadIsOnlyLogged()
     delete worker;
     QCoreApplication::processEvents();
     QCOMPARE(DialogResponder::instance()->messages().size(), 0);
+}
+
+/**
+ *
+ * A working file the background writer cannot write: the user is told and
+ * chooses Keep trying later. The data stays queued (a read still finds it)
+ * and the next flush (a save) writes it once the file can be written.
+ *
+ **/
+void TestFailures::writeFailureCanBeRetriedLater()
+{
+    SliceWriter &writer = requireProject()->sliceWriter();
+    const QString path = blockedPath(QStringLiteral("held_later.bin"));
+    QStringList seen;
+    answerNextBox(QStringLiteral("Keep trying later"), &seen);
+    writer.writeBytes(path, QByteArray("later"));
+    QTRY_COMPARE(seen.size(), 1);
+    QVERIFY2(seen[0].startsWith(QStringLiteral("Could not save a working file: Could not write the working file")), qPrintable(seen[0]));
+    QByteArray pending;
+    QVERIFY(writer.pendingBytes(path, &pending));
+    QCOMPARE(pending, QByteArray("later"));
+
+    QVERIFY(QDir(path).removeRecursively());
+    writer.flush();
+    QCOMPARE(fileContents(path), QByteArray("later"));
+    QVERIFY(!writer.pendingBytes(path, &pending));
+}
+
+/// Retry now writes it again at once (here the folder in the way goes first)
+void TestFailures::writeFailureCanBeRetriedNow()
+{
+    SliceWriter &writer = requireProject()->sliceWriter();
+    const QString path = blockedPath(QStringLiteral("held_now.bin"));
+    QStringList seen;
+    answerNextBox(QStringLiteral("Retry now"), &seen, [path]()
+    {
+        QDir(path).removeRecursively();
+    });
+    writer.writeBytes(path, QByteArray("now"));
+    QTRY_COMPARE(seen.size(), 1);
+    QTRY_COMPARE(fileContents(path), QByteArray("now"));
+}
+
+/// Stop trying drops the data: nothing is written, and nothing more is asked
+void TestFailures::writeFailureCanBeStopped()
+{
+    SliceWriter &writer = requireProject()->sliceWriter();
+    const QString path = blockedPath(QStringLiteral("held_stop.bin"));
+    QStringList seen;
+    answerNextBox(QStringLiteral("Stop trying"), &seen);
+    writer.writeBytes(path, QByteArray("stop"));
+    QTRY_COMPARE(seen.size(), 1);
+    QByteArray pending;
+    QTRY_VERIFY(!writer.pendingBytes(path, &pending));
+    QVERIFY(QDir(path).removeRecursively());
+    writer.flush();
+    QCOMPARE(fileContents(path), QByteArray("(none)"));
+    QCOMPARE(seen.size(), 1);
+}
+
+/// A newer write of a file whose last write failed replaces the held data: the newer data is what is written
+void TestFailures::newerWriteReplacesAHeldOne()
+{
+    SliceWriter &writer = requireProject()->sliceWriter();
+    const QString path = blockedPath(QStringLiteral("held_newer.bin"));
+    QStringList seen;
+    answerNextBox(QStringLiteral("Keep trying later"), &seen);
+    writer.writeBytes(path, QByteArray("older"));
+    QTRY_COMPARE(seen.size(), 1);
+    answerNextBox(QStringLiteral("Keep trying later"), &seen);
+    writer.writeBytes(path, QByteArray("newer"));
+    QTRY_COMPARE(seen.size(), 2);
+    QByteArray pending;
+    QVERIFY(writer.pendingBytes(path, &pending));
+    QCOMPARE(pending, QByteArray("newer"));
+
+    QVERIFY(QDir(path).removeRecursively());
+    writer.flush();
+    QCOMPARE(fileContents(path), QByteArray("newer"));
 }

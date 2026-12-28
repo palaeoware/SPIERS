@@ -27,6 +27,8 @@
 
 #include <functional>
 
+enum class WriteFailureChoice;
+
 class QThread;
 
 /**
@@ -43,6 +45,12 @@ class QThread;
  *  - Anything else that reads, copies, renames or rewrites working files
  *    (exports, Save As, resample, segment changes, compression, closing) calls
  *    flush() first.
+ *  - A write that fails is held: kept, still found by pendingImage() and
+ *    pendingBytes(), and tried again by flush() (each save) until it works,
+ *    the user gives it up, or a newer write of the same file replaces it.
+ *    The first failure is reported (reportWriteFailure()) and no other until
+ *    the user has answered; Retry now tries the held writes at once, Stop
+ *    trying drops them. flush() never waits for a held write to work.
  * The writer thread takes no lock but the queue's own, which comes last in
  * the lock order (pixel buffers lock, slice cache mutex, then this).
  *
@@ -77,8 +85,13 @@ public:
     /// Tests only: wait this long before each write (also SPIERS_TEST_WRITE_DELAY_MS)
     void setWriteDelay(int milliseconds);
 
-    /// How a failed write is reported, called on the GUI thread (default: qWarning)
-    static void setFailureHandler(std::function<void(const QString &)> handler);
+    /// Writes that failed and are held to try again (not counted in pendingCount())
+    int heldCount() const;
+    /// Gives up every held write: their data is lost
+    void dropHeld();
+
+    /// Acts on the user's answer to the reported failure (GUI thread)
+    void failureAnswered(WriteFailureChoice choice);
 
 private:
     struct Job
@@ -97,11 +110,15 @@ private:
     void run();
     bool write(const Job &job) const;
     const Job *findPending(const QString &key) const;
+    /// Queues every held write again (unless a newer write of its file is queued); the mutex is held
+    void requeueHeldLocked();
 
     mutable QMutex m_mutex;
     QWaitCondition m_wake;              /// Work queued, or stopping
     QWaitCondition m_changed;           /// A write finished
     QList<Job> m_queue;                 /// Not started, oldest first
+    QList<Job> m_held;                  /// Failed, kept to try again; one per file
+    bool m_failureReported = false;     /// A failure is reported and not yet answered
     Job m_current;                      /// Being written
     bool m_writing = false;             /// m_current is valid
     bool m_stopping = false;

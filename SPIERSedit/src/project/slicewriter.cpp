@@ -16,6 +16,9 @@
  */
 
 #include "project/slicewriter.h"
+#include "app/failurereport.h"
+#include "project/project.h"
+#include "project/projectmanager.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -26,19 +29,24 @@ static constexpr qint64 QUEUE_BYTE_LIMIT = 256LL * 1024 * 1024; /// Enqueue wait
 
 namespace
 {
-std::function<void(const QString &)> &failureHandler()
+
+/**
+ *
+ * Asks the user about a failed write (on the GUI thread, queued by the
+ * writer thread) and gives the answer to the open project's writer. A
+ * project replaced meanwhile has a new writer, with nothing held.
+ *
+ **/
+void answerWriteFailure(const QString &message)
 {
-    static std::function<void(const QString &)> handler = [](const QString &message)
+    const WriteFailureChoice choice = reportWriteFailure(message, true);
+    ProjectPtr project = ProjectManager::current();
+    if (project)
     {
-        qWarning("%s", qPrintable(message));
-    };
-    return handler;
-}
+        project->sliceWriter().failureAnswered(choice);
+    }
 }
 
-void SliceWriter::setFailureHandler(std::function<void(const QString &)> handler)
-{
-    failureHandler() = std::move(handler);
 }
 
 SliceWriter::SliceWriter()
@@ -54,10 +62,16 @@ SliceWriter::~SliceWriter()
     {
         QMutexLocker locker(&m_mutex);
         m_stopping = true;
+        requeueHeldLocked(); // one last try
         m_wake.wakeAll();
     }
     m_thread->wait();
     delete m_thread;
+    // No one can be asked now (this may not be the GUI thread)
+    for (const Job &held : std::as_const(m_held))
+    {
+        qCritical().noquote() << "Could not write the working file" << held.path << "- its changes are lost";
+    }
 }
 
 QString SliceWriter::keyFor(const QString &path)
@@ -94,6 +108,11 @@ void SliceWriter::writeBytes(const QString &path, const QByteArray &contents)
 void SliceWriter::enqueue(Job job)
 {
     QMutexLocker locker(&m_mutex);
+    // A held write of the same file is older than this: it must never be written over it
+    m_held.removeIf([&job](const Job &held)
+    {
+        return held.key == job.key;
+    });
     for (Job &queued : m_queue)
     {
         if (queued.key == job.key)
@@ -128,6 +147,13 @@ const SliceWriter::Job *SliceWriter::findPending(const QString &key) const
     {
         return &m_current;
     }
+    for (const Job &held : m_held)
+    {
+        if (held.key == key)
+        {
+            return &held;
+        }
+    }
     return nullptr;
 }
 
@@ -158,6 +184,7 @@ bool SliceWriter::pendingBytes(const QString &path, QByteArray *contents) const
 void SliceWriter::flush()
 {
     QMutexLocker locker(&m_mutex);
+    requeueHeldLocked(); // each held write is tried once more; one that fails again is held again
     while (!m_queue.isEmpty() || m_writing)
     {
         m_changed.wait(&m_mutex);
@@ -176,6 +203,58 @@ int SliceWriter::failedWrites() const
     return m_failed;
 }
 
+int SliceWriter::heldCount() const
+{
+    QMutexLocker locker(&m_mutex);
+    return static_cast<int>(m_held.count());
+}
+
+void SliceWriter::dropHeld()
+{
+    QMutexLocker locker(&m_mutex);
+    m_held.clear();
+}
+
+void SliceWriter::requeueHeldLocked()
+{
+    for (Job &held : m_held)
+    {
+        bool newerQueued = false;
+        for (const Job &queued : std::as_const(m_queue))
+        {
+            if (queued.key == held.key)
+            {
+                newerQueued = true;
+                break;
+            }
+        }
+        if (!newerQueued)
+        {
+            m_queuedBytes += held.bytes;
+            m_queue.append(std::move(held));
+        }
+    }
+    m_held.clear();
+    m_wake.wakeAll();
+}
+
+void SliceWriter::failureAnswered(WriteFailureChoice choice)
+{
+    QMutexLocker locker(&m_mutex);
+    m_failureReported = false;
+    switch (choice)
+    {
+    case WriteFailureChoice::RetryNow:
+        requeueHeldLocked();
+        break;
+    case WriteFailureChoice::RetryLater:
+        break;
+    case WriteFailureChoice::StopTrying:
+        m_held.clear();
+        break;
+    }
+}
+
 void SliceWriter::setWriteDelay(int milliseconds)
 {
     QMutexLocker locker(&m_mutex);
@@ -184,7 +263,6 @@ void SliceWriter::setWriteDelay(int milliseconds)
 
 void SliceWriter::run()
 {
-    bool reportedFailure = false;
     QMutexLocker locker(&m_mutex);
     for (;;)
     {
@@ -207,18 +285,31 @@ void SliceWriter::run()
             QThread::msleep(static_cast<unsigned long>(delay));
         }
         const bool written = write(m_current);
-        if (!written && !reportedFailure)
-        {
-            // No dialogs off the GUI thread; one report until a write works again
-            const QString message = QStringLiteral("Could not write the working file %1. Check the disk has space and the file is not read-only.").arg(m_current.path);
-            QMetaObject::invokeMethod(qApp, [message] { failureHandler()(message); }, Qt::QueuedConnection);
-        }
-        reportedFailure = !written;
 
         locker.relock();
         if (!written)
         {
             m_failed++;
+            bool newerQueued = false;
+            for (const Job &queued : std::as_const(m_queue))
+            {
+                if (queued.key == m_current.key)
+                {
+                    newerQueued = true;
+                    break;
+                }
+            }
+            if (!newerQueued)
+            {
+                m_held.append(m_current); // kept to try again (enqueue() removed any older one)
+            }
+            if (!m_failureReported && !m_stopping)
+            {
+                // No dialogs off the GUI thread; one report until the user has answered
+                m_failureReported = true;
+                const QString message = QStringLiteral("Could not write the working file %1. Check the disk has space and the file is not read-only.").arg(m_current.path);
+                QMetaObject::invokeMethod(qApp, [message] { answerWriteFailure(message); }, Qt::QueuedConnection);
+            }
         }
         m_writing = false;
         m_current = Job();

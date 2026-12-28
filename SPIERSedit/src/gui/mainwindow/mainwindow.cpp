@@ -79,10 +79,10 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // which replaces it with a fresh one (see ReplaceWithFreshProject()).
     m_projectManager->newProject(QStringList());
     ReadSuperGlobals();
-    // A working file the background writer could not write is reported like other file errors
-    SliceWriter::setFailureHandler([](const QString &message)
+    // A file that cannot be written: the user chooses to retry now, later, or give it up
+    setWriteFailureHandler([this](const QString &message, bool canRetryLater)
     {
-        Error(message);
+        return ShowWriteFailure(message, canRetryLater);
     });
     // A program bug is reported to the user, who chooses whether to carry on
     setProgramErrorHandler([this](const QString &message)
@@ -633,6 +633,72 @@ void MainWindow::ShowProgramError(const QString &message)
     }
 }
 
+WriteFailureChoice MainWindow::ShowWriteFailure(const QString &message, bool canRetryLater)
+{
+    static bool showing = false; /// A box is open: another failure meanwhile waits for its answer
+    if (showing)
+    {
+        return canRetryLater ? WriteFailureChoice::RetryLater : WriteFailureChoice::StopTrying;
+    }
+    showing = true;
+    const bool timersWerePaused = guiState().timersPaused();
+    guiState().setTimersPaused(true); // no autosave or undo step while the box is open
+
+    QString text = message + QStringLiteral("\n\nRetry now: try again at once.");
+    if (canRetryLater)
+    {
+        text += QStringLiteral("\nKeep trying later: keep the changes and try again each time the project is saved.");
+    }
+    text += QStringLiteral("\nStop trying: give up; the changes that were to be written are lost.");
+    QMessageBox box(QMessageBox::Warning, QStringLiteral("Could not save a working file"), text, QMessageBox::NoButton, this);
+    QPushButton *retryNow = box.addButton(QStringLiteral("Retry now"), QMessageBox::AcceptRole);
+    QPushButton *retryLater = nullptr;
+    if (canRetryLater)
+    {
+        retryLater = box.addButton(QStringLiteral("Keep trying later"), QMessageBox::RejectRole);
+    }
+    QPushButton *stopTrying = box.addButton(QStringLiteral("Stop trying"), QMessageBox::DestructiveRole);
+    box.setDefaultButton(retryNow);
+    box.setEscapeButton(canRetryLater ? retryLater : stopTrying);
+    box.exec();
+
+    guiState().setTimersPaused(timersWerePaused);
+    showing = false;
+    if (box.clickedButton() == retryNow)
+    {
+        return WriteFailureChoice::RetryNow;
+    }
+    if (canRetryLater && box.clickedButton() == retryLater)
+    {
+        return WriteFailureChoice::RetryLater;
+    }
+    Q_UNUSED(stopTrying);
+    return WriteFailureChoice::StopTrying;
+}
+
+void MainWindow::ResolveHeldWrites()
+{
+    SliceWriter &writer = requireProject()->sliceWriter();
+    writer.flush();
+    while (writer.heldCount() > 0)
+    {
+        QMessageBox box(QMessageBox::Warning, QStringLiteral("Could not save working files"),
+                        QStringLiteral("%1 working file(s) of the project being closed could not be written. Retry, or close "
+                                       "without them (their changes are lost)?").arg(writer.heldCount()),
+                        QMessageBox::NoButton, this);
+        QPushButton *retry = box.addButton(QStringLiteral("Retry"), QMessageBox::AcceptRole);
+        box.addButton(QStringLiteral("Close without them"), QMessageBox::DestructiveRole);
+        box.setDefaultButton(retry);
+        box.exec();
+        if (box.clickedButton() != retry)
+        {
+            writer.dropHeld();
+            return;
+        }
+        writer.flush();
+    }
+}
+
 MainWindow::~MainWindow()
 {
 //  qDebug()<<"In destructor";
@@ -643,6 +709,7 @@ MainWindow::~MainWindow()
 //  qDebug()<<"In destructor3";
     WriteAllData(requireProject()->currentFile());
 //  qDebug()<<"In destructor4";
+    ResolveHeldWrites();
 
     //The project deletes its segments, masks, curves and output objects
     requireProject()->undoHistory().clear();

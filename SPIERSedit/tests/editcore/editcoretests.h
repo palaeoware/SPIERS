@@ -324,6 +324,10 @@ private slots:
     void programErrorCanCarryOn();
     void programErrorCanCarryOnAndSave();
     void programErrorOffTheGuiThreadIsOnlyLogged();
+    void writeFailureCanBeRetriedLater();
+    void writeFailureCanBeRetriedNow();
+    void writeFailureCanBeStopped();
+    void newerWriteReplacesAHeldOne();
 };
 
 /**

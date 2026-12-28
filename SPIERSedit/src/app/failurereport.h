@@ -43,6 +43,32 @@ void reportProgramError(const QString &message);
 /// Sets the handler reportProgramError() calls on the GUI thread
 void setProgramErrorHandler(const std::function<void(const QString &message)> &handler);
 
+/**
+ *
+ * What to do about a file that could not be written. The values are only
+ * used while the program runs.
+ *
+ **/
+enum class WriteFailureChoice
+{
+    RetryNow,   /// Try the write again at once
+    RetryLater, /// Keep the data and try again later (when the project is next saved)
+    StopTrying  /// Give the write up: the data that was to be written is lost
+};
+
+/**
+ *
+ * Reports that a file could not be written and asks what to do. With
+ * @p canRetryLater false the choice is only RetryNow or StopTrying. With
+ * no handler, or off the GUI thread, it is logged and the answer is
+ * RetryLater (or StopTrying when that is not possible).
+ *
+ **/
+WriteFailureChoice reportWriteFailure(const QString &message, bool canRetryLater);
+
+/// Sets the handler reportWriteFailure() calls on the GUI thread
+void setWriteFailureHandler(const std::function<WriteFailureChoice(const QString &message, bool canRetryLater)> &handler);
+
 /// Whether this is the GUI thread (the application's), where handlers may show dialogs
 bool onGuiThread();
 

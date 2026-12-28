@@ -168,8 +168,8 @@ void MainWindow::openMore()
  **/
 void MainWindow::ReplaceWithFreshProject()
 {
-    // The old project's queued writes go to its own files: finish them first
-    requireProject()->sliceWriter().flush();
+    // The old project's queued writes go to its own files: finish them first (and any that failed, if they can be)
+    ResolveHeldWrites();
     outputObjectsPanel->endRegroupMode(); //it would move the new project's objects
     m_projectManager->newProject(QStringList());
     masksPanel->forgetRows();
