@@ -41,6 +41,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QLabel>
 #include <QMessageBox>
 #include <QTableWidget>
@@ -1561,4 +1562,189 @@ void TestGeneration::machineLearningStopsWhenItsCacheIsTooSmall()
     QCOMPARE(requireProject()->currentFile(), 5);
     QCOMPARE(Harness::currentSliceFingerprint(), before);
     QVERIFY(QApplication::activeModalWidget() == nullptr);
+}
+
+/// The working file @p prefix (m_, l_, s1_, ...) of slice @p slice (an index into the full file list), without extension
+QString workingFileStem(const QString &prefix, int slice)
+{
+    const QString source = requireProject()->slices().fullFiles.at(slice);
+    const QFileInfo info(source);
+    return info.absolutePath() + QStringLiteral("/") + requireProject()->settingsFileName() + QStringLiteral("/") + prefix + info.completeBaseName();
+}
+
+/// The responder's logged messages that report slices blanked by a resample
+QStringList blankedSliceReports()
+{
+    QStringList reports;
+    for (const QString &message : DialogResponder::instance()->messages())
+    {
+        if (message.contains(QStringLiteral("could not be read, so resampling gave them blank")))
+        {
+            reports << message;
+        }
+    }
+    return reports;
+}
+
+/// Answers the next @p count "could not read" boxes with Continue without it, running @p first before the first answer
+void continueWithoutNextReads(int count, const std::function<void()> &first = nullptr)
+{
+    for (int i = 0; i < count; i++)
+    {
+        DialogResponder::instance()->pushHandler([i, first](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr || box->windowTitle() != QStringLiteral("Could not read a file"))
+            {
+                return false;
+            }
+            if (i == 0 && first)
+            {
+                first();
+            }
+            for (QAbstractButton *button : box->buttons())
+            {
+                if (button->text() == QStringLiteral("Continue without it"))
+                {
+                    button->click();
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+}
+
+/**
+ *
+ * Changing the XY binning while a slice's masks file cannot be read (held
+ * by another program) and the user continues without it: the slice gets a
+ * blank masks file at the new size, which is readable again afterwards, and
+ * the user is told which slices were blanked. It used to keep the old-size
+ * file, which no longer fits.
+ *
+ **/
+void TestGeneration::resampleBlanksAnUnreadableMasksFile()
+{
+#ifndef Q_OS_WIN
+    QSKIP("Holding a file so it cannot be read needs Windows");
+#endif
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_resample_blank"), &error), qPrintable(error));
+    Harness::pressGenerate(0);
+    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::fixRandomColours();
+    requireProject()->setSelectedMask(1);
+    Harness::gotoSlice(1);
+    guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
+    guiState().brush().mask(40, 30, 1);
+    Harness::endStroke();
+    Harness::gotoSlice(0);
+    Harness::saveProject();
+    ClearCache();
+
+    const QString masksFile = workingFileStem(QStringLiteral("m_"), 1) + QStringLiteral(".bmp");
+    QVERIFY(QFile::exists(masksFile));
+    ExclusiveHold hold(masksFile);
+    QVERIFY(hold.held());
+    DialogResponder::instance()->reset();
+    continueWithoutNextReads(1, [&hold]()
+    {
+        hold.release(); // free again by the time the blank is written
+    });
+    {
+        ResampleDialog dialog;
+        dialog.spinBox->setValue(2);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    Harness::processEvents();
+
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    const QStringList messages = blankedSliceReports();
+    QCOMPARE(messages.size(), 1);
+    QVERIFY2(messages[0].contains(QStringLiteral("slice_001")), qPrintable(messages[0]));
+    const ProjectGeometry geometry = requireProject()->geometry();
+    QByteArray masks;
+    QVERIFY(SimpleLoadMasks(1, geometry.fwidth * geometry.fheight, &masks) == WorkingFileRead::Read);
+    QCOMPARE(masks, QByteArray(geometry.fwidth * geometry.fheight, 0));
+    QVERIFY(!requireProject()->fileUnreadable(masksFile));
+}
+
+/**
+ *
+ * Changing the slice spacing (z) where the new slices' source images cannot
+ * be read and the user continues without them: those slices get blank
+ * segments, not segments generated from the black stand-in (here a range
+ * from 0, which would fill them), and the user is told which.
+ *
+ **/
+void TestGeneration::resampleBlanksSlicesWithAnUnreadableSource()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("generation_resample_z_blank");
+    spec.slices = 12;
+    spec.seed = 54;
+    spec.zSparsity = 3;
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    requireProject()->segments()[0]->RangeBase = 0;
+    requireProject()->segments()[0]->RangeTop = 255;
+    Harness::pressGenerate(2);
+    Harness::saveProject();
+
+    // Every source image not in use now is damaged
+    const ProjectSlices slices = requireProject()->slices();
+    QStringList damaged;
+    for (const QString &file : slices.fullFiles)
+    {
+        if (!slices.files.contains(file))
+        {
+            QFile image(file);
+            QVERIFY(image.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            image.write("not an image");
+            damaged << file;
+        }
+    }
+    QVERIFY(!damaged.isEmpty());
+
+    DialogResponder::instance()->reset();
+    continueWithoutNextReads(damaged.size());
+    {
+        ResampleDialog dialog;
+        dialog.SpinBoxZ->setValue(1);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    Harness::processEvents();
+
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0); // each damaged image was asked about once
+    const QStringList messages = blankedSliceReports();
+    QCOMPARE(messages.size(), 1);
+    int blankSegments = 0;
+    for (const QString &file : damaged)
+    {
+        const QFileInfo info(file);
+        QVERIFY2(messages[0].contains(info.completeBaseName()), qPrintable(messages[0]));
+        const int slice = requireProject()->slices().fullFiles.indexOf(file);
+        QVERIFY(slice >= 0);
+        const QString stem = workingFileStem(QStringLiteral("s1_"), slice);
+        QImage segment(QFile::exists(stem + QStringLiteral(".bmp")) ? stem + QStringLiteral(".bmp") : stem + QStringLiteral(".png"));
+        QVERIFY2(!segment.isNull(), qPrintable(stem));
+        bool blank = true;
+        for (int y = 0; y < segment.height() && blank; y++)
+        {
+            for (int x = 0; x < segment.width(); x++)
+            {
+                if (qGray(segment.pixel(x, y)) != 0)
+                {
+                    blank = false;
+                    break;
+                }
+            }
+        }
+        if (blank)
+        {
+            blankSegments++;
+        }
+    }
+    QCOMPARE(blankSegments, damaged.size());
 }

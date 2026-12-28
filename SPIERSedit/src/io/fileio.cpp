@@ -1147,7 +1147,10 @@ void SimpleSaveLocks(int fnum, QByteArray array)
     sfname.append(temp);
 
     const QByteArray contents = appSettings().fileCompressionLevel() > 0 ? qCompress(array, appSettings().fileCompressionLevel()) : array;
-    writeWorkingFileNow(sfname, contents, QStringLiteral("locks"));
+    if (writeWorkingFileNow(sfname, contents, QStringLiteral("locks")))
+    {
+        requireProject()->setFileUnreadable(sfname, false); // written whole: it holds what it should now
+    }
 }
 
 void SimpleSaveMasks(int fnum, QByteArray array)
@@ -1165,11 +1168,14 @@ void SimpleSaveMasks(int fnum, QByteArray array)
     sfname.append(temp);
 
     const QByteArray contents = appSettings().fileCompressionLevel() > 0 ? qCompress(array, appSettings().fileCompressionLevel()) : array;
-    writeWorkingFileNow(sfname, contents, QStringLiteral("masks"));
+    if (writeWorkingFileNow(sfname, contents, QStringLiteral("masks")))
+    {
+        requireProject()->setFileUnreadable(sfname, false); // written whole: it holds what it should now
+    }
 }
 
 
-bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
+WorkingFileRead SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
 {
     const ProjectSlices slices = requireProject()->slices();
     int lastsep, lastdot;
@@ -1188,17 +1194,17 @@ bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
     QFile file(sfname);
     if (!(file.exists()) || file.size() == 0)
     {
-        return false;
+        return WorkingFileRead::Missing;
     }
     else
     {
         const QString message = QStringLiteral("Could not read the locks file %1. Check it is not open in another program. If you continue without it, "
-                                               "this slice's locks are left as they are.").arg(sfname);
+                                               "this slice's locks are taken as blank.").arg(sfname);
         while (!file.open(QIODevice::ReadOnly))
         {
             if (!retryRead(*requireProject(), sfname, message))
             {
-                return false; // as if there were none: the caller leaves the file alone
+                return WorkingFileRead::Unreadable;
             }
         }
         requireProject()->setFileUnreadable(sfname, false);
@@ -1208,16 +1214,16 @@ bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
     }
     if (array->size() != expectedsize) *array = qUncompress(*array);
 
-    return true;
+    return WorkingFileRead::Read;
 }
 
-bool SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array)
+WorkingFileRead SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array)
 {
     const ProjectSlices slices = requireProject()->slices();
     return SimpleLoadMasksForFile(slices.fullFiles.at(fnum), expectedsize, array);
 }
 
-bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArray *array)
+WorkingFileRead SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArray *array)
 {
     int lastsep, lastdot;
 
@@ -1235,17 +1241,17 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
     QFile file(sfname);
     if (!(file.exists()) || file.size() == 0)
     {
-        return false;
+        return WorkingFileRead::Missing;
     }
     else
     {
         const QString message = QStringLiteral("Could not read the masks file %1. Check it is not open in another program. If you continue without it, "
-                                               "this slice's masks are left as they are.").arg(sfname);
+                                               "this slice's masks are taken as blank.").arg(sfname);
         while (!file.open(QIODevice::ReadOnly))
         {
             if (!retryRead(*requireProject(), sfname, message))
             {
-                return false; // as if there were none: the caller leaves the file alone
+                return WorkingFileRead::Unreadable;
             }
         }
         requireProject()->setFileUnreadable(sfname, false);
@@ -1256,7 +1262,7 @@ bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArra
 
     if (array->size() != expectedsize) *array = qUncompress(*array);
     clampMaskNumbers(*array, requireProject()->maskSettings().size());
-    return true;
+    return WorkingFileRead::Read;
 }
 
 void LoadLocks(int fnum)

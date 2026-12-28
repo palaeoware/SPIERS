@@ -35,11 +35,6 @@
 #include <QThread>
 #include <QTreeWidgetItem>
 
-#ifdef Q_OS_WIN
-#define NOMINMAX
-#include <windows.h>
-#endif
-
 namespace
 {
 
@@ -115,55 +110,6 @@ void writeFile(const QString &path, const QByteArray &contents)
         file.write(contents);
     }
 }
-
-/**
- *
- * Holds a file open so that nothing else can open it, until released or
- * destroyed (Windows only: elsewhere held() is false).
- *
- **/
-class ExclusiveHold
-{
-public:
-    explicit ExclusiveHold(const QString &path)
-    {
-#ifdef Q_OS_WIN
-        m_handle = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(path).utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING,
-                               FILE_ATTRIBUTE_NORMAL, nullptr);
-#else
-        Q_UNUSED(path);
-#endif
-    }
-    ~ExclusiveHold()
-    {
-        release();
-    }
-    ExclusiveHold(const ExclusiveHold &) = delete;
-    ExclusiveHold &operator=(const ExclusiveHold &) = delete;
-    bool held() const
-    {
-#ifdef Q_OS_WIN
-        return m_handle != INVALID_HANDLE_VALUE;
-#else
-        return false;
-#endif
-    }
-    void release()
-    {
-#ifdef Q_OS_WIN
-        if (m_handle != INVALID_HANDLE_VALUE)
-        {
-            CloseHandle(m_handle);
-            m_handle = INVALID_HANDLE_VALUE;
-        }
-#endif
-    }
-
-private:
-#ifdef Q_OS_WIN
-    HANDLE m_handle = INVALID_HANDLE_VALUE; /// The open file
-#endif
-};
 
 /// Whether the shown slice's source image is all black (what Continue without it shows)
 bool sourceImageIsBlank()
@@ -383,7 +329,7 @@ void TestFailures::directMaskWriteFailureCanBeRetriedOrStopped()
     QCOMPARE(seen.size(), 1);
     QVERIFY2(seen[0].contains(QStringLiteral("Could not write the masks file")), qPrintable(seen[0]));
     QByteArray read;
-    QVERIFY(SimpleLoadMasks(1, masks.size(), &read));
+    QVERIFY(SimpleLoadMasks(1, masks.size(), &read) == WorkingFileRead::Read);
     QCOMPARE(read, masks);
 
     QVERIFY(QFile::remove(path));
@@ -631,7 +577,7 @@ void TestFailures::unknownMaskNumbersReadAsMaskZero()
     expected[expected.size() - 1] = 0;
 
     QByteArray direct;
-    QVERIFY(SimpleLoadMasks(1, stored.size(), &direct));
+    QVERIFY(SimpleLoadMasks(1, stored.size(), &direct) == WorkingFileRead::Read);
     QCOMPARE(direct, expected);
 
     LoadMasks(1); // not drawn: the old code would read past the mask list

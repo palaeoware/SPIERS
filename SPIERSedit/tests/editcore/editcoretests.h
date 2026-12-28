@@ -214,6 +214,8 @@ private slots:
     void machineLearningRebuildsADamagedCacheFile();
     void machineLearningSkipsAnUnreadableSourceImage();
     void machineLearningStopsWhenItsCacheIsTooSmall();
+    void resampleBlanksAnUnreadableMasksFile();
+    void resampleBlanksSlicesWithAnUnreadableSource();
     void radialMeasureSamplesTheSelectedSlices();
     void radialMeasureWithNoSlicesSelectedForgetsTheSample();
     void radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice();

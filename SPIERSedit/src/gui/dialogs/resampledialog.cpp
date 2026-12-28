@@ -30,8 +30,9 @@
 #include "gui/views/paintbrush.h"
 #include "ml/mlinterface.h"
 
-#include <QMutexLocker>
+#include <QFileInfo>
 #include <QMessageBox>
+#include <QMutexLocker>
 
 ResampleDialog::ResampleDialog(QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
@@ -93,10 +94,46 @@ int ResampleDialog::ClosestTo(QString NewFileString)
     reportProgramError(QStringLiteral("Resample: no kept slice to copy a new slice's curves from. They are copied from the first slice."));
     return 0;
 }
+
+/// Adds the slice of source image @p sourceFile to @p blankedSlices (by file name, once)
+static void noteBlankedSlice(QStringList *blankedSlices, const QString &sourceFile)
+{
+    const QString name = QFileInfo(sourceFile).fileName();
+    if (!blankedSlices->contains(name))
+    {
+        blankedSlices->append(name);
+    }
+}
+
+/**
+ *
+ * Tells the user which slices resampling gave blank @p what because a file
+ * of theirs could not be read (the user went on without it), then empties
+ * @p blankedSlices. Nothing if there are none.
+ *
+ **/
+static void reportBlankedSlices(QStringList &blankedSlices, const QString &what)
+{
+    if (blankedSlices.isEmpty())
+    {
+        return;
+    }
+    const int shown = 10; /// Slices named in the message
+    QString message = QStringLiteral("These slices could not be read, so resampling gave them blank %1 at the new size:\n").arg(what);
+    message += QStringList(blankedSlices.mid(0, shown)).join(QLatin1Char('\n'));
+    if (blankedSlices.size() > shown)
+    {
+        message += QStringLiteral("\n... and %1 more.").arg(blankedSlices.size() - shown);
+    }
+    blankedSlices.clear();
+    Message(message);
+}
+
 void ResampleDialog::on_buttonBox_accepted()
 {
     // Reads, renames and rewrites working files directly: queued writes first
     requireProject()->sliceWriter().flush();
+    QStringList blankedSlices; /// Slices given blank files because one of theirs could not be read
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
@@ -301,19 +338,23 @@ void ResampleDialog::on_buttonBox_accepted()
                         });
 
 //                      qDebug()<<"About to load";
-                        SimpleLoadColourData(requireProject()->slices().files[i]);
-
-                        if (g_mainWindow->generationPanel->method() == GenerationMethod::Linear) MakeLinearGreyScale(seg, i, true);
+                        if (!SimpleLoadColourData(requireProject()->slices().files[i]))
+                        {
+                            // Unreadable (the user went on without it): blank, never generated from the black stand-in
+                            greyArrays[seg]->fill(0);
+                            noteBlankedSlice(&blankedSlices, NewFiles[i]);
+                        }
+                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::Linear) MakeLinearGreyScale(seg, i, true);
                         // Tab 1 was the old Polynomial tab and is now Machine Learning,
                         // which resampling cannot run. Only segments from older projects
                         // with a fitted polynomial keep the legacy behaviour; others are
                         // left empty rather than given a meaningless polynomial result.
-                        if (g_mainWindow->generationPanel->method() == GenerationMethod::MachineLearning)
+                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::MachineLearning)
                         {
                             if (HasLegacyPolynomial(segments[seg])) MakePolyGreyScale(seg, i, true);
                             else greyArrays[seg]->fill(0);
                         }
-                        if (g_mainWindow->generationPanel->method() == GenerationMethod::Range) MakeRangeGreyScale(seg, i, true);
+                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::Range) MakeRangeGreyScale(seg, i, true);
 
                         SimpleSaveGreyData(requireProject()->slices().fullFiles.indexOf(NewFiles[i]), seg, *greyArrays[seg]);
 //                      qDebug()<<"Saved";
@@ -334,6 +375,7 @@ void ResampleDialog::on_buttonBox_accepted()
                 }
             }
         }
+        reportBlankedSlices(blankedSlices, QStringLiteral("segments"));
         //The slice indices have changed, so the old output range no longer means anything: output the whole new stack
         const int lastOutputFile = static_cast<int>(NewFiles.count()) - 1;
         requireProject()->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
@@ -387,7 +429,13 @@ void ResampleDialog::on_buttonBox_accepted()
                 QByteArray biglocks(geometry.cwidth * geometry.cheight * 2, 0);
                 QByteArray newlocks(geometry.fwidth * geometry.fheight * 2, 0);
 
-                if (SimpleLoadLocks(i, oldfwidth * oldfheight * 2, &locks))
+                const WorkingFileRead locksRead = SimpleLoadLocks(i, oldfwidth * oldfheight * 2, &locks);
+                if (locksRead == WorkingFileRead::Unreadable)
+                {
+                    SimpleSaveLocks(i, newlocks); // blank at the new size: the old-size file no longer fits
+                    noteBlankedSlice(&blankedSlices, requireProject()->slices().fullFiles.at(i));
+                }
+                if (locksRead == WorkingFileRead::Read)
                 {
                     //set up biglocks
                     if (OldColMonoScale == 1) biglocks = locks;
@@ -439,7 +487,13 @@ void ResampleDialog::on_buttonBox_accepted()
                 QByteArray masks;
                 QByteArray bigmasks(geometry.cwidth * geometry.cheight, 0);
                 QByteArray newmasks(geometry.fwidth * geometry.fheight, 0);
-                if (SimpleLoadMasks(i, oldfwidth * oldfheight, &masks))
+                const WorkingFileRead masksRead = SimpleLoadMasks(i, oldfwidth * oldfheight, &masks);
+                if (masksRead == WorkingFileRead::Unreadable)
+                {
+                    SimpleSaveMasks(i, newmasks); // blank at the new size: the old-size file no longer fits
+                    noteBlankedSlice(&blankedSlices, requireProject()->slices().fullFiles.at(i));
+                }
+                if (masksRead == WorkingFileRead::Read)
                 {
                     //set up biglocks
                     if (OldColMonoScale == 1) bigmasks = masks;
@@ -599,6 +653,7 @@ void ResampleDialog::on_buttonBox_accepted()
         g_mainWindow->Start();
     }
 
+    reportBlankedSlices(blankedSlices, QStringLiteral("masks or locks"));
     g_mainWindow->mlInterface()->ResetRFAndSample();
     g_mainWindow->mlInterface()->RemoveAllCacheFiles(true);
     g_mainWindow->mlInterface()->ResetCachedData();

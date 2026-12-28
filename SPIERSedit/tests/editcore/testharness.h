@@ -135,6 +135,28 @@ private:
 
 /**
  *
+ * Holds a file open so that nothing else can open it, until released or
+ * destroyed (Windows only: elsewhere held() is false).
+ *
+ **/
+class ExclusiveHold
+{
+public:
+    explicit ExclusiveHold(const QString &path);
+    ~ExclusiveHold();
+    ExclusiveHold(const ExclusiveHold &) = delete;
+    ExclusiveHold &operator=(const ExclusiveHold &) = delete;
+    /// Whether the file is held
+    bool held() const;
+    /// Lets the file go
+    void release();
+
+private:
+    void *m_handle = nullptr; /// The open file (a Windows HANDLE), or nullptr
+};
+
+/**
+ *
  * Creates and drives one real, hidden-as-possible SPIERSedit MainWindow.
  *
  * All operations go through the same code the user interface runs (menu

@@ -57,6 +57,11 @@
 #include <qpa/qwindowsysteminterface.h>
 #include <QThread>
 
+#ifdef Q_OS_WIN
+#define NOMINMAX
+#include <windows.h>
+#endif
+
 static constexpr int TEST_WINDOW_MARGIN = 20;              /// Gap between the screen corner and the test window
 static constexpr QSize TEST_WINDOW_SIZE = QSize(1840, 1000); /// The test window's size on every screen
 static MainWindow *s_window = nullptr;
@@ -684,4 +689,36 @@ QString Harness::projectRoot()
 {
     const QString settings = settingsFile();
     return settings.left(settings.lastIndexOf(QLatin1Char('/')));
+}
+
+ExclusiveHold::ExclusiveHold(const QString &path)
+{
+#ifdef Q_OS_WIN
+    HANDLE handle = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(path).utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING,
+                                FILE_ATTRIBUTE_NORMAL, nullptr);
+    m_handle = handle == INVALID_HANDLE_VALUE ? nullptr : handle;
+#else
+    Q_UNUSED(path);
+#endif
+}
+
+ExclusiveHold::~ExclusiveHold()
+{
+    release();
+}
+
+bool ExclusiveHold::held() const
+{
+    return m_handle != nullptr;
+}
+
+void ExclusiveHold::release()
+{
+#ifdef Q_OS_WIN
+    if (m_handle != nullptr)
+    {
+        CloseHandle(static_cast<HANDLE>(m_handle));
+        m_handle = nullptr;
+    }
+#endif
 }

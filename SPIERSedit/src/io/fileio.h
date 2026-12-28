@@ -60,10 +60,22 @@ extern void InvalidateAllGreyCaches(); //use after segment delete
 extern void ClearCache();
 extern int CacheIndex(int fnum);
 extern int GetCacheIndex(int fnum);
-extern bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array);
+/**
+ *
+ * What a direct load of a slice's masks or locks file found.
+ *
+ **/
+enum class WorkingFileRead
+{
+    Read,      /// The file was read into the array
+    Missing,   /// There is no file (or it is empty): the slice has none
+    Unreadable /// The file could not be read and the user went on without it (reportReadFailure())
+};
+
+extern WorkingFileRead SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array);
 extern void SimpleSaveLocks(int fnum, QByteArray array);
-extern bool SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array);
-extern bool SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArray *array);
+extern WorkingFileRead SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array);
+extern WorkingFileRead SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArray *array);
 extern void SimpleSaveMasks(int fnum, QByteArray array);
 extern void SimpleSaveGreyData(int fnum, int seg, QImage greydata);
 extern bool SimpleLoadGreyData(int fnum, int seg, QImage *greydata);

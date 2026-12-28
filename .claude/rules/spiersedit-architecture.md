@@ -275,7 +275,10 @@ Continue without it gives a stand-in (a black source image, blank masks or locks
 marks the file in `Project::fileUnreadable()`: later reads give the stand-in without asking, and nothing writes
 that file (`SaveMasks()`, `SaveLocks()`) or, for a source image, the slice's segment files (`SaveGreyData()`),
 until it reads again. Only the user's answer marks a file: `NotAsked` (no handler, another thread, a box
-already open) gives the stand-in once. A new writer of slice files checks `fileUnreadable()` too. Machine
+already open) gives the stand-in once. A new writer of slice files checks `fileUnreadable()` too.
+Resample is the exception: the old files no longer fit the new size, so an unreadable slice gets blank files at the
+new size (`WorkingFileRead::Unreadable` from the direct loads; blank segments for an unreadable source) and the user
+is told which slices. A whole file written directly (`SimpleSaveMasks()`, `SimpleSaveLocks()`) clears the mark. Machine
 learning asks the same question for a source image it cannot read (`MLFileIO::LoadMatFromImageFile()`). While any
 source image is unreadable it writes and removes no cache file (3D features of other slices may use the black one);
 once one reads again, the next run forgets everything it worked out meanwhile (`DropStandInsIfFilesReadAgain()`).
