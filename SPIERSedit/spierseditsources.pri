@@ -57,6 +57,9 @@ HEADERS += \
     $$PWD/src/processing/curves.h \
     $$PWD/src/io/fileio.h \
     $$PWD/src/io/sourceimagenormalizer.h \
+    $$PWD/src/io/spe/spedata.h \
+    $$PWD/src/io/spe/speformat.h \
+    $$PWD/src/io/spe/speproject.h \
     $$PWD/src/gui/dialogs/generatetestdata.h \
     $$PWD/src/app/globals.h \
     $$PWD/src/project/curve.h \
@@ -164,6 +167,8 @@ SOURCES += \
     $$PWD/src/project/bytearray2d.cpp \
     $$PWD/src/processing/curves.cpp \
     $$PWD/src/io/fileio.cpp \
+    $$PWD/src/io/spe/speformat.cpp \
+    $$PWD/src/io/spe/speproject.cpp \
     $$PWD/src/gui/dialogs/generatetestdata.cpp \
     $$PWD/src/app/globals.cpp \
     $$PWD/src/project/curve.cpp \

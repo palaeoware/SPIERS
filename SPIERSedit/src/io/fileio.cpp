@@ -27,6 +27,8 @@
 #include "project/segment.h"
 #include "project/slicewriter.h"
 #include "io/sourceimagenormalizer.h"
+#include "io/spe/speformat.h"
+#include "io/spe/speproject.h"
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
@@ -163,9 +165,6 @@ void createTieredSpeBackup(const QString &fullSettingsFileName, const QString &s
     }
 }
 }
-
-static constexpr quint32 kCurveAutomationMagic =
-    0x43415554; // "CAUT"
 
 /// The slice cache memory limit from the Cache Memory setting
 static qint64 cacheMemoryLimit()
@@ -2425,31 +2424,14 @@ void WriteSettings()
     {
         s_settingsWriteHandler(); // the notes, window layout and ML settings the window holds, into the project
     }
-    const ProjectDisplaySettings display = requireProject()->displaySettings();
-    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-    const ProjectGenerationSettings generation = requireProject()->generationSettings();
-    const ProjectEditingOptions options = requireProject()->editingOptions();
-    const ProjectPanelSettings panels = requireProject()->panelSettings();
     // A saved project has its slices on disk too
     requireProject()->sliceWriter().flush();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const QList<Curve *> curves = requireProject()->curves();
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    const int curveCount = requireProject()->curveCount();
-    const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
-    //DumpSettings();
 
-    int n;
     QString Fname = slices.files.at(0);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     QString sfname = Fname.left(lastsep);
     sfname.append("/" + requireProject()->settingsFileName() + ".spe");
-    QString dummy;
 
     if (QFile::exists(sfname))
     {
@@ -2463,182 +2445,13 @@ void WriteSettings()
         return;
     }
     QDataStream out(&file);
-    out.setVersion(QDataStream::Qt_4_3);
-    out.setByteOrder(QDataStream::LittleEndian);
-
-    //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
-    out << QString("SPIERSedit settings file");
-    out << static_cast<int>(SPEFILEVERSION);
-    out << requireProject()->settingsFileName();
-
-    //Do all the simple stuff first
-    out << requireProject()->fileNotes();
-
-    out << (int)slices.fullFiles.count();
-
-    out << requireProject()->currentFile() << geometry.cwidth << geometry.cheight;
-    out << geometry.fwidth << geometry.fheight;
-    out << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
-    out << display.contrastMin << display.contrastMax;
-    out << generation.hiddenMasksLocked;
-    out << brushSettings.segmentAppliesMasks;
-    out << options.segmentsLocked;
-    out << options.curveMarkersAsCrosses << options.curveShapeLocked;
-    out << static_cast<int>(requireProject()->currentMode()) << requireProject()->currentSegment() << requireProject()->currentRightSegment();
-    out << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
-    out << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
-    out << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << requireProject()->selectedMask();
-    out << requireProject()->selectedRightMask() << requireProject()->selectedCurve() << curveCount << outputObjectsCount;
-    out << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
-    const ProjectOutputSettings output = requireProject()->outputSettings();
-    out << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
-    out << generation.rangeHardFill << generation.rangeSelectedOnly << output.mirroring;
-    out << output.pixelSensitivity << output.xyDownsample << output.zDownsample << brushSettings.square;
-    out << segmentCount;
-
-    const QByteArray sampleArray = requireProject()->sampleArray();
-    out.writeRawData(sampleArray.constData(), requireProject()->sampleArraySize() * 4);
-
-    foreach (QString str, slices.fullFiles) out << str;
-
-    foreach (class Segment *seg, segments)
+    setUpSpeStream(out);
+    SpeData data = speDataFromProject(*requireProject());
+    if (s_mlFeaturesForSaving)
     {
-        out << seg->Name;
-        out << seg->Colour[0] << seg->Colour[1] << seg->Colour[2]; //r,g,b
-        out << seg->LinPercent[0] << seg->LinPercent[1] << seg->LinPercent[2]; //r,g,b
-        out << seg->LinGlobal << seg->LinInvert << seg->NeighbourBright << seg->NeighbourSparse;
-        out << seg->NeighbourSingle << seg->PolyKall << static_cast<double>(seg->PolyOrder) << seg->PolySparse;
-        out << seg->PolyRetries << seg->PolyConverge << seg->PolyScale << seg->PolyContrast;
-        out << seg->RangeBase << seg->RangeTop << seg->RangeGradient << seg->RangeCenter;
-        for (n = 0; n < 10; n++) out << seg->PolyRedConsts[n];
-        for (n = 0; n < 10; n++) out << seg->PolyGreenConsts[n];
-        for (n = 0; n < 10; n++) out << seg->PolyBlueConsts[n];
-        out << seg->ListOrder;
-        out << seg->Locked;
-        out << seg->Activated;
+        data.mlFeatureList = s_mlFeaturesForSaving(); // the ML code's current features
     }
-
-    foreach (class Mask *m, maskSettings)
-    {
-        out << m->Name;
-        out << m->ForeColour[0] << m->ForeColour[1] << m->ForeColour[2]; //r,g,b
-        out << m->BackColour[0] << m->BackColour[1] << m->BackColour[2]; //r,g,b
-        out << m->Show << m->Write << m->Contrast << m->Lock;
-        out << m->ListOrder;
-    }
-
-    foreach (class Curve *c, curves)
-    {
-        out << c->Name;
-        out << c->Colour[0] << c->Colour[1] << c->Colour[2]; //r,g,b
-        out << c->Closed << c->Filled << c->Segment;
-        out << c->ListOrder;
-        //now the hard stuff
-        for (int i = 0; i < (int)slices.fullFiles.count(); i++)
-        {
-            out << c->SplinePoints[i]->Count;
-            for (int k = 0; k < (c->SplinePoints[i]->Count); k++)
-            {
-                out << c->SplinePoints[i]->X[k];
-                out << c->SplinePoints[i]->Y[k];
-            }
-        }
-    }
-
-    foreach (class OutputObject *o, outputObjects)
-    {
-        out << o->Name;
-        out << o->Resample;
-        out << o->Colour[0] << o->Colour[1] << o->Colour[2]; //r,g,b
-        out << (int)o->ComponentMasks.count();
-        out << (int) o->ComponentSegments.count();
-        out << (int)o->CurveComponents.count();
-        for (n = 0; n < (int)o->ComponentMasks.count(); n++) out << o->ComponentMasks[n];
-        for (n = 0; n < (int)o->ComponentSegments.count(); n++) out << o->ComponentSegments[n];
-        for (n = 0; n < (int)o->CurveComponents.count(); n++) out << o->CurveComponents[n];
-        out << o->ListOrder;
-        out << o->IsGroup;
-        out << o->Parent;
-        out << o->Key;
-        out << o->Show;
-        out << o->Merge;
-    }
-
-    out << requireProject()->windowLayout();
-
-    out << panels.showGeneration;
-    out << panels.showMasks;
-    out << panels.showSegments;
-    out << panels.showCurves;
-    out << panels.showOutput;
-    out << panels.showToolbox;
-    out << panels.showSliceSelector;
-
-    //new - check available on reload
-    out << panels.showHistogram;
-    out << panels.histogramSelectedOnly;
-    out << options.curveShapeLocked;
-    out << options.masksMoveBack;
-    out << options.masksMoveForward;
-    out << panels.showInfo;
-    out << display.zoom;
-
-    out << display.showSlicePosition;
-    for (int i = 0; i < (int)slices.fullStretches.count(); i++)
-        out << slices.fullStretches[i];
-    out << slices.zsparsity;
-    out << brushSettings.threeD;
-    out <<  brushSettings.sizeY;
-    out <<  brushSettings.sizeZ;
-    out <<  display.yaw;
-    out <<  display.pitch;
-    out <<  display.roll;
-    out << requireProject()->notes();
-
-    out << generation.lceBoost;
-    out << generation.lceRadius;
-    out << generation.lceAdjust;
-
-    out << generation.radialCentreX;
-    out << generation.radialCentreY;
-    out << generation.radialRadius;
-    out << generation.radialAdjust;
-
-    out << generation.gradientDensity;
-    out << generation.gradientMaxDist;
-    out << generation.gradientMaxDistValue;
-    out << generation.gradientMinDist;
-    out << generation.gradientMinDistValue;
-
-    //ML stuff
-    out << brushSettings.segmentAppliesLocks;
-    // A value not known (no GUI has set it) is written as the controls' default
-    const ProjectMLSettings mlSettings = requireProject()->mlSettings();
-    out << mlSettings.incrementalSampling.value_or(false);
-    out << mlSettings.samplePercent.value_or(100);
-    out << mlSettings.treeDepth.value_or(10);
-    out << mlSettings.treeCount.value_or(50);
-    out << mlSettings.minSampleCount.value_or(2);
-
-    out << (s_mlFeaturesForSaving ? s_mlFeaturesForSaving() : requireProject()->mlFeatureList());
-
-    out << panels.show3DPreview;
-
-    // Appended in SPE version 4 so older readers can still consume all
-    // traditional curve geometry before ignoring this extension.
-    out << kCurveAutomationMagic;
-    out << static_cast<quint32>(curves.size());
-    for (const Curve *curve : curves)
-    {
-        out << curve->AutomaticallyInterpolated;
-        out << curve->AutomaticStartSlice;
-        out << curve->AutomaticEndSlice;
-        out << static_cast<quint32>(
-                curve->SplinePoints.size());
-        for (const PointList *points : curve->SplinePoints)
-            out << points->Fixed;
-    }
-
+    writeSpe(out, data);
     file.close();
 }
 
@@ -2655,15 +2468,12 @@ void WriteSettings()
  **/
 static bool ReadSettingsHeader(QDataStream &in, const QString &settingsName, int &version)
 {
-    QString header;
-    in >> header;
-    if (header != "SPIERSedit settings file")
+    if (!readSpeHeader(in, version))
     {
         Message("Warning - settings file " + settingsName + ".spe is not a valid SPIERSedit file");
         return false;
     }
 
-    in >> version;
     if (version > SPEFILEVERSION)
     {
         Message(
@@ -2696,661 +2506,44 @@ bool CheckSettingsFile(const QString &fullPath)
         return false;
     }
     QDataStream in(&file);
-    in.setVersion(QDataStream::Qt_4_3);
-    in.setByteOrder(QDataStream::LittleEndian);
+    setUpSpeStream(in);
     int version = 0;
     return ReadSettingsHeader(in, settingsName, version);
 }
 
 void ReadSettings()
 {
-
     guiState().setActive(false);
 
     // Initially SettingsFileName has full name and path
-    QString dummy;
-    int version, dummy_int;
-    int n, i;
-    double dummy_double;
-    QString path = requireProject()->fullSettingsFileName().left(qMax(requireProject()->fullSettingsFileName().lastIndexOf("\\"), requireProject()->fullSettingsFileName().lastIndexOf("/")));
-    QFile file(requireProject()->fullSettingsFileName());
-
-    int lastsep = qMax(requireProject()->fullSettingsFileName().lastIndexOf("\\"), requireProject()->fullSettingsFileName().lastIndexOf("/")); //this is last separator in path
-    QString sfname = requireProject()->fullSettingsFileName().mid(lastsep + 1);
-    int lastsep2 = sfname.lastIndexOf("."); //this is last separator in path
-    requireProject()->setSettingsFileName(sfname.left(lastsep2));
+    const QString fullSettingsFileName = requireProject()->fullSettingsFileName();
+    const int lastsep = qMax(fullSettingsFileName.lastIndexOf("\\"), fullSettingsFileName.lastIndexOf("/")); //this is last separator in path
+    const QString speFolder = fullSettingsFileName.left(lastsep);
+    const QString sfname = fullSettingsFileName.mid(lastsep + 1);
+    requireProject()->setSettingsFileName(sfname.left(sfname.lastIndexOf(".")));
+    QFile file(fullSettingsFileName);
     if (!file.open(QIODevice::ReadOnly))
     {
         Message("Warning - can't open settings file " + requireProject()->settingsFileName() + ".spe to read from");
         return;
     }
     QDataStream in(&file);
-    in.setVersion(QDataStream::Qt_4_3);
-    in.setByteOrder(QDataStream::LittleEndian);
+    setUpSpeStream(in);
 
     //First header - check it has standard text, appropriate v number, then SettingsFileName=myname
+    int version = 0;
     if (!ReadSettingsHeader(in, requireProject()->settingsFileName(), version)) return;
 
-    in >> dummy;
-    if (dummy != requireProject()->settingsFileName()) Message("Warning - settings file name has been changed (from " + dummy + ") - it will be reset to " + requireProject()->settingsFileName() + ".spe when next saved");
-
+    // Read over the project as it is: what an older file does not reach keeps its value
+    SpeData data = speDataFromProject(*requireProject());
+    data.version = version;
+    readSpe(in, data);
+    file.close();
+    if (data.settingsFileName != requireProject()->settingsFileName()) Message("Warning - settings file name has been changed (from " + data.settingsFileName + ") - it will be reset to " + requireProject()->settingsFileName() + ".spe when next saved");
 
     // At this point we assume the file is valid, so create a timestamped backup.
-    createTieredSpeBackup(requireProject()->fullSettingsFileName(), requireProject()->settingsFileName());
+    createTieredSpeBackup(fullSettingsFileName, requireProject()->settingsFileName());
 
-    //Do all the simple stuff first
-    QString fileNotes;
-    in >> fileNotes;
-    requireProject()->setFileNotes(fileNotes);
-    int sourceWidth = 0;
-    int sourceHeight = 0;
-    int fileCount = 0;
-    int currentFile = 0;
-    in >> fileCount >> currentFile >> sourceWidth >> sourceHeight;
-    requireProject()->setCurrentFile(currentFile);
-    requireProject()->updateSlices([fileCount](ProjectSlices &slices)
-    {
-        slices.fileCount = fileCount;
-    });
-    int fileWidth = 0;
-    int fileHeight = 0;
-    in >> fileWidth >> fileHeight;
-    int colMonoScale = 0;
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
-    {
-        in >> dummy_int >> colMonoScale >> display.transparency;
-    });
-    requireProject()->updateGeometry([sourceWidth, sourceHeight, fileWidth, fileHeight, colMonoScale](ProjectGeometry &geometry)
-    {
-        geometry.cwidth = sourceWidth;
-        geometry.cheight = sourceHeight;
-        geometry.colMonoScale = colMonoScale;
-        geometry.fwidth = fileWidth;
-        // Kept in step with fwidth here so no reader sees a new width with the
-        // previous project's row stride (the old code left fwidth4 until
-        // SetUpGUIFromSettings recalculated it).
-        geometry.fwidth4 = ProjectGeometry::paddedWidth(fileWidth);
-        geometry.fheight = fileHeight;
-    });
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
-    {
-        in >> display.contrastMin >> display.contrastMax;
-    });
-
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
-    {
-        in >> generation.hiddenMasksLocked;
-    });
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
-    {
-        in >> brushSettings.segmentAppliesMasks;
-    });
-    requireProject()->updateEditingOptions([&](ProjectEditingOptions &options)
-    {
-        in >> options.segmentsLocked; //this no longer used
-        in >> options.curveMarkersAsCrosses >> options.curveShapeLocked;
-    });
-    int currentModeRead = 0;
-    int currentSegmentRead = 0;
-    int currentRightSegmentRead = 0;
-    in >> currentModeRead >> currentSegmentRead >> currentRightSegmentRead;
-    requireProject()->setCurrentMode(static_cast<EditMode>(currentModeRead));
-    requireProject()->setCurrentSegment(currentSegmentRead);
-    requireProject()->setCurrentRightSegment(currentRightSegmentRead);
-
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
-    {
-        in >> brushSettings.size >> brushSettings.brightenUp >> brushSettings.brightenDown;
-    });
-
-    int brightenSoftRead = 0;
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
-    {
-        in >> brightenSoftRead >> display.lastTransparency >> display.showThreshold >> display.showMasks;
-    });
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
-    {
-        brushSettings.brightenSoft = brightenSoftRead;
-    });
-    int sampleArraySize = 0;
-    int maxUsedMaskRead;
-    int selectedMaskRead = 0;
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
-    {
-        in >> display.showSegments >> sampleArraySize >> maxUsedMaskRead >> selectedMaskRead;
-    });
-    requireProject()->setSelectedMask(selectedMaskRead);
-    requireProject()->setMaxUsedMask(maxUsedMaskRead);
-    requireProject()->setSampleArraySize(sampleArraySize);
-    int curveCountRead;
-    int outputObjectsCountRead;
-    int selectedRightMaskRead = 0;
-    int selectedCurveRead = 0;
-    in >> selectedRightMaskRead >> selectedCurveRead >> curveCountRead >> outputObjectsCountRead;
-    requireProject()->setSelectedRightMask(selectedRightMaskRead);
-    requireProject()->setSelectedCurve(selectedCurveRead);
-    requireProject()->setCurveCount(curveCountRead);
-    requireProject()->setOutputObjectsCount(outputObjectsCountRead);
-
-    double pixPerMM = 0.0;
-    double slicePerMM = 0.0;
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
-    {
-        in >> pixPerMM >> slicePerMM >> display.skewDown >> display.skewLeft;
-    });
-    requireProject()->setPixPerMM(pixPerMM);
-    requireProject()->setSlicePerMM(slicePerMM);
-    ProjectOutputSettings output = requireProject()->outputSettings();
-    in >> output.firstOutputFile >> output.lastOutputFile >> output.maxTriangles;
-
-    bool rangeHardFillRead = false;
-    bool rangeSelectedOnlyRead = false;
-    in >> rangeHardFillRead >> rangeSelectedOnlyRead >> output.mirroring;
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
-    {
-        generation.rangeHardFill = rangeHardFillRead;
-        generation.rangeSelectedOnly = rangeSelectedOnlyRead;
-    });
-    bool squareRead = false;
-    in >> output.pixelSensitivity >> output.xyDownsample >> output.zDownsample >> squareRead;
-    requireProject()->setOutputSettings(output);
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
-    {
-        brushSettings.square = squareRead;
-    });
-
-    int segmentCountRead;
-    in >> segmentCountRead;
-    requireProject()->setSegmentCount(segmentCountRead);
-
-    //return;
-    //Read sample array
-    QByteArray sampleArray = requireProject()->sampleArray();
-    sampleArray.resize(requireProject()->sampleArraySize() * 4);
-    in.readRawData(sampleArray.data(), requireProject()->sampleArraySize() * 4);
-    requireProject()->setSampleArray(sampleArray);
-
-    //Read Filenames
-    QStringList readFiles;
-
-    for (n = 0; n < requireProject()->slices().fileCount; n++)
-    {
-        in >> dummy;
-
-        dummy = path + dummy.mid(qMax(dummy.lastIndexOf("\\"), dummy.lastIndexOf("/")));
-        //RJG - Linux doesn't like backslashes - leads to accoasional, odd errors with cache when moving windows -->linux
-        dummy.replace("\\", "/");
-
-        readFiles.append(dummy);
-    }
-
-    //fix path if necessary
-    requireProject()->updateSlices([&readFiles](ProjectSlices &slices)
-    {
-        slices.files = readFiles;
-        slices.fullFiles = readFiles; //back it up - needed for curve import
-    });
-
-    //Segments
-    qDeleteAll(requireProject()->takeSegments());
-
-    Segment *seg;
-    for (i = 0; i < requireProject()->segmentCount(); i++)
-    {
-        seg = new Segment("Default");
-        requireProject()->addSegment(seg);
-        in >> seg->Name;
-        in >> seg->Colour[0] >> seg->Colour[1] >> seg->Colour[2]; //r,g,b
-        in >> seg->LinPercent[0] >> seg->LinPercent[1] >> seg->LinPercent[2]; //r,g,b
-        in >> seg->LinGlobal >> seg->LinInvert >> seg->NeighbourBright >> seg->NeighbourSparse;
-        in >> seg->NeighbourSingle >> seg->PolyKall >> dummy_double >> seg->PolySparse;
-        seg->PolyOrder = qRound(dummy_double);
-        in >> seg->PolyRetries >> seg->PolyConverge >> seg->PolyScale >> seg->PolyContrast;
-        in >> seg->RangeBase >> seg->RangeTop >> seg->RangeGradient >> seg->RangeCenter;
-        for (n = 0; n < 10; n++) in >> seg->PolyRedConsts[n];
-        for (n = 0; n < 10; n++) in >> seg->PolyGreenConsts[n];
-        for (n = 0; n < 10; n++) in >> seg->PolyBlueConsts[n];
-        in >> seg->ListOrder;
-        in >> seg->Locked;
-        in >> seg->Activated;
-    }
-
-    //Masks
-    qDeleteAll(requireProject()->takeMaskSettings());
-    Mask *m;
-    for (i = 0; i <= requireProject()->maxUsedMask(); i++)
-    {
-        m = new Mask("Default");
-        requireProject()->addMaskSetting(m);
-        in >> m->Name;
-        in >> m->ForeColour[0] >> m->ForeColour[1] >> m->ForeColour[2]; //r,g,b
-        in >> m->BackColour[0] >> m->BackColour[1] >> m->BackColour[2]; //r,g,b
-
-        //deal with bug in early versions that wrote out very large values for 3rd colour
-        if (m->BackColour[2] > 255) m->BackColour[2] = 255;
-        if (m->ForeColour[2] > 255) m->ForeColour[2] = 255;
-        in >> m->Show >> m->Write >> m->Contrast >> m->Lock;
-        in >> m->ListOrder;
-    }
-
-    qDeleteAll(requireProject()->takeCurves());
-    Curve *c;
-
-    for (i = 0; i < requireProject()->curveCount(); i++)
-    {
-        c = new Curve("Default");
-        requireProject()->addCurve(c);
-        in >> c->Name;
-        in >> c->Colour[0] >> c->Colour[1] >> c->Colour[2]; //r,g,b
-        //deal with bug in early versions that wrote out very large values for 3rd colour
-        if (c->Colour[2] > 255) c->Colour[2] = 255;
-        in >> c->Closed >> c->Filled >> c->Segment;
-        in >> c->ListOrder;
-
-        //now the hard stuff
-        for (int j = 0; j < requireProject()->slices().files.count(); j++)
-        {
-            in >> c->SplinePoints[j]->Count;
-            for (int k = 0; k < (c->SplinePoints[j]->Count); k++)
-            {
-                double dummy;
-                in >> dummy;
-                c->SplinePoints[j]->X.append(dummy);
-                in >> dummy;
-                c->SplinePoints[j]->Y.append(dummy);
-            }
-        }
-    }
-
-    //OutputObjects
-    qDeleteAll(requireProject()->takeOutputObjects());
-    OutputObject *o;
-    for (i = 0; i < requireProject()->outputObjectsCount(); i++)
-    {
-        o = new OutputObject("Default");
-        requireProject()->addOutputObject(o);
-        in >> o->Name;
-        in >> o->Resample;
-        in >> o->Colour[0] >> o->Colour[1] >> o->Colour[2]; //r,g,b
-        o->ComponentMasks.clear();
-        o->ComponentSegments.clear();
-        o->CurveComponents.clear();
-        int cmcount;
-        int cscount;
-        int cccount;
-        in >> cmcount;
-        in >> cscount;
-        in >> cccount;
-        for (n = 0; n < cmcount; n++)
-        {
-            in >> dummy_int;
-            o->ComponentMasks.append(dummy_int);
-        }
-        for (n = 0; n < cscount; n++)
-        {
-            in >> dummy_int;
-            o->ComponentSegments.append(dummy_int);
-        }
-        for (n = 0; n < cccount; n++)
-        {
-            in >> dummy_int;
-            o->CurveComponents.append(dummy_int);
-        }
-        in >> o->ListOrder;
-        in >> o->IsGroup;
-        in >> o->Parent;
-        in >> o->Key;
-        in >> o->Show;
-        in >> o->Merge;
-    }
-
-    QByteArray layout;
-    in >> layout;
-    requireProject()->setWindowLayout(layout); // SetUpGUIFromSettings() restores it
-
-    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
-    {
-        in >> panels.showGeneration;
-        in >> panels.showMasks;
-        in >> panels.showSegments;
-        in >> panels.showCurves;
-        in >> panels.showOutput;
-        in >> panels.showToolbox;
-        in >> panels.showSliceSelector;
-    });
-
-    //new - check available on reload
-    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
-    {
-        if (!in.atEnd()) in >> panels.showHistogram;
-        if (!in.atEnd()) in >> panels.histogramSelectedOnly;
-    });
-    requireProject()->updateEditingOptions([&](ProjectEditingOptions &options)
-    {
-        if (!in.atEnd()) in >> options.curveShapeLocked;
-        if (!in.atEnd()) in >> options.masksMoveBack;
-        if (!in.atEnd()) in >> options.masksMoveForward;
-    });
-    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
-    {
-        if (!in.atEnd()) in >> panels.showInfo;
-    });
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
-    {
-        if (!in.atEnd()) in >> display.zoom;
-        if (!in.atEnd()) in >> display.showSlicePosition;
-    });
-    QList<double> readStretches;
-    if (!in.atEnd())
-        for (int i = 0; i < requireProject()->slices().fileCount; i++)
-        {
-            in >> dummy_double;
-            readStretches.append(dummy_double);
-        }
-    requireProject()->updateSlices([&readStretches](ProjectSlices &slices)
-    {
-        slices.fullStretches = readStretches;
-    });
-
-    // Fix for zoom factors that are wrongly saved as 0.1
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
-    {
-        if (display.zoom == 0.1 && version <= 2)
-        {
-            display.zoom = 1.0;
-        }
-    });
-    //Filenames are stored as absolute files - means can't relocate SPEs
-    //To fix and retain back-compatibility, code belows fixes path of files
-    //to path of SPE
-    QString PathOfSPE = requireProject()->fullSettingsFileName().left(qMax(requireProject()->fullSettingsFileName().lastIndexOf("\\"), requireProject()->fullSettingsFileName().lastIndexOf("/")));
-    requireProject()->updateSlices([&PathOfSPE](ProjectSlices &slices)
-    {
-        for (int i = 0; i < slices.fileCount; i++)
-            slices.files[i] = PathOfSPE + slices.files[i].mid
-                              (qMax(slices.files[i].lastIndexOf("\\"), slices.files[i].lastIndexOf("/")));
-    });
-
-    // Files from before z sampling end here: they use every slice. A stored 0
-    // (never a valid sampling) is read as 1 too; 0 would map every slice's
-    // curve to slice 0.
-    int zsparsity = 1;
-    if (!in.atEnd()) in >> zsparsity;
-    zsparsity = qMax(1, zsparsity);
-    requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
-    {
-        slices.zsparsity = zsparsity;
-    });
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
-    {
-        if (!in.atEnd()) in >> brushSettings.threeD;
-        if (!in.atEnd()) in >> brushSettings.sizeY;
-        if (!in.atEnd()) in >> brushSettings.sizeZ;
-    });
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
-    {
-        if (!in.atEnd()) in >> display.yaw;
-        if (!in.atEnd()) in >> display.pitch;
-        if (!in.atEnd()) in >> display.roll;
-    });
-
-    if (!in.atEnd())
-    {
-        // Older files may end before the notes; then the notes are left as they were.
-        QString notes;
-        in >> notes;
-        requireProject()->setNotes(notes);
-    }
-
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
-    {
-        if (!in.atEnd()) in >> generation.lceBoost;
-        if (!in.atEnd()) in >> generation.lceRadius;
-        if (!in.atEnd()) in >> generation.lceAdjust;
-    });
-
-    // A file that ends inside these keeps the project's values for the rest
-    const ProjectGenerationSettings radialBefore = requireProject()->generationSettings();
-    int tempX = -1;
-    int tempY = radialBefore.radialCentreY;
-    int tempRad = radialBefore.radialRadius;
-    int tempAdjust = radialBefore.radialAdjust;
-    if (!in.atEnd()) in >> tempX;
-    if (!in.atEnd()) in >> tempY;
-    if (!in.atEnd()) in >> tempRad;
-    if (!in.atEnd()) in >> tempAdjust;
-
-    if (tempX != -1) //an older file without them keeps the defaults
-    {
-        requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
-        {
-            generation.radialCentreX = tempX;
-            generation.radialCentreY = tempY;
-            generation.radialRadius = tempRad;
-            generation.radialAdjust = tempAdjust;
-        });
-    }
-
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
-    {
-        if (!in.atEnd()) in >> generation.gradientDensity;
-        if (!in.atEnd()) in >> generation.gradientMaxDist;
-        if (!in.atEnd()) in >> generation.gradientMaxDistValue;
-        if (!in.atEnd()) in >> generation.gradientMinDist;
-        if (!in.atEnd()) in >> generation.gradientMinDistValue;
-    });
-
-    // SetUpGUIFromSettings() shows the gradient settings in their boxes
-
-    //now doctor Files array using zsparsity, if necessary
-    requireProject()->updateSlices([](ProjectSlices &slices)
-    {
-        if (slices.zsparsity > 1)
-        {
-            slices.files.clear();
-            for (int i = 0; i < slices.fullFiles.count(); i += slices.zsparsity)
-            {
-                slices.files.append(slices.fullFiles[i]);
-            }
-            slices.fileCount = slices.files.count();
-        }
-    });
-    //do similar for stretches
-    requireProject()->updateSlices([](ProjectSlices &slices)
-    {
-        if (slices.zsparsity > 1)
-        {
-            slices.stretches.clear();
-            for (int i = 0; i < slices.fullStretches.count(); i += slices.zsparsity)
-            {
-                slices.stretches.append(slices.fullStretches[i]);
-            }
-        }
-        else slices.stretches = slices.fullStretches;
-    });
-
-
-    //ML stuff
-    //ML stuff
-    bool tempBool;
-    int tempInt;
-    if (!in.atEnd())
-    {
-        requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
-        {
-            in >> brushSettings.segmentAppliesLocks; // an older file without it keeps the default, off
-        });
-    }
-    // Older files stop before some of these: those stay unknown, and the controls keep what they show
-    ProjectMLSettings mlSettings;
-    if (!in.atEnd())
-    {
-        in >> tempBool;
-        mlSettings.incrementalSampling = tempBool;
-    }
-    if (!in.atEnd())
-    {
-        in >> tempInt;
-        mlSettings.samplePercent = tempInt;
-    }
-    if (!in.atEnd())
-    {
-        in >> tempInt;
-        mlSettings.treeDepth = tempInt;
-    }
-    if (!in.atEnd())
-    {
-        in >> tempInt;
-        mlSettings.treeCount = tempInt;
-    }
-    if (!in.atEnd())
-    {
-        in >> tempInt;
-        mlSettings.minSampleCount = tempInt;
-    }
-    requireProject()->setMlSettings(mlSettings); // SetUpGUIFromSettings() shows them
-
-    if (!in.atEnd())
-    {
-        QByteArray features;
-        in >> features;
-        requireProject()->setMlFeatureList(features);
-    }
-
-    // Added after the ML feature list so old .spe files default to visible
-    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
-    {
-        if (!in.atEnd()) in >> panels.show3DPreview;
-        else panels.show3DPreview = true;
-    });
-
-    if (version >= 4 && !in.atEnd())
-    {
-        quint32 magic = 0;
-        quint32 storedCurveCount = 0;
-        in >> magic;
-        in >> storedCurveCount;
-        if (magic == kCurveAutomationMagic
-                && storedCurveCount
-                == static_cast<quint32>(requireProject()->curves().size()))
-        {
-            bool metadataValid = true;
-            for (Curve *curve : requireProject()->curves())
-            {
-                quint32 storedSliceCount = 0;
-                in >> curve->AutomaticallyInterpolated;
-                in >> curve->AutomaticStartSlice;
-                in >> curve->AutomaticEndSlice;
-                in >> storedSliceCount;
-
-                if (in.status() != QDataStream::Ok
-                        || storedSliceCount
-                        != static_cast<quint32>(
-                            curve->SplinePoints.size()))
-                {
-                    metadataValid = false;
-                    break;
-                }
-
-                for (quint32 slice = 0;
-                        slice < storedSliceCount;
-                        slice++)
-                {
-                    QByteArray fixed;
-                    in >> fixed;
-                    curve->SplinePoints[
-                        static_cast<int>(slice)]
-                        ->Fixed = fixed;
-                }
-
-                bool valid = in.status() == QDataStream::Ok;
-                if (curve->AutomaticallyInterpolated)
-                {
-                    valid = valid
-                            && curve->AutomaticStartSlice >= 0
-                            && curve->AutomaticStartSlice
-                            < curve->AutomaticEndSlice
-                            && curve->AutomaticEndSlice
-                            < curve->SplinePoints.size();
-                    if (valid)
-                    {
-                        const int nodeCount =
-                            curve->SplinePoints[
-                                curve->AutomaticStartSlice]
-                            ->Count;
-                        valid = nodeCount > 0;
-                        for (int slice =
-                                    curve->AutomaticStartSlice;
-                                valid
-                                && slice
-                                <= curve
-                                ->AutomaticEndSlice;
-                                slice++)
-                        {
-                            const PointList *points =
-                                curve->SplinePoints[slice];
-                            valid =
-                                points->Count == nodeCount
-                                && points->Fixed.size()
-                                == nodeCount;
-                        }
-                        if (valid)
-                        {
-                            valid =
-                                !curve
-                                ->SplinePoints[
-                                    curve
-                                    ->AutomaticStartSlice]
-                                ->Fixed.contains(char(0))
-                                && !curve
-                                ->SplinePoints[
-                                    curve
-                                    ->AutomaticEndSlice]
-                                ->Fixed.contains(char(0));
-                        }
-                    }
-                }
-
-                if (!valid)
-                {
-                    qWarning()
-                            << "Ignoring invalid automatic curve "
-                               "metadata for"
-                            << curve->Name;
-                    curve->AutomaticallyInterpolated = false;
-                    curve->AutomaticStartSlice = -1;
-                    curve->AutomaticEndSlice = -1;
-                    for (PointList *points :
-                            curve->SplinePoints)
-                    {
-                        points->Fixed.clear();
-                    }
-                }
-            }
-
-            if (!metadataValid)
-            {
-                qWarning()
-                        << "Ignoring truncated or incompatible automatic "
-                           "curve metadata";
-                for (Curve *curve : requireProject()->curves())
-                {
-                    curve->AutomaticallyInterpolated = false;
-                    curve->AutomaticStartSlice = -1;
-                    curve->AutomaticEndSlice = -1;
-                    for (PointList *points : curve->SplinePoints)
-                        points->Fixed.clear();
-                }
-            }
-        }
-        else
-        {
-            qWarning()
-                    << "Ignoring incompatible automatic curve metadata";
-        }
-    }
-
-    file.close();
+    applySpeData(*requireProject(), data, speFolder);
     guiState().setActive(true);
-
 }

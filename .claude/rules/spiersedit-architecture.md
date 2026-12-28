@@ -262,7 +262,7 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals` |
 | `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
 | `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke` |
-| `io/` | `.spe` reading and writing (`fileio`), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer` |
+| `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer` |
 | `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction |
 | `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list); `MLProgress` (`mlprogress.h`) and `MLInterfaceListener` (`mlinterfacelistener.h`), how ML work shows progress and its model without knowing the GUI |
 | `ml/features/` | `MLFeature` and one class per feature |
@@ -357,6 +357,23 @@ column is never narrower than its names, and it refits on resizes, row changes a
 Give a new column a width of its own (`setColumnWidth()`): an unset one keeps Qt's default 100 px.
 
 ## SPE file format
+
+The current `.spe` format lives in `io/spe/`:
+- `SpeData` (`spedata.h`): everything a `.spe` holds, as plain values, with no project or widget code.
+- `speformat.h/.cpp`: `writeSpe()`, `readSpeHeader()` and `readSpe()`. Each section has a write and a read
+  function side by side (settings, files, segment, mask, curve, output object, layout). The optional tail is a
+  table, `TAIL_FIELDS`: each entry writes, reads and says what a file that ends before it means (`absent`; none:
+  the value is kept). A new field is a new entry at the end of the table, never between entries.
+- `speproject.h/.cpp`: `speDataFromProject()` and `applySpeData()`, between `SpeData` and `Project`.
+  `ReadSettings()` reads over the project as it is (`speDataFromProject()` first), so a field an older file does
+  not reach keeps its value, as it always did.
+- Fix-ups for what early versions wrote (zoom 0.1 up to version 2, colours over 255, curve interpolation data
+  that does not fit) are in the reader; `applySpeData()` moves the slice paths beside the `.spe` and applies z
+  sampling.
+- `ReadSettings()` / `WriteSettings()` in `io/fileio.cpp` keep the file handling, messages and backups. The
+  SPIERS 1.1 import (`GetSettings()`) is separate and writes into the project itself.
+- The `SpeFile` suite (`tst_spefile.cpp`) pins the bytes written, every cut-short length of the tail and the
+  version 1 to 4 differences: any change to the format shows there.
 
 See the "SPE File Format Compatibility Policy" in `CLAUDE.md` / `AGENTS.md`: append-only, never reorder,
 guard trailing reads with `!in.atEnd()`.
