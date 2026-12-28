@@ -3109,7 +3109,12 @@ void ReadSettings()
         if (!in.atEnd()) in >> generation.lceAdjust;
     });
 
-    int tempX = -1, tempY, tempRad, tempAdjust;
+    // A file that ends inside these keeps the project's values for the rest
+    const ProjectGenerationSettings radialBefore = requireProject()->generationSettings();
+    int tempX = -1;
+    int tempY = radialBefore.radialCentreY;
+    int tempRad = radialBefore.radialRadius;
+    int tempAdjust = radialBefore.radialAdjust;
     if (!in.atEnd()) in >> tempX;
     if (!in.atEnd()) in >> tempY;
     if (!in.atEnd()) in >> tempRad;
