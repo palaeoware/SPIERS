@@ -235,12 +235,16 @@ These were plain ints; use the enums, and add one rather than a new int code (ru
   builder worker takes it too.
 - `Qt::MouseButton`: the button held in the range histogram (`RangeHistogramScene`).
 
-## Stopping long work (ProgressDialog)
+## Stopping long work (WorkProgress, ProgressDialog)
 
-- `ProgressDialog` work that can stop part-way sets `m_cancellable`, clears `m_escapePressed`, pauses the timers
-  (`pauseTimersForWork()`) and calls `stopRequested()` once a slice or file is done, then `break`s so the clean-up
-  after the loop still runs. Stop only where the project is whole (between slices or files), and undo what a
-  half-done operation started. `processEvents(ExcludeUserInputEvents)` never lets Escape or the close button through.
+- Long work on the GUI thread shows its progress through `WorkProgress` (`app/workprogress.h`); `ProgressDialog`
+  is the GUI's. `begin(title, cancellable, visible)` starts it (generation shows it only for more than one slice),
+  `setSteps()`/`setStep()` move the bar, `keepPainted()` keeps it drawn while user input waits, `end()` hides it,
+  and `ask()` puts a question with the dialog as its parent (it is application modal).
+- Work that can stop part-way passes `cancellable`, pauses the timers (`pauseTimersForWork()`) and calls
+  `stopRequested()` once a slice or file is done, then `break`s so the clean-up after the loop still runs. Stop only
+  where the project is whole (between slices or files), and undo what a half-done operation started.
+  `keepPainted()` (`processEvents(ExcludeUserInputEvents)`) never lets Escape or the close button through.
 - Tests interrupt it as a user does with `ProgressInterrupter` (`testharness.h`): an Escape key or close request
   queued through the window system once the dialog is visible.
 

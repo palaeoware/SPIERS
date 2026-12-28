@@ -21,6 +21,7 @@
 #include "app/guistate.h"
 #include "app/appsettings.h"
 #include "app/globals.h"
+#include "app/workprogress.h"
 #include "project/mask.h"
 #include "project/outputobject.h"
 #include "project/projectmanager.h"
@@ -55,28 +56,6 @@
 #include <QShortcut>
 #include <QtConcurrent/QtConcurrentRun>
 #include <QMessageBox>
-
-namespace
-{
-
-/**
- *
- * Pauses the undo, autosave and screen update timers until the returned guard
- * goes: work that lets every event through (stopRequested()) must not have
- * them save or redraw half-done state.
- *
- **/
-[[nodiscard]] auto pauseTimersForWork()
-{
-    const bool timersWerePaused = guiState().timersPaused();
-    guiState().setTimersPaused(true);
-    return qScopeGuard([timersWerePaused]()
-    {
-        guiState().setTimersPaused(timersWerePaused);
-    });
-}
-
-}
 
 /**
  * @brief ProgressDialog::ProgressDialog
@@ -151,6 +130,62 @@ bool ProgressDialog::stopRequested()
     return m_escapePressed;
 }
 
+void ProgressDialog::begin(const QString &title, bool cancellable, bool visible)
+{
+    copying = true; // the close button and Escape cannot close the dialog while work runs
+    m_cancellable = cancellable;
+    m_escapePressed = false;
+    setWindowTitle(title);
+    if (visible)
+    {
+        show();
+    }
+}
+
+void ProgressDialog::setSteps(int steps)
+{
+    progressBar->setMaximum(steps);
+}
+
+void ProgressDialog::setStep(int step)
+{
+    progressBar->setValue(step);
+}
+
+void ProgressDialog::keepPainted()
+{
+    qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+}
+
+bool ProgressDialog::stopWasRequested() const
+{
+    return m_escapePressed;
+}
+
+void ProgressDialog::end()
+{
+    copying = false;
+    hide();
+}
+
+/**
+ *
+ * Asks with this dialog as the parent, so the question stays above it while
+ * it is shown (it is application modal).
+ *
+ **/
+bool ProgressDialog::ask(const QString &title, const QString &text, WorkQuestion buttons)
+{
+    switch (buttons)
+    {
+        case WorkQuestion::YesNo:
+            return QMessageBox::question(this, title, text, QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
+        case WorkQuestion::OkCancel:
+            return QMessageBox::question(this, title, text, QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok;
+    }
+    return false;
+}
+
 /**
  *
  * Copies the files of @p source into @p dest and reads old SPIERS curve
@@ -182,16 +217,11 @@ bool ProgressDialog::CopyFiles(QDir source, QDir dest, bool cancellable)
     const QString n1 = source.canonicalPath();
     const QString n2 = dest.canonicalPath();
 
-    show();
-    this->setWindowTitle("Copying Files...");
-
-    copying = true;
-    m_cancellable = cancellable;
-    m_escapePressed = false;
+    begin(QStringLiteral("Copying Files..."), cancellable);
     const auto timersPaused = pauseTimersForWork();
     bool stopped = false;
     int n = 0;
-    progressBar->setMaximum(FilesToCopy.count());
+    setSteps(FilesToCopy.count());
     for (const QString &str : FilesToCopy)
     {
         if (str.left(6) != "curves" && !QFile::copy(n1 + "/" + str, n2 + "/" + str))
@@ -200,15 +230,14 @@ bool ProgressDialog::CopyFiles(QDir source, QDir dest, bool cancellable)
             stopped = true;
             break;
         }
-        progressBar->setValue(n++);
+        setStep(n++);
         if (stopRequested())
         {
             stopped = true;
             break;
         }
     }
-    copying = false;
-    hide();
+    end();
     return !stopped;
 }
 
@@ -298,9 +327,7 @@ void ProgressDialog::ImportLegacyCurves(QDir source)
 
     if (readErrors != 0)
     {
-        if (QMessageBox::question(this, "Import Curves", "Errors encountered with curve import - should I reset curves to avoid crashes?",
-                                  QMessageBox::Yes | QMessageBox::No)
-                == QMessageBox::Yes)
+        if (ask(QStringLiteral("Import Curves"), QStringLiteral("Errors encountered with curve import - should I reset curves to avoid crashes?"), WorkQuestion::YesNo))
             //clear all curves
         {
             const QList<Curve *> dead = requireProject()->takeCurves();
@@ -326,13 +353,9 @@ bool ProgressDialog::MakeNewSegFiles(int snum)
     requireProject()->sliceWriter().flush();
     const ProjectSlices slices = requireProject()->slices();
     const ProjectGeometry geometry = requireProject()->geometry();
-    show();
-    this->setWindowTitle("Creating Files...");
-    copying = true;
-    m_cancellable = true;
-    m_escapePressed = false;
+    begin(QStringLiteral("Creating Files..."), true);
     const auto timersPaused = pauseTimersForWork();
-    progressBar->setMaximum(slices.files.count());
+    setSteps(slices.files.count());
 
     QImage tempimage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
 
@@ -366,7 +389,7 @@ bool ProgressDialog::MakeNewSegFiles(int snum)
             break;
         }
         written.append(sfname);
-        progressBar->setValue(i);
+        setStep(i);
         if (stopRequested()) break;
     }
     const bool complete = !failed && written.count() == slices.files.count();
@@ -374,8 +397,7 @@ bool ProgressDialog::MakeNewSegFiles(int snum)
     {
         for (const QString &file : std::as_const(written)) QFile::remove(file);
     }
-    copying = false;
-    hide();
+    end();
     if (failed)
     {
         Message(QStringLiteral("Could not write the new segment's files; no segment was added. Check the disk has space and the folder is not read-only."));
@@ -402,9 +424,7 @@ void ProgressDialog::DeleteSegments(QList <int> list)
     //2. Rename all the files
     //3. delete Segment items
     //4. delete extra GAs
-    show();
-    copying = true;
-    this->setWindowTitle("Deleting Segment Files...");
+    begin(QStringLiteral("Deleting Segment Files..."), false);
 
     //First - work out a mask conversion table.
     QList <int> ToSegs;
@@ -421,7 +441,7 @@ void ProgressDialog::DeleteSegments(QList <int> list)
 
 
     //OK, should now have correct conversion list - now handle file changes
-    progressBar->setMaximum(slices.fullFiles.count() + 1);
+    setSteps(slices.fullFiles.count() + 1);
 
     for (int i = 0; i < slices.fullFiles.count(); i++)
     {
@@ -488,8 +508,8 @@ void ProgressDialog::DeleteSegments(QList <int> list)
                     }
                 }
             }
-            progressBar->setValue(i);
-            qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+            setStep(i);
+            keepPainted();
         }
     }
 
@@ -538,7 +558,7 @@ void ProgressDialog::DeleteSegments(QList <int> list)
         for (int j = 0; j < outputObjects[i]->ComponentSegments.count(); j++)
             outputObjects[i]->ComponentSegments[j] = ToSegs[outputObjects[i]->ComponentSegments[j]];
 
-    close();
+    end();
 }
 
 /**
@@ -654,15 +674,10 @@ void ProgressDialog::GenerateLCE(QListWidget *SliceSelectorList)
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
     GenerationUndoRecorder recorder(SliceSelectorList, {requireProject()->currentSegment()});
-    if (c > 1) show(); //show progress dialog if multifile
-    copying = true; //what does this do? Block GUI?
-    m_cancellable = true;
-    m_escapePressed = false;
+    begin(QStringLiteral("Perfoming Local Contrast Enhancement (LCE)..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-
-    this->setWindowTitle("Perfoming Local Contrast Enhancement (LCE)...");
     WriteAllData(requireProject()->currentFile());
-    if (c > 1)  progressBar->setMaximum(c);
+    if (c > 1) setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -673,14 +688,13 @@ void ProgressDialog::GenerateLCE(QListWidget *SliceSelectorList)
             ApplyLCE(requireProject()->currentSegment(), i, false);
             recorder.after();
         }
-        if (c > 1) progressBar->setValue(item_count++);
+        if (c > 1) setStep(item_count++);
         if (c > 1 && stopRequested()) break;
     }
     //restore setup
     recorder.finish();
     LoadAllData(requireProject()->currentFile());
-    copying = false;
-    if (c > 1) close(); //close dialog
+    end();
 }
 
 void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
@@ -699,15 +713,10 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
 
     int c = SliceSelectorList->selectedItems().count();
     GenerationUndoRecorder recorder(SliceSelectorList, {requireProject()->currentSegment()});
-    if (c > 1) show(); //show progress dialog if multifile
-    copying = true; //what does this do? Block GUI?
-    m_cancellable = true;
-    m_escapePressed = false;
+    begin(QStringLiteral("Applying gradient corrections ..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-
-    this->setWindowTitle("Applying gradient corrections ...");
     WriteAllData(requireProject()->currentFile());
-    if (c > 1)  progressBar->setMaximum(c);
+    if (c > 1) setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -720,7 +729,7 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
             item_count++;
             if (c > 1)
             {
-                progressBar->setValue(item_count);
+                setStep(item_count);
                 if (stopRequested()) break;
             }
         }
@@ -728,8 +737,7 @@ void ProgressDialog::GenerateGradient(QListWidget *SliceSelectorList)
     //restore setup
     recorder.finish();
     LoadAllData(requireProject()->currentFile());
-    copying = false;
-    if (c > 1) close(); //close dialog
+    end();
 }
 
 void ProgressDialog::GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *bh)
@@ -742,15 +750,10 @@ void ProgressDialog::GenerateRadial(QListWidget *SliceSelectorList, BeamHardenin
     //qDebug()<<"... and Here";
     int c = SliceSelectorList->selectedItems().count();
     GenerationUndoRecorder recorder(SliceSelectorList, {requireProject()->currentSegment()});
-    if (c > 1) show(); //show progress dialog if multifile
-    copying = true; //what does this do? Block GUI?
-    m_cancellable = true;
-    m_escapePressed = false;
+    begin(QStringLiteral("Perfoming radial corrections ..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-
-    this->setWindowTitle("Perfoming radial corrections ...");
     WriteAllData(requireProject()->currentFile());
-    if (c > 1)  progressBar->setMaximum(c);
+    if (c > 1) setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -761,14 +764,13 @@ void ProgressDialog::GenerateRadial(QListWidget *SliceSelectorList, BeamHardenin
             ApplyRadial(requireProject()->currentSegment(), i, bh, false);
             recorder.after();
         }
-        if (c > 1) progressBar->setValue(item_count++);
+        if (c > 1) setStep(item_count++);
         if (c > 1 && stopRequested()) break;
     }
     //restore setup
     recorder.finish();
     LoadAllData(requireProject()->currentFile());
-    copying = false;
-    if (c > 1) close(); //close dialog
+    end();
 }
 
 void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
@@ -776,14 +778,10 @@ void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
     const ProjectSlices slices = requireProject()->slices();
     int c = SliceSelectorList->selectedItems().count();
     GenerationUndoRecorder recorder(SliceSelectorList, {requireProject()->currentSegment()});
-    if (c > 1) show();
-    copying = true;
-    m_cancellable = true;
-    m_escapePressed = false;
+    begin(QStringLiteral("Generating linear segment files..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-    this->setWindowTitle("Generating linear segment files...");
     WriteAllData(requireProject()->currentFile());
-    if (c > 1)  progressBar->setMaximum(c);
+    if (c > 1) setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -794,13 +792,12 @@ void ProgressDialog::GenerateLinear(QListWidget *SliceSelectorList)
             MakeLinearGreyScale(requireProject()->currentSegment(), i, false);
             recorder.after();
         }
-        if (c > 1) progressBar->setValue(item_count++);
+        if (c > 1) setStep(item_count++);
         if (c > 1 && stopRequested()) break;
     }
     recorder.finish();
     LoadAllData(requireProject()->currentFile());
-    copying = false;
-    if (c > 1) close();
+    end();
 }
 
 
@@ -821,14 +818,10 @@ void ProgressDialog::GenerateRange(QListWidget *SliceSelectorList)
         if (requireProject()->generationSettings().rangeSelectedOnly ? j == requireProject()->currentSegment() : segments[j]->Activated) written.append(j);
     }
     GenerationUndoRecorder recorder(SliceSelectorList, written);
-    if (c > 1) show();
-    copying = true;
-    m_cancellable = true;
-    m_escapePressed = false;
+    begin(QStringLiteral("Generating range segment files..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-    this->setWindowTitle("Generating range segment files...");
     WriteAllData(requireProject()->currentFile());
-    if (c > 1)  progressBar->setMaximum(c);
+    if (c > 1) setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -838,13 +831,12 @@ void ProgressDialog::GenerateRange(QListWidget *SliceSelectorList)
                 for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) MakeRangeGreyScale(j, i, false);
         if ((SliceSelectorList->item(i))->isSelected()) recorder.after();
 
-        if (c > 1) progressBar->setValue(item_count++);
+        if (c > 1) setStep(item_count++);
         if (c > 1 && stopRequested()) break;
     }
     recorder.finish();
     LoadAllData(requireProject()->currentFile());
-    copying = false;
-    if (c > 1) close();
+    end();
 }
 
 /**
@@ -854,21 +846,17 @@ void ProgressDialog::GenerateAllBlank()
 {
 
     const ProjectSlices slices = requireProject()->slices();
-    show();
-    this->setWindowTitle("Creating initial segment files...");
-    copying = true;
-    //WriteAllData(CurrentFile);
-    progressBar->setMaximum(slices.files.count());
+    begin(QStringLiteral("Creating initial segment files..."), false);
+    setSteps(slices.files.count());
     for (int i = 0; i < slices.files.count(); i++)
     {
         MakeBlankGreyScale(requireProject()->currentSegment(), i, false);
-        progressBar->setValue(i);
-        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+        setStep(i);
+        keepPainted();
     }
 
     LoadAllData(requireProject()->currentFile());
-    copying = false;
-    close();
+    end();
 }
 
 /**
@@ -892,10 +880,8 @@ void ProgressDialog::MaskCopy(int fromfile, MainWindow *mw)
     {
         if (IsShow)
         {
-            show();
-            this->setWindowTitle("Copying Masks...");
-            copying = true;
-            progressBar->setMaximum(mw->SliceSelectorList->selectedItems().count());
+            begin(QStringLiteral("Copying Masks..."), false);
+            setSteps(mw->SliceSelectorList->selectedItems().count());
         }
         SaveMasks(requireProject()->currentFile());
         LoadMasks(fromfile);
@@ -907,8 +893,8 @@ void ProgressDialog::MaskCopy(int fromfile, MainWindow *mw)
             {
                 if (IsShow)
                 {
-                    progressBar->setValue(++count);
-                    qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+                    setStep(++count);
+                    keepPainted();
                 }
 
                 bool dflag = false;
@@ -928,8 +914,7 @@ void ProgressDialog::MaskCopy(int fromfile, MainWindow *mw)
         }
         if (IsShow)
         {
-            copying = false;
-            hide();
+            end();
         }
         LoadMasks(requireProject()->currentFile());
         ShowImage(mw->graphicsView);
@@ -996,9 +981,8 @@ void ProgressDialog::CurvesToMasks(MainWindow *mw) //create a mask from a curve
         IsShow = true;
     }
     else slicestring = "the selected slice";
-    if (QMessageBox::question(this, "Mask from Curve", "This will add all pixels in the selected curves to the mask '"
-                              + maskSettings[requireProject()->selectedMask()]->Name + "' for " + slicestring + ". Are you sure?", QMessageBox::Ok | QMessageBox::Cancel)
-            == QMessageBox::Ok)
+    if (ask(QStringLiteral("Mask from Curve"), "This will add all pixels in the selected curves to the mask '"
+            + maskSettings[requireProject()->selectedMask()]->Name + "' for " + slicestring + ". Are you sure?", WorkQuestion::OkCancel))
     {
 
         QList <bool> UseMasks;
@@ -1006,10 +990,8 @@ void ProgressDialog::CurvesToMasks(MainWindow *mw) //create a mask from a curve
 
         if (IsShow)
         {
-            show();
-            this->setWindowTitle("Modifying Masks...");
-            copying = true;
-            progressBar->setMaximum(mw->SliceSelectorList->selectedItems().count());
+            begin(QStringLiteral("Modifying Masks..."), false);
+            setSteps(mw->SliceSelectorList->selectedItems().count());
         }
 
         SaveMasks(requireProject()->currentFile());
@@ -1019,8 +1001,8 @@ void ProgressDialog::CurvesToMasks(MainWindow *mw) //create a mask from a curve
             {
                 if (IsShow)
                 {
-                    progressBar->setValue(++count);
-                    qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+                    setStep(++count);
+                    keepPainted();
                 }
 
                 //draw all the curves
@@ -1041,8 +1023,7 @@ void ProgressDialog::CurvesToMasks(MainWindow *mw) //create a mask from a curve
         LoadMasks(requireProject()->currentFile());
         if (IsShow)
         {
-            copying = false;
-            hide();
+            end();
         }
         ShowImage(mw->graphicsView);
     }
@@ -1063,14 +1044,10 @@ void ProgressDialog::CompressAllWorkingFiles(int level)
     WriteAllData(requireProject()->currentFile());
     appSettings().setFileCompressionLevel(level);
 
-    show();
-    this->setWindowTitle("Recompressing Files...");
-    copying = true;
     // Each slice is rewritten whole, and the loader reads either format: stopping between slices is safe
-    m_cancellable = true;
-    m_escapePressed = false;
+    begin(QStringLiteral("Recompressing Files..."), true);
     const auto timersPaused = pauseTimersForWork();
-    progressBar->setMaximum(slices.fileCount);
+    setSteps(slices.fileCount);
 
     for (int i = 0; i < slices.fileCount; i++)
     {
@@ -1081,13 +1058,13 @@ void ProgressDialog::CompressAllWorkingFiles(int level)
         LoadLocks(i);
         SaveLocks(i);
 
-        progressBar->setValue(i);
+        setStep(i);
         if (stopRequested()) break;
     }
     appSettings().setFileCompressionLevel(before);
 
     LoadAllData(requireProject()->currentFile());
-    copying = false;
+    end();
 }
 
 /**
@@ -1096,14 +1073,10 @@ void ProgressDialog::CompressAllWorkingFiles(int level)
  */
 void ProgressDialog::CompressAllSourceFiles(int level)
 {
-    show();
-    this->setWindowTitle("Recompressing Files...");
-    copying = true;
     // Each image is replaced whole, and the project names each where it is: stopping between images is safe
-    m_cancellable = true;
-    m_escapePressed = false;
+    begin(QStringLiteral("Recompressing Files..."), true);
     const auto timersPaused = pauseTimersForWork();
-    progressBar->setMaximum(requireProject()->slices().fullFiles.count());
+    setSteps(requireProject()->slices().fullFiles.count());
     QImage image;
 
     //do GS check
@@ -1112,10 +1085,9 @@ void ProgressDialog::CompressAllSourceFiles(int level)
     image.load(requireProject()->slices().fullFiles[0]);
 
     if (image.allGray() && image.format() != QImage::Format_Indexed8)
-        if (QMessageBox::question(this, "Convert to Greyscale?",
-                                  "The first image at least appears to be a greyscale image saved as colour.\nDo you want to convert all images to greyscale? This slow the conversion process, but will save space and increase performance.\nClick 'Yes' if you want to convert all images to greyscale, or 'No' to proceed as normal.\n"
-                                  , QMessageBox::Yes | QMessageBox::No)
-                == QMessageBox::Yes) GSflag = true;
+        if (ask(QStringLiteral("Convert to Greyscale?"),
+                QStringLiteral("The first image at least appears to be a greyscale image saved as colour.\nDo you want to convert all images to greyscale? This slow the conversion process, but will save space and increase performance.\nClick 'Yes' if you want to convert all images to greyscale, or 'No' to proceed as normal.\n"),
+                WorkQuestion::YesNo)) GSflag = true;
 
     QVector <QRgb> clut(256);
 
@@ -1177,7 +1149,7 @@ void ProgressDialog::CompressAllSourceFiles(int level)
         }
 
         done++;
-        progressBar->setValue(i);
+        setStep(i);
         if (stopRequested()) break;
     }
 
@@ -1204,7 +1176,7 @@ void ProgressDialog::CompressAllSourceFiles(int level)
         });
     }
     if (GSflag) ClearCache();
-    copying = false;
+    end();
     WriteSettings();
     if (failures > 0)
     {
@@ -1278,11 +1250,7 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, StrokeButton butto
     };
     QElapsedTimer sinceEvents; //not started: the first slice processes events, which shows the dialog
 
-    show();
-    this->setWindowTitle("Applying 3D brush...");
-    copying = true;
-    m_cancellable = true;
-    m_escapePressed = false;
+    begin(QStringLiteral("Applying 3D brush..."), true);
     int count = 0;
     double BaseOffset = slices.stretches[requireProject()->currentFile()];
     //the slices the loop below visits: forwards, then backwards, each up to the
@@ -1309,7 +1277,7 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, StrokeButton butto
                                   qAbs(slices.stretches[file] - BaseOffset));
         return guiState().brush().PixelCount > 0;
     };
-    progressBar->setMaximum(qMax(1, sliceTotal));
+    setSteps(qMax(1, sliceTotal));
     int wfile = requireProject()->currentFile();
 
     bool forwards = true;
@@ -1339,14 +1307,14 @@ bool ProgressDialog::Apply3DStroke(const QList<QPoint> &path, StrokeButton butto
                 compressing.append(QtConcurrent::run(&ThreeDStroke::compress, uncompressed));
             }
         }
-        progressBar->setValue(count++);
+        setStep(count++);
         if (!sinceEvents.isValid() || sinceEvents.elapsed() >= 50) //keep the dialog painted without paying for it on every slice
         {
             stopRequested();
             sinceEvents.restart();
         }
         WriteAllData(wfile);
-        if (m_escapePressed) //stop with this slice saved; the current slice is reloaded below
+        if (stopWasRequested()) //stop with this slice saved; the current slice is reloaded below
         {
             done = true;
             goto past;
@@ -1409,7 +1377,7 @@ past:
         painted[i].oldValues = compressed.oldValues;
     }
 
-    const bool cancelled = m_escapePressed;
+    const bool cancelled = stopWasRequested();
     if (cancelled) //put back every slice the stroke changed
     {
         for (const ThreeDStrokeSlice &record : std::as_const(painted))
@@ -1419,7 +1387,7 @@ past:
             WriteAllData(record.slice);
         }
     }
-    copying = false;
+    end();
     LoadAllData(requireProject()->currentFile());
     if (cancelled && currentSliceBefore && keepRecords) //and the current slice as it was before the drag
     {

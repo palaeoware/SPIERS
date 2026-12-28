@@ -150,6 +150,7 @@ HEADERS += \
     $$PWD/src/app/appsettings.h \
     $$PWD/src/app/failurereport.h \
     $$PWD/src/app/guistate.h \
+    $$PWD/src/app/workprogress.h \
     $$PWD/../SPIERScommon/src/customstyletheme.h \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.h \
     $$PWD/../SPIERScommon/src/colourswatchlabel.h \
@@ -267,6 +268,7 @@ SOURCES += \
     $$PWD/src/app/appsettings.cpp \
     $$PWD/src/app/failurereport.cpp \
     $$PWD/src/app/guistate.cpp \
+    $$PWD/src/app/workprogress.cpp \
     $$PWD/../SPIERScommon/src/customstyletheme.cpp \
     $$PWD/../SPIERScommon/src/advancedpreferencesdialog.cpp \
     $$PWD/../SPIERScommon/src/colourswatchlabel.cpp \

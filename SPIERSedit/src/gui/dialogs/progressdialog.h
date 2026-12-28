@@ -23,6 +23,7 @@
 #include <QListWidget>
 
 #include "ui_copying.h"
+#include "app/workprogress.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "processing/beamhardening.h"
 #include "undo/threedstroke.h"
@@ -33,7 +34,7 @@
 /**
  * @brief The ProgressDialog class
  */
-class ProgressDialog : public QDialog, public Ui::Copying
+class ProgressDialog : public QDialog, public Ui::Copying, public WorkProgress
 {
     Q_OBJECT
 public:
@@ -58,6 +59,15 @@ public:
     bool copying;
 
     void GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *bh);
+
+    void begin(const QString &title, bool cancellable, bool visible = true) override;
+    void setSteps(int steps) override;
+    void setStep(int step) override;
+    void keepPainted() override;
+    bool stopRequested() override;
+    bool stopWasRequested() const override;
+    void end() override;
+    bool ask(const QString &title, const QString &text, WorkQuestion buttons) override;
 protected:
     void closeEvent(QCloseEvent *event) override;
 
@@ -65,8 +75,6 @@ public slots:
     void reject() override;
 
 private:
-    bool stopRequested();
-
     QVector <uchar> LCE_sample;
     bool m_cancellable = false;   /// The work in hand can stop part-way (the 3D brush, generation, copying, new segment files, recompression)
     bool m_escapePressed = false; /// Escape pressed or the dialog closed while cancellable work runs
