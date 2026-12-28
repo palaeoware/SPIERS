@@ -31,6 +31,9 @@ class QString;
  **/
 bool GetSettings(QDir srcdir);
 
+/// Why the settings file @p fileName cannot be imported (a version other than SPIERS 1.1's); empty if it can, or cannot be opened
+QString legacySettingsUnsupported(const QString &fileName);
+
 /// Whether the SPIERS 1.1 settings file @p fileName ends before everything GetSettings() reads (Import asks first)
 bool LegacySettingsEndEarly(const QString &fileName);
 

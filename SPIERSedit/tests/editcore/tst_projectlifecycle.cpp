@@ -2093,6 +2093,47 @@ void TestProjectLifecycle::importStopsOnEscape()
     }
 }
 
+/**
+ *
+ * File > Import of a SPIERS dataset whose settings file is of a version
+ * that cannot be imported says so and stops before changing anything: the
+ * open project stays open and no folder is made. It used to quit.
+ *
+ **/
+void TestProjectLifecycle::importOfAnUnsupportedVersionKeepsTheOpenProject()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_import_version_open");
+    spec.slices = 3;
+    spec.seed = 89;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const QString openSettings = requireProject()->fullSettingsFileName();
+
+    const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_version");
+    const QStringList files = writeLegacyDataset(folder, 3);
+    QStringList lines;
+    for (int version : {0, 2, 3, 7})
+    {
+        QFile settings(folder + QStringLiteral("/imed/settings.dat"));
+        QVERIFY(settings.open(QIODevice::ReadWrite));
+        QDataStream out(&settings);
+        out.setByteOrder(QDataStream::LittleEndian);
+        out << static_cast<qint16>(-version);
+        settings.close();
+
+        DialogResponder::instance()->reset();
+        Harness::answerImportDialogs(files, QStringLiteral("imported"));
+        Harness::invokeWindowSlot("Menu_File_Import");
+        Harness::processEvents();
+        lines << QStringLiteral("version %1: ").arg(version) + DialogResponder::instance()->messages().join(QStringLiteral(" | "));
+        QCOMPARE(requireProject()->fullSettingsFileName(), openSettings);
+        QVERIFY(!QDir(folder + QStringLiteral("/imported")).exists());
+        QVERIFY(guiState().active());
+    }
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_import_unsupported"), lines);
+}
+
 void TestProjectLifecycle::importAsksAboutADamagedSettingsFile_data()
 {
     // The bytes from the colour scale (the "v4" fields) to the end of writeLegacySettings()'s file

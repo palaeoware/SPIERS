@@ -58,6 +58,7 @@ private slots:
     void saveAsStopsOnEscape();
     void importLegacyDataset();
     void importStopsOnEscape();
+    void importOfAnUnsupportedVersionKeepsTheOpenProject();
     void importAsksAboutADamagedSettingsFile_data();
     void importAsksAboutADamagedSettingsFile();
     void missingSegmentFileLoadsEmpty();

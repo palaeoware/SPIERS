@@ -150,19 +150,31 @@ static QString GetString(QDataStream *in, int &readErrors)
 
 /**
  *
- * Reports a settings file from an older SPIERS that cannot be imported:
- * @p version is its file version (1, 2, 4 or 5), or 0 for a file from
- * before file versions.
+ * Why a settings file whose first field is @p storedVersion cannot be
+ * imported; empty for version -6 (SPIERS 1.1), the one that can. The file
+ * versions are stored negated; 0 or more is a file from before versions.
  *
  **/
-static void unsupportedLegacyVersion(int version)
+static QString unsupportedVersionMessage(int storedVersion)
 {
-    if (version == 0)
+    if (storedVersion >= 0)
     {
-        Error("Import from this version of SPIERS not implemented - convert to most recent VB version, then try again");
-        return;
+        return QStringLiteral("Import from this version of SPIERS not implemented - convert to most recent VB version, then try again");
     }
-    Error(QString("Import from this version of SPIERS (file version %1) not implemented - convert to most recent VB version, then try again").arg(version));
+    switch (storedVersion)
+    {
+    case -1:
+    case -2:
+    case -4:
+    case -5:
+        return QString("Import from this version of SPIERS (file version %1) not implemented - convert to most recent VB version, then try again").arg(-storedVersion);
+    case -3:
+        return QStringLiteral("ERROR - file version 3 not supported");
+    case -6:
+        return QString();
+    default:
+        return QString::asprintf("Settings file is version %d - too recent for this version of SPIERSedit, sorry!", storedVersion);
+    }
 }
 
 static void GetSettingsMinus6(QDataStream *in)
@@ -688,32 +700,29 @@ bool GetSettings(QDir srcdir)
     int readErrors = 0; // the version field only: GetSettingsMinus6() counts its own
     tempint = GetShort(&in, readErrors);
 
-    if (tempint >= 0) // '-1 or lower for future versions - this catches files predating file versioning system
+    // Import checks the version first (legacySettingsUnsupported()); the defaults stay for another version
+    const QString unsupported = unsupportedVersionMessage(tempint);
+    if (!unsupported.isEmpty())
     {
-        unsupportedLegacyVersion(0);
+        Message(unsupported);
         return true;
     }
-
-    switch (tempint)
-    {
-    case -1:
-    case -2:
-    case -4:
-    case -5:
-        unsupportedLegacyVersion(-tempint);
-        break;
-    case -3:
-        Error("ERROR - file version 3 not supported");
-        break;
-    case -6:
-        GetSettingsMinus6(&in);
-        break;
-    default:
-        QString temp = QString::asprintf("Settings file is version %d - too recent for this version of SPIERSedit, sorry!", tempint);
-        Error(temp);
-    }
+    GetSettingsMinus6(&in);
     file.close();
     return true;
+}
+
+QString legacySettingsUnsupported(const QString &fileName)
+{
+    QFile file(fileName);
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        return QString(); // GetSettings() uses the defaults
+    }
+    QDataStream in(&file);
+    in.setByteOrder(QDataStream::LittleEndian);
+    int readErrors = 0;
+    return unsupportedVersionMessage(GetShort(&in, readErrors));
 }
 
 /**
