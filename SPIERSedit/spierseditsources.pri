@@ -48,6 +48,7 @@ FORMS += \
 
 HEADERS += \
     $$PWD/src/processing/display.h \
+    $$PWD/src/processing/generation.h \
     $$PWD/src/processing/maskcopy.h \
     $$PWD/src/processing/generationmethod.h \
     $$PWD/src/ml/mlprogress.h \
@@ -131,6 +132,7 @@ HEADERS += \
     $$PWD/src/gui/panels/panelscrollarea.h \
     $$PWD/src/gui/dialogs/slowworkprogress.h \
     $$PWD/src/gui/widgets/actionicons.h \
+    $$PWD/src/undo/slicechangerecorder.h \
     $$PWD/src/undo/threedstroke.h \
     $$PWD/src/gui/views/threedstrokepainter.h \
     $$PWD/src/gui/panels/undohistorypanel.h \
@@ -168,6 +170,7 @@ HEADERS += \
 
 SOURCES += \
     $$PWD/src/processing/display.cpp \
+    $$PWD/src/processing/generation.cpp \
     $$PWD/src/processing/maskcopy.cpp \
     $$PWD/src/processing/beamhardening.cpp \
     $$PWD/src/gui/views/beamhardeningcentericon.cpp \
@@ -253,6 +256,7 @@ SOURCES += \
     $$PWD/src/gui/panels/panelscrollarea.cpp \
     $$PWD/src/gui/dialogs/slowworkprogress.cpp \
     $$PWD/src/gui/widgets/actionicons.cpp \
+    $$PWD/src/undo/slicechangerecorder.cpp \
     $$PWD/src/undo/threedstroke.cpp \
     $$PWD/src/gui/views/threedstrokepainter.cpp \
     $$PWD/src/gui/panels/undohistorypanel.cpp \

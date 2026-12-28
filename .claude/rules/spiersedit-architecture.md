@@ -181,8 +181,9 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   pixel changes (`mergePixelChangesIntoStep()`: XOR of XORs) and recounts the step's size
   (`noteNewestStepChanged(dataSize)`). `ApplyUndoGenerationSettings()` sets the controls with signals blocked, so
   Undo and Redo never generate.
-- Generate (every tab but machine learning) is a `CommandStep`. The generation loops in `ProgressDialog` record each
-  selected slice other than the current one with a `GenerationUndoRecorder` (whole-slice `ThreeDStrokeSlice` records
+- Generate (every tab but machine learning) is a `CommandStep`. The generation loops (`processing/generation`) record each
+  selected slice other than the current one with the recorder `makeGenerationRecorder()` gives (`undo/slicechangerecorder.h`;
+  the GUI's is `GenerationUndoRecorder` in `commandstep.cpp`, set by `MainWindow`: whole-slice `ThreeDStrokeSlice` records
   of the segments it writes, compressed on the pool threads) and hand them to the open step through
   `MainWindow::commandSliceWork()`; the outermost `CommandStep` stores them as the step's `OtherSlices` (Undo and Redo
   apply them as for a 3D stroke) and the current slice through the pixel baseline. Outside a `CommandStep` nothing is
@@ -297,9 +298,9 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 |--------|-------|
 | `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals` |
 | `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
-| `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke` |
+| `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke`, `SliceChangeRecorder` (how generation records other slices for its step) |
 | `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer`, copying a dataset (`datasetcopy`), recompressing every working or source file (`recompression`), creating and deleting segment files (`segmentfiles`); work moved out of `ProgressDialog` takes a `WorkProgress &` |
-| `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction, mask copying and masks from curves (`maskcopy`: selections come in as index lists, the caller redraws) |
+| `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction, mask copying and masks from curves (`maskcopy`: selections come in as index lists, the caller redraws), generation over the selected slices (`generation`) |
 | `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list); `MLProgress` (`mlprogress.h`) and `MLInterfaceListener` (`mlinterfacelistener.h`), how ML work shows progress and its model without knowing the GUI |
 | `ml/features/` | `MLFeature` and one class per feature |
 | `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel, `CommandStep` and `KeepLargeUndo()` (`commandstep.h`) |

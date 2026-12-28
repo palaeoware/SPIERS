@@ -23,7 +23,10 @@
 #include <QList>
 #include <QString>
 
+#include <memory>
+
 class MainWindow;
+class SliceChangeRecorder;
 
 /**
  *
@@ -35,6 +38,17 @@ class MainWindow;
  *
  **/
 bool KeepLargeUndo(qint64 estimate, const QString &title, const QString &question);
+
+/**
+ *
+ * The recorder generation uses inside a CommandStep (set by MainWindow with
+ * setGenerationRecorderFactory()): whole-slice records of the segments
+ * @p segments on each slice of @p selectedSlices other than the current one,
+ * handed to the open step's commandSliceWork() by finish(). Above the undo
+ * memory threshold it asks KeepLargeUndo() first (once a step or run).
+ *
+ **/
+std::unique_ptr<SliceChangeRecorder> makeGenerationUndoRecorder(const QList<int> &selectedSlices, const QList<int> &segments);
 
 /**
  *

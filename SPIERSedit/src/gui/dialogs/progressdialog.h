@@ -39,16 +39,10 @@ class ProgressDialog : public QDialog, public Ui::Copying, public WorkProgress
     Q_OBJECT
 public:
     ProgressDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-    void GenerateLCE(QListWidget *SliceSelectorList);
-    void GenerateGradient(QListWidget *SliceSelectorList);
-    void GenerateLinear(QListWidget *SliceSelectorList);
-    void GenerateRange(QListWidget *SliceSelectorList);
-    void GenerateAllBlank();
     bool Apply3DStroke(const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes = nullptr,
                        bool keepRecords = true);
     bool copying;
 
-    void GenerateRadial(QListWidget *SliceSelectorList, BeamHardening *bh);
 
     void begin(const QString &title, bool cancellable, bool visible = true) override;
     void setSteps(int steps) override;

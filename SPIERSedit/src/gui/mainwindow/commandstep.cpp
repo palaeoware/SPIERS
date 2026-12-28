@@ -18,13 +18,125 @@
 #include "gui/mainwindow/commandstep.h"
 #include "app/guistate.h"
 #include "gui/mainwindow/mainwindow.h"
+#include "io/fileio.h"
 #include "project/projectmanager.h"
+#include "undo/slicechangerecorder.h"
 #include "undo/threedstroke.h"
 
 #include <QCheckBox>
+#include <QFuture>
+#include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRect>
 #include <QScopeGuard>
+#include <QtConcurrent/QtConcurrentRun>
+
+namespace
+{
+/**
+ *
+ * Records what Generate changes on each selected slice other than the
+ * current one, for its undo step (the current slice's change is in the step's
+ * pixel changes). Only inside a CommandStep, which takes the records when it
+ * ends; elsewhere (machine learning, test data) nothing is recorded. Above the
+ * undo memory threshold the user is asked first; no undo records nothing and
+ * the step clears the history instead. Use: before(slice), generate the
+ * slice, after(); finish() once the loop is done.
+ *
+ **/
+class GenerationUndoRecorder : public SliceChangeRecorder
+{
+public:
+    GenerationUndoRecorder(const QList<int> &selectedSlices, const QList<int> &segments)
+    {
+        if (guiState().openCommandSteps() == 0 || segments.isEmpty()) return;
+        const ProjectGeometry geometry = requireProject()->geometry();
+        qint64 otherSlices = 0;
+        for (int slice : selectedSlices) if (slice != requireProject()->currentFile()) otherSlices++;
+        if (otherSlices == 0) return;
+        // Each slice stores its changes and its old values for the segments it writes: at most twice the grey data
+        const qint64 estimate = otherSlices * segments.count() * static_cast<qint64>(geometry.fwidth4) * geometry.fheight * 2;
+        // Asked once for a step, and once for a run of changes (a held arrow, a drag) that the step continues
+        MainWindow::CommandSliceWork &work = g_mainWindow->commandSliceWork();
+        const GuiState::LargeUndoRunAnswer run = guiState().largeUndoRunAnswer();
+        bool keep = true;
+        if (work.answered) keep = work.keep;
+        else if (run.valid && run.label == work.label && run.revision == requireProject()->undoHistory().revision()) keep = run.keep;
+        else keep = KeepLargeUndo(estimate, QStringLiteral("Generate Undo"),
+                           QStringLiteral("Making this generation undoable may need up to %1 of memory (it changes %2 other slices).\n\n"
+                                          "Keep undo: the generation can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
+                                          "No undo: nothing is stored. The generation cannot be undone, and the undo history is cleared.")
+                           .arg(QLocale().formattedDataSize(estimate)).arg(otherSlices));
+        work.answered = true;
+        work.keep = keep;
+        if (!keep)
+        {
+            work.discardUndo = true;
+            return;
+        }
+        m_recording = true;
+        m_area = QRect(0, 0, geometry.fwidth, geometry.fheight);
+        m_segments = segments;
+    }
+
+    /// Before @p slice is generated: loads it (generation loads it again, unchanged) and keeps what it writes
+    void before(int slice) override
+    {
+        m_current = ThreeDStrokeSlice();
+        if (!m_recording || slice == requireProject()->currentFile()) return;
+        LoadAllData(slice);
+        m_current.slice = slice;
+        m_current.area = m_area;
+        m_current.segments = m_segments;
+        m_current.before = ThreeDStroke::pack(m_current);
+    }
+
+    /// After the slice given to before() was generated (it is still in the editor's buffers): keeps what changed
+    void after() override
+    {
+        if (m_current.slice < 0) return;
+        ThreeDStrokeChanges uncompressed;
+        if (ThreeDStroke::recordChanges(&m_current, &uncompressed))
+        {
+            m_records.append(m_current);
+            m_compressing.append(QtConcurrent::run(&ThreeDStroke::compress, uncompressed));
+        }
+        m_current = ThreeDStrokeSlice();
+    }
+
+    /// Hands the finished records to the open CommandStep, and notes that the current slice may have changed
+    void finish() override
+    {
+        if (guiState().openCommandSteps() == 0) return;
+        for (int i = 0; i < m_records.count(); i++) //complete once compressed
+        {
+            const ThreeDStrokeChanges compressed = m_compressing[i].result();
+            m_records[i].changes = compressed.changes;
+            m_records[i].oldValues = compressed.oldValues;
+        }
+        MainWindow::CommandSliceWork &work = g_mainWindow->commandSliceWork();
+        work.currentSliceChanged = true;
+        // A step that generates twice (a range drag also sets the range boxes, which generate) keeps one record a slice
+        if (!ThreeDStroke::mergeRecords(&work.otherSlices, m_records)) work.otherSlices.append(m_records);
+        m_records.clear();
+        m_compressing.clear();
+    }
+
+private:
+    bool m_recording = false;                           /// Recording: inside a CommandStep, and undo kept
+    QRect m_area;                                       /// The whole slice
+    QList<int> m_segments;                              /// The segments generation writes
+    ThreeDStrokeSlice m_current;                        /// The slice being generated (slice -1: none)
+    QList<ThreeDStrokeSlice> m_records;                 /// Each other slice that changed
+    QList<QFuture<ThreeDStrokeChanges>> m_compressing;  /// Each record's compression, on the pool threads
+};
+}
+
+std::unique_ptr<SliceChangeRecorder> makeGenerationUndoRecorder(const QList<int> &selectedSlices, const QList<int> &segments)
+{
+    return std::make_unique<GenerationUndoRecorder>(selectedSlices, segments);
+}
 
 bool KeepLargeUndo(qint64 estimate, const QString &title, const QString &question)
 {

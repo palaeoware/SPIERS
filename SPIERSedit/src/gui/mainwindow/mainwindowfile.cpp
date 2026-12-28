@@ -19,6 +19,7 @@
 #include "gui/mainwindow/mainwindow.h"
 #include "app/appsettings.h"
 #include "processing/display.h"
+#include "processing/generation.h"
 #include "gui/views/sliceimage.h"
 #include "io/datasetcopy.h"
 #include "io/fileio.h"
@@ -748,7 +749,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 
     //set up greyscale files - use progress bar window
     ProgressDialog cop;
-    cop.GenerateAllBlank();
+    generateAllBlank(cop);
 
     RecentFile(requireProject()->fullSettingsFileName());
 

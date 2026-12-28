@@ -20,10 +20,12 @@
 #include "processing/beamhardening.h"
 #include "gui/views/beamhardeningcentericon.h"
 #include "processing/display.h"
+#include "processing/generation.h"
 #include "gui/views/sliceimage.h"
 #include "app/guistate.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/dialogs/mladdfeature.h"
+#include "gui/panels/curvespanel.h"
 #include "gui/panels/mlfeatureuimanager.h"
 #include "ml/mlinterface.h"
 #include "gui/dialogs/progressdialog.h"
@@ -239,7 +241,7 @@ void GenerationPanel::on_GenerateButton_clicked()
 
     //save all my data
     ProgressDialog dialog;
-    if (method() == GenerationMethod::Linear) dialog.GenerateLinear(m_window->SliceSelectorList);
+    if (method() == GenerationMethod::Linear) generateLinear(dialog, m_window->selectedSlices());
     if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->Generate(m_window->selectedSlices(), [this](const QStringList &zeroedNames)
     {
         return QMessageBox::question(m_window,
@@ -250,12 +252,19 @@ void GenerationPanel::on_GenerateButton_clicked()
                                      QMessageBox::No)
                == QMessageBox::Yes;
     });
-    if (method() == GenerationMethod::Range) dialog.GenerateRange(m_window->SliceSelectorList);
-    if (method() == GenerationMethod::LCE) dialog.GenerateLCE(m_window->SliceSelectorList);
-    if (method() == GenerationMethod::Radial) dialog.GenerateRadial(m_window->SliceSelectorList, m_window->bh);
+    if (method() == GenerationMethod::Range) generateRange(dialog, m_window->selectedSlices());
+    if (method() == GenerationMethod::LCE) generateLCE(dialog, m_window->selectedSlices());
+    if (method() == GenerationMethod::Radial) generateRadial(dialog, m_window->selectedSlices(), m_window->bh);
     if (method() == GenerationMethod::Gradient)
     {
-        dialog.GenerateGradient(m_window->SliceSelectorList);
+        if (requireProject()->selectedCurve() == -1 || m_window->curvesPanel->selectedCurves().count() != 1)
+        {
+            QMessageBox::warning(nullptr, "Cannot proceed", "You must have one and only one curve selected to use gradient generation", QMessageBox::Ok);
+        }
+        else
+        {
+            generateGradient(dialog, m_window->selectedSlices());
+        }
         chkGradientsPreview->setChecked(false); //always turn off preview after a generate
     }
     ShowImage(m_window->graphicsView);

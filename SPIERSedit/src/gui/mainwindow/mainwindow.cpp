@@ -17,6 +17,7 @@
 
 #include "project/curve.h"
 #include "gui/mainwindow/mainwindow.h"
+#include "gui/mainwindow/commandstep.h"
 #include "../../../../SPIERScommon/src/crashdetector.h"
 #include "../../../../SPIERScommon/src/netmodule.h"
 #include "gui/dialogs/aboutdialog.h"
@@ -36,6 +37,7 @@
 #include "gui/views/rangehistogramview.h"
 #include "gui/dialogs/settingsdialog.h"
 #include "project/slicewriter.h"
+#include "undo/slicechangerecorder.h"
 #include "gui/panels/undohistorypanel.h"
 #include "ml/mlinterface.h"
 #include "ml/mlprogress.h"
@@ -101,6 +103,8 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     });
     // Machine-learning work shows its progress in the ML dialog
     MLProgress::setListener(MLUpdateBlockingDialog::progressListener());
+    // Generation inside a command records the other slices it changes for the command's undo step
+    setGenerationRecorderFactory(&makeGenerationUndoRecorder);
     // Saving the .spe takes what only the window holds into the project first
     setSettingsWriteHandler([this]()
     {
