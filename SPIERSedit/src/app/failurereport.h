@@ -19,6 +19,7 @@
 #define FAILUREREPORT_H
 
 #include <QString>
+#include <QStringList>
 
 #include <functional>
 
@@ -96,16 +97,45 @@ void setReadFailureHandler(const std::function<ReadFailureChoice(const QString &
 
 /**
  *
- * Reports that a cache file (machine learning) could not be read or
- * written. The caller carries on as if it were missing: what it held is
- * computed again. The handler warns the user, unless they asked not to be
- * told again; off the GUI thread it is only logged.
+ * Reports that the cache file (machine learning) @p path could not be used:
+ * @p problem says why. The caller has removed it and carries on as if it
+ * were missing: what it held is computed again. Inside a CacheFailureBatch
+ * the reports are collected and the user warned once when the batch ends;
+ * otherwise at once. Off the GUI thread it is only logged.
  *
  **/
-void reportCacheFailure(const QString &message);
+void reportCacheFailure(const QString &path, const QString &problem);
 
-/// Sets the handler reportCacheFailure() calls on the GUI thread
+/**
+ *
+ * The warning for the cache files @p failures ("path: problem", in the
+ * order found), as the handler shows it: how many, the first few, and
+ * that their features are computed again.
+ *
+ **/
+QString cacheFailureSummary(const QStringList &failures);
+
+/// Sets the handler that warns the user (cacheFailureSummary()'s text), on the GUI thread
 void setCacheFailureHandler(const std::function<void(const QString &message)> &handler);
+
+/**
+ *
+ * While one is alive (on the GUI thread), cache failures are collected; the
+ * outermost one warns once for all of them when it ends. Machine-learning
+ * runs (train, generate, ...) open one, so a run warns at most once.
+ *
+ **/
+class CacheFailureBatch
+{
+public:
+    CacheFailureBatch();
+    ~CacheFailureBatch();
+    CacheFailureBatch(const CacheFailureBatch &) = delete;
+    CacheFailureBatch &operator=(const CacheFailureBatch &) = delete;
+
+private:
+    bool m_counted; /// Opened on the GUI thread (others are not counted)
+};
 
 /// Whether this is the GUI thread (the application's), where handlers may show dialogs
 bool onGuiThread();

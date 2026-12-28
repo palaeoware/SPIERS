@@ -262,8 +262,10 @@ until that is answered. A newer write of the same file replaces a held one. Befo
 sets the handlers; off the GUI thread a report is only logged): `reportProgramError()` for a check that
 should never fail (then carry on with a safe default), `reportWriteFailure()` for a file that cannot be
 written, `reportReadFailure()` for a slice file that cannot be read (Retry now, or Continue without it).
-`reportCacheFailure()` for a machine-learning cache file that cannot be read or written: the file is removed and
-the feature computed again; the user is warned each time unless they tick "Don't warn me again" (this session).
+`reportCacheFailure()` for a machine-learning cache file (whole-slice or tiled) that cannot be read or written: the
+file is removed and the feature computed again. Inside a `CacheFailureBatch` (each `MLInterface` run opens one) the
+failures are collected and the user warned once at its end, unless they ticked "Don't warn me again" (this session).
+A new machine-learning run that reads or writes cache files opens a batch too.
 Tests reach them with `DialogResponder` (the `Failures` suite; machine learning in `Generation`).
 
 Continue without it gives a stand-in (a black source image, blank masks or locks) that is never cached, and

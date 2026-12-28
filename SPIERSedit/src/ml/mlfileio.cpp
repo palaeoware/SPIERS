@@ -250,8 +250,7 @@ static void cacheFileNotWritten(QFile &file, const QString &problem)
     const QString name = file.fileName();
     file.close();
     QFile::remove(name);
-    reportCacheFailure(QStringLiteral("Could not write the machine-learning cache file %1 (%2). The feature is kept in memory and computed again "
-                                      "when it is next needed. Check the disk has space.").arg(name, problem));
+    reportCacheFailure(name, QStringLiteral("not written (%1)").arg(problem));
 }
 
 /**
@@ -266,8 +265,7 @@ static void cacheFileNotRead(QFile &file, const QString &problem)
     const QString name = file.fileName();
     file.close();
     QFile::remove(name);
-    reportCacheFailure(QStringLiteral("Could not use the machine-learning cache file %1 (%2). It is ignored, and the feature is computed again.")
-                       .arg(name, problem));
+    reportCacheFailure(name, problem);
 }
 
 /**
@@ -378,22 +376,29 @@ bool MLFileIO::LoadMatTiles(
         return false;
     if (!file.open(QIODevice::ReadOnly))
     {
-        qWarning() << "Could not open tiled feature cache:"
-                   << filename;
+        cacheFileNotRead(file, QStringLiteral("it could not be opened"));
         return false;
     }
 
     MatTileFileHeader header;
-    if (!ReadTileHeader(file, header)
-            || !TileHeaderMatches(
-                header,
-                x,
-                y,
-                CV_32F,
-                tileSize))
+    if (!ReadTileHeader(file, header))
     {
-        qWarning() << "Ignoring incompatible tiled feature cache:"
-                   << filename;
+        cacheFileNotRead(file, QStringLiteral("its header could not be read"));
+        return false;
+    }
+    if (header.magic != kTileMagic)
+    {
+        cacheFileNotRead(file, QStringLiteral("it is not a cache file"));
+        return false;
+    }
+    if (header.version != kTileVersion)
+    {
+        cacheFileNotRead(file, QStringLiteral("it is from another version of SPIERSedit (cache version %1)").arg(header.version));
+        return false;
+    }
+    if (!TileHeaderMatches(header, x, y, CV_32F, tileSize))
+    {
+        qDebug() << "Tiled feature cache of another size or tiling - ignoring:" << filename; // as the whole-slice files: rewritten when saved
         return false;
     }
 
@@ -401,8 +406,7 @@ bool MLFileIO::LoadMatTiles(
         ReadTileDirectory(file, header);
     if (entries.size() != header.tileCount)
     {
-        qWarning() << "Ignoring invalid tiled feature directory:"
-                   << filename;
+        cacheFileNotRead(file, QStringLiteral("its tile directory is damaged"));
         return false;
     }
 
@@ -655,7 +659,7 @@ void MLFileIO::SaveSignedVisualisation(
     filename.append(QStringLiteral(".png"));
     if (!cv::imwrite(filename.toStdString(), visualisation))
     {
-        reportCacheFailure(QStringLiteral("Could not write the machine-learning feature picture %1. Check the disk has space.").arg(filename));
+        reportCacheFailure(filename, QStringLiteral("feature picture not written"));
     }
 }
 

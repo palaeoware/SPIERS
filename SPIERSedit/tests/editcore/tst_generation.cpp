@@ -1304,7 +1304,7 @@ int cacheWarnings()
     int count = 0;
     for (const QString &message : DialogResponder::instance()->messages())
     {
-        if (message.startsWith(QStringLiteral("Machine-learning cache: Could not use the machine-learning cache file")))
+        if (message.startsWith(QStringLiteral("Machine-learning cache: ")))
         {
             count++;
         }
@@ -1315,9 +1315,10 @@ int cacheWarnings()
 /**
  *
  * A machine-learning cache file that is not one (damaged, or from another
- * version) is treated as missing: the user is warned, the feature is
- * computed again and the file written anew. "Don't warn me again" stops the
- * warnings for the rest of the session. It used to quit.
+ * version) is treated as missing: the user is warned once for the run
+ * (however many files), the feature is computed again and the file written
+ * anew. "Don't warn me again" stops the warnings for the rest of the
+ * session. It used to quit.
  *
  **/
 void TestGeneration::machineLearningRebuildsADamagedCacheFile()
@@ -1347,12 +1348,24 @@ void TestGeneration::machineLearningRebuildsADamagedCacheFile()
         Harness::processEvents(200);
     };
 
-    // Damaged: warned (the responder answers Ok), computed again and rewritten
+    // Damaged, whole-slice and tiled: warned once (the responder answers Ok), computed again and rewritten
     damageFiles(cacheFiles);
+    const QDir folder(MLFileIO::GetWorkingPath());
+    QStringList tiledFiles;
+    for (const QString &name : folder.entryList({QStringLiteral("ml_000002_*.tiles")}, QDir::Files, QDir::Name))
+    {
+        tiledFiles << folder.filePath(name);
+    }
+    QVERIFY(!tiledFiles.isEmpty());
+    damageFiles(tiledFiles);
     DialogResponder::instance()->reset();
     generateSlice2();
-    QVERIFY2(cacheWarnings() > 0, qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
-    QCOMPARE(cacheWarnings(), DialogResponder::instance()->messages().size());
+    QCOMPARE(cacheWarnings(), 1);
+    QCOMPARE(DialogResponder::instance()->messages().size(), 1);
+    const QString warning = DialogResponder::instance()->messages().at(0);
+    QVERIFY2(warning.contains(QStringLiteral(" machine-learning cache files could not be used")), qPrintable(warning));
+    QVERIFY2(warning.contains(QStringLiteral(".bin: it is not a cache file")), qPrintable(warning));
+    QVERIFY2(warning.startsWith(QStringLiteral("Machine-learning cache: %1 machine-learning cache files").arg(cacheFiles.size() + tiledFiles.size())), qPrintable(warning));
     int rewritten = 0;
     for (const QString &path : cacheFiles)
     {

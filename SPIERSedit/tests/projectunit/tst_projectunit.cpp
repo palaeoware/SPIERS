@@ -25,6 +25,7 @@
  **/
 
 #include "app/appsettings.h"
+#include "app/failurereport.h"
 #include "io/spe/speformat.h"
 #include "project/curve.h"
 #include "app/guistate.h"
@@ -41,6 +42,7 @@
 #include <QImage>
 #include <QList>
 #include <QSet>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -102,6 +104,7 @@ private slots:
     void listGettersReturnSnapshots();
     void addAndRemoveObjects();
     void newOutputObjectHasNoHotkey();
+    void cacheFailuresInABatchWarnOnce();
     void curveIdsAreNeverReused();
     void maskAndSegmentIdsAreNeverReused();
     void takeEmptiesTheList();
@@ -1816,6 +1819,57 @@ void TestProjectUnit::speFileWithoutChunksClearsKeptChunks()
     data.version = version;
     readSpe(in, data);
     QVERIFY(data.keptChunks.isEmpty());
+}
+
+/**
+ *
+ * Cache failures inside a batch (nested too) give one warning when the
+ * outermost ends, naming the first five and counting the rest; outside a
+ * batch each warns at once.
+ *
+ **/
+void TestProjectUnit::cacheFailuresInABatchWarnOnce()
+{
+    QStringList warnings;
+    setCacheFailureHandler([&warnings](const QString &message)
+    {
+        warnings << message;
+    });
+    const auto removeHandler = qScopeGuard([]()
+    {
+        setCacheFailureHandler(nullptr);
+    });
+
+    {
+        CacheFailureBatch outer;
+        for (int i = 0; i < 4; i++)
+        {
+            reportCacheFailure(QStringLiteral("a%1.bin").arg(i), QStringLiteral("damaged"));
+        }
+        {
+            CacheFailureBatch inner;
+            for (int i = 4; i < 7; i++)
+            {
+                reportCacheFailure(QStringLiteral("a%1.bin").arg(i), QStringLiteral("damaged"));
+            }
+        }
+        QCOMPARE(warnings.size(), 0);
+    }
+    QCOMPARE(warnings.size(), 1);
+    QVERIFY2(warnings[0].startsWith(QStringLiteral("7 machine-learning cache files could not be used.")), qPrintable(warnings[0]));
+    QVERIFY(warnings[0].contains(QStringLiteral("\na4.bin: damaged")));
+    QVERIFY(!warnings[0].contains(QStringLiteral("a5.bin")));
+    QVERIFY(warnings[0].endsWith(QStringLiteral("\n... and 2 more.")));
+
+    {
+        CacheFailureBatch empty;
+    }
+    QCOMPARE(warnings.size(), 1);
+
+    reportCacheFailure(QStringLiteral("b.bin"), QStringLiteral("not written (disk full)"));
+    QCOMPARE(warnings.size(), 2);
+    QVERIFY2(warnings[1].startsWith(QStringLiteral("A machine-learning cache file could not be used.")), qPrintable(warnings[1]));
+    QVERIFY(warnings[1].endsWith(QStringLiteral("\nb.bin: not written (disk full)")));
 }
 
 QTEST_GUILESS_MAIN(TestProjectUnit)

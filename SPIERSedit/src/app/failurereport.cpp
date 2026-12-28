@@ -25,6 +25,8 @@ static std::function<void(const QString &)> s_programErrorHandler;              
 static std::function<WriteFailureChoice(const QString &, bool)> s_writeFailureHandler; /// See setWriteFailureHandler()
 static std::function<ReadFailureChoice(const QString &)> s_readFailureHandler;         /// See setReadFailureHandler()
 static std::function<void(const QString &)> s_cacheFailureHandler;                    /// See setCacheFailureHandler()
+static int s_cacheBatchDepth = 0;                                                      /// Open CacheFailureBatch objects (GUI thread)
+static QStringList s_cacheBatchFailures;                                               /// Failures collected by the open batches
 
 bool onGuiThread()
 {
@@ -84,11 +86,66 @@ void setCacheFailureHandler(const std::function<void(const QString &message)> &h
     s_cacheFailureHandler = handler;
 }
 
-void reportCacheFailure(const QString &message)
+QString cacheFailureSummary(const QStringList &failures)
 {
-    qWarning().noquote() << message;
-    if (s_cacheFailureHandler && onGuiThread())
+    const int shown = 5; /// Files named in the warning
+    QString text = failures.size() == 1
+                   ? QStringLiteral("A machine-learning cache file could not be used. It was removed, and its feature is computed again when needed.")
+                   : QStringLiteral("%1 machine-learning cache files could not be used. They were removed, and their features are computed again "
+                                    "when needed.").arg(failures.size());
+    text += QStringLiteral(" If this keeps happening, check the disk has space and the files are not read-only.\n");
+    for (int i = 0; i < failures.size() && i < shown; i++)
     {
-        s_cacheFailureHandler(message);
+        text += QStringLiteral("\n") + failures.at(i);
+    }
+    if (failures.size() > shown)
+    {
+        text += QStringLiteral("\n... and %1 more.").arg(failures.size() - shown);
+    }
+    return text;
+}
+
+void reportCacheFailure(const QString &path, const QString &problem)
+{
+    const QString failure = QStringLiteral("%1: %2").arg(path, problem);
+    qWarning().noquote() << "Machine-learning cache file not used:" << failure;
+    if (!onGuiThread())
+    {
+        return;
+    }
+    if (s_cacheBatchDepth > 0)
+    {
+        s_cacheBatchFailures << failure;
+    }
+    else if (s_cacheFailureHandler)
+    {
+        s_cacheFailureHandler(cacheFailureSummary({failure}));
+    }
+}
+
+CacheFailureBatch::CacheFailureBatch()
+    : m_counted(onGuiThread())
+{
+    if (m_counted)
+    {
+        s_cacheBatchDepth++;
+    }
+}
+
+CacheFailureBatch::~CacheFailureBatch()
+{
+    if (!m_counted)
+    {
+        return;
+    }
+    s_cacheBatchDepth--;
+    if (s_cacheBatchDepth == 0 && !s_cacheBatchFailures.isEmpty())
+    {
+        const QStringList failures = s_cacheBatchFailures;
+        s_cacheBatchFailures.clear();
+        if (s_cacheFailureHandler)
+        {
+            s_cacheFailureHandler(cacheFailureSummary(failures));
+        }
     }
 }

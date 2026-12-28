@@ -14,6 +14,7 @@
  * your option) any later version. This program is distributed in the
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
+#include "app/failurereport.h"
 #include "project/mask.h"
 #include "ml/mlinterface.h"
 #include "project/segment.h"
@@ -259,6 +260,7 @@ bool MLInterface::TestML()
 
 void MLInterface::Generate(const QList<int> &selectedSlices, const std::function<bool(const QStringList &)> &confirmZeroing)
 {
+    CacheFailureBatch cacheFailures; // one warning for the run
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
@@ -550,6 +552,7 @@ void MLInterface::CreateSingletonsIfNeeded()
 
 void MLInterface::CalculateFeatureData(const QList<int> &selectedSlices)
 {
+    CacheFailureBatch cacheFailures; // one warning for the run
     const ProjectSlices slices = requireProject()->slices();
     CreateSingletonsIfNeeded();
     WriteAllData(requireProject()->currentFile());
@@ -576,6 +579,7 @@ void MLInterface::CalculateFeatureData(const QList<int> &selectedSlices)
 
 void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
 {
+    CacheFailureBatch cacheFailures; // one warning for the run
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     if (selectedSlices.count() != 1)
@@ -919,6 +923,7 @@ void MLInterface::DoImportances()
 
 void MLInterface::SampleAndTrain(const QList<int> &selectedSlices, bool incremental, bool autoGen)
 {
+    CacheFailureBatch cacheFailures; // one warning for the run
     CreateSingletonsIfNeeded();
     WriteAllData(requireProject()->currentFile());
 
@@ -1230,6 +1235,7 @@ bool MLInterface::FloodFillMask(
     bool fillHoles,
     QString *errorMessage)
 {
+    CacheFailureBatch cacheFailures; // one warning for the run
     PixelBuffersLocker pixelsLocker;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QImage &colourBuffer = requireProject()->colourArray();
