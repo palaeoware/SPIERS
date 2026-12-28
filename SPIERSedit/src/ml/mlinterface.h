@@ -18,6 +18,7 @@
 #define MLINTERFACE_H
 
 #include <QObject>
+#include <QSet>
 #include <opencv2/core.hpp>
 #include <opencv2/ml.hpp>
 #include "ml/mlcachedaccess.h"
@@ -136,6 +137,9 @@ private:
      *
      **/
     bool RunStoppingIfCacheTooSmall(const std::function<void()> &work, bool reloadCurrentSlice);
+    QSet<QString> m_unreadableFilesSeen; /// Files unreadable during a run: what was worked out then may use a black stand-in
+    /// Before a run: if a file unreadable in an earlier run reads again, forgets everything worked out meanwhile
+    void DropStandInsIfFilesReadAgain();
 };
 
 #endif // MLINTERFACE_H

@@ -276,8 +276,9 @@ marks the file in `Project::fileUnreadable()`: later reads give the stand-in wit
 that file (`SaveMasks()`, `SaveLocks()`) or, for a source image, the slice's segment files (`SaveGreyData()`),
 until it reads again. Only the user's answer marks a file: `NotAsked` (no handler, another thread, a box
 already open) gives the stand-in once. A new writer of slice files checks `fileUnreadable()` too. Machine
-learning asks the same question for a source image it cannot read (`MLFileIO::LoadMatFromImageFile()`) and writes
-no cache file for a slice whose source is unreadable.
+learning asks the same question for a source image it cannot read (`MLFileIO::LoadMatFromImageFile()`). While any
+source image is unreadable it writes and removes no cache file (3D features of other slices may use the black one);
+once one reads again, the next run forgets everything it worked out meanwhile (`DropStandInsIfFilesReadAgain()`).
 
 ## Source folders
 

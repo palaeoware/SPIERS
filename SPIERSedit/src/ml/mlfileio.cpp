@@ -270,21 +270,32 @@ static void cacheFileNotRead(QFile &file, const QString &problem)
 
 /**
  *
- * Whether slice @p fileIndex's source image is unreadable (the user went on
- * without it): what machine learning computes from its black stand-in is
- * never cached in a file.
+ * Whether any slice's source image is unreadable (the user went on without
+ * it): what machine learning computes then may come from a black stand-in
+ * (3D features reach other slices), so no cache file is written.
  *
  **/
-static bool sourceUnreadable(int fileIndex)
+static bool anySourceUnreadable()
 {
     const ProjectPtr project = requireProject();
+    if (project->unreadableFiles().isEmpty())
+    {
+        return false;
+    }
     const ProjectSlices slices = project->slices();
-    return fileIndex >= 0 && fileIndex < slices.files.size() && project->fileUnreadable(slices.files.at(fileIndex));
+    for (const QString &file : slices.files)
+    {
+        if (project->fileUnreadable(file))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int fileIndex)
 {
-    if (sourceUnreadable(fileIndex))
+    if (anySourceUnreadable())
     {
         return;
     }
@@ -460,6 +471,10 @@ void MLFileIO::RemoveMatTiles(
     const QString &featureName,
     int fileIndex)
 {
+    if (anySourceUnreadable())
+    {
+        return; // its whole-slice file was not written either (SaveMatBinary())
+    }
     QFile::remove(
         GetTiledFileName(featureName, fileIndex));
 }
@@ -474,7 +489,7 @@ void MLFileIO::SaveMatTiles(
     Q_ASSERT(mat.rows == roi.height());
     Q_ASSERT(mat.cols == roi.width());
     Q_ASSERT(mat.type() == CV_32F);
-    if (sourceUnreadable(fileIndex))
+    if (anySourceUnreadable())
     {
         return;
     }
@@ -817,7 +832,7 @@ cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
             img = cv::imread(filename.toStdString(), cv::IMREAD_UNCHANGED);
             continue;
         case ReadFailureChoice::ContinueWithout:
-            requireProject()->setFileUnreadable(filename, true); // nothing computed from the stand-in is cached (sourceUnreadable())
+            requireProject()->setFileUnreadable(filename, true); // nothing is cached meanwhile (anySourceUnreadable())
             return black;
         case ReadFailureChoice::NotAsked:
             return black;

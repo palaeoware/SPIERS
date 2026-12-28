@@ -24,6 +24,7 @@
 #include "processing/display.h"
 #include "editcoretests.h"
 #include "app/globals.h"
+#include "io/fileio.h"
 #include "ml/features/mlfeature.h"
 #include "ml/mlfeaturepresets.h"
 #include "ml/mlfileio.h"
@@ -39,6 +40,7 @@
 #include <QCheckBox>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QLabel>
 #include <QMessageBox>
 #include <QTableWidget>
@@ -1405,8 +1407,10 @@ void TestGeneration::machineLearningRebuildsADamagedCacheFile()
 /**
  *
  * A source image machine learning cannot read asks Retry now or Continue
- * without it; going on, the slice is seen as black and nothing computed
- * from it is cached in a file. It used to quit.
+ * without it; going on, the slice is seen as black and, while any source is
+ * unreadable, no cache file is written (3D features of other slices may
+ * use the black one). Once the image reads again, machine learning drops
+ * what it worked out from the black copy and reads it. It used to quit.
  *
  **/
 void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
@@ -1471,18 +1475,47 @@ void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
         box->reject();
         return true;
     });
+    const auto cacheState = [folder]()
+    {
+        QStringList state;
+        for (const QFileInfo &info : folder.entryInfoList({QStringLiteral("ml_*")}, QDir::Files, QDir::Name))
+        {
+            state << QStringLiteral("%1 %2 %3").arg(info.fileName()).arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
+        }
+        return state;
+    };
+    const auto generateSlice4 = [window]()
+    {
+        window->SliceSelectorList->clearSelection();
+        window->SliceSelectorList->item(4)->setSelected(true);
+        window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
+        Harness::processEvents();
+        Harness::invokeWindowSlot("on_GenerateButton_clicked");
+        Harness::processEvents(200);
+    };
     window->mlInterface()->ResetCachedData();
-    window->SliceSelectorList->clearSelection();
-    window->SliceSelectorList->item(4)->setSelected(true);
-    window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
-    Harness::processEvents();
-    Harness::invokeWindowSlot("on_GenerateButton_clicked");
-    Harness::processEvents(200);
+    const QStringList cacheBefore = cacheState();
+    generateSlice4();
 
+    QCOMPARE(cacheState(), cacheBefore); // nothing written while slice 4 is black
     QCOMPARE(seen.size(), 1);
     QVERIFY2(seen[0].startsWith(QStringLiteral("Could not read the source image %1 for machine learning").arg(source)), qPrintable(seen[0]));
     QVERIFY2(DialogResponder::instance()->messages().isEmpty(), qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
     QCOMPARE(folder.entryList(slice4Pattern, QDir::Files), QStringList());
+
+    // The image is good again and the editor reads it: machine learning reads it too
+    {
+        QFile file(source);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write(original);
+    }
+    ClearCache();
+    Harness::gotoSlice(4);
+    Harness::gotoSlice(0);
+    generateSlice4();
+    QCOMPARE(seen.size(), 1);
+    QVERIFY2(folder.entryList(slice4Pattern, QDir::Files).contains(QStringLiteral("ml_000004_src.bin")),
+             qPrintable(folder.entryList(slice4Pattern, QDir::Files).join(QLatin1Char(' '))));
 }
 
 /**

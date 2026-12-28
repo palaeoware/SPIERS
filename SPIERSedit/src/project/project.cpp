@@ -924,6 +924,12 @@ void Project::setFileUnreadable(const QString &path, bool unreadable)
     }
 }
 
+QSet<QString> Project::unreadableFiles() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_unreadableFiles;
+}
+
 QList<SpeChunk> Project::keptSpeChunks() const
 {
     QReadLocker locker(&m_viewLock);

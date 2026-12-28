@@ -635,8 +635,25 @@ void MLInterface::ResizeCache()
         data->ResizeCache();
 }
 
+void MLInterface::DropStandInsIfFilesReadAgain()
+{
+    const QSet<QString> unreadableNow = requireProject()->unreadableFiles();
+    QSet<QString> readAgain = m_unreadableFilesSeen;
+    readAgain.subtract(unreadableNow);
+    if (!readAgain.isEmpty())
+    {
+        ResetCachedData(); // its black stand-in, and what was worked out from it, go
+    }
+    m_unreadableFilesSeen = unreadableNow;
+}
+
 bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, bool reloadCurrentSlice)
 {
+    DropStandInsIfFilesReadAgain();
+    const auto noteUnreadable = qScopeGuard([this]()
+    {
+        m_unreadableFilesSeen.unite(requireProject()->unreadableFiles());
+    });
     try
     {
         work();

@@ -716,6 +716,8 @@ public:
     bool fileUnreadable(const QString &path) const;
     /// Marks @p path as unreadable (the user went on without it) or, once read, readable again
     void setFileUnreadable(const QString &path, bool unreadable);
+    /// The files marked unreadable (cleaned paths, as fileUnreadable() keys them)
+    QSet<QString> unreadableFiles() const;
     /// Get the .spe chunks this build does not know but keeps (safe to copy), to write back on saving
     QList<SpeChunk> keptSpeChunks() const;
     /// Set the unknown .spe chunks to keep
