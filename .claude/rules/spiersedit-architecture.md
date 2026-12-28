@@ -299,7 +299,7 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
 | `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke` |
 | `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer`, copying a dataset (`datasetcopy`), recompressing every working or source file (`recompression`), creating and deleting segment files (`segmentfiles`); work moved out of `ProgressDialog` takes a `WorkProgress &` |
-| `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction |
+| `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction, mask copying and masks from curves (`maskcopy`: selections come in as index lists, the caller redraws) |
 | `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list); `MLProgress` (`mlprogress.h`) and `MLInterfaceListener` (`mlinterfacelistener.h`), how ML work shows progress and its model without knowing the GUI |
 | `ml/features/` | `MLFeature` and one class per feature |
 | `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel, `CommandStep` and `KeepLargeUndo()` (`commandstep.h`) |

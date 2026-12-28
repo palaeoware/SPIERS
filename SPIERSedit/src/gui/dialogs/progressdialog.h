@@ -44,9 +44,6 @@ public:
     void GenerateLinear(QListWidget *SliceSelectorList);
     void GenerateRange(QListWidget *SliceSelectorList);
     void GenerateAllBlank();
-    void MaskCopy(int fromfile, MainWindow *mw);
-    void MaskCopy2(int fromfile, MainWindow *mw);
-    void CurvesToMasks(MainWindow *mw);
     bool Apply3DStroke(const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes = nullptr,
                        bool keepRecords = true);
     bool copying;

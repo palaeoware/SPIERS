@@ -48,6 +48,7 @@ FORMS += \
 
 HEADERS += \
     $$PWD/src/processing/display.h \
+    $$PWD/src/processing/maskcopy.h \
     $$PWD/src/processing/generationmethod.h \
     $$PWD/src/ml/mlprogress.h \
     $$PWD/src/processing/beamhardening.h \
@@ -167,6 +168,7 @@ HEADERS += \
 
 SOURCES += \
     $$PWD/src/processing/display.cpp \
+    $$PWD/src/processing/maskcopy.cpp \
     $$PWD/src/processing/beamhardening.cpp \
     $$PWD/src/gui/views/beamhardeningcentericon.cpp \
     $$PWD/src/gui/views/paintbrush.cpp \
