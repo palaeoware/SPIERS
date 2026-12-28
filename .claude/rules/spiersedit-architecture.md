@@ -363,7 +363,12 @@ The current `.spe` format lives in `io/spe/`:
 - `speformat.h/.cpp`: `writeSpe()`, `readSpeHeader()` and `readSpe()`. Each section has a write and a read
   function side by side (settings, files, segment, mask, curve, output object, layout). The optional tail is a
   table, `TAIL_FIELDS`: each entry writes, reads and says what a file that ends before it means (`absent`; none:
-  the value is kept). A new field is a new entry at the end of the table, never between entries.
+  the value is kept). The table is closed: new data goes in a chunk (below), never in a new entry.
+- The chunk area follows the tail when there are chunks: `SPE_CHUNK_AREA_MARKER`, then chunks (quint32 id, quint32
+  length, bytes) to the end of the file. No chunk is known yet. Unknown chunks whose id has `SPE_CHUNK_COPY_SAFE` set
+  are kept (`SpeData::keptChunks`, `Project::keptSpeChunks()`) and written back; the others are skipped. Reading
+  stops quietly at anything that is not a whole chunk. The unit tests (`tst_projectunit`, `spe*`) build
+  `speformat.cpp` without widgets: keep it free of project and widget code.
 - `speproject.h/.cpp`: `speDataFromProject()` and `applySpeData()`, between `SpeData` and `Project`.
   `ReadSettings()` reads over the project as it is (`speDataFromProject()` first), so a field an older file does
   not reach keeps its value, as it always did.
@@ -376,8 +381,8 @@ The current `.spe` format lives in `io/spe/`:
 - The `SpeFile` suite (`tst_spefile.cpp`) pins the bytes written, every cut-short length of the tail and the
   version 1 to 4 differences: any change to the format shows there.
 
-See the "SPE File Format Compatibility Policy" in `CLAUDE.md` / `AGENTS.md`: append-only, never reorder,
-guard trailing reads with `!in.atEnd()`.
+See the "SPE File Format Compatibility Policy" in `CLAUDE.md` / `AGENTS.md`: new data in a tagged chunk, never
+reorder, a file without chunks written as before.
 
 ## Known pre-existing quirks (do not fix silently)
 

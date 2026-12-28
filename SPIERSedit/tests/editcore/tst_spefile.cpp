@@ -20,6 +20,7 @@
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/panels/generationpanel.h"
 #include "io/fileio.h"
+#include "io/spe/speformat.h"
 #include "ml/mlfeaturepresets.h"
 #include "project/curve.h"
 #include "project/mask.h"
@@ -479,4 +480,35 @@ void TestSpeFile::olderVersionNumbersReadTheSameBytes()
     QString error;
     QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("spefile_versions"), lines);
+}
+
+/**
+ *
+ * A file from a later SPIERSedit, with a chunk area holding two chunks this
+ * build does not know: one marked safe to copy, one not. Read and saved,
+ * the file keeps the first, unchanged, and drops the second; everything
+ * before the chunk area is written as before. (Read with ReadSettings():
+ * File > Open would first save the open project over the file.)
+ *
+ **/
+void TestSpeFile::unknownChunksSafeToCopyAreSavedAgain()
+{
+    Harness::saveProject();
+    const QByteArray saved = savedSpeBytes();
+    const QString speFile = Harness::settingsFile();
+    const QByteArray keptChunk = speEncoded(static_cast<quint32>(SPE_CHUNK_COPY_SAFE | 0x1234)) + speEncoded(quint32(4)) + QByteArray("keep");
+    const QByteArray droppedChunk = speEncoded(quint32(0x1235)) + speEncoded(quint32(3)) + QByteArray("abc");
+    const QByteArray marker = speEncoded(static_cast<quint32>(SPE_CHUNK_AREA_MARKER));
+    readSpeBytes(speFile, saved + marker + droppedChunk + keptChunk);
+    QCOMPARE(requireProject()->keptSpeChunks().size(), 1);
+    WriteSettings();
+    const QByteArray resaved = savedSpeBytes();
+    QVERIFY(resaved.endsWith(marker + keptChunk));
+    QCOMPARE(machineIndependent(resaved.left(resaved.size() - marker.size() - keptChunk.size())), machineIndependent(saved));
+
+    readSpeBytes(speFile, saved);
+    QVERIFY(requireProject()->keptSpeChunks().isEmpty());
+    restoreSpeFile(speFile, saved);
+    QString error;
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
 }

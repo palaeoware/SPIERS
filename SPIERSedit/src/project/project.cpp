@@ -894,6 +894,18 @@ void Project::setMlFeatureList(const QByteArray &features)
     m_mlFeatureList = features;
 }
 
+QList<SpeChunk> Project::keptSpeChunks() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_keptSpeChunks;
+}
+
+void Project::setKeptSpeChunks(const QList<SpeChunk> &chunks)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_keptSpeChunks = chunks;
+}
+
 ProjectMLSettings Project::mlSettings() const
 {
     QReadLocker locker(&m_viewLock);
@@ -1025,6 +1037,7 @@ void Project::clearLocked(QList<Segment *> *segments, QList<Mask *> *maskSetting
     m_sampleArray.clear();
     m_sampleArraySize = 0;
     m_mlFeatureList.clear();
+    m_keptSpeChunks.clear();
     m_mlSettings = ProjectMLSettings();
     m_windowLayout.clear();
     m_undoHistory.clear();

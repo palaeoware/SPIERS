@@ -29,20 +29,33 @@
  * - the header: identifying text, version, project name;
  * - the fixed part: settings, slice files, segments, masks, curves, output
  *   objects, window layout, panels. Every file has all of it;
- * - the tail: fields added over the years, one after another. Older files
- *   end part way through it; a reader takes what is there and keeps its
- *   values for the rest.
+ * - the tail: fields added over the years, one after another, ending with
+ *   the curve interpolation block. Older files end part way through it; a
+ *   reader takes what is there and keeps its values for the rest. The tail
+ *   is closed: nothing more is added to it;
+ * - the chunk area, only if there are chunks: SPE_CHUNK_AREA_MARKER, then
+ *   chunks to the end of the file, each a quint32 id, a quint32 length and
+ *   that many bytes (a QDataStream of its own, set up as this one).
  *
- * Changing it: append only. A new field goes at the end of the tail (see
- * speformat.cpp), never between existing ones, so older SPIERSedit builds
- * still read every field they know and stop before the new one. Bump
- * SPEFILEVERSION only if appending cannot express the change: builds that
- * know an older version refuse the file.
+ * Changing it: new data goes in a new chunk with an id of its own, never in
+ * the tail or the fixed part. Builds from before the chunk area stop reading
+ * after the tail; builds that do not know a chunk skip it. The top bit of an
+ * id (SPE_CHUNK_COPY_SAFE) says whether a build that does not know the chunk
+ * may write it back unchanged when it saves: set it only for data that stays
+ * right whatever else in the project changes. Of two chunks with the same id,
+ * the first is used. Bump SPEFILEVERSION only if a chunk cannot express the
+ * change: builds that know an older version refuse the file.
  *
  **/
 
 /// The identifying text at the start of every .spe file
 #define SPE_FILE_TEXT "SPIERSedit settings file"
+
+/// "CHNK": the start of the chunk area
+#define SPE_CHUNK_AREA_MARKER 0x4B4E4843u
+
+/// The top bit of a chunk id: a build that does not know the chunk may write it back unchanged
+#define SPE_CHUNK_COPY_SAFE 0x80000000u
 
 /// Sets @p stream up as the .spe file is written: Qt 4.3 format, little endian
 void setUpSpeStream(QDataStream &stream);
@@ -61,7 +74,9 @@ bool readSpeHeader(QDataStream &in, int &version);
 /**
  *
  * Reads the rest of a .spe file (after readSpeHeader()) into @p data, whose
- * version must be the file's. A field the file does not reach keeps the
+ * version must be the file's. Of the chunks, those this build does not know
+ * and marked safe to copy go in keptChunks (replacing what it held); the
+ * others are skipped. A field the file does not reach keeps the
  * value @p data has, apart from these, which an older file sets as it always
  * has: the slice positions (none), z sampling (1), the 3D preview panel
  * (shown) and the machine-learning settings (not known). Fixes what early

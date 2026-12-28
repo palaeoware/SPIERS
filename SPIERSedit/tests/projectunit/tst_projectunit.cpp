@@ -25,6 +25,7 @@
  **/
 
 #include "app/appsettings.h"
+#include "io/spe/speformat.h"
 #include "project/curve.h"
 #include "app/guistate.h"
 #include "project/mask.h"
@@ -34,6 +35,7 @@
 #include "project/segment.h"
 
 #include <QAtomicInt>
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QPointer>
 #include <QImage>
@@ -141,7 +143,103 @@ private slots:
     void workerKeepsClosedProjectAlive();
     void closeProjectEmitsClosed();
     void delegatesWithoutProject();
+
+    // The .spe chunk area (io/spe/speformat)
+    void speChunkAreaIsWrittenOnlyWithChunks();
+    void speChunksSafeToCopyAreKeptOthersSkipped();
+    void speChunkAreaCutShortKeepsTheRest();
+    void speChunkLongerThanTheFileIsIgnored();
+    void speFileWithoutChunksClearsKeptChunks();
 };
+
+/**
+ *
+ * A small but whole SpeData: two slices, a segment, a mask, a curve with
+ * points, no output objects.
+ *
+ **/
+static SpeData sampleSpeData()
+{
+    SpeData data;
+    data.version = SPEFILEVERSION;
+    data.settingsFileName = QStringLiteral("chunks");
+    data.fileCount = 2;
+    data.files = {QStringLiteral("C:/data/s0.bmp"), QStringLiteral("C:/data/s1.bmp")};
+    data.stretches = {0.0, 1.0};
+    data.notes = QStringLiteral("notes");
+    data.segmentCount = 1;
+    data.segments.append(SpeSegment());
+    data.segments[0].name = QStringLiteral("Bone");
+    data.maxUsedMask = 0;
+    data.masks.append(SpeMask());
+    data.masks[0].name = QStringLiteral("Mask");
+    data.curveCount = 1;
+    SpeCurve curve;
+    curve.name = QStringLiteral("Outline");
+    PointList points;
+    points.Count = 1;
+    points.X.append(2.0);
+    points.Y.append(3.0);
+    curve.points = {points, PointList()};
+    data.curves.append(curve);
+    return data;
+}
+
+/// @p data as a .spe file
+static QByteArray speBytes(const SpeData &data)
+{
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    QDataStream out(&buffer);
+    setUpSpeStream(out);
+    writeSpe(out, data);
+    return bytes;
+}
+
+/// The .spe file @p bytes read over a default SpeData
+static SpeData readSpeBytes(const QByteArray &bytes)
+{
+    QByteArray copy = bytes;
+    QBuffer buffer(&copy);
+    buffer.open(QIODevice::ReadOnly);
+    QDataStream in(&buffer);
+    setUpSpeStream(in);
+    SpeData data;
+    int version = 0;
+    if (readSpeHeader(in, version))
+    {
+        data.version = version;
+        readSpe(in, data);
+    }
+    return data;
+}
+
+/// A chunk of @p id holding @p text
+static SpeChunk chunk(quint32 id, const char *text)
+{
+    SpeChunk made;
+    made.id = id;
+    made.payload = QByteArray(text);
+    return made;
+}
+
+/// Whether @p left and @p right hold the same chunks in the same order
+static bool sameChunks(const QList<SpeChunk> &left, const QList<SpeChunk> &right)
+{
+    if (left.size() != right.size())
+    {
+        return false;
+    }
+    for (int i = 0; i < left.size(); i++)
+    {
+        if (left[i].id != right[i].id || left[i].payload != right[i].payload)
+        {
+            return false;
+        }
+    }
+    return true;
+}
 
 void TestProjectUnit::initTestCase()
 {
@@ -1595,6 +1693,105 @@ void TestProjectUnit::delegatesWithoutProject()
     QVERIFY(manager.newProject({QStringLiteral("a.png"), QStringLiteral("b.png")}));
     manager.setCurrentFile(1);
     QCOMPARE(manager.currentFile(), 1);
+}
+
+/**
+ *
+ * A file with no chunks is byte for byte what builds before the chunk area
+ * wrote; with chunks it only grows at the end, after everything those
+ * builds read, so they read it as before.
+ *
+ **/
+void TestProjectUnit::speChunkAreaIsWrittenOnlyWithChunks()
+{
+    SpeData data = sampleSpeData();
+    const QByteArray withoutChunks = speBytes(data);
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 1, "kept")};
+    const QByteArray withChunks = speBytes(data);
+    QVERIFY(withChunks.size() > withoutChunks.size());
+    QVERIFY(withChunks.startsWith(withoutChunks));
+    QCOMPARE(withChunks.size() - withoutChunks.size(), 4 + 4 + 4 + 4); // marker, id, length, bytes
+}
+
+/**
+ *
+ * An unknown chunk marked safe to copy is kept; an unknown one not marked is
+ * skipped, and the chunk after it still read; of two with the same id the
+ * first is used. The rest of the file reads as written.
+ *
+ **/
+void TestProjectUnit::speChunksSafeToCopyAreKeptOthersSkipped()
+{
+    SpeData data = sampleSpeData();
+    data.keptChunks = {chunk(2, "skipped"), chunk(SPE_CHUNK_COPY_SAFE | 1, "kept"), chunk(SPE_CHUNK_COPY_SAFE | 1, "second"),
+                       chunk(SPE_CHUNK_COPY_SAFE | 3, "")
+                      };
+    const SpeData read = readSpeBytes(speBytes(data));
+    QVERIFY(sameChunks(read.keptChunks, {chunk(SPE_CHUNK_COPY_SAFE | 1, "kept"), chunk(SPE_CHUNK_COPY_SAFE | 3, "")}));
+    QCOMPARE(read.notes, data.notes);
+    QCOMPARE(read.curves.size(), 1);
+    QCOMPARE(read.curves[0].points[0].X, data.curves[0].points[0].X);
+
+    // Saved again, the kept chunks are written back unchanged
+    QCOMPARE(readSpeBytes(speBytes(read)).keptChunks.size(), 2);
+}
+
+/**
+ *
+ * A file cut anywhere in the chunk area reads everything before it as the
+ * whole file does, and keeps the whole chunks it reached.
+ *
+ **/
+void TestProjectUnit::speChunkAreaCutShortKeepsTheRest()
+{
+    SpeData data = sampleSpeData();
+    const QByteArray withoutChunks = speBytes(data);
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 1, "first"), chunk(SPE_CHUNK_COPY_SAFE | 2, "second")};
+    const QByteArray whole = speBytes(data);
+    const qsizetype firstEnds = withoutChunks.size() + 4 + 4 + 4 + 5;
+    for (qsizetype length = withoutChunks.size(); length < whole.size(); length++)
+    {
+        SpeData read = readSpeBytes(whole.left(length));
+        const QList<SpeChunk> expected = length >= firstEnds ? QList<SpeChunk> {data.keptChunks[0]} : QList<SpeChunk>();
+        QVERIFY2(sameChunks(read.keptChunks, expected), qPrintable(QString::number(length)));
+        read.keptChunks.clear();
+        QVERIFY2(speBytes(read) == withoutChunks, qPrintable(QString::number(length)));
+    }
+}
+
+/// A chunk whose length runs past the end of the file is not read, and nothing is allocated for it
+void TestProjectUnit::speChunkLongerThanTheFileIsIgnored()
+{
+    const SpeData data = sampleSpeData();
+    QByteArray bytes = speBytes(data);
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::Append);
+    QDataStream out(&buffer);
+    setUpSpeStream(out);
+    out << static_cast<quint32>(SPE_CHUNK_AREA_MARKER) << static_cast<quint32>(SPE_CHUNK_COPY_SAFE | 1) << static_cast<quint32>(0x7FFFFFF0);
+    out.writeRawData("abc", 3);
+    buffer.close();
+    const SpeData read = readSpeBytes(bytes);
+    QVERIFY(read.keptChunks.isEmpty());
+    QCOMPARE(read.notes, data.notes);
+}
+
+/// Chunks kept from another file go when a file without chunks is read over them
+void TestProjectUnit::speFileWithoutChunksClearsKeptChunks()
+{
+    const QByteArray bytes = speBytes(sampleSpeData());
+    QBuffer buffer;
+    buffer.setData(bytes);
+    buffer.open(QIODevice::ReadOnly);
+    QDataStream in(&buffer);
+    setUpSpeStream(in);
+    SpeData data;
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 1, "old")};
+    int version = 0;
+    QVERIFY(readSpeHeader(in, version));
+    data.version = version;
+    readSpe(in, data);
+    QVERIFY(data.keptChunks.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestProjectUnit)

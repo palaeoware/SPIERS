@@ -17,6 +17,7 @@
 
 #include "io/spe/speformat.h"
 
+#include <QIODevice>
 #include <QtDebug>
 
 /// Marks the curve interpolation block at the end of the tail (version 4): "CAUT"
@@ -373,7 +374,9 @@ void clearCurveAutomation(SpeCurve &curve);
 
 /**
  *
- * The tail. Append only: a new field goes at the end, never between these.
+ * The tail. Closed: new data goes in a chunk (see speformat.h), never in
+ * a new entry here, which builds that know the chunk area would read as
+ * its marker.
  *
  **/
 const TailField TAIL_FIELDS[] =
@@ -771,6 +774,78 @@ void readCurveAutomation(QDataStream &in, SpeData &data)
 
 }
 
+/**
+ *
+ * The chunk area: SPE_CHUNK_AREA_MARKER and every chunk, written only when
+ * there is one, so a file with none is as builds before chunks wrote it.
+ *
+ **/
+static void writeChunks(QDataStream &out, const SpeData &data)
+{
+    if (data.keptChunks.isEmpty())
+    {
+        return;
+    }
+    out << static_cast<quint32>(SPE_CHUNK_AREA_MARKER);
+    for (const SpeChunk &chunk : data.keptChunks)
+    {
+        out << chunk.id;
+        out << static_cast<quint32>(chunk.payload.size());
+        out.writeRawData(chunk.payload.constData(), static_cast<int>(chunk.payload.size()));
+    }
+}
+
+/**
+ *
+ * Reads the chunk area, if the file has one. Each chunk's bytes are read
+ * whole before anything looks inside them, so a chunk that is wrong or
+ * unknown cannot upset the rest. Stops without a word at anything that is
+ * not a chunk area (a curve interpolation block that was not read whole
+ * leaves the stream elsewhere) or at a chunk cut short.
+ *
+ **/
+static void readChunks(QDataStream &in, SpeData &data)
+{
+    data.keptChunks.clear();
+    if (in.atEnd())
+    {
+        return;
+    }
+    quint32 marker = 0;
+    in >> marker;
+    if (in.status() != QDataStream::Ok || marker != SPE_CHUNK_AREA_MARKER)
+    {
+        return;
+    }
+    QList<quint32> seenIds;
+    while (!in.atEnd())
+    {
+        quint32 id = 0;
+        quint32 length = 0;
+        in >> id;
+        in >> length;
+        if (in.status() != QDataStream::Ok || length > static_cast<quint64>(in.device()->bytesAvailable()))
+        {
+            return;
+        }
+        QByteArray payload(static_cast<qsizetype>(length), Qt::Uninitialized);
+        if (in.readRawData(payload.data(), static_cast<int>(length)) != static_cast<int>(length))
+        {
+            return;
+        }
+        if (seenIds.contains(id))
+        {
+            continue; // the first of the same id is used
+        }
+        seenIds.append(id);
+        // No chunk is known yet: a known id would be read here from its own stream (setUpSpeStream())
+        if ((id & SPE_CHUNK_COPY_SAFE) != 0)
+        {
+            data.keptChunks.append({id, payload});
+        }
+    }
+}
+
 void writeSpe(QDataStream &out, const SpeData &data)
 {
     writeHeader(out, data);
@@ -794,6 +869,7 @@ void writeSpe(QDataStream &out, const SpeData &data)
     }
     writeLayout(out, data);
     writeTail(out, data);
+    writeChunks(out, data);
 }
 
 bool readSpeHeader(QDataStream &in, int &version)
@@ -835,4 +911,5 @@ void readSpe(QDataStream &in, SpeData &data)
     }
     readLayout(in, data);
     readTail(in, data);
+    readChunks(in, data);
 }

@@ -303,6 +303,7 @@ private slots:
     void writtenFileIsPinned();
     void fileCutShortKeepsWhatItReached();
     void olderVersionNumbersReadTheSameBytes();
+    void unknownChunksSafeToCopyAreSavedAgain();
 };
 
 /**

@@ -172,6 +172,20 @@ struct ProjectMLSettings
 
 /**
  *
+ * A tagged chunk of the .spe file's chunk area (see io/spe/speformat.h):
+ * its id and its bytes. The project keeps the chunks a later SPIERSedit
+ * wrote that this build does not know and marked safe to copy, so saving
+ * writes them back unchanged.
+ *
+ **/
+struct SpeChunk
+{
+    quint32 id = 0;     /// The chunk's id; the top bit marks it safe to copy
+    QByteArray payload; /// The chunk's bytes
+};
+
+/**
+ *
  * The brush: its size and shape, the 3D brush, how much brighten mode adds or
  * removes, and what the segment brush also applies. Saved in the .spe. Read
  * and written as one value; the defaults are those of the globals it replaced
@@ -697,6 +711,10 @@ public:
     QByteArray mlFeatureList() const;
     /// Set the machine learning feature list read from the .spe file
     void setMlFeatureList(const QByteArray &features);
+    /// Get the .spe chunks this build does not know but keeps (safe to copy), to write back on saving
+    QList<SpeChunk> keptSpeChunks() const;
+    /// Set the unknown .spe chunks to keep
+    void setKeptSpeChunks(const QList<SpeChunk> &chunks);
 
     /// Get the machine learning settings, as stored in the .spe file
     ProjectMLSettings mlSettings() const;
@@ -861,6 +879,8 @@ private:
     QByteArray m_mlFeatureList;
     /// Machine learning settings saved in the .spe file
     ProjectMLSettings m_mlSettings;
+    /// Unknown .spe chunks marked safe to copy, written back on saving
+    QList<SpeChunk> m_keptSpeChunks;
     /// Window layout saved in the .spe file
     QByteArray m_windowLayout;
     /// Current project settings file name (relative)

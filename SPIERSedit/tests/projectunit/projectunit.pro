@@ -41,6 +41,8 @@ HEADERS += \
     ../../src/project/project.h \
     ../../src/project/projectmanager.h \
     ../../src/project/pointlist.h \
+    ../../src/io/spe/spedata.h \
+    ../../src/io/spe/speformat.h \
     ../../src/undo/projectundohistory.h \
     ../../src/project/slicecache.h \
     ../../src/project/slicewriter.h
@@ -57,4 +59,5 @@ SOURCES += \
     ../../src/undo/projectundohistory.cpp \
     ../../src/project/slicecache.cpp \
     ../../src/project/slicewriter.cpp \
+    ../../src/io/spe/speformat.cpp \
     tst_projectunit.cpp

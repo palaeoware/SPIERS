@@ -228,6 +228,7 @@ SpeData speDataFromProject(Project &project)
     data.windowLayout = project.windowLayout();
     data.ml = project.mlSettings();
     data.mlFeatureList = project.mlFeatureList();
+    data.keptChunks = project.keptSpeChunks();
     for (const Segment *segment : project.segments())
     {
         data.segments.append(speSegment(*segment));
@@ -366,4 +367,5 @@ void applySpeData(Project &project, const SpeData &data, const QString &speFolde
     project.setNotes(data.notes);
     project.setMlSettings(data.ml);             // SetUpGUIFromSettings() shows them
     project.setMlFeatureList(data.mlFeatureList);
+    project.setKeptSpeChunks(data.keptChunks);
 }

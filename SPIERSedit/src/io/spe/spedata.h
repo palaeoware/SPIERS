@@ -153,6 +153,7 @@ struct SpeData
     QList<SpeMask> masks;
     QList<SpeCurve> curves;
     QList<SpeOutputObject> outputObjects;
+    QList<SpeChunk> keptChunks;    /// Unknown chunks safe to copy: read from the file, written back (see speformat.h)
 };
 
 #endif // SPEDATA_H

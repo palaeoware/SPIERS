@@ -269,15 +269,21 @@ Releases follow **Semantic Versioning** (semver.org) and **PEP 440**:
 
 When changing SPIERSedit `.spe` serialization, preserve cross-version safety with this rule:
 
-1. **Append-only layout:** add new serialized fields at end-of-file only.
+1. **New data goes in a tagged chunk:** the chunk area at the end of the file holds chunks (id, length, bytes).
+   Old builds stop reading before it; builds that do not know a chunk skip it. Never add a field to the fixed part
+   or the tail (`TAIL_FIELDS` is closed).
 2. **Never reorder existing fields:** keep all historic read/write ordering intact.
-3. **Old-reader safety:** old builds should stop reading before new appended data and still parse their known prefix correctly.
-4. **Version bumps are last resort:** bump `SPEFILEVERSION` only when append-only cannot express the change safely.
+3. **Old-reader safety:** old builds must still parse their known prefix correctly. A file with no chunks is written
+   byte for byte as before.
+4. **Copy-safe bit:** set `SPE_CHUNK_COPY_SAFE` (the id's top bit) only for data that stays right whatever else in the
+   project changes: a build that does not know the chunk then writes it back unchanged; otherwise it drops it.
+5. **Version bumps are last resort:** bump `SPEFILEVERSION` only when a chunk cannot express the change safely.
 
 Practical guidance for implementation:
 
-- Keep `WriteSettings()` existing field order unchanged; append new sections after current tail.
-- Keep `ReadSettings()` backwards-friendly by guarding extra trailing reads with `!in.atEnd()`.
+- The format is in `SPIERSedit/src/io/spe/` (`speformat.h` describes it); a new chunk gets an id, a write in
+  `writeChunks()` and a read in `readChunks()`, decoding its own bytes with a `QDataStream` of its own.
+- The `SpeFile` editcore suite and the `spe*` unit tests pin the format; extend them with the new chunk.
 - For incompatible future files (`version > SPEFILEVERSION`), fail closed (do not attempt partial/best-effort load).
 
 ---
