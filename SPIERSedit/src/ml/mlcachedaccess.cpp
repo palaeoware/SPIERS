@@ -22,8 +22,6 @@
 #include "ml/mlfileio.h"
 
 #include "app/globals.h"
-#include "gui/mainwindow/mainwindow.h"
-#include "ml/mlinterface.h"
 
 #include <functional>
 #include <limits>
@@ -56,6 +54,11 @@ MLCachedAccess::MLCachedAccess(int sliceCount, bool colourImages, int fwidth, in
 
     ResizeCache();
     timeStamp = 0;
+}
+
+void MLCachedAccess::SetFeaturesInUseChanged(const std::function<void()> &featuresInUseChanged)
+{
+    m_featuresInUseChanged = featuresInUseChanged;
 }
 
 MLCachedAccess::~MLCachedAccess()
@@ -159,7 +162,10 @@ void MLCachedAccess::SetFeatureInUse(int featureID, bool inUse)
 
     features[featureID]->SetSelected(inUse);
     RebuildFeatureIDsInUse();
-    g_mainWindow->mlInterface()->ResetRFAndSample();
+    if (m_featuresInUseChanged)
+    {
+        m_featuresInUseChanged();
+    }
 }
 
 QList<int> MLCachedAccess::GetFeaturesInUse()

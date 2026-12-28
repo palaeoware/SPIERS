@@ -579,6 +579,10 @@ void MLInterface::CreateSingletonsIfNeeded()
         }
 
         data = new MLCachedAccess(slices.fileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, requireProject()->outputSettings().zDownsample);
+        data->SetFeaturesInUseChanged([this]()
+        {
+            ResetRFAndSample();
+        });
 
         if (uiManager != nullptr)
         {

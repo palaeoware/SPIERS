@@ -20,6 +20,9 @@
 #include <QHash>
 #include <QDateTime>
 #include <QColor>
+
+#include <functional>
+
 #include "opencv2/core.hpp"
 #include "ml/features/mlfeature.h"
 
@@ -31,6 +34,8 @@ class MLCachedAccess
 public:
     MLCachedAccess(int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin);
     ~MLCachedAccess();
+    /// Called whenever SetFeatureInUse() changes which features are in use (MLInterface resets its model then)
+    void SetFeaturesInUseChanged(const std::function<void()> &featuresInUseChanged);
     int GetIndexForFeature(MLFeature::FeatureType type, MLFeature::Channel channel, bool is3D, int arg1, int arg2);
     int AddFeature(MLFeature *feature);
     bool RemoveFeature(int featureIndex);  //should take an index
@@ -72,6 +77,7 @@ public:
     void IncrementTimestamp();
     void ResizeCache();
 private:
+    std::function<void()> m_featuresInUseChanged; /// See SetFeaturesInUseChanged()
     uint64_t GetMemorySizeOfSlice();
 
     int AssignCacheSlot(int sliceIndex);
