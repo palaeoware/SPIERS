@@ -17,8 +17,6 @@
 #include "ml/mlfileio.h"
 #include <opencv2/opencv.hpp>
 
-#include <stdexcept>
-
 #include <QDebug>
 #include <QFile>
 #include <QDataStream>
@@ -27,6 +25,7 @@
 #include <QIODevice>
 #include <QVector>
 #include <QtGlobal>
+#include "app/failurereport.h"
 #include "app/globals.h"
 #include "ml/mlroislice.h"
 #include "ml/mlprogress.h"
@@ -240,8 +239,57 @@ bool CreateTileFile(
 
 }
 
+/**
+ *
+ * A cache file that could not be written: it is removed (a part-written one
+ * would be wrong) and the user told. @p problem says what failed.
+ *
+ **/
+static void cacheFileNotWritten(QFile &file, const QString &problem)
+{
+    const QString name = file.fileName();
+    file.close();
+    QFile::remove(name);
+    reportCacheFailure(QStringLiteral("Could not write the machine-learning cache file %1 (%2). The feature is kept in memory and computed again "
+                                      "when it is next needed. Check the disk has space.").arg(name, problem));
+}
+
+/**
+ *
+ * A cache file that could not be read, or is not one this version can use:
+ * it is removed (it is written again once the feature has been computed) and
+ * the user told. @p problem says what was wrong.
+ *
+ **/
+static void cacheFileNotRead(QFile &file, const QString &problem)
+{
+    const QString name = file.fileName();
+    file.close();
+    QFile::remove(name);
+    reportCacheFailure(QStringLiteral("Could not use the machine-learning cache file %1 (%2). It is ignored, and the feature is computed again.")
+                       .arg(name, problem));
+}
+
+/**
+ *
+ * Whether slice @p fileIndex's source image is unreadable (the user went on
+ * without it): what machine learning computes from its black stand-in is
+ * never cached in a file.
+ *
+ **/
+static bool sourceUnreadable(int fileIndex)
+{
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
+    return fileIndex >= 0 && fileIndex < slices.files.size() && project->fileUnreadable(slices.files.at(fileIndex));
+}
+
 void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int fileIndex)
 {
+    if (sourceUnreadable(fileIndex))
+    {
+        return;
+    }
     MLProgress::setDetailText(
         QString("Writing cache file for feature %1 for slice %2").arg(featurename)
         .arg(fileIndex));
@@ -251,8 +299,8 @@ void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int
     QFile file(filename);
     if (!file.open(QIODevice::WriteOnly))
     {
-        throw std::runtime_error(
-            QString("Failed to open file for writing: %1").arg(filename).toStdString());
+        cacheFileNotWritten(file, QStringLiteral("it could not be opened"));
+        return;
     }
 
     MatFileHeader header;
@@ -274,7 +322,8 @@ void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int
 
     if (out.status() != QDataStream::Ok)
     {
-        Error("Failed to write header: " + filename);
+        cacheFileNotWritten(file, QStringLiteral("its header could not be written"));
+        return;
     }
 
     if (mat.empty())
@@ -290,7 +339,8 @@ void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int
 
         if (written != static_cast<qint64>(header.dataSize))
         {
-            Error("Failed to write matrix data: " + filename);
+            cacheFileNotWritten(file, QStringLiteral("its data could not be written"));
+            return;
         }
     }
     else
@@ -304,11 +354,8 @@ void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int
 
             if (written != rowSize)
             {
-                Error(
-                    QString("Failed to write matrix row %1: %2")
-                    .arg(r)
-                    .arg(filename)
-                );
+                cacheFileNotWritten(file, QStringLiteral("row %1 could not be written").arg(r));
+                return;
             }
         }
     }
@@ -423,6 +470,10 @@ void MLFileIO::SaveMatTiles(
     Q_ASSERT(mat.rows == roi.height());
     Q_ASSERT(mat.cols == roi.width());
     Q_ASSERT(mat.type() == CV_32F);
+    if (sourceUnreadable(fileIndex))
+    {
+        return;
+    }
 
     const QString filename =
         GetTiledFileName(featureName, fileIndex);
@@ -452,22 +503,16 @@ void MLFileIO::SaveMatTiles(
     }
     else if (!recreateFile)
     {
-        throw std::runtime_error(
-            QString(
-                "Failed to open tiled feature cache: %1")
-            .arg(filename)
-            .toStdString());
+        cacheFileNotWritten(file, QStringLiteral("could not open tiled feature cache"));
+        return;
     }
 
     if (recreateFile)
     {
         if (!CreateTileFile(file, header))
         {
-            throw std::runtime_error(
-                QString(
-                    "Failed to create tiled feature cache: %1")
-                .arg(filename)
-                .toStdString());
+            cacheFileNotWritten(file, QStringLiteral("could not create tiled feature cache"));
+            return;
         }
     }
 
@@ -477,11 +522,8 @@ void MLFileIO::SaveMatTiles(
     {
         if (!CreateTileFile(file, header))
         {
-            throw std::runtime_error(
-                QString(
-                    "Failed to recreate tiled feature cache: %1")
-                .arg(filename)
-                .toStdString());
+            cacheFileNotWritten(file, QStringLiteral("could not recreate tiled feature cache"));
+            return;
         }
         entries = ReadTileDirectory(file, header);
     }
@@ -516,11 +558,8 @@ void MLFileIO::SaveMatTiles(
                 roi.tileRect(tileX, tileY);
             if (!file.seek(file.size()))
             {
-                throw std::runtime_error(
-                    QString(
-                        "Failed to seek tiled feature cache: %1")
-                    .arg(filename)
-                    .toStdString());
+                cacheFileNotWritten(file, QStringLiteral("could not seek tiled feature cache"));
+                return;
             }
 
             PendingTileEntry pending;
@@ -544,12 +583,8 @@ void MLFileIO::SaveMatTiles(
                     * mat.elemSize();
                 if (file.write(source, rowSize) != rowSize)
                 {
-                    throw std::runtime_error(
-                        QString(
-                            "Failed to write tiled feature "
-                            "data: %1")
-                        .arg(filename)
-                        .toStdString());
+                    cacheFileNotWritten(file, QStringLiteral("could not write tiled feature data"));
+                    return;
                 }
             }
             pendingEntries.append(pending);
@@ -558,11 +593,8 @@ void MLFileIO::SaveMatTiles(
 
     if (!file.flush())
     {
-        throw std::runtime_error(
-            QString(
-                "Failed to flush tiled feature data: %1")
-            .arg(filename)
-            .toStdString());
+        cacheFileNotWritten(file, QStringLiteral("could not flush tiled feature data"));
+        return;
     }
 
     for (const PendingTileEntry &pending :
@@ -574,12 +606,8 @@ void MLFileIO::SaveMatTiles(
             * kTileDirectoryEntrySize;
         if (!file.seek(directoryPosition))
         {
-            throw std::runtime_error(
-                QString(
-                    "Failed to seek tiled feature directory: "
-                    "%1")
-                .arg(filename)
-                .toStdString());
+            cacheFileNotWritten(file, QStringLiteral("could not seek tiled feature directory"));
+            return;
         }
 
         QDataStream output(&file);
@@ -588,22 +616,15 @@ void MLFileIO::SaveMatTiles(
                << pending.entry.dataSize;
         if (output.status() != QDataStream::Ok)
         {
-            throw std::runtime_error(
-                QString(
-                    "Failed to update tiled feature "
-                    "directory: %1")
-                .arg(filename)
-                .toStdString());
+            cacheFileNotWritten(file, QStringLiteral("could not update tiled feature directory"));
+            return;
         }
     }
 
     if (!file.flush())
     {
-        throw std::runtime_error(
-            QString(
-                "Failed to flush tiled feature directory: %1")
-            .arg(filename)
-            .toStdString());
+        cacheFileNotWritten(file, QStringLiteral("could not flush tiled feature directory"));
+        return;
     }
 }
 
@@ -634,10 +655,7 @@ void MLFileIO::SaveSignedVisualisation(
     filename.append(QStringLiteral(".png"));
     if (!cv::imwrite(filename.toStdString(), visualisation))
     {
-        throw std::runtime_error(
-            QStringLiteral("Failed to write feature visualisation: %1")
-            .arg(filename)
-            .toStdString());
+        reportCacheFailure(QStringLiteral("Could not write the machine-learning feature picture %1. Check the disk has space.").arg(filename));
     }
 }
 
@@ -689,7 +707,8 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
     }
     if (!file.open(QIODevice::ReadOnly))
     {
-        Error(QString("Failed to open file for reading: %1").arg(filename));
+        cacheFileNotRead(file, QStringLiteral("it could not be opened"));
+        return cv::Mat(0, 0, 0);
     }
 
     QDataStream in(&file);
@@ -706,29 +725,26 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
 
     if (in.status() != QDataStream::Ok)
     {
-        Error(
-            QString("Failed to read header: %1").arg(filename));
+        cacheFileNotRead(file, QStringLiteral("its header could not be read"));
+        return cv::Mat(0, 0, 0);
     }
 
     if (header.magic != kMagic)
     {
-        Error(
-            QString("Invalid matrix file magic: %1").arg(filename));
+        cacheFileNotRead(file, QStringLiteral("it is not a cache file"));
+        return cv::Mat(0, 0, 0);
     }
 
     if (header.version != kVersion)
     {
-        Error(
-            QString("Unsupported matrix file version %1: %2")
-            .arg(header.version)
-            .arg(filename)
-        );
+        cacheFileNotRead(file, QStringLiteral("it is from another version of SPIERSedit (cache version %1)").arg(header.version));
+        return cv::Mat(0, 0, 0);
     }
 
     if (header.rows < 0 || header.cols < 0)
     {
-        Error(
-            QString("Invalid matrix dimensions in file: %1").arg(filename));
+        cacheFileNotRead(file, QStringLiteral("its dimensions are not valid"));
+        return cv::Mat(0, 0, 0);
     }
 
     if (header.rows != y || header.cols != x)
@@ -749,8 +765,8 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
 
     if (header.dataSize != expectedSize)
     {
-        throw std::runtime_error(
-            QString("Matrix data size mismatch in file: %1").arg(filename).toStdString());
+        cacheFileNotRead(file, QStringLiteral("its data size does not match its dimensions"));
+        return cv::Mat(0, 0, 0);
     }
 
     const qint64 bytesRead = file.read(
@@ -759,8 +775,8 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
 
     if (bytesRead != static_cast<qint64>(header.dataSize))
     {
-        throw std::runtime_error(
-            QString("Failed to read matrix data: %1").arg(filename).toStdString());
+        cacheFileNotRead(file, QStringLiteral("its data is cut short"));
+        return cv::Mat(0, 0, 0);
     }
 
     ok = true;
@@ -775,6 +791,35 @@ cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
     );
     QString filename = slices.files[sliceIndex];
     cv::Mat img = cv::imread(filename.toStdString(), cv::IMREAD_UNCHANGED);
+    // What the conversions below take: 8-bit colour, or 8-bit grey for a grey project
+    const auto convertible = [expectColour](const cv::Mat &image)
+    {
+        return !image.empty() && (image.type() == CV_8UC3 || (image.type() == CV_8UC1 && !expectColour));
+    };
+    while (!convertible(img))
+    {
+        const ProjectGeometry geometry = requireProject()->geometry();
+        const cv::Mat black = cv::Mat::zeros(geometry.cheight, geometry.cwidth, expectColour ? CV_32FC3 : CV_32F);
+        if (requireProject()->fileUnreadable(filename))
+        {
+            return black; // the user already chose to go on without it
+        }
+        const QString message = QStringLiteral("Could not read the source image %1 for machine learning: it is missing, damaged, or not an 8-bit "
+                                               "%2 image. If you continue without it, machine learning sees this slice as black.")
+                                .arg(filename, expectColour ? QStringLiteral("colour") : QStringLiteral("grey or colour"));
+        switch (reportReadFailure(message))
+        {
+        case ReadFailureChoice::RetryNow:
+            img = cv::imread(filename.toStdString(), cv::IMREAD_UNCHANGED);
+            continue;
+        case ReadFailureChoice::ContinueWithout:
+            requireProject()->setFileUnreadable(filename, true); // nothing computed from the stand-in is cached (sourceUnreadable())
+            return black;
+        case ReadFailureChoice::NotAsked:
+            return black;
+        }
+    }
+    requireProject()->setFileUnreadable(filename, false);
 
     if (img.type() == CV_8UC1 && !expectColour)
     {
@@ -803,6 +848,7 @@ cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
         return mat32;
     }
 
-    Error(QString("Oh dear, error reading source image"));
-    return cv::Mat();
+    reportProgramError(QStringLiteral("Machine learning: a source image of a type it checked for was not converted. The slice is seen as black."));
+    const ProjectGeometry geometry = requireProject()->geometry();
+    return cv::Mat::zeros(geometry.cheight, geometry.cwidth, expectColour ? CV_32FC3 : CV_32F);
 }

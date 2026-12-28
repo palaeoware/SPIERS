@@ -204,6 +204,14 @@ public:
      **/
     ReadFailureChoice ShowReadFailure(const QString &message);
 
+    /**
+     *
+     * Warns that a cache file could not be used (reportCacheFailure()), with
+     * a "Don't warn me again" box for the rest of the session.
+     *
+     **/
+    void ShowCacheFailure(const QString &message);
+
     /// Before the open project closes: writes still held after failing are tried again or, if the user says so, given up
     void ResolveHeldWrites();
 
@@ -506,6 +514,7 @@ private slots:
 
 
 private:
+    bool m_cacheWarningsOff = false; /// The user asked not to be warned about cache files again this session
 
     /**
      *

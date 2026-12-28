@@ -84,6 +84,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     {
         return ShowReadFailure(message);
     });
+    // A cache file that cannot be used is computed again; the user is told
+    setCacheFailureHandler([this](const QString &message)
+    {
+        ShowCacheFailure(message);
+    });
     // A file that cannot be written: the user chooses to retry now, later, or give it up
     setWriteFailureHandler([this](const QString &message, bool canRetryLater)
     {
@@ -702,6 +707,27 @@ ReadFailureChoice MainWindow::ShowReadFailure(const QString &message)
     guiState().setTimersPaused(timersWerePaused);
     showing = false;
     return box.clickedButton() == retryNow ? ReadFailureChoice::RetryNow : ReadFailureChoice::ContinueWithout;
+}
+
+void MainWindow::ShowCacheFailure(const QString &message)
+{
+    static bool showing = false; /// A box is open: another failure meanwhile is only logged
+    if (m_cacheWarningsOff || showing)
+    {
+        return;
+    }
+    showing = true;
+    const bool timersWerePaused = guiState().timersPaused();
+    guiState().setTimersPaused(true);
+
+    QMessageBox box(QMessageBox::Warning, QStringLiteral("Machine-learning cache"), message, QMessageBox::Ok, this);
+    QCheckBox *dontWarn = new QCheckBox(QStringLiteral("Don't warn me again"), &box);
+    box.setCheckBox(dontWarn);
+    box.exec();
+    m_cacheWarningsOff = dontWarn->isChecked();
+
+    guiState().setTimersPaused(timersWerePaused);
+    showing = false;
 }
 
 void MainWindow::ResolveHeldWrites()

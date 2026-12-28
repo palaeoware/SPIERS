@@ -94,6 +94,19 @@ ReadFailureChoice reportReadFailure(const QString &message);
 /// Sets the handler reportReadFailure() calls on the GUI thread
 void setReadFailureHandler(const std::function<ReadFailureChoice(const QString &message)> &handler);
 
+/**
+ *
+ * Reports that a cache file (machine learning) could not be read or
+ * written. The caller carries on as if it were missing: what it held is
+ * computed again. The handler warns the user, unless they asked not to be
+ * told again; off the GUI thread it is only logged.
+ *
+ **/
+void reportCacheFailure(const QString &message);
+
+/// Sets the handler reportCacheFailure() calls on the GUI thread
+void setCacheFailureHandler(const std::function<void(const QString &message)> &handler);
+
 /// Whether this is the GUI thread (the application's), where handlers may show dialogs
 bool onGuiThread();
 

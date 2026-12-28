@@ -211,6 +211,8 @@ private slots:
     void machineLearningShowsProgressAndCanBeCancelled();
     void machineLearningPanelFollowsTheModel();
     void machineLearningPresetsActivateEveryFeature();
+    void machineLearningRebuildsADamagedCacheFile();
+    void machineLearningSkipsAnUnreadableSourceImage();
     void radialMeasureSamplesTheSelectedSlices();
     void radialMeasureWithNoSlicesSelectedForgetsTheSample();
     void radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice();

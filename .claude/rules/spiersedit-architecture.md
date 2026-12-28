@@ -258,17 +258,21 @@ until that is answered. A newer write of the same file replaces a held one. Befo
 
 ## Failures do not quit
 
-`Error()` quits the program; use it for nothing new. Report through `app/failurereport.h` instead (the GUI
+`Error()` quits the program; nothing calls it any more (only commented-out code), so use it for nothing. Report through `app/failurereport.h` instead (the GUI
 sets the handlers; off the GUI thread a report is only logged): `reportProgramError()` for a check that
 should never fail (then carry on with a safe default), `reportWriteFailure()` for a file that cannot be
 written, `reportReadFailure()` for a slice file that cannot be read (Retry now, or Continue without it).
-Tests reach them with `DialogResponder` (the `Failures` suite).
+`reportCacheFailure()` for a machine-learning cache file that cannot be read or written: the file is removed and
+the feature computed again; the user is warned each time unless they tick "Don't warn me again" (this session).
+Tests reach them with `DialogResponder` (the `Failures` suite; machine learning in `Generation`).
 
 Continue without it gives a stand-in (a black source image, blank masks or locks) that is never cached, and
 marks the file in `Project::fileUnreadable()`: later reads give the stand-in without asking, and nothing writes
 that file (`SaveMasks()`, `SaveLocks()`) or, for a source image, the slice's segment files (`SaveGreyData()`),
 until it reads again. Only the user's answer marks a file: `NotAsked` (no handler, another thread, a box
-already open) gives the stand-in once. A new writer of slice files checks `fileUnreadable()` too.
+already open) gives the stand-in once. A new writer of slice files checks `fileUnreadable()` too. Machine
+learning asks the same question for a source image it cannot read (`MLFileIO::LoadMatFromImageFile()`) and writes
+no cache file for a slice whose source is unreadable.
 
 ## Source folders
 

@@ -33,7 +33,9 @@
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QAbstractButton>
 #include <QApplication>
+#include <QCheckBox>
 #include <QDir>
 #include <QFile>
 #include <QLabel>
@@ -1269,4 +1271,202 @@ void TestGeneration::generationPausesTheTimers()
     QVERIFY2(looks > 0, "the probe ran while Generate worked");
     QCOMPARE(unpaused, 0);
     QVERIFY2(!guiState().timersPaused(), "the timers run again afterwards");
+}
+
+/// The whole-slice machine-learning cache files of the open project
+QStringList machineLearningCacheFiles()
+{
+    QStringList paths;
+    const QDir folder(MLFileIO::GetWorkingPath());
+    for (const QString &name : folder.entryList({QStringLiteral("ml_*.bin")}, QDir::Files, QDir::Name))
+    {
+        paths << folder.filePath(name);
+    }
+    return paths;
+}
+
+/// Overwrites every file in @p paths with bytes that are not a cache file
+void damageFiles(const QStringList &paths)
+{
+    for (const QString &path : paths)
+    {
+        QFile file(path);
+        if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        {
+            file.write(QByteArray(64, 'x'));
+        }
+    }
+}
+
+/// How many of the responder's logged messages are machine-learning cache warnings
+int cacheWarnings()
+{
+    int count = 0;
+    for (const QString &message : DialogResponder::instance()->messages())
+    {
+        if (message.startsWith(QStringLiteral("Machine-learning cache: Could not use the machine-learning cache file")))
+        {
+            count++;
+        }
+    }
+    return count;
+}
+
+/**
+ *
+ * A machine-learning cache file that is not one (damaged, or from another
+ * version) is treated as missing: the user is warned, the feature is
+ * computed again and the file written anew. "Don't warn me again" stops the
+ * warnings for the rest of the session. It used to quit.
+ *
+ **/
+void TestGeneration::machineLearningRebuildsADamagedCacheFile()
+{
+    if (Harness::window()->mlInterface() == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_ml_cache"), &error), qPrintable(error));
+    setUpMachineLearningLabels();
+    MainWindow *window = Harness::window();
+    Harness::selectAllSlices();
+    Harness::invokeWindowSlot("on_trainML_clicked");
+    Harness::processEvents(200);
+    const QStringList cacheFiles = machineLearningCacheFiles();
+    QVERIFY(!cacheFiles.isEmpty());
+    const auto generateSlice2 = [window]()
+    {
+        window->mlInterface()->ResetCachedData(); // nothing kept in memory: the files are read
+        window->SliceSelectorList->clearSelection();
+        window->SliceSelectorList->item(2)->setSelected(true);
+        window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
+        Harness::processEvents();
+        Harness::invokeWindowSlot("on_GenerateButton_clicked");
+        Harness::processEvents(200);
+    };
+
+    // Damaged: warned (the responder answers Ok), computed again and rewritten
+    damageFiles(cacheFiles);
+    DialogResponder::instance()->reset();
+    generateSlice2();
+    QVERIFY2(cacheWarnings() > 0, qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+    QCOMPARE(cacheWarnings(), DialogResponder::instance()->messages().size());
+    int rewritten = 0;
+    for (const QString &path : cacheFiles)
+    {
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly) && file.read(4) != QByteArray(4, 'x'))
+        {
+            rewritten++;
+        }
+    }
+    QVERIFY2(rewritten > 0, "no damaged cache file was written again");
+
+    // Damaged again (now with the whole-slice features Generate wrote too): the
+    // first warning's "Don't warn me again" silences the rest
+    damageFiles(machineLearningCacheFiles());
+    DialogResponder::instance()->reset();
+    bool ticked = false;
+    DialogResponder::instance()->pushHandler([&ticked](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr || box->checkBox() == nullptr)
+        {
+            return false;
+        }
+        box->checkBox()->setChecked(true);
+        ticked = true;
+        box->button(QMessageBox::Ok)->click();
+        return true;
+    });
+    generateSlice2();
+    damageFiles(machineLearningCacheFiles());
+    generateSlice2();
+    QVERIFY(ticked);
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(), qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+}
+
+/**
+ *
+ * A source image machine learning cannot read asks Retry now or Continue
+ * without it; going on, the slice is seen as black and nothing computed
+ * from it is cached in a file. It used to quit.
+ *
+ **/
+void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
+{
+    if (Harness::window()->mlInterface() == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_ml_source"), &error), qPrintable(error));
+    setUpMachineLearningLabels();
+    MainWindow *window = Harness::window();
+    Harness::selectAllSlices();
+    Harness::invokeWindowSlot("on_trainML_clicked");
+    Harness::processEvents(200);
+
+    // Slice 4: no cache files, and a source image that is not an image
+    const QDir folder(MLFileIO::GetWorkingPath());
+    const QStringList slice4Pattern = {QStringLiteral("ml_000004_*")};
+    for (const QString &name : folder.entryList(slice4Pattern, QDir::Files))
+    {
+        QVERIFY(QFile::remove(folder.filePath(name)));
+    }
+    const QString source = requireProject()->slices().files.at(4);
+    QFile sourceFile(source);
+    QVERIFY(sourceFile.open(QIODevice::ReadOnly));
+    const QByteArray original = sourceFile.readAll();
+    sourceFile.close();
+    const auto restoreSource = qScopeGuard([source, original]()
+    {
+        QFile file(source);
+        if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        {
+            file.write(original);
+        }
+    });
+    {
+        QFile file(source);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write("not an image");
+    }
+
+    QStringList seen;
+    DialogResponder::instance()->reset();
+    DialogResponder::instance()->pushHandler([&seen](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr)
+        {
+            return false;
+        }
+        seen << box->text();
+        for (QAbstractButton *button : box->buttons())
+        {
+            if (button->text() == QStringLiteral("Continue without it"))
+            {
+                button->click();
+                return true;
+            }
+        }
+        box->reject();
+        return true;
+    });
+    window->mlInterface()->ResetCachedData();
+    window->SliceSelectorList->clearSelection();
+    window->SliceSelectorList->item(4)->setSelected(true);
+    window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
+    Harness::processEvents();
+    Harness::invokeWindowSlot("on_GenerateButton_clicked");
+    Harness::processEvents(200);
+
+    QCOMPARE(seen.size(), 1);
+    QVERIFY2(seen[0].startsWith(QStringLiteral("Could not read the source image %1 for machine learning").arg(source)), qPrintable(seen[0]));
+    QVERIFY2(DialogResponder::instance()->messages().isEmpty(), qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+    QCOMPARE(folder.entryList(slice4Pattern, QDir::Files), QStringList());
 }

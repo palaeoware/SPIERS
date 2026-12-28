@@ -24,6 +24,7 @@
 static std::function<void(const QString &)> s_programErrorHandler;                  /// See setProgramErrorHandler()
 static std::function<WriteFailureChoice(const QString &, bool)> s_writeFailureHandler; /// See setWriteFailureHandler()
 static std::function<ReadFailureChoice(const QString &)> s_readFailureHandler;         /// See setReadFailureHandler()
+static std::function<void(const QString &)> s_cacheFailureHandler;                    /// See setCacheFailureHandler()
 
 bool onGuiThread()
 {
@@ -76,4 +77,18 @@ ReadFailureChoice reportReadFailure(const QString &message)
         return s_readFailureHandler(message);
     }
     return ReadFailureChoice::NotAsked;
+}
+
+void setCacheFailureHandler(const std::function<void(const QString &message)> &handler)
+{
+    s_cacheFailureHandler = handler;
+}
+
+void reportCacheFailure(const QString &message)
+{
+    qWarning().noquote() << message;
+    if (s_cacheFailureHandler && onGuiThread())
+    {
+        s_cacheFailureHandler(message);
+    }
 }
