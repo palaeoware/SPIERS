@@ -21,6 +21,7 @@
 #include "app/appsettings.h"
 #include "app/globals.h"
 #include "project/mask.h"
+#include "gui/mainwindow/mainwindow.h"
 #include "ml/mlinterface.h"
 #include "project/outputobject.h"
 #include "project/projectmanager.h"

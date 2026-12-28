@@ -24,11 +24,12 @@
 #include "ml/mlinterfacelistener.h"
 
 #include <functional>
-#include "gui/mainwindow/mainwindow.h"
+#include "project/project.h"
 
 class LabelledPoint;
 class MLParallelForest;
 class MLROISlice;
+class Segment;
 
 class MLInterface
 {

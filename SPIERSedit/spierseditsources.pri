@@ -87,7 +87,7 @@ HEADERS += \
     $$PWD/src/ml/features/mlfeaturetensordeterminantwide.h \
     $$PWD/src/ml/features/mlfeaturetensortracelocal.h \
     $$PWD/src/ml/features/mlfeaturetensortracewide.h \
-    $$PWD/src/ml/mlfeatureuimanager.h \
+    $$PWD/src/gui/panels/mlfeatureuimanager.h \
     $$PWD/src/ml/features/mlfeaturevariance.h \
     $$PWD/src/ml/mlfileio.h \
     $$PWD/src/ml/mlinterface.h \
@@ -194,7 +194,7 @@ SOURCES += \
     $$PWD/src/ml/features/mlfeaturetensordeterminantwide.cpp \
     $$PWD/src/ml/features/mlfeaturetensortracelocal.cpp \
     $$PWD/src/ml/features/mlfeaturetensortracewide.cpp \
-    $$PWD/src/ml/mlfeatureuimanager.cpp \
+    $$PWD/src/gui/panels/mlfeatureuimanager.cpp \
     $$PWD/src/ml/features/mlfeaturevariance.cpp \
     $$PWD/src/ml/mlfileio.cpp \
     $$PWD/src/ml/mlinterface.cpp \

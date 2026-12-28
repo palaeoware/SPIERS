@@ -27,7 +27,6 @@
 #include "ml/features/mlfeaturegaussian.h"
 #include "ml/features/mlfeatureintensity.h"
 #include "ml/mlfeaturepresets.h"
-#include "ml/mlfeatureuimanager.h"
 #include "ml/mlfileio.h"
 #include "ml/mlparallelforest.h"
 #include "ml/mlroislice.h"

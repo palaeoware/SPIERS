@@ -14,7 +14,7 @@
  * your option) any later version. This program is distributed in the
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
-#include "ml/mlfeatureuimanager.h"
+#include "gui/panels/mlfeatureuimanager.h"
 #include "ml/mlcachedaccess.h"
 
 #include <QHeaderView>

@@ -24,7 +24,7 @@
 #include "app/guistate.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/dialogs/mladdfeature.h"
-#include "ml/mlfeatureuimanager.h"
+#include "gui/panels/mlfeatureuimanager.h"
 #include "ml/mlinterface.h"
 #include "gui/dialogs/progressdialog.h"
 #include "project/projectmanager.h"

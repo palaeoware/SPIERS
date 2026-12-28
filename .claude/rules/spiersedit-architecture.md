@@ -264,10 +264,10 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke` |
 | `io/` | `.spe` reading and writing (`fileio`), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer` |
 | `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction |
-| `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list manager); `MLProgress` (`mlprogress.h`), how ML work shows progress without knowing the dialog |
+| `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list); `MLProgress` (`mlprogress.h`) and `MLInterfaceListener` (`mlinterfacelistener.h`), how ML work shows progress and its model without knowing the GUI |
 | `ml/features/` | `MLFeature` and one class per feature |
 | `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel, `CommandStep` and `KeepLargeUndo()` (`commandstep.h`) |
-| `gui/panels/` | the docked panels' contents, `UndoHistoryPanel`, `PanelScrollArea` |
+| `gui/panels/` | the docked panels' contents, `UndoHistoryPanel`, `PanelScrollArea`, `MLFeatureUIManager` (the ML feature table, owned by `GenerationPanel`) |
 | `gui/dialogs/` | every dialog, `ProgressDialog`, `SlowWorkProgress` |
 | `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon, the curve node markers (`DrawCurveMarkers()`), the slice image in the main view (`sliceimage.h`: `InitImage()`, `ShowImage()`), `ThreeDStrokePainter` (the 3D brush stroke) |
 | `gui/widgets/` | small widgets and helpers: `KeysafeSpinBox`, the themed action icons, `NameColumnFitter` |
@@ -277,9 +277,12 @@ Aim: nothing outside `gui/` includes a `gui/` header. `processing/display` and `
 (their drawing is in `gui/views/sliceimage` and `gui/views/curvemarkers`; questions and progress come in as callbacks,
 as in `KillNode()`, `GenerateLabels()` and `BeamHardening::Measure()`). `app/globals.h` includes no widget or window header:
 include what a file uses (`project/projectmanager.h` for `requireProject()`, `mainwindow.h` for `g_mainWindow`).
-Not yet true for `ml/` (`MLInterface` reaches the window and includes `mainwindow.h`, `sliceimage.h` and
-`mladdfeature.h`; `MLCachedAccess` reaches the window). ML work reports progress through `MLProgress`
-(`ml/mlprogress.h`); `MainWindow` sets its listener, the ML dialog, at start, as it sets `SliceWriter`'s failure handler. Do not add more.
+ML work reports progress through `MLProgress` (`ml/mlprogress.h`); `MainWindow` sets its listener, the ML dialog, at
+start, as it sets `SliceWriter`'s failure handler. `MLInterface` takes the selected slices and options as values, asks
+its questions through callbacks (`DoPreset()`, `Generate()`, `RemoveAllCacheFiles()`) and tells an `MLInterfaceListener`
+(the `GenerationPanel`, set by `MainWindow`) when the feature table, the status line or the slice image need redrawing.
+Not yet true for `io/fileio.cpp`: it saves the window layout, the notes and the ML settings from the controls
+(`g_mainWindow->...`), sets them back on loading, and shows a warning box. Do not add more.
 
 ## Source layout of MainWindow
 
