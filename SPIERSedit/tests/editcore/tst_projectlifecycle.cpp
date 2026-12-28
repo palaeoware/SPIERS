@@ -25,6 +25,7 @@
 #include "editcoretests.h"
 #include "exclusivefilelock.h"
 #include "io/fileio.h"
+#include "io/spe/legacysettings.h"
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/panels/generationpanel.h"

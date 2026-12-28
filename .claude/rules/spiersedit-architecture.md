@@ -370,8 +370,9 @@ The current `.spe` format lives in `io/spe/`:
 - Fix-ups for what early versions wrote (zoom 0.1 up to version 2, colours over 255, curve interpolation data
   that does not fit) are in the reader; `applySpeData()` moves the slice paths beside the `.spe` and applies z
   sampling.
-- `ReadSettings()` / `WriteSettings()` in `io/fileio.cpp` keep the file handling, messages and backups. The
-  SPIERS 1.1 import (`GetSettings()`) is separate and writes into the project itself.
+- `ReadSettings()` / `WriteSettings()` in `io/fileio.cpp` keep the file handling, messages and backups.
+- The SPIERS 1.1 import (`GetSettings()`, `LegacySettingsEndEarly()`) is `io/spe/legacysettings`. It writes into
+  `Project` directly, not through `SpeData`; other old versions are reported as not supported.
 - The `SpeFile` suite (`tst_spefile.cpp`) pins the bytes written, every cut-short length of the tail and the
   version 1 to 4 differences: any change to the format shows there.
 

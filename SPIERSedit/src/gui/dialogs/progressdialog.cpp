@@ -27,6 +27,7 @@
 #include "project/slicewriter.h"
 #include "gui/dialogs/progressdialog.h"
 #include "io/fileio.h"
+#include "io/spe/legacysettings.h"
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
 #include "io/output.h"

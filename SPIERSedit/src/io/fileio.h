@@ -43,8 +43,6 @@ extern QByteArray ReadMasksForSlice(Project &project, const QString &workingFold
 extern void SaveMasks(int fnum);
 extern void LoadLocks(int fnum);
 extern void SaveLocks(int fnum);
-extern bool GetSettings(QDir srcdir);
-extern bool LegacySettingsEndEarly(const QString &fileName);
 extern void WriteSettings();
 /// Called by WriteSettings() before it writes anything: the GUI copies what only it holds (notes, window layout, ML settings) into the project
 void setSettingsWriteHandler(const std::function<void()> &handler);
@@ -62,7 +60,6 @@ extern void InvalidateAllGreyCaches(); //use after segment delete
 extern void ClearCache();
 extern int CacheIndex(int fnum);
 extern int GetCacheIndex(int fnum);
-extern int GetShort(QDataStream *in, int &readErrors);
 extern bool SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array);
 extern void SimpleSaveLocks(int fnum, QByteArray array);
 extern bool SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array);

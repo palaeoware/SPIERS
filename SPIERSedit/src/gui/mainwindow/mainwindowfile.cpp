@@ -20,6 +20,7 @@
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
 #include "io/fileio.h"
+#include "io/spe/legacysettings.h"
 #include "app/guistate.h"
 #include "gui/dialogs/moredialog.h"
 #include "gui/dialogs/newprojectdialog.h"
