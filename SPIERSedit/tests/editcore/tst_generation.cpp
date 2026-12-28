@@ -23,6 +23,7 @@
 #include "processing/display.h"
 #include "editcoretests.h"
 #include "app/globals.h"
+#include "ml/features/mlfeature.h"
 #include "ml/mlfeaturepresets.h"
 #include "ml/mlfileio.h"
 #include "ml/mlinterface.h"
@@ -507,6 +508,87 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
 
     QVERIFY2(responder->unexpectedDialogs().isEmpty(), qPrintable(responder->unexpectedDialogs().join(QStringLiteral(" | "))));
     VERIFY_GOLDEN(QStringLiteral("generation_ml_panel"), lines);
+}
+
+/**
+ *
+ * Each preset chosen from the ML menu over the features of another leaves
+ * every feature it lists active. A preset that lists a feature already added
+ * (as another's dependency) once looked up its index through the copy it had
+ * just deleted, and sometimes indexed the feature list with -1 and crashed:
+ * refusing one preset and accepting Colour complex, as a user might, five
+ * times over made that show in two runs out of three.
+ *
+ **/
+void TestGeneration::machineLearningPresetsActivateEveryFeature()
+{
+    if (Harness::window()->mlInterface() == nullptr)
+    {
+        QSKIP("SPIERSedit was built without OpenCV machine learning support");
+    }
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_ml_presets"), &error), qPrintable(error));
+    setUpMachineLearningLabels(); // segments, labels and a preset: what a user has when trying another preset
+    QTableWidget *table = Harness::window()->generationPanel->tblMLFeatureList;
+    const auto answer = [](QMessageBox::StandardButton button)
+    {
+        DialogResponder::instance()->pushHandler([button](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr || box->button(button) == nullptr) return false;
+            box->button(button)->click();
+            return true;
+        });
+    };
+    const auto describe = [](MLFeature *feature)
+    {
+        return QStringList{feature->GetPrettyName(), feature->GetPrettyChannel(), feature->GetPretty3D(), feature->GetPrettyArgs()}.join(QStringLiteral(" | "));
+    };
+    // Chooses @p slot's preset from the menu, answering Yes, and returns the listed features that are not active
+    const auto applyPreset = [&](const char *slot, MLFeaturePresets::Preset preset)
+    {
+        answer(QMessageBox::Yes);
+        Harness::invokeWindowSlot(slot);
+        Harness::processEvents(100);
+        DialogResponder::instance()->reset();
+        QSet<QString> active;
+        for (int row = 0; row < table->rowCount(); row++)
+        {
+            if (table->item(row, 0) != nullptr && table->item(row, 0)->checkState() == Qt::Checked)
+            {
+                active.insert(QStringList{table->item(row, 1)->text(), table->item(row, 2)->text(), table->item(row, 3)->text(), table->item(row, 4)->text()}.join(QStringLiteral(" | ")));
+            }
+        }
+        const QList<MLFeature *> listed = MLFeaturePresets::GetPresetFeatureList(preset);
+        QStringList missing;
+        for (MLFeature *feature : listed)
+        {
+            if (!active.contains(describe(feature))) missing << describe(feature);
+        }
+        qDeleteAll(listed);
+        return missing;
+    };
+
+    for (int round = 0; round < 5; round++)
+    {
+        answer(QMessageBox::No);
+        Harness::invokeWindowSlot("on_actionCT_simpl_triggered");
+        Harness::processEvents(100);
+        QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+        const QStringList missing = applyPreset("on_actionColour_complex_triggered", MLFeaturePresets::Preset::Colour_Complex);
+        QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("Colour complex, round %1: not active: %2").arg(round).arg(missing.join(QStringLiteral("; ")))));
+    }
+    const QList<QPair<const char *, MLFeaturePresets::Preset>> presets = {
+        {"on_actionCT_simpl_triggered", MLFeaturePresets::Preset::CT_Simple},
+        {"on_actionCT_complex_triggered", MLFeaturePresets::Preset::CT_Complex},
+        {"on_actionColour_simple_triggered", MLFeaturePresets::Preset::Colour_Simple},
+        {"on_actionColour_complex_triggered", MLFeaturePresets::Preset::Colour_Complex}
+    };
+    for (const auto &preset : presets)
+    {
+        const QStringList missing = applyPreset(preset.first, preset.second);
+        QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("%1: not active: %2").arg(QString::fromLatin1(preset.first)).arg(missing.join(QStringLiteral("; ")))));
+    }
 }
 
 /**

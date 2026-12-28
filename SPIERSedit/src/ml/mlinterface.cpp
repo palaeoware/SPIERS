@@ -1000,19 +1000,17 @@ void MLInterface::DoPreset(int presetCode)
     //Use a loop and add features to include them all along with their prereqs
     QList<MLFeature *> newList = MLFeaturePresets::GetPresetFeatureList(preset);
 
+    // AddFeature() deletes a feature already present (one added earlier as another's dependency) and
+    // returns the index of the one kept: use that index, never the listed object, which may be gone
+    QList<int> featureIndexes;
     for (int i = 0; i < newList.count(); i++)
     {
-        data->AddFeature(newList[i]);
+        featureIndexes.append(data->AddFeature(newList[i]));
     }
 
-
-    for (int i = 0; i < newList.count(); i++)
+    for (int featureIndex : featureIndexes)
     {
-        if (data->GetIndexForFeature(newList[i]) == -1)
-        {
-            qDebug() << "-1: " << i << data->GetIndexForFeature(newList[i]);
-        }
-        data->SetFeatureInUse(data->GetIndexForFeature(newList[i]), true);
+        data->SetFeatureInUse(featureIndex, true);
     }
     uiManager->Rebuild();
 
