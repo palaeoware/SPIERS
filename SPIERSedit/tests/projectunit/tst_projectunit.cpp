@@ -101,6 +101,7 @@ private slots:
     void scalarSettersRoundTrip();
     void listGettersReturnSnapshots();
     void addAndRemoveObjects();
+    void newOutputObjectHasNoHotkey();
     void curveIdsAreNeverReused();
     void maskAndSegmentIdsAreNeverReused();
     void takeEmptiesTheList();
@@ -393,6 +394,29 @@ void TestProjectUnit::maskAndSegmentIdsAreNeverReused()
     QCOMPARE(made.count(), 3);
     qDeleteAll(masks);
     qDeleteAll(segments);
+}
+
+/**
+ *
+ * A new output object has no hotkey (0), so a random byte is never saved in
+ * the .spe or the SPV export. The memory it takes is first filled with
+ * other bytes, as a heap that has been used would be.
+ *
+ **/
+void TestProjectUnit::newOutputObjectHasNoHotkey()
+{
+    ProjectManager manager;
+    manager.newProject(QStringList());
+    for (int round = 0; round < 20; round++)
+    {
+        void *used = ::operator new(sizeof(OutputObject));
+        memset(used, 0xAB, sizeof(OutputObject));
+        ::operator delete(used);
+        OutputObject *object = new OutputObject(QStringLiteral("Object"));
+        const int key = object->Key;
+        delete object;
+        QCOMPARE(key, 0);
+    }
 }
 
 void TestProjectUnit::addAndRemoveObjects()

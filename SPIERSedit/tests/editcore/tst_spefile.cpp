@@ -289,13 +289,6 @@ void TestSpeFile::initTestCase()
     rim->Show = false;
     OutputObject *loose = addObject(QStringLiteral("Loose"), -1, false);
     loose->ComponentMasks = {1};
-    for (OutputObject *object : requireProject()->outputObjects())
-    {
-        if (object != body)
-        {
-            object->Key = 0; // the constructor leaves it unset (see the deferred bugs)
-        }
-    }
 
     requireProject()->setNotes(QStringLiteral("Project notes\nsecond line"));
     requireProject()->setPixPerMM(2.5);

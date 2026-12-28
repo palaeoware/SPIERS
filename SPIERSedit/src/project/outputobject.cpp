@@ -31,6 +31,7 @@ OutputObject::OutputObject(QString name)
     Parent = -1;
     Show = true;
     Merge = false;
+    Key = 0; // no hotkey
     Expanded = false;
     TempSelected = false;
     ComponentMasks.clear();
