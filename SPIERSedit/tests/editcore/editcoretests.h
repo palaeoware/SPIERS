@@ -52,11 +52,13 @@ private slots:
     void sourceRecompressionKeepsFilesItCannotWrite();
     void sourceRecompressionToGreyJpgWritesGreyFiles();
     void workingRecompressionStopsOnEscape();
+    void workingRecompressionConvertsEverySlice();
     void sourceRecompressionStopsOnEscape_data();
     void sourceRecompressionStopsOnEscape();
     void addSegmentStopsOnEscape();
     void saveAsStopsOnEscape();
     void importLegacyDataset();
+    void importLegacyCurves();
     void importStopsOnEscape();
     void importOfAnUnsupportedVersionKeepsTheOpenProject();
     void importAsksAboutADamagedSettingsFile_data();
@@ -103,6 +105,7 @@ class TestEditing : public QObject
 private slots:
     void initTestCase();
     void maskBrush();
+    void maskCopyCommands();
     void lockBrush();
     void brightenBrush();
     void segmentBrush();

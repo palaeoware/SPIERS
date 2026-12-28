@@ -167,6 +167,105 @@ void TestEditing::cleanup()
     DialogResponder::instance()->reset();
 }
 
+/// Each slice's count of pixels in masks 1 and 2, as its file (or the write queue) holds them
+QStringList maskCountsPerSlice()
+{
+    requireProject()->sliceWriter().flush();
+    QStringList lines;
+    const int sliceCount = requireProject()->slices().fileCount;
+    for (int slice = 0; slice < sliceCount; slice++)
+    {
+        const QByteArray masks = ReadMasksForSlice(*requireProject(), requireProject()->settingsFileName(), slice);
+        lines << QStringLiteral("  slice %1: mask 1 %2, mask 2 %3").arg(slice).arg(masks.count(static_cast<char>(1))).arg(masks.count(static_cast<char>(2)));
+    }
+    return lines;
+}
+
+/// Selects exactly the given working slices in the slice list
+void selectSlices(const QList<int> &slices)
+{
+    QListWidget *list = Harness::window()->SliceSelectorList;
+    list->clearSelection();
+    for (int slice : slices) list->item(slice)->setSelected(true);
+}
+
+/**
+ *
+ * The Masks menu's copy commands (copy the selected masks from the previous
+ * slice, from the current one or from the next one into the selected
+ * slices, and from one selected slice into the current one), each slice's
+ * masks after each, and the messages for no mask selected and the first
+ * slice. A locked mask is never painted over. Baseline before the work
+ * moves out of ProgressDialog.
+ *
+ **/
+void TestEditing::maskCopyCommands()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_mask_copy"), &error), qPrintable(error));
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_MaskAdd_pressed");
+    QCOMPARE(requireProject()->maskSettings().count(), 3);
+    requireProject()->setCurrentMode(EditMode::Mask);
+    guiState().brush().resize(7, PaintBrush::Shape::Square, 0);
+    Harness::gotoSlice(3);
+    requireProject()->setSelectedMask(1);
+    guiState().brush().mask(30, 30, 1);
+    requireProject()->setSelectedMask(2);
+    guiState().brush().mask(60, 50, 2);
+    Harness::gotoSlice(5);
+    guiState().brush().mask(32, 32, 2); // overlaps mask 1's square from slice 3
+    Harness::gotoSlice(0);
+    requireProject()->maskSettings().at(2)->Lock = true; // copies must not paint over it
+
+    QStringList lines;
+    const auto record = [&lines](const QString &step)
+    {
+        lines << QStringLiteral("%1 (current slice %2)").arg(step).arg(requireProject()->currentFile());
+        lines << maskCountsPerSlice();
+        lines << DialogResponder::instance()->messages();
+        DialogResponder::instance()->reset();
+    };
+    record(QStringLiteral("painted"));
+
+    QList<Mask *> masks = requireProject()->maskSettings();
+    Harness::gotoSlice(4);
+    selectSlices({4, 5, 6});
+    selectOnly(masks, {1});
+    invokeSlot("on_actionMaskCopy_selected_from_Previous_triggered");
+    record(QStringLiteral("mask 1 from the previous slice (3) to slices 4, 5, 6"));
+
+    Harness::gotoSlice(3);
+    requireProject()->maskSettings().at(2)->Lock = false;
+    selectSlices({3, 7, 8});
+    selectOnly(masks, {1, 2});
+    invokeSlot("on_actionMaskCopy_all_from_previous_triggered");
+    record(QStringLiteral("masks 1 and 2 from the current slice (3) to slices 7, 8"));
+
+    Harness::gotoSlice(2);
+    selectSlices({0, 1});
+    selectOnly(masks, {2});
+    invokeSlot("on_actionMaskCopy_selected_from_next_triggered");
+    record(QStringLiteral("mask 2 from the next slice (3) to slices 0, 1"));
+
+    Harness::gotoSlice(9);
+    selectSlices({5});
+    selectOnly(masks, {1, 2});
+    invokeSlot("on_actionMaskCopy_all_from_next_triggered");
+    record(QStringLiteral("masks 1 and 2 from the selected slice (5) to the current one (9)"));
+
+    selectOnly(masks, {});
+    invokeSlot("on_actionMaskCopy_all_from_previous_triggered");
+    record(QStringLiteral("no mask selected"));
+
+    Harness::gotoSlice(0);
+    selectOnly(masks, {1});
+    invokeSlot("on_actionMaskCopy_selected_from_Previous_triggered");
+    record(QStringLiteral("from the previous slice on the first slice"));
+
+    VERIFY_GOLDEN(QStringLiteral("editing_mask_copy"), lines);
+}
+
 void TestEditing::maskBrush()
 {
     QString error;
@@ -613,14 +712,6 @@ void drawNodes(int curve, const QList<QPoint> &nodes)
         AddNode();
     }
     invokeSlot("UndoTimer");
-}
-
-/// Selects exactly the given working slices in the slice list
-void selectSlices(const QList<int> &slices)
-{
-    QListWidget *list = Harness::window()->SliceSelectorList;
-    list->clearSelection();
-    for (int slice : slices) list->item(slice)->setSelected(true);
 }
 
 }

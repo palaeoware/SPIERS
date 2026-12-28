@@ -61,6 +61,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QPointF>
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QLineEdit>
@@ -1620,6 +1621,40 @@ int workingFileCount(const QString &prefix, const QString &extension)
 
 /**
  *
+ * Recompress working files run to the end: every slice's segment file is in
+ * the new format, every slice reads back as it was (from the cache and from
+ * the files), and the compression setting, the timers and the current slice
+ * are as before. Baseline before the work moves out of ProgressDialog.
+ *
+ **/
+void TestProjectLifecycle::workingRecompressionConvertsEverySlice()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_recompress_working_all");
+    spec.slices = 6;
+    spec.seed = 84;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const int levelBefore = appSettings().fileCompressionLevel();
+    const QStringList before = everySliceFingerprint();
+    Harness::gotoSlice(2);
+    {
+        ProgressDialog recompress;
+        recompress.CompressAllWorkingFiles(1);
+    }
+    requireProject()->sliceWriter().flush();
+    QCOMPARE(workingFileCount(QStringLiteral("s1_"), QStringLiteral("png")), spec.slices);
+    QCOMPARE(workingFileCount(QStringLiteral("s1_"), QStringLiteral("bmp")), 0);
+    QCOMPARE(appSettings().fileCompressionLevel(), levelBefore);
+    QVERIFY(!guiState().timersPaused());
+    QCOMPARE(requireProject()->currentFile(), 2);
+    QCOMPARE(everySliceFingerprint(), before);
+    ClearCache();
+    QCOMPARE(everySliceFingerprint(), before);
+}
+
+/**
+ *
  * Escape stops Recompress working files between slices. The slices done so
  * far are in the new format and the rest in the old one; every slice reads
  * back as it was, from the cache and from the files, and the compression
@@ -1859,7 +1894,7 @@ namespace
  * variants (a type short, then the value).
  *
  **/
-void writeLegacySettings(QDataStream &out)
+void writeLegacySettings(QDataStream &out, int curveCount = 0)
 {
     auto shorts = [&out](int count, int value)
     {
@@ -1925,7 +1960,7 @@ void writeLegacySettings(QDataStream &out)
     shorts(8, 1);                  // converge
     doubles(8, 1.0);               // scale
     shorts(8, 0);                  // contrast
-    shorts(1, 0);                  // curve count
+    shorts(1, curveCount);         // curve count
     strings(1, "x");               // dummy
     strings(254, "Curve");         // curve names
     ints(3 * 255, 0);              // curve colours
@@ -1965,11 +2000,13 @@ void writeLegacySettings(QDataStream &out)
  * A small SPIERS 1.1 dataset in @p folder: @p slices colour BMPs, and in
  * imed/ a settings.dat (writeLegacySettings()) and each slice's segment
  * image, filled with the slice number times 10. With @p settingsBytes 0 or
- * more, settings.dat is cut to that many bytes (a damaged file). Returns the
- * slice files, sorted.
+ * more, settings.dat is cut to that many bytes (a damaged file). With
+ * @p curveCount above 0, settings.dat declares that many curves (their
+ * points are written by writeLegacyCurveFile()). Returns the slice files,
+ * sorted.
  *
  **/
-QStringList writeLegacyDataset(const QString &folder, int slices, qint64 settingsBytes = -1)
+QStringList writeLegacyDataset(const QString &folder, int slices, qint64 settingsBytes = -1, int curveCount = 0)
 {
     QDir(folder).removeRecursively();
     QDir().mkpath(folder + QStringLiteral("/imed"));
@@ -1995,11 +2032,51 @@ QStringList writeLegacyDataset(const QString &folder, int slices, qint64 setting
     {
         QDataStream out(&contents, QIODevice::WriteOnly);
         out.setByteOrder(QDataStream::LittleEndian);
-        writeLegacySettings(out);
+        writeLegacySettings(out, curveCount);
     }
     if (settingsBytes >= 0) contents.truncate(settingsBytes);
     if (settings.write(contents) != contents.size()) return {};
     return files;
+}
+
+/// SPIERS 1.1 curve point @p point of curve @p curve on slice @p slice, as writeLegacyCurveFile() writes it
+QPointF legacyCurvePoint(int slice, int curve, int point)
+{
+    return QPointF(10.5 + point * 3 + curve, 4.25 + slice * 2 + curve * 7);
+}
+
+/**
+ *
+ * Writes the SPIERS 1.1 curve file of slice @p slice into @p folder's imed/:
+ * a double, then 255 x 100 x and y values (point by point, curve within
+ * point), then each curve's point count as a short (408518 bytes). Curve c
+ * has slice + c + 1 points (legacyCurvePoint()); the other curves none.
+ *
+ **/
+bool writeLegacyCurveFile(const QString &folder, int slice, int curveCount)
+{
+    const QString name = QStringLiteral("slice%1").arg(slice, 3, 10, QLatin1Char('0'));
+    QFile file(folder + QStringLiteral("/imed/curves_") + name + QStringLiteral(".bmp"));
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    QDataStream out(&file);
+    out.setByteOrder(QDataStream::LittleEndian);
+    out << -100000.0;
+    for (int axis = 0; axis < 2; axis++)
+    {
+        for (int point = 0; point < 100; point++)
+        {
+            for (int curve = 0; curve < 255; curve++)
+            {
+                const QPointF value = legacyCurvePoint(slice, curve, point);
+                out << (axis == 0 ? value.x() : value.y());
+            }
+        }
+    }
+    for (int curve = 0; curve < 255; curve++)
+    {
+        out << static_cast<qint16>(curve < curveCount ? slice + curve + 1 : 0);
+    }
+    return out.status() == QDataStream::Ok && file.size() == 408518;
 }
 
 /// The grey value at the middle of the current slice's first segment
@@ -2040,6 +2117,59 @@ void TestProjectLifecycle::importLegacyDataset()
     {
         Harness::gotoSlice(slice);
         QCOMPARE(middleGrey(), slice * 10);
+    }
+}
+
+/**
+ *
+ * File > Import SPIERSedit 1.1 reads each slice's old curve file into the
+ * curves settings.dat declares: every point of every slice. A curve file of
+ * the wrong size leaves its slice's curves empty. Baseline before the import
+ * moves out of ProgressDialog.
+ *
+ **/
+void TestProjectLifecycle::importLegacyCurves()
+{
+    const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_legacy_curves");
+    const int curveCount = 2;
+    const int damagedSlice = 3;
+    const QStringList files = writeLegacyDataset(folder, 5, -1, curveCount);
+    QCOMPARE(files.count(), 5);
+    for (int slice = 0; slice < files.count(); slice++)
+    {
+        QVERIFY(writeLegacyCurveFile(folder, slice, curveCount));
+    }
+    {
+        QFile damaged(folder + QStringLiteral("/imed/curves_slice003.bmp"));
+        QVERIFY(damaged.open(QIODevice::ReadWrite));
+        QVERIFY(damaged.resize(1000));
+    }
+    Harness::answerImportDialogs(files, QStringLiteral("imported"));
+    Harness::invokeWindowSlot("Menu_File_Import");
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QVERIFY2(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty(),
+             qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+
+    QCOMPARE(requireProject()->curveCount(), curveCount);
+    const QList<Curve *> curves = requireProject()->curves();
+    QCOMPARE(curves.count(), curveCount);
+    for (int curve = 0; curve < curveCount; curve++)
+    {
+        for (int slice = 0; slice < files.count(); slice++)
+        {
+            const PointList *points = curves[curve]->SplinePoints[slice];
+            const int expected = slice == damagedSlice ? 0 : slice + curve + 1;
+            QCOMPARE(points->Count, expected);
+            QCOMPARE(points->X.count(), expected);
+            QCOMPARE(points->Y.count(), expected);
+            for (int point = 0; point < expected; point++)
+            {
+                const QPointF value = legacyCurvePoint(slice, curve, point);
+                QCOMPARE(points->X[point], value.x());
+                QCOMPARE(points->Y[point], value.y());
+            }
+        }
     }
 }
 
