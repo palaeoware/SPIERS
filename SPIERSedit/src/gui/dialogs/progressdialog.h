@@ -39,8 +39,6 @@ class ProgressDialog : public QDialog, public Ui::Copying, public WorkProgress
     Q_OBJECT
 public:
     ProgressDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-    bool MakeNewSegFiles(int snum);
-    void DeleteSegments(QList <int> list);
     void GenerateLCE(QListWidget *SliceSelectorList);
     void GenerateGradient(QListWidget *SliceSelectorList);
     void GenerateLinear(QListWidget *SliceSelectorList);

@@ -116,6 +116,7 @@ HEADERS += \
     $$PWD/src/gui/dialogs/curveresizedialog.h \
     $$PWD/src/io/output.h \
     $$PWD/src/io/recompression.h \
+    $$PWD/src/io/segmentfiles.h \
     $$PWD/src/gui/dialogs/exportdxfdialog.h \
     $$PWD/src/gui/mainwindow/info.h \
     $$PWD/src/gui/dialogs/slicespacingdialog.h \
@@ -236,6 +237,7 @@ SOURCES += \
     $$PWD/src/gui/dialogs/curveresizedialog.cpp \
     $$PWD/src/io/output.cpp \
     $$PWD/src/io/recompression.cpp \
+    $$PWD/src/io/segmentfiles.cpp \
     $$PWD/src/gui/dialogs/exportdxfdialog.cpp \
     $$PWD/src/gui/mainwindow/info.cpp \
     $$PWD/src/gui/dialogs/slicespacingdialog.cpp \

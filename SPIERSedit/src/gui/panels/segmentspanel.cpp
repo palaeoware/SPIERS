@@ -23,6 +23,7 @@
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
 #include "io/fileio.h"
+#include "io/segmentfiles.h"
 #include "app/guistate.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "ml/mlinterface.h"
@@ -356,7 +357,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     // The files first (Escape stops their writing): the segment is added only once all exist
     {
         ProgressDialog cop;
-        if (!cop.MakeNewSegFiles(requireProject()->segmentCount())) return;
+        if (!makeNewSegmentFiles(cop, requireProject()->segmentCount())) return;
     }
 
     QString s;
@@ -419,7 +420,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
             QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
             ClearCache();
             ProgressDialog dialog;
-            dialog.DeleteSegments(list);
+            deleteSegments(dialog, list);
 
             m_window->CleanseOutputObjects();
             refresh();
