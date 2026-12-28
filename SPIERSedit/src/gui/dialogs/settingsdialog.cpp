@@ -22,6 +22,7 @@
 #include "app/appsettings.h"
 #include "app/globals.h"
 #include "gui/dialogs/progressdialog.h"
+#include "gui/mainwindow/mainwindow.h"
 #include "../../../../SPIERScommon/src/themeselectorwidget.h"
 #include "ml/mlinterface.h"
 

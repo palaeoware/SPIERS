@@ -18,31 +18,24 @@
 #ifndef PROGRESSDIALOG_H
 #define PROGRESSDIALOG_H
 
-#include <QDir>
-#include <QList>
-#include <QListWidget>
-
-#include "ui_copying.h"
 #include "app/workprogress.h"
-#include "gui/mainwindow/mainwindow.h"
-#include "processing/beamhardening.h"
-#include "undo/threedstroke.h"
+#include "ui_copying.h"
 
-#include <QList>
-#include <QPoint>
+#include <QDialog>
 
 /**
- * @brief The ProgressDialog class
- */
+ *
+ * The GUI's WorkProgress: an application modal dialog with a progress bar.
+ * While work runs, Escape and the close button ask cancellable work to stop
+ * and never close the dialog.
+ *
+ **/
 class ProgressDialog : public QDialog, public Ui::Copying, public WorkProgress
 {
     Q_OBJECT
 public:
     ProgressDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-    bool Apply3DStroke(const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore, QList<ThreeDStrokeSlice> *changes = nullptr,
-                       bool keepRecords = true);
-    bool copying;
-
+    bool copying; /// Work is running: the dialog cannot be closed
 
     void begin(const QString &title, bool cancellable, bool visible = true) override;
     void setSteps(int steps) override;
@@ -59,7 +52,6 @@ public slots:
     void reject() override;
 
 private:
-    QVector <uchar> LCE_sample;
     bool m_cancellable = false;   /// The work in hand can stop part-way (the 3D brush, generation, copying, new segment files, recompression)
     bool m_escapePressed = false; /// Escape pressed or the dialog closed while cancellable work runs
 private slots:

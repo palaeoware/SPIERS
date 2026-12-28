@@ -30,6 +30,8 @@
 #include "ml/mlfileio.h"
 #include "ml/mlinterface.h"
 #include "gui/dialogs/progressdialog.h"
+#include "project/projectmanager.h"
+#include "gui/mainwindow/mainwindow.h"
 #include "gui/dialogs/resampledialog.h"
 #include "project/segment.h"
 #include "statedump.h"

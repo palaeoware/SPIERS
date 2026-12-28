@@ -375,7 +375,7 @@ void SliceScene::finishThreeDStroke()
     bool applied = false;
     {
         ProgressDialog dialog;
-        applied = dialog.Apply3DStroke(path, strokeButton, &currentSliceBefore, &otherSlices, keepUndo);
+        applied = ThreeDStrokePainter::replay(dialog, path, strokeButton, &currentSliceBefore, &otherSlices, keepUndo);
     }
     if (!keepUndo)
     {

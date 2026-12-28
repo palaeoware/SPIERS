@@ -25,15 +25,17 @@
 #include <QPoint>
 #include <QVector>
 
+class WorkProgress;
+
 /**
  *
  * A stroke of the 3D brush. While the button is held, each point of the path
  * is painted on the current slice only, and recorded; on release the whole
- * path is applied to the other slices the brush reaches
- * (ProgressDialog::Apply3DStroke()). The static functions paint one point on
- * the slice held in the editor's buffers, with the brush already sized for
- * that slice; they are shared by the drag and by the work on release. The
- * undo records of the other slices are ThreeDStroke's (undo/).
+ * path is applied to the other slices the brush reaches (replay()). The
+ * static functions paint one point on the slice held in the editor's buffers,
+ * with the brush already sized for that slice; they are shared by the drag
+ * and by the work on release. The undo records of the other slices are
+ * ThreeDStroke's (undo/).
  *
  **/
 class ThreeDStrokePainter
@@ -89,6 +91,24 @@ public:
 
     /// Paints one point of a path on the slice in the editor's buffers, in the current brush mode
     static void paintPoint(int x, int y, StrokeButton button, QVector<uchar> *lceSample, QByteArray *locks);
+
+    /**
+     *
+     * Applies a 3D brush stroke along @p path to every slice the brush reaches:
+     * forwards from the current slice, then backwards, each slice with the
+     * brush's cross-section at its distance, showing @p progress. With
+     * @p currentSliceBefore the current slice was painted during the drag (this
+     * is how it was before) and is only saved here. Escape or the close button
+     * cancels the whole stroke: every slice it changed is put back, the current
+     * one included, and this returns false. Otherwise @p changes, if given,
+     * receives the part of each other slice the stroke changed, before and
+     * after. With @p keepRecords false (the user chose no undo for a large
+     * stroke) nothing is recorded: Escape then stops the stroke but cannot
+     * remove it.
+     *
+     **/
+    static bool replay(WorkProgress &progress, const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore,
+                       QList<ThreeDStrokeSlice> *changes = nullptr, bool keepRecords = true);
 
 
 private:

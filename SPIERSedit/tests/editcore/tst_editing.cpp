@@ -2967,7 +2967,7 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
     guiState().setLastMouseY(30);
     {
         ProgressDialog brush3D;
-        brush3D.Apply3DStroke({QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, StrokeButton::Left, nullptr);
+        ThreeDStrokePainter::replay(brush3D, {QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, StrokeButton::Left, nullptr);
     }
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
     {
@@ -3004,7 +3004,7 @@ void applyThreeDStroke(EditMode mode, int x, int y, StrokeButton button = Stroke
     guiState().setLastMouseY(y);
     {
         ProgressDialog brush3D;
-        brush3D.Apply3DStroke({QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, button, nullptr);
+        ThreeDStrokePainter::replay(brush3D, {QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, button, nullptr);
     }
     Harness::endStroke();
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
@@ -3346,7 +3346,7 @@ void TestEditing::progressDialogStopsOnEscapeOrClose()
             guiState().setLastMouseY(300);
             {
                 ProgressDialog brush3D;
-                brush3D.Apply3DStroke({QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, StrokeButton::Left, nullptr);
+                ThreeDStrokePainter::replay(brush3D, {QPoint(guiState().lastMouseX(), guiState().lastMouseY())}, StrokeButton::Left, nullptr);
             }
             Harness::endStroke();
         }

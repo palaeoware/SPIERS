@@ -101,7 +101,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   (`PaintBrush::threeDBrushSection()`), so the clicked slice matches the 2D brush of the same shape. Golden
   `editing_brush_shapes` pins every footprint.
 - During a drag only the current slice is painted (`SliceScene::m_threeDStroke`, a `ThreeDStrokePainter` in `gui/views`, records the path); on release
-  `ProgressDialog::Apply3DStroke()` replays the path on every other slice the brush reaches.
+  `ThreeDStrokePainter::replay()` replays the path on every other slice the brush reaches.
 - Each other slice changed gets a `ThreeDStrokeSlice` record: the rectangle around the path, only the buffers
   the mode writes, kept as compressed XOR changes plus old values (`ThreeDStroke::recordChanges()`/`restore()`;
   `undo/threedstroke` holds only these records, the painting is `ThreeDStrokePainter`'s).
@@ -111,7 +111,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   others keep another slice's data meanwhile but are not marked changed, so nothing writes them.
   `forEachStoredRow()` walks the stored layout; restore with plain pointers (QByteArray's non-const `operator[]`
   checks for sharing on every byte).
-- The release (`Apply3DStroke()`) loads only what the mode's brush reads (segment mode: masks and locks only when
+- The release (`replay()`) loads only what the mode's brush reads (segment mode: masks and locks only when
   applied), never loads a slice the brush does not reach (it sizes the brush for the next slice first), and
   compresses each record on the pool threads (`ThreeDStroke::compress()`), waiting for them after the loop.
 - `ThreeDStrokePainter::estimateUndoBytes()` is an upper bound taken before any record is made. Above
