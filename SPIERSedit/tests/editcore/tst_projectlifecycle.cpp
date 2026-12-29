@@ -1929,6 +1929,71 @@ void TestProjectLifecycle::directSliceFileAccessUsesTheFullSliceList()
 
 /**
  *
+ * Resample from every 2nd slice to every slice with "Interpolate" ticked:
+ * each new slice gets a copy of the masks and locks files of the working
+ * slice before it (the closest, looking down first). Baseline before
+ * resample names its files through workingfilepaths.
+ *
+ **/
+void TestProjectLifecycle::zResampleInterpolationCopiesMasksAndLocks()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_resample_interpolate");
+    spec.slices = 6;
+    spec.seed = 87;
+    spec.zSparsity = 2;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().fileCount, 3);
+    Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1, to paint with
+    for (int slice = 0; slice < 3; slice++)
+    {
+        Harness::gotoSlice(slice);
+        Harness::endStroke();
+        guiState().brush().resize(2, PaintBrush::Shape::Round, 0);
+        guiState().brush().lock(10 + slice * 20, 20, 255);
+        guiState().brush().mask(10 + slice * 20, 40, 1);
+        Harness::endStroke();
+    }
+    Harness::gotoSlice(0);
+    requireProject()->sliceWriter().flush();
+
+    auto fileBytes = [](const QString &prefix, int fullSlice)
+    {
+        QFile file(workingFileOf(prefix, fullSlice, QStringLiteral(".bmp")));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    QList<QByteArray> locksBefore;
+    QList<QByteArray> masksBefore;
+    for (int working = 0; working < 3; working++)
+    {
+        locksBefore << fileBytes(QStringLiteral("l_"), working * 2);
+        masksBefore << fileBytes(QStringLiteral("m_"), working * 2);
+        QVERIFY(!locksBefore.last().isEmpty());
+        QVERIFY(!masksBefore.last().isEmpty());
+    }
+    QVERIFY(locksBefore[0] != locksBefore[1]);
+    QVERIFY(masksBefore[1] != masksBefore[2]);
+
+    {
+        ResampleDialog dialog;
+        dialog.SpinBoxZ->setValue(1);
+        dialog.CheckBoxInterpolate->setChecked(true);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    Harness::processEvents();
+    QCOMPARE(requireProject()->slices().fileCount, 6);
+    for (int fullSlice = 0; fullSlice < 6; fullSlice++)
+    {
+        const int copiedFrom = fullSlice / 2;
+        QVERIFY2(fileBytes(QStringLiteral("l_"), fullSlice) == locksBefore[copiedFrom], qPrintable(QStringLiteral("locks of slice %1").arg(fullSlice)));
+        QVERIFY2(fileBytes(QStringLiteral("m_"), fullSlice) == masksBefore[copiedFrom], qPrintable(QStringLiteral("masks of slice %1").arg(fullSlice)));
+    }
+    QVERIFY(DialogResponder::instance()->messages().isEmpty());
+}
+
+/**
+ *
  * Escape stops Recompress working files between slices. The slices done so
  * far are in the new format and the rest in the old one; every slice reads
  * back as it was, from the cache and from the files, and the compression

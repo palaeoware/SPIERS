@@ -55,6 +55,7 @@ private slots:
     void workingRecompressionConvertsEverySlice();
     void sliceFilesUnderEveryStorageSetting();
     void directSliceFileAccessUsesTheFullSliceList();
+    void zResampleInterpolationCopiesMasksAndLocks();
     void sourceRecompressionStopsOnEscape_data();
     void sourceRecompressionStopsOnEscape();
     void addSegmentStopsOnEscape();
