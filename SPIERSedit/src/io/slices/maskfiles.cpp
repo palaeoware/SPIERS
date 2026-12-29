@@ -19,6 +19,7 @@
 #include "io/slices/maskfiles.h"
 #include "io/slices/slicefiles.h"
 #include "io/slices/slicefileshared.h"
+#include "io/slices/workingfilepaths.h"
 #include "project/project.h"
 #include "project/projectmanager.h"
 #include "project/slicecache.h"
@@ -93,18 +94,8 @@ static void loadMasksInto(Project &project, const QString &workingFolder, bool i
     {
 past:  //so can get here with a valid cache entry but no grey file
 
-        int lastsep, lastdot;
-
         QString Fname = slices.files.at(fnum);
-        lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-        lastdot = Fname.lastIndexOf(".");
-        QString sfname = Fname.left(lastsep);
-        QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-        QString temp;
-        temp.append("/" + workingFolder + "/m_");
-        temp.append(actfn);
-        temp.append(".bmp");
-        sfname.append(temp);
+        QString sfname = masksFilePath(Fname, workingFolder);
 
         QFile file(sfname);
         QByteArray *m;
@@ -206,18 +197,8 @@ void SaveMasks(int fnum)
     cacheMutex.lock();
     const ProjectSlices slices = requireProject()->slices();
     requireProject()->setFileDirty(fnum, true);
-    int lastsep, lastdot;
-
     QString Fname = slices.files.at(fnum);
-    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp;
-    temp.append("/" + requireProject()->settingsFileName() + "/m_");
-    temp.append(actfn);
-    temp.append(".bmp");
-    sfname.append(temp);
+    QString sfname = masksFilePath(Fname, requireProject()->settingsFileName());
     if (requireProject()->fileUnreadable(sfname))
     {
         cacheMutex.unlock();
@@ -264,15 +245,7 @@ void SimpleSaveMasks(int fnum, QByteArray array)
 {
     const ProjectSlices slices = requireProject()->slices();
     QString Fname = slices.fullFiles.at(fnum);
-    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    int lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp;
-    temp.append("/" + requireProject()->settingsFileName() + "/m_");
-    temp.append(actfn);
-    temp.append(".bmp");
-    sfname.append(temp);
+    QString sfname = masksFilePath(Fname, requireProject()->settingsFileName());
 
     const QByteArray contents = appSettings().fileCompressionLevel() > 0 ? qCompress(array, appSettings().fileCompressionLevel()) : array;
     if (writeWorkingFileNow(sfname, contents, QStringLiteral("masks")))
@@ -289,18 +262,8 @@ WorkingFileRead SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array)
 
 WorkingFileRead SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArray *array)
 {
-    int lastsep, lastdot;
-
     QString Fname = fileName;
-    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp;
-    temp.append("/" + requireProject()->settingsFileName() + "/m_");
-    temp.append(actfn);
-    temp.append(".bmp");
-    sfname.append(temp);
+    QString sfname = masksFilePath(Fname, requireProject()->settingsFileName());
 
     QFile file(sfname);
     if (!(file.exists()) || file.size() == 0)

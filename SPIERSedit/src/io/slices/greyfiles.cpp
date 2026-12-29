@@ -19,6 +19,7 @@
 #include "io/slices/greyfiles.h"
 #include "io/slices/slicefiles.h"
 #include "io/slices/slicefileshared.h"
+#include "io/slices/workingfilepaths.h"
 #include "project/project.h"
 #include "project/projectmanager.h"
 #include "project/slicecache.h"
@@ -45,17 +46,8 @@ bool SimpleLoadGreyData(int fnum, int seg, QImage *greydata)
 
 bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydata)
 {
-    int lastsep, lastdot;
     QString Fname = fileName;
-    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
-    QString t2 = QString::asprintf("%d_", seg + 1);
-    temp.append(t2);
-    temp.append(actfn);
-    sfname.append(temp);
+    QString sfname = segmentFileStem(Fname, requireProject()->settingsFileName(), seg);
 
     if (QFile(sfname + ".bmp").exists()) sfname += ".bmp";
     else if (QFile(sfname + ".png").exists()) sfname += ".png";
@@ -127,18 +119,8 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
     }
 
     //qDebug()<<"Past cache";
-    int lastsep, lastdot;
     QString Fname = slices.files.at(fnum);
-    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp = "/" + workingFolder + "/" + "s";
-    QString t2 = QString::asprintf("%d_", seg + 1);
-
-    temp.append(t2);
-    temp.append(actfn);
-    sfname.append(temp);
+    QString sfname = segmentFileStem(Fname, workingFolder, seg);
 
     // Saved to the cache, but its file may still be queued: then the queue has the latest
     QImage pendingImage;
@@ -258,17 +240,8 @@ QImage ReadGreyForSlice(Project &project, const QString &workingFolder, int fnum
 void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
 {
     const ProjectSlices slices = requireProject()->slices();
-    int lastsep, lastdot;
     QString Fname = slices.fullFiles.at(fnum);
-    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
-    QString t2 = QString::asprintf("%d_", seg + 1);
-    temp.append(t2);
-    temp.append(actfn);
-    sfname.append(temp);
+    QString sfname = segmentFileStem(Fname, requireProject()->settingsFileName(), seg);
 
     QString sfnamebmp = sfname + ".bmp";
     QString sfnamepng = sfname + ".png";
@@ -296,18 +269,8 @@ void SaveGreyData(int fnum, int seg)
     QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
     cacheMutex.lock();
     const ProjectSlices slices = requireProject()->slices();
-    int lastsep, lastdot;
-
     QString Fname = slices.files.at(fnum);
-    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
-    QString t2 = QString::asprintf("%d_", seg + 1);
-    temp.append(t2);
-    temp.append(actfn);
-    sfname.append(temp);
+    QString sfname = segmentFileStem(Fname, requireProject()->settingsFileName(), seg);
     if (requireProject()->fileUnreadable(Fname))
     {
         cacheMutex.unlock();

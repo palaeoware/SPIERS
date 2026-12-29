@@ -19,6 +19,7 @@
 #include "io/slices/lockfiles.h"
 #include "io/slices/slicefiles.h"
 #include "io/slices/slicefileshared.h"
+#include "io/slices/workingfilepaths.h"
 #include "project/project.h"
 #include "project/projectmanager.h"
 #include "project/slicecache.h"
@@ -30,15 +31,7 @@ void SimpleSaveLocks(int fnum, QByteArray array)
 {
     const ProjectSlices slices = requireProject()->slices();
     QString Fname = slices.fullFiles.at(fnum);
-    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    int lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp;
-    temp.append("/" + requireProject()->settingsFileName() + "/l_");
-    temp.append(actfn);
-    temp.append(".bmp");
-    sfname.append(temp);
+    QString sfname = locksFilePath(Fname, requireProject()->settingsFileName());
 
     const QByteArray contents = appSettings().fileCompressionLevel() > 0 ? qCompress(array, appSettings().fileCompressionLevel()) : array;
     if (writeWorkingFileNow(sfname, contents, QStringLiteral("locks")))
@@ -50,18 +43,8 @@ void SimpleSaveLocks(int fnum, QByteArray array)
 WorkingFileRead SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
 {
     const ProjectSlices slices = requireProject()->slices();
-    int lastsep, lastdot;
-
     QString Fname = slices.fullFiles.at(fnum);
-    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp;
-    temp.append("/" + requireProject()->settingsFileName() + "/l_");
-    temp.append(actfn);
-    temp.append(".bmp");
-    sfname.append(temp);
+    QString sfname = locksFilePath(Fname, requireProject()->settingsFileName());
 
     QFile file(sfname);
     if (!(file.exists()) || file.size() == 0)
@@ -125,18 +108,8 @@ void LoadLocks(int fnum)
 past:  //so can get here with a valid cache entry but no grey file
         //qDebug()<<"Didn't find cache entry, loading from disk";
 
-        int lastsep, lastdot;
-
         QString Fname = slices.files.at(fnum);
-        lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-        lastdot = Fname.lastIndexOf(".");
-        QString sfname = Fname.left(lastsep);
-        QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-        QString temp;
-        temp.append("/" + requireProject()->settingsFileName() + "/l_");
-        temp.append(actfn);
-        temp.append(".bmp");
-        sfname.append(temp);
+        QString sfname = locksFilePath(Fname, requireProject()->settingsFileName());
 
         QFile file(sfname);
         QByteArray *m;
@@ -237,18 +210,8 @@ void SaveLocks(int fnum)
     QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
     cacheMutex.lock();
     const ProjectSlices slices = requireProject()->slices();
-    int lastsep, lastdot;
-
     QString Fname = slices.files.at(fnum);
-    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    lastdot = Fname.lastIndexOf(".");
-    QString sfname = Fname.left(lastsep);
-    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-    QString temp;
-    temp.append("/" + requireProject()->settingsFileName() + "/l_");
-    temp.append(actfn);
-    temp.append(".bmp");
-    sfname.append(temp);
+    QString sfname = locksFilePath(Fname, requireProject()->settingsFileName());
     if (requireProject()->fileUnreadable(sfname))
     {
         cacheMutex.unlock();

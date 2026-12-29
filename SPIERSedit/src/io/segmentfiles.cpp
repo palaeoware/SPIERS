@@ -19,6 +19,7 @@
 #include "app/globals.h"
 #include "app/workprogress.h"
 #include "io/segmentfiles.h"
+#include "io/slices/workingfilepaths.h"
 #include "project/curve.h"
 #include "project/outputobject.h"
 #include "project/projectmanager.h"
@@ -53,18 +54,9 @@ bool makeNewSegmentFiles(WorkProgress &progress, int snum)
 
     QStringList written; /// The files written so far, removed again if the work stops
     bool failed = false;
-    int lastsep, lastdot;
     for (int i = 0; i < slices.files.count(); i++)
     {
-        QString Fname = slices.files.at(i);
-        lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-        lastdot = Fname.lastIndexOf(".");
-
-        QString sfname = QString("%1/%2/s%3_%4.bmp")
-                         .arg(Fname.left(lastsep))
-                         .arg(requireProject()->settingsFileName())
-                         .arg(snum + 1)
-                         .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
+        QString sfname = segmentFileStem(slices.files.at(i), requireProject()->settingsFileName(), snum) + QStringLiteral(".bmp");
 
         if (!tempimage.save(sfname))
         {
@@ -129,17 +121,8 @@ void deleteSegments(WorkProgress &progress, QList <int> list)
             //this is inneficient but won't matter
             if (ToSegs[seg] != seg)
             {
-                int lastsep, lastdot;
-                QString Fname = slices.fullFiles.at(i);
-                lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-                lastdot = Fname.lastIndexOf(".");
-
                 // sfname is now from name WITHOUT extension
-                QString sfname = QString("%1/%2/s%3_%4")
-                                 .arg(Fname.left(lastsep))
-                                 .arg(requireProject()->settingsFileName())
-                                 .arg(seg + 1)
-                                 .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
+                QString sfname = segmentFileStem(slices.fullFiles.at(i), requireProject()->settingsFileName(), seg);
 
                 bool png = false;
                 QFile oldfile(sfname + ".bmp");
@@ -158,16 +141,7 @@ void deleteSegments(WorkProgress &progress, QList <int> list)
                     else
                     {
                         // Rename
-                        int lastsep, lastdot;
-                        QString Fname = slices.fullFiles.at(i);
-                        lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-                        lastdot = Fname.lastIndexOf(".");
-
-                        QString sfname2 = QString("%1/%2/s%3_%4")
-                                          .arg(Fname.left(lastsep))
-                                          .arg(requireProject()->settingsFileName())
-                                          .arg(ToSegs[seg] + 1)
-                                          .arg(Fname.mid(lastsep + 1, lastdot - lastsep - 1));
+                        QString sfname2 = segmentFileStem(slices.fullFiles.at(i), requireProject()->settingsFileName(), ToSegs[seg]);
 
                         if (png)
                             sfname2.append(".png");

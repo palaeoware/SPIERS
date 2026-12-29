@@ -65,6 +65,7 @@ HEADERS += \
     $$PWD/src/io/slices/slicefiles.h \
     $$PWD/src/io/slices/slicefileshared.h \
     $$PWD/src/io/slices/sourceimagefiles.h \
+    $$PWD/src/io/slices/workingfilepaths.h \
     $$PWD/src/io/sourceimagenormalizer.h \
     $$PWD/src/io/spe/legacysettings.h \
     $$PWD/src/io/spe/spedata.h \
@@ -191,6 +192,7 @@ SOURCES += \
     $$PWD/src/io/slices/slicefiles.cpp \
     $$PWD/src/io/slices/slicefileshared.cpp \
     $$PWD/src/io/slices/sourceimagefiles.cpp \
+    $$PWD/src/io/slices/workingfilepaths.cpp \
     $$PWD/src/io/spe/legacysettings.cpp \
     $$PWD/src/io/spe/speformat.cpp \
     $$PWD/src/io/spe/speproject.cpp \
