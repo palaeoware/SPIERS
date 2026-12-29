@@ -532,7 +532,7 @@ void MainWindow::Menu_File_Import()
     settings2.remove(); //delete test version
 
     // A settings file of a version that cannot be imported: say so before changing anything
-    const QString unsupported = legacySettingsUnsupported(*requireProject(), Fname.left(lastsep) + "/imed/settings.dat");
+    const QString unsupported = legacySettingsUnsupported(Fname.left(lastsep) + "/imed/settings.dat");
     if (!unsupported.isEmpty())
     {
         Message(unsupported);

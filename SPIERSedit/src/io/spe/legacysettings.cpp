@@ -713,7 +713,7 @@ bool GetSettings(Project &project, QDir srcdir)
     return true;
 }
 
-QString legacySettingsUnsupported(Project &project, const QString &fileName)
+QString legacySettingsUnsupported(const QString &fileName)
 {
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly))
