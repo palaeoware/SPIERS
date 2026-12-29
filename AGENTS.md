@@ -130,7 +130,8 @@ Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
   `gui/` headers (a few files still do; see the architecture rules).
 
 - **No global variables** apart from `g_mainWindow`. State lives in:
-  - `Project` (`project.h`): everything about the open project; reached with `requireProject()` / `currentProject()`.
+  - `Project` (`project.h`): everything about the open project. Code outside `gui/` takes it as a `Project &project`
+    parameter and never looks it up; GUI code takes `const ProjectPtr project = requireProject();` once per function.
     Thread safe through four group locks and the pixel buffers lock. If in doubt, `Project` owns it.
   - `ProjectManager`: holds the open project as a `ProjectPtr` (`QSharedPointer`). New, Open and Import make a fresh `Project`.
   - `AppSettings` (`appSettings()`): program preferences in `QSettings("Palaeoware", "SPIERSedit")` and the recent files.

@@ -34,11 +34,10 @@ SpeData speDataFromProject(Project &project);
 
 /**
  *
- * Puts @p data, read from the .spe in @p speFolder, into @p project (the
- * open project: new segments, masks and curves take it from
- * requireProject()). The slice files are taken as beside the .spe, so a
- * project can be moved; with z sampling, the working slices are every
- * zsparsity-th source slice.
+ * Puts @p data, read from the .spe in @p speFolder, into @p project (new
+ * segments, masks and curves are made for it). The slice files are taken
+ * as beside the .spe, so a project can be moved; with z sampling, the
+ * working slices are every zsparsity-th source slice.
  *
  **/
 void applySpeData(Project &project, const SpeData &data, const QString &speFolder);

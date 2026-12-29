@@ -61,7 +61,7 @@ bool readSegmentFileDirect(Project &project, int fnum, int seg, QImage *greydata
  * Load segment @p seg of slice @p fnum of @p project, from its slice cache or
  * from disk, into the image @p slot points at (made if @p slot is null). The
  * image belongs to the caller; the cache keeps its own copy. @p workingFolder
- * is the project's working folder name (requireProject()->settingsFileName()). With @p interactive
+ * is the project's working folder name (project.settingsFileName()). With @p interactive
  * false (off the GUI thread) a file that will not load gives a blank image
  * instead of a dialog. Call with the project's slice cache mutex held.
  *

@@ -30,6 +30,9 @@ Run all of these after each change; a refactor passes only if all pass with no g
 - `tst_editcore` with `SPIERS_CACHE_COMPRESSION=1`;
 - `tst_editcore` with `SPIERS_TEST_WRITE_DELAY_MS=20 SPIERS_TEST_CACHE_MB=0` (slow writes, one-slice cache);
 - `tst_editcore --suite Concurrency` with `SPIERS_STRESS_ROUNDS=10`;
+- no project lookup outside `gui/` (the rule in `spiersedit-architecture.md`, "Pass the project in"). From
+  `SPIERSedit/src` this prints nothing:
+  `grep -rn "requireProject()\|currentProject()" app io processing undo ml project | grep -v ":[0-9]*: *\(//\|\*\)" | grep -v "^project/projectmanager\.\(h\|cpp\):"`;
 - the benchmarks twice. They swing with the machine's state (the second figure between about 55 and 110 ms);
   compare A/B runs on the same machine before blaming the code.
 

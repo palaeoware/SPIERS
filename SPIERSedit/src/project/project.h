@@ -382,7 +382,7 @@ public:
     // ---- Segment/Mask/Curve/Output Object Accessors (objects group) ----
 
     /// Get segments list (a snapshot; const so that rearranging it, e.g.
-    /// requireProject()->segments()[i] = ..., cannot compile and silently change a temporary)
+    /// project.segments()[i] = ..., cannot compile and silently change a temporary)
     const QList<Segment *> segments() const;
     /// Empty the segments list in one step and return what it held (the caller deletes them)
     QList<Segment *> takeSegments();
@@ -432,7 +432,7 @@ public:
     // ---- File List Accessors (files group) ----
 
     /// Get the slice list (a copy, consistent across all its fields; const so that
-    /// requireProject()->slices().files.append(...) cannot compile and silently change a temporary)
+    /// project.slices().files.append(...) cannot compile and silently change a temporary)
     const ProjectSlices slices() const;
     /// Replace the whole slice list (the dirty flags are not changed)
     void setSlices(const ProjectSlices &slices);

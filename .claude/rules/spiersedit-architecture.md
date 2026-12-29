@@ -9,7 +9,7 @@ Read this before adding state, a thread, or a background task.
 
 | State | Home | Reached with | Threads |
 |-------|------|--------------|---------|
-| Data of the open project (files, segments, masks, curves, output objects, geometry, pixel buffers, settings saved in the `.spe`) | `Project` (`project.h`) | `requireProject()` / `currentProject()` (`projectmanager.h`) | any, through its locks (below) |
+| Data of the open project (files, segments, masks, curves, output objects, geometry, pixel buffers, settings saved in the `.spe`) | `Project` (`project.h`) | a `Project &project` parameter; GUI code: `requireProject()` (`projectmanager.h`), below | any, through its locks (below) |
 | Program preferences saved with `QSettings("Palaeoware", "SPIERSedit")`, recent files | `AppSettings` (`appsettings.h`) | `appSettings()` | any value getter (atomic per field); recent files GUI thread only |
 | Run-time GUI state shared by several files (launch file, `active`, paused timers, cursor position, slice image item, scenes, histogram view, curve markers, the paint brush) | `GuiState` (`guistate.h`) | `guiState()` | GUI thread only, no lock |
 | State used by one class | that class, as an `m_camelCase` member | | |
@@ -19,6 +19,20 @@ Read this before adding state, a thread, or a background task.
 Rules:
 - **No new global variables.** Put state in one of the homes above. If a global is truly unavoidable, name it `g_camelCase`.
 - **Per-project data goes in `Project`; if in doubt, `Project` owns it** (user rule).
+- **Pass the project in.** Code outside `gui/` (`app`, `io`, `processing`, `undo`, `ml`, `project`) never calls
+  `requireProject()` or `currentProject()`: a function that uses the project takes `Project &project` as its first
+  parameter (constructors of `Segment`, `Mask`, `Curve`, `OutputObject`, `UndoEvent` too; `PixelBuffersLocker` and
+  `EditorWorkScope` take one, with no default). Only GUI code looks it up: a function takes
+  `const ProjectPtr project = requireProject();` once at its top (the pointer keeps the project alive while the
+  function runs; never `Project &p = *requireProject();`) and passes `*project` down. Exceptions:
+  - A handler that replaces the project (New, Open, Open Recent, More, Import, the launch file in `ScreenUpdate()`)
+    takes it only after `ReplaceWithFreshProject()`: a local taken earlier is the old project.
+  - A lambda that runs later (`connect`, `QTimer::singleShot`, a stored handler) looks the project up when it runs,
+    never captures the local.
+  - Objects that live through a run hold a `ProjectPtr`: `MLInterface` (given the open project by `SetProject()`,
+    which `MainWindow` calls at start and in `ReplaceWithFreshProject()`), the ML cache `MLCachedAccess` (the project
+    it was made for; features use `data->project()`), the generation undo recorder, and the workers (below).
+  The full check (`spiersedit-testing.md`) searches for a lookup outside `gui/`.
 - A new saved preference goes in `AppSettings` with its getter, setter and its key in `load()`/`save()`.
   Keep the original `QSettings` key and default when moving an existing value.
 - `GuiState` holds pointers it does not own (scenes, views, the slice image); whoever creates them deletes them.
@@ -72,7 +86,8 @@ Never take them in the other order.
 Rules:
 - **Worker threads never show dialogs** (`QMessageBox`, `Error()`, `Message()`): return a failure instead.
 - A worker receives its `ProjectPtr` (or a geometry copy) from the thread that starts it; it does not call
-  `requireProject()` itself, because during New/Open there is briefly no current project.
+  `requireProject()` itself, because during New/Open there is briefly no current project. Pool work that is
+  waited for before the function returns (`blockingMap`, the forest's shards) may capture the `Project &`.
 - **Per-pixel and pool code takes values as parameters** (or reads them once into a local before the loop),
   never calling `requireProject()` / `guiState()` / `appSettings()` per pixel.
 - Painting comes first: the preview build waits while `Project::editorBusy()` unless the preview priority
@@ -269,7 +284,7 @@ The slice files are read and written in `io/slices/` (`slicefiles.h` says how th
 
 `SliceWriter` (one per `Project`) writes working slice files on its own thread. Anything that reads, copies,
 renames or rewrites working files (export, Save As, resample, segment changes, compression, closing a project)
-calls `requireProject()->sliceWriter().flush()` first. A reader that misses the slice cache asks
+calls `project.sliceWriter().flush()` first. A reader that misses the slice cache asks
 `pendingImage()` / `pendingBytes()` before reading the file.
 A write that fails is held, not dropped: readers still find it through `pendingImage()` / `pendingBytes()`,
 and each `flush()` tries it once more (never waiting for it to work). The first failure is reported through
