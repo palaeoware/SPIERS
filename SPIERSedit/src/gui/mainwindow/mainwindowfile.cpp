@@ -46,13 +46,13 @@
 #include <QPushButton>
 #include <QTextStream>
 
-void MainWindow::SaveSettings()
+void MainWindow::saveSettings()
 {
-    SaveProject();
+    saveProject();
     showMessageBox("Settings saved");
 }
 
-void MainWindow::SaveProject()
+void MainWindow::saveProject()
 {
     const ProjectPtr project = requireProject();
     saveChangedSliceData(*project, project->currentFile());
@@ -60,7 +60,7 @@ void MainWindow::SaveProject()
     saveAppSettings();
 }
 
-void MainWindow::FileOpen()
+void MainWindow::fileOpen()
 {
     if (m_projectReplacementBlocked) return; //work in progress uses the open project
 
@@ -76,7 +76,7 @@ void MainWindow::FileOpen()
     if (file.isNull()) return; //if nothing there, cancel
     if (!checkSettingsFile(file)) return; //refused: keep the open project as it is
     if (guiState().active()) writeProjectFile(*requireProject());
-    ReplaceWithFreshProject();
+    replaceWithFreshProject();
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
     project->setFullSettingsFileName(file);
     readProjectFile(*project);
@@ -89,10 +89,10 @@ void MainWindow::FileOpen()
         clearImages();
     }
 
-    SetUpGUIFromSettings();
+    setUpGUIFromSettings();
     addRecentFile(*project, file);
 
-    Start();
+    start();
 
 }
 
@@ -109,7 +109,7 @@ void MainWindow::openRecentFile()
     {
         if (!checkSettingsFile(fname)) return; //refused: keep the open project as it is
         if (guiState().active()) writeProjectFile(*requireProject());
-        ReplaceWithFreshProject();
+        replaceWithFreshProject();
         const ProjectPtr project = requireProject(); //the fresh project: take it only now
         project->setFullSettingsFileName(fname);
         readProjectFile(*project);
@@ -121,15 +121,15 @@ void MainWindow::openRecentFile()
             clearImages();
         }
 
-        SetUpGUIFromSettings();
+        setUpGUIFromSettings();
         addRecentFile(*project, fname);
 
-        Start();
+        start();
     }
     else
     {
         showMessageBox("File " + fname + " not found");
-        if (appSettings().removeRecentFile(fname)) BuildRecentFiles();
+        if (appSettings().removeRecentFile(fname)) buildRecentFiles();
     }
 }
 
@@ -145,7 +145,7 @@ void MainWindow::openMore()
 
     //Got filename - go as per file open (code copied!)
 
-    ReplaceWithFreshProject();
+    replaceWithFreshProject();
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
     project->setFullSettingsFileName(mdialog.fname);
     readProjectFile(*project);
@@ -156,10 +156,10 @@ void MainWindow::openMore()
         clearImages();
     }
 
-    SetUpGUIFromSettings();
+    setUpGUIFromSettings();
     addRecentFile(*project, mdialog.fname);
 
-    Start();
+    start();
 }
 
 /**
@@ -176,7 +176,7 @@ void MainWindow::openMore()
  * holding the old project keeps them alive until it lets go.
  *
  **/
-void MainWindow::BlockProjectReplacement(bool blocked)
+void MainWindow::blockProjectReplacement(bool blocked)
 {
     if (blocked == m_projectReplacementBlocked) return;
     m_projectReplacementBlocked = blocked;
@@ -196,10 +196,10 @@ void MainWindow::BlockProjectReplacement(bool blocked)
     }
 }
 
-void MainWindow::ReplaceWithFreshProject()
+void MainWindow::replaceWithFreshProject()
 {
     // The old project's queued writes go to its own files: finish them first (and any that failed, if they can be)
-    ResolveHeldWrites();
+    resolveHeldWrites();
     outputObjectsPanel->endRegroupMode(); //it would move the new project's objects
     m_projectManager->newProject(QStringList());
     if (m_mlInterface) m_mlInterface->SetProject(requireProject()); //machine learning works on the fresh project
@@ -209,7 +209,7 @@ void MainWindow::ReplaceWithFreshProject()
     outputObjectsPanel->forgetRows();
 }
 
-void MainWindow::Start()
+void MainWindow::start()
 //runs after new dataset loaded
 {
     const ProjectPtr project = requireProject();
@@ -249,13 +249,13 @@ void MainWindow::Start()
         geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
     });
 
-    BuildRecentFiles();
+    buildRecentFiles();
     const ProjectGeometry geometry = project->geometry();
     dirtyBuffer.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
 
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->settingsFileName() + " - " + slices.files[project->currentFile()]);
     guiState().setActive(true); //flag that we are GO
-    SetWindowMenuState(true);  // Enable window menu items now that a project has been loaded
+    setWindowMenuState(true);  // Enable window menu items now that a project has been loaded
 
     // Enable all 3D preview controls now that a project has been loaded.
     preview3DModeCombo->setEnabled(true);
@@ -320,7 +320,7 @@ void MainWindow::Start()
     dockWidget_Generate->setEnabled(true);
 }
 
-void MainWindow::BuildRecentFiles()
+void MainWindow::buildRecentFiles()
 {
     int lastsep;
     QString name;
@@ -369,7 +369,7 @@ void MainWindow::BuildRecentFiles()
 
 }
 
-void MainWindow::SaveAs()
+void MainWindow::saveAs()
 //Makes a copy
 {
     const ProjectPtr project = requireProject();
@@ -450,7 +450,7 @@ void MainWindow::SaveAs()
 
     writeProjectFile(*project);
     addRecentFile(*project, project->fullSettingsFileName());
-    BuildRecentFiles();
+    buildRecentFiles();
     saveAppSettings();
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->settingsFileName() + " - " + slices.files[project->currentFile()]);
 }
@@ -586,7 +586,7 @@ void MainWindow::Menu_File_Import()
         guiState().brush().Brush_Flag_Restart();
         clearImages();
     }
-    ReplaceWithFreshProject();
+    replaceWithFreshProject();
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
     project->setFullSettingsFileName(newFullSettingsFileName);
     project->setSettingsFileName(newSettingsFileName);
@@ -604,7 +604,7 @@ void MainWindow::Menu_File_Import()
     importLegacyCurves(*project, cop, fromdir); //the curves getSettings(*project) made, from the old curve files
 
 
-    SetUpGUIFromSettings();
+    setUpGUIFromSettings();
 
 
     addRecentFile(*project, project->fullSettingsFileName());
@@ -616,7 +616,7 @@ void MainWindow::Menu_File_Import()
     // Almostly certainly could be cleaned up here!
     guiState().setCurrentOpenFileName(project->fullSettingsFileName());
 
-    Start();
+    start();
 
 
     saveAppSettings();
@@ -710,7 +710,7 @@ void MainWindow::Menu_File_New()  //create from scratch
         guiState().brush().Brush_Flag_Restart();
         clearImages();
     }
-    ReplaceWithFreshProject();
+    replaceWithFreshProject();
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
     project->setFullSettingsFileName(newFullSettingsFileName);
     project->setSettingsFileName(newSettingsFileName);
@@ -760,7 +760,7 @@ void MainWindow::Menu_File_New()  //create from scratch
         output.lastOutputFile = lastOutputFile;
     });
 
-    SetUpGUIFromSettings();
+    setUpGUIFromSettings();
     //Raise the slice selector so it is clear this is tabbed but present
     g_mainWindow->SliceSelector->raise();
     DockOutputSettings->setVisible(true);
@@ -785,7 +785,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 
     addRecentFile(*project, project->fullSettingsFileName());
 
-    Start();
+    start();
 }
 
 void MainWindow::on_actionChange_downsampling_triggered()
@@ -795,7 +795,7 @@ void MainWindow::on_actionChange_downsampling_triggered()
     dialog.exec();
 }
 
-void MainWindow::FixUpStretches()
+void MainWindow::fixUpStretches()
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
@@ -848,7 +848,7 @@ void MainWindow::FixUpStretches()
     //It's OK - modify the box
     for (int i = 0; i < slices.fileCount; i++)
     {
-        SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
+        SliceSelectorList->item(i)->setText(textForSliceSelectorBox(i));
     }
 
 }
@@ -886,7 +886,7 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
         }
     });
 
-    FixUpStretches();
+    fixUpStretches();
 }
 
 void MainWindow::on_actionSet_slice_position_triggered()
@@ -938,5 +938,5 @@ void MainWindow::on_actionSet_slice_position_triggered()
                 if (selected[i]) slices.fullStretches[i * slices.zsparsity] += offset;
         });
     }
-    FixUpStretches();
+    fixUpStretches();
 }

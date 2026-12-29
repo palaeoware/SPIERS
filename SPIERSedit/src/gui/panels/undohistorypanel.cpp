@@ -247,7 +247,7 @@ bool UndoHistoryPanel::restoreRow(int index)
         return false;
     }
     if (index < 0 || index >= m_rows.count() || !m_rows[index].target) return false;
-    const bool restored = m_mainWindow->RestoreUndoHistoryTo(m_rows[index].target);
+    const bool restored = m_mainWindow->restoreUndoHistoryTo(m_rows[index].target);
     rebuild();
     return restored;
 }
@@ -264,7 +264,7 @@ void UndoHistoryPanel::clearHistory()
     if (QMessageBox::question(this, QStringLiteral("Clear Undo History"),
                               QStringLiteral("Delete every undo and redo step? The current state becomes the start of the history. This cannot be undone."),
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
-    m_mainWindow->ResetUndo();
+    m_mainWindow->resetUndo();
     rebuild();
 }
 

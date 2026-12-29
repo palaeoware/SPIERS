@@ -84,7 +84,7 @@ void OutputSettingsPanel::on_Slices_Per_MM_valueChanged(double value)
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set slices per mm"), true);
     project->setSlicePerMM(value);
-    if (guiState().active()) m_window->RefreshSliceSelectorLabels();
+    if (guiState().active()) m_window->refreshSliceSelectorLabels();
 }
 
 void OutputSettingsPanel::on_Pixels_Per_MM_valueChanged(double value)

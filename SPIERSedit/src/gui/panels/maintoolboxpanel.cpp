@@ -146,7 +146,7 @@ void MainToolboxPanel::on_SegBoxLeft_currentIndexChanged(int index)
         project->setCurrentSegment((SegBoxLeft->itemData(index)).toInt());
         if (old >= 0) m_window->segmentsPanel->refreshSegment(old);
         if (project->currentSegment() >= 0) m_window->segmentsPanel->refreshSegment(project->currentSegment());
-        m_window->SetUpGenerationToolbox(project->currentSegment());
+        m_window->setUpGenerationToolbox(project->currentSegment());
         showImage(m_window->graphicsView); //might update if grey mode
         guiState().rangeScene()->Refresh();
     }

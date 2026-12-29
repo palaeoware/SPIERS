@@ -197,7 +197,7 @@ void SliceScene::DoAction(int x, int y)
                 MouseUp();
                 return;
             }
-            g_mainWindow->MakeUndo(QString()); //edits made before the stroke are their own step
+            g_mainWindow->makeUndo(QString()); //edits made before the stroke are their own step
             m_threeDStroke.begin(button);
             guiState().setThreeDStrokeActive(true);
         }
@@ -230,7 +230,7 @@ void SliceScene::DoAction(int x, int y)
             {
                 if (m_dragMoves == 0)
                 {
-                    g_mainWindow->ApplyMaskFloodFill(
+                    g_mainWindow->applyMaskFloodFill(
                         guiState().lastMouseX(),
                         guiState().lastMouseY(),
                         button == StrokeButton::Left ? project->selectedMask() : project->selectedRightMask());
@@ -265,7 +265,7 @@ void SliceScene::DoAction(int x, int y)
                         {
                             break;
                         }
-                        g_mainWindow->MakeUndo(); //edits not yet stored are a step of their own: the drag is the next
+                        g_mainWindow->makeUndo(); //edits not yet stored are a step of their own: the drag is the next
                         automaticCurveDrag = true;
                         automaticCurveDragCurve =
                             project->selectedCurve();
@@ -340,7 +340,7 @@ void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     maskFloodFillStroke =
         project->currentMode() == EditMode::Mask
         && (event->modifiers().testFlag(Qt::ControlModifier)
-            || g_mainWindow->MaskFloodFillForAllClicks());
+            || g_mainWindow->maskFloodFillForAllClicks());
 
     DoMouse(x, y, but);
     return;
@@ -385,11 +385,11 @@ void SliceScene::finishThreeDStroke()
     }
     if (!keepUndo)
     {
-        g_mainWindow->ClearUndoHistory(); //nothing recorded: undoing past the stroke would restore only this slice
+        g_mainWindow->clearUndoHistory(); //nothing recorded: undoing past the stroke would restore only this slice
     }
     else if (applied)
     {
-        g_mainWindow->MakeThreeDStrokeUndo(otherSlices); //the whole stroke is one undo step
+        g_mainWindow->makeThreeDStrokeUndo(otherSlices); //the whole stroke is one undo step
     }
     else
     {

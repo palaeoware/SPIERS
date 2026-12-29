@@ -490,7 +490,7 @@ void CurvesPanel::on_CurveDelete_pressed()
                 for (int j = 0; j < outputObjects[i]->CurveComponents.count(); j++)
                     outputObjects[i]->CurveComponents[j] = ToCurves[outputObjects[i]->CurveComponents[j]];
 
-            m_window->CleanseOutputObjects();
+            m_window->cleanseOutputObjects();
         }
     }
 }

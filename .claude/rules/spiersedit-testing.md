@@ -38,7 +38,7 @@ Run all of these after each change; a refactor passes only if all pass with no g
 
 ## Test pitfalls
 
-- `MakeUndo()` stores a step only if something is marked dirty: set the dirty flag (for example
+- `makeUndo()` stores a step only if something is marked dirty: set the dirty flag (for example
   `setMasksUndoDirty(true)`) before the action a test wants to see in the undo history.
 - Mouse panning in a test does nothing at the default zoom: zoom in first so the view can scroll.
 - `DialogResponder` answers dialogs automatically and records their text in `messages()`; use it for any

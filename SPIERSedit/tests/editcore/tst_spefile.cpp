@@ -376,7 +376,7 @@ void TestSpeFile::initTestCase()
     window->generationPanel->spinBoxMLDepth->setValue(12);
     window->generationPanel->spinBoxMLTrees->setValue(70);
     window->generationPanel->spinBoxMinSampleCount->setValue(5);
-    window->ApplyMLPreset(MLFeaturePresets::Preset::CT_Simple);
+    window->applyMLPreset(MLFeaturePresets::Preset::CT_Simple);
     Harness::saveProject();
 }
 

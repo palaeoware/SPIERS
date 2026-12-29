@@ -25,15 +25,15 @@ Rules:
   `EditorWorkScope` take one, with no default). Only GUI code looks it up: a function takes
   `const ProjectPtr project = requireProject();` once at its top (the pointer keeps the project alive while the
   function runs; never `Project &p = *requireProject();`) and passes `*project` down. Exceptions:
-  - A handler that replaces the project (New, Open, Open Recent, More, Import, the launch file in `ScreenUpdate()`)
-    takes it only after `ReplaceWithFreshProject()`: a local taken earlier is the old project.
+  - A handler that replaces the project (New, Open, Open Recent, More, Import, the launch file in `screenUpdate()`)
+    takes it only after `replaceWithFreshProject()`: a local taken earlier is the old project.
   - Work that keeps the window usable while it runs (processes user input: Output visible image set) calls
-    `BlockProjectReplacement(true)` for its duration: those commands are then disabled and do nothing, so the
+    `blockProjectReplacement(true)` for its duration: those commands are then disabled and do nothing, so the
     project cannot change under it. A new such loop does the same (or shows an application-modal dialog).
   - A lambda that runs later (`connect`, `QTimer::singleShot`, a stored handler) looks the project up when it runs,
     never captures the local.
   - Objects that live through a run hold a `ProjectPtr`: `MLInterface` (given the open project by `SetProject()`,
-    which `MainWindow` calls at start and in `ReplaceWithFreshProject()`), the ML cache `MLCachedAccess` (the open
+    which `MainWindow` calls at start and in `replaceWithFreshProject()`), the ML cache `MLCachedAccess` (the open
     project, passed on by `SetProject()` so a replaced project is freed at once; features use `data->project()`), the generation undo recorder, and the workers (below).
   The full check (`spiersedit-testing.md`) searches for a lookup outside `gui/`.
 - A new saved preference goes in `AppSettings` with its getter, setter and its key in `load()`/`save()`.
@@ -45,7 +45,7 @@ Rules:
 ## Project lifetime
 
 - `ProjectManager` holds the open project in a `QSharedPointer` (`ProjectPtr`).
-- File > New, Open and Import each replace it with a fresh `Project` (`MainWindow::ReplaceWithFreshProject()`).
+- File > New, Open and Import each replace it with a fresh `Project` (`MainWindow::replaceWithFreshProject()`).
   Resample keeps its project. `Project` owns the segments, masks, curves and output objects in its lists and deletes
   them in `clear()` and its destructor; one taken out (`take...()`, `remove...()`, or inside `with...()`) is the
   caller's to delete. The destructor runs on whichever thread lets go of the project last.
@@ -134,7 +134,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   compresses each record on the pool threads (`ThreeDStroke::compress()`), waiting for them after the loop.
 - `ThreeDStrokePainter::estimateUndoBytes()` is an upper bound taken before any record is made. Above
   `GuiState::threeDUndoAskBytes()` (1 GB) the user chooses keep undo or no undo (session answer in `GuiState`).
-  No undo records nothing and calls `MainWindow::ClearUndoHistory()`.
+  No undo records nothing and calls `MainWindow::clearUndoHistory()`.
 - Undo and Redo of a stroke (`applyToSlices()`, given its progress by `MainWindow`) and the panel's Restore use `SlowWorkProgress`: a progress dialog
   that appears only after `GuiState::slowWorkShowAfterMs()` (1 s; tests lower it). It processes events other than
   user input while shown (input waits until the work is done), so the timers must be paused around the work. Keep
@@ -150,8 +150,8 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - Each `UndoEvent` is a state of the current slice, but it keeps only how the pixel buffers changed since the step
   before (`PixelChanges`: before XOR after, compressed), how the curves changed on any slice (`CurveChanges`) and a
   3D stroke's `OtherSlices`. `ProjectUndoHistory::pixelBaseline()` holds the buffers as the newest step left them; a
-  new step is the editor's buffers XOR that baseline. `Undo()` applies `undoSteps()[0]`'s changes (state of `[0]` to
-  `[1]`); `Redo()` applies `redoSteps()[0]`'s changes. Before applying, the buffers are reset to the baseline (unsaved
+  new step is the editor's buffers XOR that baseline. `undo()` applies `undoSteps()[0]`'s changes (state of `[0]` to
+  `[1]`); `redo()` applies `redoSteps()[0]`'s changes. Before applying, the buffers are reset to the baseline (unsaved
   edits are dropped, as the old full copies overwrote them).
 - Grey images pad each row to a multiple of four bytes (`fwidth4`), and the padding is never written: a copy from
   the compressed slice cache or a file has other bytes there. Compare or record grey images row by row over the
@@ -176,7 +176,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   a deleted one is gone), so the step compares the curve Ids before and after and keeps each added or deleted curve
   whole (`UndoCurveRecord`: place, Id, every saved field, points) in `CurvesAdded` / `CurvesRemoved`, plus every
   output object's saved fields before and after (`UndoOutputObjectRecord`) when they changed.
-  `MainWindow::ApplyUndoCurveListChanges()` puts them back before the point changes are applied: curves at their
+  `MainWindow::applyUndoCurveListChanges()` puts them back before the point changes are applied: curves at their
   old place with their old Id (never a new one), `curveCount` and the selected curve kept in step. Output objects
   are restored as stored only if they still match the step's other side; otherwise (changed outside the history)
   they are kept and their `CurveComponents` follow the curves by Id.
@@ -188,16 +188,16 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   list order; not a segment's generation settings) are recorded by every `CommandStep`, as changes naming the mask or segment by
   `Mask::Id` / `Segment::Id` (`MaskChanges`, `SegmentChanges`; from `Project::newMaskId()` / `newSegmentId()`, run-time
   only, never reused), as each segment's generation settings are.
-  `MainWindow::ApplyUndoMaskSegmentChanges()` sets them and does what the panels do (rebuild the panels, curves and
+  `MainWindow::applyUndoMaskSegmentChanges()` sets them and does what the panels do (rebuild the panels, curves and
   output objects, redraw; activation also `Project::resetFilesDirty()` and the range histogram; activation or colour rebuild
   the 3D preview). Choosing the current mask or segment is tool state, not a step.
 - Generation settings (`UndoGenerationSettings`: each segment's linear and range values, `ProjectGenerationSettings`,
   which holds the radial correction's values too; not machine learning's) are recorded by every `CommandStep`; their
   handlers merge runs, and a range histogram drag merges its moves. Snapshots read the model, never the controls: in a
   handler the control already shows the new value, so a snapshot taken there is the old state only if the handler has
-  not written the model yet. The radial controls show the project's values (`MainWindow::ShowRadialSettings()`). A merging run with Generate auto on also merges its
+  not written the model yet. The radial controls show the project's values (`MainWindow::showRadialSettings()`). A merging run with Generate auto on also merges its
   pixel changes (`mergePixelChangesIntoStep()`: XOR of XORs) and recounts the step's size
-  (`noteNewestStepChanged(dataSize)`). `ApplyUndoGenerationSettings()` sets the controls with signals blocked, so
+  (`noteNewestStepChanged(dataSize)`). `applyUndoGenerationSettings()` sets the controls with signals blocked, so
   Undo and Redo never generate.
 - Generate (every tab but machine learning) is a `CommandStep`. The generation loops (`processing/generation`) record each
   selected slice other than the current one with the recorder `makeGenerationRecorder()` gives (`undo/slicechangerecorder.h`;
@@ -214,7 +214,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   A question box during a range drag swallows the mouse release: `RangeHistogramScene::DoMouse()` ends the drag if a
   question was shown (`largeUndoQuestionsShown()`) and no button is held.
 - "Move item to group" waits for a group to be picked (`OutputObjectsPanel::beginRegroupMode()`, objects marked
-  `TempSelected`). `outputObjectsPanel->endRegroupMode()` ends the wait in Undo, Redo, `Start()` and `ReplaceWithFreshProject()`: anything that can
+  `TempSelected`). `outputObjectsPanel->endRegroupMode()` ends the wait in Undo, Redo, `start()` and `replaceWithFreshProject()`: anything that can
   replace the output objects must end it, or the next selection moves the wrong objects.
 - Never rebuild a tree or list (`OutputObjectsPanel::refresh()`, `CurvesPanel::refresh()`, ...) inside that widget's own selection-change
   signal: it deletes the items and cell widgets Qt is still handling (the move to group crash, about one run in three).
@@ -225,21 +225,21 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   label whose end values are where it starts, with no redo steps and the history's `revision()` unchanged since that
   step was stored or extended (`UndoEvent::MergeRevision`; Undo and Redo change it), extends that step
   (`ProjectUndoHistory::noteNewestStepChanged()`). Merging steps record nothing while `guiState().active()` is
-  false (`Start()` fills in the controls). Only the outermost open `CommandStep` records (`GuiState::openCommandSteps()`) (one control setting
-  another, as first and last slice do, is one step). `MainWindow::ApplyUndoOutputSettings()` sets the values and the
+  false (`start()` fills in the controls). Only the outermost open `CommandStep` records (`GuiState::openCommandSteps()`) (one control setting
+  another, as first and last slice do, is one step). `MainWindow::applyUndoOutputSettings()` sets the values and the
   controls with their signals blocked, then repeats what the handlers do (slice list labels, `Project::resetFilesDirty()`).
 - Keep the baseline equal to the newest step's state: `captureUndoBaseline()` after a step, Undo, Redo and loading
-  another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
+  another slice (`moveImage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
   capture it inside `loadSliceData()`: the 3D stroke loads other slices into the editor's buffers.
 - Undo, Redo and the panel's Restore all store edits not yet stored (anything undo-dirty) as a step first, which
   clears the redo steps: Undo then undoes those edits, Redo has nothing left to redo. Never let a slice change
-  store them while Redo is taking steps (its `UndoTimer()` empties the redo list).
+  store them while Redo is taking steps (its `undoTimer()` empties the redo list).
 - A slice change stores a move step and the new slice's start step (no pixel data: its state is the slice as
-  loaded). `Undo()`/`Redo()` treat the pair as one press.
+  loaded). `undo()`/`redo()` treat the pair as one press.
 - Steps carry `Description`, `Slice` and `Created` for the Undo History panel (`UndoHistoryPanel`). Code that
   stores a step and knows what it is (a slice change, a 3D stroke, a start) sets `Description`.
 - The panel keeps no `Step` (`QSharedPointer`) alive: it rebuilds its rows when `ProjectUndoHistory::revision()`
-  changes, and names a row's step by address. `MainWindow::RestoreUndoHistoryTo()` loops `Undo()`/`Redo()`
+  changes, and names a row's step by address. `MainWindow::restoreUndoHistoryTo()` loops `undo()`/`redo()`
   until that step is current; never jump through the lists by index.
 
 ## Named values, not bare numbers
@@ -294,7 +294,7 @@ A write that fails is held, not dropped: readers still find it through `pendingI
 and each `flush()` tries it once more (never waiting for it to work). The first failure is reported through
 `reportWriteFailure()` (`app/failurereport`): Retry now, Keep trying later or Stop trying; no other report
 until that is answered. A newer write of the same file replaces a held one. Before a project closes,
-`MainWindow::ResolveHeldWrites()` asks about any still held.
+`MainWindow::resolveHeldWrites()` asks about any still held.
 
 ## Failures do not quit
 
@@ -354,9 +354,9 @@ start, as it sets `SliceWriter`'s failure handler. `MLInterface` takes the selec
 its questions through callbacks (`DoPreset()`, `Generate()`, `RemoveAllCacheFiles()`) and tells an `MLInterfaceListener`
 (the `GenerationPanel`, set by `MainWindow`) when the feature table, the status line or the slice image need redrawing.
 `io/fileio.cpp` reads the `.spe` into `Project` only (notes, `windowLayout()`, `mlSettings()`, `mlFeatureList()`);
-`MainWindow::SetUpGUIFromSettings()` shows them (`ShowSavedLayoutAndMLSettings()`: an empty layout or an unset ML value,
+`MainWindow::setUpGUIFromSettings()` shows them (`showSavedLayoutAndMLSettings()`: an empty layout or an unset ML value,
 as in a new project, leaves the window as it is). Before writing, `writeProjectFile()` calls the handler `MainWindow` sets
-(`setSettingsWriteHandler()` → `CaptureSettingsForSaving()`), which copies what only the window holds into `Project`;
+(`setSettingsWriteHandler()` → `captureSettingsForSaving()`), which copies what only the window holds into `Project`;
 the ML features come from `MLInterface` through `setMlFeaturesForSaving()` (`mlFeatureList()` stays the list read from the file).
 An unreadable segment image is reported through `setSegmentImageLoadFailedHandler()` (the warning box, then read again).
 Only `app/main.cpp` reaches the window from outside `gui/`. Do not add more.
@@ -372,7 +372,7 @@ Panel classes (split out of `MainWindow`; the 3D preview, the slice selector and
 `mainwindow.ui`): `MainToolboxPanel` (`maintoolboxpanel.h/.cpp`, `ui/maintoolboxpanel.ui`, `window->mainToolboxPanel`)
 is the Main Toolbox dock's contents: the brighten brush's sliders and spin boxes, the mask and segment boxes
 (`refreshMaskBoxes()`, `refreshSegmentBoxes()`), contrast and transparency, with their slots; `MainWindow` fills
-the brightness, contrast and transparency controls in `SetUpGUIFromSettings()` and keeps `TransToggled()`. `MasksPanel` (`maskspanel.h/.cpp`,
+the brightness, contrast and transparency controls in `setUpGUIFromSettings()` and keeps `transToggled()`. `MasksPanel` (`maskspanel.h/.cpp`,
 `ui/maskspanel.ui`) is the Masks dock's contents, promoted in `mainwindow.ui` (`window->masksPanel`). It holds the
 list, its buttons and their slots, `refresh()`, `refreshMask(index)`, and each mask's row by `Mask::Id`
 (`item(index)`, `selectedMasks()`); it clears the rows map whenever it clears the list (a fresh project reuses
@@ -386,18 +386,18 @@ Distribute over range stay outside it. `CurvesPanel` (`curvespanel.h/.cpp`, `ui/
 the Output dock's Objects tab page, promoted inside `OutputTabs`: the
 tree, the new-object controls (resample, key, curves), the buttons, rows by `OutputObject::Id`
 (`Project::newOutputObjectId()`, run-time only) and the "Move item to group" wait. Ungroup, Move item to group and
-`CleanseOutputObjects()` stay in `MainWindow`.
+`cleanseOutputObjects()` stay in `MainWindow`.
 `OutputSettingsPanel` (`outputsettingspanel.h/.cpp`, `ui/outputsettingspanel.ui`, `window->outputSettingsPanel`) is
 the Settings tab page beside it: the scale, edge, mirror, output slice, downsampling and sensitivity controls and
 their slots (merging `CommandStep`s). `showProjectSettings()` fills them when a project opens (their slots run);
-`showSettings()` shows an undo step's values with signals blocked, for `MainWindow::ApplyUndoOutputSettings()`.
-A slices per mm change relabels the slice list through `MainWindow::RefreshSliceSelectorLabels()`.
+`showSettings()` shows an undo step's values with signals blocked, for `MainWindow::applyUndoOutputSettings()`.
+A slices per mm change relabels the slice list through `MainWindow::refreshSliceSelectorLabels()`.
 `GenerationPanel` (`generationpanel.h/.cpp`, `ui/generationpanel.ui`, `window->generationPanel`) is the Generate
 dock's contents: the method tabs and every `on_<control>_<signal>` slot of them (they write the model as merging
 `CommandStep(m_window, ..., true)` steps and generate when Generate auto is on; `on_GenerateButton_clicked()` is
-public, `MainWindow::GenButton()` calls it). Staying in `MainWindow`, reaching the controls through
-`generationPanel->`: filling them (`SetUpGenerationToolbox()`, `ShowRadialSettings()`, the gradient setters),
-`ApplyUndoGenerationSettings()`, the LCE boxes' handlers (connected in the constructor), and the menu commands.
+public, `MainWindow::genButton()` calls it). Staying in `MainWindow`, reaching the controls through
+`generationPanel->`: filling them (`setUpGenerationToolbox()`, `showRadialSettings()`, the gradient setters),
+`applyUndoGenerationSettings()`, the LCE boxes' handlers (connected in the constructor), and the menu commands.
 Other files reach the controls as `g_mainWindow->generationPanel->tabWidget` and so on. When moving a panel, rewrite
 only prefixed uses (`g_mainWindow->X`, `mw->X`) and bare names inside `MainWindow` bodies: `Measure` and
 `ShowCenter` are also member names of other classes, and layouts (`verticalLayoutRange`) are used by name too.
@@ -405,21 +405,21 @@ Move the form's `<connection>`s between the panel's widgets into the panel's for
 are not in its form, with only a build warning ("Invalid signal/slot connection"), and the controls stop following each other.
 Check that no `on_*` slot name is in both `mainwindow.h` and a panel's header (`connectSlotsByName` on the window
 also finds the panels' children, so a slot on both runs twice). Each panel's
-`forgetRows()` runs in `ReplaceWithFreshProject()`: a fresh project reuses the Ids, and the old rows would carry
+`forgetRows()` runs in `replaceWithFreshProject()`: a fresh project reuses the Ids, and the old rows would carry
 their selection into it. A panel's constructor runs inside `MainWindow::setupUi()`: it must not reach the project or `g_mainWindow`;
 `setMainWindow()` gives it the window afterwards. `MainWindow` must not keep a slot named for a panel's widget
 (`on_MaskAdd_pressed`): `connectSlotsByName` would connect it as well. The lists' shared click and rebuild state
 is in `GuiState` (`rebuildingLists()`, `noSelectionUpdate()`, `listPressIsDoubleClick()`). Tests call slots with
 `Harness::invokeWindowSlot()`, which finds them on the window or a panel.
 
-Panels (dock widgets): `SetUpDocks()` puts every panel's contents except the 3D preview in a scroll area
-(`MakeDockScrollable()`), so a crowded side scrolls inside each panel rather than squashing controls or growing
-the window. A new panel created in code must be made before that loop runs, or be passed to `MakeDockScrollable()`.
+Panels (dock widgets): `setUpDocks()` puts every panel's contents except the 3D preview in a scroll area
+(`makeDockScrollable()`), so a crowded side scrolls inside each panel rather than squashing controls or growing
+the window. A new panel created in code must be made before that loop runs, or be passed to `makeDockScrollable()`.
 With no project open, the menus and panels that work on one are disabled (the form, and the end of the
-`MainWindow` constructor); `Start()` enables them. A new one is disabled the same way
+`MainWindow` constructor); `start()` enables them. A new one is disabled the same way
 (`TestProjectLifecycle::projectControlsWaitForAProject` lists them).
 A panel's width in its form (350 px, 180 px on the left) is a minimum only, raised to what its controls need
-(the larger font on wide screens): `MakeDockScrollable()` removes the maximum from the dock and its contents, so the
+(the larger font on wide screens): `makeDockScrollable()` removes the maximum from the dock and its contents, so the
 panels of a side share its width and fill it, and the user can drag a side wider (saved with the window layout in
 the `.spe`). Do not give a dock or its contents a maximum width again: a side widened by another panel then leaves
 a gap beside it (`TestProjectLifecycle::dockPanelsFillTheirColumn`).

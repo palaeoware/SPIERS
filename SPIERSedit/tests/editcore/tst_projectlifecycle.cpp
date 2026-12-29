@@ -903,7 +903,7 @@ void TestProjectLifecycle::switchingProjectsResetsState()
 
 /**
  *
- * File > New, Open and Import replace the project (ReplaceWithFreshProject()):
+ * File > New, Open and Import replace the project (replaceWithFreshProject()):
  * nothing in the window keeps the old one alive afterwards (machine learning
  * and its cache included), so its slice cache, undo history and buffers are
  * freed before the new project is read.
@@ -920,7 +920,7 @@ void TestProjectLifecycle::replacingTheProjectFreesTheOldOne()
     QVERIFY(Harness::waitForPreviewIdle(10000));
     Harness::stopBackgroundTimers();
     QWeakPointer<Project> old = requireProject().toWeakRef();
-    Harness::window()->ReplaceWithFreshProject();
+    Harness::window()->replaceWithFreshProject();
     const bool freed = old.isNull();
 
     // Leave the window with a project of its own again. The fresh project was
@@ -1086,7 +1086,7 @@ void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
     panel->spinBoxMLDepth->setValue(17);
     panel->spinBoxMLTrees->setValue(120);
     panel->spinBoxMinSampleCount->setValue(7);
-    window->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
+    window->applyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     panel->tblMLFeatureList->clearSelection();
     panel->tblMLFeatureList->selectRow(1);
     Harness::invokeWindowSlot("on_btnMLDeactivateFeature_clicked");
@@ -2282,7 +2282,7 @@ void TestProjectLifecycle::saveAsStopsOnEscape()
     answerName();
     {
         ProgressInterrupter interrupter;
-        Harness::invokeWindowSlot("SaveAs");
+        Harness::invokeWindowSlot("saveAs");
         QVERIFY(interrupter.sent());
     }
     Harness::processEvents();
@@ -2294,7 +2294,7 @@ void TestProjectLifecycle::saveAsStopsOnEscape()
     QVERIFY(!guiState().timersPaused());
 
     answerName();
-    Harness::invokeWindowSlot("SaveAs");
+    Harness::invokeWindowSlot("saveAs");
     Harness::processEvents();
     QCOMPARE(requireProject()->settingsFileName(), copyName);
     const QDir original(settings.left(settings.length() - 4));
@@ -2867,7 +2867,7 @@ void TestProjectLifecycle::saveAsReportsAFailedCopy()
         dialog->accept();
         return true;
     });
-    Harness::invokeWindowSlot("SaveAs");
+    Harness::invokeWindowSlot("saveAs");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QVERIFY2(!DialogResponder::instance()->messages().filter(segmentFiles.at(1)).isEmpty(),
@@ -3499,7 +3499,7 @@ void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
     const QByteArray noFeatures = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
-    Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
+    Harness::window()->applyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
     const QByteArray applied = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
     QVERIFY(applied != noFeatures);
@@ -3598,7 +3598,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
             Harness::window()->mlInterface()->ResizeCache();
         }
         clearSliceCache(*requireProject());
-        Harness::window()->SetUpGUIFromSettings();
+        Harness::window()->setUpGUIFromSettings();
         Harness::stopBackgroundTimers();
     });
 
@@ -3646,7 +3646,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
     }
     lines << appSettingsLines(QStringLiteral("after OK"));
 
-    Harness::window()->SetUpGUIFromSettings();
+    Harness::window()->setUpGUIFromSettings();
     lines << QStringLiteral("Undo timer interval = %1 ms").arg(Harness::window()->timer2->interval());
     Harness::stopBackgroundTimers();
 
@@ -3693,7 +3693,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     {
         appSettings().setRecentFiles(listBefore);
         saveAppSettings();
-        Harness::invokeWindowSlot("BuildRecentFiles");
+        Harness::invokeWindowSlot("buildRecentFiles");
     });
     appSettings().clearRecentFiles();
 
@@ -3761,7 +3761,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     QList<RecentFiles> withMissing = appSettings().recentFiles();
     withMissing.prepend(RecentFiles{missing, QStringLiteral("gone")});
     appSettings().setRecentFiles(withMissing);
-    Harness::invokeWindowSlot("BuildRecentFiles");
+    Harness::invokeWindowSlot("buildRecentFiles");
     recordMenu(QStringLiteral("with a missing file"));
     QAction *missingAction = nullptr;
     const QList<QAction *> actions = window->menuOpen_Recent->actions();
@@ -3787,7 +3787,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
         twelve.append(RecentFiles{Harness::workRoot() + QStringLiteral("/extra/extra_%1.spe").arg(i), QString()});
     }
     appSettings().setRecentFiles(twelve);
-    Harness::invokeWindowSlot("BuildRecentFiles");
+    Harness::invokeWindowSlot("buildRecentFiles");
     recordMenu(QStringLiteral("with twelve files"));
 
     // Saved and read back as at the next start
@@ -3852,7 +3852,7 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
         DialogResponder::instance()->reset();
         guiState().setLaunchFile(launchFile);
         guiState().setActive(false);
-        Harness::invokeWindowSlot("ScreenUpdate");
+        Harness::invokeWindowSlot("screenUpdate");
         Harness::processEvents();
         Harness::stopBackgroundTimers();
         QStringList messages = DialogResponder::instance()->messages();
@@ -3887,7 +3887,7 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
 /**
  *
  * No panel starts floating in the main window's form. MainWindow shows itself
- * (showMaximized()) before SetUpDocks() docks and hides the panels, and a
+ * (showMaximized()) before setUpDocks() docks and hides the panels, and a
  * floating panel is a window of its own, which the system shows at once: the
  * Masks and Curves panels flashed up as loose windows at start-up, and Curves
  * vanished again. The form is built on a plain window that is never shown.

@@ -169,7 +169,7 @@ CommandStep::CommandStep(MainWindow *window, const QString &description, bool me
     if (guiState().openCommandSteps() == 0) m_window->commandSliceWork().label = description;
     guiState().setOpenCommandSteps(guiState().openCommandSteps() + 1);
     if (!m_recording) return;
-    m_window->MakeUndo(); //edits not yet stored are a step of their own
+    m_window->makeUndo(); //edits not yet stored are a step of their own
     m_curvesBefore = currentCurveRecords(*project);
     m_outputObjectsBefore = currentOutputObjectRecords(*project);
     m_settingsBefore = currentOutputSettings(*project);
@@ -198,7 +198,7 @@ CommandStep::~CommandStep()
     });
     if (sliceWork.discardUndo)
     {
-        m_window->ClearUndoHistory(QStringLiteral("%1 without undo").arg(m_description)); //nothing recorded: undoing past it would restore only this slice
+        m_window->clearUndoHistory(QStringLiteral("%1 without undo").arg(m_description)); //nothing recorded: undoing past it would restore only this slice
         return;
     }
     if (!m_recording) return;
@@ -269,7 +269,7 @@ CommandStep::~CommandStep()
     }
 
     project->setCurvesUndoDirty(true);
-    m_window->MakeUndo(m_description, [&](UndoEvent &event)
+    m_window->makeUndo(m_description, [&](UndoEvent &event)
     {
         event.MaskChanges = maskChanges;
         event.SegmentChanges = segmentChanges;

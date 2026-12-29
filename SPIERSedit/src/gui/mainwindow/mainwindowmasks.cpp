@@ -39,7 +39,7 @@
 #include <QTextStream>
 #include <QTime>
 
-bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
+bool MainWindow::applyMaskFloodFill(int x, int y, int maskId)
 {
     const ProjectPtr project = requireProject();
     if (m_mlInterface == nullptr)
@@ -48,7 +48,7 @@ bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
         return false;
     }
 
-    MakeUndo(QString());
+    makeUndo(QString());
 
     QString errorMessage;
     const bool changed = m_mlInterface->FloodFillMask(
@@ -67,7 +67,7 @@ bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
     return changed;
 }
 
-bool MainWindow::MaskFloodFillForAllClicks() const
+bool MainWindow::maskFloodFillForAllClicks() const
 {
     return maskFloodFillAllClicksAction != nullptr
            && maskFloodFillAllClicksAction->isChecked();
@@ -158,7 +158,7 @@ void MainWindow::on_actionDelete_selected_mask_s_triggered()
     masksPanel->on_MaskDelete_pressed();
 }
 
-void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
+void MainWindow::applyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
 {
     const ProjectPtr project = requireProject();
     if (event.MaskChanges.isEmpty() && event.SegmentChanges.isEmpty()) return;
@@ -235,7 +235,7 @@ void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
     else
     {
         if (copyMasksToSlices(*project, cop, project->currentFile() - 1, selectedSlices(), masksPanel->selectedMasks())) showImage(graphicsView);
-        ResetUndo();
+        resetUndo();
         //do advance/back
         if (project->editingOptions().masksMoveForward)
         {
@@ -256,7 +256,7 @@ void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current 
     const ProjectSlices slices = project->slices();
     ProgressDialog cop;
     if (copyMasksToSlices(*project, cop, project->currentFile(), selectedSlices(), masksPanel->selectedMasks())) showImage(graphicsView);
-    ResetUndo();
+    resetUndo();
     //do advance/back
     if (project->editingOptions().masksMoveForward)
     {
@@ -292,7 +292,7 @@ void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next ac
             else SliderPos->setValue(project->currentFile());
         }
 
-        ResetUndo();
+        resetUndo();
     }
 }
 
@@ -320,7 +320,7 @@ void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy fro
                     if (project->currentFile() == 0) showMessageBox ("This is the first file - can't move back!");
                     else SliderPos->setValue(project->currentFile());
                 }
-                ResetUndo();
+                resetUndo();
             }
 }
 

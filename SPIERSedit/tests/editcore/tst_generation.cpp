@@ -104,7 +104,7 @@ void setUpMachineLearningLabels()
     Harness::gotoSlice(0);
 
     // A new project has no ML features; use the Colour (simple) preset from the ML menu.
-    Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
+    Harness::window()->applyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
 }
 
@@ -346,7 +346,7 @@ void TestGeneration::machineLearningShowsProgressAndCanBeCancelled()
 {
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_ml_progress"), &error), qPrintable(error));
-    Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
+    Harness::window()->applyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
     Harness::selectAllSlices();
     const int sliceCount = requireProject()->slices().files.count();
@@ -1031,7 +1031,7 @@ void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
     QVERIFY2(withTwoActive != before, "the gradient changed nothing");
 
     // The same with segment 1 deactivated, from the same start
-    Harness::invokeWindowSlot("Undo");
+    Harness::invokeWindowSlot("undo");
     Harness::processEvents();
     QCOMPARE(Harness::currentSliceFingerprint(), before);
     requireProject()->segments()[1]->Activated = false;

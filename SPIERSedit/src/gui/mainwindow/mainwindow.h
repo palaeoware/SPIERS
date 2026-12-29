@@ -93,7 +93,7 @@ public:
      * restore only the slice it was drawn on (or Generate stored without undo).
      *
      **/
-    void ClearUndoHistory(const QString &reason = QStringLiteral("3D stroke without undo"));
+    void clearUndoHistory(const QString &reason = QStringLiteral("3D stroke without undo"));
 
     /**
      *
@@ -117,8 +117,8 @@ public:
     CommandSliceWork &commandSliceWork();
     MLInterface *mlInterface() const;
 
-    bool ApplyMaskFloodFill(int x, int y, int maskId);
-    bool MaskFloodFillForAllClicks() const;
+    bool applyMaskFloodFill(int x, int y, int maskId);
+    bool maskFloodFillForAllClicks() const;
 
     // Used by the panels too
     /**
@@ -126,7 +126,7 @@ public:
      * Triggers a recalculation and redisplay of the gradient generation overlay.
      *
      **/
-    void DoGradientsUpdate();
+    void doGradientsUpdate();
 
     BeamHardeningCenterIcon *centerIcon; /// Overlay icon marking the beam-hardening correction centre on the slice view.
     BeamHardening *bh;                   /// Beam-hardening correction processing object.
@@ -142,7 +142,7 @@ public:
      * Removes output objects that no longer have any associated segment data.
      *
      **/
-    void CleanseOutputObjects();
+    void cleanseOutputObjects();
 
     /**
      *
@@ -155,25 +155,25 @@ public:
      * Configures the generation toolbox UI for the given generation mode @p s.
      *
      **/
-    void SetUpGenerationToolbox(int s);
+    void setUpGenerationToolbox(int s);
 
     /**
      *
      * Triggers the currently active generation mode to produce mask output.
      *
      **/
-    void GenButton();
+    void genButton();
 
     /**
      *
      * Populates all GUI controls from the currently loaded dataset settings.
      *
      **/
-    void SetUpGUIFromSettings();
+    void setUpGUIFromSettings();
     /// Copies what only the window holds (notes, layout, ML settings) into the project; writeProjectFile() calls it first
-    void CaptureSettingsForSaving();
+    void captureSettingsForSaving();
     /// Saves the project as File > Save does (the shown slice, the .spe, the preferences), without its message
-    void SaveProject();
+    void saveProject();
 
     /**
      *
@@ -182,7 +182,7 @@ public:
      * saving. Quitting ends the program with a failure code.
      *
      **/
-    void ShowProgramError(const QString &message);
+    void showProgramError(const QString &message);
 
     /**
      *
@@ -191,7 +191,7 @@ public:
      * trying. One box at a time; the timers wait while it is open.
      *
      **/
-    WriteFailureChoice ShowWriteFailure(const QString &message, bool canRetryLater);
+    WriteFailureChoice showWriteFailure(const QString &message, bool canRetryLater);
 
     /**
      *
@@ -200,7 +200,7 @@ public:
      * wait while it is open.
      *
      **/
-    ReadFailureChoice ShowReadFailure(const QString &message);
+    ReadFailureChoice showReadFailure(const QString &message);
 
     /**
      *
@@ -208,10 +208,10 @@ public:
      * a "Don't warn me again" box for the rest of the session.
      *
      **/
-    void ShowCacheFailure(const QString &message);
+    void showCacheFailure(const QString &message);
 
     /// Before the open project closes: writes still held after failing are tried again or, if the user says so, given up
-    void ResolveHeldWrites();
+    void resolveHeldWrites();
 
     /**
      *
@@ -220,18 +220,18 @@ public:
      * commands.
      *
      **/
-    void Start();
-    void ReplaceWithFreshProject();
+    void start();
+    void replaceWithFreshProject();
     /// While @p blocked, the commands that replace the project (New, Open, Open Recent, More, Import) are disabled and do
     /// nothing: for work that lets the user use the window meanwhile (Output visible image set). Restores their states after
-    void BlockProjectReplacement(bool blocked);
+    void blockProjectReplacement(bool blocked);
 
     /**
      *
      * Applies a zoom delta triggered by the mouse wheel.
      *
      **/
-    void MouseZoom(int delta);
+    void mouseZoom(int delta);
 
     /**
      *
@@ -240,31 +240,31 @@ public:
      * to the centre marker and the correction.
      *
      **/
-    void ShowRadialSettings();
+    void showRadialSettings();
 
     /**
      *
      * Rewrites the label of every slice in the slice selector list
-     * (TextForSliceSelectorBox()), for a change to what the labels show.
+     * (textForSliceSelectorBox()), for a change to what the labels show.
      *
      **/
-    void RefreshSliceSelectorLabels();
+    void refreshSliceSelectorLabels();
     /// The slices selected in the slice list, ascending
     QList<int> selectedSlices() const;
     /// Replaces the ML features with @p preset's, asking first if there are features already
-    void ApplyMLPreset(MLFeaturePresets::Preset preset);
-    /// Shows the window layout and ML settings read from the .spe, if any (SetUpGUIFromSettings() calls it)
-    void ShowSavedLayoutAndMLSettings();
+    void applyMLPreset(MLFeaturePresets::Preset preset);
+    /// Shows the window layout and ML settings read from the .spe, if any (setUpGUIFromSettings() calls it)
+    void showSavedLayoutAndMLSettings();
 
     /** @name Gradient generation controls
      *  Relay values between the gradient-mode spin boxes and the generation
      *  subsystem.
      * @{ */
-    void SetGradientDensity(int v);        /// Sets the sample point density for gradient generation.
-    void SetGradientMinDist(int v);        /// Sets the minimum distance threshold for gradient generation.
-    void SetGradientMaxDist(int v);        /// Sets the maximum distance threshold for gradient generation.
-    void SetGradientMinDistValue(int v);   /// Sets the value mapped to the minimum gradient distance.
-    void SetGradientMaxDistValue(int v);   /// Sets the value mapped to the maximum gradient distance.
+    void setGradientDensity(int v);        /// Sets the sample point density for gradient generation.
+    void setGradientMinDist(int v);        /// Sets the minimum distance threshold for gradient generation.
+    void setGradientMaxDist(int v);        /// Sets the maximum distance threshold for gradient generation.
+    void setGradientMinDistValue(int v);   /// Sets the value mapped to the minimum gradient distance.
+    void setGradientMaxDistValue(int v);   /// Sets the value mapped to the maximum gradient distance.
     /** @} */
 
     /**
@@ -275,14 +275,14 @@ public:
      * stored. Curve and output object commands use CommandStep (undo.h).
      *
      **/
-    void MakeUndo(const QString &description = QString(), const std::function<void(UndoEvent &)> &addToStep = nullptr);
+    void makeUndo(const QString &description = QString(), const std::function<void(UndoEvent &)> &addToStep = nullptr);
 
     /**
      *
      * Clears the undo and redo stacks and resets the undo-state counter.
      *
      **/
-    void ResetUndo();
+    void resetUndo();
 
     /**
      *
@@ -293,7 +293,7 @@ public:
      * Returns whether @p target was reached.
      *
      **/
-    bool RestoreUndoHistoryTo(const UndoEvent *target);
+    bool restoreUndoHistoryTo(const UndoEvent *target);
 
     UndoHistoryPanel *undoHistoryPanel() const; /// The Undo History panel's contents
     QDockWidget *undoHistoryDock() const;       /// The Undo History panel
@@ -310,7 +310,7 @@ public slots:
 private slots:
 
     // ── Slice navigation ──────────────────────────────────────────────────
-    void Moveimage(int);                /// Loads and displays the slice at the given index.
+    void moveImage(int);                /// Loads and displays the slice at the given index.
 
     // ── 3D preview ────────────────────────────────────────────────────────
     /**
@@ -325,10 +325,10 @@ private slots:
     // ── File menu actions ─────────────────────────────────────────────────
     void Menu_File_Import();                              /// Opens the import dialog for adding image files to the dataset.
     void Menu_File_New();                                 /// Starts a new empty dataset, prompting to save if needed.
-    void FileOpen();                                      /// Opens the file-chooser dialog and loads a dataset.
-    void SaveSettings();                                  /// Saves the current dataset settings to disk.
-    void SaveAs();                                        /// Saves the current dataset to a new location.
-    void BuildRecentFiles();                              /// Rebuilds the Recent Files submenu from the stored list.
+    void fileOpen();                                      /// Opens the file-chooser dialog and loads a dataset.
+    void saveSettings();                                  /// Saves the current dataset settings to disk.
+    void saveAs();                                        /// Saves the current dataset to a new location.
+    void buildRecentFiles();                              /// Rebuilds the Recent Files submenu from the stored list.
     void openRecentFile();                                /// Opens the dataset identified by the triggering recent-file action.
     void openMore();                                      /// Opens additional image files and appends them to the current dataset.
     void on_actionExport_SPIERSview_and_Launch_triggered(); /// Exports the dataset to an SPV file and launches SPIERSview.
@@ -340,9 +340,9 @@ private slots:
     void on_actionImport_Curves_as_CSV_triggered();       /// Imports curve annotations from a CSV file.
 
     // ── Edit / undo ───────────────────────────────────────────────────────
-    void Undo();                                          /// Steps back one undo state.
-    void Redo();                                          /// Steps forward one undo state.
-    void UndoTimer();                                     /// Timer callback that commits the current slice state as an undo step.
+    void undo();                                          /// Steps back one undo state.
+    void redo();                                          /// Steps forward one undo state.
+    void undoTimer();                                     /// Timer callback that commits the current slice state as an undo step.
     void autosave();                                      /// Autosave timer callback; writes the dataset if it has been modified.
 
     // ── View / window menu actions ────────────────────────────────────────
@@ -354,40 +354,40 @@ private slots:
     void Menu_Window_Segments();                          /// Toggles visibility of the segments dock.
     void Menu_Window_Output();                            /// Toggles visibility of the output objects dock.
     void Menu_Window_GenerateTestData();                  /// Toggles visibility of the generate test data dock.
-    void ScreenUpdate();                                  /// Forces a full repaint of the current slice view.
-    void InitStates();                                    /// Resets all tool-state flags to their default values.
+    void screenUpdate();                                  /// Forces a full repaint of the current slice view.
+    void initStates();                                    /// Resets all tool-state flags to their default values.
 
     // ── Zoom and display controls ─────────────────────────────────────────
-    void Zoom_Slider_Changed(int);                        /// Responds to the zoom slider changing value.
+    void zoomSliderChanged(int);                        /// Responds to the zoom slider changing value.
     void on_ZoomSpinBox_valueChanged(int);                /// Responds to direct zoom spin box edits.
     void on_PosSpinBox_valueChanged(int);                 /// Responds to the slice-position spin box changing value.
     void on_actionChange_downsampling_triggered();        /// Opens the downsampling change dialog.
     void on_actionRefresh_triggered();                    /// Reloads and redraws the current slice from disk.
 
     // ── Brightness / contrast presets ────────────────────────────────────
-    void Preset1();   /// Applies brightness/contrast preset 1.
-    void Preset2();   /// Applies brightness/contrast preset 2.
-    void Preset3();   /// Applies brightness/contrast preset 3.
-    void Preset4();   /// Applies brightness/contrast preset 4.
-    void Preset5();   /// Applies brightness/contrast preset 5.
-    void Preset6();   /// Applies brightness/contrast preset 6.
-    void Preset7();   /// Applies brightness/contrast preset 7.
-    void Preset8();   /// Applies brightness/contrast preset 8.
-    void Preset9();   /// Applies brightness/contrast preset 9.
-    void Preset0();   /// Applies brightness/contrast preset 0 (reset to defaults).
+    void preset1();   /// Applies brightness/contrast preset 1.
+    void preset2();   /// Applies brightness/contrast preset 2.
+    void preset3();   /// Applies brightness/contrast preset 3.
+    void preset4();   /// Applies brightness/contrast preset 4.
+    void preset5();   /// Applies brightness/contrast preset 5.
+    void preset6();   /// Applies brightness/contrast preset 6.
+    void preset7();   /// Applies brightness/contrast preset 7.
+    void preset8();   /// Applies brightness/contrast preset 8.
+    void preset9();   /// Applies brightness/contrast preset 9.
+    void preset0();   /// Applies brightness/contrast preset 0 (reset to defaults).
 
     // ── Drawing mode and brush controls ──────────────────────────────────
-    void Mode_Changed(QAction *);                         /// Responds to a drawing-mode action being toggled.
-    void BrushChanged(int);                               /// Responds to the brush-shape selector changing.
-    void BoostSpinBoxChanged(int);                        /// Responds to the boost-strength spin box changing.
-    void BoostRadiusSpinBoxChanged(int);                  /// Responds to the boost-radius spin box changing.
-    void BoostAdjustSpinBoxChanged(int);                  /// Responds to the boost-adjust spin box changing.
-    void TransToggled();                                  /// Toggles transparency display on/off.
-    void SquareToggled();                                 /// Toggles square-brush mode on/off.
-    void ThresholdFlag();                                 /// Toggles threshold-assist flag for mask painting.
-    void SetMasksFlag();                                  /// Toggles the "set masks" paint mode flag.
-    void SetSegsFlag();                                   /// Toggles the "set segments" paint mode flag.
-    void LockShape();                                     /// Locks the current curve shape against further edits.
+    void modeChanged(QAction *);                         /// Responds to a drawing-mode action being toggled.
+    void brushChanged(int);                               /// Responds to the brush-shape selector changing.
+    void boostSpinBoxChanged(int);                        /// Responds to the boost-strength spin box changing.
+    void boostRadiusSpinBoxChanged(int);                  /// Responds to the boost-radius spin box changing.
+    void boostAdjustSpinBoxChanged(int);                  /// Responds to the boost-adjust spin box changing.
+    void transToggled();                                  /// Toggles transparency display on/off.
+    void squareToggled();                                 /// Toggles square-brush mode on/off.
+    void thresholdFlag();                                 /// Toggles threshold-assist flag for mask painting.
+    void setMasksFlag();                                  /// Toggles the "set masks" paint mode flag.
+    void setSegsFlag();                                   /// Toggles the "set segments" paint mode flag.
+    void lockShape();                                     /// Locks the current curve shape against further edits.
     void cmac();                                          /// Applies the current mask to all slices in the selected range.
     void on_action3D_Brush_toggled(bool);                 /// Toggles 3D-brush (interpolating) paint mode.
     void on_actionThreshold_triggered();                  /// Opens the threshold-generation dialog.
@@ -514,7 +514,7 @@ private:
      * changed (put back by Undo, painted again by Redo).
      *
      **/
-    void MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlices);
+    void makeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlices);
 
 
     /**
@@ -526,7 +526,7 @@ private:
      * follow the curves to their new places. Returns whether anything changed.
      *
      **/
-    bool ApplyUndoCurveListChanges(const UndoEvent &event, bool after);
+    bool applyUndoCurveListChanges(const UndoEvent &event, bool after);
     /**
      *
      * Puts back the output settings @p event changed, as they were before it
@@ -535,7 +535,7 @@ private:
      * them does (slice list labels, slices marked for redrawing).
      *
      **/
-    void ApplyUndoOutputSettings(const UndoEvent &event, bool after);
+    void applyUndoOutputSettings(const UndoEvent &event, bool after);
     /**
      *
      * Puts back the generation settings @p event changed, as they were before
@@ -543,7 +543,7 @@ private:
      * nothing is generated), as the controls' handlers would.
      *
      **/
-    void ApplyUndoGenerationSettings(const UndoEvent &event, bool after);
+    void applyUndoGenerationSettings(const UndoEvent &event, bool after);
     /**
      *
      * Puts back the mask and segment settings @p event changed, as they were
@@ -552,7 +552,7 @@ private:
      * activating a segment or changing its colour rebuilds the 3D preview).
      *
      **/
-    void ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after);
+    void applyUndoMaskSegmentChanges(const UndoEvent &event, bool after);
 
     /**
      *
@@ -560,7 +560,7 @@ private:
      * selected curves.
      *
      **/
-    void CurveCopy(int fromfile);
+    void curveCopy(int fromfile);
 
 
     /**
@@ -587,7 +587,7 @@ private:
      **/
     void changeEvent(QEvent *event) override;
 
-    void SetThemedActionIcons(); /// Gives the editing modes, Undo and Redo their icons for the current theme
+    void setThemedActionIcons(); /// Gives the editing modes, Undo and Redo their icons for the current theme
 
     /**
      *
@@ -595,7 +595,7 @@ private:
      * docks from collapsing to zero height.
      *
      **/
-    void FixUpStretches();
+    void fixUpStretches();
 
     /**
      *
@@ -604,7 +604,7 @@ private:
      * When @p enabled is true, all items are enabled.
      *
      **/
-    void SetWindowMenuState(bool enabled);
+    void setWindowMenuState(bool enabled);
 
     /**
      *
@@ -612,7 +612,7 @@ private:
      * including position and optional annotation data.
      *
      **/
-    QString TextForSliceSelectorBox(int i);
+    QString textForSliceSelectorBox(int i);
 
     /**
      *
@@ -620,8 +620,8 @@ private:
      * and restores saved geometry.
      *
      **/
-    void SetUpDocks();
-    void MakeDockScrollable(QDockWidget *dock);
+    void setUpDocks();
+    void makeDockScrollable(QDockWidget *dock);
 
     /**
      *
@@ -629,7 +629,7 @@ private:
      * active generation mode and dataset state.
      *
      **/
-    void SetUpBrushEnabling();
+    void setUpBrushEnabling();
 
 
     QAction *shortcutright;   /// Keyboard shortcut action for moving one slice forward.
@@ -647,12 +647,12 @@ private:
 
     QSpinBox *ZoomBox;           /// Spin box embedded in the toolbar for direct zoom entry.
     QSpinBox *BrushSize;         /// Spin box embedded in the toolbar for direct brush-size entry.
-    QList<double> OldStretches;  /// Saved dock stretch factors used by FixUpStretches().
+    QList<double> OldStretches;  /// Saved dock stretch factors used by fixUpStretches().
     QGraphicsView *RangeGraphicsView; /// Graphics view used to display the slice-range histogram.
 
     bool DontRedoZoom;           /// Guard flag that prevents recursive zoom-change handling.
     bool ExportingImages;        /// True while an image-set export is in progress.
-    bool m_projectReplacementBlocked = false;              /// See BlockProjectReplacement()
+    bool m_projectReplacementBlocked = false;              /// See blockProjectReplacement()
     QList<QPair<QAction *, bool>> m_enabledBeforeBlocking; /// The replacing commands' enabled states when blocked
 
     QHash<QDockWidget *, QAction *> m_panelMenuActions; /// Each panel and its Window menu item (for the close buttons)

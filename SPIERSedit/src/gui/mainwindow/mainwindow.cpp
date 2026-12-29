@@ -80,29 +80,29 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     g_mainWindow = this;
     m_projectManager = new ProjectManager(this);  // Owns the project data
     // An empty Project (no files) until the first New, Open or Import, each of
-    // which replaces it with a fresh one (see ReplaceWithFreshProject()).
+    // which replaces it with a fresh one (see replaceWithFreshProject()).
     m_projectManager->newProject(QStringList());
     if (m_mlInterface) m_mlInterface->SetProject(requireProject());
     loadAppSettings();
     // A file that cannot be read: the user chooses to retry, or to go on without it
     setReadFailureHandler([this](const QString &message)
     {
-        return ShowReadFailure(message);
+        return showReadFailure(message);
     });
     // A cache file that cannot be used is computed again; the user is told
     setCacheFailureHandler([this](const QString &message)
     {
-        ShowCacheFailure(message);
+        showCacheFailure(message);
     });
     // A file that cannot be written: the user chooses to retry now, later, or give it up
     setWriteFailureHandler([this](const QString &message, bool canRetryLater)
     {
-        return ShowWriteFailure(message, canRetryLater);
+        return showWriteFailure(message, canRetryLater);
     });
     // A program bug is reported to the user, who chooses whether to carry on
     setProgramErrorHandler([this](const QString &message)
     {
-        ShowProgramError(message);
+        showProgramError(message);
     });
     // Machine-learning work shows its progress in the ML dialog
     MLProgress::setListener(MLUpdateBlockingDialog::progressListener());
@@ -111,7 +111,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // Saving the .spe takes what only the window holds into the project first
     setSettingsWriteHandler([this]()
     {
-        CaptureSettingsForSaving();
+        captureSettingsForSaving();
     });
     // The ML code's features are saved; the project keeps the list read from the file
     if (m_mlInterface)
@@ -139,7 +139,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
         // The Generation panel shows the ML model: its feature table, status line and the slice it generates
         m_mlInterface->SetListener(generationPanel);
     }
-    // The radial correction starts from its controls' values (the project's defaults); ShowRadialSettings() keeps it in step
+    // The radial correction starts from its controls' values (the project's defaults); showRadialSettings() keeps it in step
     bh->SetParams(generationPanel->CentreX->value(), generationPanel->CentreY->value(), generationPanel->HardeningRadiusSpinBox->value(), generationPanel->AdjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application
     qApp->setWindowIcon(windowIcon());
@@ -148,10 +148,10 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     showMaximized();
 
-    SetUpDocks();
+    setUpDocks();
 
     // Disable window menu items by default (no project loaded yet)
-    SetWindowMenuState(false);
+    setWindowMenuState(false);
 
     // The Test menu is for developers: hide it in release builds (hiding the QMenu itself
     // leaves its title in the menu bar, so hide its menu action) and disable its actions
@@ -223,26 +223,26 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     QObject::connect(actionImport, SIGNAL(triggered()), this, SLOT(Menu_File_Import())); //file/open
     QObject::connect(actionExit, SIGNAL(triggered()), qApp, SLOT(quit())); //quit
-    QObject::connect(actionToggle_Source, SIGNAL(triggered()), this, SLOT(TransToggled())); //quit
-    QObject::connect(actionSquare, SIGNAL(triggered()), this, SLOT(SquareToggled())); //quit
-    QObject::connect(actionThreshold, SIGNAL(triggered()), this, SLOT(ThresholdFlag())); //quit
-    QObject::connect(actionShowMasks, SIGNAL(triggered()), this, SLOT(SetMasksFlag())); //quit
-    QObject::connect(actionShowSegs, SIGNAL(triggered()), this, SLOT(SetSegsFlag())); //quit
-    QObject::connect(actionSave_Settings, SIGNAL(triggered()), this, SLOT(SaveSettings())); //quit
-    QObject::connect(actionSave_As, SIGNAL(triggered()), this, SLOT(SaveAs())); //quit
-    QObject::connect(actionOpen, SIGNAL(triggered()), this, SLOT(FileOpen())); //quit
+    QObject::connect(actionToggle_Source, SIGNAL(triggered()), this, SLOT(transToggled())); //quit
+    QObject::connect(actionSquare, SIGNAL(triggered()), this, SLOT(squareToggled())); //quit
+    QObject::connect(actionThreshold, SIGNAL(triggered()), this, SLOT(thresholdFlag())); //quit
+    QObject::connect(actionShowMasks, SIGNAL(triggered()), this, SLOT(setMasksFlag())); //quit
+    QObject::connect(actionShowSegs, SIGNAL(triggered()), this, SLOT(setSegsFlag())); //quit
+    QObject::connect(actionSave_Settings, SIGNAL(triggered()), this, SLOT(saveSettings())); //quit
+    QObject::connect(actionSave_As, SIGNAL(triggered()), this, SLOT(saveAs())); //quit
+    QObject::connect(actionOpen, SIGNAL(triggered()), this, SLOT(fileOpen())); //quit
     QObject::connect(actionNew, SIGNAL(triggered()), this, SLOT(Menu_File_New())); //quit
-    QObject::connect(actionUndo, SIGNAL(triggered()), this, SLOT(Undo())); //quit
-    QObject::connect(actionRedo, SIGNAL(triggered()), this, SLOT(Redo())); //quit
+    QObject::connect(actionUndo, SIGNAL(triggered()), this, SLOT(undo())); //quit
+    QObject::connect(actionRedo, SIGNAL(triggered()), this, SLOT(redo())); //quit
 
     //connect other stuff
-    QObject::connect(ZoomSlider, SIGNAL(valueChanged(int)), this, SLOT(Zoom_Slider_Changed(int)));
-    QObject::connect(SliderPos, SIGNAL(valueChanged(int)), this, SLOT(Moveimage(int)));
-    QObject::connect(BrushSize, SIGNAL(valueChanged(int)), this, SLOT(BrushChanged(int)));
+    QObject::connect(ZoomSlider, SIGNAL(valueChanged(int)), this, SLOT(zoomSliderChanged(int)));
+    QObject::connect(SliderPos, SIGNAL(valueChanged(int)), this, SLOT(moveImage(int)));
+    QObject::connect(BrushSize, SIGNAL(valueChanged(int)), this, SLOT(brushChanged(int)));
 
-    QObject::connect(generationPanel->BoostSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostSpinBoxChanged(int)));
-    QObject::connect(generationPanel->BoostRadiusSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostRadiusSpinBoxChanged(int)));
-    QObject::connect(generationPanel->BoostAdjustSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostAdjustSpinBoxChanged(int)));
+    QObject::connect(generationPanel->BoostSpinBox, SIGNAL(valueChanged(int)), this, SLOT(boostSpinBoxChanged(int)));
+    QObject::connect(generationPanel->BoostRadiusSpinBox, SIGNAL(valueChanged(int)), this, SLOT(boostRadiusSpinBoxChanged(int)));
+    QObject::connect(generationPanel->BoostAdjustSpinBox, SIGNAL(valueChanged(int)), this, SLOT(boostAdjustSpinBoxChanged(int)));
 
 
     QActionGroup *myActionGroup = new QActionGroup(this);
@@ -254,7 +254,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     myActionGroup->addAction(actionSegment);
     myActionGroup->addAction(actionRecalc);
 
-    QObject::connect(myActionGroup, SIGNAL(triggered(QAction *)), this, SLOT(Mode_Changed(QAction *)));
+    QObject::connect(myActionGroup, SIGNAL(triggered(QAction *)), this, SLOT(modeChanged(QAction *)));
 
     QAction *shortcutq = new QAction("q_pressed", this);
     shortcutq->setShortcut(tr("q"));
@@ -277,7 +277,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     QObject::connect(shortcutleft, SIGNAL(triggered()), this, SLOT(left_pressed()));
     QObject::connect(shortcutright2, SIGNAL(triggered()), this, SLOT(right_pressed()));
     QObject::connect(shortcutleft2, SIGNAL(triggered()), this, SLOT(left_pressed()));
-    QObject::connect(shortcutspace, SIGNAL(triggered()), this, SLOT(TransToggled()));
+    QObject::connect(shortcutspace, SIGNAL(triggered()), this, SLOT(transToggled()));
 
     addAction(shortcutq);
     addAction(shortcuta);
@@ -362,7 +362,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // Follow the same pattern as other docks (showHistogram, showInfo, etc.):
     // update the project's show3DPreview ONLY when the user explicitly toggles the action,
     // never from visibilityChanged (which fires during restoreState() and would
-    // corrupt the flag before SetUpGUIFromSettings() can apply the saved value).
+    // corrupt the flag before setUpGUIFromSettings() can apply the saved value).
     connect(action3DPreview, &QAction::toggled, DockPreview3D, &QDockWidget::setVisible);
     connect(action3DPreview, &QAction::toggled, [](bool checked)
     {
@@ -376,20 +376,20 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     });
 
 
-    QObject::connect(action1_x_1, SIGNAL(triggered()), this, SLOT(Preset1()));
-    QObject::connect(action2_x_2, SIGNAL(triggered()), this, SLOT(Preset2()));
-    QObject::connect(action3_x_3, SIGNAL(triggered()), this, SLOT(Preset3()));
-    QObject::connect(action4_x_4, SIGNAL(triggered()), this, SLOT(Preset4()));
-    QObject::connect(action5_x_5, SIGNAL(triggered()), this, SLOT(Preset5()));
-    QObject::connect(action8_x_8, SIGNAL(triggered()), this, SLOT(Preset6()));
-    QObject::connect(action15_x_15, SIGNAL(triggered()), this, SLOT(Preset7()));
-    QObject::connect(action30_x_30, SIGNAL(triggered()), this, SLOT(Preset8()));
-    QObject::connect(action50_x_50, SIGNAL(triggered()), this, SLOT(Preset9()));
-    QObject::connect(action200_x_200, SIGNAL(triggered()), this, SLOT(Preset0()));
+    QObject::connect(action1_x_1, SIGNAL(triggered()), this, SLOT(preset1()));
+    QObject::connect(action2_x_2, SIGNAL(triggered()), this, SLOT(preset2()));
+    QObject::connect(action3_x_3, SIGNAL(triggered()), this, SLOT(preset3()));
+    QObject::connect(action4_x_4, SIGNAL(triggered()), this, SLOT(preset4()));
+    QObject::connect(action5_x_5, SIGNAL(triggered()), this, SLOT(preset5()));
+    QObject::connect(action8_x_8, SIGNAL(triggered()), this, SLOT(preset6()));
+    QObject::connect(action15_x_15, SIGNAL(triggered()), this, SLOT(preset7()));
+    QObject::connect(action30_x_30, SIGNAL(triggered()), this, SLOT(preset8()));
+    QObject::connect(action50_x_50, SIGNAL(triggered()), this, SLOT(preset9()));
+    QObject::connect(action200_x_200, SIGNAL(triggered()), this, SLOT(preset0()));
     QObject::connect(actionMore, SIGNAL(triggered()), this, SLOT(openMore()));
 
     QTimer *timer = new QTimer(this); //Set up timer to do the screenupdates
-    connect(timer, SIGNAL(timeout()), this, SLOT(ScreenUpdate()));
+    connect(timer, SIGNAL(timeout()), this, SLOT(screenUpdate()));
     guiState().setActive(false);
     timer->start(50); //whenever I get a chance!
 
@@ -411,7 +411,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     preview3DZStepCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
 
     timer2 = new QTimer(this);
-    connect(timer2, SIGNAL(timeout()), this, SLOT(UndoTimer()));
+    connect(timer2, SIGNAL(timeout()), this, SLOT(undoTimer()));
     timer2->start(appSettings().undoTimerSeconds() * 1000);
 
     //and the autosave timer
@@ -419,10 +419,10 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     connect(timer3, SIGNAL(timeout()), this, SLOT(autosave()));
     timer3->start(appSettings().autoSaveMinutes() * 1000 * 60); //convert mins to ms
 
-    BuildRecentFiles();  //do the menus
-    InitStates();
+    buildRecentFiles();  //do the menus
+    initStates();
 
-    SetThemedActionIcons();
+    setThemedActionIcons();
 
 
 
@@ -462,7 +462,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     centerIcon = new BeamHardeningCenterIcon();
 
-    // The panels that work on a project wait for one: Start() enables them
+    // The panels that work on a project wait for one: start() enables them
     dockWidget_Main->setEnabled(false);
     dockWidget_Generate->setEnabled(false);
     SliceSelector->setEnabled(false);
@@ -561,7 +561,7 @@ void MainWindow::autosave()
     }
 }
 
-void MainWindow::ScreenUpdate()
+void MainWindow::screenUpdate()
 {
     if (guiState().timersPaused()) return;
     if (guiState().active())
@@ -596,15 +596,15 @@ void MainWindow::ScreenUpdate()
             }
             launchFile.replace("\\", "/");
             guiState().setLaunchFile(launchFile);
-            ReplaceWithFreshProject();
+            replaceWithFreshProject();
             const ProjectPtr project = requireProject(); //the fresh project: take it only now
             project->setFullSettingsFileName(launchFile);
             readProjectFile(*project);
 
-            SetUpGUIFromSettings();
+            setUpGUIFromSettings();
             addRecentFile(*project, launchFile);
 
-            Start();
+            start();
 
             guiState().setCurrentOpenFileName(launchFile);
             guiState().setLaunchFile("");
@@ -617,7 +617,7 @@ MLInterface *MainWindow::mlInterface() const
     return m_mlInterface.get();
 }
 
-void MainWindow::ShowProgramError(const QString &message)
+void MainWindow::showProgramError(const QString &message)
 {
     const ProjectPtr project = requireProject();
     QMessageBox box(QMessageBox::Critical, QStringLiteral("Program error"),
@@ -634,7 +634,7 @@ void MainWindow::ShowProgramError(const QString &message)
     box.exec();
     if (box.clickedButton() == carryOnAndSave || box.clickedButton() == saveAndQuit)
     {
-        SaveProject();
+        saveProject();
         project->sliceWriter().flush();
     }
     if (box.clickedButton() == saveAndQuit || box.clickedButton() == quitWithoutSaving)
@@ -643,7 +643,7 @@ void MainWindow::ShowProgramError(const QString &message)
     }
 }
 
-WriteFailureChoice MainWindow::ShowWriteFailure(const QString &message, bool canRetryLater)
+WriteFailureChoice MainWindow::showWriteFailure(const QString &message, bool canRetryLater)
 {
     static bool showing = false; /// A box is open: another failure meanwhile waits for its answer
     if (showing)
@@ -686,7 +686,7 @@ WriteFailureChoice MainWindow::ShowWriteFailure(const QString &message, bool can
     return WriteFailureChoice::StopTrying;
 }
 
-ReadFailureChoice MainWindow::ShowReadFailure(const QString &message)
+ReadFailureChoice MainWindow::showReadFailure(const QString &message)
 {
     static bool showing = false; /// A box is open: another failure meanwhile goes on without its file this time
     if (showing)
@@ -709,7 +709,7 @@ ReadFailureChoice MainWindow::ShowReadFailure(const QString &message)
     return box.clickedButton() == retryNow ? ReadFailureChoice::RetryNow : ReadFailureChoice::ContinueWithout;
 }
 
-void MainWindow::ShowCacheFailure(const QString &message)
+void MainWindow::showCacheFailure(const QString &message)
 {
     static bool showing = false; /// A box is open: another failure meanwhile is only logged
     if (m_cacheWarningsOff || showing)
@@ -730,7 +730,7 @@ void MainWindow::ShowCacheFailure(const QString &message)
     showing = false;
 }
 
-void MainWindow::ResolveHeldWrites()
+void MainWindow::resolveHeldWrites()
 {
     const ProjectPtr project = requireProject();
     SliceWriter &writer = project->sliceWriter();
@@ -760,7 +760,7 @@ MainWindow::~MainWindow()
     if (guiState().active()) writeProjectFile(*project);
     saveAppSettings();
     saveChangedSliceData(*project, project->currentFile());
-    ResolveHeldWrites();
+    resolveHeldWrites();
 
     //The project deletes its segments, masks, curves and output objects
     project->undoHistory().clear();
@@ -768,7 +768,7 @@ MainWindow::~MainWindow()
     return;
 }
 
-void MainWindow::InitStates()
+void MainWindow::initStates()
 //set up window/menu states in accord with default show/hide status.
 {
     actionMain_Toolbox->setChecked(true);
@@ -888,7 +888,7 @@ void MainWindow::Menu_Window_GenerateTestData()
         DockGenerateTestData->setVisible(false);
 }
 
-void MainWindow::SetWindowMenuState(bool enabled)
+void MainWindow::setWindowMenuState(bool enabled)
 {
     // Enable/disable all window menu items except actionGenerateTestData
     actionMain_Toolbox->setEnabled(enabled);
@@ -910,7 +910,7 @@ void MainWindow::on_actionSettings_triggered()
 {
     SettingsDialog Dialog;
     Dialog.exec();
-    BuildRecentFiles();
+    buildRecentFiles();
     previewWidget3D->applyBuildPriority();
 }
 
@@ -1012,7 +1012,7 @@ void MainWindow::on_actionTEST_triggered()
  * the notes, the window layout and the ML settings.
  *
  **/
-void MainWindow::CaptureSettingsForSaving()
+void MainWindow::captureSettingsForSaving()
 {
     const ProjectPtr project = requireProject();
     project->setNotes(plainTextEdit->toPlainText());
@@ -1032,7 +1032,7 @@ void MainWindow::CaptureSettingsForSaving()
  * project has none, and the window keeps what it shows.
  *
  **/
-void MainWindow::ShowSavedLayoutAndMLSettings()
+void MainWindow::showSavedLayoutAndMLSettings()
 {
     const ProjectPtr project = requireProject();
     const QByteArray layout = project->windowLayout();
@@ -1064,7 +1064,7 @@ void MainWindow::ShowSavedLayoutAndMLSettings()
     }
 }
 
-void MainWindow::SetUpGUIFromSettings()
+void MainWindow::setUpGUIFromSettings()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -1073,7 +1073,7 @@ void MainWindow::SetUpGUIFromSettings()
     // with no row selected and records that, so keep the saved value to select
     // its row afterwards.
     const int savedCurve = project->selectedCurve();
-    ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when readProjectFile(*project) restored it
+    showSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when readProjectFile(*project) restored it
     clearSliceCache(*project); //make sure cache is empty
     bool t = guiState().active();
     guiState().setActive(false); //turn off updates while I do this
@@ -1180,13 +1180,13 @@ void MainWindow::SetUpGUIFromSettings()
 
     //GUI elements for generation toolbox
     // The gradient boxes and preview tick follow the project (File > New resets them; Open reads them)
-    SetGradientDensity(project->generationSettings().gradientDensity);
-    SetGradientMaxDist(project->generationSettings().gradientMaxDist);
-    SetGradientMaxDistValue(project->generationSettings().gradientMaxDistValue);
-    SetGradientMinDist(project->generationSettings().gradientMinDist);
-    SetGradientMinDistValue(project->generationSettings().gradientMinDistValue);
+    setGradientDensity(project->generationSettings().gradientDensity);
+    setGradientMaxDist(project->generationSettings().gradientMaxDist);
+    setGradientMaxDistValue(project->generationSettings().gradientMaxDistValue);
+    setGradientMinDist(project->generationSettings().gradientMinDist);
+    setGradientMinDistValue(project->generationSettings().gradientMinDistValue);
     generationPanel->chkGradientsPreview->setChecked(guiState().gradientPreview());
-    ShowRadialSettings(); //likewise the radial correction's
+    showRadialSettings(); //likewise the radial correction's
 
     //Enable Everything
     actionSave_Settings->setEnabled(true);
@@ -1202,7 +1202,7 @@ void MainWindow::SetUpGUIFromSettings()
     menuSegments->setEnabled(true);
     menuCurves->setEnabled(true);
     menuWindow->setEnabled(true);
-    SetWindowMenuState(true);  // Enable window menu items when project is opened
+    setWindowMenuState(true);  // Enable window menu items when project is opened
     dockWidget_Main->setEnabled(true);
     dockWidget_Generate->setEnabled(true);
     SliceSelector->setEnabled(true);
@@ -1235,7 +1235,7 @@ void MainWindow::SetUpGUIFromSettings()
     actionHistogram_shows_selected->setChecked(project->panelSettings().histogramSelectedOnly);
 
     //Do the generation stuff
-    SetUpGenerationToolbox(project->currentSegment());
+    setUpGenerationToolbox(project->currentSegment());
 
     SliderPos->setEnabled(true);
     PosSpinBox->setEnabled(true);
@@ -1247,7 +1247,7 @@ void MainWindow::SetUpGUIFromSettings()
     for (int i = 0; i < slices.files.count(); i++)
     {
 
-        QString Fname = TextForSliceSelectorBox(i);
+        QString Fname = textForSliceSelectorBox(i);
 
         QListWidgetItem *item = new QListWidgetItem;
 
@@ -1309,7 +1309,7 @@ void MainWindow::SetUpGUIFromSettings()
 
     generationPanel->CheckBoxRangeSelectedOnly->setChecked(project->generationSettings().rangeSelectedOnly);
     generationPanel->CheckBoxRangeHardFill->setChecked(project->generationSettings().rangeHardFill);
-    SetUpBrushEnabling();
+    setUpBrushEnabling();
 
 }
 
@@ -1319,7 +1319,7 @@ void MainWindow::SetUpGUIFromSettings()
  * current theme (see themedActionIcon()).
  *
  **/
-void MainWindow::SetThemedActionIcons()
+void MainWindow::setThemedActionIcons()
 {
     const ThemeMode mode = CustomStyleTheme::currentApplicationMode();
     actionBright->setIcon(themedActionIcon(ActionIcon::Brighten, mode));
@@ -1344,7 +1344,7 @@ void MainWindow::changeEvent(QEvent *event)
 {
     if (event->type() == QEvent::StyleChange)
     {
-        SetThemedActionIcons();
+        setThemedActionIcons();
     }
     if (event->type() == QEvent::StyleChange && guiState().active())
     {
@@ -1356,11 +1356,11 @@ void MainWindow::changeEvent(QEvent *event)
 }
 
 /**
- * @brief MainWindow::SetUpDocks
+ * @brief MainWindow::setUpDocks
  * Initializes and configures all dock widgets and the main toolbar.
  * Sets up dock positions, visibility states, and the brush size toolbar control.
  */
-void MainWindow::SetUpDocks()
+void MainWindow::setUpDocks()
 {
     addDockWidget (Qt::LeftDockWidgetArea, dockWidget_Main);
     addDockWidget (Qt::LeftDockWidgetArea, SliceSelector);
@@ -1514,7 +1514,7 @@ void MainWindow::SetUpDocks()
     {
         if (dock != DockPreview3D)
         {
-            MakeDockScrollable(dock);
+            makeDockScrollable(dock);
         }
     }
 }
@@ -1560,7 +1560,7 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
  * 3D preview is not wrapped: its view resizes to fit instead.
  *
  **/
-void MainWindow::MakeDockScrollable(QDockWidget *dock)
+void MainWindow::makeDockScrollable(QDockWidget *dock)
 {
     QWidget *contents = dock->widget();
     if (!contents || qobject_cast<PanelScrollArea *>(contents))

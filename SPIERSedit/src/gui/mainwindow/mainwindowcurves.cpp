@@ -47,7 +47,7 @@ void MainWindow::cmac()
     showImage(graphicsView);
 }
 
-void MainWindow::LockShape()
+void MainWindow::lockShape()
 {
     const ProjectPtr project = requireProject();
     const bool locked = actionLock_curve_shape->isChecked();
@@ -299,7 +299,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
     showImage(graphicsView);
 }
 
-bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
+bool MainWindow::applyUndoCurveListChanges(const UndoEvent &event, bool after)
 {
     const ProjectPtr project = requireProject();
     const QList<UndoCurveRecord> &toRemove = after ? event.CurvesRemoved : event.CurvesAdded;
@@ -362,14 +362,14 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
                 component = component >= 0 && component < idsBefore.count() ? indexNow.value(idsBefore.at(component), -1) : -1;
             }
         }
-        CleanseOutputObjects();
+        cleanseOutputObjects();
     }
     curvesPanel->refresh();
     outputObjectsPanel->refresh();
     return true;
 }
 
-void MainWindow::CurveCopy(int fromfile)
+void MainWindow::curveCopy(int fromfile)
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -472,7 +472,7 @@ void MainWindow::on_actionCopyCurvesFromPrevious_triggered()
 {
     const ProjectPtr project = requireProject();
     if (project->currentFile() == 0) showMessageBox("This is the first slice image in the dataset");
-    else CurveCopy(project->currentFile() - 1);
+    else curveCopy(project->currentFile() - 1);
     curvesPanel->refresh();
 }
 
@@ -481,7 +481,7 @@ void MainWindow::on_actionCopyCurvesFromNext_triggered()
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     if (project->currentFile() == slices.files.count() - 1) showMessageBox("This is the last slice image in the dataset");
-    else CurveCopy(project->currentFile() + 1);
+    else curveCopy(project->currentFile() + 1);
     curvesPanel->refresh();
 }
 
@@ -584,7 +584,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
 void MainWindow::on_actionCopy_from_current_slice_to_selected_triggered()
 {
     const ProjectPtr project = requireProject();
-    CurveCopy(project->currentFile());
+    curveCopy(project->currentFile());
     curvesPanel->refresh();
 }
 

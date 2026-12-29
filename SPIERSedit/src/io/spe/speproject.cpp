@@ -363,9 +363,9 @@ void applySpeData(Project &project, const SpeData &data, const QString &speFolde
         applyOutputObject(*object, saved);
     }
 
-    project.setWindowLayout(data.windowLayout); // SetUpGUIFromSettings() restores it
+    project.setWindowLayout(data.windowLayout); // setUpGUIFromSettings() restores it
     project.setNotes(data.notes);
-    project.setMlSettings(data.ml);             // SetUpGUIFromSettings() shows them
+    project.setMlSettings(data.ml);             // setUpGUIFromSettings() shows them
     project.setMlFeatureList(data.mlFeatureList);
     project.setKeptSpeChunks(data.keptChunks);
 }

@@ -430,14 +430,14 @@ void SegmentsPanel::on_SegmentDelete_pressed()
             ProgressDialog dialog;
             deleteSegments(*project, dialog, list);
 
-            m_window->CleanseOutputObjects();
+            m_window->cleanseOutputObjects();
             refresh();
             m_window->curvesPanel->refresh();
             m_window->mainToolboxPanel->refreshSegmentBoxes();
             forgetCachedSegmentImages(*project);
             loadSliceData(*project, project->currentFile());
             showImage(m_window->graphicsView);
-            m_window->ResetUndo();
+            m_window->resetUndo();
             m_window->mlInterface()->ResetRFAndSample();
         }
     }
@@ -483,7 +483,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int
                     refreshItem(item, i);
                     refreshSegment(o);
                     m_window->mainToolboxPanel->refreshSegmentBoxes();
-                    m_window->SetUpGenerationToolbox(project->currentSegment());
+                    m_window->setUpGenerationToolbox(project->currentSegment());
                     showImage(m_window->graphicsView);
                 }
             }
@@ -572,7 +572,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemSelectionChanged()
                 refreshSegment(i);
                 refreshSegment(o);
                 m_window->mainToolboxPanel->refreshSegmentBoxes();
-                m_window->SetUpGenerationToolbox(project->currentSegment());
+                m_window->setUpGenerationToolbox(project->currentSegment());
                 showImage(m_window->graphicsView);
                 guiState().rangeScene()->Refresh();
             }

@@ -49,7 +49,7 @@ Storage: `QSettings("Palaeoware", "SPIERS")` key `"Theme"` (int).
 - Theme assets come in two copies, `:/customstyle/light/` and `:/customstyle/dark/`; load them with
   `CustomStyleTheme::themedIconPath(QStringLiteral("icon_eye_open.svg"))` (it picks the folder of the active theme).
 - SPIERSedit's menu and toolbar icons (editing modes, Undo, Redo) are its own `.bmp` files, recoloured per theme at
-  run time by `themedActionIcon()` (`SPIERSedit/src/gui/widgets/actionicons.cpp`). `MainWindow::SetThemedActionIcons()` sets them
+  run time by `themedActionIcon()` (`SPIERSedit/src/gui/widgets/actionicons.cpp`). `MainWindow::setThemedActionIcons()` sets them
   at start and again on `QEvent::StyleChange` (a live theme switch), whether or not a project is open.
 - `currentApplicationMode()` is never `System`: it is resolved to Dark or Light before it is stored.
 

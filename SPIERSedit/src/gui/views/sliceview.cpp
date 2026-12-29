@@ -37,7 +37,7 @@ SliceView::SliceView(QObject *parent) : QGraphicsView()
  */
 void SliceView::wheelEvent(QWheelEvent *event)
 {
-    g_mainWindow->MouseZoom(event->angleDelta().y());
+    g_mainWindow->mouseZoom(event->angleDelta().y());
 
 }
 
@@ -51,7 +51,7 @@ bool SliceView::eventFilter(QObject *obj, QEvent *event)
 {
     if (event->type() == QEvent::Wheel && underMouse())
     {
-        g_mainWindow->MouseZoom((static_cast<QWheelEvent *>(event))->angleDelta().y());
+        g_mainWindow->mouseZoom((static_cast<QWheelEvent *>(event))->angleDelta().y());
         return true; //stop further wheel processing
     }
     // standard event processing

@@ -108,7 +108,7 @@ void GenerationPanel::on_tabWidget_currentChanged(int index)
         if (chkGradientsPreview->isChecked())
         {
             chkGradientsPreview->setChecked(false);
-            m_window->DoGradientsUpdate();
+            m_window->doGradientsUpdate();
         }
     }
 }
@@ -326,7 +326,7 @@ void GenerationPanel::on_SpinBoxRangeBase_valueChanged(int v )
             SpinBoxRangeBase->setValue(segments[project->currentSegment()]->RangeTop - 1);
         else
             guiState().rangeScene()->Refresh();
-        if (GenerateAuto->checkState()) m_window->GenButton();
+        if (GenerateAuto->checkState()) m_window->genButton();
     }
 }
 
@@ -342,7 +342,7 @@ void GenerationPanel::on_SpinBoxRangeTop_valueChanged(int v)
             SpinBoxRangeTop->setValue(segments[project->currentSegment()]->RangeBase + 1);
         else
             guiState().rangeScene()->Refresh();
-        if (GenerateAuto->checkState()) m_window->GenButton();
+        if (GenerateAuto->checkState()) m_window->genButton();
     }
 }
 
@@ -396,7 +396,7 @@ void GenerationPanel::on_CentreX_valueChanged(int arg1)
     {
         generation.radialCentreX = arg1;
     });
-    m_window->ShowRadialSettings();
+    m_window->showRadialSettings();
 }
 
 void GenerationPanel::on_CentreY_valueChanged(int arg1)
@@ -407,7 +407,7 @@ void GenerationPanel::on_CentreY_valueChanged(int arg1)
     {
         generation.radialCentreY = arg1;
     });
-    m_window->ShowRadialSettings();
+    m_window->showRadialSettings();
 }
 
 void GenerationPanel::on_HardeningRadiusSpinBox_valueChanged(int arg1)
@@ -418,7 +418,7 @@ void GenerationPanel::on_HardeningRadiusSpinBox_valueChanged(int arg1)
     {
         generation.radialRadius = arg1;
     });
-    m_window->ShowRadialSettings();
+    m_window->showRadialSettings();
 }
 
 void GenerationPanel::on_AdjustRadialSpinBox_valueChanged(int arg1)
@@ -429,7 +429,7 @@ void GenerationPanel::on_AdjustRadialSpinBox_valueChanged(int arg1)
     {
         generation.radialAdjust = arg1;
     });
-    m_window->ShowRadialSettings();
+    m_window->showRadialSettings();
 }
 
 void GenerationPanel::on_spinGradientsDistMinEffect_valueChanged(int arg1)
@@ -440,7 +440,7 @@ void GenerationPanel::on_spinGradientsDistMinEffect_valueChanged(int arg1)
     {
         generation.gradientMinDistValue = arg1;
     });
-    m_window->DoGradientsUpdate();
+    m_window->doGradientsUpdate();
 }
 
 void GenerationPanel::on_spinGradientsDistMaxEffect_valueChanged(int arg1)
@@ -451,7 +451,7 @@ void GenerationPanel::on_spinGradientsDistMaxEffect_valueChanged(int arg1)
     {
         generation.gradientMaxDistValue = arg1;
     });
-    m_window->DoGradientsUpdate();
+    m_window->doGradientsUpdate();
 }
 
 void GenerationPanel::on_spinGradientsDistMin_valueChanged(int arg1)
@@ -462,7 +462,7 @@ void GenerationPanel::on_spinGradientsDistMin_valueChanged(int arg1)
     {
         generation.gradientMinDist = arg1;
     });
-    m_window->DoGradientsUpdate();
+    m_window->doGradientsUpdate();
 }
 
 void GenerationPanel::on_spinGradientsDistMax_valueChanged(int arg1)
@@ -473,7 +473,7 @@ void GenerationPanel::on_spinGradientsDistMax_valueChanged(int arg1)
     {
         generation.gradientMaxDist = arg1;
     });
-    m_window->DoGradientsUpdate();
+    m_window->doGradientsUpdate();
 }
 
 void GenerationPanel::on_spinGradientsPointDensity_valueChanged(int arg1)
@@ -484,11 +484,11 @@ void GenerationPanel::on_spinGradientsPointDensity_valueChanged(int arg1)
     {
         generation.gradientDensity = arg1;
     });
-    m_window->DoGradientsUpdate();
+    m_window->doGradientsUpdate();
 }
 
 void GenerationPanel::on_chkGradientsPreview_toggled(bool checked)
 {
     guiState().setGradientPreview(checked);
-    m_window->DoGradientsUpdate();
+    m_window->doGradientsUpdate();
 }

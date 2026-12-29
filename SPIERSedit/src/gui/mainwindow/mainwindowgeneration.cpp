@@ -40,7 +40,7 @@
  * features already.
  *
  **/
-void MainWindow::ApplyMLPreset(MLFeaturePresets::Preset preset)
+void MainWindow::applyMLPreset(MLFeaturePresets::Preset preset)
 {
     m_mlInterface->DoPreset(static_cast<int>(preset), [this]()
     {
@@ -49,7 +49,7 @@ void MainWindow::ApplyMLPreset(MLFeaturePresets::Preset preset)
     });
 }
 
-void MainWindow::BoostSpinBoxChanged(int v)
+void MainWindow::boostSpinBoxChanged(int v)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Set LCE boost"), true);
@@ -59,7 +59,7 @@ void MainWindow::BoostSpinBoxChanged(int v)
     });
 }
 
-void MainWindow::BoostRadiusSpinBoxChanged(int v)
+void MainWindow::boostRadiusSpinBoxChanged(int v)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Set LCE radius"), true);
@@ -69,7 +69,7 @@ void MainWindow::BoostRadiusSpinBoxChanged(int v)
     });
 }
 
-void MainWindow::BoostAdjustSpinBoxChanged(int v)
+void MainWindow::boostAdjustSpinBoxChanged(int v)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Set LCE adjustment"), true);
@@ -90,7 +90,7 @@ void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
     });
 }
 
-void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
+void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
 {
     const ProjectPtr project = requireProject();
     if (!event.StoredGenerationSettings) return;
@@ -136,7 +136,7 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
         const QSignalBlocker maxValueBlocker(generationPanel->spinGradientsDistMaxEffect);
         if (project->currentSegment() >= 0 && project->currentSegment() < segments.count())
         {
-            SetUpGenerationToolbox(project->currentSegment());
+            setUpGenerationToolbox(project->currentSegment());
         }
         generationPanel->BoostSpinBox->setValue(settings.Project.lceBoost);
         generationPanel->BoostRadiusSpinBox->setValue(settings.Project.lceRadius);
@@ -144,15 +144,15 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
         generationPanel->CheckBoxRangeSelectedOnly->setChecked(settings.Project.rangeSelectedOnly);
         generationPanel->CheckBoxRangeHardFill->setChecked(settings.Project.rangeHardFill);
         actionHidden_masks_locked_for_generation->setChecked(settings.Project.hiddenMasksLocked);
-        SetGradientDensity(settings.Project.gradientDensity);
-        SetGradientMinDist(settings.Project.gradientMinDist);
-        SetGradientMaxDist(settings.Project.gradientMaxDist);
-        SetGradientMinDistValue(settings.Project.gradientMinDistValue);
-        SetGradientMaxDistValue(settings.Project.gradientMaxDistValue);
+        setGradientDensity(settings.Project.gradientDensity);
+        setGradientMinDist(settings.Project.gradientMinDist);
+        setGradientMaxDist(settings.Project.gradientMaxDist);
+        setGradientMinDistValue(settings.Project.gradientMinDistValue);
+        setGradientMaxDistValue(settings.Project.gradientMaxDistValue);
         guiState().rangeScene()->Refresh(); //sets the range boxes too
     }
-    ShowRadialSettings(); //the radial values came back with the project's generation settings; moves the sliders too
-    DoGradientsUpdate();
+    showRadialSettings(); //the radial values came back with the project's generation settings; moves the sliders too
+    doGradientsUpdate();
 }
 
 void MainWindow::on_actionCalculate_Features_triggered()
@@ -203,22 +203,22 @@ void MainWindow::on_actionClear_sample_triggered()
 
 void MainWindow::on_actionCT_simpl_triggered()
 {
-    ApplyMLPreset(MLFeaturePresets::Preset::CT_Simple);
+    applyMLPreset(MLFeaturePresets::Preset::CT_Simple);
 }
 
 void MainWindow::on_actionCT_complex_triggered()
 {
-    ApplyMLPreset(MLFeaturePresets::Preset::CT_Complex);
+    applyMLPreset(MLFeaturePresets::Preset::CT_Complex);
 }
 
 void MainWindow::on_actionColour_simple_triggered()
 {
-    ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
+    applyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
 }
 
 void MainWindow::on_actionColour_complex_triggered()
 {
-    ApplyMLPreset(MLFeaturePresets::Preset::Colour_Complex);
+    applyMLPreset(MLFeaturePresets::Preset::Colour_Complex);
 }
 
 void MainWindow::on_actionMLAuto_Update_triggered()
@@ -226,7 +226,7 @@ void MainWindow::on_actionMLAuto_Update_triggered()
     m_mlInterface->SampleAndTrain(selectedSlices(), actionIncremental_sampling->isChecked(), true);
 }
 
-void MainWindow::SetUpGenerationToolbox(int s)
+void MainWindow::setUpGenerationToolbox(int s)
 //takes segment and puts all values in
 {
     const ProjectPtr project = requireProject();
@@ -239,7 +239,7 @@ void MainWindow::SetUpGenerationToolbox(int s)
 
 }
 
-void MainWindow::GenButton()
+void MainWindow::genButton()
 {
     //public interface to the panel's slot
     generationPanel->on_GenerateButton_clicked();
@@ -266,7 +266,7 @@ void MainWindow::on_actionDistribute_over_range_triggered()
     }
 }
 
-void MainWindow::ShowRadialSettings()
+void MainWindow::showRadialSettings()
 {
     const ProjectPtr project = requireProject();
     const ProjectGenerationSettings generation = project->generationSettings();
@@ -285,37 +285,37 @@ void MainWindow::ShowRadialSettings()
     bh->SetParams(generation.radialCentreX, generation.radialCentreY, generation.radialRadius, generation.radialAdjust);
 }
 
-void MainWindow::SetGradientDensity(int v)
+void MainWindow::setGradientDensity(int v)
 {
     generationPanel->spinGradientsPointDensity->setValue(v);
 }
 
-void MainWindow::SetGradientMinDist(int v)
+void MainWindow::setGradientMinDist(int v)
 {
     generationPanel->spinGradientsDistMin->setValue(v);
 }
 
-void MainWindow::SetGradientMaxDist(int v)
+void MainWindow::setGradientMaxDist(int v)
 {
     generationPanel->spinGradientsDistMax->setValue(v);
 }
 
-void MainWindow::SetGradientMinDistValue(int v)
+void MainWindow::setGradientMinDistValue(int v)
 {
     generationPanel->spinGradientsDistMinEffect->setValue(v);
 }
 
-void MainWindow::SetGradientMaxDistValue(int v)
+void MainWindow::setGradientMaxDistValue(int v)
 {
     generationPanel->spinGradientsDistMaxEffect->setValue(v);
 }
 
 /**
- * @brief MainWindow::DoGradientsUpdate
+ * @brief MainWindow::doGradientsUpdate
  * Called when gradient settings change in the UI to trigger a preview update.
  * Refreshes the image view to reflect the new gradient values.
  */
-void MainWindow::DoGradientsUpdate()
+void MainWindow::doGradientsUpdate()
 {
     /// Redo preview with updated gradient values
     showImage(graphicsView);

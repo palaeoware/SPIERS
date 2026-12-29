@@ -40,7 +40,7 @@
 #include <QTime>
 #include <QTimer>
 
-void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
+void MainWindow::applyUndoOutputSettings(const UndoEvent &event, bool after)
 {
     const ProjectPtr project = requireProject();
     if (!event.StoredOutputSettings) return;
@@ -67,7 +67,7 @@ void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
     // What the controls' own handlers do
     if (settings.slicePerMM != current.slicePerMM && guiState().active())
     {
-        RefreshSliceSelectorLabels();
+        refreshSliceSelectorLabels();
     }
     if (settings.mirroring != current.mirroring || settings.xyDownsample != current.xyDownsample || settings.zDownsample != current.zDownsample
             || settings.pixelSensitivity != current.pixelSensitivity)
@@ -142,7 +142,7 @@ void MainWindow::on_actionMove_item_to_Group_triggered()
     }
 }
 
-void MainWindow::CleanseOutputObjects()
+void MainWindow::cleanseOutputObjects()
 {
     const ProjectPtr project = requireProject();
     //need to go through all the lists and remove anything that's -1
@@ -277,14 +277,14 @@ void MainWindow::on_actionOutput_visible_image_set_triggered()
 
     ExportingImages = true;
     // The window stays usable (choosing this again cancels), but replacing the project would leave this loop on the old one
-    BlockProjectReplacement(true);
+    blockProjectReplacement(true);
     auto unblock = qScopeGuard([this]()
     {
-        BlockProjectReplacement(false);
+        blockProjectReplacement(false);
     });
     for (int i = 0; i < slices.fileCount; i++)
     {
-        Moveimage(i + 1);
+        moveImage(i + 1);
         int percentcomplete = (i * 100) / slices.fileCount;
 
         statusBar()->showMessage(QString("Exporting images... %1%. Select menu item again to abort.").arg(percentcomplete));

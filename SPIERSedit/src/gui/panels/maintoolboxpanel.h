@@ -32,7 +32,7 @@ class MainWindow;
  * mask and segment boxes, the contrast minimum and maximum, and the
  * transparency. Its slots write the project's brush and display settings and
  * the masks and segments in use. MainWindow fills the brightness, contrast and
- * transparency controls when a project opens (SetUpGUIFromSettings()).
+ * transparency controls when a project opens (setUpGUIFromSettings()).
  *
  **/
 class MainToolboxPanel : public QWidget, public Ui::MainToolboxPanel

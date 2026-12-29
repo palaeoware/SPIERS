@@ -38,8 +38,8 @@ class MLFeatureUIManager;
  * button. Its slots write each control's value to the project or the current
  * segment as an undo step (runs of one control merge) and generate when
  * Generate auto is on. MainWindow fills the controls from the project
- * (SetUpGenerationToolbox(), ShowRadialSettings(), the gradient setters) and
- * applies undo steps to them (ApplyUndoGenerationSettings()), and keeps the
+ * (setUpGenerationToolbox(), showRadialSettings(), the gradient setters) and
+ * applies undo steps to them (applyUndoGenerationSettings()), and keeps the
  * LCE boxes' handlers and the menu commands.
  *
  **/

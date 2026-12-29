@@ -89,7 +89,7 @@ ProjectManager::~ProjectManager()
  *
  * Create a new empty project from a list of image file paths. MainWindow
  * passes an empty list and fileio fills the project (see
- * MainWindow::ReplaceWithFreshProject()). Replaces any
+ * MainWindow::replaceWithFreshProject()). Replaces any
  * open project: projectClosed is emitted for the old one (with no project
  * current), then projectOpened once for the new one.
  *

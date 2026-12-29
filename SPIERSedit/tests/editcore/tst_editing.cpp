@@ -428,21 +428,21 @@ void TestEditing::undoRedoRestoresBuffers()
 
     // In the application Undo only becomes available once the undo timer has
     // stored a step.
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     QVERIFY(Harness::window()->actionUndo->isEnabled());
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(Harness::currentSliceFingerprint(), before);
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(Harness::currentSliceFingerprint(), after);
 
     // Undo across a slice change: the move is itself an undo step.
     Harness::gotoSlice(3);
     guiState().brush().mask(40, 40, 1);
     const QString sliceThreeEdited = Harness::currentSliceFingerprint();
-    invokeSlot("UndoTimer");
-    invokeSlot("Undo");
+    invokeSlot("undoTimer");
+    invokeSlot("undo");
     QVERIFY(Harness::currentSliceFingerprint() != sliceThreeEdited);
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(Harness::currentSliceFingerprint(), sliceThreeEdited);
 
     VERIFY_GOLDEN(QStringLiteral("editing_undo_state"), dumpProjectState(Harness::projectRoot()));
@@ -466,29 +466,29 @@ void TestEditing::undoWithoutHistoryDoesNothing()
     // Run out of history in both directions.
     for (int i = 0; i < 4; i++)
     {
-        invokeSlot("Undo");
+        invokeSlot("undo");
     }
     QCOMPARE(Harness::currentSliceFingerprint(), start);
     QVERIFY(requireProject()->undoHistory().undoSteps().count() < 2);
     QVERIFY(!Harness::window()->actionUndo->isEnabled());
     while (!requireProject()->undoHistory().redoSteps().isEmpty())
     {
-        invokeSlot("Redo");
+        invokeSlot("redo");
     }
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(Harness::currentSliceFingerprint(), start);
     QVERIFY(!Harness::window()->actionRedo->isEnabled());
 
     // Edit, then undo at once: the pending edit is stored and undone.
     for (int i = 0; i < 4; i++)
     {
-        invokeSlot("Undo");
+        invokeSlot("undo");
     }
     const QString beforeEdit = Harness::currentSliceFingerprint();
     guiState().brush().resize(7, PaintBrush::Shape::Square, 0);
     guiState().brush().mask(30, 30, 1);
     QVERIFY(Harness::currentSliceFingerprint() != beforeEdit);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(Harness::currentSliceFingerprint(), beforeEdit);
     QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
              qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
@@ -532,7 +532,7 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     guiState().brush().resize(7, PaintBrush::Shape::Square, 0);
     guiState().brush().mask(30, 30, 1);
     record(QStringLiteral("mask stroke"));
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     record(QStringLiteral("undo timer"));
 
     requireProject()->setCurrentMode(EditMode::Lock);
@@ -544,30 +544,30 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     guiState().setLastMouseY(20);
     addNode(*requireProject());
     record(QStringLiteral("curve node"));
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     record(QStringLiteral("undo timer"));
 
     saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     record(QStringLiteral("slice written"));
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     record(QStringLiteral("undo"));
-    invokeSlot("Redo");
+    invokeSlot("redo");
     record(QStringLiteral("redo"));
-    invokeSlot("Undo");
+    invokeSlot("undo");
     record(QStringLiteral("undo again"));
 
     requireProject()->setCurrentMode(EditMode::Lock);
     guiState().brush().lock(10, 10, 255);
     record(QStringLiteral("lock stroke after undo"));
-    invokeSlot("Redo");
+    invokeSlot("redo");
     record(QStringLiteral("redo after lock stroke"));
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     record(QStringLiteral("undo timer"));
 
     Harness::gotoSlice(2);
     record(QStringLiteral("slice change"));
-    invokeSlot("Undo");
+    invokeSlot("undo");
     record(QStringLiteral("undo slice change"));
 
     VERIFY_GOLDEN(QStringLiteral("editing_dirty_flags"), lines);
@@ -621,7 +621,7 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
     {
         guiState().brush().mask(5 + (i % 80), 10 + (i % 50), 1);
         noise(static_cast<quint32>(i));
-        invokeSlot("UndoTimer");
+        invokeSlot("undoTimer");
         if (i % 20 == 0)
         {
             record(QStringLiteral("after %1 stored edits").arg(i));
@@ -631,33 +631,33 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
     const QString lastEdit = Harness::currentSliceFingerprint();
     for (int i = 1; i <= 5; i++)
     {
-        invokeSlot("Undo");
+        invokeSlot("undo");
     }
     record(QStringLiteral("after 5 undos"));
     QVERIFY(Harness::currentSliceFingerprint() != lastEdit);
     for (int i = 1; i <= 5; i++)
     {
-        invokeSlot("Redo");
+        invokeSlot("redo");
     }
     record(QStringLiteral("after 5 redos"));
     QCOMPARE(Harness::currentSliceFingerprint(), lastEdit);
 
     for (int i = 1; i <= 5; i++)
     {
-        invokeSlot("Undo");
+        invokeSlot("undo");
     }
     for (int i = 1; i <= 20; i++)
     {
         guiState().brush().mask(60, 5 + i, 1);
         noise(static_cast<quint32>(1000 + i));
-        invokeSlot("UndoTimer");
+        invokeSlot("undoTimer");
     }
     record(QStringLiteral("after 5 undos and 20 new stored edits"));
 
     const QString beforeLast = Harness::currentSliceFingerprint();
     guiState().brush().mask(80, 60, 1);
-    invokeSlot("UndoTimer");
-    invokeSlot("Undo");
+    invokeSlot("undoTimer");
+    invokeSlot("undo");
     QCOMPARE(Harness::currentSliceFingerprint(), beforeLast);
     record(QStringLiteral("after the last undo"));
 
@@ -693,10 +693,10 @@ void TestEditing::undoMemoryLimitAboveTwoGigabytes()
     {
         beforeLast = Harness::currentSliceFingerprint();
         guiState().brush().mask(10 + i * 5, 20, 1);
-        invokeSlot("UndoTimer");
+        invokeSlot("undoTimer");
     }
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), stepsBefore + 5);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(Harness::currentSliceFingerprint(), beforeLast);
 }
 
@@ -740,7 +740,7 @@ void drawNodes(int curve, const QList<QPoint> &nodes)
         guiState().setLastMouseY(node.y());
         addNode(*requireProject());
     }
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
 }
 
 }
@@ -802,7 +802,7 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
     Harness::gotoSlice(2);
     drawNodes(1, {QPoint(40, 30), QPoint(55, 35), QPoint(45, 45)});
     Harness::gotoSlice(0);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
 
     // Commands that work on an automated curve start from curve 1 automated over slices 1 to 6
     const bool automated = command == QStringLiteral("stop automation") || command == QStringLiteral("release node")
@@ -818,7 +818,7 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
         selectSlices({4});
         invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
         Harness::gotoSlice(4);
-        invokeSlot("UndoTimer");
+        invokeSlot("undoTimer");
     }
 
     const QStringList before = curveState();
@@ -843,7 +843,7 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
     else if (command == QStringLiteral("copy from previous"))
     {
         Harness::gotoSlice(1);
-        invokeSlot("UndoTimer");
+        invokeSlot("undoTimer");
         selectOnly(requireProject()->curves(), {0});
         selectSlices({7, 8});
         invokeSlot("on_actionCopyCurvesFromPrevious_triggered");
@@ -851,7 +851,7 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
     else if (command == QStringLiteral("copy to current"))
     {
         Harness::gotoSlice(3);
-        invokeSlot("UndoTimer");
+        invokeSlot("undoTimer");
         selectOnly(requireProject()->curves(), {0});
         selectSlices({5});
         invokeSlot("on_actionCopyCurvesToCurrent_triggered");
@@ -910,12 +910,12 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
                                          + DialogResponder::instance()->messages().mid(messagesBefore.count()).join(QStringLiteral(" | "))));
 
     const int messagesAfterCommand = DialogResponder::instance()->messages().count();
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(curveState(), before);
     QVERIFY(window->actionRedo->isEnabled());
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(curveState(), after);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(curveState(), before);
     QCOMPARE(DialogResponder::instance()->messages().count(), messagesAfterCommand); //no question
     QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
@@ -1027,15 +1027,15 @@ void TestEditing::curveUndoAfterDeletingACurve()
     QCOMPARE(requireProject()->curveCount(), 1);
     QCOMPARE(pointsOf(0), extended);
 
-    invokeSlot("Undo"); //the delete
+    invokeSlot("undo"); //the delete
     QCOMPARE(requireProject()->curveCount(), 2);
     QCOMPARE(pointsOf(1), extended);
     QVERIFY(!pointsOf(0).isEmpty());
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(requireProject()->curveCount(), 2);
     QCOMPARE(pointsOf(1), drawnOnTwoSlices);
     // Back past the slice change and the drawing on slice 0: curve 1 had no points then
-    for (int press = 0; press < 3 && pointsOf(1) != empty; press++) invokeSlot("Undo");
+    for (int press = 0; press < 3 && pointsOf(1) != empty; press++) invokeSlot("undo");
     QCOMPARE(pointsOf(1), empty);
     QCOMPARE(requireProject()->curveCount(), 2);
     DialogResponder::instance()->reset();
@@ -1089,24 +1089,24 @@ void TestEditing::curveUndoKeepsToEachCurveAfterDeleteAndAdd()
         return requireProject()->curves()[curve]->Id;
     };
 
-    invokeSlot("Undo"); //the new curve's drawing
+    invokeSlot("undo"); //the new curve's drawing
     QCOMPARE(idAt(0), keptId);
     QCOMPARE(pointCount(0), keptPoints);
     QCOMPARE(idAt(1), newId);
     QCOMPARE(pointCount(1), 0);
-    invokeSlot("Undo"); //the add
+    invokeSlot("undo"); //the add
     QCOMPARE(requireProject()->curveCount(), 1);
     QCOMPARE(idAt(0), keptId);
     QCOMPARE(pointCount(0), keptPoints);
-    invokeSlot("Undo"); //the delete: the kept curve is curve 1 again
+    invokeSlot("undo"); //the delete: the kept curve is curve 1 again
     QCOMPARE(requireProject()->curveCount(), 2);
     QCOMPARE(idAt(1), keptId);
     QCOMPARE(pointCount(1), keptPoints);
     QVERIFY(pointCount(0) > 0);
-    invokeSlot("Undo"); //the drawing of curve 1
+    invokeSlot("undo"); //the drawing of curve 1
     QCOMPARE(pointCount(1), 0);
     QVERIFY(pointCount(0) > 0);
-    for (int press = 0; press < 4; press++) invokeSlot("Redo");
+    for (int press = 0; press < 4; press++) invokeSlot("redo");
     QCOMPARE(requireProject()->curveCount(), 2);
     QCOMPARE(idAt(0), keptId);
     QCOMPARE(pointCount(0), keptPoints);
@@ -1292,7 +1292,7 @@ void TestEditing::removingASegmentCurveMarksItsSlices()
     requireProject()->curves()[0]->Segment = 1; //linked to segment 0
     requireProject()->curves()[0]->Closed = true;
     Harness::gotoSlice(5);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     auto dirtySlices = []()
     {
         QList<int> slices;
@@ -1308,10 +1308,10 @@ void TestEditing::removingASegmentCurveMarksItsSlices()
     QCOMPARE(requireProject()->curveCount(), 0);
     QCOMPARE(dirtySlices(), QList<int>({2, 4}));
 
-    invokeSlot("Undo"); //the linked curve back
+    invokeSlot("undo"); //the linked curve back
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->clearAllDirtyFlags();
-    invokeSlot("Redo"); //and removed again
+    invokeSlot("redo"); //and removed again
     QCOMPARE(requireProject()->curveCount(), 0);
     QCOMPARE(dirtySlices(), QList<int>({2, 4}));
 }
@@ -1358,7 +1358,7 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     newCurveOutputObject({1});
     newCurveOutputObject({1, 2});
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 2);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = curvesAndOutputObjects();
 
     deleteCurves({1});
@@ -1366,12 +1366,12 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     QCOMPARE(requireProject()->outputObjectsCount(), objectsBefore + 1);
     const QStringList deleted = curvesAndOutputObjects();
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(curvesAndOutputObjects(), before);
     QCOMPARE(requireProject()->curveCount(), 3);
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(curvesAndOutputObjects(), deleted);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(curvesAndOutputObjects(), before);
 
     // Adding a curve: undone while it is selected
@@ -1379,14 +1379,14 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     QCOMPARE(requireProject()->curveCount(), 4);
     const QStringList added = curvesAndOutputObjects();
     requireProject()->setSelectedCurve(3);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(curvesAndOutputObjects(), before);
     QCOMPARE(requireProject()->curveCount(), 3);
     QVERIFY(requireProject()->selectedCurve() < requireProject()->curveCount());
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(curvesAndOutputObjects(), added);
     requireProject()->setSelectedCurve(3);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(curvesAndOutputObjects(), before);
     // Drawing after undoing an add must not reach past the list
     requireProject()->setCurrentMode(EditMode::Curve);
@@ -1395,24 +1395,24 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     addNode(*requireProject()); //with no curve selected it adds nothing
     if (curvesAndOutputObjects() != before)
     {
-        invokeSlot("UndoTimer");
-        invokeSlot("Undo");
+        invokeSlot("undoTimer");
+        invokeSlot("undo");
     }
     QCOMPARE(curvesAndOutputObjects(), before);
 
     // An output object made after a delete is a step of its own: Undo removes it, the next Undo the delete
     deleteCurves({1});
     newCurveOutputObject({0});
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(curvesAndOutputObjects(), deleted);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(curvesAndOutputObjects(), before);
 
     // Output objects changed outside the history are kept when the delete is undone
     deleteCurves({1});
     const int objectsAfterDelete = requireProject()->outputObjectsCount();
     requireProject()->outputObjects().last()->Name = QStringLiteral("Changed outside the history");
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(requireProject()->curveCount(), 3);
     QStringList curveLines = curvesAndOutputObjects().filter(QRegularExpression(QStringLiteral("^Curve")));
     QCOMPARE(curveLines, before.filter(QRegularExpression(QStringLiteral("^Curve"))));
@@ -1466,7 +1466,7 @@ void TestEditing::curvePropertyChangesAreUndoSteps()
     invokeSlot("on_SegmentAdd_pressed");
     for (int i = 0; i < 3; i++) invokeSlot("on_Curve_Add_pressed");
     drawNodes(1, {QPoint(30, 30), QPoint(60, 32), QPoint(50, 60)});
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = curveLines();
 
     if (change == QStringLiteral("shape"))
@@ -1523,12 +1523,12 @@ void TestEditing::curvePropertyChangesAreUndoSteps()
         Harness::invokeWindowSlot(slot);
         Harness::processEvents();
     };
-    press("Undo");
+    press("undo");
     QCOMPARE(curveLines(), before);
     for (const Curve *curve : requireProject()->curves()) QCOMPARE(Harness::window()->curvesPanel->itemFor(curve)->text(0), curve->Name); //the panel shows it
-    press("Redo");
+    press("redo");
     QCOMPARE(curveLines(), after);
-    press("Undo");
+    press("undo");
     QCOMPARE(curveLines(), before);
     QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
     DialogResponder::instance()->reset();
@@ -1621,7 +1621,7 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
     QCOMPARE(requireProject()->outputObjectsCount(), first + 4);
     QVERIFY(requireProject()->outputObjects()[groupG]->IsGroup);
     QCOMPARE(requireProject()->outputObjects()[objectA]->Parent, groupG);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = outputObjectLines();
 
     if (command == QStringLiteral("new")) newObject({2}, {1});
@@ -1689,15 +1689,15 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
     const QStringList after = outputObjectLines();
     QVERIFY2(after != before, "the command changed no output object");
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(outputObjectLines(), before);
     for (int i = 0; i < requireProject()->outputObjectsCount(); i++) //the panel shows it
     {
         QCOMPARE(Harness::window()->outputObjectsPanel->item(i)->text(0), requireProject()->outputObjects()[i]->Name);
     }
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(outputObjectLines(), after);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(outputObjectLines(), before);
     QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
     DialogResponder::instance()->reset();
@@ -1821,7 +1821,7 @@ void TestEditing::generationSettingsAreUndoSteps()
     QVERIFY2(freshProject(QStringLiteral("editing_generation_undo_") + QString(setting).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
     MainWindow *window = Harness::window();
     window->generationPanel->GenerateAuto->setChecked(false);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = generationSettingLines();
     const QStringList controlsBefore = generationSettingControls();
     const QString pixelsBefore = Harness::currentSliceFingerprint();
@@ -1864,21 +1864,21 @@ void TestEditing::generationSettingsAreUndoSteps()
     else if (setting == QStringLiteral("radial radius")) runSpinBox(window->generationPanel->HardeningRadiusSpinBox);
     else if (setting == QStringLiteral("radial adjust")) runSpinBox(window->generationPanel->AdjustRadialSpinBox);
     else if (setting == QStringLiteral("radial set centre")) invokeSlot("on_SetCentre_clicked"); //sets x and y: one step
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList after = generationSettingLines();
     const QStringList controlsAfter = generationSettingControls();
     QVERIFY2(after != before, "the change changed no setting");
     QCOMPARE(undoStepCount(), stepsBefore + 1);
     QCOMPARE(Harness::currentSliceFingerprint(), pixelsBefore);
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(generationSettingLines(), before);
     QCOMPARE(generationSettingControls(), controlsBefore);
     QCOMPARE(undoStepCount(), stepsBefore); //putting the controls back stored no step
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(generationSettingLines(), after);
     QCOMPARE(generationSettingControls(), controlsAfter);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(generationSettingLines(), before);
     QCOMPARE(Harness::currentSliceFingerprint(), pixelsBefore);
 }
@@ -1965,18 +1965,18 @@ void TestEditing::generationSlidersFollowUndoAndRedo()
     QSpinBox *spinBoxWidget = window->generationPanel->findChild<QSpinBox *>(spinBox);
     QVERIFY(sliderWidget);
     QVERIFY(spinBoxWidget);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const int before = spinBoxWidget->value();
     const int changed = before + 2 <= qMin(sliderWidget->maximum(), spinBoxWidget->maximum()) ? before + 2 : before - 2;
     spinBoxWidget->setValue(changed);
     Harness::processEvents();
     QCOMPARE(sliderWidget->value(), changed);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(spinBoxWidget->value(), before);
     QCOMPARE(sliderWidget->value(), before);
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(spinBoxWidget->value(), changed);
     QCOMPARE(sliderWidget->value(), changed);
 }
@@ -2005,22 +2005,22 @@ void TestEditing::generationSettingsAutoGenerateKeepsTheSliceInTheStep()
         window->generationPanel->GenerateAuto->setChecked(false);
     });
     Harness::processEvents();
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = generationSettingLines();
     const QString pixelsBefore = Harness::currentSliceFingerprint();
     const int stepsBefore = undoStepCount();
 
     runSpinBox(window->generationPanel->LinearRedSpinBox);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList after = generationSettingLines();
     const QString pixelsAfter = Harness::currentSliceFingerprint();
     QVERIFY2(pixelsAfter != pixelsBefore, "Generate auto changed nothing");
     QCOMPARE(undoStepCount(), stepsBefore + 1);
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(generationSettingLines(), before);
     QCOMPARE(Harness::currentSliceFingerprint(), pixelsBefore);
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(generationSettingLines(), after);
     QCOMPARE(Harness::currentSliceFingerprint(), pixelsAfter);
 
@@ -2028,9 +2028,9 @@ void TestEditing::generationSettingsAutoGenerateKeepsTheSliceInTheStep()
     const int stepsBeforeChoosing = undoStepCount();
     window->generationPanel->GenerateAuto->setChecked(false);
     requireProject()->setCurrentSegment(1);
-    window->SetUpGenerationToolbox(1);
+    window->setUpGenerationToolbox(1);
     Harness::processEvents();
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     QCOMPARE(window->generationPanel->LinearRedSpinBox->value(), 20);
     QCOMPARE(undoStepCount(), stepsBeforeChoosing);
     QCOMPARE(generationSettingLines(), after);
@@ -2051,7 +2051,7 @@ void TestEditing::generationSettingsRangeDragAndDistributeAreOneStep()
     invokeSlot("on_SegmentAdd_pressed");
     window->generationPanel->tabWidget->setCurrentIndex(2);
     Harness::processEvents();
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = generationSettingLines();
     const int stepsBefore = undoStepCount();
     const Segment *segment = requireProject()->segments()[requireProject()->currentSegment()];
@@ -2070,7 +2070,7 @@ void TestEditing::generationSettingsRangeDragAndDistributeAreOneStep()
     send(QEvent::GraphicsSceneMousePress, top, Qt::LeftButton);
     for (int x = top - 5; x >= top - 30; x -= 5) send(QEvent::GraphicsSceneMouseMove, x, Qt::LeftButton);
     send(QEvent::GraphicsSceneMouseRelease, top - 30, Qt::LeftButton);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList afterDrag = generationSettingLines();
     QVERIFY2(afterDrag != before, "the drag moved no range line");
     QCOMPARE(undoStepCount(), stepsBefore + 1);
@@ -2086,17 +2086,17 @@ void TestEditing::generationSettingsRangeDragAndDistributeAreOneStep()
     });
     invokeSlot("on_actionDistribute_over_range_triggered");
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList afterDistribute = generationSettingLines();
     QVERIFY2(afterDistribute != afterDrag, "Distribute changed nothing");
     QCOMPARE(undoStepCount(), stepsBefore + 2);
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(generationSettingLines(), afterDrag);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(generationSettingLines(), before);
-    invokeSlot("Redo");
-    invokeSlot("Redo");
+    invokeSlot("redo");
+    invokeSlot("redo");
     QCOMPARE(generationSettingLines(), afterDistribute);
     QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
     DialogResponder::instance()->reset();
@@ -2127,7 +2127,7 @@ void TestEditing::outputSettingsAreUndoSteps()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_settings_undo_") + QString(setting).replace(QLatin1Char(' '), QLatin1Char('_')), &error), qPrintable(error));
     MainWindow *window = Harness::window();
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = outputSettingLines();
     const QStringList controlsBefore = outputSettingControls();
     const int stepsBefore = undoStepCount();
@@ -2154,15 +2154,15 @@ void TestEditing::outputSettingsAreUndoSteps()
     else if (setting == QStringLiteral("first past last"))
     {
         run(window->outputSettingsPanel->LastFile, {5});
-        invokeSlot("UndoTimer");
+        invokeSlot("undoTimer");
         const int stepsAfterLast = undoStepCount();
         run(window->outputSettingsPanel->FirstFile, {8}); //moves the last slice to 8 too
         QCOMPARE(window->outputSettingsPanel->LastFile->value(), 8);
         QCOMPARE(undoStepCount(), stepsAfterLast + 1);
-        invokeSlot("Undo");
+        invokeSlot("undo");
         QCOMPARE(window->outputSettingsPanel->FirstFile->value(), 1);
         QCOMPARE(window->outputSettingsPanel->LastFile->value(), 5);
-        invokeSlot("Undo");
+        invokeSlot("undo");
         QCOMPARE(outputSettingLines(), before);
         QCOMPARE(outputSettingControls(), controlsBefore);
         return;
@@ -2170,20 +2170,20 @@ void TestEditing::outputSettingsAreUndoSteps()
     else if (setting == QStringLiteral("xy downsample")) run(window->outputSettingsPanel->DownsampleXY, {2, 3, 4});
     else if (setting == QStringLiteral("z downsample")) run(window->outputSettingsPanel->DownsampleZ, {2, 3, 4});
     else if (setting == QStringLiteral("pixel sensitivity")) run(window->outputSettingsPanel->PixelSensitivity, {2, 3, 4});
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList after = outputSettingLines();
     const QStringList controlsAfter = outputSettingControls();
     QVERIFY2(after != before, "the change changed no setting");
     QCOMPARE(undoStepCount(), stepsBefore + 1);
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(outputSettingLines(), before);
     QCOMPARE(outputSettingControls(), controlsBefore);
     QCOMPARE(undoStepCount(), stepsBefore); //putting the controls back stored no step
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(outputSettingLines(), after);
     QCOMPARE(outputSettingControls(), controlsAfter);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(outputSettingLines(), before);
 }
 
@@ -2199,7 +2199,7 @@ void TestEditing::outputSettingsStepsMergeOnlyRunsOfOneSetting()
     QString error;
     QVERIFY2(freshProject(QStringLiteral("editing_settings_runs"), &error), qPrintable(error));
     MainWindow *window = Harness::window();
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const int stepsBefore = undoStepCount();
     const double slicesBefore = window->outputSettingsPanel->Slices_Per_MM->value();
     const double pixelsBefore = window->outputSettingsPanel->Pixels_Per_MM->value();
@@ -2211,33 +2211,33 @@ void TestEditing::outputSettingsStepsMergeOnlyRunsOfOneSetting()
     invokeSlot("on_Curve_Add_pressed"); //a step
     window->outputSettingsPanel->Slices_Per_MM->setValue(6); //another edit came between: a new step
     QCOMPARE(undoStepCount(), stepsBefore + 5);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 4.0);
     window->outputSettingsPanel->Slices_Per_MM->setValue(7); //after Undo: a new step, and the redo steps go
     QCOMPARE(undoStepCount(), stepsBefore + 5);
     QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 4.0);
-    invokeSlot("Undo"); //the curve
-    invokeSlot("Undo");
+    invokeSlot("undo"); //the curve
+    invokeSlot("undo");
     QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 3.0);
     QCOMPARE(window->outputSettingsPanel->Pixels_Per_MM->value(), 5.0);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(window->outputSettingsPanel->Pixels_Per_MM->value(), pixelsBefore);
     QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 3.0);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), slicesBefore);
     QCOMPARE(undoStepCount(), stepsBefore);
 
     // Undo and Redo end a run: a change after them is a step of its own
     window->outputSettingsPanel->Slices_Per_MM->setValue(9);
     QCOMPARE(undoStepCount(), stepsBefore + 1);
-    invokeSlot("Undo");
-    invokeSlot("Redo");
+    invokeSlot("undo");
+    invokeSlot("redo");
     QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 9.0);
     window->outputSettingsPanel->Slices_Per_MM->setValue(10);
     QCOMPARE(undoStepCount(), stepsBefore + 2);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(window->outputSettingsPanel->Slices_Per_MM->value(), 9.0);
 }
 
@@ -2278,20 +2278,20 @@ void TestEditing::moveToGroupModeEndsOnUndoAndNewProject()
     const int objectC = first + 2;
     const int groupG = first + 3;
     QVERIFY(requireProject()->outputObjects()[groupG]->IsGroup);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
 
     // Undo ends the wait
     selectOnly(requireProject()->outputObjects(), {objectC});
     invokeSlot("on_actionMove_item_to_Group_triggered");
     invokeSlot("on_Curve_Add_pressed"); //a step to undo
-    invokeSlot("Undo");
+    invokeSlot("undo");
     selectOnly(requireProject()->outputObjects(), {groupG});
     QCOMPARE(requireProject()->outputObjects()[objectC]->Parent, -1);
 
     // Redo ends it too
     selectOnly(requireProject()->outputObjects(), {objectC});
     invokeSlot("on_actionMove_item_to_Group_triggered");
-    invokeSlot("Redo");
+    invokeSlot("redo");
     selectOnly(requireProject()->outputObjects(), {groupG});
     QCOMPARE(requireProject()->outputObjects()[objectC]->Parent, -1);
 
@@ -2390,7 +2390,7 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
     if (command == QStringLiteral("segment unlock selected")) requireProject()->segments()[1]->Locked = true;
     if (command == QStringLiteral("segment activate selected")) requireProject()->segments()[1]->Activated = false;
     if (command == QStringLiteral("segment move down")) selectOnly(requireProject()->segments(), {0});
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = state();
 
     if (command == QStringLiteral("mask show")) doubleClick(window->masksPanel->MasksTreeWidget, mask, 4);
@@ -2447,7 +2447,7 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
     const QStringList after = state();
     QVERIFY2(after != before, "the command changed nothing");
 
-    press("Undo");
+    press("undo");
     QCOMPARE(state(), before);
     for (int i = 0; i < requireProject()->maskSettings().count(); i++) //the panels show it
     {
@@ -2457,9 +2457,9 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
     {
         if (window->segmentsPanel->item(i)) QCOMPARE(window->segmentsPanel->item(i)->text(1), requireProject()->segments()[i]->Name);
     }
-    press("Redo");
+    press("redo");
     QCOMPARE(state(), after);
-    press("Undo");
+    press("undo");
     QCOMPARE(state(), before);
     QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
     DialogResponder::instance()->reset();
@@ -2603,9 +2603,9 @@ void TestEditing::mainToolboxControlsFollowEachOtherAndTheProject()
 
     window->mainToolboxPanel->TransSlider->setValue(9);
     record(QStringLiteral("transparency 9"));
-    invokeSlot("TransToggled");
+    invokeSlot("transToggled");
     record(QStringLiteral("toggled"));
-    invokeSlot("TransToggled");
+    invokeSlot("transToggled");
     record(QStringLiteral("toggled back"));
 
     requireProject()->segments()[1]->LinPercent[0] = 77; // to see the generation controls follow the left segment box
@@ -2651,7 +2651,7 @@ void TestEditing::mainWindowInteractionState()
     requireProject()->setSelectedRightMask(1);
     requireProject()->setCurrentSegment(1);
     requireProject()->setCurrentRightSegment(2);
-    window->SetUpGUIFromSettings();
+    window->setUpGUIFromSettings();
     Harness::stopBackgroundTimers();
     record(QStringLiteral("boxes rebuilt"));
 
@@ -2835,7 +2835,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
  *
  * Deleting masks, segments and curves shrinks each list and renumbers what
  * is left: the mask bytes in every slice file, the segment files, the curve
- * list, and any output object that loses its segment (CleanseOutputObjects removes it).
+ * list, and any output object that loses its segment (cleanseOutputObjects() removes it).
  *
  **/
 void TestEditing::deleteMaskSegmentAndCurve()
@@ -3217,7 +3217,7 @@ void TestEditing::pausedTimersDoNothing()
     invokeSlot("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(1);
     Harness::saveProject();
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QString speFile = requireProject()->fullSettingsFileName();
 
     QStringList lines;
@@ -3227,14 +3227,14 @@ void TestEditing::pausedTimersDoNothing()
         guiState().brush().mask(30, 30, 1);
         Harness::endStroke();
         const int undoBefore = requireProject()->undoHistory().undoSteps().count();
-        invokeSlot("UndoTimer");
+        invokeSlot("undoTimer");
         const int undoAfter = requireProject()->undoHistory().undoSteps().count();
 
         guiState().setMouseMoved(true);
         guiState().setRedrawNeeded(true);
         guiState().setLastMouseX(30);
         guiState().setLastMouseY(30);
-        invokeSlot("ScreenUpdate");
+        invokeSlot("screenUpdate");
         const bool moveLeft = guiState().mouseMoved();
         const bool changeLeft = guiState().redrawNeeded();
         guiState().setMouseMoved(false);
@@ -3345,7 +3345,7 @@ void TestEditing::undoTimerDuringThreeDBrush()
         brushSettings.size = 4;
     });
     Harness::gotoSlice(5);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QString before = Harness::currentSliceFingerprint();
 
     // Fire the undo timer as often as possible during the stroke
@@ -3354,7 +3354,7 @@ void TestEditing::undoTimerDuringThreeDBrush()
     QObject::connect(&undoTimer, &QTimer::timeout, Harness::window(), [&fired]
     {
         fired++;
-        Harness::invokeWindowSlot("UndoTimer");
+        Harness::invokeWindowSlot("undoTimer");
     });
     undoTimer.start(0);
     applyThreeDStroke(EditMode::Mask, 40, 30);
@@ -3363,8 +3363,8 @@ void TestEditing::undoTimerDuringThreeDBrush()
     guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::Shape::Round, 0);
     QVERIFY(Harness::currentSliceFingerprint() != before);
 
-    invokeSlot("UndoTimer");
-    invokeSlot("Undo");
+    invokeSlot("undoTimer");
+    invokeSlot("undo");
     QCOMPARE(requireProject()->currentFile(), 5);
     QCOMPARE(Harness::currentSliceFingerprint(), before);
 }
@@ -3627,7 +3627,7 @@ void dragStroke(const QList<QPoint> &path, bool threeD, bool storeStep = true)
     {
         brushSettings.threeD = false;
     });
-    if (storeStep) invokeSlot("UndoTimer");
+    if (storeStep) invokeSlot("undoTimer");
 }
 
 QStringList allSliceFingerprints()
@@ -3743,7 +3743,7 @@ void TestEditing::segmentStrokeRecordsWhatItPaints()
         brushSettings.segmentAppliesLocks = applies;
     });
     writeEverySlice(5);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = sliceFiles();
     dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
     const QStringList afterStroke = sliceFiles();
@@ -3775,11 +3775,11 @@ void TestEditing::segmentStrokeRecordsWhatItPaints()
         brushSettings.segmentAppliesLocks = false;
     });
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == before, "Undo of the 3D segment stroke");
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QVERIFY2(sliceFiles() == afterStroke, "Redo of the 3D segment stroke");
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == before, "second Undo of the 3D segment stroke");
 }
 
@@ -3817,7 +3817,7 @@ void TestEditing::threeDDragIsOneUndoStep()
     };
 
     writeEverySlice(5);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = sliceFiles();
     const int stepsBefore = steps();
     dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
@@ -3843,13 +3843,13 @@ void TestEditing::threeDDragIsOneUndoStep()
     const QStringList afterEdit = sliceFiles();
     QVERIFY(afterEdit != afterStroke);
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == afterStroke, "Undo of the 2D stroke");
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == before, "Undo of the 3D stroke left slices painted");
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QVERIFY2(sliceFiles() == afterStroke, "Redo of the 3D stroke");
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QVERIFY2(sliceFiles() == afterEdit, "Redo of the 2D stroke");
 }
 
@@ -3888,7 +3888,7 @@ void TestEditing::brushShapesPaintTheirFootprint()
                 MainWindow *window = Harness::window();
                 if (window->actionSquare->isChecked() != square) window->actionSquare->trigger();
                 if (window->action3D_Brush->isChecked() != threeD) window->action3D_Brush->trigger();
-                QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, size));
+                QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, size));
                 Harness::processEvents();
                 QCOMPARE(requireProject()->brushSettings().square, square);
                 QCOMPARE(requireProject()->brushSettings().threeD, threeD);
@@ -4042,7 +4042,7 @@ void TestEditing::slowUndoShowsProgress()
     watcher.start();
 
     writeEverySlice(5);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = sliceFiles();
     dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
     const QStringList afterStroke = sliceFiles();
@@ -4052,20 +4052,20 @@ void TestEditing::slowUndoShowsProgress()
     const QStringList afterEdit = sliceFiles();
 
     // Quick: no dialog
-    invokeSlot("Undo");
-    invokeSlot("Undo");
+    invokeSlot("undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == before, "Undo of both strokes");
     QCOMPARE(labels, QStringList());
 
     guiState().setSlowWorkShowAfterMs(0);
     pressEscape = true;
-    invokeSlot("Redo");
+    invokeSlot("redo");
     pressEscape = false;
     QVERIFY2(sliceFiles() == afterStroke, "Redo of the 3D stroke");
     QCOMPARE(labels, QStringList({QStringLiteral("Redoing the 3D stroke on %1 other slices...").arg(others)}));
     QVERIFY2(!hiddenDuringWork, "Escape closed the progress dialog while the work ran");
     QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 1);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == before, "Undo of the 3D stroke");
     QCOMPARE(labels.last(), QStringLiteral("Undoing the 3D stroke on %1 other slices...").arg(others));
     QVERIFY2(!g_mainWindow->findChild<QProgressDialog *>(QStringLiteral("slowWorkProgress")), "the dialog goes when the work is done");
@@ -4075,7 +4075,7 @@ void TestEditing::slowUndoShowsProgress()
     labels.clear();
     const ProjectUndoHistory &history = requireProject()->undoHistory();
     QVERIFY(history.redoSteps().count() >= 2);
-    QVERIFY(g_mainWindow->RestoreUndoHistoryTo(history.redoSteps().last().data()));
+    QVERIFY(g_mainWindow->restoreUndoHistoryTo(history.redoSteps().last().data()));
     QVERIFY2(sliceFiles() == afterEdit, "Restore redoes both strokes");
     QCOMPARE(labels, QStringList({QStringLiteral("Restoring the undo history...")}));
     QVERIFY(!QApplication::overrideCursor());
@@ -4119,7 +4119,7 @@ void TestEditing::threeDStrokeAsksBeforeLargeUndo()
         guiState().setThreeDUndoChoice(GuiState::ThreeDUndoChoice::Ask);
     });
     writeEverySlice(5);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = sliceFiles();
 
     int asked = 0;
@@ -4154,20 +4154,20 @@ void TestEditing::threeDStrokeAsksBeforeLargeUndo()
 
     if (keep)
     {
-        invokeSlot("Undo");
+        invokeSlot("undo");
         QVERIFY2(sliceFiles() == before, "Undo of the kept stroke");
-        invokeSlot("Redo");
+        invokeSlot("redo");
         QVERIFY2(sliceFiles() == afterStroke, "Redo of the kept stroke");
     }
     else
     {
         QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
-        invokeSlot("Undo");
+        invokeSlot("undo");
         QVERIFY2(sliceFiles() == afterStroke, "the stroke without undo was undone");
         // Later edits undo back to the slices as the stroke left them
         dragStroke({QPoint(70, 50), QPoint(80, 55)}, false);
         QVERIFY(sliceFiles() != afterStroke);
-        invokeSlot("Undo");
+        invokeSlot("undo");
         QVERIFY2(sliceFiles() == afterStroke, "Undo of an edit after the stroke without undo");
     }
 
@@ -4178,7 +4178,7 @@ void TestEditing::threeDStrokeAsksBeforeLargeUndo()
         QCOMPARE(asked, 1);
         const QStringList afterSecond = sliceFiles();
         QVERIFY(afterSecond != beforeSecond);
-        invokeSlot("Undo");
+        invokeSlot("undo");
         if (keep)
         {
             QVERIFY2(sliceFiles() == beforeSecond, "the remembered answer kept undo");
@@ -4286,7 +4286,7 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
         window->generationPanel->AdjustRadialSpinBox->setValue(50);
     }
     if (method == QStringLiteral("linear")) requireProject()->segments()[0]->LinPercent[0] += 40; //so Generate changes something
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = sliceFiles();
     const QStringList settingsBefore = generationSettingLines();
     const int stepsBefore = undoStepCount();
@@ -4305,7 +4305,7 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
     else if (method == QStringLiteral("lce")) Harness::pressGenerate(3);
     else if (method == QStringLiteral("radial")) Harness::pressGenerate(4);
     else if (method == QStringLiteral("gradient")) Harness::pressGenerate(5);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList after = sliceFiles();
     const QStringList settingsAfter = generationSettingLines();
     int slicesChanged = 0;
@@ -4315,18 +4315,18 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
     if (method == QStringLiteral("linear"))
     {
         Harness::pressGenerate(0); //the same settings again change nothing: no step
-        invokeSlot("UndoTimer");
+        invokeSlot("undoTimer");
         QCOMPARE(undoStepCount(), stepsBefore + 1);
         QVERIFY(sliceFiles() == after);
     }
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == before, "Undo put back every slice");
     QCOMPARE(generationSettingLines(), settingsBefore);
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QVERIFY2(sliceFiles() == after, "Redo made the change again on every slice");
     QCOMPARE(generationSettingLines(), settingsAfter);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == before, "Undo again");
     QVERIFY2(DialogResponder::instance()->unexpectedDialogs().isEmpty(), qPrintable(DialogResponder::instance()->unexpectedDialogs().join(QStringLiteral(" | "))));
 }
@@ -4351,7 +4351,7 @@ void TestEditing::generateAsksBeforeLargeUndo()
         guiState().setThreeDUndoChoice(GuiState::ThreeDUndoChoice::Ask);
     });
     writeEverySlice(5);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     int asked = 0;
     DialogResponder::instance()->pushHandler([&asked](QWidget *widget)
     {
@@ -4373,7 +4373,7 @@ void TestEditing::generateAsksBeforeLargeUndo()
     QCOMPARE(asked, 1);
     const QStringList after = sliceFiles();
     QCOMPARE(undoStepCount(), 1);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == after, "Generate without undo was undone");
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
 }
@@ -4420,7 +4420,7 @@ void TestEditing::generateAutoRunOverSlicesIsOneStep()
     window->generationPanel->tabWidget->setCurrentIndex(0);
     writeEverySlice(5);
     Harness::selectAllSlices(); //after moving through the slices, which selects the current one only
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList before = sliceFiles();
     const QStringList settingsBefore = generationSettingLines();
     const int stepsBefore = undoStepCount();
@@ -4438,20 +4438,20 @@ void TestEditing::generateAutoRunOverSlicesIsOneStep()
         Harness::processEvents();
     }
     window->generationPanel->GenerateAuto->setChecked(false);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList after = sliceFiles();
     const QStringList settingsAfter = generationSettingLines();
     QVERIFY(after != before);
     QCOMPARE(keeper.asked(), 1);
     QCOMPARE(undoStepCount(), stepsBefore + 1);
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == before, "Undo put back every slice as before the run");
     QCOMPARE(generationSettingLines(), settingsBefore);
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QVERIFY2(sliceFiles() == after, "Redo made the whole run again");
     QCOMPARE(generationSettingLines(), settingsAfter);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == before, "Undo again");
 }
 
@@ -4472,7 +4472,7 @@ void TestEditing::rangeDragAsksOnceAndEndsIfReleasedDuringTheQuestion()
     window->generationPanel->GenerateAuto->setChecked(false);
     window->generationPanel->tabWidget->setCurrentIndex(2);
     Harness::selectAllSlices();
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     LargeUndoKeeper keeper;
     window->generationPanel->GenerateAuto->setChecked(true);
     auto autoOff = qScopeGuard([window]()
@@ -4525,7 +4525,7 @@ void TestEditing::undoStepsAreLabelled()
     QCOMPARE(requireProject()->undoHistory().undoSteps().last()->Description, QStringLiteral("Start"));
 
     writeEverySlice(5);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     dragStroke({QPoint(70, 50), QPoint(80, 55)}, false);
     QCOMPARE(newest()->Description, QStringLiteral("Edited masks"));
     QCOMPARE(newest()->Slice, 5);
@@ -4552,7 +4552,7 @@ void TestEditing::undoStepsAreLabelled()
     invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), steps);
 
-    g_mainWindow->ResetUndo();
+    g_mainWindow->resetUndo();
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
     QCOMPARE(newest()->Description, QStringLiteral("Start"));
 }
@@ -4587,8 +4587,8 @@ bool undoPanelProject(const QString &name, QString *error)
 {
     if (!threeDDragProject(name, error)) return false;
     writeEverySlice(5);
-    invokeSlot("UndoTimer");
-    g_mainWindow->ResetUndo();
+    invokeSlot("undoTimer");
+    g_mainWindow->resetUndo();
     return true;
 }
 }
@@ -4716,7 +4716,7 @@ void TestEditing::undoHistoryPanelClearsHistory()
     QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_panel_clear_%1").arg(accept), &error), qPrintable(error));
     dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
     dragStroke({QPoint(60, 60), QPoint(70, 62)}, false);
-    invokeSlot("Undo");
+    invokeSlot("undo");
     const QStringList files = sliceFiles();
     const QStringList labelsBefore = panelLabels();
     QCOMPARE(labelsBefore.count(), 3);
@@ -4800,20 +4800,20 @@ void TestEditing::trimNeverLeavesASliceChangeOldest()
     history.trimToMemoryLimit(history.totalSize() - beforeMove);
     QVERIFY2(history.undoSteps().last()->FileNumber < 0, "the oldest step left is not a slice change");
 
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(requireProject()->currentFile(), 6);
     QCOMPARE(sliceFiles(), loaded);
     QVERIFY2(!history.undoSteps().isEmpty(), "the undo list is not emptied");
-    invokeSlot("Undo"); // nothing older is kept: stays on slice 7 (index 6) as loaded
+    invokeSlot("undo"); // nothing older is kept: stays on slice 7 (index 6) as loaded
     QCOMPARE(requireProject()->currentFile(), 6);
     QCOMPARE(sliceFiles(), loaded);
     QVERIFY(!history.undoSteps().isEmpty());
 
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(sliceFiles(), edited);
     dragStroke({QPoint(60, 30), QPoint(70, 32)}, false);
     QVERIFY(sliceFiles() != edited);
-    invokeSlot("Undo"); // the edit after them can be undone
+    invokeSlot("undo"); // the edit after them can be undone
     QCOMPARE(sliceFiles(), edited);
 }
 
@@ -4835,7 +4835,7 @@ void TestEditing::greyRowPaddingIsNotAChange()
     QVERIFY2(geometry.fwidth4 > geometry.fwidth, "the test slices need padded rows");
     requireProject()->segments()[0]->LinPercent[0] += 40; //so the first Generate changes something
     Harness::pressGenerate(0);
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     const QStringList files = sliceFiles();
     const int stepsBefore = undoStepCount();
 
@@ -4851,7 +4851,7 @@ void TestEditing::greyRowPaddingIsNotAChange()
     }
     requireProject()->segments()[requireProject()->currentSegment()]->Dirty = true;
     Harness::pressGenerate(0); //the same settings: the pixels come out the same
-    invokeSlot("UndoTimer");
+    invokeSlot("undoTimer");
     QCOMPARE(undoStepCount(), stepsBefore);
     QCOMPARE(sliceFiles(), files);
 }
@@ -4883,7 +4883,7 @@ void TestEditing::undoHistoryPanelRestoreStoresEditsFirst()
     QVERIFY2(sliceFiles() == afterE, "redoing the stored edit");
 
     // Undo, edit without storing, then try to redo: the edit wins
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == afterA, "Undo");
     panel->refresh();
     QCOMPARE(panel->list()->count(), 3);
@@ -4897,7 +4897,7 @@ void TestEditing::undoHistoryPanelRestoreStoresEditsFirst()
     // The step is stored without running the event loop, so the panel's own refresh cannot redraw first
     dragStroke({QPoint(80, 20), QPoint(90, 22)}, false, false);
     panel->refresh();
-    g_mainWindow->MakeUndo(QString());
+    g_mainWindow->makeUndo(QString());
     const QStringList afterG = sliceFiles();
     QVERIFY(!panel->restoreRow(1));
     QVERIFY2(sliceFiles() == afterG, "a stale row restores nothing");
@@ -4925,32 +4925,32 @@ void TestEditing::undoAndRedoWithUnstoredEdits()
     const QStringList afterE1 = sliceFiles();
 
     // Undo with unstored edits
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == start, "Undo of E1");
     dragStroke({QPoint(60, 60), QPoint(70, 62)}, false, false);
     const QStringList afterP = sliceFiles();
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == start, "Undo stores the unstored edit and undoes it");
     QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 1);
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QVERIFY2(sliceFiles() == afterP, "Redo: the edit");
     QVERIFY(!g_mainWindow->actionRedo->isEnabled());
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QVERIFY2(sliceFiles() == afterP, "nothing more to redo: E1 was dropped by the edit");
     QVERIFY(afterP != afterE1);
 
     // Redo with unstored edits
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == start, "back to the start");
     dragStroke({QPoint(40, 70), QPoint(50, 72)}, false, false);
     const QStringList afterQ = sliceFiles();
     QVERIFY(afterQ != start);
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QVERIFY2(sliceFiles() == afterQ, "Redo stores the unstored edit and keeps it");
     QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
     QVERIFY(!g_mainWindow->actionRedo->isEnabled());
     QVERIFY(g_mainWindow->actionUndo->isEnabled());
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == start, "Undo takes the stored edit back");
 }
 
@@ -4969,19 +4969,19 @@ void TestEditing::redoAcrossASliceChangeWithUnstoredEdits()
     const QStringList start = sliceFiles();
     Harness::gotoSlice(6);
     dragStroke({QPoint(20, 20), QPoint(30, 22)}, false);
-    invokeSlot("Undo");
-    invokeSlot("Undo");
+    invokeSlot("undo");
+    invokeSlot("undo");
     QCOMPARE(requireProject()->currentFile(), 5);
     QVERIFY(requireProject()->undoHistory().redoSteps().count() >= 2);
     QVERIFY(requireProject()->undoHistory().redoSteps().first()->FileNumber >= 0); // the slice change is next
     dragStroke({QPoint(60, 60), QPoint(70, 62)}, false, false); // not stored yet
     const QStringList painted = sliceFiles();
-    invokeSlot("Redo");
+    invokeSlot("redo");
     QCOMPARE(requireProject()->currentFile(), 5);
     QCOMPARE(requireProject()->undoHistory().redoSteps().count(), 0);
     QVERIFY2(sliceFiles() == painted, "the edit is kept");
     QVERIFY(!g_mainWindow->actionRedo->isEnabled());
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QCOMPARE(requireProject()->currentFile(), 5);
     QVERIFY2(sliceFiles() == start, "Undo takes the stored edit back");
 }
@@ -5024,8 +5024,8 @@ void TestEditing::undoStepsStoreOnlyChanges()
     // And Undo still goes all the way back
     const QStringList files = sliceFiles();
     QVERIFY(!files.isEmpty());
-    invokeSlot("Undo");
-    invokeSlot("Undo");
+    invokeSlot("undo");
+    invokeSlot("undo");
     QCOMPARE(requireProject()->currentFile(), 5);
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
 }
@@ -5046,7 +5046,7 @@ void TestEditing::undoSkipsChangesWithoutAPixelBaseline()
     const QStringList afterA = sliceFiles();
     requireProject()->undoHistory().pixelBaseline().slice = 3;
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Undo: no pixel baseline for slice")));
-    invokeSlot("Undo");
+    invokeSlot("undo");
     QVERIFY2(sliceFiles() == afterA, "the pixels are left as they were");
 }
 

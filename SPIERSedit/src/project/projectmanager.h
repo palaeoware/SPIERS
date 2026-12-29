@@ -31,7 +31,7 @@
  * ProjectManager is a singleton responsible for managing the lifecycle of the
  * current Project. It creates and closes projects; loading and saving are done
  * by MainWindow and fileio, which fill a fresh project from
- * MainWindow::ReplaceWithFreshProject(). It provides the primary access point
+ * MainWindow::replaceWithFreshProject(). It provides the primary access point
  * for code to get the current project instance.
  *
  * Thread-safe: a QMutex protects the current-project pointer. Signals are

@@ -308,11 +308,11 @@ void MasksPanel::on_MaskDelete_pressed()
         DeleteMaskDialog dialog(list);
         dialog.exec();
 
-        m_window->CleanseOutputObjects();
+        m_window->cleanseOutputObjects();
         showImage(m_window->graphicsView);
         refresh();
         m_window->mainToolboxPanel->refreshMaskBoxes();
-        m_window->ResetUndo();
+        m_window->resetUndo();
     }
 }
 

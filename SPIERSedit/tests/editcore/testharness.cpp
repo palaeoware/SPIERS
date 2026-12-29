@@ -498,7 +498,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
 bool Harness::openProject(const QString &speFile, QString *errorMessage)
 {
     DialogResponder::instance()->answerNextFileDialog(speFile);
-    Harness::invokeWindowSlot("FileOpen");
+    Harness::invokeWindowSlot("fileOpen");
     stopBackgroundTimers();
     processEvents();
 
@@ -515,7 +515,7 @@ bool Harness::openProject(const QString &speFile, QString *errorMessage)
 
 void Harness::saveProject()
 {
-    Harness::invokeWindowSlot("SaveSettings");
+    Harness::invokeWindowSlot("saveSettings");
     processEvents();
 }
 
@@ -553,7 +553,7 @@ void Harness::gotoSlice(int slice)
 void Harness::endStroke()
 {
     // The stroke buffer (global "dirty") is only zeroed in SliceScene::MouseUp(); after
-    // Start() it holds whatever memory resize() left, so a test must end a stroke
+    // start() it holds whatever memory resize() left, so a test must end a stroke
     // before brightening, exactly as a user's earlier click would have.
     QGraphicsSceneMouseEvent release(QEvent::GraphicsSceneMouseRelease);
     QCoreApplication::sendEvent(guiState().scene(), &release);

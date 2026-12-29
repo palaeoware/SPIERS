@@ -55,7 +55,7 @@ void initImage(QGraphicsView *gv)
     resetGreyArrays(*project);
 
     // The source image size (the main image's pixmap) is stored by the caller,
-    // MainWindow::Start(), together with the working size in one step.
+    // MainWindow::start(), together with the working size in one step.
 
     mainImage->setCursor(Qt::BlankCursor);
     mainImage->setZValue(0);

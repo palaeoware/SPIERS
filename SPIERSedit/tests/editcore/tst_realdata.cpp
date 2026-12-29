@@ -471,7 +471,7 @@ void TestRealData::brushModesUndoRedo()
     invoke("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     requireProject()->setCurrentSegment(0);
-    invoke("UndoTimer");
+    invoke("undoTimer");
 
     struct Mode
     {
@@ -491,7 +491,7 @@ void TestRealData::brushModesUndoRedo()
         {
             setAction(window->action3D_Brush, threeD);
             setAction(window->actionSquare, square);
-            QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 9));
+            QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 9));
             for (const Mode &mode : modes)
             {
                 const int slice = (count / 4 + column * 7) % count;
@@ -499,7 +499,7 @@ void TestRealData::brushModesUndoRedo()
                 setAction(mode.action, true);
                 const QString label = QStringLiteral("%1 %2 %3 on slice %4").arg(QLatin1String(mode.name), threeD ? QStringLiteral("3D") : QStringLiteral("2D"),
                                       square ? QStringLiteral("square") : QStringLiteral("round")).arg(slice);
-                invoke("UndoTimer");
+                invoke("undoTimer");
                 const QString before = Harness::currentSliceFingerprint();
                 const double fx = 0.2 + 0.06 * (column % 10);
                 const double fy = 0.3 + 0.1 * (column / 10);
@@ -524,10 +524,10 @@ void TestRealData::brushModesUndoRedo()
                 }
                 const QString after = Harness::currentSliceFingerprint();
                 QVERIFY2(after != before, qPrintable(label + QStringLiteral(" changed nothing")));
-                invoke("UndoTimer");
-                invoke("Undo");
+                invoke("undoTimer");
+                invoke("undo");
                 QVERIFY2(Harness::currentSliceFingerprint() == before, qPrintable(label + QStringLiteral(": Undo did not restore the slice")));
-                invoke("Redo");
+                invoke("redo");
                 QVERIFY2(Harness::currentSliceFingerprint() == after, qPrintable(label + QStringLiteral(": Redo did not redo the stroke")));
                 QVERIFY2(fingerprintOf((slice + 5) % count) != QString(), "move away");
                 QVERIFY2(fingerprintOf(slice) == after, qPrintable(label + QStringLiteral(": the stroke was lost after moving away and back")));
@@ -545,21 +545,21 @@ void TestRealData::brushModesUndoRedo()
     {
         const int slice = (count / 3 + step * 11) % count;
         Harness::gotoSlice(slice);
-        invoke("UndoTimer");
+        invoke("undoTimer");
         states.append(Harness::currentSliceFingerprint());
         visited.append(slice);
         stroke(strokeAt(0.5, 0.5 + 0.05 * step));
-        invoke("UndoTimer");
+        invoke("undoTimer");
     }
     for (int step = 3; step >= 0; step--)
     {
         // Undo the stroke, then the move that led to its slice
-        invoke("Undo");
+        invoke("undo");
         if (requireProject()->currentFile() == visited.at(step))
         {
             QVERIFY2(Harness::currentSliceFingerprint() == states.at(step), qPrintable(QStringLiteral("undo step %1").arg(step)));
         }
-        invoke("Undo");
+        invoke("undo");
     }
 }
 
@@ -783,7 +783,7 @@ void TestRealData::machineLearning()
     // Labels: on three slices, a patch for each visible segment, painted to
     // that segment with the segment brush, then locked (training uses locked
     // pixels, labelled with the segment showing there).
-    QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 15));
+    QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 15));
     const QList<int> labelled = {count / 2 - 6, count / 2, count / 2 + 6};
     for (int slice : labelled)
     {
@@ -808,7 +808,7 @@ void TestRealData::machineLearning()
 
     // A dataset saved with machine-learning features asks before the preset replaces them
     answerYesTo(QStringLiteral("This will remove all features"));
-    Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
+    Harness::window()->applyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
     QStringList afterPreset = DialogResponder::instance()->messages();
     afterPreset.removeAll(QStringLiteral("Confirm: This will remove all features and replace them with a predefined set. Are you sure?"));
@@ -885,7 +885,7 @@ void TestRealData::threeDBrushOnCalibratedData()
     requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     setAction(window->actionMask, true);
     setAction(window->action3D_Brush, true);
-    QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 11));
+    QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 11));
 
     // Reach in slices: the brush radius (working pixels) converted to mm, then to slices
     const double reach = 11.0 * requireProject()->geometry().colMonoScale / requireProject()->pixPerMM() * requireProject()->slicePerMM();
@@ -955,7 +955,7 @@ void TestRealData::longThreeDDragOnLargeData()
     }
     setAction(window->actionSquare, false);
     setAction(window->action3D_Brush, true);
-    QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, brushSize));
+    QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, brushSize));
 
     // Reach in slices, as in threeDBrushOnCalibratedData; sample slices inside it, both sides of the centre
     const double reach = brushSize * requireProject()->geometry().colMonoScale / requireProject()->pixPerMM() * requireProject()->slicePerMM();
@@ -992,7 +992,7 @@ void TestRealData::longThreeDDragOnLargeData()
     };
 
     Harness::gotoSlice(centre);
-    invoke("UndoTimer");
+    invoke("undoTimer");
     const QString centreBefore = Harness::currentSliceFingerprint();
     QList<QPoint> path;
     for (int i = 0; i <= 240; i++)
@@ -1010,7 +1010,7 @@ void TestRealData::longThreeDDragOnLargeData()
     sendMouse(QEvent::GraphicsSceneMouseRelease, path.last(), Qt::LeftButton);
     Harness::processEvents();
     const qint64 releaseMs = timer.restart();
-    invoke("UndoTimer");
+    invoke("undoTimer");
     const qint64 storeMs = timer.elapsed();
     const ProjectUndoHistory::Step strokeStep = requireProject()->undoHistory().undoSteps().first();
     const QString centreAfter = Harness::currentSliceFingerprint();
@@ -1020,9 +1020,9 @@ void TestRealData::longThreeDDragOnLargeData()
 
     qint64 undoMs = 0;
     qint64 redoMs = 0;
-    const bool undoProgress = timed("Undo", &undoMs);
+    const bool undoProgress = timed("undo", &undoMs);
     QVERIFY2(Harness::currentSliceFingerprint() == centreBefore, "Undo did not restore the slice");
-    const bool redoProgress = timed("Redo", &redoMs);
+    const bool redoProgress = timed("redo", &redoMs);
     QVERIFY2(Harness::currentSliceFingerprint() == centreAfter, "Redo did not redo the slice");
 
     // The slices reached were painted; then back to the stroke and undo it
@@ -1034,11 +1034,11 @@ void TestRealData::longThreeDDragOnLargeData()
     for (int presses = 0; requireProject()->undoHistory().undoSteps().first() != strokeStep; presses++)
     {
         QVERIFY2(presses < 2 * samples.count() + 4, "Undo did not get back to the stroke");
-        invoke("Undo");
+        invoke("undo");
     }
     QCOMPARE(requireProject()->currentFile(), centre);
     qint64 secondUndoMs = 0;
-    const bool secondUndoProgress = timed("Undo", &secondUndoMs);
+    const bool secondUndoProgress = timed("undo", &secondUndoMs);
     QVERIFY2(Harness::currentSliceFingerprint() == centreBefore, "the second Undo did not restore the slice");
     for (int slice : std::as_const(samples))
     {
@@ -1123,7 +1123,7 @@ void TestRealData::previewWhilePainting()
         invoke("on_MaskAdd_pressed");
         requireProject()->setSelectedMask(requireProject()->maxUsedMask());
         setAction(window->actionMask, true);
-        QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 11));
+        QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 11));
         QList<int> painted;
         QList<int> unchanged;
         QStringList afterPaint;
@@ -1310,7 +1310,7 @@ void TestRealData::idleTimers()
     setAction(window->actionMask, true);
     for (int round = 0; round < 10; round++)
     {
-        invoke("UndoTimer");
+        invoke("undoTimer");
         invoke("autosave");
         if (round % 3 == 0)
         {

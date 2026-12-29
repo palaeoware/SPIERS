@@ -66,8 +66,6 @@ private:
     int m_panLastX = 0;    /// Cursor position of the last middle-button pan step, x
     int m_panLastY = 0;    /// Cursor position of the last middle-button pan step, y
     ThreeDStrokePainter m_threeDStroke; /// The 3D brush stroke being drawn
-private slots:
-    void ScreenUpdate();
 };
 
 

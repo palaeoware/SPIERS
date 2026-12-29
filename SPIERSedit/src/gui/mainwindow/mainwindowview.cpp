@@ -46,7 +46,7 @@ void MainWindow::left_pressed()
     SliderPos->setValue(project->currentFile());
 }
 
-void MainWindow:: MouseZoom(int delta)
+void MainWindow:: mouseZoom(int delta)
 {
     const ProjectPtr project = requireProject();
     if ( QGuiApplication::keyboardModifiers() == Qt::CTRL)
@@ -66,7 +66,7 @@ void MainWindow:: MouseZoom(int delta)
     else ZoomSlider->setValue(ZoomSlider->value() + delta / 5);
 }
 
-void MainWindow::SetMasksFlag()
+void MainWindow::setMasksFlag()
 {
     const ProjectPtr project = requireProject();
     const bool show = actionShowMasks->isChecked();
@@ -77,7 +77,7 @@ void MainWindow::SetMasksFlag()
     showImage(graphicsView);
 }
 
-void MainWindow::SetSegsFlag()
+void MainWindow::setSegsFlag()
 {
     const ProjectPtr project = requireProject();
     const bool show = actionShowSegs->isChecked();
@@ -88,7 +88,7 @@ void MainWindow::SetSegsFlag()
     showImage(graphicsView);
 }
 
-void MainWindow::Zoom_Slider_Changed(int zoom)
+void MainWindow::zoomSliderChanged(int zoom)
 //Zoom slider changed - convert to real zoom, set zoom box
 {
     const ProjectPtr project = requireProject();
@@ -123,7 +123,7 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
     showImage(graphicsView);
 }
 
-void MainWindow::TransToggled()
+void MainWindow::transToggled()
 {
     const ProjectPtr project = requireProject();
     // if it's not full - make it full, save last value. OTHERWISE - revert to last value
@@ -139,7 +139,7 @@ void MainWindow::TransToggled()
     mainToolboxPanel->TransSlider->setValue(project->displaySettings().transparency);
 }
 
-void MainWindow::ThresholdFlag()
+void MainWindow::thresholdFlag()
 {
     const ProjectPtr project = requireProject();
     const bool show = actionThreshold->isChecked();
@@ -201,15 +201,15 @@ QList<int> MainWindow::selectedSlices() const
     return selected;
 }
 
-void MainWindow::RefreshSliceSelectorLabels()
+void MainWindow::refreshSliceSelectorLabels()
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     for (int i = 0; i < slices.fileCount; i++)
-        SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
+        SliceSelectorList->item(i)->setText(textForSliceSelectorBox(i));
 }
 
-QString MainWindow::TextForSliceSelectorBox(int i)
+QString MainWindow::textForSliceSelectorBox(int i)
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
@@ -260,7 +260,7 @@ void MainWindow::on_PosSpinBox_valueChanged(int val)
     SliderPos->setValue(val);
 }
 
-void MainWindow::Moveimage(int imageno)
+void MainWindow::moveImage(int imageno)
 //scroll bar moved - change the current image
 {
     const ProjectPtr project = requireProject();
@@ -276,7 +276,7 @@ void MainWindow::Moveimage(int imageno)
 
     PosSpinBox->setValue(imageno);
     saveChangedSliceData(*project, project->currentFile());  //store before we move
-    UndoTimer(); //write if any changes
+    undoTimer(); //write if any changes
 
     const bool storeUndo = !project->undoHistory().storingSuppressed(); //is Undo or Redo moving the slice? if not..
     if (storeUndo)
@@ -326,7 +326,7 @@ void MainWindow::on_actionShow_position_slice_selector_toggled(bool tog)
         display.showSlicePosition = show;
     });
     for (int i = 0; i < slices.fileCount; i++)
-        SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
+        SliceSelectorList->item(i)->setText(textForSliceSelectorBox(i));
 }
 
 /**

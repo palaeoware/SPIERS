@@ -229,14 +229,14 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
             g_mainWindow->segmentsPanel->refreshSegment(project->currentSegment());
             g_mainWindow->segmentsPanel->refreshSegment(o);
             g_mainWindow->mainToolboxPanel->refreshSegmentBoxes();
-            g_mainWindow->SetUpGenerationToolbox(project->currentSegment());
+            g_mainWindow->setUpGenerationToolbox(project->currentSegment());
             showImage(g_mainWindow->graphicsView);
         }
 
 
         const int questionsShown = guiState().largeUndoQuestionsShown();
         Refresh();
-        if (g_mainWindow->generationPanel->GenerateAuto->checkState()) g_mainWindow->GenButton();
+        if (g_mainWindow->generationPanel->GenerateAuto->checkState()) g_mainWindow->genButton();
         // A question box (large undo) took the mouse: if the button was let go meanwhile, the release never came here
         if (guiState().largeUndoQuestionsShown() != questionsShown && QApplication::mouseButtons() == Qt::NoButton) MouseUp();
     }

@@ -587,8 +587,8 @@ void ResampleDialog::on_buttonBox_accepted()
         guiState().setActive(false);
         guiState().brush().Brush_Flag_Restart();
         clearImages();
-        g_mainWindow->SetUpGUIFromSettings();
-        g_mainWindow->Start();
+        g_mainWindow->setUpGUIFromSettings();
+        g_mainWindow->start();
     }
 
     reportBlankedSlices(blankedSlices, QStringLiteral("masks or locks"));
