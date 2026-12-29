@@ -25,33 +25,35 @@
 
 #include <functional>
 
+class Project;
+
 //maybe oneday make this modifyable?
 #define TRIANGLE_DENSITY 100
 
-extern void AddNode();
+extern void AddNode(Project &project);
 /// Removes the node of the selected curve nearest the mouse on the current slice. With only four
 /// nodes left it removes them all if @p confirmRemoveAllPoints returns true, and none otherwise.
-extern void KillNode(const std::function<bool()> &confirmRemoveAllPoints);
-extern int FindClosestNode(double X, double Y);
-extern bool AutomateCurve(
+extern void KillNode(Project &project, const std::function<bool()> &confirmRemoveAllPoints);
+extern int FindClosestNode(Project &project, double X, double Y);
+extern bool AutomateCurve(Project &project, 
     int curveIndex,
     int firstSlice,
     int lastSlice,
     int sourceSlice,
     QString *errorMessage = nullptr);
-extern void DeautomateCurve(int curveIndex);
-extern bool FixAndInterpolateCurveNode(
+extern void DeautomateCurve(Project &project, int curveIndex);
+extern bool FixAndInterpolateCurveNode(Project &project, 
     int curveIndex,
     int sliceIndex,
     int nodeIndex,
     bool wholeCurve);
-extern bool ReleaseAutomatedCurveNode(
+extern bool ReleaseAutomatedCurveNode(Project &project, 
     int curveIndex,
     int sliceIndex,
     int nodeIndex,
     bool wholeSlice,
     QString *errorMessage = nullptr);
-extern bool RecalculateAutomatedCurve(int curveIndex);
+extern bool RecalculateAutomatedCurve(Project &project, int curveIndex);
 /**
  *
  * How DrawCurve() colours a curve in the slice view. A curve not in a segment
@@ -64,12 +66,12 @@ enum class CurveColours
     Curve = 1,   /// The curve's own colour (curve mode)
     None = 2     /// No colour: only the segment map is written (mask mode, merged masks)
 };
-extern void DrawCurve(int c, CurveColours colours, int file, QImage *Thresh);
+extern void DrawCurve(Project &project, int c, CurveColours colours, int file, QImage *Thresh);
 /// Draw curve c of the given file into fullarray, where the mask in maskBuffer (the
 /// current slice's masks, read only) is in UseMasks. Takes no lock and calls no pixel
 /// buffer accessor, so the SPV exporter can call it from its worker threads: the caller
 /// holds the pixel buffers lock and passes the buffer in.
-extern void DrawCurveOutput(int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer);
-extern void PopulateTriangleList(int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount);
-extern void GetPointsOnSpline(int curveIndex, QList<int> *xPos, QList<int> *yPos);
+extern void DrawCurveOutput(Project &project, int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer);
+extern void PopulateTriangleList(Project &project, int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount);
+extern void GetPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList<int> *yPos);
 #endif // __CURVES_H__

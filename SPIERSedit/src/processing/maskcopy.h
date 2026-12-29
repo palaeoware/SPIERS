@@ -20,6 +20,7 @@
 
 #include <QList>
 
+class Project;
 class WorkProgress;
 
 /**
@@ -31,7 +32,7 @@ class WorkProgress;
  * mask selected it says so and returns false (nothing changed).
  *
  **/
-bool copyMasksToSlices(WorkProgress &progress, int fromfile, const QList<int> &selectedSlices, const QList<int> &selectedMasks);
+bool copyMasksToSlices(Project &project, WorkProgress &progress, int fromfile, const QList<int> &selectedSlices, const QList<int> &selectedMasks);
 
 /**
  *
@@ -40,7 +41,7 @@ bool copyMasksToSlices(WorkProgress &progress, int fromfile, const QList<int> &s
  * so and returns false (nothing changed).
  *
  **/
-bool copyMasksToCurrentSlice(int fromfile, const QList<int> &selectedMasks);
+bool copyMasksToCurrentSlice(Project &project, int fromfile, const QList<int> &selectedMasks);
 
 /**
  *
@@ -50,6 +51,6 @@ bool copyMasksToCurrentSlice(int fromfile, const QList<int> &selectedMasks);
  * Returns whether it did (no curve selected: it says so).
  *
  **/
-bool masksFromCurves(WorkProgress &progress, const QList<int> &selectedSlices, const QList<int> &selectedCurves);
+bool masksFromCurves(Project &project, WorkProgress &progress, const QList<int> &selectedSlices, const QList<int> &selectedCurves);
 
 #endif // MASKCOPY_H

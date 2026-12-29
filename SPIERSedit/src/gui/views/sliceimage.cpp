@@ -52,7 +52,7 @@ void InitImage(QGraphicsView *gv)
     guiState().setMainImage(mainImage);
     guiState().setScene(new SliceScene);
 
-    ResetGreyArrays();
+    ResetGreyArrays(*requireProject());
 
     // The source image size (the main image's pixmap) is stored by the caller,
     // MainWindow::Start(), together with the working size in one step.
@@ -77,7 +77,7 @@ void ShowImage(QGraphicsView *gv)
     //qDebug()<<cwidth;
     //qDebug()<<cheight;
 
-    AlterImage(&myimage); //Preprocess original image (contrast, transparency), add new one
+    AlterImage(*requireProject(), &myimage); //Preprocess original image (contrast, transparency), add new one
     guiState().mainImage()->setPixmap(QPixmap::fromImage(myimage));
 
     gv->setSceneRect(myimage.rect()); //keep scene size to this image - in case of curve markers for instance dragging it out

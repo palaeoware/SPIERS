@@ -30,14 +30,14 @@ class BeamHardening
 public:
     BeamHardening();
     /// Samples the locked pixels of @p selectedSlices (ascending) around (cX, cY); @p showText shows what it is doing and the result
-    void Measure(const QList<int> &selectedSlices, int cX, int cY, const std::function<void(const QString &)> &showText, int radius);
+    void Measure(Project &project, const QList<int> &selectedSlices, int cX, int cY, const std::function<void(const QString &)> &showText, int radius);
     int GetCorrectionAtWorkingImageCoordinates(int x, int y, const ProjectGeometry &geometry);
     bool HasSample();
     void SetParams(int x, int y, int radius, int adjust);
 private:
     int *sampleBuffer, *sampleCountBuffer;
     int sampleBufferSize;
-    long Sample(int file, int centerX, int centerY);
+    long Sample(Project &project, int file, int centerX, int centerY);
     bool IsLocked(int x, int y, const ProjectGeometry &geometry, const QByteArray &lockBuffer);
     int cx = 0;             /// Centre x
     int cy = 0;             /// Centre y

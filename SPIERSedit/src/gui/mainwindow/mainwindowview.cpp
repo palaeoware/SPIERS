@@ -270,10 +270,10 @@ void MainWindow::Moveimage(int imageno)
 
     const bool storeUndo = !requireProject()->undoHistory().storingSuppressed(); //is Undo or Redo moving the slice? if not..
     if (storeUndo)
-        StoreUndoEvent(new UndoEvent(requireProject()->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
+        StoreUndoEvent(*requireProject(), new UndoEvent(*requireProject(), requireProject()->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
     requireProject()->setCurrentFile(imageno - 1);
     loadSliceData(*requireProject(), -10000 + requireProject()->currentFile());
-    CaptureUndoBaseline(); //the new slice as loaded: the undo steps made here keep their changes from it
+    CaptureUndoBaseline(*requireProject()); //the new slice as loaded: the undo steps made here keep their changes from it
     if (previewWidget3D->isShowingPositionIndicator())
         previewWidget3D->update();
 
@@ -285,9 +285,9 @@ void MainWindow::Moveimage(int imageno)
         requireProject()->setCurvesUndoDirty(true);
         for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
 
-        UndoEvent *arrived = new UndoEvent(-1, -1);
+        UndoEvent *arrived = new UndoEvent(*requireProject(), -1, -1);
         arrived->Description = QStringLiteral("Go to slice %1").arg(imageno);
-        StoreUndoEvent(arrived);
+        StoreUndoEvent(*requireProject(), arrived);
         requireProject()->undoHistory().clearRedo(); //wipe the redo
         if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
         else actionRedo->setEnabled(false);

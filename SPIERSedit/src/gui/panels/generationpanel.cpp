@@ -241,7 +241,7 @@ void GenerationPanel::on_GenerateButton_clicked()
 
     //save all my data
     ProgressDialog dialog;
-    if (method() == GenerationMethod::Linear) generateLinear(dialog, m_window->selectedSlices());
+    if (method() == GenerationMethod::Linear) generateLinear(*requireProject(), dialog, m_window->selectedSlices());
     if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->Generate(m_window->selectedSlices(), [this](const QStringList &zeroedNames)
     {
         return QMessageBox::question(m_window,
@@ -252,9 +252,9 @@ void GenerationPanel::on_GenerateButton_clicked()
                                      QMessageBox::No)
                == QMessageBox::Yes;
     });
-    if (method() == GenerationMethod::Range) generateRange(dialog, m_window->selectedSlices());
-    if (method() == GenerationMethod::LCE) generateLCE(dialog, m_window->selectedSlices());
-    if (method() == GenerationMethod::Radial) generateRadial(dialog, m_window->selectedSlices(), m_window->bh);
+    if (method() == GenerationMethod::Range) generateRange(*requireProject(), dialog, m_window->selectedSlices());
+    if (method() == GenerationMethod::LCE) generateLCE(*requireProject(), dialog, m_window->selectedSlices());
+    if (method() == GenerationMethod::Radial) generateRadial(*requireProject(), dialog, m_window->selectedSlices(), m_window->bh);
     if (method() == GenerationMethod::Gradient)
     {
         if (requireProject()->selectedCurve() == -1 || m_window->curvesPanel->selectedCurves().count() != 1)
@@ -263,7 +263,7 @@ void GenerationPanel::on_GenerateButton_clicked()
         }
         else
         {
-            generateGradient(dialog, m_window->selectedSlices());
+            generateGradient(*requireProject(), dialog, m_window->selectedSlices());
         }
         chkGradientsPreview->setChecked(false); //always turn off preview after a generate
     }
@@ -363,7 +363,7 @@ void GenerationPanel::on_Measure_clicked()
             selectedSlices.append(i);
         }
     }
-    m_window->bh->Measure(selectedSlices, generation.radialCentreX, generation.radialCentreY, [this](const QString &text)
+    m_window->bh->Measure(*requireProject(), selectedSlices, generation.radialCentreX, generation.radialCentreY, [this](const QString &text)
     {
         labelHardeningData->setText(text);
     }, generation.radialRadius);

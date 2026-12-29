@@ -128,10 +128,10 @@ constexpr qint64 CURVE_CHANGE_OVERHEAD = 64;
  * their lists with the baseline. Returns whether anything differs.
  *
  **/
-bool compareCurvesWithBaseline(QList<UndoCurveChange> *changes)
+bool compareCurvesWithBaseline(Project &project, QList<UndoCurveChange> *changes)
 {
-    const ProjectUndoHistory::CurveBaseline &baseline = requireProject()->undoHistory().curveBaseline();
-    const QList<Curve *> curves = requireProject()->curves();
+    const ProjectUndoHistory::CurveBaseline &baseline = project.undoHistory().curveBaseline();
+    const QList<Curve *> curves = project.curves();
     static const PointList NO_POINTS;
     QHash<int, int> baselineIndex; //Curve::Id to its place in the baseline
     for (int i = 0; i < baseline.ids.count() && i < baseline.points.count() && i < baseline.automation.count() && i < baseline.properties.count(); i++)
@@ -181,15 +181,15 @@ bool compareCurvesWithBaseline(QList<UndoCurveChange> *changes)
 } // namespace
 
 /// Records how the editor's buffers differ from the baseline in @p event (the caller then makes them the baseline)
-static void recordPixelChanges(UndoEvent *event)
+static void recordPixelChanges(Project &project, UndoEvent *event)
 {
-    event->PixelChanges.append(pixelChangesSinceBaseline());
+    event->PixelChanges.append(pixelChangesSinceBaseline(project));
 }
 
 /// Adds how the editor's buffers differ from the baseline to @p step's pixel changes (a run of one setting)
-void mergePixelChangesIntoStep(UndoEvent *step)
+void mergePixelChangesIntoStep(Project &project, UndoEvent *step)
 {
-    for (const UndoPixelChange &change : pixelChangesSinceBaseline())
+    for (const UndoPixelChange &change : pixelChangesSinceBaseline(project))
     {
         bool merged = false;
         for (int i = 0; i < step->PixelChanges.count(); i++)
@@ -221,15 +221,15 @@ void mergePixelChangesIntoStep(UndoEvent *step)
     }
 }
 
-QList<UndoPixelChange> pixelChangesSinceBaseline()
+QList<UndoPixelChange> pixelChangesSinceBaseline(Project &project)
 {
     QList<UndoPixelChange> changes;
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    const ProjectUndoHistory::PixelBaseline &baseline = requireProject()->undoHistory().pixelBaseline();
-    const QByteArray &masks = requireProject()->masks();
-    const QByteArray &locks = requireProject()->locks();
-    const QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    if (baseline.valid && baseline.slice == requireProject()->currentFile())
+    PixelBuffersLocker pixelsLocker(project);
+    const ProjectUndoHistory::PixelBaseline &baseline = project.undoHistory().pixelBaseline();
+    const QByteArray &masks = project.masks();
+    const QByteArray &locks = project.locks();
+    const QList<QImage *> &greyArrays = project.greyArrays();
+    if (baseline.valid && baseline.slice == project.currentFile())
     {
         auto add = [&changes](int type, const uchar *before, qsizetype beforeSize, const uchar *after, qsizetype afterSize)
         {
@@ -267,36 +267,36 @@ QList<UndoPixelChange> pixelChangesSinceBaseline()
     }
     else if (baseline.valid)
     {
-        qWarning("Undo: the pixel baseline is of slice %d, not %d; this step keeps no changes", baseline.slice, requireProject()->currentFile());
+        qWarning("Undo: the pixel baseline is of slice %d, not %d; this step keeps no changes", baseline.slice, project.currentFile());
     }
     return changes;
 }
 
-void CaptureUndoBaseline()
+void CaptureUndoBaseline(Project &project)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    ProjectUndoHistory::PixelBaseline &baseline = requireProject()->undoHistory().pixelBaseline();
+    PixelBuffersLocker pixelsLocker(project);
+    ProjectUndoHistory::PixelBaseline &baseline = project.undoHistory().pixelBaseline();
     baseline.valid = true;
-    baseline.slice = requireProject()->currentFile();
-    baseline.masks = requireProject()->masks();
-    baseline.locks = requireProject()->locks();
+    baseline.slice = project.currentFile();
+    baseline.masks = project.masks();
+    baseline.locks = project.locks();
     baseline.greys.clear();
-    for (const QImage *grey : requireProject()->greyArrays()) baseline.greys.append(grey ? *grey : QImage());
+    for (const QImage *grey : project.greyArrays()) baseline.greys.append(grey ? *grey : QImage());
 }
 
-bool ResetToUndoBaseline()
+bool ResetToUndoBaseline(Project &project)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    const ProjectUndoHistory::PixelBaseline &baseline = requireProject()->undoHistory().pixelBaseline();
-    if (!baseline.valid || baseline.slice != requireProject()->currentFile())
+    PixelBuffersLocker pixelsLocker(project);
+    const ProjectUndoHistory::PixelBaseline &baseline = project.undoHistory().pixelBaseline();
+    if (!baseline.valid || baseline.slice != project.currentFile())
     {
         qWarning("Undo: no pixel baseline for slice %d (it is of slice %d); the step's pixel change is not applied",
-                 requireProject()->currentFile(), baseline.valid ? baseline.slice : -1);
+                 project.currentFile(), baseline.valid ? baseline.slice : -1);
         return false;
     }
-    QByteArray &masks = requireProject()->masks();
-    QByteArray &locks = requireProject()->locks();
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    QByteArray &masks = project.masks();
+    QByteArray &locks = project.locks();
+    QList<QImage *> &greyArrays = project.greyArrays();
     if (masks.size() == baseline.masks.size() && masks != baseline.masks) masks = baseline.masks;
     if (locks.size() == baseline.locks.size() && locks != baseline.locks) locks = baseline.locks;
     for (int segment = 0; segment < baseline.greys.count() && segment < greyArrays.count(); segment++)
@@ -307,15 +307,15 @@ bool ResetToUndoBaseline()
     return true;
 }
 
-void CaptureCurveUndoBaseline()
+void CaptureCurveUndoBaseline(Project &project)
 {
-    ProjectUndoHistory::CurveBaseline &baseline = requireProject()->undoHistory().curveBaseline();
+    ProjectUndoHistory::CurveBaseline &baseline = project.undoHistory().curveBaseline();
     baseline.valid = true;
     baseline.ids.clear();
     baseline.automation.clear();
     baseline.properties.clear();
     baseline.points.clear();
-    for (const Curve *curve : requireProject()->curves())
+    for (const Curve *curve : project.curves())
     {
         baseline.ids.append(curve->Id);
         baseline.automation.append(automationOf(curve));
@@ -327,17 +327,17 @@ void CaptureCurveUndoBaseline()
     }
 }
 
-bool CurvesDifferFromUndoBaseline()
+bool CurvesDifferFromUndoBaseline(Project &project)
 {
-    if (!requireProject()->undoHistory().curveBaseline().valid) return true;
-    return compareCurvesWithBaseline(nullptr);
+    if (!project.undoHistory().curveBaseline().valid) return true;
+    return compareCurvesWithBaseline(project, nullptr);
 }
 
-bool ApplyUndoCurveChanges(const UndoEvent &event, bool after)
+bool ApplyUndoCurveChanges(Project &project, const UndoEvent &event, bool after)
 {
     QHash<int, Curve *> curveWithId;
-    for (Curve *curve : requireProject()->curves()) curveWithId.insert(curve->Id, curve);
-    const ProjectSlices slices = requireProject()->slices();
+    for (Curve *curve : project.curves()) curveWithId.insert(curve->Id, curve);
+    const ProjectSlices slices = project.slices();
     bool applied = false;
     bool propertiesChanged = false;
     for (const UndoCurveChange &change : event.CurveChanges)
@@ -367,7 +367,7 @@ bool ApplyUndoCurveChanges(const UndoEvent &event, bool after)
                 for (int j = 0; segmentPixels && j < slices.files.count(); j++)
                 {
                     const int stored = j * slices.zsparsity;
-                    if (stored < curve->SplinePoints.count() && curve->SplinePoints[stored]->Count > 0) requireProject()->setFileDirty(j, true);
+                    if (stored < curve->SplinePoints.count() && curve->SplinePoints[stored]->Count > 0) project.setFileDirty(j, true);
                 }
             }
         }
@@ -379,7 +379,7 @@ bool ApplyUndoCurveChanges(const UndoEvent &event, bool after)
         applied = true;
     }
     // Saved with the project (as before, the slices of a curve linked to a segment are not marked changed)
-    if (applied) requireProject()->setCurvesDirty(true);
+    if (applied) project.setCurvesDirty(true);
     return propertiesChanged;
 }
 
@@ -391,10 +391,10 @@ bool UndoOutputObjectRecord::operator==(const UndoOutputObjectRecord &other) con
            && Key == other.Key && Show == other.Show && Merge == other.Merge && Expanded == other.Expanded;
 }
 
-QList<UndoCurveRecord> CurrentCurveRecords()
+QList<UndoCurveRecord> CurrentCurveRecords(Project &project)
 {
     QList<UndoCurveRecord> records;
-    const QList<Curve *> curves = requireProject()->curves();
+    const QList<Curve *> curves = project.curves();
     for (int i = 0; i < curves.count(); i++)
     {
         const Curve *curve = curves.at(i);
@@ -410,10 +410,10 @@ QList<UndoCurveRecord> CurrentCurveRecords()
     return records;
 }
 
-QList<UndoOutputObjectRecord> CurrentOutputObjectRecords()
+QList<UndoOutputObjectRecord> CurrentOutputObjectRecords(Project &project)
 {
     QList<UndoOutputObjectRecord> records;
-    for (const OutputObject *object : requireProject()->outputObjects())
+    for (const OutputObject *object : project.outputObjects())
     {
         UndoOutputObjectRecord record;
         record.Name = object->Name;
@@ -434,9 +434,9 @@ QList<UndoOutputObjectRecord> CurrentOutputObjectRecords()
     return records;
 }
 
-Curve *CurveFromRecord(const UndoCurveRecord &record)
+Curve *CurveFromRecord(Project &project, const UndoCurveRecord &record)
 {
-    Curve *curve = new Curve(*requireProject(), record.Properties.name); //takes a new Id and colour: both replaced below
+    Curve *curve = new Curve(project, record.Properties.name); //takes a new Id and colour: both replaced below
     curve->Id = record.Id;
     for (int c = 0; c < 3; c++) curve->Colour[c] = record.Properties.colour[c];
     curve->Closed = record.Properties.closed;
@@ -450,9 +450,9 @@ Curve *CurveFromRecord(const UndoCurveRecord &record)
     return curve;
 }
 
-OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record)
+OutputObject *OutputObjectFromRecord(Project &project, const UndoOutputObjectRecord &record)
 {
-    OutputObject *object = new OutputObject(*requireProject(), record.Name);
+    OutputObject *object = new OutputObject(project, record.Name);
     object->Resample = record.Resample;
     for (int c = 0; c < 3; c++) object->Colour[c] = record.Colour[c];
     object->ComponentMasks = record.ComponentMasks;
@@ -493,10 +493,10 @@ bool UndoSegmentProperties::operator==(const UndoSegmentProperties &other) const
            && Locked == other.Locked && Activated == other.Activated && ListOrder == other.ListOrder;
 }
 
-QList<UndoMaskProperties> CurrentMaskProperties()
+QList<UndoMaskProperties> CurrentMaskProperties(Project &project)
 {
     QList<UndoMaskProperties> list;
-    for (const Mask *mask : requireProject()->maskSettings())
+    for (const Mask *mask : project.maskSettings())
     {
         UndoMaskProperties properties;
         properties.Id = mask->Id;
@@ -516,10 +516,10 @@ QList<UndoMaskProperties> CurrentMaskProperties()
     return list;
 }
 
-QList<UndoSegmentProperties> CurrentSegmentProperties()
+QList<UndoSegmentProperties> CurrentSegmentProperties(Project &project)
 {
     QList<UndoSegmentProperties> list;
-    for (const Segment *segment : requireProject()->segments())
+    for (const Segment *segment : project.segments())
     {
         UndoSegmentProperties properties;
         properties.Id = segment->Id;
@@ -550,10 +550,10 @@ bool UndoGenerationSettings::operator==(const UndoGenerationSettings &other) con
            && a.radialCentreY == b.radialCentreY && a.radialRadius == b.radialRadius && a.radialAdjust == b.radialAdjust;
 }
 
-UndoGenerationSettings CurrentGenerationSettings()
+UndoGenerationSettings CurrentGenerationSettings(Project &project)
 {
     UndoGenerationSettings settings;
-    for (const Segment *segment : requireProject()->segments())
+    for (const Segment *segment : project.segments())
     {
         UndoSegmentGeneration generation;
         generation.Id = segment->Id;
@@ -564,19 +564,19 @@ UndoGenerationSettings CurrentGenerationSettings()
         generation.RangeTop = segment->RangeTop;
         settings.Segments.append(generation);
     }
-    settings.Project = requireProject()->generationSettings();
+    settings.Project = project.generationSettings();
     return settings;
 }
 
-UndoOutputSettings CurrentOutputSettings()
+UndoOutputSettings CurrentOutputSettings(Project &project)
 {
     UndoOutputSettings settings;
-    settings.slicePerMM = requireProject()->slicePerMM();
-    settings.pixPerMM = requireProject()->pixPerMM();
-    const ProjectDisplaySettings display = requireProject()->displaySettings();
+    settings.slicePerMM = project.slicePerMM();
+    settings.pixPerMM = project.pixPerMM();
+    const ProjectDisplaySettings display = project.displaySettings();
     settings.skewDown = display.skewDown;
     settings.skewLeft = display.skewLeft;
-    const ProjectOutputSettings output = requireProject()->outputSettings();
+    const ProjectOutputSettings output = project.outputSettings();
     settings.mirroring = output.mirroring;
     settings.firstOutputFile = output.firstOutputFile;
     settings.lastOutputFile = output.lastOutputFile;
@@ -586,12 +586,12 @@ UndoOutputSettings CurrentOutputSettings()
     return settings;
 }
 
-void ApplyUndoPixelChanges(const UndoEvent &event)
+void ApplyUndoPixelChanges(Project &project, const UndoEvent &event)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QByteArray &masks = requireProject()->masks();
-    QByteArray &locks = requireProject()->locks();
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    PixelBuffersLocker pixelsLocker(project);
+    QByteArray &masks = project.masks();
+    QByteArray &locks = project.locks();
+    QList<QImage *> &greyArrays = project.greyArrays();
     for (const UndoPixelChange &change : event.PixelChanges)
     {
         if (change.Type == -3) applyXor(reinterpret_cast<uchar *>(masks.data()), masks.size(), change.Change);
@@ -603,24 +603,24 @@ void ApplyUndoPixelChanges(const UndoEvent &event)
 
 //constructor for event object - it records the changes since the newest step OR stores a move event
 //If it's not a move event (e.g. from timer) it's passed -1, -1
-UndoEvent::UndoEvent(int Dfrom, int Dto)
+UndoEvent::UndoEvent(Project &project, int Dfrom, int Dto)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const QList<Segment *> segments = project.segments();
+    const int segmentCount = project.segmentCount();
     //qDebug()<<"Creating Undo "<<Dfrom<<","<<Dto<<" pointer"<<this;
     bool OK = false;
     FileNumber = Dfrom;
     FileTo = Dto;
-    if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
+    if (project.masksUndoDirty() || project.locksUndoDirty() || project.curvesUndoDirty()) OK = true;
     else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
     // For the undo history panel: what changed since the last step (callers that know better replace it)
-    Slice = requireProject()->currentFile();
+    Slice = project.currentFile();
     Created = QDateTime::currentDateTime();
     QStringList changed;
-    if (requireProject()->masksUndoDirty()) changed << QStringLiteral("masks");
-    if (requireProject()->locksUndoDirty()) changed << QStringLiteral("locks");
-    if (requireProject()->curvesUndoDirty()) changed << QStringLiteral("curves");
+    if (project.masksUndoDirty()) changed << QStringLiteral("masks");
+    if (project.locksUndoDirty()) changed << QStringLiteral("locks");
+    if (project.curvesUndoDirty()) changed << QStringLiteral("curves");
     for (int i = 0; i < segmentCount; i++)
     {
         if (segments[i]->UndoDirty)
@@ -638,20 +638,20 @@ UndoEvent::UndoEvent(int Dfrom, int Dto)
     {
         StoredPixels = true;
         SegmentsStored = segmentCount;
-        recordPixelChanges(this);
-        CaptureUndoBaseline();
+        recordPixelChanges(project, this);
+        CaptureUndoBaseline(project);
         // The curves on every slice: what changed since the newest step (nothing for a start, which has no baseline yet)
-        if (requireProject()->undoHistory().curveBaseline().valid) compareCurvesWithBaseline(&CurveChanges);
-        CaptureCurveUndoBaseline();
+        if (project.undoHistory().curveBaseline().valid) compareCurvesWithBaseline(project, &CurveChanges);
+        CaptureCurveUndoBaseline(project);
     }
     for (int i = 0; i < segmentCount; i++)
     {
         segments[i]->UndoDirty = false;
     }
 
-    requireProject()->setMasksUndoDirty(false);
-    requireProject()->setLocksUndoDirty(false);
-    requireProject()->setCurvesUndoDirty(false);
+    project.setMasksUndoDirty(false);
+    project.setLocksUndoDirty(false);
+    project.setCurvesUndoDirty(false);
 }
 
 // The undo history counts the memory: dataSize() and ProjectUndoHistory::STEP_OVERHEAD for each step
@@ -692,31 +692,31 @@ qint64 UndoEvent::dataSize() const
     return size;
 }
 
-void StoreUndoEvent(UndoEvent *event)
+void StoreUndoEvent(Project &project, UndoEvent *event)
 {
-    requireProject()->undoHistory().addUndo(ProjectUndoHistory::Step(event), event->dataSize(), event->FileNumber != -1);
+    project.undoHistory().addUndo(ProjectUndoHistory::Step(event), event->dataSize(), event->FileNumber != -1);
 }
 
 //Copy undo information back whence it came - assumes currentfile is correct
-void UndoEvent::Undo(const std::function<void(int)> &goToSlice)
+void UndoEvent::Undo(Project &project, const std::function<void(int)> &goToSlice)
 {
-    const QList<Segment *> segments = requireProject()->segments();
+    const QList<Segment *> segments = project.segments();
     if (FileNumber != -1) //move event
     {
-        requireProject()->undoHistory().setStoringSuppressed(true); //flag the move system not to store a new undo event
+        project.undoHistory().setStoringSuppressed(true); //flag the move system not to store a new undo event
         goToSlice(FileNumber); //will move image - WILL also create a new undo[0]
         //m->Moveimage(FileNumber+1); //do the code first - bit of a bodge
-        requireProject()->undoHistory().setStoringSuppressed(false);
+        project.undoHistory().setStoringSuppressed(false);
     }
     else
     {
         // The pixel buffers were put in this step's state by the caller (ApplyUndoPixelChanges()): mark them changed
         if (StoredPixels)
         {
-            requireProject()->setMasksDirty(true);
-            requireProject()->setMasksUndoDirty(false);
-            requireProject()->setLocksDirty(true);
-            requireProject()->setLocksUndoDirty(false);
+            project.setMasksDirty(true);
+            project.setMasksUndoDirty(false);
+            project.setLocksDirty(true);
+            project.setLocksUndoDirty(false);
             for (int i = 0; i < SegmentsStored && i < segments.count(); i++)
             {
                 segments[i]->Dirty = true;
@@ -727,25 +727,25 @@ void UndoEvent::Undo(const std::function<void(int)> &goToSlice)
 }
 
 //Similar to undo - but moves work in opposite direction
-void UndoEvent::Redo(const std::function<void(int)> &goToSlice)
+void UndoEvent::Redo(Project &project, const std::function<void(int)> &goToSlice)
 {
-    const QList<Segment *> segments = requireProject()->segments();
+    const QList<Segment *> segments = project.segments();
     if (FileNumber != -1) //move event
     {
-        requireProject()->undoHistory().setStoringSuppressed(true); //flag the move system not to store a new undo event
+        project.undoHistory().setStoringSuppressed(true); //flag the move system not to store a new undo event
         goToSlice(FileTo); //will move image
         //m->Moveimage(FileTo+1); //do the code first - bit of a bodge
-        requireProject()->undoHistory().setStoringSuppressed(false);
+        project.undoHistory().setStoringSuppressed(false);
     }
     else
     {
         // The pixel buffers were put in this step's state by the caller (ApplyUndoPixelChanges()): mark them changed
         if (StoredPixels)
         {
-            requireProject()->setMasksDirty(true);
-            requireProject()->setMasksUndoDirty(false);
-            requireProject()->setLocksDirty(true);
-            requireProject()->setLocksUndoDirty(false);
+            project.setMasksDirty(true);
+            project.setMasksUndoDirty(false);
+            project.setLocksDirty(true);
+            project.setLocksUndoDirty(false);
             for (int i = 0; i < SegmentsStored && i < segments.count(); i++)
             {
                 segments[i]->Dirty = true;

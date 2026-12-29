@@ -23,7 +23,7 @@
 #include <QFile>
 #include <QTest>
 
-extern QImage GenerateThresh();
+extern QImage GenerateThresh(Project &project);
 
 /**
  *
@@ -68,7 +68,7 @@ void TestBenchmarks::displayComposite()
 {
     QBENCHMARK
     {
-        GenerateThresh();
+        GenerateThresh(*requireProject());
     }
 }
 

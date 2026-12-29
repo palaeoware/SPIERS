@@ -21,6 +21,7 @@
 #include <QList>
 
 class BeamHardening;
+class Project;
 class WorkProgress;
 
 /*
@@ -33,15 +34,15 @@ class WorkProgress;
  */
 
 /// Linear generation
-void generateLinear(WorkProgress &progress, const QList<int> &selectedSlices);
+void generateLinear(Project &project, WorkProgress &progress, const QList<int> &selectedSlices);
 /// Range generation: the current segment, or every activated one (the range settings say which)
-void generateRange(WorkProgress &progress, const QList<int> &selectedSlices);
+void generateRange(Project &project, WorkProgress &progress, const QList<int> &selectedSlices);
 /// Local contrast enhancement
-void generateLCE(WorkProgress &progress, const QList<int> &selectedSlices);
+void generateLCE(Project &project, WorkProgress &progress, const QList<int> &selectedSlices);
 /// Radial (beam hardening) correction with @p bh; nothing without a sample
-void generateRadial(WorkProgress &progress, const QList<int> &selectedSlices, BeamHardening *bh);
+void generateRadial(Project &project, WorkProgress &progress, const QList<int> &selectedSlices, BeamHardening *bh);
 /// Gradient correction along the selected curve (the caller checks exactly one curve is selected)
-void generateGradient(WorkProgress &progress, const QList<int> &selectedSlices);
+void generateGradient(Project &project, WorkProgress &progress, const QList<int> &selectedSlices);
 
 /**
  *
@@ -49,6 +50,6 @@ void generateGradient(WorkProgress &progress, const QList<int> &selectedSlices);
  * project's first segment), showing progress.
  *
  **/
-void generateAllBlank(WorkProgress &progress);
+void generateAllBlank(Project &project, WorkProgress &progress);
 
 #endif // GENERATION_H

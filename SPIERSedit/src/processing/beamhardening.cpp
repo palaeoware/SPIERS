@@ -39,11 +39,11 @@ void BeamHardening::SetParams(int x, int y, int radius, int adjust)
 }
 
 //Get the sample, and compute the correction buffer
-void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, const std::function<void(const QString &)> &showText, int radius)
+void BeamHardening::Measure(Project &project, const QList<int> &selectedSlices, int cX, int cY, const std::function<void(const QString &)> &showText, int radius)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
 
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    saveChangedSliceData(project, project.currentFile());
 
     long pixelCount = 0;
     const int fileCount = static_cast<int>(selectedSlices.count());
@@ -76,7 +76,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
         //for each file
         showText(QString("Measuring file %1 of %2").arg(++thisFcount).arg(fileCount));
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
-        pixelCount += Sample(i, cX, cY);
+        pixelCount += Sample(project, i, cX, cY);
     }
 
     if (pixelCount == 0)
@@ -85,7 +85,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
-        loadSliceData(*requireProject(), requireProject()->currentFile()); //Sample() loaded other slices: the current one back
+        loadSliceData(project, project.currentFile()); //Sample(project) loaded other slices: the current one back
         return;
     }
 
@@ -114,7 +114,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
-        loadSliceData(*requireProject(), requireProject()->currentFile()); //Sample() loaded other slices: the current one back
+        loadSliceData(project, project.currentFile()); //Sample(project) loaded other slices: the current one back
         return;
     }
 
@@ -132,7 +132,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
     //Done - sample buffer is now how much we should increase by at that distance
 
     //restore setup
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
 
 }
 
@@ -163,15 +163,15 @@ int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y, const Pr
 }
 
 
-long BeamHardening::Sample(int slice, int centerX, int centerY)
+long BeamHardening::Sample(Project &project, int slice, int centerX, int centerY)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QImage &colourBuffer = requireProject()->colourArray();
+    PixelBuffersLocker pixelsLocker(project);
+    QImage &colourBuffer = project.colourArray();
     long count = 0;
-    loadSourceImage(*requireProject(), slice);
-    loadLocks(*requireProject(), slice);
-    const ProjectGeometry geometry = requireProject()->geometry();
-    const QByteArray &lockBuffer = requireProject()->locks();
+    loadSourceImage(project, slice);
+    loadLocks(project, slice);
+    const ProjectGeometry geometry = project.geometry();
+    const QByteArray &lockBuffer = project.locks();
 
     for (int x = 0; x < geometry.cwidth; x++)
         for (int y = 0; y < geometry.cheight; y++)

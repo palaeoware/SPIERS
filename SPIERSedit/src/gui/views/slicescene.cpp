@@ -81,7 +81,7 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
     }
 
     if (requireProject()->currentMode() == EditMode::Recalc && guiState().active()) //recalc
-        gen_locks = DoMaskLocking();
+        gen_locks = DoMaskLocking(*requireProject());
 
     if (x != guiState().lastMouseX() || y != guiState().lastMouseY()) // an actual move
     {
@@ -245,7 +245,7 @@ void SliceScene::DoAction(int x, int y)
         case EditMode::Curve:
             if (button == StrokeButton::Left)
             {
-                if (CurrentClosestNode == -1) CurrentClosestNode = FindClosestNode((double)x, (double)y);
+                if (CurrentClosestNode == -1) CurrentClosestNode = FindClosestNode(*requireProject(), (double)x, (double)y);
                 if (CurrentClosestNode >= 0) //selected curve must be 0 or more for this
                 {
                     if (!automaticCurveDrag
@@ -407,7 +407,7 @@ void SliceScene::MouseUp()
     int n;
     if (automaticCurveDrag)
     {
-        if (!FixAndInterpolateCurveNode(
+        if (!FixAndInterpolateCurveNode(*requireProject(),
                     automaticCurveDragCurve,
                     requireProject()->currentFile(),
                     automaticCurveDragNode,

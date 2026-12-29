@@ -143,7 +143,7 @@ void TestExport::spvExportWithSegmentCurve()
         {
             guiState().setLastMouseX(point[0]);
             guiState().setLastMouseY(point[1] + slice);
-            AddNode();
+            AddNode(*requireProject());
         }
     }
     Harness::gotoSlice(0);

@@ -216,7 +216,7 @@ void ExportSPV::MakeMergeObject(int *FullOutArrayCount, QByteArray *FullOutArray
             else
             {
                 PopulateOutputArray(FullOutArrayCount, FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
-                if (out != nullptr) PopulateTriangleList(i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
+                if (out != nullptr) PopulateTriangleList(*requireProject(), i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
             }
         }
     }
@@ -346,7 +346,7 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
                 QVector<double> TrigArray;
                 int TrigCount = 0;
                 if (out != nullptr)
-                    PopulateTriangleList(i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, &TrigArray, &TrigCount);
+                    PopulateTriangleList(*requireProject(), i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, &TrigArray, &TrigCount);
 
                 if (out == nullptr)
                 {
@@ -991,7 +991,7 @@ void ExportSPV::Run(int flag)
                                 {
                                     int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
-                                    DrawCurveOutput(sn, usefile, (uchar *)outArr->data(), uMasks, !visible, maskBuffer);
+                                    DrawCurveOutput(*requireProject(), sn, usefile, (uchar *)outArr->data(), uMasks, !visible, maskBuffer);
                                 }
                             }
                         }
@@ -1028,7 +1028,7 @@ void ExportSPV::Run(int flag)
                                 {
                                     int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
-                                    DrawCurveOutput(sn, usefile, (uchar *)tmpArr->data() + mi, uMasks, !visible, maskBuffer);
+                                    DrawCurveOutput(*requireProject(), sn, usefile, (uchar *)tmpArr->data() + mi, uMasks, !visible, maskBuffer);
                                 }
                             }
                         }

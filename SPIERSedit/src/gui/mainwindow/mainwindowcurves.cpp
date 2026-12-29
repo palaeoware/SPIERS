@@ -70,14 +70,14 @@ void MainWindow::on_actionLock_curve_shape_triggered(bool checked)
 
 void MainWindow::on_actionAdd_new_point_triggered()
 {
-    AddNode();
+    AddNode(*requireProject());
     ShowImage(graphicsView);
     curvesPanel->refresh();
 }
 
 void MainWindow::on_actionRemove_node_under_cursor_triggered()
 {
-    KillNode([this]()
+    KillNode(*requireProject(), [this]()
     {
         return QMessageBox::question(this, "Remove Nodes", "Minimum of four points required - do you want to remove all curve points from this image?",
                                      QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok;
@@ -169,7 +169,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Automate curve"));
     QString errorMessage;
-    if (!AutomateCurve(
+    if (!AutomateCurve(*requireProject(),
                 curveIndex,
                 firstSlice,
                 lastSlice,
@@ -205,7 +205,7 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Stop curve automation"));
     for (int curveIndex : curveIndices)
-        DeautomateCurve(curveIndex);
+        DeautomateCurve(*requireProject(), curveIndex);
     curvesPanel->refresh();
     ShowImage(graphicsView);
 }
@@ -230,7 +230,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
             "must remain fixed");
         return;
     }
-    const int node = FindClosestNode(guiState().lastMouseX(), guiState().lastMouseY());
+    const int node = FindClosestNode(*requireProject(), guiState().lastMouseX(), guiState().lastMouseY());
     if (node < 0)
     {
         Message("There is no curve node under the cursor");
@@ -239,7 +239,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Make curve node calculated"));
     QString errorMessage;
-    if (!ReleaseAutomatedCurveNode(
+    if (!ReleaseAutomatedCurveNode(*requireProject(),
                 requireProject()->selectedCurve(),
                 requireProject()->currentFile(),
                 node,
@@ -276,7 +276,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Make slice's curve nodes calculated"));
     QString errorMessage;
-    if (!ReleaseAutomatedCurveNode(
+    if (!ReleaseAutomatedCurveNode(*requireProject(),
                 requireProject()->selectedCurve(),
                 requireProject()->currentFile(),
                 -1,
@@ -298,7 +298,7 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
     const QList<UndoOutputObjectRecord> &objectsFrom = after ? event.OutputObjectsBefore : event.OutputObjectsAfter;
     const QList<UndoOutputObjectRecord> &objectsTo = after ? event.OutputObjectsAfter : event.OutputObjectsBefore;
     // The output objects go back as stored only if nothing outside the history has changed them since the step
-    const bool objectsAsStored = event.StoredOutputObjects && CurrentOutputObjectRecords() == objectsFrom;
+    const bool objectsAsStored = event.StoredOutputObjects && CurrentOutputObjectRecords(*requireProject()) == objectsFrom;
     QList<int> idsBefore;
     for (const Curve *curve : requireProject()->curves()) idsBefore.append(curve->Id);
 
@@ -308,7 +308,7 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
         return a.Index < b.Index;
     });
     QList<Curve *> inserted;
-    for (const UndoCurveRecord &record : std::as_const(toInsert)) inserted.append(CurveFromRecord(record));
+    for (const UndoCurveRecord &record : std::as_const(toInsert)) inserted.append(CurveFromRecord(*requireProject(), record));
     QSet<int> removeIds;
     for (const UndoCurveRecord &record : toRemove) removeIds.insert(record.Id);
     QList<Curve *> dead;
@@ -332,7 +332,7 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
     if (objectsAsStored)
     {
         qDeleteAll(requireProject()->takeOutputObjects());
-        for (const UndoOutputObjectRecord &record : objectsTo) requireProject()->addOutputObject(OutputObjectFromRecord(record));
+        for (const UndoOutputObjectRecord &record : objectsTo) requireProject()->addOutputObject(OutputObjectFromRecord(*requireProject(), record));
         requireProject()->setOutputObjectsCount(static_cast<int>(objectsTo.count()));
         // What is shown on every slice and in the 3D output view follows the output objects, as after the Output panel's commands
         ResetFilesDirty(*requireProject());
@@ -436,7 +436,7 @@ void MainWindow::CurveCopy(int fromfile)
                                         curves[j]
                                         ->SplinePoints[k * slices.zsparsity]
                                         ->Count);
-                                if (!RecalculateAutomatedCurve(j))
+                                if (!RecalculateAutomatedCurve(*requireProject(), j))
                                 {
                                     Message(
                                         "Could not recalculate the "
@@ -549,7 +549,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                                         curves[j]
                                         ->SplinePoints[requireProject()->currentFile() * slices.zsparsity]
                                         ->Count);
-                                if (!RecalculateAutomatedCurve(j))
+                                if (!RecalculateAutomatedCurve(*requireProject(), j))
                                 {
                                     Message(
                                         "Could not recalculate the "

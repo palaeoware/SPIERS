@@ -24,14 +24,14 @@
 #include "project/segment.h"
 #include "undo/slicechangerecorder.h"
 
-void generateLinear(WorkProgress &progress, const QList<int> &selectedSlices)
+void generateLinear(Project &project, WorkProgress &progress, const QList<int> &selectedSlices)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     int c = selectedSlices.count();
-    const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, {requireProject()->currentSegment()});
+    const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, {project.currentSegment()});
     progress.begin(QStringLiteral("Generating linear segment files..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -40,59 +40,59 @@ void generateLinear(WorkProgress &progress, const QList<int> &selectedSlices)
         if (selectedSlices.contains(i))
         {
             recorder->before(i);
-            MakeLinearGreyScale(requireProject()->currentSegment(), i, false);
+            MakeLinearGreyScale(project, project.currentSegment(), i, false);
             recorder->after();
         }
         if (c > 1) progress.setStep(item_count++);
         if (c > 1 && progress.stopRequested()) break;
     }
     recorder->finish();
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     progress.end();
 }
 
-void generateRange(WorkProgress &progress, const QList<int> &selectedSlices)
+void generateRange(Project &project, WorkProgress &progress, const QList<int> &selectedSlices)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const QList<Segment *> segments = project.segments();
+    const int segmentCount = project.segmentCount();
+    const ProjectSlices slices = project.slices();
     int c = selectedSlices.count();
     // The segments it writes: the current one, or every activated one
     QList<int> written;
     for (int j = 0; j < segmentCount; j++)
     {
-        if (requireProject()->generationSettings().rangeSelectedOnly ? j == requireProject()->currentSegment() : segments[j]->Activated) written.append(j);
+        if (project.generationSettings().rangeSelectedOnly ? j == project.currentSegment() : segments[j]->Activated) written.append(j);
     }
     const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, written);
     progress.begin(QStringLiteral("Generating range segment files..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         if (selectedSlices.contains(i)) recorder->before(i);
-        if (requireProject()->generationSettings().rangeSelectedOnly) if (selectedSlices.contains(i)) MakeRangeGreyScale(requireProject()->currentSegment(), i, false);
-        if (!requireProject()->generationSettings().rangeSelectedOnly) if (selectedSlices.contains(i))
-                for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) MakeRangeGreyScale(j, i, false);
+        if (project.generationSettings().rangeSelectedOnly) if (selectedSlices.contains(i)) MakeRangeGreyScale(project, project.currentSegment(), i, false);
+        if (!project.generationSettings().rangeSelectedOnly) if (selectedSlices.contains(i))
+                for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) MakeRangeGreyScale(project, j, i, false);
         if (selectedSlices.contains(i)) recorder->after();
 
         if (c > 1) progress.setStep(item_count++);
         if (c > 1 && progress.stopRequested()) break;
     }
     recorder->finish();
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     progress.end();
 }
 
-void generateLCE(WorkProgress &progress, const QList<int> &selectedSlices)
+void generateLCE(Project &project, WorkProgress &progress, const QList<int> &selectedSlices)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     int c = selectedSlices.count();
-    const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, {requireProject()->currentSegment()});
+    const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, {project.currentSegment()});
     progress.begin(QStringLiteral("Perfoming Local Contrast Enhancement (LCE)..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -101,7 +101,7 @@ void generateLCE(WorkProgress &progress, const QList<int> &selectedSlices)
         if (selectedSlices.contains(i))
         {
             recorder->before(i);
-            ApplyLCE(requireProject()->currentSegment(), i, false);
+            ApplyLCE(project, project.currentSegment(), i, false);
             recorder->after();
         }
         if (c > 1) progress.setStep(item_count++);
@@ -109,23 +109,23 @@ void generateLCE(WorkProgress &progress, const QList<int> &selectedSlices)
     }
     //restore setup
     recorder->finish();
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     progress.end();
 }
 
-void generateRadial(WorkProgress &progress, const QList<int> &selectedSlices, BeamHardening *bh)
+void generateRadial(Project &project, WorkProgress &progress, const QList<int> &selectedSlices, BeamHardening *bh)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     //qDebug()<<"Here";
     if (!bh->HasSample())
         return;
 
     //qDebug()<<"... and Here";
     int c = selectedSlices.count();
-    const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, {requireProject()->currentSegment()});
+    const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, {project.currentSegment()});
     progress.begin(QStringLiteral("Perfoming radial corrections ..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -134,7 +134,7 @@ void generateRadial(WorkProgress &progress, const QList<int> &selectedSlices, Be
         if (selectedSlices.contains(i))
         {
             recorder->before(i);
-            ApplyRadial(requireProject()->currentSegment(), i, bh, false);
+            ApplyRadial(project, project.currentSegment(), i, bh, false);
             recorder->after();
         }
         if (c > 1) progress.setStep(item_count++);
@@ -142,18 +142,18 @@ void generateRadial(WorkProgress &progress, const QList<int> &selectedSlices, Be
     }
     //restore setup
     recorder->finish();
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     progress.end();
 }
 
-void generateGradient(WorkProgress &progress, const QList<int> &selectedSlices)
+void generateGradient(Project &project, WorkProgress &progress, const QList<int> &selectedSlices)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     int c = selectedSlices.count();
-    const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, {requireProject()->currentSegment()});
+    const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, {project.currentSegment()});
     progress.begin(QStringLiteral("Applying gradient corrections ..."), true, c > 1);
     const auto timersPaused = pauseTimersForWork();
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
     int item_count = 0;
     for (int i = 0; i < slices.files.count(); i++)
@@ -162,7 +162,7 @@ void generateGradient(WorkProgress &progress, const QList<int> &selectedSlices)
         if (selectedSlices.contains(i))
         {
             recorder->before(i);
-            ApplyGradient(requireProject()->currentSegment(), i); //once: it used to run once per activated segment, adding the gradient again each time
+            ApplyGradient(project, project.currentSegment(), i); //once: it used to run once per activated segment, adding the gradient again each time
             recorder->after();
             item_count++;
             if (c > 1)
@@ -174,23 +174,23 @@ void generateGradient(WorkProgress &progress, const QList<int> &selectedSlices)
     }
     //restore setup
     recorder->finish();
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     progress.end();
 }
 
-void generateAllBlank(WorkProgress &progress)
+void generateAllBlank(Project &project, WorkProgress &progress)
 {
 
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     progress.begin(QStringLiteral("Creating initial segment files..."), false);
     progress.setSteps(slices.files.count());
     for (int i = 0; i < slices.files.count(); i++)
     {
-        MakeBlankGreyScale(requireProject()->currentSegment(), i, false);
+        MakeBlankGreyScale(project, project.currentSegment(), i, false);
         progress.setStep(i);
         progress.keepPainted();
     }
 
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     progress.end();
 }

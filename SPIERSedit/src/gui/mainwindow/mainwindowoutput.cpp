@@ -43,7 +43,7 @@ void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
 {
     if (!event.StoredOutputSettings) return;
     const UndoOutputSettings &settings = after ? event.OutputSettingsAfter : event.OutputSettingsBefore;
-    const UndoOutputSettings current = CurrentOutputSettings();
+    const UndoOutputSettings current = CurrentOutputSettings(*requireProject());
     if (settings == current) return;
     requireProject()->setSlicePerMM(settings.slicePerMM);
     requireProject()->setPixPerMM(settings.pixPerMM);

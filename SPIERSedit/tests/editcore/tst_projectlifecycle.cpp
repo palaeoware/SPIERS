@@ -89,7 +89,7 @@
 
 #include <cmath>
 
-extern QImage GenerateThresh();
+extern QImage GenerateThresh(Project &project);
 
 void TestProjectLifecycle::initTestCase()
 {
@@ -2948,7 +2948,7 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     Harness::processEvents();
 
     QStringList shown;
-    shown << QStringLiteral("Composite = ") + hashImage(GenerateThresh());
+    shown << QStringLiteral("Composite = ") + hashImage(GenerateThresh(*requireProject()));
     shown << QStringLiteral("Scale = ") + QString::number(window->graphicsView->transform().m11());
     shown << QStringLiteral("Title = ") + window->windowTitle().section(QLatin1Char('/'), -1);
     VERIFY_GOLDEN(QStringLiteral("lifecycle_display_shown"), shown);

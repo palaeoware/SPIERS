@@ -270,9 +270,9 @@ void MainWindow::Start()
     requireProject()->setLocksUndoDirty(true);
     requireProject()->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
-    UndoEvent *start = new UndoEvent(-1, -1);
+    UndoEvent *start = new UndoEvent(*requireProject(), -1, -1);
     start->Description = QStringLiteral("Start");
-    StoreUndoEvent(start);
+    StoreUndoEvent(*requireProject(), start);
     guiState().rangeScene()->Refresh();
 
     ResetFilesDirty(*requireProject());
@@ -751,7 +751,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 
     //set up greyscale files - use progress bar window
     ProgressDialog cop;
-    generateAllBlank(cop);
+    generateAllBlank(*requireProject(), cop);
 
     RecentFile(*requireProject(), requireProject()->fullSettingsFileName());
 

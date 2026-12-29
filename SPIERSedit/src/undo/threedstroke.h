@@ -26,6 +26,8 @@
 
 #include <functional>
 
+class Project;
+
 /**
  *
  * The mouse button a stroke paints with in the slice view. Left paints (adds
@@ -90,7 +92,7 @@ class ThreeDStroke
 {
 public:
     /// The path's bounding rectangle in working image pixels, grown by the brush size and clipped to the slice
-    static QRect pathArea(const QList<QPoint> &path);
+    static QRect pathArea(Project &project, const QList<QPoint> &path);
 
     /**
      *
@@ -98,7 +100,7 @@ public:
      * brush mode writes, with no data yet.
      *
      **/
-    static ThreeDStrokeSlice describe(int slice, const QRect &area);
+    static ThreeDStrokeSlice describe(Project &project, int slice, const QRect &area);
 
     /**
      *
@@ -106,13 +108,13 @@ public:
      * the slice in the editor's buffers (@p slice): the record's @c before.
      *
      **/
-    static ThreeDStrokeSlice capture(int slice, const QRect &area);
+    static ThreeDStrokeSlice capture(Project &project, int slice, const QRect &area);
 
     /// The record's buffers, within its area, as they are in the editor's buffers now
-    static QByteArray pack(const ThreeDStrokeSlice &record);
+    static QByteArray pack(Project &project, const ThreeDStrokeSlice &record);
 
     /// Puts @p data (a whole stored part, as pack() gives it) into the editor's buffers and marks them changed
-    static void unpack(const ThreeDStrokeSlice &record, const QByteArray &data);
+    static void unpack(Project &project, const ThreeDStrokeSlice &record, const QByteArray &data);
 
     /**
      *
@@ -126,7 +128,7 @@ public:
      * from compress() (which can run on another thread).
      *
      **/
-    static bool recordChanges(ThreeDStrokeSlice *record, ThreeDStrokeChanges *uncompressed = nullptr);
+    static bool recordChanges(Project &project, ThreeDStrokeSlice *record, ThreeDStrokeChanges *uncompressed = nullptr);
 
     /// The changes and old values compressed, as a record keeps them. Touches no project data: safe on any thread
     static ThreeDStrokeChanges compress(const ThreeDStrokeChanges &uncompressed);
@@ -138,10 +140,10 @@ public:
      * changed.
      *
      **/
-    static void restore(const ThreeDStrokeSlice &record, bool after);
+    static void restore(Project &project, const ThreeDStrokeSlice &record, bool after);
 
     /// As restore(), with the record's changes already decompressed; with @p parts, only the buffers whose entry is true
-    static void restore(const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes, bool after, const QList<bool> *parts);
+    static void restore(Project &project, const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes, bool after, const QList<bool> *parts);
 
     /// The record's changes and old values, uncompressed. Touches no project data: safe on any thread
     static ThreeDStrokeChanges decompress(const ThreeDStrokeSlice &record);
@@ -163,7 +165,7 @@ public:
     static qint64 storedSize(const ThreeDStrokeSlice &record);
 
     /// Loads into the editor's buffers what the record holds, for its slice (with @p parts, only the buffers whose entry is true)
-    static void loadSlice(const ThreeDStrokeSlice &record, const QList<bool> *parts = nullptr);
+    static void loadSlice(Project &project, const ThreeDStrokeSlice &record, const QList<bool> *parts = nullptr);
 
     /**
      *
@@ -172,7 +174,7 @@ public:
      * @p progress is told how many records are done.
      *
      **/
-    static void applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after, const std::function<void(int)> &progress);
+    static void applyToSlices(Project &project, const QList<ThreeDStrokeSlice> &records, bool after, const std::function<void(int)> &progress);
 
 };
 

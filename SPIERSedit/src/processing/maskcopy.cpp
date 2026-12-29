@@ -26,12 +26,12 @@
 
 #include <QByteArray>
 
-bool copyMasksToSlices(WorkProgress &progress, int fromfile, const QList<int> &selectedSlices, const QList<int> &selectedMasks)
+bool copyMasksToSlices(Project &project, WorkProgress &progress, int fromfile, const QList<int> &selectedSlices, const QList<int> &selectedMasks)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const ProjectSlices slices = requireProject()->slices();
+    PixelBuffersLocker pixelsLocker(project);
+    QByteArray &maskBuffer = project.masks();
+    const QList<Mask *> maskSettings = project.maskSettings();
+    const ProjectSlices slices = project.slices();
     bool IsShow = false;
     int count = 0;
     if (selectedSlices.count() > 1) IsShow = true;
@@ -48,8 +48,8 @@ bool copyMasksToSlices(WorkProgress &progress, int fromfile, const QList<int> &s
             progress.begin(QStringLiteral("Copying Masks..."), false);
             progress.setSteps(selectedSlices.count());
         }
-        saveMasks(*requireProject(), requireProject()->currentFile());
-        loadMasks(*requireProject(), fromfile);
+        saveMasks(project, project.currentFile());
+        loadMasks(project, fromfile);
         QByteArray FromMasks = maskBuffer;
         int fsize = maskBuffer.size();
         for (int k = 0; k < slices.files.count(); k++)
@@ -63,7 +63,7 @@ bool copyMasksToSlices(WorkProgress &progress, int fromfile, const QList<int> &s
                 }
 
                 bool dflag = false;
-                loadMasks(*requireProject(), k); //get mask info in
+                loadMasks(project, k); //get mask info in
                 for (int j : selectedMasks)
                 {
                     //OK, copy stored mask data to this mask array
@@ -74,23 +74,23 @@ bool copyMasksToSlices(WorkProgress &progress, int fromfile, const QList<int> &s
                             dflag = true;
                         }
                 }
-                if (dflag) saveMasks(*requireProject(), k);
+                if (dflag) saveMasks(project, k);
             }
         }
         if (IsShow)
         {
             progress.end();
         }
-        loadMasks(*requireProject(), requireProject()->currentFile());
+        loadMasks(project, project.currentFile());
     }
     return true;
 }
 
-bool copyMasksToCurrentSlice(int fromfile, const QList<int> &selectedMasks) //this is copy from selected TO currentfile
+bool copyMasksToCurrentSlice(Project &project, int fromfile, const QList<int> &selectedMasks) //this is copy from selected TO currentfile
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    PixelBuffersLocker pixelsLocker(project);
+    QByteArray &maskBuffer = project.masks();
+    const QList<Mask *> maskSettings = project.maskSettings();
     if (selectedMasks.isEmpty())
     {
         Message("No masks selected to copy");
@@ -98,11 +98,11 @@ bool copyMasksToCurrentSlice(int fromfile, const QList<int> &selectedMasks) //th
     }
     else
     {
-        saveMasks(*requireProject(), requireProject()->currentFile());
+        saveMasks(project, project.currentFile());
         QByteArray ToMasks = maskBuffer; //store current masks
         int fsize = maskBuffer.size();
 
-        loadMasks(*requireProject(), fromfile); //get mask info in
+        loadMasks(project, fromfile); //get mask info in
         for (int j : selectedMasks)
         {
             //OK, copy stored mask data to this mask array
@@ -110,21 +110,21 @@ bool copyMasksToCurrentSlice(int fromfile, const QList<int> &selectedMasks) //th
                 if ((int)((quint8)maskBuffer[n]) == j && maskSettings[(quint8)ToMasks[n]]->Lock == false) ToMasks[n] = (uchar)j;
         }
         maskBuffer = ToMasks;
-        saveMasks(*requireProject(), requireProject()->currentFile());
+        saveMasks(project, project.currentFile());
     }
     return true;
 }
 
-bool masksFromCurves(WorkProgress &progress, const QList<int> &selectedSlices, const QList<int> &selectedCurves) //create a mask from a curve
+bool masksFromCurves(Project &project, WorkProgress &progress, const QList<int> &selectedSlices, const QList<int> &selectedCurves) //create a mask from a curve
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<Curve *> curves = requireProject()->curves();
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    PixelBuffersLocker pixelsLocker(project);
+    QByteArray &maskBuffer = project.masks();
+    const QList<Curve *> curves = project.curves();
+    const QList<Mask *> maskSettings = project.maskSettings();
+    const int maxUsedMask = project.maxUsedMask();
+    const int curveCount = project.curveCount();
+    const ProjectSlices slices = project.slices();
+    const ProjectGeometry geometry = project.geometry();
     if (selectedCurves.isEmpty())
     {
         Message("No curves selected!");
@@ -140,7 +140,7 @@ bool masksFromCurves(WorkProgress &progress, const QList<int> &selectedSlices, c
     }
     else slicestring = "the selected slice";
     if (progress.ask(QStringLiteral("Mask from Curve"), "This will add all pixels in the selected curves to the mask '"
-            + maskSettings[requireProject()->selectedMask()]->Name + "' for " + slicestring + ". Are you sure?", WorkQuestion::OkCancel))
+            + maskSettings[project.selectedMask()]->Name + "' for " + slicestring + ". Are you sure?", WorkQuestion::OkCancel))
     {
 
         QList <bool> UseMasks;
@@ -152,8 +152,8 @@ bool masksFromCurves(WorkProgress &progress, const QList<int> &selectedSlices, c
             progress.setSteps(selectedSlices.count());
         }
 
-        saveMasks(*requireProject(), requireProject()->currentFile());
-        const int selectedMask = requireProject()->selectedMask(); // read once, not per pixel
+        saveMasks(project, project.currentFile());
+        const int selectedMask = project.selectedMask(); // read once, not per pixel
         for (int i = 0; i < slices.fileCount; i++)
             if (selectedSlices.contains(i))
             {
@@ -169,16 +169,16 @@ bool masksFromCurves(WorkProgress &progress, const QList<int> &selectedSlices, c
                 for (int sn = 0; sn < curveCount; sn++)
                 {
                     if (selectedCurves.contains(sn))
-                        DrawCurveOutput(sn, i, (uchar *) array.data(), &UseMasks, false, maskBuffer);
+                        DrawCurveOutput(project, sn, i, (uchar *) array.data(), &UseMasks, false, maskBuffer);
                 }
 
-                loadMasks(*requireProject(), i);
+                loadMasks(project, i);
                 for (int j = 0; j < geometry.fheight; j++)
                     for (int k = 0; k < geometry.fwidth; k++)
                         if (array[(geometry.fheight - 1 - j) * geometry.fwidth + k]) if (maskSettings[(quint8)maskBuffer[j * geometry.fwidth + k]]->Lock == false) maskBuffer[j * geometry.fwidth + k] = selectedMask;
-                saveMasks(*requireProject(), i);
+                saveMasks(project, i);
             }
-        loadMasks(*requireProject(), requireProject()->currentFile());
+        loadMasks(project, project.currentFile());
         if (IsShow)
         {
             progress.end();

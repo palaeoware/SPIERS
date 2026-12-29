@@ -248,13 +248,13 @@ struct UndoOutputSettings
 class UndoEvent
 {
 public:
-    UndoEvent(int Dfrom, int Dto);
+    UndoEvent(Project &project, int Dfrom, int Dto);
     /// Bytes of data stored by this step (the undo history counts them)
     qint64 dataSize() const;
     /// Marks this step's state changed, or, for a slice change, goes back to its slice through @p goToSlice (the slice index)
-    void Undo(const std::function<void(int)> &goToSlice);
+    void Undo(Project &project, const std::function<void(int)> &goToSlice);
     /// As Undo(), forward: a slice change goes to the slice it moved to
-    void Redo(const std::function<void(int)> &goToSlice);
+    void Redo(Project &project, const std::function<void(int)> &goToSlice);
     int FileNumber; //if this ISN'T -1 then it's index of file moved to - a move event in fact
     int FileTo; //move To this (for redo)
     QList<UndoCurveChange> CurveChanges;    /// How the curves changed since the step before (on any slice)
@@ -282,10 +282,10 @@ public:
 };
 
 /// Add a new step to the current project's undo history, which takes ownership
-void StoreUndoEvent(UndoEvent *event);
+void StoreUndoEvent(Project &project, UndoEvent *event);
 
 /// Makes the editor's pixel buffers the undo history's pixel baseline (after a step, Undo, Redo or loading another slice)
-void CaptureUndoBaseline();
+void CaptureUndoBaseline(Project &project);
 
 /**
  *
@@ -297,16 +297,16 @@ void CaptureUndoBaseline();
  * then would turn the slice into garbage, so the caller must not apply it.
  *
  **/
-bool ResetToUndoBaseline();
+bool ResetToUndoBaseline(Project &project);
 
 /// Applies @p event's pixel changes to the editor's buffers (either direction: before XOR change gives after)
-void ApplyUndoPixelChanges(const UndoEvent &event);
+void ApplyUndoPixelChanges(Project &project, const UndoEvent &event);
 
 /// Makes every curve, on every slice, the undo history's curve baseline (after a step, Undo and Redo)
-void CaptureCurveUndoBaseline();
+void CaptureCurveUndoBaseline(Project &project);
 
 /// Whether any curve differs from the undo history's curve baseline (true if there is no baseline)
-bool CurvesDifferFromUndoBaseline();
+bool CurvesDifferFromUndoBaseline(Project &project);
 
 /**
  *
@@ -315,36 +315,36 @@ bool CurvesDifferFromUndoBaseline();
  * changed: the Curves and Output panels then need rebuilding.
  *
  **/
-bool ApplyUndoCurveChanges(const UndoEvent &event, bool after);
+bool ApplyUndoCurveChanges(Project &project, const UndoEvent &event, bool after);
 
 /// Every curve as an undo record (place, Id, saved fields, points), in list order
-QList<UndoCurveRecord> CurrentCurveRecords();
+QList<UndoCurveRecord> CurrentCurveRecords(Project &project);
 
 /// Every output object's saved fields, in list order
-QList<UndoOutputObjectRecord> CurrentOutputObjectRecords();
+QList<UndoOutputObjectRecord> CurrentOutputObjectRecords(Project &project);
 
 /// A new Curve as @p record describes it, with the record's Id (the caller adds it to the project)
-Curve *CurveFromRecord(const UndoCurveRecord &record);
+Curve *CurveFromRecord(Project &project, const UndoCurveRecord &record);
 
 /// A new OutputObject as @p record describes it (the caller adds it to the project)
-OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record);
+OutputObject *OutputObjectFromRecord(Project &project, const UndoOutputObjectRecord &record);
 
 /// The Output panel's settings as they are now
-UndoOutputSettings CurrentOutputSettings();
+UndoOutputSettings CurrentOutputSettings(Project &project);
 
 /// Every mask's panel settings, by index
-QList<UndoMaskProperties> CurrentMaskProperties();
+QList<UndoMaskProperties> CurrentMaskProperties(Project &project);
 
 /// The generation settings as they are now
-UndoGenerationSettings CurrentGenerationSettings();
+UndoGenerationSettings CurrentGenerationSettings(Project &project);
 
 /// How the editor's buffers differ from the pixel baseline (empty if it is of another slice)
-QList<UndoPixelChange> pixelChangesSinceBaseline();
+QList<UndoPixelChange> pixelChangesSinceBaseline(Project &project);
 
 /// Adds how the editor's buffers differ from the baseline to @p step's pixel changes (a run of one setting)
-void mergePixelChangesIntoStep(UndoEvent *step);
+void mergePixelChangesIntoStep(Project &project, UndoEvent *step);
 
 /// Every segment's panel settings, by index
-QList<UndoSegmentProperties> CurrentSegmentProperties();
+QList<UndoSegmentProperties> CurrentSegmentProperties(Project &project);
 
 #endif // __UNDO_H__

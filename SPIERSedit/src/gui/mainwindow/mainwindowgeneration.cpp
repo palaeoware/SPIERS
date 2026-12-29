@@ -90,7 +90,7 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
 {
     if (!event.StoredGenerationSettings) return;
     const UndoGenerationSettings &settings = after ? event.GenerationSettingsAfter : event.GenerationSettingsBefore;
-    const UndoGenerationSettings current = CurrentGenerationSettings();
+    const UndoGenerationSettings current = CurrentGenerationSettings(*requireProject());
     if (settings == current) return;
     const QList<Segment *> segments = requireProject()->segments();
     for (const UndoSegmentGeneration &generation : settings.Segments)

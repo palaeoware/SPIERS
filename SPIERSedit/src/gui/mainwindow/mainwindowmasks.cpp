@@ -225,7 +225,7 @@ void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
     if (requireProject()->currentFile() == 0) Message("This is the first slice image in the dataset");
     else
     {
-        if (copyMasksToSlices(cop, requireProject()->currentFile() - 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
+        if (copyMasksToSlices(*requireProject(), cop, requireProject()->currentFile() - 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
         ResetUndo();
         //do advance/back
         if (requireProject()->editingOptions().masksMoveForward)
@@ -245,7 +245,7 @@ void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current 
 {
     const ProjectSlices slices = requireProject()->slices();
     ProgressDialog cop;
-    if (copyMasksToSlices(cop, requireProject()->currentFile(), selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
+    if (copyMasksToSlices(*requireProject(), cop, requireProject()->currentFile(), selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
     ResetUndo();
     //do advance/back
     if (requireProject()->editingOptions().masksMoveForward)
@@ -267,7 +267,7 @@ void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next ac
     if (requireProject()->currentFile() == slices.fileCount - 1) Message("This is the last slice image in the dataset");
     else
     {
-        if (copyMasksToSlices(cop, requireProject()->currentFile() + 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
+        if (copyMasksToSlices(*requireProject(), cop, requireProject()->currentFile() + 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
 
         //do advance/back
         if (requireProject()->editingOptions().masksMoveForward)
@@ -295,7 +295,7 @@ void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy fro
         for (int i = 0; i < slices.fileCount; i++)
             if (SliceSelectorList->item(i)->isSelected())
             {
-                if (copyMasksToCurrentSlice(i, masksPanel->selectedMasks())) ShowImage(graphicsView);
+                if (copyMasksToCurrentSlice(*requireProject(), i, masksPanel->selectedMasks())) ShowImage(graphicsView);
 
                 //do advance/back
                 if (requireProject()->editingOptions().masksMoveForward)
@@ -355,5 +355,5 @@ void MainWindow::on_actionMaskGo_back_one_slice_after_copy_toggled(bool )
 void MainWindow::on_actionCreate_mask_from_curve_triggered()
 {
     ProgressDialog cop;
-    if (masksFromCurves(cop, selectedSlices(), curvesPanel->selectedCurves())) ShowImage(graphicsView);
+    if (masksFromCurves(*requireProject(), cop, selectedSlices(), curvesPanel->selectedCurves())) ShowImage(graphicsView);
 }

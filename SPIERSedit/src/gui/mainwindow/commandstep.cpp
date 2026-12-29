@@ -89,7 +89,7 @@ public:
         m_current.slice = slice;
         m_current.area = m_area;
         m_current.segments = m_segments;
-        m_current.before = ThreeDStroke::pack(m_current);
+        m_current.before = ThreeDStroke::pack(*requireProject(), m_current);
     }
 
     /// After the slice given to before() was generated (it is still in the editor's buffers): keeps what changed
@@ -97,7 +97,7 @@ public:
     {
         if (m_current.slice < 0) return;
         ThreeDStrokeChanges uncompressed;
-        if (ThreeDStroke::recordChanges(&m_current, &uncompressed))
+        if (ThreeDStroke::recordChanges(*requireProject(), &m_current, &uncompressed))
         {
             m_records.append(m_current);
             m_compressing.append(QtConcurrent::run(&ThreeDStroke::compress, uncompressed));
@@ -168,12 +168,12 @@ CommandStep::CommandStep(MainWindow *window, const QString &description, bool me
     guiState().setOpenCommandSteps(guiState().openCommandSteps() + 1);
     if (!m_recording) return;
     m_window->MakeUndo(); //edits not yet stored are a step of their own
-    m_curvesBefore = CurrentCurveRecords();
-    m_outputObjectsBefore = CurrentOutputObjectRecords();
-    m_settingsBefore = CurrentOutputSettings();
-    m_masksBefore = CurrentMaskProperties();
-    m_segmentsBefore = CurrentSegmentProperties();
-    m_generationBefore = CurrentGenerationSettings();
+    m_curvesBefore = CurrentCurveRecords(*requireProject());
+    m_outputObjectsBefore = CurrentOutputObjectRecords(*requireProject());
+    m_settingsBefore = CurrentOutputSettings(*requireProject());
+    m_masksBefore = CurrentMaskProperties(*requireProject());
+    m_segmentsBefore = CurrentSegmentProperties(*requireProject());
+    m_generationBefore = CurrentGenerationSettings(*requireProject());
 }
 
 CommandStep::~CommandStep()
@@ -200,9 +200,9 @@ CommandStep::~CommandStep()
     }
     if (!m_recording) return;
     // Generate with nothing to change (the same settings again) stores no step, as other commands do
-    const bool slicesChanged = !sliceWork.otherSlices.isEmpty() || (sliceWork.currentSliceChanged && !pixelChangesSinceBaseline().isEmpty());
+    const bool slicesChanged = !sliceWork.otherSlices.isEmpty() || (sliceWork.currentSliceChanged && !pixelChangesSinceBaseline(*requireProject()).isEmpty());
     // Curves added or deleted (the point comparison sees neither: a new curve is empty, a deleted one is gone)
-    const QList<UndoCurveRecord> curvesNow = CurrentCurveRecords();
+    const QList<UndoCurveRecord> curvesNow = CurrentCurveRecords(*requireProject());
     QSet<int> idsBefore;
     QSet<int> idsNow;
     for (const UndoCurveRecord &record : m_curvesBefore) idsBefore.insert(record.Id);
@@ -211,16 +211,16 @@ CommandStep::~CommandStep()
     QList<UndoCurveRecord> added;
     for (const UndoCurveRecord &record : m_curvesBefore) if (!idsNow.contains(record.Id)) removed.append(record);
     for (const UndoCurveRecord &record : curvesNow) if (!idsBefore.contains(record.Id)) added.append(record);
-    const QList<UndoOutputObjectRecord> objectsNow = CurrentOutputObjectRecords();
+    const QList<UndoOutputObjectRecord> objectsNow = CurrentOutputObjectRecords(*requireProject());
     const bool objectsChanged = objectsNow != m_outputObjectsBefore;
-    const UndoOutputSettings settingsNow = CurrentOutputSettings();
+    const UndoOutputSettings settingsNow = CurrentOutputSettings(*requireProject());
     const bool settingsChanged = settingsNow != m_settingsBefore;
-    const UndoGenerationSettings generationNow = CurrentGenerationSettings();
+    const UndoGenerationSettings generationNow = CurrentGenerationSettings(*requireProject());
     const bool generationChanged = generationNow != m_generationBefore;
-    const bool curvesChanged = !removed.isEmpty() || !added.isEmpty() || CurvesDifferFromUndoBaseline();
+    const bool curvesChanged = !removed.isEmpty() || !added.isEmpty() || CurvesDifferFromUndoBaseline(*requireProject());
     // Masks and segments by Id: one there before and after whose settings differ
     QList<UndoMaskChange> maskChanges;
-    for (const UndoMaskProperties &now : CurrentMaskProperties())
+    for (const UndoMaskProperties &now : CurrentMaskProperties(*requireProject()))
     {
         for (const UndoMaskProperties &before : std::as_const(m_masksBefore))
         {
@@ -228,7 +228,7 @@ CommandStep::~CommandStep()
         }
     }
     QList<UndoSegmentChange> segmentChanges;
-    for (const UndoSegmentProperties &now : CurrentSegmentProperties())
+    for (const UndoSegmentProperties &now : CurrentSegmentProperties(*requireProject()))
     {
         for (const UndoSegmentProperties &before : std::as_const(m_segmentsBefore))
         {
@@ -257,8 +257,8 @@ CommandStep::~CommandStep()
         {
             if (settingsChanged) newest->OutputSettingsAfter = settingsNow;
             if (generationChanged) newest->GenerationSettingsAfter = generationNow;
-            mergePixelChangesIntoStep(newest);
-            CaptureUndoBaseline();
+            mergePixelChangesIntoStep(*requireProject(), newest);
+            CaptureUndoBaseline(*requireProject());
             history.noteNewestStepChanged(newest->dataSize());
             newest->MergeRevision = history.revision();
             return;

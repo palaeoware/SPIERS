@@ -514,7 +514,7 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     requireProject()->setCurrentMode(EditMode::Curve);
     guiState().setLastMouseX(20);
     guiState().setLastMouseY(20);
-    AddNode();
+    AddNode(*requireProject());
     record(QStringLiteral("curve node"));
     invokeSlot("UndoTimer");
     record(QStringLiteral("undo timer"));
@@ -710,7 +710,7 @@ void drawNodes(int curve, const QList<QPoint> &nodes)
     {
         guiState().setLastMouseX(node.x());
         guiState().setLastMouseY(node.y());
-        AddNode();
+        AddNode(*requireProject());
     }
     invokeSlot("UndoTimer");
 }
@@ -1364,7 +1364,7 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     requireProject()->setCurrentMode(EditMode::Curve);
     guiState().setLastMouseX(50);
     guiState().setLastMouseY(50);
-    AddNode(); //with no curve selected it adds nothing
+    AddNode(*requireProject()); //with no curve selected it adds nothing
     if (curvesAndOutputObjects() != before)
     {
         invokeSlot("UndoTimer");
@@ -2767,7 +2767,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
         {
             guiState().setLastMouseX(point[0] + slice);
             guiState().setLastMouseY(point[1]);
-            AddNode();
+            AddNode(*requireProject());
         }
     }
     requireProject()->curves()[0]->Closed = true;
@@ -4180,7 +4180,7 @@ void drawGradientCurve()
         {
             guiState().setLastMouseX(point[0]);
             guiState().setLastMouseY(point[1]);
-            AddNode();
+            AddNode(*requireProject());
         }
     }
     Curve *curve = requireProject()->curves().last();

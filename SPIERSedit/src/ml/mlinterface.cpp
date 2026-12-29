@@ -409,7 +409,7 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 
     MLProgress::setDetailText(QString("Running ML model"));
 
-    MLROISlice roi(geometry.fwidth, geometry.fheight, DoMaskLocking());
+    MLROISlice roi(geometry.fwidth, geometry.fheight, DoMaskLocking(*m_project));
     if (!roi.isValid())
     {
         qWarning() << "Could not create ML ROI for slice" << sliceID;
@@ -721,7 +721,7 @@ bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, boo
         labels.clear();
     }
 
-    auto newLabels = GenerateLabels(selectedSlices, samplePercent, [](int slice)
+    auto newLabels = GenerateLabels(*m_project, selectedSlices, samplePercent, [](int slice)
     {
         MLProgress::setDetailText(QString("Slice %1").arg(slice));
     });
@@ -1357,7 +1357,7 @@ bool MLInterface::FloodFillMask(
         QImage ctImage;
         int sourceSegment = -1;
         {
-            const QVector<int> segmentAssignments = GetSegmentMap();
+            const QVector<int> segmentAssignments = GetSegmentMap(*m_project);
             sourceSegment = segmentAssignments.at(y * geometry.fwidth + x);
             if (sourceSegment < 0 || sourceSegment >= segmentCount)
             {
