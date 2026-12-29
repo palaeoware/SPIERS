@@ -29,6 +29,7 @@
 #include "io/slices/maskfiles.h"
 #include "io/slices/slicefiles.h"
 #include "io/slices/sourceimagefiles.h"
+#include "io/slices/workingfilepaths.h"
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
 #include "gui/mainwindow/mainwindow.h"
@@ -234,86 +235,25 @@ void ResampleDialog::on_buttonBox_accepted()
                 {
                     //Need  to copy both locks, masks and curves from the closest entry in Files
 
-                    //work out lock name of FROM file
-                    QString Fname = requireProject()->slices().fullFiles.at(c);
-                    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-                    int lastdot = Fname.lastIndexOf(".");
-                    QString sfname = Fname.left(lastsep);
-                    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-                    QString temp;
-                    temp.append("/" + requireProject()->settingsFileName() + "/l_");
-                    temp.append(actfn);
-                    temp.append(".bmp");
-                    sfname.append(temp);
-
-                    QFile file(sfname);
-                    if (file.exists() && file.size() > 0)
+                    // Copy the locks and the masks files of the closest working slice to this new one
+                    const QString workingFolder = requireProject()->settingsFileName();
+                    const QString fromSource = requireProject()->slices().fullFiles.at(c);
+                    const QList<QPair<QString, QString>> copies = {{locksFilePath(fromSource, workingFolder), locksFilePath(NewFiles[i], workingFolder)},
+                                                                   {masksFilePath(fromSource, workingFolder), masksFilePath(NewFiles[i], workingFolder)}};
+                    for (const QPair<QString, QString> &copy : copies)
                     {
-                        //There is a file to copy, so work out TO name
-                        QString Fname2 = NewFiles[i];
-                        int lastsep2 = qMax(Fname2.lastIndexOf("\\"), Fname2.lastIndexOf("/")); //this is last separator in path
-                        int lastdot2 = Fname2.lastIndexOf(".");
-                        QString sfname2 = Fname2.left(lastsep);
-                        QString actfn2 = Fname2.mid(lastsep2 + 1, lastdot2 - lastsep2 - 1);
-                        QString temp2;
-                        temp2.append("/" + requireProject()->settingsFileName() + "/l_");
-                        temp2.append(actfn2);
-                        temp2.append(".bmp");
-                        sfname2.append(temp2);
-
-                        QFile file2(sfname2);
-                        file2.remove(); //kill any existing lock file
-
-                        file.copy(sfname2); //copy
-                    }
-
-                    //now repeat for masks
-                    Fname = requireProject()->slices().fullFiles.at(c);
-                    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-                    lastdot = Fname.lastIndexOf(".");
-                    sfname = Fname.left(lastsep);
-                    actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-                    temp = "";
-                    temp.append("/" + requireProject()->settingsFileName() + "/m_");
-                    temp.append(actfn);
-                    temp.append(".bmp");
-                    sfname.append(temp);
-
-                    QFile file3(sfname);
-                    if (file3.exists() && file3.size() > 0)
-                    {
-                        //There is a file to copy, so work out TO name - can redeclare as in an IF
-                        QString Fname2 = NewFiles[i];
-                        int lastsep2 = qMax(Fname.lastIndexOf("\\"), Fname2.lastIndexOf("/")); //this is last separator in path
-                        int lastdot2 = Fname2.lastIndexOf(".");
-                        QString sfname2 = Fname2.left(lastsep);
-                        QString actfn2 = Fname2.mid(lastsep2 + 1, lastdot2 - lastsep2 - 1);
-                        QString temp2;
-                        temp2.append("/" + requireProject()->settingsFileName() + "/m_");
-                        temp2.append(actfn2);
-                        temp2.append(".bmp");
-                        sfname2.append(temp2);
-
-                        QFile file2(sfname2);
-                        file2.remove(); //kill any existing mask file
-
-                        file3.copy(sfname2);    //copy
+                        QFile from(copy.first);
+                        if (from.exists() && from.size() > 0)
+                        {
+                            QFile::remove(copy.second); // kill any existing file
+                            from.copy(copy.second);
+                        }
                     }
                 }
                 for (int seg = 0; seg < segmentCount; seg++)
                 {
 //                  qDebug()<<"Making seg file";
-                    int lastsep, lastdot;
-                    QString Fname = NewFiles.at(i);
-                    lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-                    lastdot = Fname.lastIndexOf(".");
-                    QString sfname = Fname.left(lastsep);
-                    QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-                    QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
-                    QString t2 = QString::asprintf("%d_", seg + 1);
-                    temp.append(t2);
-                    temp.append(actfn);
-                    sfname.append(temp);
+                    QString sfname = segmentFileStem(NewFiles.at(i), requireProject()->settingsFileName(), seg);
                     if (QFile(sfname + ".bmp").exists()) sfname += ".bmp";
                     else if (QFile(sfname + ".png").exists()) sfname += ".png";
                     //Load it from disk

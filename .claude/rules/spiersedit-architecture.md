@@ -259,8 +259,7 @@ The slice files are read and written in `io/slices/` (`slicefiles.h` says how th
   writer. `read...FileDirect()`/`write...FileDirect()` (resample) take a source slice (`fullFiles`) and touch the
   files only. `readSegmentImage()`/`readMasks()` are for other threads (no dialog, the project passed in).
 - `workingfilepaths` is the one place that builds a working file's name (`s<n>_`, `m_`, `l_` beside the source
-  image's name). Resample still builds its own: two of them take the target's folder from the source's separator
-  position (right only while a project's source images share one folder); agree a fix with the user before changing it.
+  image's name); build names only through it.
 - Masks and locks files share `workingbytefiles`; a `WorkingByteFile` holds what differs, and these differences are
   on purpose: with "Tune cache for rendering" the locks (and the source image) are never cached; saving masks marks
   the slice changed; only masks clamp unknown mask numbers to 0 and have an off-thread read.
