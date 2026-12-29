@@ -141,7 +141,8 @@ Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
   Worker threads never show dialogs.
 - `MainWindow` is split by topic: `mainwindow.cpp`, `mainwindowfile.cpp`, `mainwindowview.cpp`, `mainwindowbrush.cpp`,
   `mainwindowmasks.cpp`, `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
-  The docked panels' contents are classes of their own, each with its form: `MasksPanel` (`maskspanel.h`),
+  The docked panels' contents are classes of their own, each with its form: `MainToolboxPanel` (`maintoolboxpanel.h`),
+  `MasksPanel` (`maskspanel.h`),
   `SegmentsPanel` (`segmentspanel.h`), `CurvesPanel` (`curvespanel.h`), `OutputObjectsPanel` (`outputobjectspanel.h`,
   the Output dock's Objects tab), `OutputSettingsPanel` (`outputsettingspanel.h`, its Settings tab) and
   `GenerationPanel` (`generationpanel.h`).

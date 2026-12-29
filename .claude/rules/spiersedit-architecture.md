@@ -349,15 +349,18 @@ Only `app/main.cpp` reaches the window from outside `gui/`. Do not add more.
 `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
 Put a new handler in the file for its panel or menu.
 
-Panel classes (split out of `MainWindow`; the main toolbox, the 3D preview,
-the slice selector and the info panel are still in `mainwindow.ui`): `MasksPanel` (`maskspanel.h/.cpp`,
+Panel classes (split out of `MainWindow`; the 3D preview, the slice selector and the info panel are still in
+`mainwindow.ui`): `MainToolboxPanel` (`maintoolboxpanel.h/.cpp`, `ui/maintoolboxpanel.ui`, `window->mainToolboxPanel`)
+is the Main Toolbox dock's contents: the brighten brush's sliders and spin boxes, the mask and segment boxes
+(`refreshMaskBoxes()`, `refreshSegmentBoxes()`), contrast and transparency, with their slots; `MainWindow` fills
+the brightness, contrast and transparency controls in `SetUpGUIFromSettings()` and keeps `TransToggled()`. `MasksPanel` (`maskspanel.h/.cpp`,
 `ui/maskspanel.ui`) is the Masks dock's contents, promoted in `mainwindow.ui` (`window->masksPanel`). It holds the
 list, its buttons and their slots, `refresh()`, `refreshMask(index)`, and each mask's row by `Mask::Id`
 (`item(index)`, `selectedMasks()`); it clears the rows map whenever it clears the list (a fresh project reuses
-the Ids). The menu commands on selected masks, mask copying and the mask boxes stay in `MainWindow` and use that
+the Ids). The menu commands on selected masks and mask copying stay in `MainWindow` and use that
 API. `SegmentsPanel` (`segmentspanel.h/.cpp`, `ui/segmentspanel.ui`, `window->segmentsPanel`) is built the same
-way (`refreshSegment(index)`, `selectedSegments()`, rows by `Segment::Id`); the segment menu commands, the segment
-boxes and Distribute over range stay outside it. `CurvesPanel` (`curvespanel.h/.cpp`, `ui/curvespanel.ui`,
+way (`refreshSegment(index)`, `selectedSegments()`, rows by `Segment::Id`); the segment menu commands and
+Distribute over range stay outside it. `CurvesPanel` (`curvespanel.h/.cpp`, `ui/curvespanel.ui`,
 `window->curvesPanel`) likewise (`refreshCurve(index)`, `selectedCurves()`, and `itemFor(curve)` for loops over
 `Curve *`); the curve menu commands stay in `mainwindowcurves.cpp` and read the panel's list.
 `OutputObjectsPanel` (`outputobjectspanel.h/.cpp`, `ui/outputobjectspanel.ui`, `window->outputObjectsPanel`) is
