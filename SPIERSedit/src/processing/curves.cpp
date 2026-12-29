@@ -261,7 +261,6 @@ int FindClosestNode(Project &project, double X, double Y)
     if (project.selectedCurve() == -1) return -1;
     PointList *p = curves[project.selectedCurve()]->SplinePoints[project.currentFile() * slices.zsparsity];
 
-    //Y=(double)cheight-Y;
     which = -1;
     min = 350;
 
@@ -783,7 +782,6 @@ void ScanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh,
             std::sort(intersections.begin(), intersections.end());
 
             //and make sure they can't go off the left!
-            //for (int i=0; i<intersections.count(); i++) if (intersections[i]<0) intersections[i]=0;
 
             //now we can fill these parts
             fill = true;
@@ -832,8 +830,6 @@ void ScanlineFillOutput(Project &project, int c, uchar *data, class PointList *L
 {
     const ProjectGeometry geometry = project.geometry();
     Q_UNUSED(c);
-    //qDebug()<<"In scanline - uchar is "<<setval;
-    //Curve *cv = Curves[c];
     int n, m;
     QList <double> intersections;
     int intercount;
@@ -894,7 +890,6 @@ void ScanlineFillOutput(Project &project, int c, uchar *data, class PointList *L
             std::sort(intersections.begin(), intersections.end());
 
             //and make sure they can't go off the left!
-            //for (int i=0; i<intersections.count(); i++) if (intersections[i]<0) intersections[i]=0;
 
             //now we can fill these parts
             fill = true;
@@ -924,8 +919,6 @@ nextrow:
 
 void setcval(uchar *data, int offset, uchar setval)
 {
-    //if (offset>=fwidth*fheight) qDebug()<<"OOps - writing offset"<<offset;
-    //if (offset<0) qDebug()<<"OOps - writing offset"<<offset;
     data[offset] = setval;
 }
 
@@ -1734,7 +1727,6 @@ void GetPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList
 
     const int gradientDensity = project.generationSettings().gradientDensity;
     int numberOfPoints = gradientDensity * pointCount + 1;
-    //qDebug()<<numberOfPoints;
     if (gradientDensity == 0)
     {
         posAdd = 0;

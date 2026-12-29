@@ -237,11 +237,6 @@ void MainWindow::SetUpGenerationToolbox(int s)
     generationPanel->LinearGlobalSpinBox->setValue(segments[s]->LinGlobal);
     generationPanel->GenInvert->setChecked(segments[s]->LinInvert);
 
-    //SpinBoxSparsity->setValue(Segments[s]->PolySparse);
-    //SpinBoxOrder->setValue(static_cast<int>(Segments[s]->PolyOrder));
-    //SpinBoxRetries->setValue(Segments[s]->PolyRetries);
-    //SpinBoxConverge->setValue(Segments[s]->PolyConverge);
-    //SpinBoxContrast->setValue(Segments[s]->PolyContrast);
 }
 
 void MainWindow::GenButton()

@@ -761,7 +761,6 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
     const QList<Segment *> segments = project->segments();
     const int segmentCount = project->segmentCount();
     const ProjectGeometry geometry = project->geometry();
-    //qDebug()<<x<<y<<segment<<effect;
     int n;
     int soft_effect = 10 - g_mainWindow->mainToolboxPanel->SpinSoft->value();
     //work out real values for this

@@ -428,7 +428,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
 
     //now set up the range graphics scene
-    //RangeGraphicsView=(QGraphicsView *) new RangeHistogramView;
     RangeHistogramView *n = new RangeHistogramView;
     RangeGraphicsView = (QGraphicsView *) n;
     generationPanel->verticalLayoutRange->addWidget(RangeGraphicsView);
@@ -758,20 +757,14 @@ void MainWindow::ResolveHeldWrites()
 MainWindow::~MainWindow()
 {
     const ProjectPtr project = requireProject();
-//  qDebug()<<"In destructor";
-//  qDebug()<<"In destructor1";
     if (guiState().active()) WriteSettings(*project);
-//  qDebug()<<"In destructor2";
     WriteSuperGlobals();
-//  qDebug()<<"In destructor3";
     saveChangedSliceData(*project, project->currentFile());
-//  qDebug()<<"In destructor4";
     ResolveHeldWrites();
 
     //The project deletes its segments, masks, curves and output objects
     project->undoHistory().clear();
 
-//  qDebug()<<"Exited successfully";
     return;
 }
 
@@ -1081,8 +1074,6 @@ void MainWindow::SetUpGUIFromSettings()
     // its row afterwards.
     const int savedCurve = project->selectedCurve();
     ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when ReadSettings(*project) restored it
-    //qDebug()<<QImageReader::supportedImageFormats ();
-    //qDebug()<<QImageWriter::supportedImageFormats ();
     clearSliceCache(*project); //make sure cache is empty
     bool t = guiState().active();
     guiState().setActive(false); //turn off updates while I do this
@@ -1120,7 +1111,6 @@ void MainWindow::SetUpGUIFromSettings()
     SliderPos->setValue(project->currentFile() + 1);
     PosSpinBox->setValue(project->currentFile() + 1);
 
-    //SliderPos->setValue(CurrentFile);
     //work out slider etc settings from currentzoom
 
     DontRedoZoom = true; //avoid cascades on updating controls
@@ -1222,7 +1212,6 @@ void MainWindow::SetUpGUIFromSettings()
     DockSegmentsSettings->setEnabled(true);
     menuML->setEnabled(true);
 
-    //qDebug()<<"MG3";
     SliceSelector->setVisible(project->panelSettings().showSliceSelector);
     actionSlice_Selector->setChecked(project->panelSettings().showSliceSelector);
     DockMasksSettings->setVisible(project->panelSettings().showMasks);
@@ -1252,11 +1241,9 @@ void MainWindow::SetUpGUIFromSettings()
     PosSpinBox->setEnabled(true);
     toolBar->setEnabled(true);
 
-    //qDebug()<<"MG4";
 
     SliceSelectorList->clear();
     //Now populate the slice list
-    //qDebug()<<"MG5"<<Files.count();
     for (int i = 0; i < slices.files.count(); i++)
     {
 
@@ -1282,13 +1269,10 @@ void MainWindow::SetUpGUIFromSettings()
 
 
     }
-    //qDebug()<<"MG6";
 
     SliceSelectorList->item(project->currentFile())->setSelected(true);
-    //qDebug()<<"MG7";
 
     //set the selected curve (if there is one)
-    //qDebug()<<"MG5";
     if (savedCurve >= 0 && savedCurve < curves.count() && curvesPanel->item(savedCurve) != nullptr)
     {
         // Selecting the row records the selection (on_CurvesTreeWidget_itemSelectionChanged)
@@ -1296,7 +1280,6 @@ void MainWindow::SetUpGUIFromSettings()
         curvesPanel->item(savedCurve)->setSelected(true);
     }
 
-    //qDebug()<<"MG6";
     guiState().setActive(t);
     //work out cwidth and cheight and fwidth, fheight
     QImage f(slices.files[0]);
@@ -1311,7 +1294,6 @@ void MainWindow::SetUpGUIFromSettings()
         geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
         geometry.fheight = sourceHeight / geometry.colMonoScale;
     });
-    //qDebug()<<"MG7";
 
     project->updateGeometry([sourceWidth](ProjectGeometry &geometry)
     {
@@ -1327,14 +1309,8 @@ void MainWindow::SetUpGUIFromSettings()
 
     generationPanel->CheckBoxRangeSelectedOnly->setChecked(project->generationSettings().rangeSelectedOnly);
     generationPanel->CheckBoxRangeHardFill->setChecked(project->generationSettings().rangeHardFill);
-//  BrushSizeY->setValue(BrushY);
-//  BrushSizeZ->setValue(BrushZ);
-//  Yaw->setValue(yaw);
-//  Pitch->setValue(pitch);
-//  Roll->setValue(roll);
     SetUpBrushEnabling();
 
-    //qDebug()<<"Done mgui";
 }
 
 /**

@@ -473,7 +473,6 @@ void MainWindow::on_actionCopyCurvesFromPrevious_triggered()
     const ProjectPtr project = requireProject();
     if (project->currentFile() == 0) Message("This is the first slice image in the dataset");
     else CurveCopy(project->currentFile() - 1);
-    //ResetUndo();
     curvesPanel->refresh();
 }
 
@@ -483,7 +482,6 @@ void MainWindow::on_actionCopyCurvesFromNext_triggered()
     const ProjectSlices slices = project->slices();
     if (project->currentFile() == slices.files.count() - 1) Message("This is the last slice image in the dataset");
     else CurveCopy(project->currentFile() + 1);
-    //ResetUndo();
     curvesPanel->refresh();
 }
 
@@ -587,7 +585,6 @@ void MainWindow::on_actionCopy_from_current_slice_to_selected_triggered()
 {
     const ProjectPtr project = requireProject();
     CurveCopy(project->currentFile());
-    //ResetUndo();
     curvesPanel->refresh();
 }
 
@@ -630,7 +627,6 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
             }
         }
     }
-    //ResetUndo();
     ShowImage(graphicsView);
     curvesPanel->refresh();
 }
@@ -696,7 +692,6 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
                 }
             }
             ShowImage(graphicsView);
-            //ResetUndo();
         }
     }
 }
@@ -779,7 +774,6 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                         curves[c]->SplinePoints[i]->X.clear();
                         curves[c]->SplinePoints[i]->Y.clear();
                         curves[c]->SplinePoints[i]->Fixed.clear();
-                        //qDebug()<<"Dirtying "<<i<<" Files(i) is "<<Files[i];
                         if (curves[c]->Segment != 0) project->setFileDirty(i / slices.zsparsity, true);
                     }
                     for (int j = 0; j < curves[c]->SplinePoints[FirstFile]->Count; j++)

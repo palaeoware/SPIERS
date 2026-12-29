@@ -63,13 +63,11 @@ double FindDistanceToSegment(
     // end points or a point in the middle.
     if (t < 0)
     {
-//        closest = new PointF(p1.X, p1.Y);
         dx = ptx - p1x;
         dy = pty - p1y;
     }
     else if (t > 1)
     {
-//        closest = new PointF(p2.X, p2.Y);
         dx = ptx - p2x;
         dy = pty - p2y;
     }
@@ -104,7 +102,6 @@ QByteArray *GetGradientArray(Project &project)
 
     GetPointsOnSpline(project, curveIndex, &xPoints, &yPoints);
 
-    //qDebug()<<generation.gradientDensity<<generation.gradientMinDist<<generation.gradientMaxDist<<generation.gradientMinDistValue<<generation.gradientMaxDistValue;
 
     bool insideNeeded = curves[curveIndex]->Filled;
 
@@ -139,7 +136,6 @@ QByteArray *GetGradientArray(Project &project)
             }
             else
             {
-                //if (x==0) qDebug()<<closestDist<<generation.gradientMaxDist<<generation.gradientMinDist;
                 if (closestDist >= generation.gradientMaxDist)
                     v = static_cast<char>(generation.gradientMaxDistValue);
                 else if (closestDist <= generation.gradientMinDist)
@@ -149,7 +145,6 @@ QByteArray *GetGradientArray(Project &project)
                     // between two values
                     double pos = static_cast<double>(closestDist - generation.gradientMinDist) / static_cast<double>(generation.gradientMaxDist - generation.gradientMinDist);
                     v = static_cast<char>(static_cast<double>(generation.gradientMaxDistValue) * pos + static_cast<double>(generation.gradientMinDistValue) * (1 - pos) + .5);
-                    //qDebug()<<x<<y<<closestDist<<pos<<v;
                 }
             }
             (*gradientData)[y * geometry.fwidth + x] = v;
@@ -220,7 +215,6 @@ QImage GenerateThresh(Project &project)
     // Read once: the per-pixel loop below uses it
     const bool previewGradient = guiState().gradientPreview();
 
-//        qDebug()<<"In GT";
     QImage RetThresh;
     uchar *data;
     int temp;
@@ -252,7 +246,6 @@ QImage GenerateThresh(Project &project)
         {
             high = 128;
             seg = -1;
-            //n=j*4;
             for (i = 0; i < segmentCount; i++)
             {
                 if (segments[i]->Activated)
@@ -364,7 +357,6 @@ QImage GenerateThresh(Project &project)
                     {
                         if (lockBuffer[invertedpos * 2])   //*2 as these are qint16's. Just look at one byte is fine though - bools!
                         {
-                            //qDebug()<<"Drawinglock";
                             if (seg >= 0)
                             {
                                 RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 3);
@@ -473,7 +465,6 @@ QImage GenerateThresh(Project &project)
 
         if (previewGradient) delete gradientArray;
         return Thresh;
-        //RetThresh = Thresh.scaled(fwidth*ColMonoScale, fheight*ColMonoScale, Qt::IgnoreAspectRatio, Qt::FastTransformation);
 
     }
     if (previewGradient) delete gradientArray;
@@ -533,10 +524,8 @@ QList<LabelledPoint> GenerateLabels(Project &project, const QList<int> &sliceInd
             {
                 if (ldata[((geometry.fheight - jy - 1) * geometry.fwidth + jx) * 2] > 0) //if locked
                 {
-                    //qDebug()<<"Pixel locked "<<k<<jx<<jy;
                     int high = 128;
                     int seg = -1;
-                    //n=j*4;
                     for (int i = 0; i < segmentCount; i++)
                     {
                         int temp = static_cast<int>(*((greyArrays[i]->bits()) + jy * geometry.fwidth4 + jx));
@@ -778,7 +767,6 @@ void AlterImage(Project &project, QImage *myimage)
 
             }
     }
-    //myimage->save("d:/test/threstest-myimage.bmp");
     return;
 }
 

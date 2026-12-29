@@ -137,7 +137,6 @@ int main(int argc, char **argv)
 
     // Kick off the update check.
     NetModule *netModule = new NetModule(&app);
-    //netModule->setTestVersion("1.0.0");
     // Test for and watch for an internet connection
     netModule->startConnectivityWatch();
     // Set initial enabled state for network-dependent menu items.
@@ -308,7 +307,6 @@ int main(int argc, char *argv[])
             guiState().setLaunchFile(argv[1]);
 
             // Make sure we don't handle file event at all
-            //app.ignoreFileOpenEvent = true;
 
         }
     }

@@ -400,7 +400,6 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     ShowImage(m_window->graphicsView);
     cacheMutex.unlock();
     //no need to do a showimage - am creating these files empty
-    //DumpSettings();
     ResetFilesDirty(*project);
     m_window->mlInterface()->ResetRFAndSample();
 }

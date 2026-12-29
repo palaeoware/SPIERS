@@ -99,7 +99,6 @@ void MainWindow::on_actionUngroup_triggered()
     const int outputObjectsCount = project->outputObjectsCount();
     //Ungroup command
     //For all selected objects:
-    //QMessageBox::information(this,"","About to try ungrouping");
     bool flag = true;
     for (int i = 0; i < outputObjectsCount; i++)
     {
@@ -107,15 +106,12 @@ void MainWindow::on_actionUngroup_triggered()
         {
             if (outputObjects[i]->Parent != -1)
             {
-                //QMessageBox::information(this,"","About to reparent");
 
                 outputObjects[i]->Parent = outputObjects[outputObjects[i]->Parent]->Parent;
-                //QMessageBox::information(this,"","reparented");
                 flag = false;
             }
         }
     }
-    //if (flag) QMessageBox::information(this,"","Flag is true"); else   QMessageBox::information(this,"","Flag is false");
 
     if (flag) Message ("No objects selected that can be removed from groups!");
     else
@@ -123,7 +119,6 @@ void MainWindow::on_actionUngroup_triggered()
         outputObjectsPanel->refresh();
         ResetFilesDirty(*project);
     }
-    //QMessageBox::information(this,"","returning");
 
 }
 

@@ -209,17 +209,13 @@ void ResampleDialog::on_buttonBox_accepted()
 
         for (int i = 0; i < NewFiles.count(); i++)
         {
-//          qDebug()<<"Start loop"<<i;
             progressBar->setValue(i);
             qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
 
-//          qDebug()<<Files.indexOf(NewFiles[i]);
             if (project->slices().files.indexOf(NewFiles[i]) == -1)
             {
-//              qDebug()<<"In";
                 int c = ClosestTo(NewFiles[i]); //c is index of correct file in FullFiles
 
-//              qDebug()<<"Checking file"<<i<<CheckBoxInterpolateCurves->isChecked();
                 if (CheckBoxInterpolateCurves->isChecked())
                 {
 
@@ -231,7 +227,6 @@ void ResampleDialog::on_buttonBox_accepted()
                         curves[cu]->SplinePoints[i]->Count = curves[cu]->SplinePoints[c]->Count;
                     }
                 }
-//              qDebug()<<"Done curves";
                 //This NewFile is NOT currently in use
                 if (CheckBoxInterpolate->isChecked())
                     //can do nothing otherwise - keep existing, or if no existing a blank will be created
@@ -255,7 +250,6 @@ void ResampleDialog::on_buttonBox_accepted()
                 }
                 for (int seg = 0; seg < segmentCount; seg++)
                 {
-//                  qDebug()<<"Making seg file";
                     QString sfname = segmentFileStem(NewFiles.at(i), project->settingsFileName(), seg);
                     if (QFile(sfname + ".bmp").exists()) sfname += ".bmp";
                     else if (QFile(sfname + ".png").exists()) sfname += ".png";
@@ -266,7 +260,6 @@ void ResampleDialog::on_buttonBox_accepted()
                     if (!(f.exists()))
                     {
                         // bodging - make backups of the current grey array pointer, files list
-//                      qDebug()<<"File"<<sfname;
                         QStringList OldFiles = project->slices().files;
                         project->updateSlices([&NewFiles](ProjectSlices &slices)
                         {
@@ -285,7 +278,6 @@ void ResampleDialog::on_buttonBox_accepted()
                             generation.rangeSelectedOnly = true;
                         });
 
-//                      qDebug()<<"About to load";
                         if (!loadSourceImageFile(*project, project->slices().files[i]))
                         {
                             // Unreadable (the user went on without it): blank, never generated from the black stand-in
@@ -305,7 +297,6 @@ void ResampleDialog::on_buttonBox_accepted()
                         else if (g_mainWindow->generationPanel->method() == GenerationMethod::Range) MakeRangeGreyScale(*project, seg, i, true);
 
                         writeSegmentFileDirect(*project, project->slices().fullFiles.indexOf(NewFiles[i]), seg, *greyArrays[seg]);
-//                      qDebug()<<"Saved";
 
                         //debodge!
                         delete greyArrays[seg];
@@ -318,7 +309,6 @@ void ResampleDialog::on_buttonBox_accepted()
                         {
                             generation.rangeSelectedOnly = OldRangeSelectedOnly;
                         });
-//                      qDebug()<<"Debodged";
                     }
                 }
             }
@@ -533,7 +523,6 @@ void ResampleDialog::on_buttonBox_accepted()
                                 data2[x + y * bigwidth4] = data1[x / OldColMonoScale + (y / OldColMonoScale) * oldfwidth4];
                             }
 
-                        //greydata=greydata.scaled(oldfwidth*OldColMonoScale, oldfheight*OldColMonoScale);//, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 
 
                         //Do resample even if new scale is 1 - will add the 0's to pad on edge!

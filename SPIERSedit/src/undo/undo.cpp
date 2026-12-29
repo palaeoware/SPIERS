@@ -607,7 +607,6 @@ UndoEvent::UndoEvent(Project &project, int Dfrom, int Dto)
 {
     const QList<Segment *> segments = project.segments();
     const int segmentCount = project.segmentCount();
-    //qDebug()<<"Creating Undo "<<Dfrom<<","<<Dto<<" pointer"<<this;
     bool OK = false;
     FileNumber = Dfrom;
     FileTo = Dto;
@@ -705,7 +704,6 @@ void UndoEvent::Undo(Project &project, const std::function<void(int)> &goToSlice
     {
         project.undoHistory().setStoringSuppressed(true); //flag the move system not to store a new undo event
         goToSlice(FileNumber); //will move image - WILL also create a new undo[0]
-        //m->Moveimage(FileNumber+1); //do the code first - bit of a bodge
         project.undoHistory().setStoringSuppressed(false);
     }
     else
@@ -734,7 +732,6 @@ void UndoEvent::Redo(Project &project, const std::function<void(int)> &goToSlice
     {
         project.undoHistory().setStoringSuppressed(true); //flag the move system not to store a new undo event
         goToSlice(FileTo); //will move image
-        //m->Moveimage(FileTo+1); //do the code first - bit of a bodge
         project.undoHistory().setStoringSuppressed(false);
     }
     else

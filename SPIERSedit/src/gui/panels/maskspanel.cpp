@@ -95,18 +95,12 @@ void MasksPanel::refreshMask(int index)
 
 void MasksPanel::applyColumnWidths()
 {
-//  MasksTreeWidget->resizeColumnToContents(0); //do once only - user on their own after that
-//  MasksTreeWidget->resizeColumnToContents(1); //do once only - user on their own after that
     MasksTreeWidget->setColumnWidth(0, 14);
     MasksTreeWidget->setColumnWidth(2, 10);
     MasksTreeWidget->setColumnWidth(3, 10);
     MasksTreeWidget->setColumnWidth(4, 16);
     MasksTreeWidget->setColumnWidth(5, 16);
-    //MasksTreeWidget->resizeColumnToContents(4);
-    //MasksTreeWidget->resizeColumnToContents(5);
-    //MasksTreeWidget->resizeColumnToContents(6);
     MasksTreeWidget->setUniformRowHeights(true);
-    //MasksTreeWidget->setUniformItemSizes(true);
 }
 
 void MasksPanel::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
@@ -124,7 +118,6 @@ void MasksPanel::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
                                                     QStringLiteral("Recolour mask"), QStringLiteral("Show or hide mask"), QStringLiteral("Lock or unlock mask")
                                                    };
             CommandStep undoStep(m_window, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change mask"));
-            //if (column==4)    MasksSettings[i]->Write=!(MasksSettings[i]->Write);
             if (column == 4)  maskSettings[i]->Show = !(maskSettings[i]->Show);
             if (column == 5)  maskSettings[i]->Lock = !(maskSettings[i]->Lock);
             if (column == 1)

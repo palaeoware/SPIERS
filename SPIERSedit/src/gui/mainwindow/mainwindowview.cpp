@@ -213,7 +213,6 @@ QString MainWindow::TextForSliceSelectorBox(int i)
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
-    //qDebug()<<"in TTFSSB";
     int chars = 1;
     if (slices.files.count() > 9) chars = 2;
     if (slices.files.count() > 99) chars = 3;
@@ -222,10 +221,8 @@ QString MainWindow::TextForSliceSelectorBox(int i)
     if (slices.files.count() > 99999) chars = 6;
 
 
-    //qDebug()<<"in TTFSSB1"<<i;
     QString Fname = slices.files.at(i);
 
-    //qDebug()<<"TTFSSB-"<<Fname;
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
 
     QString sfname = Fname.mid(lastsep + 1);
@@ -238,7 +235,6 @@ QString MainWindow::TextForSliceSelectorBox(int i)
     else s += " (" + sfname + ")";
 
 
-    //qDebug()<<"out TTFSSB";
     return s;
 }
 

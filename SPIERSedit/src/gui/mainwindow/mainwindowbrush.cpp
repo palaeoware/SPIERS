@@ -514,18 +514,8 @@ void MainWindow::SetUpBrushEnabling()
     const ProjectPtr project = requireProject();
     if (project->brushSettings().threeD)
     {
-        //BrushSizeY->setEnabled(true);
-        //BrushSizeZ->setEnabled(true);
-        //Yaw->setEnabled(true);
-        //etPitch->setEnabled(true);
-        //Roll->setEnabled(true);
     }
     else
     {
-//      BrushSizeY->setEnabled(false);
-//      BrushSizeZ->setEnabled(false);
-//      Yaw->setEnabled(false);
-//      Pitch->setEnabled(false);
-//      Roll->setEnabled(false);
     }
 }

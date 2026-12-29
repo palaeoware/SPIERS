@@ -233,7 +233,6 @@ void CurvesPanel::refresh()
         selflags.append(sf);
     }
 
-    //qDebug()<<"RC3";
     CurvesTreeWidget->clear();
     m_items.clear(); //the rows are gone; a fresh project reuses the Ids
     QTreeWidgetItem *row;
@@ -274,19 +273,12 @@ void CurvesPanel::refresh()
         m_items[curves[i]->Id] = row; //store pointer
 
     }
-    //qDebug()<<"RC5";
     CurvesTreeWidget->resizeColumnToContents(0);
-    //qDebug()<<"RC5a";
     CurvesTreeWidget->resizeColumnToContents(3);
-    //qDebug()<<"RC5b";
     CurvesTreeWidget->setUpdatesEnabled(true);
-    //qDebug()<<"RC5c";
 
-    //qDebug()<<"RC5d";
     guiState().setRebuildingLists(false);
-    //qDebug()<<"RC5e";
     on_CurvesTreeWidget_itemSelectionChanged();
-    //qDebug()<<"RC6f";
 
     return;
 }
@@ -371,11 +363,8 @@ void CurvesPanel::on_CurvesTreeWidget_itemSelectionChanged()
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
     const int curveCount = project->curveCount();
-    //qDebug()<<"ISC1";
     if (guiState().rebuildingLists()) return;
-    //qDebug()<<"ISC2";
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems ();
-    //qDebug()<<"ISC3";
     if (selitems.count() != 1) project->setSelectedCurve(-1);
     else
     {
@@ -386,7 +375,6 @@ void CurvesPanel::on_CurvesTreeWidget_itemSelectionChanged()
             }
     }
 
-    //qDebug()<<"ISC4";
 
     //do the underlining trick
     for (int i = 0; i < CurvesTreeWidget->topLevelItemCount(); i++)
@@ -397,9 +385,7 @@ void CurvesPanel::on_CurvesTreeWidget_itemSelectionChanged()
         else  f.setUnderline(false);
         t->setFont(0, f);
     }
-    //qDebug()<<"ISC5";
     ShowImage(m_window->graphicsView);
-    //qDebug()<<"ISC6";
 }
 
 void CurvesPanel::on_Curve_Add_pressed()
@@ -414,30 +400,23 @@ void CurvesPanel::on_Curve_Add_pressed()
     QString s;
     QTextStream(&s) << "Curve " << project->curveCount() + 1;
     Curve *c = new Curve(*project, s);
-    //qDebug()<<"H1";
     project->addCurve(c);
     QStringList strings;
     strings.append("");
     strings.append("");
     strings.append("");
     strings.append("");
-    //qDebug()<<"H2";
 
     QTreeWidgetItem *item = new QTreeWidgetItem(strings);
     item->setFlags(Qt::ItemIsSelectable |  Qt::ItemIsEnabled);
     CurvesTreeWidget->addTopLevelItem(item);
-    //qDebug()<<"H3";
 
     project->adjustCurveCount(1);
 
-    //qDebug()<<"H4";
     m_items[c->Id] = item; //store pointer
     refreshItem(item, project->curveCount() - 1);
-    //qDebug()<<"H5";
     refresh();
-    //qDebug()<<"H6";
     ShowImage(m_window->graphicsView);
-    //qDebug()<<"H7";
 }
 
 void CurvesPanel::on_CurveDelete_pressed()

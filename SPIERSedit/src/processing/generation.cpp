@@ -116,11 +116,9 @@ void generateLCE(Project &project, WorkProgress &progress, const QList<int> &sel
 void generateRadial(Project &project, WorkProgress &progress, const QList<int> &selectedSlices, BeamHardening *bh)
 {
     const ProjectSlices slices = project.slices();
-    //qDebug()<<"Here";
     if (!bh->HasSample())
         return;
 
-    //qDebug()<<"... and Here";
     int c = selectedSlices.count();
     const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, {project.currentSegment()});
     progress.begin(QStringLiteral("Perfoming radial corrections ..."), true, c > 1);

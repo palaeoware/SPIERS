@@ -95,7 +95,6 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
     fmax = geometry.fwidth * geometry.fheight - 1;   //not downsampled
 
 
-    //   qDebug()<<"Doing resample";
 
     //do mirroring by setting loop parameters
     if (output.mirroring)
@@ -199,7 +198,6 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                         if (curves[sn]->Segment != 0) //0 means not in any seg
                         {
                             int segcv = curves[sn]->Segment - 1;
-                            //qDebug()<<usefile<<segcv<< UseSegs[segcv];
                             if (segments[segcv]->Activated && UseSegs[segcv])
                                 DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, false, maskBuffer);
                             else
@@ -352,11 +350,7 @@ break2:
             outsize /= 256;
             data[FAS + 3] = static_cast<uchar>(outsize);
 
-            //QDataStream ds(FullOutArray, QIODevice::WriteOnly);
 
-            //ds.setByteOrder(QDataStream::LittleEndian);
-            //ds<<((int)(comp1.size()-4));
-            //ds<<(int)-1;
 
             FullOutArray->append(comp1.right(comp1.size() - 4));
 

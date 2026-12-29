@@ -322,7 +322,6 @@ void MainWindow::Start()
 
 void MainWindow::BuildRecentFiles()
 {
-//  QAction *recentFileAction;
     int lastsep;
     QString name;
     int count = 0;
@@ -361,9 +360,7 @@ void MainWindow::BuildRecentFiles()
         name = rf.File.mid(lastsep + 1);
         name = name.left(name.length() - 4);
         QAction *recentFileAction = new QAction(name, this);
-        //recentFileAction->setVisible(true);
         recentFileAction->setStatusTip(rf.File);
-        //recentFileAction
         connect(recentFileAction, SIGNAL(triggered()),
                 this, SLOT(openRecentFile()));
         menuOpen_Recent->addAction(recentFileAction);

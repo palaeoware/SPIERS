@@ -37,7 +37,6 @@ SliceView::SliceView(QObject *parent) : QGraphicsView()
  */
 void SliceView::wheelEvent(QWheelEvent *event)
 {
-    //event->ignore();
     g_mainWindow->MouseZoom(event->angleDelta().y());
 
 }

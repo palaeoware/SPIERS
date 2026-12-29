@@ -80,38 +80,30 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
 
     if (i >= 0)
     {
-        //qDebug()<<"Trying cache copy";
         //Use cache copy
         if (compression > 0)
         {
             //use PNG version
-            //qDebug()<<"PNG";
             if (Caches[i]->GreyData[seg]->CompressedData)
             {
                 if (slot == nullptr) slot = new QImage;
                 slot->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
-                //qDebug()<<"ret from PNG";
                 return;
             }
         }
         else //uncompressed
         {
-            //qDebug()<<"uncom";
             if (Caches[i]->GreyData[seg]->Data) //there IS data
             {
                 //A shallow copy: the first write to slot detaches it from the cache's image
                 if (slot == nullptr) slot = new QImage;
                 *slot = *(Caches[i]->GreyData[seg]->Data);
-                //qDebug()<<"Got cached copy, returning";
                 return;
             }
 
         }
-        //qDebug()<<"Not cached";
-        //Error("Cache error");
     }
 
-    //qDebug()<<"Past cache";
     QString Fname = slices.files.at(fnum);
     QString sfname = segmentFileStem(Fname, workingFolder, seg);
 
@@ -144,9 +136,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
         }
         //Load it from disk
 
-        //qDebug()<<"Loading a file - "<<sfname;
         QFile f(sfname);
-        //qDebug()<<"sfname"<<f.exists();
         if ((f.exists()))
         {
             if (slot == nullptr) slot = new QImage;
@@ -160,14 +150,11 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
                 slot->fill(0);
                 return;
             }
-            //qDebug()<<"Loaded "<<sfname<<"- success is "<<r;
             //if it fails - just try again!
             while (r == false || slot->isNull())
             {
-                //qDebug()<<"In warning";
                 s_segmentImageLoadFailedHandler(sfname);
                 r = slot->load(sfname);
-                //qDebug()<<"Tried again, now OK. tbuff is "<<tbuff;
             }
         }
         else
@@ -185,21 +172,17 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
         }
     }
 
-    //qDebug()<<"GCI2";
     int newcache = project.sliceCache().obtainIndex(fnum, project.segmentCount(), cacheMemoryLimit()); //gets index (may be new) for this to be cached in
     //add new entries for segments
     while (Caches[newcache]->GreyData.count() <= seg) Caches[newcache]->GreyData.append(new CacheGreyData);
 
     if (compression == 0)
     {
-//                qDebug()<<"Putting into cache... item "<<newcache;
         delete Caches[newcache]->GreyData[seg]->Data;
         Caches[newcache]->GreyData[seg]->Data = new QImage(*slot); //the cache's own (shallow) copy
-//                qDebug()<<"Stashed OK";
     }
     else
     {
-//                qDebug()<<"Putting into cache (compressed)... item "<<newcache;
         delete Caches[newcache]->GreyData[seg]->CompressedData;
         Caches[newcache]->GreyData[seg]->CompressedData = new QByteArray;
         QBuffer buffer(Caches[newcache]->GreyData[seg]->CompressedData);
@@ -273,7 +256,6 @@ void saveSegmentImage(Project &project, int fnum, int seg)
     project.sliceWriter().writeImage(sfname, *greyArrays[seg], appSettings().fileCompressionLevel());
 
     //and insert into cache
-    //qDebug()<<"GCI3";
     int newcache = obtainSliceCacheIndex(project, fnum); //gets index (may be new) for this to be cached in
 
     //Caching

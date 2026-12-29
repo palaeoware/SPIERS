@@ -47,7 +47,6 @@ void InitImage(QGraphicsView *gv)
     const ProjectSlices slices = project->slices();
     //Set up all display objects after a load
 
-//  if (Active==false) return;
 
     QGraphicsPixmapItem *mainImage = new QGraphicsPixmapItem(slices.files.at(0));
     guiState().setMainImage(mainImage);
@@ -71,13 +70,10 @@ void ShowImage(QGraphicsView *gv)
 {
     const ProjectPtr project = requireProject();
     const ProjectGeometry geometry = project->geometry();
-    //qDebug()<<"Here in Graphics View2";
     QTransform identity; //will default to this
     if (guiState().active() == false) return;
     QImage myimage(geometry.cwidth, geometry.cheight, QImage::Format_RGB32);
 
-    //qDebug()<<cwidth;
-    //qDebug()<<cheight;
 
     AlterImage(*project, &myimage); //Preprocess original image (contrast, transparency), add new one
     guiState().mainImage()->setPixmap(QPixmap::fromImage(myimage));

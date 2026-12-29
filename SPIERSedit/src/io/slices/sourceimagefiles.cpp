@@ -130,7 +130,6 @@ void loadSourceImage(Project &project, int fnum)
     else
     {
 past:  //so can get here with a valid cache entry but no colour file
-//      qDebug()<<"Didn't find cache entry, loading from disk";
 
         QImage Data;
         const bool read = readSourceImage(project, slices.files.at(fnum), geometry, Data);

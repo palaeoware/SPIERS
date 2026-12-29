@@ -47,7 +47,6 @@ int GetShort(QDataStream *in, int &readErrors)
     * in >> val;
     if (in->status())
     {
-        //qDebug() << "getshort" << in->status();
         readErrors++;
     }
     return static_cast<int>(val);
@@ -59,7 +58,6 @@ static int GetInt(QDataStream *in, int &readErrors)
     *in >> val;           // extract int - hope endianness is correct!
     if (in->status())
     {
-        //qDebug() << "getint" << in->status();
         readErrors++;
     }
     return val;
@@ -71,7 +69,6 @@ static int GetBool(QDataStream *in, int &readErrors)
     *in >> val;           // extract int - hope endianness is correct!
     if (in->status())
     {
-        //qDebug() << "getbool" << in->status();
         readErrors++;
     }
     if (val < 0) return true;
@@ -92,7 +89,6 @@ static int GetVariantInt(QDataStream *in, int &readErrors)
         test = GetShort(in, readErrors);
         if (in->status())
         {
-            //qDebug() << "getvariantint" << in->status();
             readErrors++;
         };
         return test;
@@ -105,7 +101,6 @@ static double GetDouble(QDataStream *in, int &readErrors)
     *in >> test;
     if (in->status())
     {
-        //qDebug() << "getdouble" << in->status();
         readErrors++;
     };
     return test;
@@ -116,7 +111,6 @@ static void GetBytes(QDataStream *in, char *ptr, int bytes, int &readErrors)
     in->readRawData(ptr, bytes);
     if (in->status())
     {
-        //qDebug() << "getbytes" << in->status();
         readErrors++;
     };
     return;
@@ -150,7 +144,6 @@ static QString GetString(QDataStream *in, int &readErrors)
 
     if (in->status())
     {
-        //qDebug() << "getstring" << in->status();
         readErrors++;
     };
     return text;
@@ -392,7 +385,6 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
         if (MaskWrite[n]) mask->Write = *MaskWrite[n];
         if (MaskContrasts[n]) mask->Contrast = *MaskContrasts[n];
         if (MaskLock[n]) mask->Lock = *MaskLock[n];
-        //MasksSettings[n]->ListOrder=n;
     }
 
     //Next up is polynomial generation settings for segments.
@@ -450,8 +442,6 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
     //Curves. All easy I hope.
     project.setCurveCount(shortOr(project.curveCount()));
-    //qDeleteAll(Curves.begin(), Curves.end());
-    //Curves.clear();
 
     project.updateSlices([](ProjectSlices &slices)
     {
@@ -514,31 +504,10 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     qDeleteAll(project.takeOutputObjects());
     project.setOutputObjectsCount(0);
 
-    //  for (n=0; n<OutputObjectsCount; n++)
-//      {sstring.sprintf("Output Object %d",n+1); OutputObjects.append(new OutputObject(sstring));}
-
-    //stash keys and resamples
-    /*  for (n=0; n<project.outputObjectsCount(); n++)
-        {
-            project.outputObjects()[n]->Key=static_cast<uchar>(OutKeys[n]);
-            project.outputObjects()[n]->Resample=static_cast<int>(OutResamples[n]);
-        }
-    */
+    // Which masks and segments each output object holds: read past, output objects are not imported
     for (o = 0; o < LEGACY_MASKS; o++) for (m = 0; m < LEGACY_SEGMENTS; m++) for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
             {
                 temp = GetBool(in, readErrors);
-                /*      if (n<project.outputObjectsCount())
-                        {
-                            if (temp) //mask o and seg m are a pair for object n
-                            {
-                                project.outputObjects()[n]->ComponentMasks.append(o);
-                                project.outputObjects()[n]->ComponentSegments.append(m);
-                                project.outputObjects()[n]->ComponentCount++;
-                            }
-                            //OutputObjects[n]->ListOrder=n;
-
-                        }
-                */
             }
 
     project.setPixPerMM(doubleOr(project.pixPerMM()));
@@ -655,12 +624,6 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     for (m = 0; m < LEGACY_CURVES; m++) for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++) //out curves
         {
             temp = GetBool(in, readErrors);
-            /*      if (temp) //curve m is in object n
-                    {
-                        project.outputObjects()[n]->CurveComponents.append(m);
-                        project.outputObjects()[n]->CurveComponentCount++;
-                    }
-            */
         }
 
     project.updateSlices([](ProjectSlices &slices)
@@ -678,7 +641,6 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
         DumpSettings(project);
     }
 
-//  qDebug()<<"Finished Import";
     return;
 }
 
@@ -692,10 +654,6 @@ bool GetSettings(Project &project, QDir srcdir)
 
     QString Fname = srcdir.canonicalPath() + "/" +  "settings.dat";
 
-    //Files.at(CurrentFile);
-    //int lastsep=Fname.lastIndexOf("\\");  //this is last separator in path
-    //QString sfname=Fname.left(lastsep);
-    //sfname.append("/"+SettingsFileName+"/settings.dat");
 
     QFile file(Fname);
     if (!file.open(QIODevice::ReadOnly))

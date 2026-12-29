@@ -498,7 +498,6 @@ void MLCachedAccess::ResizeCache()
 
         //easy case - add new cache entries.
         int entriesToAdd = newCacheLength - oldCacheLength;
-        //qDebug()<<"Adding "<<entriesToAdd<<" new entries";
         for (int i = 0; i < entriesToAdd; i++)
         {
             cachedSlices.append(new MLCachedSlice(features.count(), -1, this));
@@ -511,12 +510,10 @@ void MLCachedAccess::ResizeCache()
     if (newCacheLength < oldCacheLength)
     {
         int entriesToRemove = oldCacheLength - newCacheLength;
-        //qDebug()<<"Removing "<<entriesToRemove<<" new entries";
         for (int i = 0; i < entriesToRemove; i++)
         {
             int removeIndex = FindReusableCacheSlot();
 
-            //qDebug()<<"Removing index "<<removeIndex<< " for slice "<<slicesByCacheIndex[removeIndex];
             if (slicesByCacheIndex[removeIndex] != -1)
             {
                 //Shuffle all indices in the pointer array by one where needed
@@ -542,8 +539,6 @@ void MLCachedAccess::ResizeCache()
 
         }
 
-        //qDebug()<<"After reduction, slicesByCacheIndex count "<<slicesByCacheIndex.count();
-        //qDebug()<<"After reduction, cacheIndicesBySlice count "<<cacheIndicesBySlice.count();
 
         return;
     }

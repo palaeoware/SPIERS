@@ -338,8 +338,6 @@ void GenerationPanel::on_SpinBoxRangeTop_valueChanged(int v)
     if (guiState().active())
     {
         segments[project->currentSegment()]->RangeTop = v;
-        //SpinBoxRangeBase->setMaximum(v-1);
-        //SpinBoxRangeBase->setMaximum(Segments[CurrentSegment]->RangeTop-1);
         if (v <= segments[project->currentSegment()]->RangeBase)
             SpinBoxRangeTop->setValue(segments[project->currentSegment()]->RangeBase + 1);
         else

@@ -228,7 +228,6 @@ void OutputObjectsPanel::drawChildren( QList <bool> selflags, int parent)
 
         if (lowestindex >= 0)
         {
-            //qDebug()<<"Adding for index"<<i<<" Name "<<OutputObjects[i]->Name;
             usedflags[i] = true;
 
 
@@ -346,25 +345,6 @@ void OutputObjectsPanel::refresh()
     guiState().setRebuildingLists(false);
     on_OutputObjectsTreeWidget_itemSelectionChanged();
 
-    /*
-     for (int i=0; i<project->outputObjectsCount(); i++)
-    {   qDebug()<<"Output object"<<i<<" WI="<<item(i)<<" Name"<<project->outputObjects()[i]->Name;
-        //if (OutputObjects[i]->widgetitem==0)
-        {
-            qDebug()<<project->outputObjects()[i]->Resample;
-            qDebug()<<project->outputObjects()[i]->ListOrder;
-            qDebug()<<project->outputObjects()[i]->IsGroup;
-            qDebug()<<project->outputObjects()[i]->Parent;
-            qDebug()<<project->outputObjects()[i]->Key;
-            qDebug()<<project->outputObjects()[i]->Show;
-            qDebug()<<project->outputObjects()[i]->Merge;
-            qDebug()<<project->outputObjects()[i]->Expanded;
-            qDebug()<<project->outputObjects()[i]->ComponentMasks.count();
-            qDebug()<<project->outputObjects()[i]->ComponentSegments.count();
-            qDebug()<<project->outputObjects()[i]->CurveComponents.count();
-        }
-    }
-    */
     return;
 }
 

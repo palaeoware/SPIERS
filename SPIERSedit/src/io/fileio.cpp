@@ -217,7 +217,6 @@ void ApplyDefaultSettings(Project &project)
     {
         generation.gradientMaxDistValue = 10;
     });
-    //qDebug()<<"Done defaults";
     guiState().setGradientPreview(false);
     project.setCurrentFile(0);
     project.updateDisplaySettings([&](ProjectDisplaySettings &display)
@@ -373,7 +372,6 @@ void DumpSettings(Project &project)
     const int curveCount = project.curveCount();
     const ProjectSlices slices = project.slices();
     const ProjectGeometry geometry = project.geometry();
-    //Message("HERE");
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
     qDebug() << QString("SPIERSedit settings file");
     qDebug() << static_cast<int>(SPEFILEVERSION);
@@ -400,24 +398,18 @@ void DumpSettings(Project &project)
     qDebug() << generation.rangeHardFill << generation.rangeSelectedOnly << output.mirroring;
     qDebug() << output.pixelSensitivity << output.xyDownsample << output.zDownsample << brushSettings.square;
 
-    //qDebug().writeRawData(SampleArray.data(),SampleArraySize*4);
     foreach (QString str, slices.files) qDebug() << str;
 
     //It seems there ARE no segments - just reading masks -
     foreach (class Segment *seg, segments)
     {
         qDebug() << seg->Name;
-        //qDebug()<<"HERE";
         qDebug() << seg->Colour[0] << seg->Colour[1] << seg->Colour[2]; //r,g,b
         qDebug() << seg->LinPercent[0] << seg->LinPercent[1] << seg->LinPercent[2]; //r,g,b
         qDebug() << seg->LinGlobal << seg->LinInvert << seg->NeighbourBright << seg->NeighbourSparse;
         qDebug() << seg->NeighbourSingle << seg->PolyKall << seg->PolyOrder << seg->PolySparse;
         qDebug() << seg->PolyRetries << seg->PolyConverge << seg->PolyScale << seg->PolyContrast;
         qDebug() << seg->RangeBase << seg->RangeTop << seg->RangeGradient << seg->RangeCenter;
-        //qDebug()<<"HERE";
-        //for(n=0; n<10; n++) qDebug()<<seg->PolyRedConsts[n];
-        //for(n=0; n<10; n++) qDebug()<<seg->PolyGreenConsts[n];
-        //for(n=0; n<10; n++) qDebug()<<seg->PolyBlueConsts[n];
     }
 
     foreach (class Mask *m, maskSettings)
@@ -433,8 +425,6 @@ void DumpSettings(Project &project)
         qDebug() << c->Name;
         qDebug() << c->Colour[0] << c->Colour[1] << c->Colour[2]; //r,g,b
         qDebug() << c->Closed << c->Filled << c->Segment;
-        //for (n=0; n<c->SplineCount; n++) qDebug()<<c->SplineX[n];
-        //for (n=0; n<c->SplineCount; n++) qDebug()<<c->SplineY[n];
     }
 
     foreach (class OutputObject *o, outputObjects)
@@ -442,11 +432,6 @@ void DumpSettings(Project &project)
         qDebug() << o->Name;
         qDebug() << o->Resample;
         qDebug() << o->Colour[0] << o->Colour[1] << o->Colour[2]; //r,g,b
-        //for (n=0; n<o->ComponentCount; n++) qDebug()<<o->ComponentMasks[n];
-        //for (n=0; n<o->ComponentCount; n++) qDebug()<<o->ComponentSegments[n];
-        //qDebug() << o->ComponentCount;
-        //for (n=0; n<o->CurveComponentCount; n++) qDebug()<<o->CurveComponents[n];
-        //qDebug() << o->CurveComponentCount;
     }
 }
 

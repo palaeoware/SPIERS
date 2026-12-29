@@ -850,7 +850,6 @@ cv::Mat MLFileIO::LoadMatFromImageFile(Project &project, int sliceIndex, bool ex
     //Next one can happen if it's a grayscale image accidentally saved as colour
     if (img.type() == CV_8UC3 && !expectColour)
     {
-        //qDebug()<<"Images are saved in colour mode but really grayscale";
         cv::Mat mat32;
 
         cv::cvtColor(img, mat32, cv::COLOR_BGR2GRAY);

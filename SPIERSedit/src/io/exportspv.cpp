@@ -878,7 +878,6 @@ void ExportSPV::Run(Project &project, int flag)
         }
         Object->SetUpForRender(project);
         Object->Outputarray.resize(awidth * aheight);
-        //qDebug()<<"Object name"<<Object->Name<<"MasksList"<<Object->UseMasks<<"SegList"<<Object->UseSegs<<"OA:"<<Object->Outputarray.size()<<fwidth<<fheight<<fwidth*fheight;
     }
 
     const int fmax = (geometry.fwidth * geometry.fheight) - 1;
