@@ -26,13 +26,14 @@
 
 extern void ShowInfo(int x, int y)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
-    QByteArray &lockBuffer = requireProject()->locks();
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const QList<Segment *> segments = requireProject()->segments();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QVector<int> &segmentMapBuffer = project->segmentMap();
+    QByteArray &lockBuffer = project->locks();
+    QByteArray &maskBuffer = project->masks();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const QList<Segment *> segments = project->segments();
+    const ProjectGeometry geometry = project->geometry();
 
     //x and y are in HiRes
     int lx, ly;

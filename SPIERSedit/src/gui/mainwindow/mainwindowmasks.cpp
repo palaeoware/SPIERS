@@ -41,6 +41,7 @@
 
 bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
 {
+    const ProjectPtr project = requireProject();
     if (m_mlInterface == nullptr)
     {
         Message(QStringLiteral("Mask flood fill is unavailable"));
@@ -54,7 +55,7 @@ bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
                              x,
                              y,
                              maskId,
-                             requireProject()->brushSettings().size,
+                             project->brushSettings().size,
                              maskFloodFillSegmentationInfluenceSpinBox->value(),
                              maskFloodFillGrabCutIterationsSpinBox->value(),
                              maskFloodFillFillHolesCheckBox->isChecked(),
@@ -74,8 +75,9 @@ bool MainWindow::MaskFloodFillForAllClicks() const
 
 void MainWindow::on_actionLock_Selected_Masks_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Lock masks"));
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
         maskSettings[i]->Lock = true;
@@ -85,8 +87,9 @@ void MainWindow::on_actionLock_Selected_Masks_triggered()
 
 void MainWindow::on_actionUnlock_Selected_Masks_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Unlock masks"));
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
         maskSettings[i]->Lock = false;
@@ -96,8 +99,9 @@ void MainWindow::on_actionUnlock_Selected_Masks_triggered()
 
 void MainWindow::on_actionShow_Selected_Masks_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Show masks"));
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
         maskSettings[i]->Show = true;
@@ -108,8 +112,9 @@ void MainWindow::on_actionShow_Selected_Masks_triggered()
 
 void MainWindow::on_actionUnShow_Selected_Masks_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Hide masks"));
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
         maskSettings[i]->Show = false;
@@ -120,8 +125,9 @@ void MainWindow::on_actionUnShow_Selected_Masks_triggered()
 
 void MainWindow::on_actionWrite_Selected_Masks_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Allow writing to masks"));
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
         maskSettings[i]->Write = true;
@@ -131,8 +137,9 @@ void MainWindow::on_actionWrite_Selected_Masks_triggered()
 
 void MainWindow::on_actionUnWrite_Selected_Masks_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Stop writing to masks"));
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
         maskSettings[i]->Write = false;
@@ -153,8 +160,9 @@ void MainWindow::on_actionDelete_selected_mask_s_triggered()
 
 void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
 {
+    const ProjectPtr project = requireProject();
     if (event.MaskChanges.isEmpty() && event.SegmentChanges.isEmpty()) return;
-    const QList<Mask *> masks = requireProject()->maskSettings();
+    const QList<Mask *> masks = project->maskSettings();
     for (const UndoMaskChange &change : event.MaskChanges)
     {
         Mask *mask = nullptr;
@@ -173,7 +181,7 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
         mask->Lock = properties.Lock;
         mask->ListOrder = properties.ListOrder;
     }
-    const QList<Segment *> segments = requireProject()->segments();
+    const QList<Segment *> segments = project->segments();
     bool activationChanged = false;
     bool previewChanged = false;
     for (const UndoSegmentChange &change : event.SegmentChanges)
@@ -208,7 +216,7 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     }
     if (activationChanged)
     {
-        ResetFilesDirty(*requireProject());
+        ResetFilesDirty(*project);
         guiState().rangeScene()->Refresh();
     }
     outputObjectsPanel->refresh(); //output object names come from masks and segments
@@ -220,65 +228,68 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
 
 void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     ProgressDialog cop;
-    if (requireProject()->currentFile() == 0) Message("This is the first slice image in the dataset");
+    if (project->currentFile() == 0) Message("This is the first slice image in the dataset");
     else
     {
-        if (copyMasksToSlices(*requireProject(), cop, requireProject()->currentFile() - 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
+        if (copyMasksToSlices(*project, cop, project->currentFile() - 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
         ResetUndo();
         //do advance/back
-        if (requireProject()->editingOptions().masksMoveForward)
+        if (project->editingOptions().masksMoveForward)
         {
-            if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
-            else SliderPos->setValue(requireProject()->currentFile() + 2);
+            if (project->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+            else SliderPos->setValue(project->currentFile() + 2);
         }
-        else if (requireProject()->editingOptions().masksMoveBack)
+        else if (project->editingOptions().masksMoveBack)
         {
-            if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
-            else SliderPos->setValue(requireProject()->currentFile());
+            if (project->currentFile() == 0) Message ("This is the first file - can't move back!");
+            else SliderPos->setValue(project->currentFile());
         }
     }
 }
 
 void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current actually
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     ProgressDialog cop;
-    if (copyMasksToSlices(*requireProject(), cop, requireProject()->currentFile(), selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
+    if (copyMasksToSlices(*project, cop, project->currentFile(), selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
     ResetUndo();
     //do advance/back
-    if (requireProject()->editingOptions().masksMoveForward)
+    if (project->editingOptions().masksMoveForward)
     {
-        if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
-        else SliderPos->setValue(requireProject()->currentFile() + 2);
+        if (project->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+        else SliderPos->setValue(project->currentFile() + 2);
     }
-    else if (requireProject()->editingOptions().masksMoveBack)
+    else if (project->editingOptions().masksMoveBack)
     {
-        if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
-        else SliderPos->setValue(requireProject()->currentFile());
+        if (project->currentFile() == 0) Message ("This is the first file - can't move back!");
+        else SliderPos->setValue(project->currentFile());
     }
 }
 
 void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next actually
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     ProgressDialog cop;
-    if (requireProject()->currentFile() == slices.fileCount - 1) Message("This is the last slice image in the dataset");
+    if (project->currentFile() == slices.fileCount - 1) Message("This is the last slice image in the dataset");
     else
     {
-        if (copyMasksToSlices(*requireProject(), cop, requireProject()->currentFile() + 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
+        if (copyMasksToSlices(*project, cop, project->currentFile() + 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
 
         //do advance/back
-        if (requireProject()->editingOptions().masksMoveForward)
+        if (project->editingOptions().masksMoveForward)
         {
-            if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
-            else SliderPos->setValue(requireProject()->currentFile() + 2);
+            if (project->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+            else SliderPos->setValue(project->currentFile() + 2);
         }
-        else if (requireProject()->editingOptions().masksMoveBack)
+        else if (project->editingOptions().masksMoveBack)
         {
-            if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
-            else SliderPos->setValue(requireProject()->currentFile());
+            if (project->currentFile() == 0) Message ("This is the first file - can't move back!");
+            else SliderPos->setValue(project->currentFile());
         }
 
         ResetUndo();
@@ -287,26 +298,27 @@ void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next ac
 
 void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy from selected to current
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     if (SliceSelectorList->selectedItems().count() == 0 || SliceSelectorList->selectedItems().count() > 1 || (SliceSelectorList->selectedItems().count() == 1
-                                                                                                              && SliceSelectorList->item(requireProject()->currentFile())->isSelected()))
+                                                                                                              && SliceSelectorList->item(project->currentFile())->isSelected()))
         Message("Select ONE other slice to copy from");
     else
         for (int i = 0; i < slices.fileCount; i++)
             if (SliceSelectorList->item(i)->isSelected())
             {
-                if (copyMasksToCurrentSlice(*requireProject(), i, masksPanel->selectedMasks())) ShowImage(graphicsView);
+                if (copyMasksToCurrentSlice(*project, i, masksPanel->selectedMasks())) ShowImage(graphicsView);
 
                 //do advance/back
-                if (requireProject()->editingOptions().masksMoveForward)
+                if (project->editingOptions().masksMoveForward)
                 {
-                    if (requireProject()->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
-                    else SliderPos->setValue(requireProject()->currentFile() + 2);
+                    if (project->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+                    else SliderPos->setValue(project->currentFile() + 2);
                 }
-                else if (requireProject()->editingOptions().masksMoveBack)
+                else if (project->editingOptions().masksMoveBack)
                 {
-                    if (requireProject()->currentFile() == 0) Message ("This is the first file - can't move back!");
-                    else SliderPos->setValue(requireProject()->currentFile());
+                    if (project->currentFile() == 0) Message ("This is the first file - can't move back!");
+                    else SliderPos->setValue(project->currentFile());
                 }
                 ResetUndo();
             }
@@ -314,9 +326,10 @@ void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy fro
 
 void MainWindow::on_actionMask_Advance_slice_after_copy_operation_toggled(bool )
 {
+    const ProjectPtr project = requireProject();
     if (actionMask_Advance_slice_after_copy_operation->isChecked() )
     {
-        requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+        project->updateEditingOptions([](ProjectEditingOptions &options)
         {
             options.masksMoveBack = false;
             options.masksMoveForward = true;
@@ -325,7 +338,7 @@ void MainWindow::on_actionMask_Advance_slice_after_copy_operation_toggled(bool )
     }
     else
     {
-        requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+        project->updateEditingOptions([](ProjectEditingOptions &options)
         {
             options.masksMoveForward = false;
         });
@@ -334,9 +347,10 @@ void MainWindow::on_actionMask_Advance_slice_after_copy_operation_toggled(bool )
 
 void MainWindow::on_actionMaskGo_back_one_slice_after_copy_toggled(bool )
 {
+    const ProjectPtr project = requireProject();
     if (actionMaskGo_back_one_slice_after_copy->isChecked() )
     {
-        requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+        project->updateEditingOptions([](ProjectEditingOptions &options)
         {
             options.masksMoveForward = false;
             options.masksMoveBack = true;
@@ -345,7 +359,7 @@ void MainWindow::on_actionMaskGo_back_one_slice_after_copy_toggled(bool )
     }
     else
     {
-        requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
+        project->updateEditingOptions([](ProjectEditingOptions &options)
         {
             options.masksMoveBack = false;
         });
@@ -354,6 +368,7 @@ void MainWindow::on_actionMaskGo_back_one_slice_after_copy_toggled(bool )
 
 void MainWindow::on_actionCreate_mask_from_curve_triggered()
 {
+    const ProjectPtr project = requireProject();
     ProgressDialog cop;
-    if (masksFromCurves(*requireProject(), cop, selectedSlices(), curvesPanel->selectedCurves())) ShowImage(graphicsView);
+    if (masksFromCurves(*project, cop, selectedSlices(), curvesPanel->selectedCurves())) ShowImage(graphicsView);
 }

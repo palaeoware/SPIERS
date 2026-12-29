@@ -64,15 +64,17 @@ void SegmentsPanel::setMainWindow(MainWindow *window)
 
 QTreeWidgetItem *SegmentsPanel::item(int index) const
 {
-    const QList<Segment *> segments = requireProject()->segments();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
     if (index < 0 || index >= segments.count()) return nullptr;
     return m_items.value(segments[index]->Id, nullptr);
 }
 
 QList<int> SegmentsPanel::selectedSegments() const
 {
+    const ProjectPtr project = requireProject();
     QList<int> selected;
-    const int segmentCount = requireProject()->segmentCount();
+    const int segmentCount = project->segmentCount();
     for (int i = 0; i < segmentCount; i++)
     {
         QTreeWidgetItem *row = item(i);
@@ -102,9 +104,10 @@ void SegmentsPanel::applyColumnWidths()
 
 void SegmentsPanel::on_SegmentMoveUp_pressed()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Move segment up"));
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     //Move selected segment up list - code from masks equivalent
     SegmentsTreeWidget->setUpdatesEnabled(false);
 
@@ -152,9 +155,10 @@ void SegmentsPanel::on_SegmentMoveUp_pressed()
 
 void SegmentsPanel::on_SegmentMoveDown_pressed()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Move segment down"));
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     //Move selected segment down list - code from masks equivalent
     SegmentsTreeWidget->setUpdatesEnabled(false);
 
@@ -209,16 +213,17 @@ void SegmentsPanel::on_SegmentMoveDown_pressed()
  */
 void SegmentsPanel::refreshItem(QTreeWidgetItem *item, int i)
 {
-    const QList<Segment *> segments = requireProject()->segments();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
     /// Return early if index is out of range
     if (i < 0) return;
     /// Create color swatch for segment color
     QLabel *test = new ColourSwatchLabel(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2]));
 
     item->setText(0, " ");
-    if (requireProject()->currentSegment() == i && requireProject()->currentRightSegment() != i) item->setText(0, "L");
-    if (requireProject()->currentRightSegment() == i && requireProject()->currentSegment() != i) item->setText(0, "R");
-    if (requireProject()->currentRightSegment() == i && requireProject()->currentSegment() == i) item->setText(0, "B");
+    if (project->currentSegment() == i && project->currentRightSegment() != i) item->setText(0, "L");
+    if (project->currentRightSegment() == i && project->currentSegment() != i) item->setText(0, "R");
+    if (project->currentRightSegment() == i && project->currentSegment() == i) item->setText(0, "B");
 
     SegmentsTreeWidget->setItemWidget (item, 2, test);
 
@@ -252,8 +257,9 @@ void SegmentsPanel::refreshItem(QTreeWidgetItem *item, int i)
  */
 void SegmentsPanel::refresh()
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     /// Guard against calls with no active dataset
     if (segmentCount <= 0 || segments.empty())
         return;
@@ -341,8 +347,9 @@ void SegmentsPanel::refresh()
 
 void SegmentsPanel::on_SegmentAdd_pressed()
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
     //New Segment
     //Creates a new segment and adds it to the list
     //Will need to (a) Create segment structure and add it to segments
@@ -353,18 +360,18 @@ void SegmentsPanel::on_SegmentAdd_pressed()
 
     // The cache is emptied and the slice reloaded from disk below: save this
     // slice's unsaved painting first, as segment delete does.
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    saveChangedSliceData(*project, project->currentFile());
 
     // The files first (Escape stops their writing): the segment is added only once all exist
     {
         ProgressDialog cop;
-        if (!makeNewSegmentFiles(*requireProject(), cop, requireProject()->segmentCount())) return;
+        if (!makeNewSegmentFiles(*project, cop, project->segmentCount())) return;
     }
 
     QString s;
-    QTextStream(&s) << "Segment " << requireProject()->segmentCount() + 1;
-    Segment *m = new Segment(*requireProject(), s);
-    requireProject()->addSegment(m);
+    QTextStream(&s) << "Segment " << project->segmentCount() + 1;
+    Segment *m = new Segment(*project, s);
+    project->addSegment(m);
     QStringList strings;
     strings.append("");
     strings.append("");
@@ -380,29 +387,30 @@ void SegmentsPanel::on_SegmentAdd_pressed()
 
     // Hold the slice cache's lock while the cache is emptied and the segment
     // count grows: the 3D preview build reads the cache under it.
-    QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
+    QRecursiveMutex &cacheMutex = project->sliceCache().mutex();
     cacheMutex.lock();
-    clearSliceCache(*requireProject());
-    requireProject()->adjustSegmentCount(1);
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    clearSliceCache(*project);
+    project->adjustSegmentCount(1);
+    loadSliceData(*project, project->currentFile());
 
     m_items[m->Id] = item; //store pointer
-    refreshItem(item, requireProject()->segmentCount() - 1);
+    refreshItem(item, project->segmentCount() - 1);
     refresh();
     m_window->mainToolboxPanel->refreshSegmentBoxes();
     ShowImage(m_window->graphicsView);
     cacheMutex.unlock();
     //no need to do a showimage - am creating these files empty
     //DumpSettings();
-    ResetFilesDirty(*requireProject());
+    ResetFilesDirty(*project);
     m_window->mlInterface()->ResetRFAndSample();
 }
 
 void SegmentsPanel::on_SegmentDelete_pressed()
 {
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    const ProjectPtr project = requireProject();
+    const int segmentCount = project->segmentCount();
+    const ProjectSlices slices = project->slices();
+    saveChangedSliceData(*project, project->currentFile());
     const QList<int> list = selectedSegments();
     if (list.count() == segmentCount)
     {
@@ -418,28 +426,29 @@ void SegmentsPanel::on_SegmentDelete_pressed()
         {
             // Hold the slice cache's lock while the segment files are deleted and
             // renamed: the 3D preview build reads the cache, and the files, under it.
-            QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
-            clearSliceCache(*requireProject());
+            QMutexLocker<QRecursiveMutex> locker(&project->sliceCache().mutex());
+            clearSliceCache(*project);
             ProgressDialog dialog;
-            deleteSegments(*requireProject(), dialog, list);
+            deleteSegments(*project, dialog, list);
 
             m_window->CleanseOutputObjects();
             refresh();
             m_window->curvesPanel->refresh();
             m_window->mainToolboxPanel->refreshSegmentBoxes();
-            forgetCachedSegmentImages(*requireProject());
-            loadSliceData(*requireProject(), requireProject()->currentFile());
+            forgetCachedSegmentImages(*project);
+            loadSliceData(*project, project->currentFile());
             ShowImage(m_window->graphicsView);
             m_window->ResetUndo();
             m_window->mlInterface()->ResetRFAndSample();
         }
     }
-    ResetFilesDirty(*requireProject());
+    ResetFilesDirty(*project);
 }
 
 void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const int segmentCount = project->segmentCount();
 
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
     if (guiState().listPressIsDoubleClick(item, column))
@@ -456,8 +465,8 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int
             {
                 if (this->item(i) == item)
                 {
-                    int o = requireProject()->currentRightSegment();
-                    requireProject()->setCurrentRightSegment(i);
+                    int o = project->currentRightSegment();
+                    project->setCurrentRightSegment(i);
                     if (o >= 0) refreshSegment(o); //not if delete all!
                     refreshItem(item, i);
                     m_window->mainToolboxPanel->refreshSegmentBoxes();
@@ -470,12 +479,12 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int
             {
                 if (this->item(i) == item)
                 {
-                    int o = requireProject()->currentSegment();
-                    requireProject()->setCurrentSegment(i);
+                    int o = project->currentSegment();
+                    project->setCurrentSegment(i);
                     refreshItem(item, i);
                     refreshSegment(o);
                     m_window->mainToolboxPanel->refreshSegmentBoxes();
-                    m_window->SetUpGenerationToolbox(requireProject()->currentSegment());
+                    m_window->SetUpGenerationToolbox(project->currentSegment());
                     ShowImage(m_window->graphicsView);
                 }
             }
@@ -485,8 +494,9 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int
 
 void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     if (guiState().listDoubleClickTimer().elapsed() < 100) return; //avoid double calls
     //invert a yes/no etc - code largely from masks version
     for (int i = 0; i < segmentCount; i++)
@@ -501,7 +511,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
             if (column == 3)
             {
                 segments[i]->Activated = !(segments[i]->Activated);
-                ResetFilesDirty(*requireProject());
+                ResetFilesDirty(*project);
                 guiState().rangeScene()->Refresh();
             }
 
@@ -537,8 +547,9 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
 
 void SegmentsPanel::on_SegmentsTreeWidget_itemSelectionChanged()
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     if (guiState().rebuildingLists()) return; //do the underlining trick
     for (int i = 0; i < SegmentsTreeWidget->topLevelItemCount(); i++)
     {
@@ -557,12 +568,12 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemSelectionChanged()
         {
             if (item(i)->isSelected())
             {
-                int o = requireProject()->currentSegment();
-                requireProject()->setCurrentSegment(i);
+                int o = project->currentSegment();
+                project->setCurrentSegment(i);
                 refreshSegment(i);
                 refreshSegment(o);
                 m_window->mainToolboxPanel->refreshSegmentBoxes();
-                m_window->SetUpGenerationToolbox(requireProject()->currentSegment());
+                m_window->SetUpGenerationToolbox(project->currentSegment());
                 ShowImage(m_window->graphicsView);
                 guiState().rangeScene()->Refresh();
             }

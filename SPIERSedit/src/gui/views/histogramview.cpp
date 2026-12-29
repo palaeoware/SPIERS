@@ -59,9 +59,10 @@ void HistogramView::resizeEvent ( QResizeEvent *event )
  */
 void HistogramView::Refresh()
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QByteArray &lockBuffer = requireProject()->locks();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &lockBuffer = project->locks();
 
     if (!guiState().active()) return;
     int bins[256];
@@ -69,18 +70,18 @@ void HistogramView::Refresh()
     for (int i = 0; i < 256; i++)
         bins[i] = 0;
 
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project->geometry();
 
-    if (requireProject()->currentSegment() >= greyArrays.count() || !greyArrays[requireProject()->currentSegment()] || greyArrays[requireProject()->currentSegment()]->isNull())
+    if (project->currentSegment() >= greyArrays.count() || !greyArrays[project->currentSegment()] || greyArrays[project->currentSegment()]->isNull())
     {
         return;
     }
 
     uchar *data;
-    data = greyArrays[requireProject()->currentSegment()]->bits();
+    data = greyArrays[project->currentSegment()]->bits();
     int max = geometry.fwidth * geometry.fheight;
 
-    if (requireProject()->panelSettings().histogramSelectedOnly)
+    if (project->panelSettings().histogramSelectedOnly)
         for (int i = 0; i < max; i++)
         {
             if (lockBuffer[i * 2]) bins[data[i]]++;

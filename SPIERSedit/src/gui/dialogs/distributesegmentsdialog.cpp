@@ -40,8 +40,9 @@ void DistributeSegmentsDialog::on_SpinBoxTo_valueChanged(int v)
 
 void DistributeSegmentsDialog::on_buttonBox_accepted()
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     double range = static_cast<double>(SpinBoxTo->value() - SpinBoxFrom->value());
 
     int count = 0;

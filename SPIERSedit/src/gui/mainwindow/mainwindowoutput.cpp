@@ -41,18 +41,19 @@
 
 void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
 {
+    const ProjectPtr project = requireProject();
     if (!event.StoredOutputSettings) return;
     const UndoOutputSettings &settings = after ? event.OutputSettingsAfter : event.OutputSettingsBefore;
-    const UndoOutputSettings current = CurrentOutputSettings(*requireProject());
+    const UndoOutputSettings current = CurrentOutputSettings(*project);
     if (settings == current) return;
-    requireProject()->setSlicePerMM(settings.slicePerMM);
-    requireProject()->setPixPerMM(settings.pixPerMM);
-    requireProject()->updateDisplaySettings([&settings](ProjectDisplaySettings &display)
+    project->setSlicePerMM(settings.slicePerMM);
+    project->setPixPerMM(settings.pixPerMM);
+    project->updateDisplaySettings([&settings](ProjectDisplaySettings &display)
     {
         display.skewDown = settings.skewDown;
         display.skewLeft = settings.skewLeft;
     });
-    requireProject()->updateOutputSettings([&settings](ProjectOutputSettings &output)
+    project->updateOutputSettings([&settings](ProjectOutputSettings &output)
     {
         output.mirroring = settings.mirroring;
         output.firstOutputFile = settings.firstOutputFile;
@@ -70,7 +71,7 @@ void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
     if (settings.mirroring != current.mirroring || settings.xyDownsample != current.xyDownsample || settings.zDownsample != current.zDownsample
             || settings.pixelSensitivity != current.pixelSensitivity)
     {
-        ResetFilesDirty(*requireProject());
+        ResetFilesDirty(*project);
     }
 }
 
@@ -91,9 +92,10 @@ void MainWindow::on_actionDelete_Output_Object_triggered()
 
 void MainWindow::on_actionUngroup_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Ungroup output objects"));
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const QList<OutputObject *> outputObjects = project->outputObjects();
+    const int outputObjectsCount = project->outputObjectsCount();
     //Ungroup command
     //For all selected objects:
     //QMessageBox::information(this,"","About to try ungrouping");
@@ -118,7 +120,7 @@ void MainWindow::on_actionUngroup_triggered()
     else
     {
         outputObjectsPanel->refresh();
-        ResetFilesDirty(*requireProject());
+        ResetFilesDirty(*project);
     }
     //QMessageBox::information(this,"","returning");
 
@@ -126,16 +128,17 @@ void MainWindow::on_actionUngroup_triggered()
 
 void MainWindow::on_actionMove_item_to_Group_triggered()
 {
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const ProjectPtr project = requireProject();
+    const int outputObjectsCount = project->outputObjectsCount();
     int count = 0;
     for (int i = 0; i < outputObjectsCount; i++)
     {
         if (outputObjectsPanel->item(i)->isSelected())
         {
-            requireProject()->outputObjects()[i]->TempSelected = true;
+            project->outputObjects()[i]->TempSelected = true;
             count++;
         }
-        else  requireProject()->outputObjects()[i]->TempSelected = false;
+        else  project->outputObjects()[i]->TempSelected = false;
         if (count != 0)
         {
             outputObjectsPanel->beginRegroupMode();
@@ -145,61 +148,62 @@ void MainWindow::on_actionMove_item_to_Group_triggered()
 
 void MainWindow::CleanseOutputObjects()
 {
+    const ProjectPtr project = requireProject();
     //need to go through all the lists and remove anything that's -1
 
-    for (int i = 0; i < requireProject()->outputObjectsCount(); i++)
+    for (int i = 0; i < project->outputObjectsCount(); i++)
     {
-        if (!(requireProject()->outputObjects()[i]->IsGroup))
+        if (!(project->outputObjects()[i]->IsGroup))
         {
             QList <int> NewList;
 
             NewList.clear();
-            foreach (int v, requireProject()->outputObjects()[i]->ComponentMasks)
+            foreach (int v, project->outputObjects()[i]->ComponentMasks)
             {
                 if (v != -1) if (NewList.indexOf(v) == -1) //if not already there
                         NewList.append(v);
             }
-            requireProject()->outputObjects()[i]->ComponentMasks = NewList;
+            project->outputObjects()[i]->ComponentMasks = NewList;
 
             NewList.clear();
-            foreach (int v, requireProject()->outputObjects()[i]->ComponentSegments)
+            foreach (int v, project->outputObjects()[i]->ComponentSegments)
             {
                 if (v != -1) if (NewList.indexOf(v) == -1) //if not already there
                         NewList.append(v);
             }
-            requireProject()->outputObjects()[i]->ComponentSegments = NewList;
+            project->outputObjects()[i]->ComponentSegments = NewList;
 
             NewList.clear();
-            foreach (int v, requireProject()->outputObjects()[i]->CurveComponents)
+            foreach (int v, project->outputObjects()[i]->CurveComponents)
             {
                 if (v != -1) if (NewList.indexOf(v) == -1) //if not already there
                         NewList.append(v);
             }
-            requireProject()->outputObjects()[i]->CurveComponents = NewList;
+            project->outputObjects()[i]->CurveComponents = NewList;
 
-            if ((requireProject()->outputObjects()[i]->CurveComponents.count() +  requireProject()->outputObjects()[i]->ComponentSegments.count() +  requireProject()->outputObjects()[i]->ComponentMasks.count())
+            if ((project->outputObjects()[i]->CurveComponents.count() +  project->outputObjects()[i]->ComponentSegments.count() +  project->outputObjects()[i]->ComponentMasks.count())
                     == 0)
             {
                 //item now empty
-                delete requireProject()->takeOutputObjectAt(i);
+                delete project->takeOutputObjectAt(i);
                 i--;
-                requireProject()->adjustOutputObjectsCount(-1);
+                project->adjustOutputObjectsCount(-1);
             }
             else
             {
-                if (requireProject()->outputObjects()[i]->ComponentMasks.count() == 0 || requireProject()->outputObjects()[i]->ComponentSegments.count() == 0)
+                if (project->outputObjects()[i]->ComponentMasks.count() == 0 || project->outputObjects()[i]->ComponentSegments.count() == 0)
                 {
-                    if (requireProject()->outputObjects()[i]->CurveComponents.count() == 0)
+                    if (project->outputObjects()[i]->CurveComponents.count() == 0)
                     {
                         // if only one mask OR segment and no curves - can delete the whole object
-                        delete requireProject()->takeOutputObjectAt(i);
+                        delete project->takeOutputObjectAt(i);
                         i--;
-                        requireProject()->adjustOutputObjectsCount(-1);
+                        project->adjustOutputObjectsCount(-1);
                     }
                     else     //there are curves - so delete the remaining seg/mask - just clear both lists - but leave object
                     {
-                        requireProject()->outputObjects()[i]->ComponentMasks.clear();
-                        requireProject()->outputObjects()[i]->ComponentSegments.clear();
+                        project->outputObjects()[i]->ComponentMasks.clear();
+                        project->outputObjects()[i]->ComponentSegments.clear();
                     }
                 }
             }
@@ -210,50 +214,56 @@ void MainWindow::CleanseOutputObjects()
 
 void MainWindow::on_actionOutput_SPIERSview_triggered()
 {
+    const ProjectPtr project = requireProject();
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(*requireProject(), 0);
-    else exp.Run(*requireProject(), 0);
+    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(*project, 0);
+    else exp.Run(*project, 0);
 }
 
 void MainWindow::on_actionExport_SPIERSview_and_Launch_triggered()
 {
+    const ProjectPtr project = requireProject();
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(*requireProject(), 1);
-    else exp.Run(*requireProject(), 1);
+    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(*project, 1);
+    else exp.Run(*project, 1);
 }
 
 void MainWindow::on_actionView_in_SPIERSview_triggered()
 {
+    const ProjectPtr project = requireProject();
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(*requireProject(), 2);
-    else exp.Run(*requireProject(), 2);
+    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(*project, 2);
+    else exp.Run(*project, 2);
 }
 
 void MainWindow::on_actionExport_DXF_triggered()
 {
+    const ProjectPtr project = requireProject();
     // Reads the whole stack: queued writes first
-    requireProject()->sliceWriter().flush();
+    project->sliceWriter().flush();
     ExportDXFDialog dialog(this);
     dialog.exec();
 }
 
 void MainWindow::on_actionMeasure_Volumes_triggered()
 {
+    const ProjectPtr project = requireProject();
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    exp.MeasureVols(*requireProject());
+    exp.MeasureVols(*project);
 }
 
 void MainWindow::on_actionOutput_visible_image_set_triggered()
 {
+    const ProjectPtr project = requireProject();
     // Reads the whole stack: queued writes first
-    requireProject()->sliceWriter().flush();
-    const ProjectSlices slices = requireProject()->slices();
-    requireProject()->setCurrentFile(SliderPos->value());
-    int SaveCurrentFile = requireProject()->currentFile();
+    project->sliceWriter().flush();
+    const ProjectSlices slices = project->slices();
+    project->setCurrentFile(SliderPos->value());
+    int SaveCurrentFile = project->currentFile();
     if (ExportingImages == true)
     {
         ExportingImages = false;

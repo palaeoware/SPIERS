@@ -39,7 +39,8 @@ void MainToolboxPanel::setMainWindow(MainWindow *window)
 void MainToolboxPanel::on_TransSlider_valueChanged(int trans)
 //Transparency setting changed - store it in the project
 {
-    requireProject()->updateDisplaySettings([trans](ProjectDisplaySettings &display)
+    const ProjectPtr project = requireProject();
+    project->updateDisplaySettings([trans](ProjectDisplaySettings &display)
     {
         display.transparency = trans;
     });
@@ -49,7 +50,8 @@ void MainToolboxPanel::on_TransSlider_valueChanged(int trans)
 void MainToolboxPanel::on_MinSlider_valueChanged(int val)
 //Min/max slider handlers
 {
-    requireProject()->updateDisplaySettings([val](ProjectDisplaySettings &display)
+    const ProjectPtr project = requireProject();
+    project->updateDisplaySettings([val](ProjectDisplaySettings &display)
     {
         display.contrastMin = val;
     });
@@ -64,7 +66,8 @@ void MainToolboxPanel::on_MinSlider_valueChanged(int val)
 void MainToolboxPanel::on_MaxSlider_valueChanged(int val)
 //Min/max slider handlers
 {
-    requireProject()->updateDisplaySettings([val](ProjectDisplaySettings &display)
+    const ProjectPtr project = requireProject();
+    project->updateDisplaySettings([val](ProjectDisplaySettings &display)
     {
         display.contrastMax = val;
     });
@@ -79,7 +82,8 @@ void MainToolboxPanel::on_MaxSlider_valueChanged(int val)
 void MainToolboxPanel::on_SpinUp_valueChanged(int trans)
 //Brush setting changed - store it in the project
 {
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    const ProjectPtr project = requireProject();
+    project->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.brightenUp = trans;
     });
@@ -88,7 +92,8 @@ void MainToolboxPanel::on_SpinUp_valueChanged(int trans)
 void MainToolboxPanel::on_SpinDown_valueChanged(int trans)
 //Brush setting changed - store it in the project
 {
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    const ProjectPtr project = requireProject();
+    project->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.brightenDown = trans;
     });
@@ -97,7 +102,8 @@ void MainToolboxPanel::on_SpinDown_valueChanged(int trans)
 void MainToolboxPanel::on_SpinSoft_valueChanged(int trans)
 //Brush setting changed - store it in the project
 {
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    const ProjectPtr project = requireProject();
+    project->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.brightenSoft = trans;
     });
@@ -105,39 +111,42 @@ void MainToolboxPanel::on_SpinSoft_valueChanged(int trans)
 
 void MainToolboxPanel::on_MaskBoxLeft_currentIndexChanged(int index)
 {
+    const ProjectPtr project = requireProject();
     if (m_refillingBoxes == false)
     {
-        int old = requireProject()->selectedMask();
-        requireProject()->setSelectedMask((MaskBoxLeft->itemData(index)).toInt());
+        int old = project->selectedMask();
+        project->setSelectedMask((MaskBoxLeft->itemData(index)).toInt());
 
         m_window->masksPanel->refreshMask(old);
-        m_window->masksPanel->refreshMask(requireProject()->selectedMask());
+        m_window->masksPanel->refreshMask(project->selectedMask());
     }
     return;
 }
 
 void MainToolboxPanel::on_MaskBoxRight_currentIndexChanged(int index)
 {
+    const ProjectPtr project = requireProject();
     if (m_refillingBoxes == false)
     {
-        int old = requireProject()->selectedRightMask();
-        requireProject()->setSelectedRightMask((MaskBoxRight->itemData(index)).toInt());
+        int old = project->selectedRightMask();
+        project->setSelectedRightMask((MaskBoxRight->itemData(index)).toInt());
         m_window->masksPanel->refreshMask(old);
-        m_window->masksPanel->refreshMask(requireProject()->selectedRightMask());
+        m_window->masksPanel->refreshMask(project->selectedRightMask());
         return;
     }
 }
 
 void MainToolboxPanel::on_SegBoxLeft_currentIndexChanged(int index)
 {
-    const QList<Segment *> segments = requireProject()->segments();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
     if (m_refillingBoxes == false)
     {
-        int old = requireProject()->currentSegment();
-        requireProject()->setCurrentSegment((SegBoxLeft->itemData(index)).toInt());
+        int old = project->currentSegment();
+        project->setCurrentSegment((SegBoxLeft->itemData(index)).toInt());
         if (old >= 0) m_window->segmentsPanel->refreshSegment(old);
-        if (requireProject()->currentSegment() >= 0) m_window->segmentsPanel->refreshSegment(requireProject()->currentSegment());
-        m_window->SetUpGenerationToolbox(requireProject()->currentSegment());
+        if (project->currentSegment() >= 0) m_window->segmentsPanel->refreshSegment(project->currentSegment());
+        m_window->SetUpGenerationToolbox(project->currentSegment());
         ShowImage(m_window->graphicsView); //might update if grey mode
         guiState().rangeScene()->Refresh();
     }
@@ -145,22 +154,24 @@ void MainToolboxPanel::on_SegBoxLeft_currentIndexChanged(int index)
 
 void MainToolboxPanel::on_SegBoxRight_currentIndexChanged(int index)
 {
-    const QList<Segment *> segments = requireProject()->segments();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
 
     if (m_refillingBoxes == false)
     {
-        int old = requireProject()->currentRightSegment();
-        requireProject()->setCurrentRightSegment((SegBoxRight->itemData(index)).toInt());
+        int old = project->currentRightSegment();
+        project->setCurrentRightSegment((SegBoxRight->itemData(index)).toInt());
         if (old >= 0) m_window->segmentsPanel->refreshSegment(old);
-        if (requireProject()->currentRightSegment() >= 0) m_window->segmentsPanel->refreshSegment(requireProject()->currentRightSegment());
+        if (project->currentRightSegment() >= 0) m_window->segmentsPanel->refreshSegment(project->currentRightSegment());
         ShowImage(m_window->graphicsView); //might update if grey mode
     }
 }
 
 void MainToolboxPanel::refreshMaskBoxes()
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
     m_refillingBoxes = true; //flag to control maskbox change event and stop it triggering
     MaskBoxLeft->clear();
     MaskBoxRight->clear();
@@ -187,11 +198,11 @@ void MainToolboxPanel::refreshMaskBoxes()
     }
 
 
-    int found = MaskBoxLeft->findData(requireProject()->selectedMask());
+    int found = MaskBoxLeft->findData(project->selectedMask());
     if (found == -1) MaskBoxLeft->setCurrentIndex(0);
     else MaskBoxLeft->setCurrentIndex(found);
 
-    found = MaskBoxLeft->findData(requireProject()->selectedRightMask());
+    found = MaskBoxLeft->findData(project->selectedRightMask());
     if (found == -1) MaskBoxRight->setCurrentIndex(0);
     else MaskBoxRight->setCurrentIndex(found);
     m_refillingBoxes = false;
@@ -199,8 +210,9 @@ void MainToolboxPanel::refreshMaskBoxes()
 
 void MainToolboxPanel::refreshSegmentBoxes()
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
 
     m_refillingBoxes = true; //flag to control maskbox change event and stop it triggering
     SegBoxLeft->clear();
@@ -229,11 +241,11 @@ void MainToolboxPanel::refreshSegmentBoxes()
         SegBoxRight->addItem(segments[i]->Name, QVariant(i));
     }
 
-    int found = SegBoxLeft->findData(requireProject()->currentSegment());
+    int found = SegBoxLeft->findData(project->currentSegment());
     if (found == -1) SegBoxLeft->setCurrentIndex(0);
     else SegBoxLeft->setCurrentIndex(found);
 
-    found = SegBoxRight->findData(requireProject()->currentRightSegment());
+    found = SegBoxRight->findData(project->currentRightSegment());
     if (found == -1) SegBoxRight->setCurrentIndex(0);
     else SegBoxRight->setCurrentIndex(found);
 

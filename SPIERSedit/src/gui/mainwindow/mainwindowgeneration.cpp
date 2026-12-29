@@ -51,8 +51,9 @@ void MainWindow::ApplyMLPreset(MLFeaturePresets::Preset preset)
 
 void MainWindow::BoostSpinBoxChanged(int v)
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Set LCE boost"), true);
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.lceBoost = v;
     });
@@ -60,8 +61,9 @@ void MainWindow::BoostSpinBoxChanged(int v)
 
 void MainWindow::BoostRadiusSpinBoxChanged(int v)
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Set LCE radius"), true);
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.lceRadius = v;
     });
@@ -69,8 +71,9 @@ void MainWindow::BoostRadiusSpinBoxChanged(int v)
 
 void MainWindow::BoostAdjustSpinBoxChanged(int v)
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Set LCE adjustment"), true);
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project->updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.lceAdjust = v;
     });
@@ -78,9 +81,10 @@ void MainWindow::BoostAdjustSpinBoxChanged(int v)
 
 void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Lock hidden masks for generation"));
     const bool locked = actionHidden_masks_locked_for_generation->isChecked();
-    requireProject()->updateGenerationSettings([locked](ProjectGenerationSettings &generation)
+    project->updateGenerationSettings([locked](ProjectGenerationSettings &generation)
     {
         generation.hiddenMasksLocked = locked;
     });
@@ -88,11 +92,12 @@ void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
 
 void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
 {
+    const ProjectPtr project = requireProject();
     if (!event.StoredGenerationSettings) return;
     const UndoGenerationSettings &settings = after ? event.GenerationSettingsAfter : event.GenerationSettingsBefore;
-    const UndoGenerationSettings current = CurrentGenerationSettings(*requireProject());
+    const UndoGenerationSettings current = CurrentGenerationSettings(*project);
     if (settings == current) return;
-    const QList<Segment *> segments = requireProject()->segments();
+    const QList<Segment *> segments = project->segments();
     for (const UndoSegmentGeneration &generation : settings.Segments)
     {
         for (Segment *segment : segments)
@@ -105,7 +110,7 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
             segment->RangeTop = generation.RangeTop;
         }
     }
-    requireProject()->updateGenerationSettings([&settings](ProjectGenerationSettings &generation)
+    project->updateGenerationSettings([&settings](ProjectGenerationSettings &generation)
     {
         generation = settings.Project;
     });
@@ -129,9 +134,9 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
         const QSignalBlocker maxDistBlocker(generationPanel->spinGradientsDistMax);
         const QSignalBlocker minValueBlocker(generationPanel->spinGradientsDistMinEffect);
         const QSignalBlocker maxValueBlocker(generationPanel->spinGradientsDistMaxEffect);
-        if (requireProject()->currentSegment() >= 0 && requireProject()->currentSegment() < segments.count())
+        if (project->currentSegment() >= 0 && project->currentSegment() < segments.count())
         {
-            SetUpGenerationToolbox(requireProject()->currentSegment());
+            SetUpGenerationToolbox(project->currentSegment());
         }
         generationPanel->BoostSpinBox->setValue(settings.Project.lceBoost);
         generationPanel->BoostRadiusSpinBox->setValue(settings.Project.lceRadius);
@@ -157,7 +162,8 @@ void MainWindow::on_actionCalculate_Features_triggered()
 
 void MainWindow::on_actionSave_feature_set_triggered()
 {
-    const QString filename = QFileDialog::getSaveFileName(this, "Save feature-set", MLFileIO::GetWorkingPath(*requireProject()), "FEAT files (*.feat)");
+    const ProjectPtr project = requireProject();
+    const QString filename = QFileDialog::getSaveFileName(this, "Save feature-set", MLFileIO::GetWorkingPath(*project), "FEAT files (*.feat)");
     if (filename.isEmpty())
     {
         return;
@@ -167,7 +173,8 @@ void MainWindow::on_actionSave_feature_set_triggered()
 
 void MainWindow::on_actionLoad_feature_set_triggered()
 {
-    const QString filename = QFileDialog::getOpenFileName(this, "Load feature-set", MLFileIO::GetWorkingPath(*requireProject()), "FEAT files (*.feat)");
+    const ProjectPtr project = requireProject();
+    const QString filename = QFileDialog::getOpenFileName(this, "Load feature-set", MLFileIO::GetWorkingPath(*project), "FEAT files (*.feat)");
     if (filename.isEmpty())
     {
         return;
@@ -222,7 +229,8 @@ void MainWindow::on_actionMLAuto_Update_triggered()
 void MainWindow::SetUpGenerationToolbox(int s)
 //takes segment and puts all values in
 {
-    const QList<Segment *> segments = requireProject()->segments();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
     generationPanel->LinearRedSpinBox->setValue(segments[s]->LinPercent[0]);
     generationPanel->LinearGreenSpinBox->setValue(segments[s]->LinPercent[1]);
     generationPanel->LinearBlueSpinBox->setValue(segments[s]->LinPercent[2]);
@@ -244,9 +252,10 @@ void MainWindow::GenButton()
 
 void MainWindow::on_actionDistribute_over_range_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Distribute segments over range"));
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     int count = 0;
     for (int i = 0; i < segmentCount; i++)
     {
@@ -264,7 +273,8 @@ void MainWindow::on_actionDistribute_over_range_triggered()
 
 void MainWindow::ShowRadialSettings()
 {
-    const ProjectGenerationSettings generation = requireProject()->generationSettings();
+    const ProjectPtr project = requireProject();
+    const ProjectGenerationSettings generation = project->generationSettings();
     {
         const QSignalBlocker centreXBlocker(generationPanel->CentreX);
         const QSignalBlocker centreYBlocker(generationPanel->CentreY);

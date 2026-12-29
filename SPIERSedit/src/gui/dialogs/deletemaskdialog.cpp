@@ -25,8 +25,9 @@
 DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
     setupUi(this);
 
     //Populate masks list
@@ -85,11 +86,12 @@ void DeleteMaskDialog::Timer()
 
 void DeleteMaskDialog::on_buttonBox_accepted()
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QByteArray &maskBuffer = project->masks();
+    const QList<OutputObject *> outputObjects = project->outputObjects();
+    const int outputObjectsCount = project->outputObjectsCount();
+    const ProjectSlices slices = project->slices();
     //This may get hairy!
     int TargetMask = (ListTargetMasks->currentItem()->data(Qt::UserRole)).toInt();
 
@@ -99,7 +101,7 @@ void DeleteMaskDialog::on_buttonBox_accepted()
     int ToMaskPos = 0;
 
     //get conversion table for normal masks (not being deleted)
-    for (int i = 0; i <= requireProject()->maxUsedMask(); i++)
+    for (int i = 0; i <= project->maxUsedMask(); i++)
     {
         if (MasksToDeleteList.indexOf(i) < 0) //this is NOT one of the deleting ones
             ToMasks[i] = ToMaskPos++;
@@ -111,33 +113,33 @@ void DeleteMaskDialog::on_buttonBox_accepted()
 
     //OK, should now have correct conversion list - first handle selections
 
-    requireProject()->setSelectedMask(ToMasks[requireProject()->selectedMask()]);
+    project->setSelectedMask(ToMasks[project->selectedMask()]);
 
-    requireProject()->setSelectedRightMask(ToMasks[requireProject()->selectedRightMask()]);
+    project->setSelectedRightMask(ToMasks[project->selectedRightMask()]);
 
     //now do main loop - apply to ALL mask bytes in all files
 
     progressBar->setMaximum(slices.files.count() + 1);
 
-    saveMasks(*requireProject(), requireProject()->currentFile());
+    saveMasks(*project, project->currentFile());
     for (int i = 0; i < slices.files.count(); i++)
     {
-        loadMasks(*requireProject(), i);
+        loadMasks(*project, i);
         for (int j = 0; j < maskBuffer.size(); j++) maskBuffer[j] = ToMasks[(quint8)maskBuffer[j]]; // new mask from table
-        saveMasks(*requireProject(), i);
+        saveMasks(*project, i);
         progressBar->setValue(i + 1);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
-    loadMasks(*requireProject(), requireProject()->currentFile());
+    loadMasks(*project, project->currentFile());
 
     //Now hack apart the actual masksdetails list - move pointers as above
 
     //Shuffle the list back and drop the dead ones in one step, then delete them
     //(outside the Project lock, once no list holds them)
-    const int oldMaxUsedMask = requireProject()->maxUsedMask();
+    const int oldMaxUsedMask = project->maxUsedMask();
     const QList<int> masksToDelete = MasksToDeleteList;
     QList<Mask *> deadMasks;
-    requireProject()->withMaskSettings([&masksToDelete, &deadMasks, oldMaxUsedMask](QList<Mask *> &maskSettings)
+    project->withMaskSettings([&masksToDelete, &deadMasks, oldMaxUsedMask](QList<Mask *> &maskSettings)
     {
         for (int i = 0; i < masksToDelete.count(); i++) deadMasks.append(maskSettings[masksToDelete[i]]);
 
@@ -151,7 +153,7 @@ void DeleteMaskDialog::on_buttonBox_accepted()
         for (int i = 0; i < masksToDelete.count(); i++) maskSettings.removeLast();
     });
     qDeleteAll(deadMasks);
-    requireProject()->adjustMaxUsedMask(-MasksToDeleteList.count());
+    project->adjustMaxUsedMask(-MasksToDeleteList.count());
 
     Cancelled = false;
 

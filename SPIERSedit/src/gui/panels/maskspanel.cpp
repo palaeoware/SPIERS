@@ -64,15 +64,17 @@ void MasksPanel::setMainWindow(MainWindow *window)
 
 QTreeWidgetItem *MasksPanel::item(int index) const
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
     if (index < 0 || index >= maskSettings.count()) return nullptr;
     return m_items.value(maskSettings[index]->Id, nullptr);
 }
 
 QList<int> MasksPanel::selectedMasks() const
 {
+    const ProjectPtr project = requireProject();
     QList<int> selected;
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const int maxUsedMask = project->maxUsedMask();
     for (int i = 0; i <= maxUsedMask; i++)
     {
         QTreeWidgetItem *row = item(i);
@@ -109,8 +111,9 @@ void MasksPanel::applyColumnWidths()
 
 void MasksPanel::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
     if (guiState().listDoubleClickTimer().elapsed() < 100) return; //avoid double calls
     //invert a yes/no
     for (int i = 0; i <= maxUsedMask; i++)
@@ -167,9 +170,10 @@ void MasksPanel::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
 
 void MasksPanel::on_MaskMoveUp_pressed()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Move mask up"));
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
     //Move selected mask up
     MasksTreeWidget->setUpdatesEnabled(false);
     if ((MasksTreeWidget->selectedItems()).count() != 1)
@@ -216,9 +220,10 @@ void MasksPanel::on_MaskMoveUp_pressed()
 
 void MasksPanel::on_MaskMoveDown_pressed()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Move mask down"));
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
     //Move selected mask down
     MasksTreeWidget->setUpdatesEnabled(false);
 
@@ -265,14 +270,15 @@ void MasksPanel::on_MaskMoveDown_pressed()
 
 void MasksPanel::on_MaskAdd_pressed()
 {
+    const ProjectPtr project = requireProject();
     QString s;
-    QTextStream(&s) << "Mask " << requireProject()->maxUsedMask() + 1;
-    Mask *m = new Mask(*requireProject(), s);
-    requireProject()->addMaskSetting(m);
+    QTextStream(&s) << "Mask " << project->maxUsedMask() + 1;
+    Mask *m = new Mask(*project, s);
+    project->addMaskSetting(m);
 
     QStringList strings;
     strings.append("");
-    strings.append(requireProject()->maskSettings()[requireProject()->maxUsedMask() + 1]->Name);
+    strings.append(project->maskSettings()[project->maxUsedMask() + 1]->Name);
     strings.append("");
     strings.append("");
     strings.append("");
@@ -284,14 +290,15 @@ void MasksPanel::on_MaskAdd_pressed()
     MasksTreeWidget->addTopLevelItem(item);
 
     m_items[m->Id] = item; //store pointer
-    refreshItem(item, requireProject()->maxUsedMask() + 1);
-    requireProject()->adjustMaxUsedMask(1);
+    refreshItem(item, project->maxUsedMask() + 1);
+    project->adjustMaxUsedMask(1);
     m_window->mainToolboxPanel->refreshMaskBoxes();
 }
 
 void MasksPanel::on_MaskDelete_pressed()
 {
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const ProjectPtr project = requireProject();
+    const int maxUsedMask = project->maxUsedMask();
     if (maxUsedMask == 0)
     {
         Message("Can't delete the last mask!");
@@ -319,7 +326,8 @@ void MasksPanel::on_MaskDelete_pressed()
  */
 void MasksPanel::refreshItem(QTreeWidgetItem *item, int i)
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
     /// Create color swatch for background color
     QLabel *test = new ColourSwatchLabel(QColor(maskSettings[i]->BackColour[0], maskSettings[i]->BackColour[1], maskSettings[i]->BackColour[2]));
 
@@ -327,9 +335,9 @@ void MasksPanel::refreshItem(QTreeWidgetItem *item, int i)
     QLabel *test2 = new ColourSwatchLabel(QColor(maskSettings[i]->ForeColour[0], maskSettings[i]->ForeColour[1], maskSettings[i]->ForeColour[2]));
 
     item->setText(0, " ");
-    if (requireProject()->selectedMask() == i && requireProject()->selectedRightMask() != i) item->setText(0, "L");
-    if (requireProject()->selectedRightMask() == i && requireProject()->selectedMask() != i) item->setText(0, "R");
-    if (requireProject()->selectedRightMask() == i && requireProject()->selectedMask() == i) item->setText(0, "B");
+    if (project->selectedMask() == i && project->selectedRightMask() != i) item->setText(0, "L");
+    if (project->selectedRightMask() == i && project->selectedMask() != i) item->setText(0, "R");
+    if (project->selectedRightMask() == i && project->selectedMask() == i) item->setText(0, "B");
 
     MasksTreeWidget->setItemWidget (item, 2, test);
     MasksTreeWidget->setItemWidget (item, 3, test2);
@@ -363,8 +371,9 @@ void MasksPanel::refreshItem(QTreeWidgetItem *item, int i)
  */
 void MasksPanel::refresh()
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
     // Guard against calls with no active dataset
     if (maxUsedMask < 0 || maskSettings.isEmpty())
         return;
@@ -447,8 +456,9 @@ void MasksPanel::refresh()
 
 void MasksPanel::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
     if (guiState().listPressIsDoubleClick(item, column))
     {
@@ -465,8 +475,8 @@ void MasksPanel::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
                 if (this->item(i) == item)
                 {
 
-                    int o = requireProject()->selectedRightMask();
-                    requireProject()->setSelectedRightMask(i);
+                    int o = project->selectedRightMask();
+                    project->setSelectedRightMask(i);
                     refreshMask(o);
                     refreshItem(item, i);
                     m_window->mainToolboxPanel->refreshMaskBoxes();
@@ -479,8 +489,8 @@ void MasksPanel::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
             {
                 if (this->item(i) == item)
                 {
-                    int o = requireProject()->selectedMask();
-                    requireProject()->setSelectedMask(i);
+                    int o = project->selectedMask();
+                    project->setSelectedMask(i);
                     refreshItem(item, i);
                     refreshMask(o);
                     m_window->mainToolboxPanel->refreshMaskBoxes();
@@ -492,8 +502,9 @@ void MasksPanel::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
 
 void MasksPanel::on_MasksTreeWidget_itemSelectionChanged()
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
     if (guiState().rebuildingLists()) return;
 
 
@@ -513,8 +524,8 @@ void MasksPanel::on_MasksTreeWidget_itemSelectionChanged()
         {
             if (item(i)->isSelected())
             {
-                int o = requireProject()->selectedMask();
-                requireProject()->setSelectedMask(i);
+                int o = project->selectedMask();
+                project->setSelectedMask(i);
                 refreshMask(i);
                 refreshMask(o);
                 m_window->mainToolboxPanel->refreshMaskBoxes();

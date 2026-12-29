@@ -23,8 +23,9 @@
 SelectSegmentDialog::SelectSegmentDialog( int seg, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     setupUi(this);
 
     comboBox->addItem("[None]", 0);

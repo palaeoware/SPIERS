@@ -36,16 +36,19 @@ void MainWindow::a_pressed()
 
 void MainWindow::right_pressed()
 {
-    SliderPos->setValue(requireProject()->currentFile() + 2);
+    const ProjectPtr project = requireProject();
+    SliderPos->setValue(project->currentFile() + 2);
 }
 
 void MainWindow::left_pressed()
 {
-    SliderPos->setValue(requireProject()->currentFile());
+    const ProjectPtr project = requireProject();
+    SliderPos->setValue(project->currentFile());
 }
 
 void MainWindow:: MouseZoom(int delta)
 {
+    const ProjectPtr project = requireProject();
     if ( QGuiApplication::keyboardModifiers() == Qt::CTRL)
     {
         QList<QListWidgetItem *> selected = SliceSelectorList->selectedItems();
@@ -57,16 +60,17 @@ void MainWindow:: MouseZoom(int delta)
     }
     else if (QGuiApplication::keyboardModifiers() == Qt::SHIFT)
     {
-        requireProject()->setCurrentFile(requireProject()->currentFile() + delta / 10);
-        SliderPos->setValue(requireProject()->currentFile());
+        project->setCurrentFile(project->currentFile() + delta / 10);
+        SliderPos->setValue(project->currentFile());
     }
     else ZoomSlider->setValue(ZoomSlider->value() + delta / 5);
 }
 
 void MainWindow::SetMasksFlag()
 {
+    const ProjectPtr project = requireProject();
     const bool show = actionShowMasks->isChecked();
-    requireProject()->updateDisplaySettings([show](ProjectDisplaySettings &display)
+    project->updateDisplaySettings([show](ProjectDisplaySettings &display)
     {
         display.showMasks = show;
     });
@@ -75,8 +79,9 @@ void MainWindow::SetMasksFlag()
 
 void MainWindow::SetSegsFlag()
 {
+    const ProjectPtr project = requireProject();
     const bool show = actionShowSegs->isChecked();
-    requireProject()->updateDisplaySettings([show](ProjectDisplaySettings &display)
+    project->updateDisplaySettings([show](ProjectDisplaySettings &display)
     {
         display.showSegments = show;
     });
@@ -86,9 +91,10 @@ void MainWindow::SetSegsFlag()
 void MainWindow::Zoom_Slider_Changed(int zoom)
 //Zoom slider changed - convert to real zoom, set zoom box
 {
+    const ProjectPtr project = requireProject();
     if (DontRedoZoom) return;
     const double newZoom = (pow(10.0, (static_cast<double>(zoom)) / 500 + 1)) / 100;
-    requireProject()->updateDisplaySettings([newZoom](ProjectDisplaySettings &display)
+    project->updateDisplaySettings([newZoom](ProjectDisplaySettings &display)
     {
         display.zoom = newZoom;
     });
@@ -100,12 +106,13 @@ void MainWindow::Zoom_Slider_Changed(int zoom)
 
 void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
 {
+    const ProjectPtr project = requireProject();
     if (DontRedoZoom) return;
     //handle converting the slider to the value typed
     double t = log10(static_cast<double>(zoom));
     int slider = static_cast<int>((t - 1.00) * 500.00);
     const double newZoom = zoom / 100.0; //a percentage, not whole multiples
-    requireProject()->updateDisplaySettings([newZoom](ProjectDisplaySettings &display)
+    project->updateDisplaySettings([newZoom](ProjectDisplaySettings &display)
     {
         display.zoom = newZoom;
     });
@@ -118,8 +125,9 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
 
 void MainWindow::TransToggled()
 {
+    const ProjectPtr project = requireProject();
     // if it's not full - make it full, save last value. OTHERWISE - revert to last value
-    requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
+    project->updateDisplaySettings([](ProjectDisplaySettings &display)
     {
         if (display.transparency < 15)
         {
@@ -128,13 +136,14 @@ void MainWindow::TransToggled()
         }
         else display.transparency = display.lastTransparency;
     });
-    mainToolboxPanel->TransSlider->setValue(requireProject()->displaySettings().transparency);
+    mainToolboxPanel->TransSlider->setValue(project->displaySettings().transparency);
 }
 
 void MainWindow::ThresholdFlag()
 {
+    const ProjectPtr project = requireProject();
     const bool show = actionThreshold->isChecked();
-    requireProject()->updateDisplaySettings([show](ProjectDisplaySettings &display)
+    project->updateDisplaySettings([show](ProjectDisplaySettings &display)
     {
         display.showThreshold = show;
     });
@@ -148,17 +157,18 @@ void MainWindow::on_actionThreshold_triggered()
 
 void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
 {
+    const ProjectPtr project = requireProject();
     if (actionBright->isChecked())
     {
         actionSegment->setChecked(true);
-        requireProject()->setCurrentMode(EditMode::Segment);
+        project->setCurrentMode(EditMode::Segment);
         ShowImage(graphicsView);
         return;
     }
     if (actionSegment->isChecked())
     {
         actionMask->setChecked(true);
-        requireProject()->setCurrentMode(EditMode::Mask);
+        project->setCurrentMode(EditMode::Mask);
         ShowImage(graphicsView);
         return;
     }
@@ -166,7 +176,7 @@ void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
     if (actionMask->isChecked())
     {
         actionBright->setChecked(true);
-        requireProject()->setCurrentMode(EditMode::Brighten);
+        project->setCurrentMode(EditMode::Brighten);
         ShowImage(graphicsView);
         return;
     }
@@ -193,14 +203,16 @@ QList<int> MainWindow::selectedSlices() const
 
 void MainWindow::RefreshSliceSelectorLabels()
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     for (int i = 0; i < slices.fileCount; i++)
         SliceSelectorList->item(i)->setText(TextForSliceSelectorBox(i));
 }
 
 QString MainWindow::TextForSliceSelectorBox(int i)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     //qDebug()<<"in TTFSSB";
     int chars = 1;
     if (slices.files.count() > 9) chars = 2;
@@ -220,9 +232,9 @@ QString MainWindow::TextForSliceSelectorBox(int i)
 
     QString s = QString ("%1").arg(i + 1, chars, 10, QChar('0'));
 
-    QString pos = QString ("%1").arg(static_cast<double>(slices.stretches[i]) * (1. / requireProject()->slicePerMM()), 0, 'f', 3);
+    QString pos = QString ("%1").arg(static_cast<double>(slices.stretches[i]) * (1. / project->slicePerMM()), 0, 'f', 3);
 
-    if (requireProject()->displaySettings().showSlicePosition)  s += " - " + pos + "mm";
+    if (project->displaySettings().showSlicePosition)  s += " - " + pos + "mm";
     else s += " (" + sfname + ")";
 
 
@@ -233,7 +245,8 @@ QString MainWindow::TextForSliceSelectorBox(int i)
 //Slice selector underlining
 void MainWindow::on_SliceSelectorList_itemSelectionChanged()
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     //do the underlining trick
     if (SliceSelectorList->count() == slices.fileCount) //if not it's just been cleared - avoids crash on reload!
         for (int i = 0; i < slices.fileCount; i++)
@@ -254,51 +267,52 @@ void MainWindow::on_PosSpinBox_valueChanged(int val)
 void MainWindow::Moveimage(int imageno)
 //scroll bar moved - change the current image
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
+    const ProjectSlices slices = project->slices();
 
     if (!guiState().active()) return;
-    if (requireProject()->currentFile() == imageno - 1) return; //can happen if moved by direct call to Moved_Image
+    if (project->currentFile() == imageno - 1) return; //can happen if moved by direct call to Moved_Image
 
     // A 3D brush stroke belongs to the slice it was drawn on: apply it before leaving
     if (guiState().threeDStrokeActive() && guiState().scene()) guiState().scene()->finishThreeDStroke();
 
     PosSpinBox->setValue(imageno);
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());  //store before we move
+    saveChangedSliceData(*project, project->currentFile());  //store before we move
     UndoTimer(); //write if any changes
 
-    const bool storeUndo = !requireProject()->undoHistory().storingSuppressed(); //is Undo or Redo moving the slice? if not..
+    const bool storeUndo = !project->undoHistory().storingSuppressed(); //is Undo or Redo moving the slice? if not..
     if (storeUndo)
-        StoreUndoEvent(*requireProject(), new UndoEvent(*requireProject(), requireProject()->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
-    requireProject()->setCurrentFile(imageno - 1);
-    loadSliceData(*requireProject(), -10000 + requireProject()->currentFile());
-    CaptureUndoBaseline(*requireProject()); //the new slice as loaded: the undo steps made here keep their changes from it
+        StoreUndoEvent(*project, new UndoEvent(*project, project->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
+    project->setCurrentFile(imageno - 1);
+    loadSliceData(*project, -10000 + project->currentFile());
+    CaptureUndoBaseline(*project); //the new slice as loaded: the undo steps made here keep their changes from it
     if (previewWidget3D->isShowingPositionIndicator())
         previewWidget3D->update();
 
     //set my 'blank' starting point for undo
     if (storeUndo)
     {
-        requireProject()->setMasksUndoDirty(true);
-        requireProject()->setLocksUndoDirty(true);
-        requireProject()->setCurvesUndoDirty(true);
+        project->setMasksUndoDirty(true);
+        project->setLocksUndoDirty(true);
+        project->setCurvesUndoDirty(true);
         for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
 
-        UndoEvent *arrived = new UndoEvent(*requireProject(), -1, -1);
+        UndoEvent *arrived = new UndoEvent(*project, -1, -1);
         arrived->Description = QStringLiteral("Go to slice %1").arg(imageno);
-        StoreUndoEvent(*requireProject(), arrived);
-        requireProject()->undoHistory().clearRedo(); //wipe the redo
-        if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
+        StoreUndoEvent(*project, arrived);
+        project->undoHistory().clearRedo(); //wipe the redo
+        if (project->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
         else actionRedo->setEnabled(false);
     }
 
     ShowImage(graphicsView);
 
-    setWindowTitle("SPIERSEdit - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
+    setWindowTitle("SPIERSEdit - " + project->settingsFileName() + " - " + slices.files[project->currentFile()]);
     SliceSelectorList->clearSelection();
-    SliceSelectorList->item(requireProject()->currentFile())->setSelected(true);
-    SliceSelectorList->scrollToItem(SliceSelectorList->item(requireProject()->currentFile())); //make sure selected is visible
+    SliceSelectorList->item(project->currentFile())->setSelected(true);
+    SliceSelectorList->scrollToItem(SliceSelectorList->item(project->currentFile())); //make sure selected is visible
 
     graphicsView->viewport()->repaint();
 
@@ -307,10 +321,11 @@ void MainWindow::Moveimage(int imageno)
 
 void MainWindow::on_actionShow_position_slice_selector_toggled(bool tog)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     Q_UNUSED(tog);
     const bool show = actionShow_position_slice_selector->isChecked();
-    requireProject()->updateDisplaySettings([show](ProjectDisplaySettings &display)
+    project->updateDisplaySettings([show](ProjectDisplaySettings &display)
     {
         display.showSlicePosition = show;
     });

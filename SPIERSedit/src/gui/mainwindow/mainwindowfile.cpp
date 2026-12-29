@@ -54,8 +54,9 @@ void MainWindow::SaveSettings()
 
 void MainWindow::SaveProject()
 {
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
-    WriteSettings(*requireProject());
+    const ProjectPtr project = requireProject();
+    saveChangedSliceData(*project, project->currentFile());
+    WriteSettings(*project);
     WriteSuperGlobals();
 }
 
@@ -75,8 +76,9 @@ void MainWindow::FileOpen()
     if (!CheckSettingsFile(file)) return; //refused: keep the open project as it is
     if (guiState().active()) WriteSettings(*requireProject());
     ReplaceWithFreshProject();
-    requireProject()->setFullSettingsFileName(file);
-    ReadSettings(*requireProject());
+    const ProjectPtr project = requireProject(); //the fresh project: take it only now
+    project->setFullSettingsFileName(file);
+    ReadSettings(*project);
 
     //Now do set up - same as for
     if (guiState().active())
@@ -87,7 +89,7 @@ void MainWindow::FileOpen()
     }
 
     SetUpGUIFromSettings();
-    RecentFile(*requireProject(), file);
+    RecentFile(*project, file);
 
     Start();
 
@@ -106,8 +108,9 @@ void MainWindow::openRecentFile()
         if (!CheckSettingsFile(fname)) return; //refused: keep the open project as it is
         if (guiState().active()) WriteSettings(*requireProject());
         ReplaceWithFreshProject();
-        requireProject()->setFullSettingsFileName(fname);
-        ReadSettings(*requireProject());
+        const ProjectPtr project = requireProject(); //the fresh project: take it only now
+        project->setFullSettingsFileName(fname);
+        ReadSettings(*project);
 
         if (guiState().active())
         {
@@ -117,7 +120,7 @@ void MainWindow::openRecentFile()
         }
 
         SetUpGUIFromSettings();
-        RecentFile(*requireProject(), fname);
+        RecentFile(*project, fname);
 
         Start();
     }
@@ -140,8 +143,9 @@ void MainWindow::openMore()
     //Got filename - go as per file open (code copied!)
 
     ReplaceWithFreshProject();
-    requireProject()->setFullSettingsFileName(mdialog.fname);
-    ReadSettings(*requireProject());
+    const ProjectPtr project = requireProject(); //the fresh project: take it only now
+    project->setFullSettingsFileName(mdialog.fname);
+    ReadSettings(*project);
     if (guiState().active())
     {
         guiState().setActive(false);
@@ -150,7 +154,7 @@ void MainWindow::openMore()
     }
 
     SetUpGUIFromSettings();
-    RecentFile(*requireProject(), mdialog.fname);
+    RecentFile(*project, mdialog.fname);
 
     Start();
 }
@@ -175,7 +179,7 @@ void MainWindow::ReplaceWithFreshProject()
     ResolveHeldWrites();
     outputObjectsPanel->endRegroupMode(); //it would move the new project's objects
     m_projectManager->newProject(QStringList());
-    if (m_mlInterface) m_mlInterface->SetProject(requireProject()); //machine learning works on the open project
+    if (m_mlInterface) m_mlInterface->SetProject(requireProject()); //machine learning works on the fresh project
     masksPanel->forgetRows();
     segmentsPanel->forgetRows();
     curvesPanel->forgetRows();
@@ -185,14 +189,15 @@ void MainWindow::ReplaceWithFreshProject()
 void MainWindow::Start()
 //runs after new dataset loaded
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
     outputObjectsPanel->endRegroupMode(); //after a resample too
-    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
+    QByteArray &dirtyBuffer = project->dirtyPixels();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
+    const ProjectSlices slices = project->slices();
     //Make sure undo and redo are cleared
-    requireProject()->undoHistory().clear();
+    project->undoHistory().clear();
     actionUndo->setEnabled(false);
     actionRedo->setEnabled(false);
 
@@ -204,7 +209,7 @@ void MainWindow::Start()
 
     const int sourceWidth = guiState().mainImage()->pixmap().width();
     const int sourceHeight = guiState().mainImage()->pixmap().height();
-    requireProject()->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
+    project->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
     {
         geometry.cwidth = sourceWidth;
         geometry.cheight = sourceHeight;
@@ -213,19 +218,19 @@ void MainWindow::Start()
         geometry.fheight = sourceHeight / geometry.colMonoScale;
     });
 
-    loadSliceData(*requireProject(), requireProject()->currentFile());
-    SliceSelectorList->setCurrentRow(requireProject()->currentFile());
+    loadSliceData(*project, project->currentFile());
+    SliceSelectorList->setCurrentRow(project->currentFile());
 
-    requireProject()->updateGeometry([sourceWidth](ProjectGeometry &geometry)
+    project->updateGeometry([sourceWidth](ProjectGeometry &geometry)
     {
         geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
     });
 
     BuildRecentFiles();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project->geometry();
     dirtyBuffer.fill(0, geometry.fheight * geometry.fwidth); // resize() leaves new bytes uninitialised; the brush reads this before the first stroke ends
 
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->settingsFileName() + " - " + slices.files[project->currentFile()]);
     guiState().setActive(true); //flag that we are GO
     SetWindowMenuState(true);  // Enable window menu items now that a project has been loaded
 
@@ -266,16 +271,16 @@ void MainWindow::Start()
     previewWidget3D->resetPreviewBounds();  // sets m_zMin/zMax/xyStep=8, then rebuilds
 
     //set initial undo point
-    requireProject()->setMasksUndoDirty(true);
-    requireProject()->setLocksUndoDirty(true);
-    requireProject()->setCurvesUndoDirty(true);
+    project->setMasksUndoDirty(true);
+    project->setLocksUndoDirty(true);
+    project->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
-    UndoEvent *start = new UndoEvent(*requireProject(), -1, -1);
+    UndoEvent *start = new UndoEvent(*project, -1, -1);
     start->Description = QStringLiteral("Start");
-    StoreUndoEvent(*requireProject(), start);
+    StoreUndoEvent(*project, start);
     guiState().rangeScene()->Refresh();
 
-    ResetFilesDirty(*requireProject());
+    ResetFilesDirty(*project);
 
     //ML stuff
     if (m_mlInterface)
@@ -285,7 +290,7 @@ void MainWindow::Start()
         m_mlInterface->SetSamplePercent(generationPanel->spinBoxMLSampling->value());
         m_mlInterface->SetTreeCount(generationPanel->spinBoxMLTrees->value());
         m_mlInterface->SetTreeDepth(generationPanel->spinBoxMLDepth->value());
-        QByteArray features = requireProject()->mlFeatureList();
+        QByteArray features = project->mlFeatureList();
         m_mlInterface->RetrieveFeaturesFromByteArray(features);
     }
 
@@ -347,10 +352,11 @@ void MainWindow::BuildRecentFiles()
 void MainWindow::SaveAs()
 //Makes a copy
 {
+    const ProjectPtr project = requireProject();
     // Copies the working folder: queued writes first
-    requireProject()->sliceWriter().flush();
+    project->sliceWriter().flush();
 
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project->slices();
     bool ok;
     QString file = QInputDialog::getText(this, tr("Save As"),
                                          tr("Enter new filename:"), QLineEdit::Normal,
@@ -360,7 +366,7 @@ void MainWindow::SaveAs()
     if (QString::compare(".spe", file.right(4), Qt::CaseInsensitive) == 0) file = file.left(file.length() - 4);
 
 
-    const QString oldFullSettingsFileName = requireProject()->fullSettingsFileName();
+    const QString oldFullSettingsFileName = project->fullSettingsFileName();
     int lastsep = qMax(oldFullSettingsFileName.lastIndexOf("\\"), oldFullSettingsFileName.lastIndexOf("/"));
     QString newdirname = oldFullSettingsFileName.left(lastsep + 1) + file;
     QString newfilename = oldFullSettingsFileName.left(lastsep + 1) + file + ".spe";
@@ -394,7 +400,7 @@ void MainWindow::SaveAs()
     testfile.remove(); //delete test version
 
     //OK, now we are go! Just copy the files, set the settings, call writesettings. Done!
-    WriteSettings(*requireProject()); //have to save current one first...
+    WriteSettings(*project); //have to save current one first...
     QDir fromdir(olddirname);
     QDir todir(newdirname);
     QDir rootdir(rootdirname);
@@ -410,7 +416,7 @@ void MainWindow::SaveAs()
     }
 
     ProgressDialog cop;
-    const bool copied = copyDataset(*requireProject(), cop, fromdir, todir, true);
+    const bool copied = copyDataset(*project, cop, fromdir, todir, true);
     curvesPanel->refresh(); //Copy may have reset the curves
     if (!copied)
     {
@@ -419,14 +425,14 @@ void MainWindow::SaveAs()
         return;
     }
 
-    requireProject()->setSettingsFileName(file);
-    requireProject()->setFullSettingsFileName(newfilename);
+    project->setSettingsFileName(file);
+    project->setFullSettingsFileName(newfilename);
 
-    WriteSettings(*requireProject());
-    RecentFile(*requireProject(), requireProject()->fullSettingsFileName());
+    WriteSettings(*project);
+    RecentFile(*project, project->fullSettingsFileName());
     BuildRecentFiles();
     WriteSuperGlobals();
-    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
+    setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->settingsFileName() + " - " + slices.files[project->currentFile()]);
 }
 
 void MainWindow::Menu_File_Import()
@@ -560,33 +566,34 @@ void MainWindow::Menu_File_Import()
         ClearImages();
     }
     ReplaceWithFreshProject();
-    requireProject()->setFullSettingsFileName(newFullSettingsFileName);
-    requireProject()->setSettingsFileName(newSettingsFileName);
-    requireProject()->setFileNotes(impdialog.notes);
-    requireProject()->updateSlices([&files](ProjectSlices &slices)
+    const ProjectPtr project = requireProject(); //the fresh project: take it only now
+    project->setFullSettingsFileName(newFullSettingsFileName);
+    project->setSettingsFileName(newSettingsFileName);
+    project->setFileNotes(impdialog.notes);
+    project->updateSlices([&files](ProjectSlices &slices)
     {
         slices.files = files; //best make a copy I think
         slices.fileCount = slices.files.count();
     });
 
-    GetSettings(*requireProject(), fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
+    GetSettings(*project, fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
 
 
     ProgressDialog cop;
-    importLegacyCurves(*requireProject(), cop, fromdir); //the curves GetSettings(*requireProject()) made, from the old curve files
+    importLegacyCurves(*project, cop, fromdir); //the curves GetSettings(*project) made, from the old curve files
 
 
     SetUpGUIFromSettings();
 
 
-    RecentFile(*requireProject(), requireProject()->fullSettingsFileName());
-    requireProject()->updateSlices([](ProjectSlices &slices)
+    RecentFile(*project, project->fullSettingsFileName());
+    project->updateSlices([](ProjectSlices &slices)
     {
         slices.fullFiles = slices.files;
     });
 
     // Almostly certainly could be cleaned up here!
-    guiState().setCurrentOpenFileName(requireProject()->fullSettingsFileName());
+    guiState().setCurrentOpenFileName(project->fullSettingsFileName());
 
     Start();
 
@@ -682,35 +689,36 @@ void MainWindow::Menu_File_New()  //create from scratch
         ClearImages();
     }
     ReplaceWithFreshProject();
-    requireProject()->setFullSettingsFileName(newFullSettingsFileName);
-    requireProject()->setSettingsFileName(newSettingsFileName);
-    requireProject()->setFileNotes(impdialog.notes);
-    requireProject()->updateSlices([&files](ProjectSlices &slices)
+    const ProjectPtr project = requireProject(); //the fresh project: take it only now
+    project->setFullSettingsFileName(newFullSettingsFileName);
+    project->setSettingsFileName(newSettingsFileName);
+    project->setFileNotes(impdialog.notes);
+    project->updateSlices([&files](ProjectSlices &slices)
     {
         slices.fullFiles = slices.files = files; //best make a copy I think
         slices.fileCount = slices.files.count();
     });
-    ResetFilesDirty(*requireProject());
+    ResetFilesDirty(*project);
 
 
-    ApplyDefaultSettings(*requireProject()); //applies defaults, tries to load
+    ApplyDefaultSettings(*project); //applies defaults, tries to load
 
     // Apply user-specified pixel spacing
-    requireProject()->setPixPerMM(impdialog.pixPerMM());
-    requireProject()->setSlicePerMM(impdialog.slicePerMM());
+    project->setPixPerMM(impdialog.pixPerMM());
+    project->setSlicePerMM(impdialog.slicePerMM());
 
     const int colMonoScale = impdialog.spinBox->value();
-    requireProject()->updateGeometry([colMonoScale](ProjectGeometry &geometry)
+    project->updateGeometry([colMonoScale](ProjectGeometry &geometry)
     {
         geometry.colMonoScale = colMonoScale;
     });
     const int zsparsity = impdialog.spinBoxZ->value();
     const bool mirrored = impdialog.CheckMirrored->isChecked();
-    requireProject()->updateOutputSettings([mirrored](ProjectOutputSettings &output)
+    project->updateOutputSettings([mirrored](ProjectOutputSettings &output)
     {
         output.mirroring = mirrored;
     });
-    requireProject()->updateSlices([zsparsity](ProjectSlices &slices)
+    project->updateSlices([zsparsity](ProjectSlices &slices)
     {
         slices.zsparsity = zsparsity;
         if (slices.zsparsity > 1)
@@ -724,8 +732,8 @@ void MainWindow::Menu_File_New()  //create from scratch
         }
     });
     //ApplyDefaultSettings ran before the sampling, so it set the last output file from the full stack
-    const int lastOutputFile = requireProject()->slices().fileCount - 1;
-    requireProject()->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
+    const int lastOutputFile = project->slices().fileCount - 1;
+    project->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
     {
         output.lastOutputFile = lastOutputFile;
     });
@@ -736,7 +744,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     DockOutputSettings->setVisible(true);
 
     //Set up a single output object
-    OutputObject *o = new OutputObject(*requireProject(), "");
+    OutputObject *o = new OutputObject(*project, "");
 
     QString sname = "Object";
     o->ComponentSegments.append(0);
@@ -744,16 +752,16 @@ void MainWindow::Menu_File_New()  //create from scratch
     o->Name = "Object";
     o->Key = 0;
     o->Parent = -1;
-    requireProject()->addOutputObject(o);
-    requireProject()->adjustOutputObjectsCount(1);
+    project->addOutputObject(o);
+    project->adjustOutputObjectsCount(1);
 
     outputObjectsPanel->refresh();
 
     //set up greyscale files - use progress bar window
     ProgressDialog cop;
-    generateAllBlank(*requireProject(), cop);
+    generateAllBlank(*project, cop);
 
-    RecentFile(*requireProject(), requireProject()->fullSettingsFileName());
+    RecentFile(*project, project->fullSettingsFileName());
 
     Start();
 }
@@ -767,10 +775,11 @@ void MainWindow::on_actionChange_downsampling_triggered()
 
 void MainWindow::FixUpStretches()
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     //check there IS an increasing sequence!
     int affectedslice = -1;
-    requireProject()->updateSlices([&affectedslice](ProjectSlices &slices)
+    project->updateSlices([&affectedslice](ProjectSlices &slices)
     {
         for (int i = 1; i < slices.fullFiles.count(); i++)
         {
@@ -791,7 +800,7 @@ void MainWindow::FixUpStretches()
         if (QMessageBox::warning(this, "Change Slice Spacing", mess, QMessageBox::Ok | QMessageBox::Cancel)
                 != QMessageBox::Ok)
         {
-            requireProject()->updateSlices([this](ProjectSlices &slices)
+            project->updateSlices([this](ProjectSlices &slices)
             {
                 slices.fullStretches = OldStretches;
             });
@@ -800,7 +809,7 @@ void MainWindow::FixUpStretches()
     }
 
     //Redo Stretches from FullStretches
-    requireProject()->updateSlices([](ProjectSlices &slices)
+    project->updateSlices([](ProjectSlices &slices)
     {
         if (slices.zsparsity > 1)
         {
@@ -824,7 +833,8 @@ void MainWindow::FixUpStretches()
 
 void MainWindow::on_actionChange_slice_spacing_triggered()
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     // This is relative slice spacing
     if (SliceSelectorList->selectedItems().count() == 0)
     {
@@ -832,7 +842,7 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
         return;
     }
 
-    OldStretches = requireProject()->slices().fullStretches; // backup copy
+    OldStretches = project->slices().fullStretches; // backup copy
     //TO DO - a warning if slice 0 is selected
     SliceSpacingDialog dialog;
     dialog.exec();
@@ -845,7 +855,7 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
         selected.append(SliceSelectorList->item(i)->isSelected());
     }
     const double relative = dialog.relative;
-    requireProject()->updateSlices([&selected, relative](ProjectSlices &slices)
+    project->updateSlices([&selected, relative](ProjectSlices &slices)
     {
         if (selected[0]) slices.fullStretches[0] = relative;
         for (int i = 1; i < slices.fileCount; i++)
@@ -859,7 +869,8 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
 
 void MainWindow::on_actionSet_slice_position_triggered()
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     double lowvalue, currentvalue;
     if (SliceSelectorList->selectedItems().count() == 0)
     {
@@ -867,7 +878,7 @@ void MainWindow::on_actionSet_slice_position_triggered()
         return;
     }
 
-    OldStretches = requireProject()->slices().fullStretches; // backup copy
+    OldStretches = project->slices().fullStretches; // backup copy
 
     int firstsel = -1;
     for (int i = 0; i < slices.fileCount; i++)
@@ -883,9 +894,9 @@ void MainWindow::on_actionSet_slice_position_triggered()
         return;
     }
     if (firstsel == 0) lowvalue = 0;
-    else lowvalue = requireProject()->slices().fullStretches[(firstsel - 1) * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
+    else lowvalue = project->slices().fullStretches[(firstsel - 1) * slices.zsparsity] * (1.0 / project->slicePerMM());
 
-    currentvalue = requireProject()->slices().fullStretches[firstsel * slices.zsparsity] * (1.0 / requireProject()->slicePerMM());
+    currentvalue = project->slices().fullStretches[firstsel * slices.zsparsity] * (1.0 / project->slicePerMM());
 
     bool ok;
     double NewPos = QInputDialog::getDouble(this, tr("New position"),
@@ -893,13 +904,13 @@ void MainWindow::on_actionSet_slice_position_triggered()
                                             currentvalue, lowvalue + .001, 1000000, 3, &ok);
     if (ok)
     {
-        double offset = (NewPos - currentvalue) * requireProject()->slicePerMM();
+        double offset = (NewPos - currentvalue) * project->slicePerMM();
         QList<bool> selected;
         for (int i = 0; i < slices.fileCount; i++)
         {
             selected.append(SliceSelectorList->item(i)->isSelected());
         }
-        requireProject()->updateSlices([&selected, offset](ProjectSlices &slices)
+        project->updateSlices([&selected, offset](ProjectSlices &slices)
         {
             for (int i = 0; i < slices.fileCount; i++)
                 if (selected[i]) slices.fullStretches[i * slices.zsparsity] += offset;

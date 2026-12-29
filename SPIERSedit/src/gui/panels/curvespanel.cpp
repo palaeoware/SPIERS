@@ -59,7 +59,8 @@ void CurvesPanel::setMainWindow(MainWindow *window)
 
 QTreeWidgetItem *CurvesPanel::item(int index) const
 {
-    const QList<Curve *> curves = requireProject()->curves();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
     if (index < 0 || index >= curves.count()) return nullptr;
     return itemFor(curves[index]);
 }
@@ -71,8 +72,9 @@ QTreeWidgetItem *CurvesPanel::itemFor(const Curve *curve) const
 
 QList<int> CurvesPanel::selectedCurves() const
 {
+    const ProjectPtr project = requireProject();
     QList<int> selected;
-    const int curveCount = requireProject()->curveCount();
+    const int curveCount = project->curveCount();
     for (int i = 0; i < curveCount; i++)
     {
         QTreeWidgetItem *row = item(i);
@@ -110,9 +112,10 @@ void CurvesPanel::applyColumnWidths()
  */
 void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const QList<Segment *> segments = requireProject()->segments();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const QList<Segment *> segments = project->segments();
+    const ProjectSlices slices = project->slices();
     /// Return early if index is out of range
     if (i < 0) return;
     /// Create color swatch for curve color
@@ -125,7 +128,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     //Grey out name if appropriate
     if (m_window->actionGrey_out_curves_not_no_current_slice->isChecked())
     {
-        if (curves[i]->SplinePoints[requireProject()->currentFile()]->Count == 0)
+        if (curves[i]->SplinePoints[project->currentFile()]->Count == 0)
         {
             item->setForeground(0, QBrush(QColor(Qt::gray)));
         }
@@ -194,8 +197,9 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
  */
 void CurvesPanel::refresh()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
     /// An empty curve model must also empty the view.  In particular, this
     /// removes the stale final row after the last curve is deleted.
     if (curveCount <= 0 || curves.empty())
@@ -203,7 +207,7 @@ void CurvesPanel::refresh()
         guiState().setRebuildingLists(true);
         CurvesTreeWidget->clear();
         m_items.clear(); //the rows are gone; a fresh project reuses the Ids
-        requireProject()->setSelectedCurve(-1);
+        project->setSelectedCurve(-1);
         guiState().setRebuildingLists(false);
         return;
     }
@@ -289,9 +293,10 @@ void CurvesPanel::refresh()
 
 void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
+    const ProjectSlices slices = project->slices();
     if (guiState().listDoubleClickTimer().elapsed() < 100) return; //avoid double calls
     for (int i = 0; i < curveCount; i++)
         if (item == this->item(i))   //found it
@@ -317,7 +322,7 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
                     curves[i]->Closed = false;
                     curves[i]->Filled = false;
                 }
-                if (curves[i]->Segment != 0) for (int j = 0; j < slices.files.count(); j++) if (curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) requireProject()->setFileDirty(j, true);
+                if (curves[i]->Segment != 0) for (int j = 0; j < slices.files.count(); j++) if (curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) project->setFileDirty(j, true);
             }
 
             if (column == 0)
@@ -349,7 +354,7 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
                 if (dialog.Cancelled == false)
                 {
                     curves[i]->Segment = dialog.RetValue;
-                    for (int j = 0; j < slices.files.count(); j++) if (curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) requireProject()->setFileDirty(j, true);
+                    for (int j = 0; j < slices.files.count(); j++) if (curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) project->setFileDirty(j, true);
 
                 }
             }
@@ -363,20 +368,21 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
 
 void CurvesPanel::on_CurvesTreeWidget_itemSelectionChanged()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
     //qDebug()<<"ISC1";
     if (guiState().rebuildingLists()) return;
     //qDebug()<<"ISC2";
     QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems ();
     //qDebug()<<"ISC3";
-    if (selitems.count() != 1) requireProject()->setSelectedCurve(-1);
+    if (selitems.count() != 1) project->setSelectedCurve(-1);
     else
     {
         for (int i = 0; i < curveCount; i++)
             if (selitems[0] == item(i))   //found it
             {
-                requireProject()->setSelectedCurve(i);
+                project->setSelectedCurve(i);
             }
     }
 
@@ -398,6 +404,7 @@ void CurvesPanel::on_CurvesTreeWidget_itemSelectionChanged()
 
 void CurvesPanel::on_Curve_Add_pressed()
 {
+    const ProjectPtr project = requireProject();
     //New Curve
     //Creates a new curve and adds it to the list
     //Will need to (a) Create  structure and add it to list
@@ -405,10 +412,10 @@ void CurvesPanel::on_Curve_Add_pressed()
     CommandStep undoStep(m_window, QStringLiteral("Add curve"));
 
     QString s;
-    QTextStream(&s) << "Curve " << requireProject()->curveCount() + 1;
-    Curve *c = new Curve(*requireProject(), s);
+    QTextStream(&s) << "Curve " << project->curveCount() + 1;
+    Curve *c = new Curve(*project, s);
     //qDebug()<<"H1";
-    requireProject()->addCurve(c);
+    project->addCurve(c);
     QStringList strings;
     strings.append("");
     strings.append("");
@@ -421,11 +428,11 @@ void CurvesPanel::on_Curve_Add_pressed()
     CurvesTreeWidget->addTopLevelItem(item);
     //qDebug()<<"H3";
 
-    requireProject()->adjustCurveCount(1);
+    project->adjustCurveCount(1);
 
     //qDebug()<<"H4";
     m_items[c->Id] = item; //store pointer
-    refreshItem(item, requireProject()->curveCount() - 1);
+    refreshItem(item, project->curveCount() - 1);
     //qDebug()<<"H5";
     refresh();
     //qDebug()<<"H6";
@@ -435,11 +442,12 @@ void CurvesPanel::on_Curve_Add_pressed()
 
 void CurvesPanel::on_CurveDelete_pressed()
 {
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const ProjectPtr project = requireProject();
+    const QList<OutputObject *> outputObjects = project->outputObjects();
+    const int outputObjectsCount = project->outputObjectsCount();
     const QList<int> list = selectedCurves();
 
-    if (list.count() == requireProject()->curveCount()) requireProject()->setSelectedCurve(-1);
+    if (list.count() == project->curveCount()) project->setSelectedCurve(-1);
     if (list.count() > 0)
     {
         QString mstring;
@@ -457,7 +465,7 @@ void CurvesPanel::on_CurveDelete_pressed()
             int ToCurvePos = 0;
 
             //get conversion table
-            for (int i = 0; i < requireProject()->curveCount(); i++)
+            for (int i = 0; i < project->curveCount(); i++)
             {
                 if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
                     ToCurves.append(ToCurvePos++);
@@ -468,15 +476,15 @@ void CurvesPanel::on_CurveDelete_pressed()
             //OK, should now have correct conversion list
 
             //fix selectedcurve
-            if (requireProject()->selectedCurve() >= 0) if (ToCurves[requireProject()->selectedCurve()] == -1) requireProject()->setSelectedCurve(0);
+            if (project->selectedCurve() >= 0) if (ToCurves[project->selectedCurve()] == -1) project->setSelectedCurve(0);
 
             //Now hack apart the actual list - move pointers as above
 
             //Shuffle the list back and drop the dead ones in one step, then delete them
             //(outside the Project lock: a segment-linked curve marks its slices changed)
-            const int oldCurveCount = requireProject()->curveCount();
+            const int oldCurveCount = project->curveCount();
             QList<Curve *> deadCurves;
-            requireProject()->withCurves([&list, &ToCurves, &deadCurves, oldCurveCount](QList<Curve *> &curves)
+            project->withCurves([&list, &ToCurves, &deadCurves, oldCurveCount](QList<Curve *> &curves)
             {
                 for (int i = 0; i < list.count(); i++) deadCurves.append(curves[list[i]]);
 
@@ -489,10 +497,10 @@ void CurvesPanel::on_CurveDelete_pressed()
 
                 for (int i = 0; i < list.count(); i++) curves.removeLast();
             });
-            for (const Curve *curve : std::as_const(deadCurves)) curve->markSegmentSlicesChanged(requireProject().data());
+            for (const Curve *curve : std::as_const(deadCurves)) curve->markSegmentSlicesChanged(project.data());
             qDeleteAll(deadCurves);
 
-            requireProject()->adjustCurveCount(-list.count());
+            project->adjustCurveCount(-list.count());
 
             //the undo steps find curves by Curve::Id: the deleted curves' changes are skipped
             ShowImage(m_window->graphicsView);
@@ -510,8 +518,9 @@ void CurvesPanel::on_CurveDelete_pressed()
 
 void CurvesPanel::on_CurveMoveUp_pressed()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
     CommandStep undoStep(m_window, QStringLiteral("Move curve up"));
     //Move selected curve up
     CurvesTreeWidget->setUpdatesEnabled(false);
@@ -559,8 +568,9 @@ void CurvesPanel::on_CurveMoveUp_pressed()
 
 void CurvesPanel::on_CurveMoveDown_pressed()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
     CommandStep undoStep(m_window, QStringLiteral("Move curve down"));
     CurvesTreeWidget->setUpdatesEnabled(false);
 

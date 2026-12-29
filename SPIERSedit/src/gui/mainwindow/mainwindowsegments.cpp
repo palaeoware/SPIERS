@@ -37,8 +37,9 @@
 
 void MainWindow::on_actionLock_selected_segments_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Lock segments"));
-    const QList<Segment *> segments = requireProject()->segments();
+    const QList<Segment *> segments = project->segments();
     for (int i : segmentsPanel->selectedSegments())
     {
         segments[i]->Locked = true;
@@ -48,8 +49,9 @@ void MainWindow::on_actionLock_selected_segments_triggered()
 
 void MainWindow::on_actionUnlock_selected_segments_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Unlock segments"));
-    const QList<Segment *> segments = requireProject()->segments();
+    const QList<Segment *> segments = project->segments();
     for (int i : segmentsPanel->selectedSegments())
     {
         segments[i]->Locked = false;
@@ -59,15 +61,16 @@ void MainWindow::on_actionUnlock_selected_segments_triggered()
 
 void MainWindow::on_actionActivate_selected_segments_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Activate segments"));
-    const QList<Segment *> segments = requireProject()->segments();
+    const QList<Segment *> segments = project->segments();
     for (int i : segmentsPanel->selectedSegments())
     {
         segments[i]->Activated = true;
         segmentsPanel->refreshSegment(i);
     }
     // As the double-click does: every slice shows the change, and so does the range histogram
-    ResetFilesDirty(*requireProject());
+    ResetFilesDirty(*project);
     guiState().rangeScene()->Refresh();
     ShowImage(graphicsView);
     previewWidget3D->rebuildAll();
@@ -75,15 +78,16 @@ void MainWindow::on_actionActivate_selected_segments_triggered()
 
 void MainWindow::on_actionDeactivate_selected_segments_triggered()
 {
+    const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Deactivate segments"));
-    const QList<Segment *> segments = requireProject()->segments();
+    const QList<Segment *> segments = project->segments();
     for (int i : segmentsPanel->selectedSegments())
     {
         segments[i]->Activated = false;
         segmentsPanel->refreshSegment(i);
     }
     // As the double-click does: every slice shows the change, and so does the range histogram
-    ResetFilesDirty(*requireProject());
+    ResetFilesDirty(*project);
     guiState().rangeScene()->Refresh();
     ShowImage(graphicsView);
     previewWidget3D->rebuildAll();

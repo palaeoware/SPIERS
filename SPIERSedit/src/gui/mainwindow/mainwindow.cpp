@@ -554,10 +554,11 @@ void MainWindow::updatePreview3DStepCombos()
 
 void MainWindow::autosave()
 {
+    const ProjectPtr project = requireProject();
     if (guiState().timersPaused()) return;
     if (guiState().active())
     {
-        WriteSettings(*requireProject());
+        WriteSettings(*project);
     }
 }
 
@@ -597,11 +598,12 @@ void MainWindow::ScreenUpdate()
             launchFile.replace("\\", "/");
             guiState().setLaunchFile(launchFile);
             ReplaceWithFreshProject();
-            requireProject()->setFullSettingsFileName(launchFile);
-            ReadSettings(*requireProject());
+            const ProjectPtr project = requireProject(); //the fresh project: take it only now
+            project->setFullSettingsFileName(launchFile);
+            ReadSettings(*project);
 
             SetUpGUIFromSettings();
-            RecentFile(*requireProject(), launchFile);
+            RecentFile(*project, launchFile);
 
             Start();
 
@@ -618,6 +620,7 @@ MLInterface *MainWindow::mlInterface() const
 
 void MainWindow::ShowProgramError(const QString &message)
 {
+    const ProjectPtr project = requireProject();
     QMessageBox box(QMessageBox::Critical, QStringLiteral("Program error"),
                     QStringLiteral("SPIERSedit has found an internal error:\n\n%1\n\n"
                                    "This is a bug in SPIERSedit; please report it. What was being done has been left undone "
@@ -633,7 +636,7 @@ void MainWindow::ShowProgramError(const QString &message)
     if (box.clickedButton() == carryOnAndSave || box.clickedButton() == saveAndQuit)
     {
         SaveProject();
-        requireProject()->sliceWriter().flush();
+        project->sliceWriter().flush();
     }
     if (box.clickedButton() == saveAndQuit || box.clickedButton() == quitWithoutSaving)
     {
@@ -730,7 +733,8 @@ void MainWindow::ShowCacheFailure(const QString &message)
 
 void MainWindow::ResolveHeldWrites()
 {
-    SliceWriter &writer = requireProject()->sliceWriter();
+    const ProjectPtr project = requireProject();
+    SliceWriter &writer = project->sliceWriter();
     writer.flush();
     while (writer.heldCount() > 0)
     {
@@ -753,18 +757,19 @@ void MainWindow::ResolveHeldWrites()
 
 MainWindow::~MainWindow()
 {
+    const ProjectPtr project = requireProject();
 //  qDebug()<<"In destructor";
 //  qDebug()<<"In destructor1";
-    if (guiState().active()) WriteSettings(*requireProject());
+    if (guiState().active()) WriteSettings(*project);
 //  qDebug()<<"In destructor2";
     WriteSuperGlobals();
 //  qDebug()<<"In destructor3";
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    saveChangedSliceData(*project, project->currentFile());
 //  qDebug()<<"In destructor4";
     ResolveHeldWrites();
 
     //The project deletes its segments, masks, curves and output objects
-    requireProject()->undoHistory().clear();
+    project->undoHistory().clear();
 
 //  qDebug()<<"Exited successfully";
     return;
@@ -780,13 +785,14 @@ void MainWindow::InitStates()
 
 void MainWindow::Menu_Window_MainToolbox()
 {
+    const ProjectPtr project = requireProject();
     if (actionMain_Toolbox->isChecked()) // show the toolbox
         dockWidget_Main->setVisible(true);
     else                                // hide it
         dockWidget_Main->setVisible(false);
 
     const bool show = actionMain_Toolbox->isChecked();
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showToolbox = show;
     });
@@ -794,13 +800,14 @@ void MainWindow::Menu_Window_MainToolbox()
 
 void MainWindow::Menu_Window_Masks()
 {
+    const ProjectPtr project = requireProject();
     if (actionMasks->isChecked()) // show the toolbox
         DockMasksSettings->setVisible(true);
     else                                // hide it
         DockMasksSettings->setVisible(false);
 
     const bool show = actionMasks->isChecked();
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showMasks = show;
     });
@@ -809,13 +816,14 @@ void MainWindow::Menu_Window_Masks()
 
 void MainWindow::Menu_Window_SliceSelector()
 {
+    const ProjectPtr project = requireProject();
     if (actionSlice_Selector->isChecked()) // show the toolbox
         SliceSelector->setVisible(true);
     else                                // hide it
         SliceSelector->setVisible(false);
 
     const bool show = actionSlice_Selector->isChecked();
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showSliceSelector = show;
     });
@@ -823,13 +831,14 @@ void MainWindow::Menu_Window_SliceSelector()
 
 void MainWindow::Menu_Window_Segments()
 {
+    const ProjectPtr project = requireProject();
     if (actionSegments->isChecked()) // show the toolbox
         DockSegmentsSettings->setVisible(true);
     else                                // hide it
         DockSegmentsSettings->setVisible(false);
 
     const bool show = actionSegments->isChecked();
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showSegments = show;
     });
@@ -837,12 +846,13 @@ void MainWindow::Menu_Window_Segments()
 
 void MainWindow::Menu_Window_Output()
 {
+    const ProjectPtr project = requireProject();
     if (actionOutput->isChecked()) // show the toolbox
         DockOutputSettings->setVisible(true);
     else                                // hide it
         DockOutputSettings->setVisible(false);
     const bool show = actionOutput->isChecked();
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showOutput = show;
     });
@@ -850,13 +860,14 @@ void MainWindow::Menu_Window_Output()
 
 void MainWindow::Menu_Window_Curves()
 {
+    const ProjectPtr project = requireProject();
     if (actionCurves->isChecked()) // show the toolbox
         DockCurvesSettings->setVisible(true);
     else                                // hide it
         DockCurvesSettings->setVisible(false);
 
     const bool show = actionCurves->isChecked();
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showCurves = show;
     });
@@ -864,12 +875,13 @@ void MainWindow::Menu_Window_Curves()
 
 void MainWindow::Menu_Window_Generate()
 {
+    const ProjectPtr project = requireProject();
     if (actionGeneration->isChecked()) // show the toolbox
         dockWidget_Generate->setVisible(true);
     else                                // hide it
         dockWidget_Generate->setVisible(false);
     const bool show = actionGeneration->isChecked();
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showGeneration = show;
     });
@@ -911,13 +923,14 @@ void MainWindow::on_actionSettings_triggered()
 
 void MainWindow::on_actionHistorgram_triggered(bool checked)
 {
+    const ProjectPtr project = requireProject();
     if (checked) // show the toolbox
         DockHist->setVisible(true);
     else                                // hide it
         DockHist->setVisible(false);
 
     const bool show = checked;
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showHistogram = show;
     });
@@ -925,8 +938,9 @@ void MainWindow::on_actionHistorgram_triggered(bool checked)
 
 void MainWindow::on_actionHistogram_shows_selected_triggered(bool checked)
 {
+    const ProjectPtr project = requireProject();
     const bool show = checked;
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.histogramSelectedOnly = show;
     });
@@ -935,13 +949,14 @@ void MainWindow::on_actionHistogram_shows_selected_triggered(bool checked)
 
 void MainWindow::on_actionInfo_triggered(bool checked)
 {
+    const ProjectPtr project = requireProject();
     if (checked) // show the toolbox
         DockInfo->setVisible(true);
     else                                // hide it
         DockInfo->setVisible(false);
 
     const bool show = checked;
-    requireProject()->updatePanelSettings([show](ProjectPanelSettings &panels)
+    project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showInfo = show;
     });
@@ -988,7 +1003,8 @@ void MainWindow::onConnectivityChanged(bool online)
 
 void MainWindow::on_actionTEST_triggered()
 {
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
+    const ProjectPtr project = requireProject();
+    const QList<OutputObject *> outputObjects = project->outputObjects();
 
     foreach (OutputObject *o, outputObjects)
     {
@@ -1005,15 +1021,16 @@ void MainWindow::on_actionTEST_triggered()
  **/
 void MainWindow::CaptureSettingsForSaving()
 {
-    requireProject()->setNotes(plainTextEdit->toPlainText());
-    requireProject()->setWindowLayout(saveState(SPEFILEVERSION));
+    const ProjectPtr project = requireProject();
+    project->setNotes(plainTextEdit->toPlainText());
+    project->setWindowLayout(saveState(SPEFILEVERSION));
     ProjectMLSettings mlSettings;
     mlSettings.incrementalSampling = actionIncremental_sampling->isChecked();
     mlSettings.samplePercent = generationPanel->spinBoxMLSampling->value();
     mlSettings.treeDepth = generationPanel->spinBoxMLDepth->value();
     mlSettings.treeCount = generationPanel->spinBoxMLTrees->value();
     mlSettings.minSampleCount = generationPanel->spinBoxMinSampleCount->value();
-    requireProject()->setMlSettings(mlSettings);
+    project->setMlSettings(mlSettings);
 }
 
 /**
@@ -1024,13 +1041,14 @@ void MainWindow::CaptureSettingsForSaving()
  **/
 void MainWindow::ShowSavedLayoutAndMLSettings()
 {
-    const QByteArray layout = requireProject()->windowLayout();
+    const ProjectPtr project = requireProject();
+    const QByteArray layout = project->windowLayout();
     if (!layout.isEmpty())
     {
         restoreState(layout, SPEFILEVERSION);
     }
     // Setting a box runs its slot, which passes the value to the ML code
-    const ProjectMLSettings mlSettings = requireProject()->mlSettings();
+    const ProjectMLSettings mlSettings = project->mlSettings();
     if (mlSettings.incrementalSampling)
     {
         actionIncremental_sampling->setChecked(*mlSettings.incrementalSampling);
@@ -1055,22 +1073,23 @@ void MainWindow::ShowSavedLayoutAndMLSettings()
 
 void MainWindow::SetUpGUIFromSettings()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const ProjectSlices slices = project->slices();
     // The curve selected in the .spe. Rebuilding the curve list below starts
     // with no row selected and records that, so keep the saved value to select
     // its row afterwards.
-    const int savedCurve = requireProject()->selectedCurve();
-    ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when ReadSettings(*requireProject()) restored it
+    const int savedCurve = project->selectedCurve();
+    ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when ReadSettings(*project) restored it
     //qDebug()<<QImageReader::supportedImageFormats ();
     //qDebug()<<QImageWriter::supportedImageFormats ();
-    clearSliceCache(*requireProject()); //make sure cache is empty
+    clearSliceCache(*project); //make sure cache is empty
     bool t = guiState().active();
     guiState().setActive(false); //turn off updates while I do this
 
-    plainTextEdit->setPlainText(requireProject()->notes());
+    plainTextEdit->setPlainText(project->notes());
     //set up stretches
-    requireProject()->updateSlices([](ProjectSlices &slices)
+    project->updateSlices([](ProjectSlices &slices)
     {
         if (slices.fullStretches.count() != slices.fullFiles.count())
         {
@@ -1081,7 +1100,7 @@ void MainWindow::SetUpGUIFromSettings()
     });
 
     //do similar for stretches
-    requireProject()->updateSlices([](ProjectSlices &slices)
+    project->updateSlices([](ProjectSlices &slices)
     {
         if (slices.zsparsity > 1)
         {
@@ -1098,14 +1117,14 @@ void MainWindow::SetUpGUIFromSettings()
     PosSpinBox->setMaximum(slices.fileCount);
     SliderPos->setMinimum(1);
     PosSpinBox->setMinimum(1);
-    SliderPos->setValue(requireProject()->currentFile() + 1);
-    PosSpinBox->setValue(requireProject()->currentFile() + 1);
+    SliderPos->setValue(project->currentFile() + 1);
+    PosSpinBox->setValue(project->currentFile() + 1);
 
     //SliderPos->setValue(CurrentFile);
     //work out slider etc settings from currentzoom
 
     DontRedoZoom = true; //avoid cascades on updating controls
-    const double zoom = requireProject()->displaySettings().zoom;
+    const double zoom = project->displaySettings().zoom;
     double t2 = log10(zoom * 100);
     int slider = static_cast<int>((t2 - 1.0) * 500.00);
     ZoomSpinBox->setValue(static_cast<int>(zoom * 100));
@@ -1113,45 +1132,45 @@ void MainWindow::SetUpGUIFromSettings()
     DontRedoZoom = false;
 
     // Setting a control can change the settings (its slot), so each value is read just before
-    mainToolboxPanel->MinSlider->setValue(requireProject()->displaySettings().contrastMin);
-    mainToolboxPanel->MaxSlider->setValue(requireProject()->displaySettings().contrastMax);
+    mainToolboxPanel->MinSlider->setValue(project->displaySettings().contrastMin);
+    mainToolboxPanel->MaxSlider->setValue(project->displaySettings().contrastMax);
 
     if (timer2) timer2->start(appSettings().undoTimerSeconds() * 1000);
 
     //Set from mode
     //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
-    if (requireProject()->currentMode() == EditMode::Brighten) actionBright->setChecked(true);
-    if (requireProject()->currentMode() == EditMode::Mask) actionMask->setChecked(true);
-    if (requireProject()->currentMode() == EditMode::Curve) actionCurve->setChecked(true);
-    if (requireProject()->currentMode() == EditMode::Lock) actionLock->setChecked(true);
-    if (requireProject()->currentMode() == EditMode::Segment) actionSegment->setChecked(true);
-    if (requireProject()->currentMode() == EditMode::Recalc) actionRecalc->setChecked(true);
+    if (project->currentMode() == EditMode::Brighten) actionBright->setChecked(true);
+    if (project->currentMode() == EditMode::Mask) actionMask->setChecked(true);
+    if (project->currentMode() == EditMode::Curve) actionCurve->setChecked(true);
+    if (project->currentMode() == EditMode::Lock) actionLock->setChecked(true);
+    if (project->currentMode() == EditMode::Segment) actionSegment->setChecked(true);
+    if (project->currentMode() == EditMode::Recalc) actionRecalc->setChecked(true);
 
 
-    BrushSize->setValue(requireProject()->brushSettings().size);
+    BrushSize->setValue(project->brushSettings().size);
 
-    mainToolboxPanel->SpinUp->setValue(requireProject()->brushSettings().brightenUp);
-    mainToolboxPanel->SpinDown->setValue(requireProject()->brushSettings().brightenDown);
-    mainToolboxPanel->SpinSoft->setValue(requireProject()->brushSettings().brightenSoft);
+    mainToolboxPanel->SpinUp->setValue(project->brushSettings().brightenUp);
+    mainToolboxPanel->SpinDown->setValue(project->brushSettings().brightenDown);
+    mainToolboxPanel->SpinSoft->setValue(project->brushSettings().brightenSoft);
 
-    generationPanel->BoostRadiusSpinBox->setValue(requireProject()->generationSettings().lceRadius);
-    generationPanel->BoostSpinBox->setValue(requireProject()->generationSettings().lceBoost);
-    generationPanel->BoostAdjustSpinBox->setValue(requireProject()->generationSettings().lceAdjust);
-    mainToolboxPanel->TransSlider->setValue(requireProject()->displaySettings().transparency);
+    generationPanel->BoostRadiusSpinBox->setValue(project->generationSettings().lceRadius);
+    generationPanel->BoostSpinBox->setValue(project->generationSettings().lceBoost);
+    generationPanel->BoostAdjustSpinBox->setValue(project->generationSettings().lceAdjust);
+    mainToolboxPanel->TransSlider->setValue(project->displaySettings().transparency);
 
-    actionThreshold->setChecked(requireProject()->displaySettings().showThreshold);
-    actionShowMasks->setChecked(requireProject()->displaySettings().showMasks);
-    actionShowSegs->setChecked(requireProject()->displaySettings().showSegments);
-    actionSquare->setChecked(requireProject()->brushSettings().square);
+    actionThreshold->setChecked(project->displaySettings().showThreshold);
+    actionShowMasks->setChecked(project->displaySettings().showMasks);
+    actionShowSegs->setChecked(project->displaySettings().showSegments);
+    actionSquare->setChecked(project->brushSettings().square);
 
-    actionHidden_masks_locked_for_generation->setChecked(requireProject()->generationSettings().hiddenMasksLocked);
-    actionSegment_brush_applies_masks->setChecked(requireProject()->brushSettings().segmentAppliesMasks);
-    actionSegment_brush_applies_locks->setChecked(requireProject()->brushSettings().segmentAppliesLocks);
+    actionHidden_masks_locked_for_generation->setChecked(project->generationSettings().hiddenMasksLocked);
+    actionSegment_brush_applies_masks->setChecked(project->brushSettings().segmentAppliesMasks);
+    actionSegment_brush_applies_locks->setChecked(project->brushSettings().segmentAppliesLocks);
 
-    actionSquare->setChecked(requireProject()->brushSettings().square);
-    actionCurve_markers_as_crosses->setChecked(requireProject()->editingOptions().curveMarkersAsCrosses);
-    actionLock_curve_shape->setChecked(requireProject()->editingOptions().curveShapeLocked);
-    action3D_Brush->setChecked(requireProject()->brushSettings().threeD);
+    actionSquare->setChecked(project->brushSettings().square);
+    actionCurve_markers_as_crosses->setChecked(project->editingOptions().curveMarkersAsCrosses);
+    actionLock_curve_shape->setChecked(project->editingOptions().curveShapeLocked);
+    action3D_Brush->setChecked(project->brushSettings().threeD);
     mainToolboxPanel->refreshMaskBoxes();
     mainToolboxPanel->refreshSegmentBoxes();
     masksPanel->refresh();
@@ -1171,11 +1190,11 @@ void MainWindow::SetUpGUIFromSettings()
 
     //GUI elements for generation toolbox
     // The gradient boxes and preview tick follow the project (File > New resets them; Open reads them)
-    SetGradientDensity(requireProject()->generationSettings().gradientDensity);
-    SetGradientMaxDist(requireProject()->generationSettings().gradientMaxDist);
-    SetGradientMaxDistValue(requireProject()->generationSettings().gradientMaxDistValue);
-    SetGradientMinDist(requireProject()->generationSettings().gradientMinDist);
-    SetGradientMinDistValue(requireProject()->generationSettings().gradientMinDistValue);
+    SetGradientDensity(project->generationSettings().gradientDensity);
+    SetGradientMaxDist(project->generationSettings().gradientMaxDist);
+    SetGradientMaxDistValue(project->generationSettings().gradientMaxDistValue);
+    SetGradientMinDist(project->generationSettings().gradientMinDist);
+    SetGradientMinDistValue(project->generationSettings().gradientMinDistValue);
     generationPanel->chkGradientsPreview->setChecked(guiState().gradientPreview());
     ShowRadialSettings(); //likewise the radial correction's
 
@@ -1204,30 +1223,30 @@ void MainWindow::SetUpGUIFromSettings()
     menuML->setEnabled(true);
 
     //qDebug()<<"MG3";
-    SliceSelector->setVisible(requireProject()->panelSettings().showSliceSelector);
-    actionSlice_Selector->setChecked(requireProject()->panelSettings().showSliceSelector);
-    DockMasksSettings->setVisible(requireProject()->panelSettings().showMasks);
-    actionMasks->setChecked(requireProject()->panelSettings().showMasks);
-    DockCurvesSettings->setVisible(requireProject()->panelSettings().showCurves);
-    actionCurves->setChecked(requireProject()->panelSettings().showCurves);
-    DockSegmentsSettings->setVisible(requireProject()->panelSettings().showSegments);
-    actionSegments->setChecked(requireProject()->panelSettings().showSegments);
-    dockWidget_Generate->setVisible(requireProject()->panelSettings().showGeneration);
-    actionGeneration->setChecked(requireProject()->panelSettings().showGeneration);
-    DockOutputSettings->setVisible(requireProject()->panelSettings().showOutput);
-    actionOutput->setChecked(requireProject()->panelSettings().showOutput);
-    dockWidget_Main->setVisible(requireProject()->panelSettings().showToolbox);
-    actionMain_Toolbox->setChecked(requireProject()->panelSettings().showToolbox);
-    DockHist->setVisible(requireProject()->panelSettings().showHistogram);
-    actionHistorgram->setChecked(requireProject()->panelSettings().showHistogram);
-    DockInfo->setVisible(requireProject()->panelSettings().showInfo);
-    actionInfo->setChecked(requireProject()->panelSettings().showInfo);
-    DockPreview3D->setVisible(requireProject()->panelSettings().show3DPreview);
-    action3DPreview->setChecked(requireProject()->panelSettings().show3DPreview);
-    actionHistogram_shows_selected->setChecked(requireProject()->panelSettings().histogramSelectedOnly);
+    SliceSelector->setVisible(project->panelSettings().showSliceSelector);
+    actionSlice_Selector->setChecked(project->panelSettings().showSliceSelector);
+    DockMasksSettings->setVisible(project->panelSettings().showMasks);
+    actionMasks->setChecked(project->panelSettings().showMasks);
+    DockCurvesSettings->setVisible(project->panelSettings().showCurves);
+    actionCurves->setChecked(project->panelSettings().showCurves);
+    DockSegmentsSettings->setVisible(project->panelSettings().showSegments);
+    actionSegments->setChecked(project->panelSettings().showSegments);
+    dockWidget_Generate->setVisible(project->panelSettings().showGeneration);
+    actionGeneration->setChecked(project->panelSettings().showGeneration);
+    DockOutputSettings->setVisible(project->panelSettings().showOutput);
+    actionOutput->setChecked(project->panelSettings().showOutput);
+    dockWidget_Main->setVisible(project->panelSettings().showToolbox);
+    actionMain_Toolbox->setChecked(project->panelSettings().showToolbox);
+    DockHist->setVisible(project->panelSettings().showHistogram);
+    actionHistorgram->setChecked(project->panelSettings().showHistogram);
+    DockInfo->setVisible(project->panelSettings().showInfo);
+    actionInfo->setChecked(project->panelSettings().showInfo);
+    DockPreview3D->setVisible(project->panelSettings().show3DPreview);
+    action3DPreview->setChecked(project->panelSettings().show3DPreview);
+    actionHistogram_shows_selected->setChecked(project->panelSettings().histogramSelectedOnly);
 
     //Do the generation stuff
-    SetUpGenerationToolbox(requireProject()->currentSegment());
+    SetUpGenerationToolbox(project->currentSegment());
 
     SliderPos->setEnabled(true);
     PosSpinBox->setEnabled(true);
@@ -1265,7 +1284,7 @@ void MainWindow::SetUpGUIFromSettings()
     }
     //qDebug()<<"MG6";
 
-    SliceSelectorList->item(requireProject()->currentFile())->setSelected(true);
+    SliceSelectorList->item(project->currentFile())->setSelected(true);
     //qDebug()<<"MG7";
 
     //set the selected curve (if there is one)
@@ -1284,7 +1303,7 @@ void MainWindow::SetUpGUIFromSettings()
     const int sourceWidth = f.width();
     const int sourceHeight = f.height();
 
-    requireProject()->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
+    project->updateGeometry([sourceWidth, sourceHeight](ProjectGeometry &geometry)
     {
         geometry.cwidth = sourceWidth;
         geometry.cheight = sourceHeight;
@@ -1294,20 +1313,20 @@ void MainWindow::SetUpGUIFromSettings()
     });
     //qDebug()<<"MG7";
 
-    requireProject()->updateGeometry([sourceWidth](ProjectGeometry &geometry)
+    project->updateGeometry([sourceWidth](ProjectGeometry &geometry)
     {
         geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
     });
 
-    actionMask_Advance_slice_after_copy_operation->setChecked(requireProject()->editingOptions().masksMoveForward);
-    actionMaskGo_back_one_slice_after_copy->setChecked(requireProject()->editingOptions().masksMoveBack);
+    actionMask_Advance_slice_after_copy_operation->setChecked(project->editingOptions().masksMoveForward);
+    actionMaskGo_back_one_slice_after_copy->setChecked(project->editingOptions().masksMoveBack);
 
     InfoLabel->setText("");
 
-    actionShow_position_slice_selector->setChecked(requireProject()->displaySettings().showSlicePosition);
+    actionShow_position_slice_selector->setChecked(project->displaySettings().showSlicePosition);
 
-    generationPanel->CheckBoxRangeSelectedOnly->setChecked(requireProject()->generationSettings().rangeSelectedOnly);
-    generationPanel->CheckBoxRangeHardFill->setChecked(requireProject()->generationSettings().rangeHardFill);
+    generationPanel->CheckBoxRangeSelectedOnly->setChecked(project->generationSettings().rangeSelectedOnly);
+    generationPanel->CheckBoxRangeHardFill->setChecked(project->generationSettings().rangeHardFill);
 //  BrushSizeY->setValue(BrushY);
 //  BrushSizeZ->setValue(BrushZ);
 //  Yaw->setValue(yaw);

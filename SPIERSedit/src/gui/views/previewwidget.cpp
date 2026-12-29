@@ -444,11 +444,12 @@ PreviewWidget::~PreviewWidget()
 
 void PreviewWidget::rebuildAll()
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QByteArray &maskBuffer = requireProject()->masks();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QByteArray &maskBuffer = project->masks();
+    const int segmentCount = project->segmentCount();
+    const ProjectSlices slices = project->slices();
+    const ProjectGeometry geometry = project->geometry();
     if (m_renderMode == RenderMode::NoneMode)
     {
         cancelWorker();
@@ -465,7 +466,7 @@ void PreviewWidget::rebuildAll()
         return;
     }
 
-    if (!IsDatasetLoaded(*requireProject()))
+    if (!IsDatasetLoaded(*project))
     {
         invalidate();
         return;
@@ -511,17 +512,17 @@ void PreviewWidget::rebuildAll()
     m_masksAtRebuild = maskBuffer;
     QList<QImage> greyAtRebuild;
     {
-        const QList<QImage *> &greyArrays = requireProject()->greyArrays();
+        const QList<QImage *> &greyArrays = project->greyArrays();
         for (int s = 0; s < segmentCount; s++)
             greyAtRebuild.append(s < greyArrays.count() && greyArrays[s] != nullptr ? *greyArrays[s] : QImage());
     }
 
-    m_worker = new PreviewBuilderWorker(requireProject(),
+    m_worker = new PreviewBuilderWorker(project,
                                         buildId,
                                         slices.fileCount, segmentCount,
                                         geometry.fwidth, geometry.fheight,
                                         m_renderMode,
-                                        requireProject()->currentFile(),
+                                        project->currentFile(),
                                         m_masksAtRebuild,
                                         greyAtRebuild,
                                         m_zMin, m_zMax,
@@ -554,7 +555,8 @@ void PreviewWidget::rebuildAll()
 
 void PreviewWidget::markSliceDirty(int z)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     if (z < 0 || z >= slices.fileCount) return;
     if (z < m_zMin || z > m_zMax) return;  // outside current Z-range ROI — skip
     m_dirtySlices.insert(z);
@@ -633,7 +635,8 @@ void PreviewWidget::forceRebuild()
 
 void PreviewWidget::setZRange(int zMin, int zMax)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     zMin = qMax(0, zMin);
     zMax = qMin(zMax, slices.fileCount - 1);
     if (zMin > zMax) return;       // invalid range — ignore
@@ -654,7 +657,8 @@ void PreviewWidget::setXYStep(int step)
 
 void PreviewWidget::resetPreviewBounds()
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     m_zMin   = 0;
     m_zMax   = qMax(0, slices.fileCount - 1);
     m_xyStep = 8;   // ⅛ default — fast initial load; user raises quality as needed
@@ -664,8 +668,9 @@ void PreviewWidget::resetPreviewBounds()
 
 qint64 PreviewWidget::estimatedVRAMBytes(int xyStep, int physicalDepth, int zStep) const
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
-    if (!IsDatasetLoaded(*requireProject()) || geometry.fwidth <= 0 || geometry.fheight <= 0
+    const ProjectPtr project = requireProject();
+    const ProjectGeometry geometry = project->geometry();
+    if (!IsDatasetLoaded(*project) || geometry.fwidth <= 0 || geometry.fheight <= 0
             || physicalDepth <= 0 || xyStep <= 0 || zStep <= 0)
         return 0;
     const qint64 tw = (static_cast<qint64>(geometry.fwidth)        + xyStep - 1) / xyStep;
@@ -883,10 +888,11 @@ void PreviewWidget::wheelEvent(QWheelEvent *e)
 
 void PreviewWidget::onDebounceTimeout()
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QByteArray &maskBuffer = requireProject()->masks();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QByteArray &maskBuffer = project->masks();
+    const int segmentCount = project->segmentCount();
+    const ProjectGeometry geometry = project->geometry();
     // Suppress incremental updates during a full async rebuild —
     // rebuildAll() will cover all slices when it finishes.
     if (m_loading) return;
@@ -896,7 +902,7 @@ void PreviewWidget::onDebounceTimeout()
 
     if (m_renderMode == RenderMode::NoneMode) return;
 
-    if (!m_glReady || m_dirtySlices.isEmpty() || !IsDatasetLoaded(*requireProject())) return;
+    if (!m_glReady || m_dirtySlices.isEmpty() || !IsDatasetLoaded(*project)) return;
 
     makeCurrent();
 
@@ -913,7 +919,7 @@ void PreviewWidget::onDebounceTimeout()
         return;
     }
 
-    const int savedFile = requireProject()->currentFile();
+    const int savedFile = project->currentFile();
 
     // Snapshot the current in-memory Masks before touching any other slice.
     //
@@ -928,7 +934,7 @@ void PreviewWidget::onDebounceTimeout()
     const QByteArray maskSnapshot = maskBuffer;
     QList<QImage> greySnapshot;
     {
-        const QList<QImage *> &greyArrays = requireProject()->greyArrays();
+        const QList<QImage *> &greyArrays = project->greyArrays();
         for (int s = 0; s < segmentCount && s < greyArrays.count(); s++)
             greySnapshot.append(greyArrays[s] != nullptr ? *greyArrays[s] : QImage());
     }
@@ -949,8 +955,8 @@ void PreviewWidget::onDebounceTimeout()
         }
         else
         {
-            for (int s = 0; s < segmentCount; s++) loadSegmentImage(*requireProject(), z, s);
-            loadMasks(*requireProject(), z);
+            for (int s = 0; s < segmentCount; s++) loadSegmentImage(*project, z, s);
+            loadMasks(*project, z);
             uploadSlice(layer, buildSliceRGBA());
             loadedOtherSlice = true;
         }
@@ -960,7 +966,7 @@ void PreviewWidget::onDebounceTimeout()
     // preserve any unpersisted painting on the current slice.
     if (loadedOtherSlice)
     {
-        QList<QImage *> &greyArrays = requireProject()->greyArrays();
+        QList<QImage *> &greyArrays = project->greyArrays();
         for (int s = 0; s < greySnapshot.count() && s < greyArrays.count(); s++)
             if (greyArrays[s] != nullptr) *greyArrays[s] = greySnapshot[s];
     }
@@ -1041,14 +1047,15 @@ void PreviewWidget::setShowPositionIndicator(bool show)
 
 void PreviewWidget::drawPositionIndicator()
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    const ProjectGeometry geometry = project->geometry();
     // ---- Compute Z position of the current slice in object space [-0.5, 0.5] ----
     // Use physical depth so the indicator tracks correctly at all z-step values.
     float zObj = 0.0f;
     const int physD = (m_physicalDepth > 0) ? m_physicalDepth : m_texD;
     if (physD > 1)
         zObj = qBound(-0.5f,
-                      float(requireProject()->currentFile() - m_zMin) / float(physD - 1) - 0.5f,
+                      float(project->currentFile() - m_zMin) / float(physD - 1) - 0.5f,
                       0.5f);
 
     // ---- Compute XY hover position (the cursor position is in image pixels) ----
@@ -1277,13 +1284,14 @@ void PreviewWidget::uploadSlice(int z, const QByteArray &rgba)
 
 QByteArray PreviewWidget::buildSliceRGBA() const
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &maskBuffer = project->masks();
+    const QList<OutputObject *> outputObjects = project->outputObjects();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
+    const ProjectGeometry geometry = project->geometry();
     // Ceiling division — must match buildSliceLocal() for identical buffer layout.
     const int outW = qMax(1, (geometry.fwidth  + m_xyStep - 1) / m_xyStep);
     const int outH = qMax(1, (geometry.fheight + m_xyStep - 1) / m_xyStep);
@@ -1418,7 +1426,8 @@ static QVector3D dataScale(bool hasData, int fw, int fh, int texD)
 
 QMatrix4x4 PreviewWidget::mvpMatrix() const
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    const ProjectGeometry geometry = project->geometry();
     const float aspect = width() > 0
                          ? static_cast<float>(width()) / static_cast<float>(height() > 0 ? height() : 1)
                          : 1.0f;
@@ -1446,7 +1455,8 @@ QMatrix4x4 PreviewWidget::mvpMatrix() const
 
 QVector3D PreviewWidget::cameraPosObj() const
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    const ProjectGeometry geometry = project->geometry();
     // Camera sits at (tx, ty, 2/zoom) in world space after pan (view.lookAt above).
     // To get texture-space position we must undo the full model transform
     // M = R * S:  c_tex = S^-1 * R^-1 * c_world + (0.5, 0.5, 0.5).

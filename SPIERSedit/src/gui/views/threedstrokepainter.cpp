@@ -55,15 +55,16 @@ const QList<QPoint> &ThreeDStrokePainter::path() const
 
 void ThreeDStrokePainter::begin(StrokeButton button)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
     m_active = true;
     m_button = button;
     m_path.clear();
-    requireProject()->dirtyPixels().fill(0);
-    guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true), 0);
+    project->dirtyPixels().fill(0);
+    guiState().brush().resize(project->brushSettings().size, PaintBrush::shapeFor(project->brushSettings().square, true), 0);
     prepareSlice(&m_lceSample, &m_locks);
-    const ProjectGeometry geometry = requireProject()->geometry();
-    m_currentSliceBefore = ThreeDStroke::capture(*requireProject(), requireProject()->currentFile(), QRect(0, 0, geometry.fwidth, geometry.fheight));
+    const ProjectGeometry geometry = project->geometry();
+    m_currentSliceBefore = ThreeDStroke::capture(*project, project->currentFile(), QRect(0, 0, geometry.fwidth, geometry.fheight));
 }
 
 bool ThreeDStrokePainter::addPoint(int x, int y)
@@ -95,15 +96,16 @@ const ThreeDStrokeSlice &ThreeDStrokePainter::currentSliceBefore() const
 
 int ThreeDStrokePainter::otherSlicesReached()
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const int current = requireProject()->currentFile();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
+    const int current = project->currentFile();
     int reached = 0;
     for (int direction : {1, -1})
     {
         for (int file = current + direction; file >= 0 && file < slices.files.count(); file += direction) //as replay()
         {
             if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - slices.stretches[current]),
-                                                         PaintBrush::shapeFor(requireProject()->brushSettings().square, true))) break;
+                                                         PaintBrush::shapeFor(project->brushSettings().square, true))) break;
             reached++;
         }
     }
@@ -112,39 +114,42 @@ int ThreeDStrokePainter::otherSlicesReached()
 
 qint64 ThreeDStrokePainter::estimateUndoBytes(const QList<QPoint> &path)
 {
-    const ThreeDStrokeSlice record = ThreeDStroke::describe(*requireProject(), requireProject()->currentFile(), ThreeDStroke::pathArea(*requireProject(), path));
+    const ProjectPtr project = requireProject();
+    const ThreeDStrokeSlice record = ThreeDStroke::describe(*project, project->currentFile(), ThreeDStroke::pathArea(*project, path));
     const qint64 bytesPerPixel = (record.masks ? 1 : 0) + (record.locks ? 2 : 0) + record.segments.count();
     return 2 * static_cast<qint64>(otherSlicesReached()) * record.area.width() * record.area.height() * bytesPerPixel;
 }
 
 void ThreeDStrokePainter::prepareSlice(QVector<uchar> *lceSample, QByteArray *locks)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    if (requireProject()->currentMode() != EditMode::Recalc)
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    if (project->currentMode() != EditMode::Recalc)
     {
         return;
     }
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project->geometry();
     if (g_mainWindow->generationPanel->method() == GenerationMethod::LCE) //LCE mode: the grey sample of the slice
     {
         lceSample->resize(geometry.fwidth4 * geometry.fheight);
-        std::memcpy(lceSample->data(), requireProject()->greyArrays()[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
+        std::memcpy(lceSample->data(), project->greyArrays()[project->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
     }
     //recalc reads a lock entry for every brushed pixel, in every mode
-    *locks = DoMaskLocking(*requireProject());
+    *locks = DoMaskLocking(*project);
 }
 
 void ThreeDStrokePainter::paintPoint(int x, int y, StrokeButton button, QVector<uchar> *lceSample, QByteArray *locks)
 {
+    const ProjectPtr project = requireProject();
     PaintBrush &brush = guiState().brush();
-    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-    switch (requireProject()->currentMode())
+    const ProjectBrushSettings brushSettings = project->brushSettings();
+    switch (project->currentMode())
     {
     case EditMode::Brighten:
-        brush.brighten(x, y, requireProject()->currentSegment(), button == StrokeButton::Left ? brushSettings.brightenUp : 0 - brushSettings.brightenDown);
+        brush.brighten(x, y, project->currentSegment(), button == StrokeButton::Left ? brushSettings.brightenUp : 0 - brushSettings.brightenDown);
         break;
     case EditMode::Mask:
-        brush.mask(x, y, button == StrokeButton::Left ? requireProject()->selectedMask() : requireProject()->selectedRightMask());
+        brush.mask(x, y, button == StrokeButton::Left ? project->selectedMask() : project->selectedRightMask());
         break;
     case EditMode::Lock:
         brush.lock(x, y, button == StrokeButton::Left ? 255 : 0);
@@ -154,13 +159,13 @@ void ThreeDStrokePainter::paintPoint(int x, int y, StrokeButton button, QVector<
         break;
     case EditMode::Recalc:
     {
-        if (g_mainWindow->generationPanel->method() != GenerationMethod::Range || requireProject()->generationSettings().rangeSelectedOnly)
+        if (g_mainWindow->generationPanel->method() != GenerationMethod::Range || project->generationSettings().rangeSelectedOnly)
         {
-            brush.recalc(x, y, requireProject()->currentSegment(), lceSample, locks);
+            brush.recalc(x, y, project->currentSegment(), lceSample, locks);
         }
         else //range generation: all activated segments
         {
-            const QList<Segment *> segments = requireProject()->segments();
+            const QList<Segment *> segments = project->segments();
             for (int i = 0; i < segments.count(); i++)
             {
                 if (segments[i]->Activated)
@@ -179,10 +184,11 @@ void ThreeDStrokePainter::paintPoint(int x, int y, StrokeButton button, QVector<
 bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore,
                                  QList<ThreeDStrokeSlice> *changes, bool keepRecords)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
     QVector<uchar> LCE_sample; /// Recalc in LCE generation: each slice's grey sample
-    const ProjectSlices slices = requireProject()->slices();
-    const QRect area = ThreeDStroke::pathArea(*requireProject(), path);
+    const ProjectSlices slices = project->slices();
+    const QRect area = ThreeDStroke::pathArea(*project, path);
     QList<ThreeDStrokeSlice> painted; //each slice painted here, before and after
     // Compressing each record is pure data work: it runs on the pool threads while the loop goes on
     QList<QFuture<ThreeDStrokeChanges>> compressing; //one for each record in painted
@@ -192,36 +198,36 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
     const bool timersWerePaused = guiState().timersPaused();
     guiState().setTimersPaused(true);
     // and the 3D preview's rebuild waits, rather than holding the slice cache that each save needs
-    EditorWorkScope editorWork(*requireProject());
+    EditorWorkScope editorWork(*project);
 
     // Each mode loads only the buffers its brush reads and writes; the slices
     // are saved through saveChangedSliceData, which writes only what is dirty
-    auto loadForBrush = [](int file)
+    auto loadForBrush = [&project](int file)
     {
-        const int segmentCount = requireProject()->segmentCount();
-        switch (requireProject()->currentMode())
+        const int segmentCount = project->segmentCount();
+        switch (project->currentMode())
         {
         case EditMode::Brighten:
-            for (int n = 0; n < segmentCount; n++) loadSegmentImage(*requireProject(), file, n);
+            for (int n = 0; n < segmentCount; n++) loadSegmentImage(*project, file, n);
             break;
         case EditMode::Mask:
-            loadMasks(*requireProject(), file);
+            loadMasks(*project, file);
             break;
         case EditMode::Lock:
-            loadLocks(*requireProject(), file);
+            loadLocks(*project, file);
             break;
         case EditMode::Segment:
         {
             // The segment brush reads and writes the masks and locks only when it applies them;
             // when it does not, the buffers keep another slice's, unchanged, and are not saved
-            const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-            for (int n = 0; n < segmentCount; n++) loadSegmentImage(*requireProject(), file, n);
-            if (brushSettings.segmentAppliesMasks) loadMasks(*requireProject(), file);
-            if (brushSettings.segmentAppliesLocks) loadLocks(*requireProject(), file);
+            const ProjectBrushSettings brushSettings = project->brushSettings();
+            for (int n = 0; n < segmentCount; n++) loadSegmentImage(*project, file, n);
+            if (brushSettings.segmentAppliesMasks) loadMasks(*project, file);
+            if (brushSettings.segmentAppliesLocks) loadLocks(*project, file);
             break;
         }
         default: //recalc reads the colour data too
-            loadSliceData(*requireProject(), file);
+            loadSliceData(*project, file);
             break;
         }
     };
@@ -229,17 +235,17 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
 
     progress.begin(QStringLiteral("Applying 3D brush..."), true);
     int count = 0;
-    double BaseOffset = slices.stretches[requireProject()->currentFile()];
+    double BaseOffset = slices.stretches[project->currentFile()];
     //the slices the loop below visits: forwards, then backwards, each up to the
     //last slice the brush reaches
     int sliceTotal = 0;
     for (int direction : {1, -1})
     {
-        for (int file = direction == 1 ? requireProject()->currentFile() : requireProject()->currentFile() - 1;
+        for (int file = direction == 1 ? project->currentFile() : project->currentFile() - 1;
                 file >= 0 && file < slices.files.count(); file += direction)
         {
             if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - BaseOffset),
-                                                         PaintBrush::shapeFor(requireProject()->brushSettings().square, true)))
+                                                         PaintBrush::shapeFor(project->brushSettings().square, true)))
             {
                 break;
             }
@@ -248,14 +254,14 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
     }
     // Whether the brush paints any pixel on a slice: the loop's own test (the brush sized for the slice).
     // It leaves the brush sized for that slice, as the loop sizes it again anyway
-    auto brushReaches = [&slices, BaseOffset](int file)
+    auto brushReaches = [&slices, BaseOffset, &project](int file)
     {
-        guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true),
+        guiState().brush().resize(project->brushSettings().size, PaintBrush::shapeFor(project->brushSettings().square, true),
                                   qAbs(slices.stretches[file] - BaseOffset));
         return guiState().brush().PixelCount > 0;
     };
     progress.setSteps(qMax(1, sliceTotal));
-    int wfile = requireProject()->currentFile();
+    int wfile = project->currentFile();
 
     bool forwards = true;
     bool done = false;
@@ -263,14 +269,14 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
     {
         // Each slice starts unpainted: brighten adds only what a pixel has not had yet in this stroke, so a
         // record shared by all slices left every slice but the first unchanged
-        requireProject()->dirtyPixels().fill(0);
-        guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true),
+        project->dirtyPixels().fill(0);
+        guiState().brush().resize(project->brushSettings().size, PaintBrush::shapeFor(project->brushSettings().square, true),
                                   qAbs(slices.stretches[wfile] - BaseOffset));
 
-        if (wfile != requireProject()->currentFile() || !currentSliceBefore)
+        if (wfile != project->currentFile() || !currentSliceBefore)
         {
             ThreeDStrokeSlice record;
-            if (keepRecords) record = ThreeDStroke::capture(*requireProject(), wfile, area);
+            if (keepRecords) record = ThreeDStroke::capture(*project, wfile, area);
             QByteArray sliceLocks;
             prepareSlice(&LCE_sample, &sliceLocks);
             for (const QPoint &point : path)
@@ -278,7 +284,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
                 paintPoint(point.x(), point.y(), button, &LCE_sample, &sliceLocks);
             }
             ThreeDStrokeChanges uncompressed;
-            if (keepRecords && ThreeDStroke::recordChanges(*requireProject(), &record, &uncompressed))
+            if (keepRecords && ThreeDStroke::recordChanges(*project, &record, &uncompressed))
             {
                 painted.append(record);
                 compressing.append(QtConcurrent::run(&ThreeDStroke::compress, uncompressed));
@@ -290,7 +296,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
             progress.stopRequested();
             sinceEvents.restart();
         }
-        saveChangedSliceData(*requireProject(), wfile);
+        saveChangedSliceData(*project, wfile);
         if (progress.stopWasRequested()) //stop with this slice saved; the current slice is reloaded below
         {
             done = true;
@@ -302,7 +308,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
             if (forwards)
             {
                 forwards = false;    //switch direction - or stop!
-                wfile = requireProject()->currentFile() - 1;
+                wfile = project->currentFile() - 1;
                 goto past;
             }
             else
@@ -319,7 +325,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
             if (forwards)
             {
                 forwards = false;
-                wfile = requireProject()->currentFile() - 1;
+                wfile = project->currentFile() - 1;
             }
             else done = true;
         }
@@ -335,7 +341,7 @@ past:
             if (forwards)
             {
                 forwards = false;
-                wfile = requireProject()->currentFile() - 1;
+                wfile = project->currentFile() - 1;
                 if (wfile < 0 || !brushReaches(wfile)) done = true;
             }
             else
@@ -359,25 +365,25 @@ past:
     {
         for (const ThreeDStrokeSlice &record : std::as_const(painted))
         {
-            ThreeDStroke::loadSlice(*requireProject(), record);
-            ThreeDStroke::restore(*requireProject(), record, false);
-            saveChangedSliceData(*requireProject(), record.slice);
+            ThreeDStroke::loadSlice(*project, record);
+            ThreeDStroke::restore(*project, record, false);
+            saveChangedSliceData(*project, record.slice);
         }
     }
     progress.end();
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(*project, project->currentFile());
     if (cancelled && currentSliceBefore && keepRecords) //and the current slice as it was before the drag
     {
-        ThreeDStroke::unpack(*requireProject(), *currentSliceBefore, currentSliceBefore->before);
-        saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+        ThreeDStroke::unpack(*project, *currentSliceBefore, currentSliceBefore->before);
+        saveChangedSliceData(*project, project->currentFile());
     }
-    guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true), 0);
+    guiState().brush().resize(project->brushSettings().size, PaintBrush::shapeFor(project->brushSettings().square, true), 0);
     guiState().setTimersPaused(timersWerePaused);
     if (changes && !cancelled)
     {
         for (const ThreeDStrokeSlice &record : std::as_const(painted))
         {
-            if (record.slice != requireProject()->currentFile()) changes->append(record);
+            if (record.slice != project->currentFile()) changes->append(record);
         }
     }
     return !cancelled;

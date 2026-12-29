@@ -120,10 +120,11 @@ void addMarkerLine(QGraphicsScene *scene, double x1, double y1, double x2, doubl
 
 void DrawCurveMarkers(QGraphicsScene *scene)
 {
-    const ProjectDisplaySettings display = requireProject()->displaySettings();
-    const QList<Curve *> curves = requireProject()->curves();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    const ProjectDisplaySettings display = project->displaySettings();
+    const QList<Curve *> curves = project->curves();
+    const ProjectSlices slices = project->slices();
+    const ProjectGeometry geometry = project->geometry();
     if (guiState().curveMarkers().count() > 0)
         foreach (QGraphicsItem *item, guiState().curveMarkers())
         {
@@ -133,21 +134,21 @@ void DrawCurveMarkers(QGraphicsScene *scene)
     guiState().curveMarkers().clear();
 
     //redraw all the markers if mode is appropriate
-    if (requireProject()->currentMode() != EditMode::Curve) return; //only draw in curve mode
-    if (requireProject()->selectedCurve() < 0) return; //need a selected curve
+    if (project->currentMode() != EditMode::Curve) return; //only draw in curve mode
+    if (project->selectedCurve() < 0) return; //need a selected curve
 
 
     double size = MARKER_BASE_SIZE / (display.zoom);
     double size2 = size / 2.0;
 
-    PointList *p = curves[requireProject()->selectedCurve()]->SplinePoints[requireProject()->currentFile() * slices.zsparsity];
+    PointList *p = curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity];
     QPen mypen = QPen(QBrush(QColor(0, 255, 0)), MARKER_PEN_WIDTH);
     mypen.setCosmetic(true);
     QPen redpen = QPen(QBrush(QColor(0, 100, 255)), MARKER_PEN_WIDTH);
     redpen.setCosmetic(true);
 
-    Curve *selectedCurve = curves[requireProject()->selectedCurve()];
-    const int storedSlice = requireProject()->currentFile() * slices.zsparsity;
+    Curve *selectedCurve = curves[project->selectedCurve()];
+    const int storedSlice = project->currentFile() * slices.zsparsity;
     if (selectedCurve->AutomaticallyInterpolated
             && storedSlice >= selectedCurve->AutomaticStartSlice
             && storedSlice <= selectedCurve->AutomaticEndSlice
@@ -176,7 +177,7 @@ void DrawCurveMarkers(QGraphicsScene *scene)
             const double markerHalf =
                 fixed ? automatedHalf : calculatedHalf;
 
-            if (requireProject()->editingOptions().curveMarkersAsCrosses)
+            if (project->editingOptions().curveMarkersAsCrosses)
             {
                 const QPen markerPen = fixed ? fixedPen : calculatedPen;
                 addMarkerLine(
@@ -222,7 +223,7 @@ void DrawCurveMarkers(QGraphicsScene *scene)
     //OK, plan is - cycle through all the markers
     for (int i = 0; i < p->Count; i++)
     {
-        if (requireProject()->editingOptions().curveMarkersAsCrosses)
+        if (project->editingOptions().curveMarkersAsCrosses)
         {
             if (i == 0)
             {

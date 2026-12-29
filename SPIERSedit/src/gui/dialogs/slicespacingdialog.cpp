@@ -22,27 +22,30 @@
 SliceSpacingDialog::SliceSpacingDialog( QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
+    const ProjectPtr project = requireProject();
     setupUi(this);
 
-    Absolute->setValue(1.0 / requireProject()->slicePerMM());
+    Absolute->setValue(1.0 / project->slicePerMM());
 }
 
 void SliceSpacingDialog::on_Relative_valueChanged(double )
 {
+    const ProjectPtr project = requireProject();
     if (!m_updatingBoxes)
     {
         m_updatingBoxes = true;
-        Absolute->setValue((Relative->value() / 100) / requireProject()->slicePerMM());
+        Absolute->setValue((Relative->value() / 100) / project->slicePerMM());
         m_updatingBoxes = false;
     }
 }
 
 void SliceSpacingDialog::on_Absolute_valueChanged(double )
 {
+    const ProjectPtr project = requireProject();
     if (!m_updatingBoxes)
     {
         m_updatingBoxes = true;
-        Relative->setValue(100 * (Absolute->value()*requireProject()->slicePerMM()));
+        Relative->setValue(100 * (Absolute->value()*project->slicePerMM()));
         m_updatingBoxes = false;
     }
 }

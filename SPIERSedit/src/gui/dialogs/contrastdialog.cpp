@@ -25,7 +25,8 @@
 ContrastDialog::ContrastDialog(int MaskNo, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
     MaskNumber = MaskNo;
     setupUi(this);
 
@@ -42,7 +43,8 @@ void ContrastDialog::on_ContrastSlider_valueChanged(int value)
 
 void ContrastDialog::RedrawColour()
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
     QPicture picture;
     QPainter painter;
     int c = ContrastSlider->value() + 1;
@@ -59,7 +61,8 @@ void ContrastDialog::RedrawColour()
 
 void ContrastDialog::on_buttonBox_accepted()
 {
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
+    const ProjectPtr project = requireProject();
+    const QList<Mask *> maskSettings = project->maskSettings();
     int c = ContrastSlider->value() + 1;
     if (c == 6) c = 20000; //big value, want 0's!
     maskSettings[MaskNumber]->BackColour[0] = maskSettings[MaskNumber]->ForeColour[0] / c;

@@ -44,13 +44,14 @@
  **/
 static void applyStrokeToOtherSlices(const QList<ThreeDStrokeSlice> &records, bool after)
 {
+    const ProjectPtr project = requireProject();
     if (records.isEmpty())
     {
         return;
     }
     SlowWorkProgress progress(QStringLiteral("%1 the 3D stroke on %2 other slices...").arg(after ? QStringLiteral("Redoing") : QStringLiteral("Undoing")).arg(records.count()),
                               static_cast<int>(records.count()));
-    ThreeDStroke::applyToSlices(*requireProject(), records, after, [&progress](int done)
+    ThreeDStroke::applyToSlices(*project, records, after, [&progress](int done)
     {
         progress.setProgress(done);
     });
@@ -58,24 +59,25 @@ static void applyStrokeToOtherSlices(const QList<ThreeDStrokeSlice> &records, bo
 
 void MainWindow::MakeUndo(const QString &description, const std::function<void(UndoEvent &)> &addToStep)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     bool OK = false;
     if (guiState().active())
     {
         //anything dirty?
-        if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
+        if (project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty()) OK = true;
         else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
         //if so, add a new undo event, and kill all the redo events
-        ProjectUndoHistory &history = requireProject()->undoHistory();
+        ProjectUndoHistory &history = project->undoHistory();
         if (OK)
         {
             history.clearRedo();
-            UndoEvent *event = new UndoEvent(*requireProject(), -1, -1);
+            UndoEvent *event = new UndoEvent(*project, -1, -1);
             if (!description.isEmpty()) event->Description = description;
             if (addToStep) addToStep(*event);
-            StoreUndoEvent(*requireProject(), event);
+            StoreUndoEvent(*project, event);
         }
 
         // Drop the oldest steps while the history is over the memory limit (worked out in 64 bits: the setting can exceed 2047 MB)
@@ -83,21 +85,22 @@ void MainWindow::MakeUndo(const QString &description, const std::function<void(U
 
         if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
     }
-    if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
+    if (project->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
     else actionRedo->setEnabled(false);
 }
 
 void MainWindow::MakeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlices)
 {
+    const ProjectPtr project = requireProject();
     if (!guiState().active()) return;
-    ProjectUndoHistory &history = requireProject()->undoHistory();
+    ProjectUndoHistory &history = project->undoHistory();
     // Stored even if the current slice did not change: the other slices did
-    requireProject()->setMasksUndoDirty(true);
+    project->setMasksUndoDirty(true);
     history.clearRedo();
-    UndoEvent *event = new UndoEvent(*requireProject(), -1, -1);
+    UndoEvent *event = new UndoEvent(*project, -1, -1);
     event->OtherSlices = otherSlices;
     event->Description = QStringLiteral("3D stroke (%1 other slices)").arg(otherSlices.count());
-    StoreUndoEvent(*requireProject(), event);
+    StoreUndoEvent(*project, event);
     history.trimToMemoryLimit(static_cast<qint64>(appSettings().undoMemoryMB()) * 1024 * 1024);
     actionUndo->setEnabled(history.undoSteps().count() > 1);
     actionRedo->setEnabled(false);
@@ -110,20 +113,22 @@ MainWindow::CommandSliceWork &MainWindow::commandSliceWork()
 
 void MainWindow::ClearUndoHistory(const QString &reason)
 {
+    const ProjectPtr project = requireProject();
     if (!guiState().active()) return;
-    requireProject()->undoHistory().clear();
-    requireProject()->setMasksUndoDirty(true);
-    UndoEvent *start = new UndoEvent(*requireProject(), -1, -1);
+    project->undoHistory().clear();
+    project->setMasksUndoDirty(true);
+    UndoEvent *start = new UndoEvent(*project, -1, -1);
     start->Description = QStringLiteral("Start (history cleared: %1)").arg(reason);
-    StoreUndoEvent(*requireProject(), start);
+    StoreUndoEvent(*project, start);
     actionUndo->setEnabled(false);
     actionRedo->setEnabled(false);
 }
 
 bool MainWindow::RestoreUndoHistoryTo(const UndoEvent *target)
 {
+    const ProjectPtr project = requireProject();
     if (!guiState().active() || !target) return false;
-    ProjectUndoHistory &history = requireProject()->undoHistory();
+    ProjectUndoHistory &history = project->undoHistory();
     auto indexIn = [target](const QList<ProjectUndoHistory::Step> &steps)
     {
         for (int i = 0; i < steps.count(); i++) if (steps[i].data() == target) return i;
@@ -194,26 +199,27 @@ void MainWindow::UndoTimer()
 
 void MainWindow::Undo()
 {
+    const ProjectPtr project = requireProject();
     // A slice change step moves back (or on) through the slider, as the user would
     const auto goToSliceWithSlider = [this](int slice)
     {
         SliderPos->setValue(slice + 1);
     };
     outputObjectsPanel->endRegroupMode(); //the objects it waits to move may change
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     bool OK = false;
     if (guiState().active())
     {
         //Back to last or one before? Depends if any changes since last...
-        if (requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty()) OK = true;
+        if (project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty()) OK = true;
         else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
 
-        ProjectUndoHistory &history = requireProject()->undoHistory();
+        ProjectUndoHistory &history = project->undoHistory();
         if (OK) //Store changes as an undo event; like any edit, they end the steps that could be redone
         {
             history.clearRedo();
-            StoreUndoEvent(*requireProject(), new UndoEvent(*requireProject(), -1, -1));
+            StoreUndoEvent(*project, new UndoEvent(*project, -1, -1));
         }
 
         // Undo restores the second newest step. Check only after unsaved changes have been
@@ -231,23 +237,23 @@ void MainWindow::Undo()
         const ProjectUndoHistory::Step restoring = history.undoSteps()[1];
         // The step being undone; a 3D stroke's step also puts back the other slices it changed
         const ProjectUndoHistory::Step undone = history.undoSteps()[0];
-        if (restoring->FileNumber < 0 && ResetToUndoBaseline(*requireProject())) //the step under it is on this slice: take back the undone step's changes
+        if (restoring->FileNumber < 0 && ResetToUndoBaseline(*project)) //the step under it is on this slice: take back the undone step's changes
         {
-            ApplyUndoPixelChanges(*requireProject(), *undone);
+            ApplyUndoPixelChanges(*project, *undone);
         }
-        restoring->Undo(*requireProject(), goToSliceWithSlider); //its flags, or the slice change
+        restoring->Undo(*project, goToSliceWithSlider); //its flags, or the slice change
         ApplyUndoCurveListChanges(*undone, false); //curves it added or deleted, and the output objects
         ApplyUndoOutputSettings(*undone, false);
         ApplyUndoMaskSegmentChanges(*undone, false);
         ApplyUndoGenerationSettings(*undone, false);
-        if (ApplyUndoCurveChanges(*requireProject(), *undone, false)) //curves on any slice, as they were before the undone step
+        if (ApplyUndoCurveChanges(*project, *undone, false)) //curves on any slice, as they were before the undone step
         {
             curvesPanel->refresh(); //a curve's name, colour, shape or place changed
             outputObjectsPanel->refresh();
         }
         applyStrokeToOtherSlices(undone->OtherSlices, false);
-        CaptureUndoBaseline(*requireProject());
-        CaptureCurveUndoBaseline(*requireProject());
+        CaptureUndoBaseline(*project);
+        CaptureCurveUndoBaseline(*project);
 
         history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
         if (history.undoSteps()[0]->FileNumber >= 0) history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
@@ -256,12 +262,13 @@ void MainWindow::Undo()
         if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
         else actionUndo->setEnabled(false);
     }
-    if (requireProject()->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
+    if (project->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
     else actionRedo->setEnabled(false);
 }
 
 void MainWindow::Redo()
 {
+    const ProjectPtr project = requireProject();
     // A slice change step moves back (or on) through the slider, as the user would
     const auto goToSliceWithSlider = [this](int slice)
     {
@@ -270,15 +277,15 @@ void MainWindow::Redo()
     outputObjectsPanel->endRegroupMode(); //the objects it waits to move may change
     if (guiState().active())
     {
-        ProjectUndoHistory &history = requireProject()->undoHistory();
+        ProjectUndoHistory &history = project->undoHistory();
 
         // Edits not yet stored are stored first, as Undo does: like any edit, they end the
         // steps that could be redone, so there is then nothing to redo and the edits stay.
         // (Redo used to drop them; across a slice change, the move's undo timer stored them
         // and emptied the redo list while Redo was still taking steps from it.)
-        const QList<Segment *> segments = requireProject()->segments();
-        const int segmentCount = requireProject()->segmentCount();
-        bool unstored = requireProject()->masksUndoDirty() || requireProject()->locksUndoDirty() || requireProject()->curvesUndoDirty();
+        const QList<Segment *> segments = project->segments();
+        const int segmentCount = project->segmentCount();
+        bool unstored = project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty();
         for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) unstored = true;
         if (unstored) MakeUndo("");
 
@@ -292,29 +299,29 @@ void MainWindow::Redo()
 
         // Keep each step alive while it restores (restoring can move the slice)
         ProjectUndoHistory::Step restoring = history.redoSteps()[0];
-        if (restoring->FileNumber < 0 && ResetToUndoBaseline(*requireProject())) //a step on this slice: apply its changes (dropping edits not stored, as before)
+        if (restoring->FileNumber < 0 && ResetToUndoBaseline(*project)) //a step on this slice: apply its changes (dropping edits not stored, as before)
         {
-            ApplyUndoPixelChanges(*requireProject(), *restoring);
+            ApplyUndoPixelChanges(*project, *restoring);
         }
-        restoring->Redo(*requireProject(), goToSliceWithSlider);
+        restoring->Redo(*project, goToSliceWithSlider);
         ApplyUndoCurveListChanges(*restoring, true); //curves it added or deleted, and the output objects
         ApplyUndoOutputSettings(*restoring, true);
         ApplyUndoMaskSegmentChanges(*restoring, true);
         ApplyUndoGenerationSettings(*restoring, true);
-        bool curvePropertiesChanged = ApplyUndoCurveChanges(*requireProject(), *restoring, true); //curves on any slice, as the step left them
+        bool curvePropertiesChanged = ApplyUndoCurveChanges(*project, *restoring, true); //curves on any slice, as the step left them
         applyStrokeToOtherSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
         history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         if (history.undoSteps()[0]->FileNumber >= 0 && history.redoSteps().count() > 0 ) // we just did a move event - redo next too
             //second condition is just a sanity check
         {
             restoring = history.redoSteps()[0];
-            if (!restoring->PixelChanges.isEmpty() && ResetToUndoBaseline(*requireProject())) ApplyUndoPixelChanges(*requireProject(), *restoring); //the step after a slice change: normally none
-            restoring->Redo(*requireProject(), goToSliceWithSlider);
+            if (!restoring->PixelChanges.isEmpty() && ResetToUndoBaseline(*project)) ApplyUndoPixelChanges(*project, *restoring); //the step after a slice change: normally none
+            restoring->Redo(*project, goToSliceWithSlider);
             ApplyUndoCurveListChanges(*restoring, true);
             ApplyUndoOutputSettings(*restoring, true);
             ApplyUndoMaskSegmentChanges(*restoring, true);
             ApplyUndoGenerationSettings(*restoring, true);
-            if (ApplyUndoCurveChanges(*requireProject(), *restoring, true)) curvePropertiesChanged = true;
+            if (ApplyUndoCurveChanges(*project, *restoring, true)) curvePropertiesChanged = true;
             history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
         }
         if (curvePropertiesChanged)
@@ -322,8 +329,8 @@ void MainWindow::Redo()
             curvesPanel->refresh(); //a curve's name, colour, shape or place changed
             outputObjectsPanel->refresh();
         }
-        CaptureUndoBaseline(*requireProject());
-        CaptureCurveUndoBaseline(*requireProject());
+        CaptureUndoBaseline(*project);
+        CaptureCurveUndoBaseline(*project);
 
         ShowImage(graphicsView);
         if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
@@ -336,24 +343,26 @@ void MainWindow::Redo()
 void MainWindow::BrushChanged(int trans)
 //Brush setting changed - store it in the project
 {
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    const ProjectPtr project = requireProject();
+    project->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.size = trans;
     });
-    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+    const ProjectBrushSettings brushSettings = project->brushSettings();
     guiState().brush().resize(brushSettings.size, PaintBrush::shapeFor(brushSettings.square, brushSettings.threeD), 0);
     if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
 }
 
 void MainWindow::Mode_Changed(QAction *temp2)
 {
+    const ProjectPtr project = requireProject();
     Q_UNUSED(temp2);
-    if (actionBright->isChecked()) requireProject()->setCurrentMode(EditMode::Brighten);
-    if (actionMask->isChecked()) requireProject()->setCurrentMode(EditMode::Mask);
-    if (actionCurve->isChecked()) requireProject()->setCurrentMode(EditMode::Curve);
-    if (actionLock->isChecked()) requireProject()->setCurrentMode(EditMode::Lock);
-    if (actionSegment->isChecked()) requireProject()->setCurrentMode(EditMode::Segment);
-    if (actionRecalc->isChecked()) requireProject()->setCurrentMode(EditMode::Recalc);
+    if (actionBright->isChecked()) project->setCurrentMode(EditMode::Brighten);
+    if (actionMask->isChecked()) project->setCurrentMode(EditMode::Mask);
+    if (actionCurve->isChecked()) project->setCurrentMode(EditMode::Curve);
+    if (actionLock->isChecked()) project->setCurrentMode(EditMode::Lock);
+    if (actionSegment->isChecked()) project->setCurrentMode(EditMode::Segment);
+    if (actionRecalc->isChecked()) project->setCurrentMode(EditMode::Recalc);
     //0=bright, 1=masks, 2=curves, 3=lock, 4=segment, 5=recalc
     ShowImage(graphicsView);
 }
@@ -410,21 +419,23 @@ void MainWindow::Preset0()
 
 void MainWindow::SquareToggled()
 {
+    const ProjectPtr project = requireProject();
     const bool square = actionSquare->isChecked();
-    requireProject()->updateBrushSettings([square](ProjectBrushSettings &brushSettings)
+    project->updateBrushSettings([square](ProjectBrushSettings &brushSettings)
     {
         brushSettings.square = square;
     });
 
-    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+    const ProjectBrushSettings brushSettings = project->brushSettings();
     guiState().brush().resize(brushSettings.size, PaintBrush::shapeFor(brushSettings.square, brushSettings.threeD), 0);
     if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
 }
 
 void MainWindow::on_actionSegment_brush_applies_masks_triggered()
 {
+    const ProjectPtr project = requireProject();
     const bool applies = actionSegment_brush_applies_masks->isChecked();
-    requireProject()->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
+    project->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
     {
         brushSettings.segmentAppliesMasks = applies;
     });
@@ -442,8 +453,9 @@ void MainWindow::on_actionDecrease_Size_triggered()
 
 void MainWindow::on_actionSegment_brush_applies_locks_triggered()
 {
+    const ProjectPtr project = requireProject();
     const bool applies = actionSegment_brush_applies_locks->isChecked();
-    requireProject()->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
+    project->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
     {
         brushSettings.segmentAppliesLocks = applies;
     });
@@ -451,20 +463,21 @@ void MainWindow::on_actionSegment_brush_applies_locks_triggered()
 
 void MainWindow::ResetUndo()
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     //clear the undo buffer - done something that invalidates it!
 
-    requireProject()->undoHistory().clear();
+    project->undoHistory().clear();
 
     //make a 'start' event
-    requireProject()->setMasksUndoDirty(true);
-    requireProject()->setLocksUndoDirty(true);
-    requireProject()->setCurvesUndoDirty(true);
+    project->setMasksUndoDirty(true);
+    project->setLocksUndoDirty(true);
+    project->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
-    UndoEvent *start = new UndoEvent(*requireProject(), -1, -1);
+    UndoEvent *start = new UndoEvent(*project, -1, -1);
     start->Description = QStringLiteral("Start");
-    StoreUndoEvent(*requireProject(), start);
+    StoreUndoEvent(*project, start);
 
     actionRedo->setEnabled(false);
     actionUndo->setEnabled(false);
@@ -480,12 +493,13 @@ void MainWindow::ResetUndo()
  */
 void MainWindow::on_action3D_Brush_toggled(bool mode)
 {
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    const ProjectPtr project = requireProject();
+    project->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.threeD = mode;
     });
     SetUpBrushEnabling();
-    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+    const ProjectBrushSettings brushSettings = project->brushSettings();
     guiState().brush().resize(brushSettings.size, PaintBrush::shapeFor(brushSettings.square, brushSettings.threeD), 0);
     if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
 }
@@ -497,7 +511,8 @@ void MainWindow::on_action3D_Brush_toggled(bool mode)
  */
 void MainWindow::SetUpBrushEnabling()
 {
-    if (requireProject()->brushSettings().threeD)
+    const ProjectPtr project = requireProject();
+    if (project->brushSettings().threeD)
     {
         //BrushSizeY->setEnabled(true);
         //BrushSizeZ->setEnabled(true);

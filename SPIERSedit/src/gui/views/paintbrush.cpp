@@ -66,6 +66,7 @@ PaintBrush::Shape PaintBrush::shapeFor(bool square, bool threeD)
 void PaintBrush::resize(int size, Shape shape, double offset)
 //set up the brush - size is radius
 {
+    const ProjectPtr project = requireProject();
     // On the slice being edited a round 3D brush paints what the 2D round brush does. From size 4 up the 2D rule
     // (pixel centres inside the radius) gives the same pixels as the 3D rule (half a pixel or more inside); at
     // sizes 2 and 3 the 2D brush has hand-drawn shapes, which suit a small brush, so use them here too.
@@ -373,7 +374,7 @@ void PaintBrush::resize(int size, Shape shape, double offset)
         //3d shapes
         ThreeDBrushPixels(&Xpos, &Ypos, &PixelCount, offset, shape);
 
-        const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
+        const ProjectBrushSettings brushSettings = project->brushSettings();
         int max = qMax(qMax(brushSettings.size, brushSettings.sizeY), brushSettings.sizeZ);
 
         //do vertical sweeps first
@@ -537,13 +538,14 @@ double squareCoverage(int x, int y, double half)
  **/
 double PaintBrush::threeDBrushSection(double offset, Shape shape) const
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    const ProjectGeometry geometry = project->geometry();
     // An uncalibrated value (0 or less) counts as 1 per mm
-    const double pixelsPerMM = requireProject()->pixPerMM() > 0.0 ? requireProject()->pixPerMM() : 1.0;
-    const double slicesPerMM = requireProject()->slicePerMM() > 0.0 ? requireProject()->slicePerMM() : 1.0;
+    const double pixelsPerMM = project->pixPerMM() > 0.0 ? project->pixPerMM() : 1.0;
+    const double slicesPerMM = project->slicePerMM() > 0.0 ? project->slicePerMM() : 1.0;
     const double mmPerWorkingPixel = static_cast<double>(geometry.colMonoScale) / pixelsPerMM;
     const double distance = qAbs(offset) / slicesPerMM;                            // mm
-    const int size = requireProject()->brushSettings().size;
+    const int size = project->brushSettings().size;
     if (shape == Shape::Cube)
     {
         const double half = size - 0.5;                                            // working pixels
@@ -573,12 +575,13 @@ bool PaintBrush::threeDBrushReaches(double offset, Shape shape) const
 
 void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape)
 {
+    const ProjectPtr project = requireProject();
     //returns the pixels of the 3D brush's section on a slice offset slices away (in stretch units), about the
     //clicked pixel: those with half or more of their area inside the section, so the footprint is symmetric.
     //A small ball (sizes 2 and 3) paints its hand-drawn shape on the clicked slice (see resize()), and no
     //other slice paints beyond it
     const double section = threeDBrushSection(offset, shape);
-    const int size = requireProject()->brushSettings().size;
+    const int size = project->brushSettings().size;
     if (section > 0.0)
     {
         const int reach = static_cast<int>(ceil(section)) + 1;
@@ -609,7 +612,8 @@ bool PaintBrush::draw(int x, int y)
 //Draw the lines onto the graphicsscene
 //returns true if anything drawn, otherwise false (allows cursor to change)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    const ProjectGeometry geometry = project->geometry();
     int n;
     bool NoRecreateFlag = false;
     QPen MyPen;
@@ -750,12 +754,13 @@ bool PaintBrush::draw(int x, int y)
 
 void PaintBrush::brighten(int x, int y, int segment, int effect)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &dirtyBuffer = project->dirtyPixels();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
+    const ProjectGeometry geometry = project->geometry();
     //qDebug()<<x<<y<<segment<<effect;
     int n;
     int soft_effect = 10 - g_mainWindow->mainToolboxPanel->SpinSoft->value();
@@ -854,19 +859,20 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
                     }
             }
     }
-    segments[requireProject()->currentSegment()]->Dirty = true;
-    segments[requireProject()->currentSegment()]->UndoDirty = true;
+    segments[project->currentSegment()]->Dirty = true;
+    segments[project->currentSegment()]->UndoDirty = true;
 }
 
 void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
-    const int currentFile = requireProject()->currentFile();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &dirtyBuffer = project->dirtyPixels();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
+    const ProjectGeometry geometry = project->geometry();
+    const int currentFile = project->currentFile();
     int n;
     int pos;
     int xoff, yoff;
@@ -915,13 +921,14 @@ void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
 
 void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
 {
-    const ProjectGenerationSettings generation = requireProject()->generationSettings(); // read once, not per pixel
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
-    const QList<Segment *> segments = requireProject()->segments();
-    const ProjectGeometry geometry = requireProject()->geometry();
-    QImage &colourImage = requireProject()->colourArray();
+    const ProjectPtr project = requireProject();
+    const ProjectGenerationSettings generation = project->generationSettings(); // read once, not per pixel
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &dirtyBuffer = project->dirtyPixels();
+    const QList<Segment *> segments = project->segments();
+    const ProjectGeometry geometry = project->geometry();
+    QImage &colourImage = project->colourArray();
     int n;
     uchar *data;
     int pos;
@@ -967,11 +974,12 @@ void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByte
 
 void PaintBrush::mask(int x, int y, int mask)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QByteArray &maskBuffer = project->masks();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
+    const ProjectGeometry geometry = project->geometry();
     int n;
     uchar *data;
     int pos;
@@ -999,16 +1007,17 @@ void PaintBrush::mask(int x, int y, int mask)
                     }
             }
     }
-    requireProject()->setMasksDirty(true);
-    requireProject()->setMasksUndoDirty(true);
+    project->setMasksDirty(true);
+    project->setMasksUndoDirty(true);
 }
 
 
 void PaintBrush::lock(int x, int y, int effect)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QByteArray &lockBuffer = requireProject()->locks();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QByteArray &lockBuffer = project->locks();
+    const ProjectGeometry geometry = project->geometry();
     int n;
     uchar *data;
     int pos;
@@ -1035,23 +1044,24 @@ void PaintBrush::lock(int x, int y, int effect)
                     }
             }
     }
-    requireProject()->setLocksDirty(true);
-    requireProject()->setLocksUndoDirty(true);
+    project->setLocksDirty(true);
+    project->setLocksUndoDirty(true);
 }
 
 
 void PaintBrush::segment(int x, int y, int effect)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    const ProjectBrushSettings brushSettings = requireProject()->brushSettings(); // read once, not per pixel
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QByteArray &lockBuffer = requireProject()->locks();
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    const ProjectBrushSettings brushSettings = project->brushSettings(); // read once, not per pixel
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &lockBuffer = project->locks();
+    QByteArray &maskBuffer = project->masks();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const QList<Segment *> segments = project->segments();
+    const int maxUsedMask = project->maxUsedMask();
+    const int segmentCount = project->segmentCount();
+    const ProjectGeometry geometry = project->geometry();
     int n, i, smax;
     uchar max;
     int pos;
@@ -1065,13 +1075,13 @@ void PaintBrush::segment(int x, int y, int effect)
 
     for (n = 0; n < segmentCount; n++) data.append(greyArrays[n]->bits()); //get pointers to grey arrays
 
-    if (effect) m = requireProject()->selectedMask();
-    else m = requireProject()->selectedRightMask();
+    if (effect) m = project->selectedMask();
+    else m = project->selectedRightMask();
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
 
-    if (effect) s = requireProject()->currentSegment();
-    else s = requireProject()->currentRightSegment();
+    if (effect) s = project->currentSegment();
+    else s = project->currentRightSegment();
 
     for (i = 0; i < PixelCount; i++)
     {
@@ -1155,7 +1165,7 @@ void PaintBrush::segment(int x, int y, int effect)
         s->Dirty = true;
         s->UndoDirty = true;
     }
-    if (brushSettings.segmentAppliesMasks) requireProject()->setMasksDirty(true);
-    if (brushSettings.segmentAppliesLocks) requireProject()->setLocksDirty(true);
+    if (brushSettings.segmentAppliesMasks) project->setMasksDirty(true);
+    if (brushSettings.segmentAppliesLocks) project->setLocksDirty(true);
 }
 

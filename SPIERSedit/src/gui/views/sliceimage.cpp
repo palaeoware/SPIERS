@@ -43,7 +43,8 @@ void ClearImages()
 
 void InitImage(QGraphicsView *gv)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
     //Set up all display objects after a load
 
 //  if (Active==false) return;
@@ -52,7 +53,7 @@ void InitImage(QGraphicsView *gv)
     guiState().setMainImage(mainImage);
     guiState().setScene(new SliceScene);
 
-    ResetGreyArrays(*requireProject());
+    ResetGreyArrays(*project);
 
     // The source image size (the main image's pixmap) is stored by the caller,
     // MainWindow::Start(), together with the working size in one step.
@@ -68,7 +69,8 @@ void InitImage(QGraphicsView *gv)
 
 void ShowImage(QGraphicsView *gv)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectPtr project = requireProject();
+    const ProjectGeometry geometry = project->geometry();
     //qDebug()<<"Here in Graphics View2";
     QTransform identity; //will default to this
     if (guiState().active() == false) return;
@@ -77,11 +79,11 @@ void ShowImage(QGraphicsView *gv)
     //qDebug()<<cwidth;
     //qDebug()<<cheight;
 
-    AlterImage(*requireProject(), &myimage); //Preprocess original image (contrast, transparency), add new one
+    AlterImage(*project, &myimage); //Preprocess original image (contrast, transparency), add new one
     guiState().mainImage()->setPixmap(QPixmap::fromImage(myimage));
 
     gv->setSceneRect(myimage.rect()); //keep scene size to this image - in case of curve markers for instance dragging it out
-    const double zoom = requireProject()->displaySettings().zoom;
+    const double zoom = project->displaySettings().zoom;
     if (guiState().viewZoom() != zoom)
     {
         gv->setTransform(identity);

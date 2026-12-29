@@ -42,8 +42,9 @@ RangeHistogramScene::RangeHistogramScene() : QGraphicsScene()
 
 int RangeHistogramScene::closesttop(int x, int *dist)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     int d = 500;
     int c = -1;
     for (int i = 0; i < segmentCount; i++)
@@ -61,8 +62,9 @@ int RangeHistogramScene::closesttop(int x, int *dist)
 
 int RangeHistogramScene::closestbase(int x, int *dist)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     int d = 500;
     int c = -1;
     for (int i = 0; i < segmentCount; i++)
@@ -81,7 +83,8 @@ int RangeHistogramScene::closestbase(int x, int *dist)
 
 int RangeHistogramScene::LimitTop(int x)
 {
-    const QList<Segment *> segments = requireProject()->segments();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
     //returns x if in limits - is a top
     if (x > 255) x = 255;
     if (x < 0) x = 0;
@@ -95,7 +98,8 @@ int RangeHistogramScene::LimitTop(int x)
 
 int RangeHistogramScene::LimitBase(int x)
 {
-    const QList<Segment *> segments = requireProject()->segments();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
     //returns x if in limits - is a top
     if (x > 255) x = 255;
     if (x < 0) x = 0;
@@ -109,8 +113,9 @@ int RangeHistogramScene::LimitBase(int x)
 
 void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     int dist, dist2;
     Q_UNUSED(y);
 
@@ -119,14 +124,14 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
         // A drag is one undo step (its moves merge)
         CommandStep undoStep(g_mainWindow, QStringLiteral("Drag segment range"), true);
         //do selection
-        int o = requireProject()->currentSegment();
+        int o = project->currentSegment();
         //can  choose a segment by clicking in it   - may get overridden later
         if (selectedbottom == -1 && selectedtop == -1 && button == Qt::NoButton)
             for (int i = 0; i < segmentCount; i++)
                 if (segments[i]->Activated)
                 {
                     if (x >= segments[i]->RangeBase && x <= segments[i]->RangeTop)
-                        requireProject()->setCurrentSegment(i);
+                        project->setCurrentSegment(i);
                 }
 
         button = PressedButton;
@@ -215,16 +220,16 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
         }
 
         //do selection
-        if (selectedtop >= 0 && selectedbottom == -1) requireProject()->setCurrentSegment(selectedtop);
-        if (selectedbottom >= 0 && selectedtop == -1) requireProject()->setCurrentSegment(selectedbottom);
+        if (selectedtop >= 0 && selectedbottom == -1) project->setCurrentSegment(selectedtop);
+        if (selectedbottom >= 0 && selectedtop == -1) project->setCurrentSegment(selectedbottom);
 
 
-        if (o != requireProject()->currentSegment()) //changed segment
+        if (o != project->currentSegment()) //changed segment
         {
-            g_mainWindow->segmentsPanel->refreshSegment(requireProject()->currentSegment());
+            g_mainWindow->segmentsPanel->refreshSegment(project->currentSegment());
             g_mainWindow->segmentsPanel->refreshSegment(o);
             g_mainWindow->mainToolboxPanel->refreshSegmentBoxes();
-            g_mainWindow->SetUpGenerationToolbox(requireProject()->currentSegment());
+            g_mainWindow->SetUpGenerationToolbox(project->currentSegment());
             ShowImage(g_mainWindow->graphicsView);
         }
 
@@ -288,8 +293,9 @@ void RangeHistogramScene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
 
 void RangeHistogramScene::Refresh()
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const ProjectPtr project = requireProject();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
     //does refresh of the scene
     // One bar per segment: made or dropped here, so the list follows the segments (added, deleted, another project)
     while (m_segmentBars.count() > segmentCount) delete m_segmentBars.takeLast(); //deleting an item removes it from the scene
@@ -311,7 +317,7 @@ void RangeHistogramScene::Refresh()
             m_segmentBars[i]->setRect(segments[i]->RangeBase, 32, segments[i]->RangeTop - segments[i]->RangeBase, 192);
             mypen.setColor(QColor(255 - segments[i]->Colour[0], 255, 0));
             m_segmentBars[i]->setPen(QPen(Qt::NoPen));
-            if (i == requireProject()->currentSegment())
+            if (i == project->currentSegment())
             {
                 m_segmentBars[i]->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 170)));
                 m_segmentBars[i]->setZValue(2);
@@ -324,10 +330,10 @@ void RangeHistogramScene::Refresh()
         }
         else m_segmentBars[i]->setVisible(false);
 
-    if (requireProject()->currentSegment() >= 0)
+    if (project->currentSegment() >= 0)
     {
-        g_mainWindow->generationPanel->SpinBoxRangeBase->setValue(segments[requireProject()->currentSegment()]->RangeBase);
-        g_mainWindow->generationPanel->SpinBoxRangeTop->setValue(segments[requireProject()->currentSegment()]->RangeTop);
+        g_mainWindow->generationPanel->SpinBoxRangeBase->setValue(segments[project->currentSegment()]->RangeBase);
+        g_mainWindow->generationPanel->SpinBoxRangeTop->setValue(segments[project->currentSegment()]->RangeTop);
         g_mainWindow->generationPanel->SpinBoxRangeTop->setVisible(true);
         g_mainWindow->generationPanel->SpinBoxRangeBase->setVisible(true);
     }

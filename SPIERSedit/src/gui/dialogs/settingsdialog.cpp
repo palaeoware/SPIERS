@@ -67,6 +67,7 @@ void SettingsDialog::on_pushButton_clicked()
 
 void SettingsDialog::on_buttonBox_accepted()
 {
+    const ProjectPtr project = requireProject();
     appSettings().setCacheMemoryMB(SpinBoxCache->value());
     appSettings().setMlCacheMemoryGB(spinBoxCacheMemMLGb->value());
     g_mainWindow->mlInterface()->ResizeCache();
@@ -78,7 +79,7 @@ void SettingsDialog::on_buttonBox_accepted()
 
     const bool rc = appSettings().renderCache();
     appSettings().setRenderCache(BoxRenderCache->isChecked());
-    if (rc != appSettings().renderCache()) clearSliceCache(*requireProject());
+    if (rc != appSettings().renderCache()) clearSliceCache(*project);
 
     if (SliderFileCompression->value() == 0) appSettings().setFileCompressionLevel(0);
     if (SliderFileCompression->value() == 1) appSettings().setFileCompressionLevel(1);
@@ -88,7 +89,7 @@ void SettingsDialog::on_buttonBox_accepted()
     if (SliderCacheCompression->value() == 0) appSettings().setCacheCompressionLevel(0);
     if (SliderCacheCompression->value() == 1) appSettings().setCacheCompressionLevel(1);
     if (SliderCacheCompression->value() == 2) appSettings().setCacheCompressionLevel(9);
-    if (ccl != appSettings().cacheCompressionLevel()) clearSliceCache(*requireProject());
+    if (ccl != appSettings().cacheCompressionLevel()) clearSliceCache(*project);
 
     // Save once every value is set
     WriteSuperGlobals();
@@ -120,6 +121,7 @@ void SettingsDialog::on_SliderCacheCompression_valueChanged(int value)
 
 void SettingsDialog::on_RecompressFiles_pressed()
 {
+    const ProjectPtr project = requireProject();
     if (!guiState().active()) return;
     QString mess;
     if (SliderFileCompression->value() == 0)
@@ -132,12 +134,13 @@ void SettingsDialog::on_RecompressFiles_pressed()
             == QMessageBox::Ok)
     {
         ProgressDialog cop;
-        recompressWorkingFiles(*requireProject(), cop, SliderFileCompression->value());
+        recompressWorkingFiles(*project, cop, SliderFileCompression->value());
     }//Do it!
 }
 
 void SettingsDialog::on_RecompressSourceFiles_pressed()
 {
+    const ProjectPtr project = requireProject();
     if (!guiState().active()) return;
     QString mess;
     if (SliderFileCompression->value() == 0)
@@ -150,6 +153,6 @@ void SettingsDialog::on_RecompressSourceFiles_pressed()
             == QMessageBox::Ok)
     {
         ProgressDialog cop;
-        recompressSourceFiles(*requireProject(), cop, SliderFileCompression->value());
+        recompressSourceFiles(*project, cop, SliderFileCompression->value());
     }
 }

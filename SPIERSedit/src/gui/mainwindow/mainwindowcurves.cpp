@@ -38,8 +38,9 @@
 
 void MainWindow::cmac()
 {
+    const ProjectPtr project = requireProject();
     const bool crosses = actionCurve_markers_as_crosses->isChecked();
-    requireProject()->updateEditingOptions([crosses](ProjectEditingOptions &options)
+    project->updateEditingOptions([crosses](ProjectEditingOptions &options)
     {
         options.curveMarkersAsCrosses = crosses;
     });
@@ -48,8 +49,9 @@ void MainWindow::cmac()
 
 void MainWindow::LockShape()
 {
+    const ProjectPtr project = requireProject();
     const bool locked = actionLock_curve_shape->isChecked();
-    requireProject()->updateEditingOptions([locked](ProjectEditingOptions &options)
+    project->updateEditingOptions([locked](ProjectEditingOptions &options)
     {
         options.curveShapeLocked = locked;
     });
@@ -62,7 +64,8 @@ void MainWindow::on_actionCurve_markers_as_crosses_triggered()
 
 void MainWindow::on_actionLock_curve_shape_triggered(bool checked)
 {
-    requireProject()->updateEditingOptions([&](ProjectEditingOptions &options)
+    const ProjectPtr project = requireProject();
+    project->updateEditingOptions([&](ProjectEditingOptions &options)
     {
         options.curveShapeLocked = checked;
     });
@@ -70,14 +73,16 @@ void MainWindow::on_actionLock_curve_shape_triggered(bool checked)
 
 void MainWindow::on_actionAdd_new_point_triggered()
 {
-    AddNode(*requireProject());
+    const ProjectPtr project = requireProject();
+    AddNode(*project);
     ShowImage(graphicsView);
     curvesPanel->refresh();
 }
 
 void MainWindow::on_actionRemove_node_under_cursor_triggered()
 {
-    KillNode(*requireProject(), [this]()
+    const ProjectPtr project = requireProject();
+    KillNode(*project, [this]()
     {
         return QMessageBox::question(this, "Remove Nodes", "Minimum of four points required - do you want to remove all curve points from this image?",
                                      QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok;
@@ -88,8 +93,9 @@ void MainWindow::on_actionRemove_node_under_cursor_triggered()
 
 void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const ProjectSlices slices = project->slices();
     const QList<QTreeWidgetItem *> selectedCurves =
         curvesPanel->CurvesTreeWidget->selectedItems();
     if (selectedCurves.size() != 1)
@@ -169,7 +175,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Automate curve"));
     QString errorMessage;
-    if (!AutomateCurve(*requireProject(),
+    if (!AutomateCurve(*project,
                 curveIndex,
                 firstSlice,
                 lastSlice,
@@ -185,7 +191,8 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
 
 void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
     const QList<QTreeWidgetItem *> selectedItems =
         curvesPanel->CurvesTreeWidget->selectedItems();
     QList<int> curveIndices;
@@ -205,23 +212,24 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Stop curve automation"));
     for (int curveIndex : curveIndices)
-        DeautomateCurve(*requireProject(), curveIndex);
+        DeautomateCurve(*project, curveIndex);
     curvesPanel->refresh();
     ShowImage(graphicsView);
 }
 
 void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const ProjectSlices slices = requireProject()->slices();
-    if (requireProject()->selectedCurve() < 0
-            || !curves[requireProject()->selectedCurve()]->AutomaticallyInterpolated)
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const ProjectSlices slices = project->slices();
+    if (project->selectedCurve() < 0
+            || !curves[project->selectedCurve()]->AutomaticallyInterpolated)
     {
         Message("Select an automated curve");
         return;
     }
-    const int storedSlice = requireProject()->currentFile() * slices.zsparsity;
-    const Curve *curve = curves[requireProject()->selectedCurve()];
+    const int storedSlice = project->currentFile() * slices.zsparsity;
+    const Curve *curve = curves[project->selectedCurve()];
     if (storedSlice <= curve->AutomaticStartSlice
             || storedSlice >= curve->AutomaticEndSlice)
     {
@@ -230,7 +238,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
             "must remain fixed");
         return;
     }
-    const int node = FindClosestNode(*requireProject(), guiState().lastMouseX(), guiState().lastMouseY());
+    const int node = FindClosestNode(*project, guiState().lastMouseX(), guiState().lastMouseY());
     if (node < 0)
     {
         Message("There is no curve node under the cursor");
@@ -239,9 +247,9 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Make curve node calculated"));
     QString errorMessage;
-    if (!ReleaseAutomatedCurveNode(*requireProject(),
-                requireProject()->selectedCurve(),
-                requireProject()->currentFile(),
+    if (!ReleaseAutomatedCurveNode(*project,
+                project->selectedCurve(),
+                project->currentFile(),
                 node,
                 false,
                 &errorMessage))
@@ -255,16 +263,17 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
 
 void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const ProjectSlices slices = requireProject()->slices();
-    if (requireProject()->selectedCurve() < 0
-            || !curves[requireProject()->selectedCurve()]->AutomaticallyInterpolated)
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const ProjectSlices slices = project->slices();
+    if (project->selectedCurve() < 0
+            || !curves[project->selectedCurve()]->AutomaticallyInterpolated)
     {
         Message("Select an automated curve");
         return;
     }
-    const int storedSlice = requireProject()->currentFile() * slices.zsparsity;
-    const Curve *curve = curves[requireProject()->selectedCurve()];
+    const int storedSlice = project->currentFile() * slices.zsparsity;
+    const Curve *curve = curves[project->selectedCurve()];
     if (storedSlice <= curve->AutomaticStartSlice
             || storedSlice >= curve->AutomaticEndSlice)
     {
@@ -276,9 +285,9 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Make slice's curve nodes calculated"));
     QString errorMessage;
-    if (!ReleaseAutomatedCurveNode(*requireProject(),
-                requireProject()->selectedCurve(),
-                requireProject()->currentFile(),
+    if (!ReleaseAutomatedCurveNode(*project,
+                project->selectedCurve(),
+                project->currentFile(),
                 -1,
                 true,
                 &errorMessage))
@@ -292,15 +301,16 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
 
 bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
 {
+    const ProjectPtr project = requireProject();
     const QList<UndoCurveRecord> &toRemove = after ? event.CurvesRemoved : event.CurvesAdded;
     QList<UndoCurveRecord> toInsert = after ? event.CurvesAdded : event.CurvesRemoved;
     if (toRemove.isEmpty() && toInsert.isEmpty() && !event.StoredOutputObjects) return false;
     const QList<UndoOutputObjectRecord> &objectsFrom = after ? event.OutputObjectsBefore : event.OutputObjectsAfter;
     const QList<UndoOutputObjectRecord> &objectsTo = after ? event.OutputObjectsAfter : event.OutputObjectsBefore;
     // The output objects go back as stored only if nothing outside the history has changed them since the step
-    const bool objectsAsStored = event.StoredOutputObjects && CurrentOutputObjectRecords(*requireProject()) == objectsFrom;
+    const bool objectsAsStored = event.StoredOutputObjects && CurrentOutputObjectRecords(*project) == objectsFrom;
     QList<int> idsBefore;
-    for (const Curve *curve : requireProject()->curves()) idsBefore.append(curve->Id);
+    for (const Curve *curve : project->curves()) idsBefore.append(curve->Id);
 
     // Make the curves to put back first: the Curve constructor reads the project, which withCurves() locks
     std::sort(toInsert.begin(), toInsert.end(), [](const UndoCurveRecord &a, const UndoCurveRecord &b)
@@ -308,11 +318,11 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
         return a.Index < b.Index;
     });
     QList<Curve *> inserted;
-    for (const UndoCurveRecord &record : std::as_const(toInsert)) inserted.append(CurveFromRecord(*requireProject(), record));
+    for (const UndoCurveRecord &record : std::as_const(toInsert)) inserted.append(CurveFromRecord(*project, record));
     QSet<int> removeIds;
     for (const UndoCurveRecord &record : toRemove) removeIds.insert(record.Id);
     QList<Curve *> dead;
-    requireProject()->withCurves([&](QList<Curve *> &curves)
+    project->withCurves([&](QList<Curve *> &curves)
     {
         for (int i = static_cast<int>(curves.count()) - 1; i >= 0; i--)
         {
@@ -321,21 +331,21 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
         for (int i = 0; i < inserted.count(); i++) curves.insert(qBound(0, toInsert.at(i).Index, static_cast<int>(curves.count())), inserted.at(i));
     });
     // The slices of a segment-linked curve change with it, added or removed
-    for (const Curve *curve : std::as_const(dead)) curve->markSegmentSlicesChanged(requireProject().data());
-    for (const Curve *curve : std::as_const(inserted)) curve->markSegmentSlicesChanged(requireProject().data());
+    for (const Curve *curve : std::as_const(dead)) curve->markSegmentSlicesChanged(project.data());
+    for (const Curve *curve : std::as_const(inserted)) curve->markSegmentSlicesChanged(project.data());
     qDeleteAll(dead);
-    const int curveCount = static_cast<int>(requireProject()->curves().count());
-    requireProject()->setCurveCount(curveCount);
-    if (requireProject()->selectedCurve() >= curveCount) requireProject()->setSelectedCurve(curveCount - 1);
-    requireProject()->setCurvesDirty(true);
+    const int curveCount = static_cast<int>(project->curves().count());
+    project->setCurveCount(curveCount);
+    if (project->selectedCurve() >= curveCount) project->setSelectedCurve(curveCount - 1);
+    project->setCurvesDirty(true);
 
     if (objectsAsStored)
     {
-        qDeleteAll(requireProject()->takeOutputObjects());
-        for (const UndoOutputObjectRecord &record : objectsTo) requireProject()->addOutputObject(OutputObjectFromRecord(*requireProject(), record));
-        requireProject()->setOutputObjectsCount(static_cast<int>(objectsTo.count()));
+        qDeleteAll(project->takeOutputObjects());
+        for (const UndoOutputObjectRecord &record : objectsTo) project->addOutputObject(OutputObjectFromRecord(*project, record));
+        project->setOutputObjectsCount(static_cast<int>(objectsTo.count()));
         // What is shown on every slice and in the 3D output view follows the output objects, as after the Output panel's commands
-        ResetFilesDirty(*requireProject());
+        ResetFilesDirty(*project);
         if (previewWidget3D->renderMode() == PreviewWidget::RenderMode::OutputMode) previewWidget3D->rebuildAll();
     }
     else
@@ -343,9 +353,9 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
         if (event.StoredOutputObjects) qWarning("Undo: the output objects changed after this step; they are kept, following the curves' new places");
         // Output objects name curves by index: follow each curve to its new place (a curve no longer there is dropped)
         QHash<int, int> indexNow;
-        const QList<Curve *> curves = requireProject()->curves();
+        const QList<Curve *> curves = project->curves();
         for (int i = 0; i < curves.count(); i++) indexNow.insert(curves.at(i)->Id, i);
-        for (OutputObject *object : requireProject()->outputObjects())
+        for (OutputObject *object : project->outputObjects())
         {
             for (int &component : object->CurveComponents)
             {
@@ -361,9 +371,10 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
 
 void MainWindow::CurveCopy(int fromfile)
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
+    const ProjectSlices slices = project->slices();
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0) Message("No curves selected to copy");
     else
@@ -436,7 +447,7 @@ void MainWindow::CurveCopy(int fromfile)
                                         curves[j]
                                         ->SplinePoints[k * slices.zsparsity]
                                         ->Count);
-                                if (!RecalculateAutomatedCurve(*requireProject(), j))
+                                if (!RecalculateAutomatedCurve(*project, j))
                                 {
                                     Message(
                                         "Could not recalculate the "
@@ -444,7 +455,7 @@ void MainWindow::CurveCopy(int fromfile)
                                     return;
                                 }
                             }
-                            if (curves[j]->Segment != 0) requireProject()->setFileDirty(k, true);
+                            if (curves[j]->Segment != 0) project->setFileDirty(k, true);
 
                         }
                 }
@@ -452,33 +463,36 @@ void MainWindow::CurveCopy(int fromfile)
         }
         ShowImage(graphicsView);
     }
-    requireProject()->setCurvesDirty(true);
+    project->setCurvesDirty(true);
 
     curvesPanel->refresh();
 }
 
 void MainWindow::on_actionCopyCurvesFromPrevious_triggered()
 {
-    if (requireProject()->currentFile() == 0) Message("This is the first slice image in the dataset");
-    else CurveCopy(requireProject()->currentFile() - 1);
+    const ProjectPtr project = requireProject();
+    if (project->currentFile() == 0) Message("This is the first slice image in the dataset");
+    else CurveCopy(project->currentFile() - 1);
     //ResetUndo();
     curvesPanel->refresh();
 }
 
 void MainWindow::on_actionCopyCurvesFromNext_triggered()
 {
-    const ProjectSlices slices = requireProject()->slices();
-    if (requireProject()->currentFile() == slices.files.count() - 1) Message("This is the last slice image in the dataset");
-    else CurveCopy(requireProject()->currentFile() + 1);
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
+    if (project->currentFile() == slices.files.count() - 1) Message("This is the last slice image in the dataset");
+    else CurveCopy(project->currentFile() + 1);
     //ResetUndo();
     curvesPanel->refresh();
 }
 
 void MainWindow::on_actionCopyCurvesToCurrent_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
+    const ProjectSlices slices = project->slices();
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
     QList <QListWidgetItem *> selslices = SliceSelectorList->selectedItems();
     if (selslices.count() != 1) Message("Select a single slice to copy curves from");
@@ -502,8 +516,8 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                 continue;
             }
             const int sourceStored = sourceSlice * slices.zsparsity;
-            const int destinationStored = requireProject()->currentFile() * slices.zsparsity;
-            if (sourceSlice == requireProject()->currentFile())
+            const int destinationStored = project->currentFile() * slices.zsparsity;
+            if (sourceSlice == project->currentFile())
             {
                 Message("The curve source and destination are the same slice");
                 return;
@@ -528,28 +542,28 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                 if (curvesPanel->item(j) == selitems[i])   //found a selected curve
                 {
                     for (int k = 0; k < slices.files.count(); k++)
-                        if (SliceSelectorList->item(k)->isSelected() && k != requireProject()->currentFile())
+                        if (SliceSelectorList->item(k)->isSelected() && k != project->currentFile())
                         {
                             //k is slice, c is curve
-                            curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X.clear();
-                            curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y.clear();
-                            curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Fixed.clear();
+                            curves[j]->SplinePoints[project->currentFile() * slices.zsparsity]->X.clear();
+                            curves[j]->SplinePoints[project->currentFile() * slices.zsparsity]->Y.clear();
+                            curves[j]->SplinePoints[project->currentFile() * slices.zsparsity]->Fixed.clear();
                             for (int l = 0; l < curves[j]->SplinePoints[k * slices.zsparsity]->Count; l++)
                             {
-                                curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X.append(curves[j]->SplinePoints[k * slices.zsparsity]->X[l]);
-                                curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Y.append(curves[j]->SplinePoints[k * slices.zsparsity]->Y[l]);
+                                curves[j]->SplinePoints[project->currentFile() * slices.zsparsity]->X.append(curves[j]->SplinePoints[k * slices.zsparsity]->X[l]);
+                                curves[j]->SplinePoints[project->currentFile() * slices.zsparsity]->Y.append(curves[j]->SplinePoints[k * slices.zsparsity]->Y[l]);
                             }
-                            curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->Count = curves[j]->SplinePoints[requireProject()->currentFile() * slices.zsparsity]->X.count();
+                            curves[j]->SplinePoints[project->currentFile() * slices.zsparsity]->Count = curves[j]->SplinePoints[project->currentFile() * slices.zsparsity]->X.count();
                             if (curves[j]->AutomaticallyInterpolated)
                             {
                                 curves[j]
-                                    ->SplinePoints[requireProject()->currentFile() * slices.zsparsity]
+                                    ->SplinePoints[project->currentFile() * slices.zsparsity]
                                     ->Fixed.fill(
                                         char(1),
                                         curves[j]
-                                        ->SplinePoints[requireProject()->currentFile() * slices.zsparsity]
+                                        ->SplinePoints[project->currentFile() * slices.zsparsity]
                                         ->Count);
-                                if (!RecalculateAutomatedCurve(*requireProject(), j))
+                                if (!RecalculateAutomatedCurve(*project, j))
                                 {
                                     Message(
                                         "Could not recalculate the "
@@ -562,25 +576,27 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             }
         }
         ShowImage(graphicsView);
-        requireProject()->setCurvesDirty(true);
-        requireProject()->setCurvesUndoDirty(true);
-        requireProject()->setFileDirty(requireProject()->currentFile(), true);
+        project->setCurvesDirty(true);
+        project->setCurvesUndoDirty(true);
+        project->setFileDirty(project->currentFile(), true);
         curvesPanel->refresh();
     }
 }
 
 void MainWindow::on_actionCopy_from_current_slice_to_selected_triggered()
 {
-    CurveCopy(requireProject()->currentFile());
+    const ProjectPtr project = requireProject();
+    CurveCopy(project->currentFile());
     //ResetUndo();
     curvesPanel->refresh();
 }
 
 void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
+    const ProjectSlices slices = project->slices();
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
     for (Curve *curve : curves)
     {
@@ -609,7 +625,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
                         curves[j]->SplinePoints[k * slices.zsparsity]->Y.clear();
                         curves[j]->SplinePoints[k * slices.zsparsity]->Fixed.clear();
                         curves[j]->SplinePoints[k * slices.zsparsity]->Count = 0;
-                        if (curves[j]->Segment != 0) requireProject()->setFileDirty(k, true);
+                        if (curves[j]->Segment != 0) project->setFileDirty(k, true);
                     }
             }
         }
@@ -621,9 +637,10 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
 
 void MainWindow::on_actionResize_keeping_curve_shape_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
+    const ProjectSlices slices = project->slices();
     //this works on all selected slices
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
     if (selitems.count() == 0) Message ("No curves selected");
@@ -673,7 +690,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
                                     curves[j]->SplinePoints[k * slices.zsparsity]->X[n] = xpos + (curves[j]->SplinePoints[k * slices.zsparsity]->X[n] - xpos) * percentsize / 100;
                                     curves[j]->SplinePoints[k * slices.zsparsity]->Y[n] = ypos + (curves[j]->SplinePoints[k * slices.zsparsity]->Y[n] - ypos) * percentsize / 100;
                                 }
-                                if (curves[j]->Segment != 0) requireProject()->setFileDirty(k, true);
+                                if (curves[j]->Segment != 0) project->setFileDirty(k, true);
                             }
                     }
                 }
@@ -691,9 +708,10 @@ void MainWindow::on_actionGrey_out_curves_not_no_current_slice_triggered()
 
 void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
+    const int curveCount = project->curveCount();
+    const ProjectSlices slices = project->slices();
 
     //Interpolate selected curve(s) from first to last selected slice
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
@@ -762,7 +780,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                         curves[c]->SplinePoints[i]->Y.clear();
                         curves[c]->SplinePoints[i]->Fixed.clear();
                         //qDebug()<<"Dirtying "<<i<<" Files(i) is "<<Files[i];
-                        if (curves[c]->Segment != 0) requireProject()->setFileDirty(i / slices.zsparsity, true);
+                        if (curves[c]->Segment != 0) project->setFileDirty(i / slices.zsparsity, true);
                     }
                     for (int j = 0; j < curves[c]->SplinePoints[FirstFile]->Count; j++)
                     {
@@ -789,7 +807,8 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
 
 void MainWindow::on_actionExport_Curves_as_CSV_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
     QString filen = QFileDialog::getSaveFileName(
                         this,
                         "CSV file for curves output",
@@ -827,7 +846,8 @@ void MainWindow::on_actionExport_Curves_as_CSV_triggered()
 
 void MainWindow::on_actionImport_Curves_as_CSV_triggered()
 {
-    const QList<Curve *> curves = requireProject()->curves();
+    const ProjectPtr project = requireProject();
+    const QList<Curve *> curves = project->curves();
     for (Curve *curve : curves)
     {
         if (curve->AutomaticallyInterpolated)
