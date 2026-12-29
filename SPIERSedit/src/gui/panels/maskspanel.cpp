@@ -264,6 +264,11 @@ void MasksPanel::on_MaskMoveDown_pressed()
 void MasksPanel::on_MaskAdd_pressed()
 {
     const ProjectPtr project = requireProject();
+    if (project->maxUsedMask() + 1 >= MAX_MASKS)
+    {
+        Message(QStringLiteral("A project can have at most %1 masks.").arg(MAX_MASKS));
+        return;
+    }
     QString s;
     QTextStream(&s) << "Mask " << project->maxUsedMask() + 1;
     Mask *m = new Mask(*project, s);

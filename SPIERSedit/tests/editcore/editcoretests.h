@@ -111,6 +111,7 @@ private slots:
     void initTestCase();
     void maskBrush();
     void maskCopyCommands();
+    void addMaskStopsAtTheLimit();
     void lockBrush();
     void brightenBrush();
     void segmentBrush();

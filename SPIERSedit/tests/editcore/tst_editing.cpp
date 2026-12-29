@@ -192,6 +192,34 @@ void selectSlices(const QList<int> &slices)
 
 /**
  *
+ * Add mask stops at MAX_MASKS masks (a pixel's mask number is one byte): the
+ * next press says so and adds nothing.
+ *
+ **/
+void TestEditing::addMaskStopsAtTheLimit()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_mask_limit"), &error), qPrintable(error));
+    QCOMPARE(requireProject()->maxUsedMask(), requireProject()->maskSettings().count() - 1);
+    while (requireProject()->maskSettings().count() < MAX_MASKS - 1)
+    {
+        requireProject()->addMaskSetting(new Mask(*requireProject(), QStringLiteral("Mask")));
+        requireProject()->adjustMaxUsedMask(1);
+    }
+    invokeSlot("on_MaskAdd_pressed"); // the last one
+    QCOMPARE(requireProject()->maskSettings().count(), MAX_MASKS);
+    QCOMPARE(requireProject()->maxUsedMask(), MAX_MASKS - 1);
+    QVERIFY(DialogResponder::instance()->messages().isEmpty());
+
+    invokeSlot("on_MaskAdd_pressed");
+    QCOMPARE(requireProject()->maskSettings().count(), MAX_MASKS);
+    QCOMPARE(requireProject()->maxUsedMask(), MAX_MASKS - 1);
+    QCOMPARE(DialogResponder::instance()->messages().count(), 1);
+    QVERIFY(DialogResponder::instance()->messages().constFirst().contains(QString::number(MAX_MASKS)));
+}
+
+/**
+ *
  * The Masks menu's copy commands (copy the selected masks from the previous
  * slice, from the current one or from the next one into the selected
  * slices, and from one selected slice into the current one), each slice's
