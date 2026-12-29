@@ -816,7 +816,7 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
                                 {
                                     if (segments[i]->Activated)
                                     {
-                                        temp = (int)  * ((greyArrays[i]->bits()) + pos4);
+                                        temp = static_cast<int>(*((greyArrays[i]->bits()) + pos4));
                                         if (temp >= high)
                                         {
                                             high = temp;
@@ -852,8 +852,8 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
                                     val += act_effect - dirtyBuffer.at(pos);
                                 if (val > 255) val = 255;
                                 else if (val < 0) val = 0;
-                                data[pos4] = (uchar) val;
-                                dirtyBuffer[pos] = (uchar) qAbs(act_effect);
+                                data[pos4] = static_cast<uchar>(val);
+                                dirtyBuffer[pos] = static_cast<uchar>(qAbs(act_effect));
                             }
                         }
                     }
@@ -905,7 +905,7 @@ void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
                             {
                                 if (!segments[i]->Locked)
                                 {
-                                    greyArrays[i]->bits()[pos4] = (uchar) segBuffer[i];
+                                    greyArrays[i]->bits()[pos4] = static_cast<uchar>(segBuffer[i]);
                                     segments[i]->Dirty = true;
                                     segments[i]->UndoDirty = true;
                                 }
@@ -990,7 +990,7 @@ void PaintBrush::mask(int x, int y, int mask)
 
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
-    data = (uchar *) maskBuffer.data();
+    data = reinterpret_cast<uchar *>(maskBuffer.data());
     for (n = 0; n < PixelCount; n++)
     {
         ay = Ypos[n] + yoff;
@@ -1003,7 +1003,7 @@ void PaintBrush::mask(int x, int y, int mask)
                     {
                         pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                         tmp = data[pos];
-                        if (tmp <= maxUsedMask) if ((maskSettings[(int)tmp]->Lock) == false) data[pos] = m;
+                        if (tmp <= maxUsedMask) if ((maskSettings[static_cast<int>(tmp)]->Lock) == false) data[pos] = m;
                     }
             }
     }
@@ -1026,7 +1026,7 @@ void PaintBrush::lock(int x, int y, int effect)
 
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
-    data = (uchar *) lockBuffer.data();
+    data = reinterpret_cast<uchar *>(lockBuffer.data());
 
     for (n = 0; n < PixelCount; n++)
     {
@@ -1068,8 +1068,8 @@ void PaintBrush::segment(int x, int y, int effect)
     int xoff, yoff;
     int ax, ay;
     uchar tmp;
-    uchar *mdata = (uchar *) maskBuffer.data(); //for seg applies mask case
-    uchar *ldata = (uchar *) lockBuffer.data(); //ditto locks
+    uchar *mdata = reinterpret_cast<uchar *>(maskBuffer.data()); //for seg applies mask case
+    uchar *ldata = reinterpret_cast<uchar *>(lockBuffer.data()); //ditto locks
     int m, s; //will be mask to apply
     QList <uchar *> data;
 

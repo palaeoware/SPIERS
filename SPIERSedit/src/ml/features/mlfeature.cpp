@@ -128,8 +128,8 @@ bool MLFeature::Compare(MLFeature *other)
 QString MLFeature::Dump()
 {
     return QString("type:%1 channel:%2  3d:%3  arg1:%4")
-           .arg((int)_type)
-           .arg((int)_channel)
+           .arg(static_cast<int>(_type))
+           .arg(static_cast<int>(_channel))
            .arg(_is3D)
            .arg(_arg1);
 }
@@ -928,7 +928,7 @@ void MLFeature::CalcSecondDerivativeZZ(Project &project, cv::Mat &out,
     Q_ASSERT(centralSliceIndex < slicesIn.count());
 
     int prevIndex = std::max(0, centralSliceIndex - 1);
-    int nextIndex = std::min((int)slicesIn.count() - 1, centralSliceIndex + 1);
+    int nextIndex = std::min(static_cast<int>(slicesIn.count()) - 1, centralSliceIndex + 1);
 
     const cv::Mat &prev = slicesIn[prevIndex];
     const cv::Mat &cur  = slicesIn[centralSliceIndex];
@@ -974,7 +974,7 @@ void MLFeature::CalcSecondDerivativeXZ(Project &project, cv::Mat &out,
     Q_ASSERT(centralSliceIndex < slicesIn.count());
 
     int prevIndex = std::max(0, centralSliceIndex - 1);
-    int nextIndex = std::min((int)slicesIn.count() - 1, (int)centralSliceIndex + 1);
+    int nextIndex = std::min(static_cast<int>(slicesIn.count()) - 1, static_cast<int>(centralSliceIndex) + 1);
 
     const cv::Mat &prev = slicesIn[prevIndex];
     const cv::Mat &next = slicesIn[nextIndex];
@@ -1026,7 +1026,7 @@ void MLFeature::CalcSecondDerivativeYZ(Project &project, cv::Mat &out,
     Q_ASSERT(centralSliceIndex < slicesIn.count());
 
     int prevIndex = std::max(0, centralSliceIndex - 1);
-    int nextIndex = std::min((int)slicesIn.count() - 1, centralSliceIndex + 1);
+    int nextIndex = std::min(static_cast<int>(slicesIn.count()) - 1, centralSliceIndex + 1);
 
     const cv::Mat &prev = slicesIn[prevIndex];
     const cv::Mat &next = slicesIn[nextIndex];
@@ -1234,7 +1234,7 @@ void MLFeature::CalcFirstDerivativeZ(Project &project, cv::Mat &out,
     Q_ASSERT(centralSliceIndex < slicesIn.count());
 
     int prevIndex = std::max(0, centralSliceIndex - 1);
-    int nextIndex = std::min((int)slicesIn.count() - 1, centralSliceIndex + 1);
+    int nextIndex = std::min(static_cast<int>(slicesIn.count()) - 1, centralSliceIndex + 1);
 
     const cv::Mat &prev = slicesIn[prevIndex];
     const cv::Mat &next = slicesIn[nextIndex];

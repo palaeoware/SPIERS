@@ -125,7 +125,7 @@ void DeleteMaskDialog::on_buttonBox_accepted()
     for (int i = 0; i < slices.files.count(); i++)
     {
         loadMasks(*project, i);
-        for (int j = 0; j < maskBuffer.size(); j++) maskBuffer[j] = ToMasks[(quint8)maskBuffer[j]]; // new mask from table
+        for (int j = 0; j < maskBuffer.size(); j++) maskBuffer[j] = ToMasks[static_cast<quint8>(maskBuffer[j])]; // new mask from table
         saveMasks(*project, i);
         progressBar->setValue(i + 1);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);

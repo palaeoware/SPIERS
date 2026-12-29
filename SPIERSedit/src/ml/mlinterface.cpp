@@ -151,8 +151,8 @@ QByteArray MLInterface::DumpFeaturesToByteArray()
     for (int i = 0; i < data->GetFeatureCount(); i++)
     {
         MLFeature *feature = data->GetFeature(i);
-        out << (uchar)feature->GetType();
-        out << (uchar)feature->GetChannel();
+        out << static_cast<uchar>(feature->GetType());
+        out << static_cast<uchar>(feature->GetChannel());
         out << feature->is3D();
         out << feature->GetArg1();
         out << feature->GetArg2();
@@ -976,7 +976,7 @@ void MLInterface::DoImportances()
     {
         float score = importances.at<float>(i, 0);
         float pct = 100.0f * score / static_cast<float>(total);
-        data->GetFeature(featureIDs[i])->SetImportance((int)pct);
+        data->GetFeature(featureIDs[i])->SetImportance(static_cast<int>(pct));
     }
 
     if (m_listener)

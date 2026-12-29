@@ -520,8 +520,8 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     //stash keys and resamples
     /*  for (n=0; n<project.outputObjectsCount(); n++)
         {
-            project.outputObjects()[n]->Key=(uchar) OutKeys[n];
-            project.outputObjects()[n]->Resample=(int) OutResamples[n];
+            project.outputObjects()[n]->Key=static_cast<uchar>(OutKeys[n]);
+            project.outputObjects()[n]->Resample=static_cast<int>(OutResamples[n]);
         }
     */
     for (o = 0; o < LEGACY_MASKS; o++) for (m = 0; m < LEGACY_SEGMENTS; m++) for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)

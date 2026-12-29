@@ -175,7 +175,7 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                                 {
                                     if (segments[s]->Activated)
                                     {
-                                        temp = (int)  * ((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
+                                        temp = static_cast<int>(*((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                         if (temp >= high)
                                         {
                                             high = temp;
@@ -201,10 +201,10 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                             int segcv = curves[sn]->Segment - 1;
                             //qDebug()<<usefile<<segcv<< UseSegs[segcv];
                             if (segments[segcv]->Activated && UseSegs[segcv])
-                                DrawCurveOutput(project, sn, usefile, (uchar *) OutputArray.data(), &UseMasks, false, maskBuffer);
+                                DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                DrawCurveOutput(project, sn, usefile, (uchar *) OutputArray.data(), &UseMasks, true, maskBuffer);
+                                DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, true, maskBuffer);
                         }
                     }
                 }
@@ -227,7 +227,7 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                                     if (segments[s]->Activated)
                                     {
                                         //RJG - have left a few of these old style cast due to the fact that these are pointers and don't necessarily need a static cast
-                                        temp = (int)  * ((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x);
+                                        temp = static_cast<int>(*((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                         if (temp >= high)
                                         {
                                             high = temp;
@@ -252,10 +252,10 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                         {
                             int segcv = curves[sn]->Segment - 1;
                             if (segments[segcv]->Activated && UseSegs[segcv])
-                                DrawCurveOutput(project, sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, false, maskBuffer);
+                                DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                DrawCurveOutput(project, sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, true, maskBuffer);
+                                DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &UseMasks, true, maskBuffer);
                         }
                     }
 
@@ -343,7 +343,7 @@ break2:
             QByteArray size(4, '\0');
             int FAS = FullOutArray->size();
             FullOutArray->append(size);
-            uchar *data = (uchar *)FullOutArray->data();
+            uchar *data = reinterpret_cast<uchar *>(FullOutArray->data());
             data[FAS] = static_cast<uchar>(outsize % 256);
             outsize /= 256;
             data[FAS + 1] = static_cast<uchar> (outsize % 256);
@@ -365,7 +365,7 @@ break2:
         else //doing a count not an output - no capping, no compressing
         {
             int lsize = OutputArray.size();
-            uchar *d = (uchar *)OutputArray.data();
+            uchar *d = reinterpret_cast<uchar *>(OutputArray.data());
             for (int li = 0; li < lsize; li++)
                 if  (d[li]) (*Count)++;
         }

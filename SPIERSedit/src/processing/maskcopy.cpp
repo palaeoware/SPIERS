@@ -68,9 +68,9 @@ bool copyMasksToSlices(Project &project, WorkProgress &progress, int fromfile, c
                 {
                     //OK, copy stored mask data to this mask array
                     for (int n = 0; n < fsize; n++)
-                        if ((int)((quint8)FromMasks[n]) == j && maskSettings[(quint8)maskBuffer[n]]->Lock == false)
+                        if (static_cast<int>(static_cast<quint8>(FromMasks[n])) == j && maskSettings[static_cast<quint8>(maskBuffer[n])]->Lock == false)
                         {
-                            maskBuffer[n] = (uchar)j;
+                            maskBuffer[n] = static_cast<uchar>(j);
                             dflag = true;
                         }
                 }
@@ -107,7 +107,7 @@ bool copyMasksToCurrentSlice(Project &project, int fromfile, const QList<int> &s
         {
             //OK, copy stored mask data to this mask array
             for (int n = 0; n < fsize; n++)
-                if ((int)((quint8)maskBuffer[n]) == j && maskSettings[(quint8)ToMasks[n]]->Lock == false) ToMasks[n] = (uchar)j;
+                if (static_cast<int>(static_cast<quint8>(maskBuffer[n])) == j && maskSettings[static_cast<quint8>(ToMasks[n])]->Lock == false) ToMasks[n] = static_cast<uchar>(j);
         }
         maskBuffer = ToMasks;
         saveMasks(project, project.currentFile());
@@ -169,13 +169,13 @@ bool masksFromCurves(Project &project, WorkProgress &progress, const QList<int> 
                 for (int sn = 0; sn < curveCount; sn++)
                 {
                     if (selectedCurves.contains(sn))
-                        DrawCurveOutput(project, sn, i, (uchar *) array.data(), &UseMasks, false, maskBuffer);
+                        DrawCurveOutput(project, sn, i, reinterpret_cast<uchar *>(array.data()), &UseMasks, false, maskBuffer);
                 }
 
                 loadMasks(project, i);
                 for (int j = 0; j < geometry.fheight; j++)
                     for (int k = 0; k < geometry.fwidth; k++)
-                        if (array[(geometry.fheight - 1 - j) * geometry.fwidth + k]) if (maskSettings[(quint8)maskBuffer[j * geometry.fwidth + k]]->Lock == false) maskBuffer[j * geometry.fwidth + k] = selectedMask;
+                        if (array[(geometry.fheight - 1 - j) * geometry.fwidth + k]) if (maskSettings[static_cast<quint8>(maskBuffer[j * geometry.fwidth + k])]->Lock == false) maskBuffer[j * geometry.fwidth + k] = selectedMask;
                 saveMasks(project, i);
             }
         loadMasks(project, project.currentFile());

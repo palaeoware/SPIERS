@@ -390,8 +390,8 @@ void ResampleDialog::on_buttonBox_accepted()
                     else
                     {
                         //upsampling needed
-                        data1 = (uchar *) biglocks.data();
-                        data2  = (uchar *) locks.data();
+                        data1 = reinterpret_cast<uchar *>(biglocks.data());
+                        data2  = reinterpret_cast<uchar *>(locks.data());
                         for (int x = 0; x < oldfwidth; x++)
                             for (int y = 0; y < oldfheight; y++)
                             {
@@ -411,8 +411,8 @@ void ResampleDialog::on_buttonBox_accepted()
                         //downsampling needed
 
                         //now downsample into newlocks
-                        data1 = (uchar *) biglocks.data();
-                        data2  = (uchar *) newlocks.data();
+                        data1 = reinterpret_cast<uchar *>(biglocks.data());
+                        data2  = reinterpret_cast<uchar *>(newlocks.data());
                         for (int x = 0; x < geometry.fwidth; x++)
                             for (int y = 0; y < geometry.fheight; y++)
                             {
@@ -448,8 +448,8 @@ void ResampleDialog::on_buttonBox_accepted()
                     else
                     {
                         //upsampling needed
-                        data1 = (uchar *) bigmasks.data();
-                        data2  = (uchar *) masks.data();
+                        data1 = reinterpret_cast<uchar *>(bigmasks.data());
+                        data2  = reinterpret_cast<uchar *>(masks.data());
                         for (int x = 0; x < oldfwidth; x++)
                             for (int y = 0; y < oldfheight; y++)
                             {
@@ -468,8 +468,8 @@ void ResampleDialog::on_buttonBox_accepted()
                         //downsampling needed
 
                         //now downsample into newlocks
-                        data1 = (uchar *) bigmasks.data();
-                        data2  = (uchar *) newmasks.data();
+                        data1 = reinterpret_cast<uchar *>(bigmasks.data());
+                        data2  = reinterpret_cast<uchar *>(newmasks.data());
                         int mcount[255]; //nice and simple!
                         for (int x = 0; x < geometry.fwidth; x++)
                             for (int y = 0; y < geometry.fheight; y++)
@@ -525,8 +525,8 @@ void ResampleDialog::on_buttonBox_accepted()
                         QImage greydata(oldfwidth * OldColMonoScale, oldfheight * OldColMonoScale, QImage::Format_Indexed8);
                         greydata.setColorTable(clut);
 
-                        data1 = (uchar *) greydataold.bits();
-                        data2 = (uchar *) greydata.bits();
+                        data1 = static_cast<uchar *>(greydataold.bits());
+                        data2 = static_cast<uchar *>(greydata.bits());
                         for (int x = 0; x < oldfwidth * OldColMonoScale; x++)
                             for (int y = 0; y < oldfheight * OldColMonoScale; y++)
                             {
@@ -545,8 +545,8 @@ void ResampleDialog::on_buttonBox_accepted()
 
 
                         //now do resample bearing in mind possible overflows and all my *4 problems! May get messy.
-                        data1 = (uchar *) greydata.bits();
-                        data2  = (uchar *) greydata2.bits();
+                        data1 = static_cast<uchar *>(greydata.bits());
+                        data2  = static_cast<uchar *>(greydata2.bits());
                         for (int x = 0; x < geometry.fwidth; x++)
                             for (int y = 0; y < geometry.fheight; y++)
                             {
@@ -555,12 +555,12 @@ void ResampleDialog::on_buttonBox_accepted()
                                 for (int a = 0; a < geometry.colMonoScale; a++)
                                     for (int b = 0; b < geometry.colMonoScale; b++)
                                     {
-                                        if (x < bigwidth && y < bigheight) tot += (uchar)data1[(x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b) * bigwidth4)];
+                                        if (x < bigwidth && y < bigheight) tot += static_cast<uchar>(data1[(x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b) * bigwidth4)]);
                                     }
 
                                 tot /= (geometry.colMonoScale * geometry.colMonoScale);
 
-                                data2[(y * geometry.fwidth4 + x)] = (uchar) tot;
+                                data2[(y * geometry.fwidth4 + x)] = static_cast<uchar>(tot);
                             }
                         writeSegmentFileDirect(*project, i, s, greydata2);
                     }

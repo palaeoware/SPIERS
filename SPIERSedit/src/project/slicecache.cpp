@@ -55,14 +55,14 @@ Cache::~Cache()
 void Cache::CalcMySize()
 {
     Size = 0;
-    if (ColData) Size += (int)ColData->sizeInBytes();
+    if (ColData) Size += static_cast<int>(ColData->sizeInBytes());
     if (ColDataCompressed) Size += ColDataCompressed->size();
     if (Locks) Size += Locks->size();
     if (Masks) Size += Masks->size();
     for (int i = 0; i < GreyData.count(); i++)
     {
         if (GreyData[i]->CompressedData) Size += (GreyData[i]->CompressedData->size());
-        if (GreyData[i]->Data) Size += (int)(GreyData[i]->Data->sizeInBytes());
+        if (GreyData[i]->Data) Size += static_cast<int>(GreyData[i]->Data->sizeInBytes());
     }
 }
 

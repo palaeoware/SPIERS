@@ -1658,8 +1658,8 @@ void PopulateTriangleList(Project &project, int OutObject, int firstfile, int la
 int GetGradientXPos(double pos, PointList *p)
 {
     //get int and double parts of pos
-    int intPart = (int)pos;
-    double doublePart = pos - (double)intPart;
+    int intPart = static_cast<int>(pos);
+    double doublePart = pos - static_cast<double>(intPart);
     if (doublePart < 0) doublePart = 0;
     if (doublePart > 1) doublePart = 1;
 
@@ -1685,8 +1685,8 @@ int GetGradientXPos(double pos, PointList *p)
 int GetGradientYPos(double pos, PointList *p)
 {
     //get int and double parts of pos
-    int intPart = (int)pos;
-    double doublePart = pos - (double)intPart;
+    int intPart = static_cast<int>(pos);
+    double doublePart = pos - static_cast<double>(intPart);
     if (doublePart < 0) doublePart = 0;
     if (doublePart > 1) doublePart = 1;
 
@@ -1741,7 +1741,7 @@ void GetPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList
         numberOfPoints = 1;
     }
     else
-        posAdd = 1.0 / (double)gradientDensity;
+        posAdd = 1.0 / static_cast<double>(gradientDensity);
 
     for (int i = 0; i < numberOfPoints; i++)
     {

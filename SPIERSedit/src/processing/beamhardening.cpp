@@ -61,8 +61,8 @@ void BeamHardening::Measure(Project &project, const QList<int> &selectedSlices, 
     }
 
     sampleBufferSize = qMax(geometry.cwidth, geometry.cheight); //really only needs root2 x max, but this will be safer
-    sampleBuffer = (int *)malloc(sampleBufferSize * sizeof(int));
-    sampleCountBuffer = (int *)malloc(sampleBufferSize * sizeof(int));
+    sampleBuffer = static_cast<int *>(malloc(sampleBufferSize * sizeof(int)));
+    sampleCountBuffer = static_cast<int *>(malloc(sampleBufferSize * sizeof(int)));
 
     for (int i = 0; i < sampleBufferSize; i++)
     {
@@ -118,7 +118,7 @@ void BeamHardening::Measure(Project &project, const QList<int> &selectedSlices, 
         return;
     }
 
-    int targetLevel = (int)(total / totalDivisor);  //no, this can't be a divide by zero
+    int targetLevel = static_cast<int>(total / totalDivisor);  //no, this can't be a divide by zero
 
     //and adjust the values throughout - yes, even inside radius in case radius is changed after sampling
     for (int i = 0; i < sampleBufferSize; i++)
@@ -151,7 +151,7 @@ int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y, const Pr
 
     int dx = cx - x;
     int dy = cy - y;
-    int dist = (int)qSqrt(dx * dx + dy * dy);
+    int dist = static_cast<int>(qSqrt(dx * dx + dy * dy));
 
     if (dist < rad) //inside
         return adj;
@@ -184,7 +184,7 @@ long BeamHardening::Sample(Project &project, int slice, int centerX, int centerY
                 int dy = y - centerY;
                 int dy2 = dy * dy;
                 qreal dist = qSqrt(dx2 + dy2);
-                int iDist = (int)dist;
+                int iDist = static_cast<int>(dist);
 
                 sampleBuffer[iDist] += colourBuffer.pixelColor(x, y).red(); //use red value as proxy for greyscale value
                 sampleCountBuffer[iDist]++;

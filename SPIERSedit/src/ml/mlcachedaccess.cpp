@@ -481,7 +481,7 @@ uint64_t MLCachedAccess::GetMemorySizeOfSlice()
 
 void MLCachedAccess::ResizeCache()
 {
-    int newCacheLength = (int)(((uint64_t) appSettings().mlCacheMemoryGB() * 1024ull * 1024ull * 1024ull) / GetMemorySizeOfSlice());
+    int newCacheLength = static_cast<int>((static_cast<uint64_t>(appSettings().mlCacheMemoryGB()) * 1024ull * 1024ull * 1024ull) / GetMemorySizeOfSlice());
 
     if (newCacheLength > zSize) newCacheLength = zSize; //no need for more!
     if (newCacheLength < 1 && zSize > 0) newCacheLength = 1;

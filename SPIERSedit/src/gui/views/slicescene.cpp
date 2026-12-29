@@ -164,8 +164,8 @@ void SliceScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
     QPointF position = event->scenePos();
     int x, y;
 
-    x = (int)position.x();
-    y = (int)position.y();
+    x = static_cast<int>(position.x());
+    y = static_cast<int>(position.y());
     DoMouse(x, y, button); //pass existing button value
 
     //do info stuff
@@ -248,7 +248,7 @@ void SliceScene::DoAction(int x, int y)
         case EditMode::Curve:
             if (button == StrokeButton::Left)
             {
-                if (CurrentClosestNode == -1) CurrentClosestNode = FindClosestNode(*project, (double)x, (double)y);
+                if (CurrentClosestNode == -1) CurrentClosestNode = FindClosestNode(*project, static_cast<double>(x), static_cast<double>(y));
                 if (CurrentClosestNode >= 0) //selected curve must be 0 or more for this
                 {
                     if (!automaticCurveDrag
@@ -279,8 +279,8 @@ void SliceScene::DoAction(int x, int y)
                     project->setCurvesUndoDirty(true);
                     if (project->editingOptions().curveShapeLocked)
                     {
-                        double offsetx = ((double)x / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
-                        double offsety = ((double)y / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];
+                        double offsetx = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
+                        double offsety = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];
                         for (int n = 0; n < curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->Count; n++)
                         {
                             curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->X[n] += offsetx;
@@ -289,8 +289,8 @@ void SliceScene::DoAction(int x, int y)
                     }
                     else
                     {
-                        curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode] = ((double)x / static_cast<double>(geometry.colMonoScale));
-                        curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode] = ((double)y / static_cast<double>(geometry.colMonoScale));
+                        curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode] = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale));
+                        curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode] = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale));
                     }
                 }
             }
@@ -323,8 +323,8 @@ void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     QPointF position = event->scenePos();
     int x, y;
 
-    x = (int)position.x();
-    y = (int)position.y();
+    x = static_cast<int>(position.x());
+    y = static_cast<int>(position.y());
 
     StrokeButton but = StrokeButton::None;
     if (event->button() == Qt::LeftButton) but = StrokeButton::Left;
@@ -447,8 +447,8 @@ void SliceScene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
     Q_UNUSED(x);
     Q_UNUSED(y);
 
-    x = (int)position.x();
-    y = (int)position.y();
+    x = static_cast<int>(position.x());
+    y = static_cast<int>(position.y());
     MouseUp();
 
 }
