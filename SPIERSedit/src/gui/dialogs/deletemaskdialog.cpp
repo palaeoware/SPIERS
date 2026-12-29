@@ -97,7 +97,7 @@ void DeleteMaskDialog::on_buttonBox_accepted()
 
 
     //First - work out a mask conversion table.
-    int ToMasks[256];
+    int ToMasks[MAX_MASKS];
     int ToMaskPos = 0;
 
     //get conversion table for normal masks (not being deleted)

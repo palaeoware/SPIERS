@@ -33,6 +33,8 @@ class OutputObject
 {
 public:
     OutputObject(Project &project, QString name);
+
+    static constexpr uchar NO_KEY = 0; /// Key of an object with no hotkey
     ~OutputObject();
 
     int Id;                                 /// Run-time identity (Project::newOutputObjectId()), not saved: the Output panel finds the object's row by it
@@ -45,7 +47,7 @@ public:
     int ListOrder;                          /// Display list position
     bool IsGroup;                           /// Is a group container
     int Parent;                             /// Parent object index (-1 = root)
-    uchar Key;                              /// Hotkey
+    uchar Key;                              /// Hotkey in SPIERSview: a letter or digit, or NO_KEY
     bool Show;                              /// Visible in output
     bool Merge;                             /// Merge with other objects
     bool Expanded;                          /// Tree expanded state

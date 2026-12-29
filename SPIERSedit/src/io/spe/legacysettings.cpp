@@ -33,6 +33,14 @@
 
 #include <optional>
 
+// A SPIERS 1.1 settings file holds fixed-size tables, whatever the dataset uses
+static constexpr int LEGACY_CURVES = 255;            /// Curves in the curve tables
+static constexpr int LEGACY_CURVE_POINTS = 100;      /// Points of a curve on a slice (the spline files)
+static constexpr int LEGACY_MASKS = 256;             /// Masks in the mask tables (a mask number is one byte)
+static constexpr int LEGACY_OUTPUT_OBJECTS = 201;    /// Output objects in the output tables
+static constexpr int LEGACY_POLYNOMIAL_TERMS = 10;   /// Terms of a segment's polynomial for each colour
+static constexpr int LEGACY_SEGMENTS = 8;            /// Segments in the segment tables
+
 int GetShort(QDataStream *in, int &readErrors)
 {
     qint16 val;
@@ -238,7 +246,7 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     stemp = GetString(in, readErrors);
 
     //get segment names
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         stemp = GetString(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->Name = stemp;
@@ -246,28 +254,28 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
     //now seg colours - a 2D variant array - yuck! This seems to work...
 
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetVariantInt(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->Colour[0] = itemp;
     }
 
     itemp = GetVariantInt(in, readErrors); //dummy - should be 0
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetVariantInt(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->Colour[1] = itemp;
     }
 
     itemp = GetVariantInt(in, readErrors); //dummy - should be 0
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetVariantInt(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->Colour[2] = itemp;
     }
 
     //now LinPercents
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
         for (m = 0; m < 3; m++)
         {
             itemp = GetShort(in, readErrors);
@@ -275,27 +283,27 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
         }
 
 
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->LinGlobal = itemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         temp = GetBool(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->LinInvert = temp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         dtemp = GetDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->NeighbourBright = dtemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetInt(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->NeighbourSparse = itemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         temp = GetBool(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->NeighbourSingle = temp;
@@ -322,46 +330,46 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
 
     // Each value read from the file; where the file ends early, empty: the new mask's own
-    std::optional<QString> MaskNames[256];
-    std::optional<int> MaskForeColours[256][3];
-    std::optional<int> MaskBackColours[256][3];
-    std::optional<bool> MaskShow[256];
-    std::optional<bool> MaskWrite[256];
-    std::optional<int> MaskContrasts[256];
-    std::optional<bool> MaskLock[256];
+    std::optional<QString> MaskNames[LEGACY_MASKS];
+    std::optional<int> MaskForeColours[LEGACY_MASKS][3];
+    std::optional<int> MaskBackColours[LEGACY_MASKS][3];
+    std::optional<bool> MaskShow[LEGACY_MASKS];
+    std::optional<bool> MaskWrite[LEGACY_MASKS];
+    std::optional<int> MaskContrasts[LEGACY_MASKS];
+    std::optional<bool> MaskLock[LEGACY_MASKS];
 
-    for (n = 0; n < 255; n++) //Does only seem to want 255 - no idea why, but it works
+    for (n = 0; n < LEGACY_MASKS - 1; n++) //Does only seem to want 255 - no idea why, but it works
     {
         stemp = GetString(in, readErrors);
         if (reached()) MaskNames[n] = stemp;
     }
 
-    for (m = 0; m < 3; m++) for (n = 0; n < 256; n++)
+    for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_MASKS; n++)
         {
             itemp = GetInt(in, readErrors);
             if (reached()) MaskForeColours[n][m] = itemp;
         }
-    for (m = 0; m < 3; m++) for (n = 0; n < 256; n++)
+    for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_MASKS; n++)
         {
             itemp = GetInt(in, readErrors);
             if (reached()) MaskBackColours[n][m] = itemp;
         }
-    for (n = 0; n < 256; n++)
+    for (n = 0; n < LEGACY_MASKS; n++)
     {
         temp = GetBool(in, readErrors);
         if (reached()) MaskShow[n] = temp;
     }
-    for (n = 0; n < 256; n++)
+    for (n = 0; n < LEGACY_MASKS; n++)
     {
         temp = GetBool(in, readErrors);
         if (reached()) MaskWrite[n] = temp;
     }
-    for (n = 0; n < 256; n++)
+    for (n = 0; n < LEGACY_MASKS; n++)
     {
         itemp = GetShort(in, readErrors);
         if (reached()) MaskContrasts[n] = itemp;
     }
-    for (n = 0; n < 256; n++)
+    for (n = 0; n < LEGACY_MASKS; n++)
     {
         temp = GetBool(in, readErrors);
         if (reached()) MaskLock[n] = temp;
@@ -388,52 +396,52 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     }
 
     //Next up is polynomial generation settings for segments.
-    for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
+    for (m = 0; m < LEGACY_POLYNOMIAL_TERMS; m++) for (n = 0; n < LEGACY_SEGMENTS; n++)
         {
             dtemp = GetDouble(in, readErrors);
             if (n < project.segmentCount() && reached()) project.segments()[n]->PolyRedConsts[m] = dtemp;
         }
-    for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
+    for (m = 0; m < LEGACY_POLYNOMIAL_TERMS; m++) for (n = 0; n < LEGACY_SEGMENTS; n++)
         {
             dtemp = GetDouble(in, readErrors);
             if (n < project.segmentCount() && reached()) project.segments()[n]->PolyGreenConsts[m] = dtemp;
         }
-    for (m = 0; m < 10; m++) for (n = 0; n < 8; n++)
+    for (m = 0; m < LEGACY_POLYNOMIAL_TERMS; m++) for (n = 0; n < LEGACY_SEGMENTS; n++)
         {
             dtemp = GetDouble(in, readErrors);
             if (n < project.segmentCount() && reached()) project.segments()[n]->PolyBlueConsts[m] = dtemp;
         }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         dtemp = GetDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyKall = dtemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         dtemp = GetDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyOrder = static_cast<int>(dtemp);
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolySparse = itemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyRetries = itemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyConverge = itemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         dtemp = GetDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyScale = dtemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyContrast = itemp;
@@ -456,29 +464,29 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
     //a dummy - don't ask why
     stemp = GetString(in, readErrors);
-    for (n = 0; n < 254; n++) //Does only seem to want 255 - no idea why, but it works
+    for (n = 0; n < LEGACY_CURVES - 1; n++) //Does only seem to want 255 - no idea why, but it works
     {
         stemp = GetString(in, readErrors);
         if (n < project.curveCount() && reached()) project.curves()[n]->Name = stemp;
     }
 
 
-    for (m = 0; m < 3; m++) for (n = 0; n < 255; n++) //There are 255 not 256 curves
+    for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_CURVES; n++) //There are 255 not 256 curves
         {
             itemp = GetInt(in, readErrors);
             if (n < project.curveCount() && reached()) project.curves()[n]->Colour[m] = itemp;
         }
-    for (n = 0; n < 255; n++) //There are 255 not 256 curves
+    for (n = 0; n < LEGACY_CURVES; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in, readErrors);
         if (n < project.curveCount() && reached()) project.curves()[n]->Closed = temp;
     }
-    for (n = 0; n < 255; n++) //There are 255 not 256 curves
+    for (n = 0; n < LEGACY_CURVES; n++) //There are 255 not 256 curves
     {
         temp = GetBool(in, readErrors);
         if (n < project.curveCount() && reached()) project.curves()[n]->Filled = temp;
     }
-    for (n = 0; n < 255; n++) //There are 255 not 256 curves
+    for (n = 0; n < LEGACY_CURVES; n++) //There are 255 not 256 curves
     {
         itemp = GetShort(in, readErrors);
         if (n < project.curveCount() && reached()) project.curves()[n]->Segment = itemp;
@@ -489,15 +497,15 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
     //Now Output Objects. Again, need to buffer to local arrays.
     //Currently DON'T store any of these - not importing output objects
-    int OutKeys[201];
-    int OutResamples[201];
+    int OutKeys[LEGACY_OUTPUT_OBJECTS];
+    int OutResamples[LEGACY_OUTPUT_OBJECTS];
     Q_UNUSED(OutKeys);
     Q_UNUSED(OutResamples);
 
 
-    for (n = 0; n < 201; n++)
+    for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
         OutKeys[n] = GetShort(in, readErrors);
-    for (n = 0; n < 201; n++)
+    for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
         OutResamples[n] = GetShort(in, readErrors);
 
 
@@ -516,7 +524,7 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
             project.outputObjects()[n]->Resample=(int) OutResamples[n];
         }
     */
-    for (o = 0; o < 256; o++) for (m = 0; m < 8; m++) for (n = 0; n < 201; n++)
+    for (o = 0; o < LEGACY_MASKS; o++) for (m = 0; m < LEGACY_SEGMENTS; m++) for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
             {
                 temp = GetBool(in, readErrors);
                 /*      if (n<project.outputObjectsCount())
@@ -547,7 +555,7 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
         output.firstOutputFile = shortOr(output.firstOutputFile);
     });
 
-    for (m = 0; m < 3; m++) for (n = 0; n < 201; n++)
+    for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
         {
             itemp = GetShort(in, readErrors);
             if (n < project.outputObjectsCount()) project.outputObjects()[n]->Colour[m] = itemp;
@@ -597,22 +605,22 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     });
 
     itemp = GetShort(in, readErrors); //allows for 0 base of RangeBases array - which appears to be an error
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->RangeBase = itemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         itemp = GetShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->RangeTop = itemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         dtemp = GetDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->RangeCenter = dtemp;
     }
-    for (n = 0; n < 8; n++)
+    for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
         dtemp = GetDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->RangeGradient = dtemp;
@@ -644,7 +652,7 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     });
 
 
-    for (m = 0; m < 255; m++) for (n = 0; n < 201; n++) //out curves
+    for (m = 0; m < LEGACY_CURVES; m++) for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++) //out curves
         {
             temp = GetBool(in, readErrors);
             /*      if (temp) //curve m is in object n
@@ -768,48 +776,48 @@ bool LegacySettingsEndEarly(const QString &fileName)
     };
     auto bools = shorts; // GetBool() reads a short
 
-    shorts(3);                 // brighten up, down, segment count
-    strings(2 + 8);            // two dummies, segment names
-    variants(8 + 1 + 8 + 1 + 8); // segment colours
-    shorts(8 * 3 + 8);         // linear percentages, global
-    bools(8);                  // linear invert
-    doubles(8);                // neighbour brightness
-    ints(8);                   // neighbour sparseness
-    bools(8);                  // neighbour single
+    shorts(3); // brighten up, down, segment count
+    strings(2 + LEGACY_SEGMENTS); // two dummies, segment names
+    variants(LEGACY_SEGMENTS + 1 + LEGACY_SEGMENTS + 1 + LEGACY_SEGMENTS); // segment colours
+    shorts(LEGACY_SEGMENTS * 3 + LEGACY_SEGMENTS); // linear percentages, global
+    bools(LEGACY_SEGMENTS); // linear invert
+    doubles(LEGACY_SEGMENTS); // neighbour brightness
+    ints(LEGACY_SEGMENTS); // neighbour sparseness
+    bools(LEGACY_SEGMENTS); // neighbour single
     const int sampleArraySize = GetInt(in, readErrors);
     if (sampleArraySize > 0 && in->status() == QDataStream::Ok
             && in->skipRawData(sampleArraySize * 4) != sampleArraySize * 4)
     {
         readErrors++;
     }
-    strings(1 + 255);          // dummy, mask names
-    ints(3 * 256 * 2);         // mask colours
-    bools(256 * 2);            // show, write
-    shorts(256);               // contrast
-    bools(256);                // lock
-    shorts(3);                 // highest mask, selected masks
-    doubles(3 * 10 * 8 + 8 + 8); // polynomial constants, Kall, order
-    shorts(8 * 3);             // sparse, retries, converge
-    doubles(8);                // scale
-    shorts(8);                 // contrast
-    shorts(1);                 // curve count
-    strings(1 + 254);          // dummy, curve names
-    ints(3 * 255);             // curve colours
-    bools(255 * 2);            // closed, filled
-    shorts(255 + 1);           // segment, selected curve
-    shorts(201 * 2 + 1);       // output keys, resampling, count
-    bools(256 * 8 * 201);      // output object components
-    doubles(4);                // pixels and slices per mm, skews
-    shorts(2 + 3 * 201);       // last and first output file, output colours
-    bools(2);                  // toolbox settings
-    shorts(5 + 3 + 6);         // zoom, brush and menu settings
-    ints(1);                   // maximum triangles
-    shorts(5);                 // menu settings
-    shorts(2 + 8 + 8);         // colour scale, dummy, range base, top
-    doubles(8 * 2);            // range centre, gradient
-    bools(2);                  // range hard fill, selected only
-    shorts(2 + 3);             // contrast, downsampling, pixel sensitivity
-    bools(1 + 255 * 201);      // mirroring, output curves
+    strings(1 + LEGACY_MASKS - 1); // dummy, mask names
+    ints(3 * LEGACY_MASKS * 2); // mask colours
+    bools(LEGACY_MASKS * 2); // show, write
+    shorts(LEGACY_MASKS); // contrast
+    bools(LEGACY_MASKS); // lock
+    shorts(3); // highest mask, selected masks
+    doubles(3 * LEGACY_POLYNOMIAL_TERMS * LEGACY_SEGMENTS + LEGACY_SEGMENTS + LEGACY_SEGMENTS); // polynomial constants, Kall, order
+    shorts(LEGACY_SEGMENTS * 3); // sparse, retries, converge
+    doubles(LEGACY_SEGMENTS); // scale
+    shorts(LEGACY_SEGMENTS); // contrast
+    shorts(1); // curve count
+    strings(1 + LEGACY_CURVES - 1); // dummy, curve names
+    ints(3 * LEGACY_CURVES); // curve colours
+    bools(LEGACY_CURVES * 2); // closed, filled
+    shorts(LEGACY_CURVES + 1); // segment, selected curve
+    shorts(LEGACY_OUTPUT_OBJECTS * 2 + 1); // output keys, resampling, count
+    bools(LEGACY_MASKS * LEGACY_SEGMENTS * LEGACY_OUTPUT_OBJECTS); // output object components
+    doubles(4); // pixels and slices per mm, skews
+    shorts(2 + 3 * LEGACY_OUTPUT_OBJECTS); // last and first output file, output colours
+    bools(2); // toolbox settings
+    shorts(5 + 3 + 6); // zoom, brush and menu settings
+    ints(1); // maximum triangles
+    shorts(5); // menu settings
+    shorts(2 + LEGACY_SEGMENTS + LEGACY_SEGMENTS); // colour scale, dummy, range base, top
+    doubles(LEGACY_SEGMENTS * 2); // range centre, gradient
+    bools(2); // range hard fill, selected only
+    shorts(2 + 3); // contrast, downsampling, pixel sensitivity
+    bools(1 + LEGACY_CURVES * LEGACY_OUTPUT_OBJECTS); // mirroring, output curves
     return readErrors > 0;
 }
 
@@ -834,24 +842,24 @@ void importLegacyCurves(Project &project, WorkProgress &progress, QDir source)
             in >> dummy; //should be -100000 - don't bother to check!
             //now read splinex (0 to 254, 0 to 99)
             //temp arrays first
-            double SplineX[255][100];
-            double SplineY[255][100];
-            int SplineCount[255];
+            double SplineX[LEGACY_CURVES][LEGACY_CURVE_POINTS];
+            double SplineY[LEGACY_CURVES][LEGACY_CURVE_POINTS];
+            int SplineCount[LEGACY_CURVES];
 
 
-            for (int j = 0; j < 100; j++)
-                for (int i = 0; i < 255; i++)
+            for (int j = 0; j < LEGACY_CURVE_POINTS; j++)
+                for (int i = 0; i < LEGACY_CURVES; i++)
                 {
                     in >> SplineX[i][j];
                 }
 
-            for (int j = 0; j < 100; j++)
-                for (int i = 0; i < 255; i++)
+            for (int j = 0; j < LEGACY_CURVE_POINTS; j++)
+                for (int i = 0; i < LEGACY_CURVES; i++)
                 {
                     in >> SplineY[i][j];
                 }
 
-            for (int i = 0; i < 255; i++)
+            for (int i = 0; i < LEGACY_CURVES; i++)
                 SplineCount[i] = GetShort(&in, readErrors);
 
 

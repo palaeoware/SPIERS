@@ -39,18 +39,36 @@
 #include <QTextStream>
 #include <QTimer>
 
+/**
+ *
+ * The hotkeys an output object can have, as the key lists show them: no key (@p noKeyText) first, then A to Z
+ * and 0 to 9.
+ *
+ **/
+static QStringList keyChoices(const QString &noKeyText)
+{
+    QStringList choices;
+    choices << noKeyText;
+    for (char letter = 'A'; letter <= 'Z'; letter++) choices << QString(QChar(letter));
+    for (char digit = '0'; digit <= '9'; digit++) choices << QString(QChar(digit));
+    return choices;
+}
+
+/// The key a choice of keyChoices() stands for: OutputObject::NO_KEY for the no-key entry
+static uchar keyFromChoice(const QString &choice)
+{
+    if (choice.length() != 1) return OutputObject::NO_KEY;
+    return static_cast<uchar>(choice.at(0).toLatin1());
+}
+
 OutputObjectsPanel::OutputObjectsPanel(QWidget *parent)
     : QWidget(parent)
 {
     setupUi(this);
 
     //set up key combo for outputitems
-    QStringList items;
-    items << "[-]" << "A" << "B" << "C" << "D" << "E" << "F" << "G" << "H" << "I" << "J" << "K" << "L" << "M" << "N" << "O" << "P" << "Q" << "R" << "S" << "T" << "U" << "V" << "W" << "X" << "Y" << "Z";
-    items << "0" << "1" << "2" << "3" << "4" << "5" << "6" << "7" << "8" << "9";
-
     NextKey->clear();
-    NextKey->addItems(items);
+    NextKey->addItems(keyChoices(QStringLiteral("[-]")));
     NextKey->setCurrentIndex(1);
 
     OutputObjectsTreeWidget->headerItem()->setText(0, "Object Name");
@@ -140,7 +158,7 @@ void OutputObjectsPanel::refreshItem(QTreeWidgetItem *item, int i)
     OutputObjectsTreeWidget->setItemWidget (item, 1, test);
 
     QString KeySt(QChar(project->outputObjects()[i]->Key));
-    if (project->outputObjects()[i]->Key == 0) KeySt = "[-]";
+    if (project->outputObjects()[i]->Key == OutputObject::NO_KEY) KeySt = "[-]";
 
     QString ResampleSt;
     QTextStream rs(&ResampleSt);
@@ -409,23 +427,15 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
 
             if (column == 2)   //Key
             {
-                QStringList items;
-                items << "[None]" << "A" << "B" << "C" << "D" << "E" << "F" << "G" << "H" << "I" << "J" << "K" << "L" << "M" << "N" << "O" << "P" << "Q" << "R" << "S" << "T" << "U" << "V" << "W" << "X" << "Y" << "Z";
-                items << "0" << "1" << "2" << "3" << "4" << "5" << "6" << "7" << "8" << "9";
+                const QStringList items = keyChoices(QStringLiteral("[None]"));
 
                 bool ok;
 
-                int asc = project->outputObjects()[i]->Key;
-                if (asc >= 65 && asc <= 90) asc -= 64;
-                else if (asc >= 48 && asc <= 57) asc -= 21;
+                const int current = qMax(0, items.indexOf(QString(QChar(project->outputObjects()[i]->Key))));
 
                 QString item = QInputDialog::getItem(this, tr("Shortcut Key"),
-                                                     "", items, asc, false, &ok);
-                if (ok && !item.isEmpty())
-                {
-                    if (item == "[None]") project->outputObjects()[i]->Key = 0;
-                    else project->outputObjects()[i]->Key = static_cast<int>(item.toLatin1()[0]);
-                }
+                                                     "", items, current, false, &ok);
+                if (ok && !item.isEmpty()) project->outputObjects()[i]->Key = keyFromChoice(item);
                 refreshObject(i);
 
             }
@@ -566,8 +576,7 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
         t << project->outputObjects().count();
     }
     o->Name = qname + name;
-    o->Key = static_cast<int>(NextKey->currentText().toLatin1()[0]);
-    if (o->Key == 91) o->Key = 0;
+    o->Key = keyFromChoice(NextKey->currentText());
     o->Resample = OutputObjectResample->value();
     o->Parent = parent;
 
@@ -644,8 +653,7 @@ void OutputObjectsPanel::on_OutputObjectGroup_clicked()
                 }
 
         OutputObject *o = new OutputObject(*project, "Group");
-        o->Key = static_cast<int>(NextKey->currentText().toLatin1()[0]);
-        if (o->Key == 91) o->Key = 0;
+        o->Key = keyFromChoice(NextKey->currentText());
         o->Resample = OutputObjectResample->value();
         o->IsGroup = true;
         if (flag) o->Parent = -1;

@@ -31,7 +31,7 @@ OutputObject::OutputObject(Project &project, QString name)
     Parent = -1;
     Show = true;
     Merge = false;
-    Key = 0; // no hotkey
+    Key = NO_KEY;
     Expanded = false;
     TempSelected = false;
     ComponentMasks.clear();

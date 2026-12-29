@@ -588,7 +588,7 @@ void ExportSPV::RunLegacy(Project &project, int flag)
     QByteArray OutKeys(402, 0);
     pos = 0;
     for (n = 0; n < translationtable1.count(); n++)
-        if (outputObjects[translationtable1[n]]->Key != 0) OutKeys[(pos++ * 2)] = static_cast<char>(outputObjects[translationtable1[n]]->Key);
+        if (outputObjects[translationtable1[n]]->Key != OutputObject::NO_KEY) OutKeys[(pos++ * 2)] = static_cast<char>(outputObjects[translationtable1[n]]->Key);
         else OutKeys[(pos++ * 2)] = 1;
     for (n = 0; n < 402; n++) out << static_cast<quint8>(OutKeys[n]);
 
@@ -645,12 +645,12 @@ void ExportSPV::RunLegacy(Project &project, int flag)
         if (outputObjects[translationtable[i]]->IsGroup) out << static_cast<uchar>(1);
         else out << static_cast<uchar>(0);
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->Key == 0) out << static_cast<uchar>(1);
+        if (outputObjects[translationtable[i]]->Key == OutputObject::NO_KEY) out << static_cast<uchar>(1);
         else out << static_cast<uchar>(outputObjects[translationtable[i]]->Key);
     for (int i = 0; i < nexttransentry; i++)
     {
         QString s;
-        if (outputObjects[translationtable[i]]->Key != 0)
+        if (outputObjects[translationtable[i]]->Key != OutputObject::NO_KEY)
         {
             s.append(QChar(static_cast<uchar>(outputObjects[translationtable[i]]->Key)));
             s += " - ";
@@ -830,7 +830,7 @@ void ExportSPV::Run(Project &project, int flag)
     QByteArray OutKeys(402, 0);
     pos = 0;
     for (n = 0; n < translationtable1.count(); n++)
-        if (outputObjects[translationtable1[n]]->Key != 0) OutKeys[(pos++ * 2)] = static_cast<char>(outputObjects[translationtable1[n]]->Key);
+        if (outputObjects[translationtable1[n]]->Key != OutputObject::NO_KEY) OutKeys[(pos++ * 2)] = static_cast<char>(outputObjects[translationtable1[n]]->Key);
         else OutKeys[(pos++ * 2)] = 1;
     for (n = 0; n < 402; n++) out << static_cast<quint8>(OutKeys[n]);
 
@@ -1154,12 +1154,12 @@ void ExportSPV::Run(Project &project, int flag)
         if (outputObjects[translationtable[i]]->IsGroup) out << static_cast<uchar>(1);
         else out << static_cast<uchar>(0);
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->Key == 0) out << static_cast<uchar>(1);
+        if (outputObjects[translationtable[i]]->Key == OutputObject::NO_KEY) out << static_cast<uchar>(1);
         else out << static_cast<uchar>(outputObjects[translationtable[i]]->Key);
     for (int i = 0; i < nexttransentry; i++)
     {
         QString s;
-        if (outputObjects[translationtable[i]]->Key != 0)
+        if (outputObjects[translationtable[i]]->Key != OutputObject::NO_KEY)
         {
             s.append(QChar(static_cast<uchar>(outputObjects[translationtable[i]]->Key)));
             s += " - ";

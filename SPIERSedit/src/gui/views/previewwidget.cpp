@@ -23,6 +23,7 @@
 #include "io/slices/greyfiles.h"
 #include "io/slices/maskfiles.h"
 #include "io/slices/slicefiles.h"
+#include "project/mask.h"
 #include "project/segment.h"
 #include "project/slicecache.h"
 
@@ -235,14 +236,14 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
         // per-pixel mask byte belongs to the output object's component masks.
         // sliceMasks[y * m_width + x] uses the same coordinate frame as the grey arrays:
         //   y=0 → bottom row (same as (m_height-1-y)=m_height-1 in the grey array bitmap).
-        QVector<std::array<bool, 256>> objMasks(objCount);
+        QVector<std::array<bool, MAX_MASKS>> objMasks(objCount);
         for (auto &arr : objMasks) arr.fill(false);
         for (int i = 0; i < objCount; i++)
         {
             const OutputObjectSnapshot &obj = objects[i];
             if (!obj.shown) continue;
             for (int mi : obj.componentMasks)
-                if (mi >= 0 && mi < 256) objMasks[i][mi] = true;
+                if (mi >= 0 && mi < MAX_MASKS) objMasks[i][mi] = true;
         }
 
         for (int y = 0; y < m_height; y += m_xyStep)
@@ -1333,14 +1334,14 @@ QByteArray PreviewWidget::buildSliceRGBA() const
         const int objCount = outputObjects.count();
 
         // Build per-object mask lookup — see buildSliceLocal() for full comment.
-        QVector<std::array<bool, 256>> objMasks(objCount);
+        QVector<std::array<bool, MAX_MASKS>> objMasks(objCount);
         for (auto &arr : objMasks) arr.fill(false);
         for (int i = 0; i < objCount; i++)
         {
             const OutputObject *obj = outputObjects[i];
             if (!obj->Show || obj->IsGroup) continue;
             for (int mi : obj->ComponentMasks)
-                if (mi >= 0 && mi < 256) objMasks[i][mi] = true;
+                if (mi >= 0 && mi < MAX_MASKS) objMasks[i][mi] = true;
         }
 
         for (int y = 0; y < geometry.fheight; y += m_xyStep)

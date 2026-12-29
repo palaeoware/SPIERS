@@ -23,6 +23,8 @@
 class Project;
 
 
+constexpr int MAX_MASKS = 256; /// Most masks a project can have: a pixel's mask number is one byte
+
 /**
  * @brief The Mask class — overlay mask/layer
  */

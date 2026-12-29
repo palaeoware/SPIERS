@@ -775,7 +775,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     o->ComponentSegments.append(0);
     o->ComponentMasks.append(0);
     o->Name = "Object";
-    o->Key = 0;
+    o->Key = OutputObject::NO_KEY;
     o->Parent = -1;
     project->addOutputObject(o);
     project->adjustOutputObjectsCount(1);
