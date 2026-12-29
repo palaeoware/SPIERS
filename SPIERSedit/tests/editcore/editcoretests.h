@@ -38,6 +38,7 @@ private slots:
     void saveAndReopenRoundTrip();
     void switchingProjectsResetsState();
     void replacingTheProjectFreesTheOldOne();
+    void imageSetExportBlocksReplacingTheProject();
     void notesFollowTheProject();
     void machineLearningSettingsAndLayoutFollowTheProject();
     void segmentImageThatFailsToLoadIsRetried();

@@ -62,6 +62,7 @@ void MainWindow::SaveProject()
 
 void MainWindow::FileOpen()
 {
+    if (m_projectReplacementBlocked) return; //work in progress uses the open project
 
 
     QString file = QFileDialog::getOpenFileName(
@@ -97,6 +98,7 @@ void MainWindow::FileOpen()
 
 void MainWindow::openRecentFile()
 {
+    if (m_projectReplacementBlocked) return; //work in progress uses the open project
     QAction *action = qobject_cast<QAction *>(sender());
 
     QString fname = action->statusTip(); //bit of a bodge to extract name!
@@ -133,6 +135,7 @@ void MainWindow::openRecentFile()
 
 void MainWindow::openMore()
 {
+    if (m_projectReplacementBlocked) return; //work in progress uses the open project
     MoreDialog mdialog;
     mdialog.exec();
 
@@ -173,6 +176,26 @@ void MainWindow::openMore()
  * holding the old project keeps them alive until it lets go.
  *
  **/
+void MainWindow::BlockProjectReplacement(bool blocked)
+{
+    if (blocked == m_projectReplacementBlocked) return;
+    m_projectReplacementBlocked = blocked;
+    if (blocked)
+    {
+        m_enabledBeforeBlocking.clear();
+        for (QAction *action : {actionNew, actionOpen, actionImport, actionMore, menuOpen_Recent->menuAction()})
+        {
+            m_enabledBeforeBlocking.append(qMakePair(action, action->isEnabled()));
+            action->setEnabled(false);
+        }
+    }
+    else
+    {
+        for (const QPair<QAction *, bool> &state : std::as_const(m_enabledBeforeBlocking)) state.first->setEnabled(state.second);
+        m_enabledBeforeBlocking.clear();
+    }
+}
+
 void MainWindow::ReplaceWithFreshProject()
 {
     // The old project's queued writes go to its own files: finish them first (and any that failed, if they can be)
@@ -437,6 +460,7 @@ void MainWindow::SaveAs()
 
 void MainWindow::Menu_File_Import()
 {
+    if (m_projectReplacementBlocked) return; //work in progress uses the open project
 
     //Select files
     if (guiState().active())
@@ -605,6 +629,7 @@ void MainWindow::Menu_File_Import()
 void MainWindow::Menu_File_New()  //create from scratch
 
 {
+    if (m_projectReplacementBlocked) return; //work in progress uses the open project
     if (guiState().active())
         WriteSettings(*requireProject());
 

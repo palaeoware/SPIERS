@@ -222,6 +222,9 @@ public:
      **/
     void Start();
     void ReplaceWithFreshProject();
+    /// While @p blocked, the commands that replace the project (New, Open, Open Recent, More, Import) are disabled and do
+    /// nothing: for work that lets the user use the window meanwhile (Output visible image set). Restores their states after
+    void BlockProjectReplacement(bool blocked);
 
     /**
      *
@@ -649,6 +652,8 @@ private:
 
     bool DontRedoZoom;           /// Guard flag that prevents recursive zoom-change handling.
     bool ExportingImages;        /// True while an image-set export is in progress.
+    bool m_projectReplacementBlocked = false;              /// See BlockProjectReplacement()
+    QList<QPair<QAction *, bool>> m_enabledBeforeBlocking; /// The replacing commands' enabled states when blocked
 
     QHash<QDockWidget *, QAction *> m_panelMenuActions; /// Each panel and its Window menu item (for the close buttons)
     QDockWidget *m_undoHistoryDock = nullptr;           /// The Undo History panel (its Window menu item is its toggleViewAction)

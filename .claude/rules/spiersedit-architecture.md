@@ -27,6 +27,9 @@ Rules:
   function runs; never `Project &p = *requireProject();`) and passes `*project` down. Exceptions:
   - A handler that replaces the project (New, Open, Open Recent, More, Import, the launch file in `ScreenUpdate()`)
     takes it only after `ReplaceWithFreshProject()`: a local taken earlier is the old project.
+  - Work that keeps the window usable while it runs (processes user input: Output visible image set) calls
+    `BlockProjectReplacement(true)` for its duration: those commands are then disabled and do nothing, so the
+    project cannot change under it. A new such loop does the same (or shows an application-modal dialog).
   - A lambda that runs later (`connect`, `QTimer::singleShot`, a stored handler) looks the project up when it runs,
     never captures the local.
   - Objects that live through a run hold a `ProjectPtr`: `MLInterface` (given the open project by `SetProject()`,

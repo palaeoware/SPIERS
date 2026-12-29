@@ -35,6 +35,7 @@
 #include <QColorDialog>
 #include <QFileDialog>
 #include <QInputDialog>
+#include <QScopeGuard>
 #include <QTextStream>
 #include <QTime>
 #include <QTimer>
@@ -280,6 +281,12 @@ void MainWindow::on_actionOutput_visible_image_set_triggered()
     //loop through all files
 
     ExportingImages = true;
+    // The window stays usable (choosing this again cancels), but replacing the project would leave this loop on the old one
+    BlockProjectReplacement(true);
+    auto unblock = qScopeGuard([this]()
+    {
+        BlockProjectReplacement(false);
+    });
     for (int i = 0; i < slices.fileCount; i++)
     {
         Moveimage(i + 1);

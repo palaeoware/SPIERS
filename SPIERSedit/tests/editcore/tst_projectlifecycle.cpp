@@ -932,6 +932,58 @@ void TestProjectLifecycle::replacingTheProjectFreesTheOldOne()
 
 /**
  *
+ * Output visible image set keeps the window usable while it writes (choosing
+ * it again cancels), so the commands that replace the project (New, Open,
+ * Open Recent, More, Import) are disabled until it is done: it would carry on
+ * with the old project. Afterwards they are enabled again.
+ *
+ **/
+void TestProjectLifecycle::imageSetExportBlocksReplacingTheProject()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_image_set_blocks");
+    spec.slices = 12;
+    spec.seed = 67;
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    const QList<QAction *> replacing = {window->actionNew, window->actionOpen, window->actionImport, window->actionMore,
+                                        window->menuOpen_Recent->menuAction()};
+    auto enabledStates = [&replacing]()
+    {
+        QStringList states;
+        for (const QAction *action : replacing) states << (action->isEnabled() ? QStringLiteral("on") : QStringLiteral("off"));
+        return states.join(QStringLiteral(" "));
+    };
+    const QString before = enabledStates();
+    QCOMPARE(before, QStringLiteral("on on on on on"));
+
+    const QString imageFolder = Harness::projectRoot() + QStringLiteral("/image_set");
+    QDir(imageFolder).removeRecursively();
+    QVERIFY(QDir().mkpath(imageFolder));
+    DialogResponder::instance()->answerNextFileDialog(imageFolder);
+    QString during;
+    QTimer watch;
+    QObject::connect(&watch, &QTimer::timeout, window, [&]()
+    {
+        if (QDir(imageFolder).entryList({QStringLiteral("*.png")}, QDir::Files).count() >= 3)
+        {
+            watch.stop();
+            during = enabledStates();
+            Harness::invokeWindowSlot("on_actionOutput_visible_image_set_triggered"); //cancel
+        }
+    });
+    watch.start(10);
+    Harness::invokeWindowSlot("on_actionOutput_visible_image_set_triggered");
+    watch.stop();
+    DialogResponder::instance()->reset();
+
+    QCOMPARE(during, QStringLiteral("off off off off off"));
+    QCOMPARE(enabledStates(), before);
+}
+
+/**
+ *
  * Project notes: typed into the notes box, saved with the project, and shown
  * again on reopen. Records what File > New does to the notes of the previous
  * project, whatever that is, so migrating Notes cannot change it unnoticed.
