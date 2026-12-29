@@ -36,7 +36,8 @@ MLCacheTooSmall::MLCacheTooSmall()
 {
 }
 
-MLCachedAccess::MLCachedAccess(int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin)
+MLCachedAccess::MLCachedAccess(ProjectPtr project, int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin)
+    : m_project(std::move(project))
 {
 
     cacheIndicesBySlice.clear();
@@ -65,6 +66,11 @@ MLCachedAccess::MLCachedAccess(int sliceCount, bool colourImages, int fwidth, in
 void MLCachedAccess::SetFeaturesInUseChanged(const std::function<void()> &featuresInUseChanged)
 {
     m_featuresInUseChanged = featuresInUseChanged;
+}
+
+Project &MLCachedAccess::project() const
+{
+    return *m_project;
 }
 
 MLCachedAccess::~MLCachedAccess()

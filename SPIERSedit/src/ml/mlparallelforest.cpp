@@ -145,13 +145,13 @@ QList<int> MLParallelForest::SplitTreeCounts(int totalTreeCount, int shardCount)
     return counts;
 }
 
-MLParallelForest::Shard MLParallelForest::TrainOneShard(const cv::Mat &trainData,
+MLParallelForest::Shard MLParallelForest::TrainOneShard(Project &project, const cv::Mat &trainData,
                                                         const cv::Mat &labels,
                                                         int treeCount,
                                                         int minSampleCount,
                                                         int maxDepth)
 {
-    const int segmentCount = requireProject()->segmentCount();
+    const int segmentCount = project.segmentCount();
     Shard shard;
     shard.treeCount = treeCount;
     shard.model = cv::ml::RTrees::create();
@@ -175,7 +175,7 @@ MLParallelForest::Shard MLParallelForest::TrainOneShard(const cv::Mat &trainData
     return shard;
 }
 
-bool MLParallelForest::Train(const cv::Mat &trainData,
+bool MLParallelForest::Train(Project &project, const cv::Mat &trainData,
                              const cv::Mat &labels,
                              int classCount)
 {
@@ -202,9 +202,9 @@ bool MLParallelForest::Train(const cv::Mat &trainData,
         const int shardTreeCount = treeCounts[i];
 
         futures.append(QtConcurrent::run(
-                           [trainData, labels, shardTreeCount, this]() -> Shard
+                           [trainData, labels, shardTreeCount, &project, this]() -> Shard
         {
-            return TrainOneShard(
+            return TrainOneShard(project,
                        trainData,
                        labels,
                        shardTreeCount,

@@ -226,7 +226,7 @@ void MLCachedSlice::FetchFeatureData(
         if (!featureTileCacheLoaded.at(feature))
         {
             bool wholeCacheLoaded = false;
-            cv::Mat loadedMat = MLFileIO::LoadMatBinary(
+            cv::Mat loadedMat = MLFileIO::LoadMatBinary(cache->project(),
                                     featureName,
                                     cache->GetXSize(),
                                     cache->GetYSize(),
@@ -238,7 +238,7 @@ void MLCachedSlice::FetchFeatureData(
             {
                 featureData[feature] = loadedMat;
                 SetFeatureFullyValid(feature);
-                MLFileIO::RemoveMatTiles(
+                MLFileIO::RemoveMatTiles(cache->project(),
                     featureName,
                     sliceIndex);
                 MLProgress::setDetailText(
@@ -256,7 +256,7 @@ void MLCachedSlice::FetchFeatureData(
                 QByteArray tiledValidTiles(
                     cache->GetFeatureTileCount(),
                     0);
-                if (MLFileIO::LoadMatTiles(
+                if (MLFileIO::LoadMatTiles(cache->project(),
                             featureName,
                             cache->GetXSize(),
                             cache->GetYSize(),
@@ -297,11 +297,11 @@ void MLCachedSlice::FetchFeatureData(
 
                     if (featuresValid.at(feature))
                     {
-                        MLFileIO::SaveMatBinary(
+                        MLFileIO::SaveMatBinary(cache->project(),
                             featureName,
                             featureData[feature],
                             sliceIndex);
-                        MLFileIO::RemoveMatTiles(
+                        MLFileIO::RemoveMatTiles(cache->project(),
                             featureName,
                             sliceIndex);
                     }
@@ -377,18 +377,18 @@ void MLCachedSlice::FetchFeatureData(
 
         if (calculatedWholeSlice)
         {
-            MLFileIO::SaveMatBinary(
+            MLFileIO::SaveMatBinary(cache->project(),
                 featureName,
                 featureData[feature],
                 sliceIndex);
-            MLFileIO::RemoveMatTiles(
+            MLFileIO::RemoveMatTiles(cache->project(),
                 featureName,
                 sliceIndex);
             SetFeatureFullyValid(feature);
         }
         else
         {
-            MLFileIO::SaveMatTiles(
+            MLFileIO::SaveMatTiles(cache->project(),
                 featureName,
                 featureData[feature],
                 sliceIndex,
@@ -412,11 +412,11 @@ void MLCachedSlice::FetchFeatureData(
             }
             if (featuresValid.at(feature))
             {
-                MLFileIO::SaveMatBinary(
+                MLFileIO::SaveMatBinary(cache->project(),
                     featureName,
                     featureData[feature],
                     sliceIndex);
-                MLFileIO::RemoveMatTiles(
+                MLFileIO::RemoveMatTiles(cache->project(),
                     featureName,
                     sliceIndex);
             }
@@ -433,11 +433,11 @@ void MLCachedSlice::FetchFeatureData(
 
 void MLCachedSlice::FetchSourceData()
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = cache->project().geometry();
     cache->IncrementTimestamp();
     lastUsed = cache->timeStamp;
     bool ok;
-    cv::Mat loadedMat = MLFileIO::LoadMatBinary(cache->GetSourceImageFeatureName(),
+    cv::Mat loadedMat = MLFileIO::LoadMatBinary(cache->project(), cache->GetSourceImageFeatureName(),
                                                 cache->GetXSize(), cache->GetYSize(),
                                                 sliceIndex, ok);
 
@@ -452,11 +452,11 @@ void MLCachedSlice::FetchSourceData()
         MLProgress::setDetailText(
             QString("Fetching raw data slice %1 from source image")
             .arg(sliceIndex));
-        sourceImage = MLFileIO::LoadMatFromImageFile(sliceIndex, cache->GetSourceColour());
+        sourceImage = MLFileIO::LoadMatFromImageFile(cache->project(), sliceIndex, cache->GetSourceColour());
 
         if (geometry.colMonoScale == 1)
         {
-            MLFileIO::SaveMatBinary(cache->GetSourceImageFeatureName(),
+            MLFileIO::SaveMatBinary(cache->project(), cache->GetSourceImageFeatureName(),
                                     sourceImage, sliceIndex);
         }
         else

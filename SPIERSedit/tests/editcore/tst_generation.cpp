@@ -499,7 +499,7 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
     lines << QStringLiteral("Changed: %1").arg(changed.join(QLatin1Char(' ')));
 
     // Remove feature files asks first; No keeps them
-    const int cacheFiles = static_cast<int>(QDir(MLFileIO::GetWorkingPath()).entryList({QStringLiteral("ml_*")}, QDir::Files).count());
+    const int cacheFiles = static_cast<int>(QDir(MLFileIO::GetWorkingPath(*requireProject())).entryList({QStringLiteral("ml_*")}, QDir::Files).count());
     QString question;
     responder->pushHandler([&question](QWidget *widget) -> bool
     {
@@ -513,7 +513,7 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
     Harness::processEvents(100);
     QCOMPARE(responder->pendingHandlers(), 0);
     QCOMPARE(question, QStringLiteral("This will remove %1 feature cache files - proceed?").arg(cacheFiles));
-    QCOMPARE(static_cast<int>(QDir(MLFileIO::GetWorkingPath()).entryList({QStringLiteral("ml_*")}, QDir::Files).count()), cacheFiles);
+    QCOMPARE(static_cast<int>(QDir(MLFileIO::GetWorkingPath(*requireProject())).entryList({QStringLiteral("ml_*")}, QDir::Files).count()), cacheFiles);
     lines << QStringLiteral("Feature cache files kept: %1").arg(cacheFiles > 0 ? QStringLiteral("some") : QStringLiteral("none"));
 
     QVERIFY2(responder->unexpectedDialogs().isEmpty(), qPrintable(responder->unexpectedDialogs().join(QStringLiteral(" | "))));
@@ -1285,7 +1285,7 @@ void TestGeneration::generationPausesTheTimers()
 QStringList machineLearningCacheFiles()
 {
     QStringList paths;
-    const QDir folder(MLFileIO::GetWorkingPath());
+    const QDir folder(MLFileIO::GetWorkingPath(*requireProject()));
     for (const QString &name : folder.entryList({QStringLiteral("ml_*.bin")}, QDir::Files, QDir::Name))
     {
         paths << folder.filePath(name);
@@ -1358,7 +1358,7 @@ void TestGeneration::machineLearningRebuildsADamagedCacheFile()
 
     // Damaged, whole-slice and tiled: warned once (the responder answers Ok), computed again and rewritten
     damageFiles(cacheFiles);
-    const QDir folder(MLFileIO::GetWorkingPath());
+    const QDir folder(MLFileIO::GetWorkingPath(*requireProject()));
     QStringList tiledFiles;
     for (const QString &name : folder.entryList({QStringLiteral("ml_000002_*.tiles")}, QDir::Files, QDir::Name))
     {
@@ -1434,7 +1434,7 @@ void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
     Harness::processEvents(200);
 
     // Slice 4: no cache files, and a source image that is not an image
-    const QDir folder(MLFileIO::GetWorkingPath());
+    const QDir folder(MLFileIO::GetWorkingPath(*requireProject()));
     const QStringList slice4Pattern = {QStringLiteral("ml_000004_*")};
     for (const QString &name : folder.entryList(slice4Pattern, QDir::Files))
     {

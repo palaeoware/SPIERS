@@ -211,8 +211,8 @@ QString MLFeatureHessian::Get3DForFile()
 
 void MLFeatureHessian::CalcFeaturePrimitive2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     float sigma = std::pow(2.0f, static_cast<float>(_arg1));
     float scaleFactor = sigma * sigma;
 
@@ -232,15 +232,15 @@ void MLFeatureHessian::CalcFeaturePrimitive2D(cv::Mat &mat, int sliceID, MLCache
     switch (GetMode())
     {
     case HessianMode::XX:
-        CalcSecondDerivativeXX(mat, slice, scaleFactor);
+        CalcSecondDerivativeXX(data->project(), mat, slice, scaleFactor);
         break;
 
     case HessianMode::YY:
-        CalcSecondDerivativeYY(mat, slice, scaleFactor);
+        CalcSecondDerivativeYY(data->project(), mat, slice, scaleFactor);
         break;
 
     case HessianMode::XY:
-        CalcSecondDerivativeXY(mat, slice, scaleFactor);
+        CalcSecondDerivativeXY(data->project(), mat, slice, scaleFactor);
         break;
 
     default:
@@ -251,8 +251,8 @@ void MLFeatureHessian::CalcFeaturePrimitive2D(cv::Mat &mat, int sliceID, MLCache
 
 void MLFeatureHessian::CalcFeaturePrimitive3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices sliceList = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices sliceList = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     float sigma = std::pow(2.0f, static_cast<float>(_arg1));
     float scaleFactor = sigma * sigma;
 
@@ -281,27 +281,27 @@ void MLFeatureHessian::CalcFeaturePrimitive3D(cv::Mat &mat, int sliceID, MLCache
     switch (GetMode())
     {
     case HessianMode::XX:
-        CalcSecondDerivativeXX(mat, cur, scaleFactor);
+        CalcSecondDerivativeXX(data->project(), mat, cur, scaleFactor);
         break;
 
     case HessianMode::YY:
-        CalcSecondDerivativeYY(mat, cur, scaleFactor);
+        CalcSecondDerivativeYY(data->project(), mat, cur, scaleFactor);
         break;
 
     case HessianMode::ZZ:
-        CalcSecondDerivativeZZ(mat, slices, 1, scaleFactor);
+        CalcSecondDerivativeZZ(data->project(), mat, slices, 1, scaleFactor);
         break;
 
     case HessianMode::XY:
-        CalcSecondDerivativeXY(mat, cur, scaleFactor);
+        CalcSecondDerivativeXY(data->project(), mat, cur, scaleFactor);
         break;
 
     case HessianMode::XZ:
-        CalcSecondDerivativeXZ(mat, slices, 1, scaleFactor);
+        CalcSecondDerivativeXZ(data->project(), mat, slices, 1, scaleFactor);
         break;
 
     case HessianMode::YZ:
-        CalcSecondDerivativeYZ(mat, slices, 1, scaleFactor);
+        CalcSecondDerivativeYZ(data->project(), mat, slices, 1, scaleFactor);
         break;
 
     default:
@@ -312,8 +312,8 @@ void MLFeatureHessian::CalcFeaturePrimitive3D(cv::Mat &mat, int sliceID, MLCache
 
 void MLFeatureHessian::CalcFeatureDeterminant2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
@@ -351,8 +351,8 @@ void MLFeatureHessian::CalcFeatureDeterminant2D(cv::Mat &mat, int sliceID, MLCac
 
 void MLFeatureHessian::CalcFeatureDeterminant3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
@@ -420,8 +420,8 @@ void MLFeatureHessian::CalcFeaturePrimitiveROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     const HessianMode mode = GetMode();
     const float sigma =
         std::pow(2.0f, static_cast<float>(_arg1));

@@ -86,6 +86,11 @@ void MLInterface::SetListener(MLInterfaceListener *listener)
     m_listener = listener;
 }
 
+void MLInterface::SetProject(ProjectPtr project)
+{
+    m_project = std::move(project);
+}
+
 void MLInterface::Initialise()
 {
     if (data != nullptr)
@@ -107,9 +112,9 @@ void MLInterface::Initialise()
 
 void MLInterface::RemoveAllCacheFiles(bool override, const std::function<bool(int)> &confirm)
 {
-    QDir dir(MLFileIO::GetWorkingPath());
+    QDir dir(MLFileIO::GetWorkingPath(*m_project));
 
-    qDebug() << MLFileIO::GetWorkingPath();
+    qDebug() << MLFileIO::GetWorkingPath(*m_project);
     QStringList files = dir.entryList({"ml_*"}, QDir::Files);
 
     if (override)
@@ -274,11 +279,11 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
     CacheFailureBatch cacheFailures; // one warning for the run
     RunStoppingIfCacheTooSmall([&]()
     {
-        const QList<Segment *> segments = requireProject()->segments();
-        const int segmentCount = requireProject()->segmentCount();
-        const ProjectSlices slices = requireProject()->slices();
+        const QList<Segment *> segments = m_project->segments();
+        const int segmentCount = m_project->segmentCount();
+        const ProjectSlices slices = m_project->slices();
         CreateSingletonsIfNeeded();
-        saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+        saveChangedSliceData(*m_project, m_project->currentFile());
 
         if (!rf->IsValid())
         {
@@ -316,11 +321,11 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
             {
                 MLProgress::setHighLevelText(QString("Slice %1").arg(i));
                 MLProgress::setDetailText(QString("Fetching slice data"));
-                loadLocks(*requireProject(), i);
-                loadMasks(*requireProject(), i);
+                loadLocks(*m_project, i);
+                loadMasks(*m_project, i);
                 for (int s = 0; s < segmentCount; s++)
                 {
-                    loadSegmentImage(*requireProject(), i, s);
+                    loadSegmentImage(*m_project, i, s);
                 }
 
                 ComputeSliceProbabilitiesFromVotes(i);
@@ -329,7 +334,7 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
                 for (int s = 0; s < segmentCount; s++)
                 {
                     if (writable.at(s))
-                        saveSegmentImage(*requireProject(), i, s);
+                        saveSegmentImage(*m_project, i, s);
                 }
             }
 
@@ -338,7 +343,7 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
 
         }
 
-        loadSliceData(*requireProject(), requireProject()->currentFile());
+        loadSliceData(*m_project, m_project->currentFile());
         MLProgress::hide();
     }, true);
 }
@@ -395,10 +400,10 @@ int MLInterface::GetTreeDepth()
 
 void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    PixelBuffersLocker pixelsLocker(*m_project);
+    QList<QImage *> &greyArrays = m_project->greyArrays();
+    const int segmentCount = m_project->segmentCount();
+    const ProjectGeometry geometry = m_project->geometry();
     if (!rf || !rf->IsValid())
         return;
 
@@ -456,8 +461,8 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 //Describes the labels actually used to train the model; absent (hidden) segments shown as '-'
 QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels, const QVector<bool> &trained) const
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const QList<Segment *> segments = m_project->segments();
+    const int segmentCount = m_project->segmentCount();
     if (trainingLabels.count() == 0)
     {
         return "[Not Defined]";
@@ -529,10 +534,10 @@ void MLInterface::UpdateStatusLabel()
 
 void MLInterface::CreateSingletonsIfNeeded()
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QImage &colourBuffer = requireProject()->colourArray();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    PixelBuffersLocker pixelsLocker(*m_project);
+    QImage &colourBuffer = m_project->colourArray();
+    const ProjectSlices slices = m_project->slices();
+    const ProjectGeometry geometry = m_project->geometry();
     if (data == nullptr)
     {
         bool isGrey = false;
@@ -545,7 +550,7 @@ void MLInterface::CreateSingletonsIfNeeded()
             if (colourBuffer.isGrayscale()) isGrey = true;
         }
 
-        data = new MLCachedAccess(slices.fileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, requireProject()->outputSettings().zDownsample);
+        data = new MLCachedAccess(m_project, slices.fileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, m_project->outputSettings().zDownsample);
         data->SetFeaturesInUseChanged([this]()
         {
             ResetRFAndSample();
@@ -569,9 +574,9 @@ void MLInterface::CalculateFeatureData(const QList<int> &selectedSlices)
     CacheFailureBatch cacheFailures; // one warning for the run
     RunStoppingIfCacheTooSmall([&]()
     {
-        const ProjectSlices slices = requireProject()->slices();
+        const ProjectSlices slices = m_project->slices();
         CreateSingletonsIfNeeded();
-        saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+        saveChangedSliceData(*m_project, m_project->currentFile());
 
         MLProgress::show("Initialising", "", "Calculating Feature Data");
         int featureCount = data->GetFeatureCount();
@@ -599,12 +604,12 @@ void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
     CacheFailureBatch cacheFailures; // one warning for the run
     RunStoppingIfCacheTooSmall([&]()
     {
-        const QList<Segment *> segments = requireProject()->segments();
-        const int segmentCount = requireProject()->segmentCount();
+        const QList<Segment *> segments = m_project->segments();
+        const int segmentCount = m_project->segmentCount();
         if (selectedSlices.count() != 1)
             return;
 
-        if (!selectedSlices.contains(requireProject()->currentFile()))
+        if (!selectedSlices.contains(m_project->currentFile()))
             return;
 
 
@@ -614,12 +619,12 @@ void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
         if (!Train(false))
             return;
 
-        ComputeSliceProbabilitiesFromVotes(requireProject()->currentFile());
+        ComputeSliceProbabilitiesFromVotes(m_project->currentFile());
 
         for (int i = 0; i < segmentCount; i++)
         {
             if (!segments[i]->Locked)
-                saveSegmentImage(*requireProject(), requireProject()->currentFile(), i);
+                saveSegmentImage(*m_project, m_project->currentFile(), i);
         }
 
         if (m_listener)
@@ -640,7 +645,7 @@ void MLInterface::ResizeCache()
 
 void MLInterface::DropStandInsIfFilesReadAgain()
 {
-    const QSet<QString> unreadableNow = requireProject()->unreadableFiles();
+    const QSet<QString> unreadableNow = m_project->unreadableFiles();
     QSet<QString> readAgain = m_unreadableFilesSeen;
     readAgain.subtract(unreadableNow);
     if (!readAgain.isEmpty())
@@ -655,7 +660,7 @@ bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, 
     DropStandInsIfFilesReadAgain();
     const auto noteUnreadable = qScopeGuard([this]()
     {
-        m_unreadableFilesSeen.unite(requireProject()->unreadableFiles());
+        m_unreadableFilesSeen.unite(m_project->unreadableFiles());
     });
     try
     {
@@ -668,7 +673,7 @@ bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, 
         ResetCachedData(); // no slice left half worked out
         if (reloadCurrentSlice)
         {
-            loadSliceData(*requireProject(), requireProject()->currentFile());
+            loadSliceData(*m_project, m_project->currentFile());
         }
         Message(cacheTooSmallMessage());
         return false;
@@ -679,8 +684,8 @@ bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, 
 
 bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, bool noMessages)
 {
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const int segmentCount = m_project->segmentCount();
+    const ProjectSlices slices = m_project->slices();
     if (segmentCount < 2)
     {
         if (!noMessages) Message(QString("You need at least two segments to perform training"));
@@ -728,10 +733,10 @@ bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, boo
 
 bool MLInterface::Train(bool noMessages)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const QList<Segment *> segments = m_project->segments();
+    const int segmentCount = m_project->segmentCount();
+    const ProjectSlices slices = m_project->slices();
+    const ProjectGeometry geometry = m_project->geometry();
     //Hidden segments are absent from ML work - only labels for visible segments are used
     const QVector<bool> active = activeSegments();
     if (active.count(true) < 2)
@@ -914,7 +919,7 @@ bool MLInterface::Train(bool noMessages)
     rf->SetMinSampleCount(minSampleCount);
     rf->SetMaxDepth(treeDepth);
 
-    if (!rf->Train(trainingDataMat, labelsMat, segmentCount))
+    if (!rf->Train(*m_project, trainingDataMat, labelsMat, segmentCount))
     {
         m_trainedSegments.clear();
         m_trainedDescription.clear();
@@ -985,7 +990,7 @@ void MLInterface::SampleAndTrain(const QList<int> &selectedSlices, bool incremen
     RunStoppingIfCacheTooSmall([&]()
     {
         CreateSingletonsIfNeeded();
-        saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+        saveChangedSliceData(*m_project, m_project->currentFile());
 
         if (autoGen)
         {
@@ -1064,7 +1069,7 @@ bool MLInterface::BuildSliceSampleMatrix(
     cv::Mat &samples,
     const MLROISlice *roi)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = m_project->geometry();
     if (data == nullptr)
         return false;
 
@@ -1160,8 +1165,8 @@ bool MLInterface::EnsureSliceProbabilityCache(
         return false; // already found too big for the cache: the user has been told
 
     //Read only on a cache miss: the brush calls this once per pixel
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const int segmentCount = m_project->segmentCount();
+    const ProjectGeometry geometry = m_project->geometry();
 
     cv::Mat samples;
     try
@@ -1263,7 +1268,7 @@ bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffe
 
 bool MLInterface::visibilityMatchesTrainedSegments() const
 {
-    return visibilityMatchesTrainedSegments(requireProject()->segments(), requireProject()->segmentCount());
+    return visibilityMatchesTrainedSegments(m_project->segments(), m_project->segmentCount());
 }
 
 bool MLInterface::visibilityMatchesTrainedSegments(const QList<Segment *> &segments, int segmentCount) const
@@ -1281,8 +1286,8 @@ bool MLInterface::visibilityMatchesTrainedSegments(const QList<Segment *> &segme
 
 QVector<bool> MLInterface::activeSegments() const
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const QList<Segment *> segments = m_project->segments();
+    const int segmentCount = m_project->segmentCount();
     QVector<bool> active(segmentCount, false);
     for (int s = 0; s < segmentCount; s++)
         active[s] = segments[s]->Activated;
@@ -1291,8 +1296,8 @@ QVector<bool> MLInterface::activeSegments() const
 
 QVector<bool> MLInterface::writableSegments() const
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const QList<Segment *> segments = m_project->segments();
+    const int segmentCount = m_project->segmentCount();
     QVector<bool> writable(segmentCount, false);
     for (int s = 0; s < segmentCount; s++)
         writable[s] = !segments[s]->Locked;
@@ -1312,14 +1317,14 @@ bool MLInterface::FloodFillMask(
     CacheFailureBatch cacheFailures; // one warning for the run
     const auto fill = [&]() -> bool
     {
-        PixelBuffersLocker pixelsLocker(*requireProject());
-        QList<QImage *> &greyArrays = requireProject()->greyArrays();
-        QImage &colourBuffer = requireProject()->colourArray();
-        QByteArray &maskBuffer = requireProject()->masks();
-        const QList<Mask *> maskSettings = requireProject()->maskSettings();
-        const int maxUsedMask = requireProject()->maxUsedMask();
-        const int segmentCount = requireProject()->segmentCount();
-        const ProjectGeometry geometry = requireProject()->geometry();
+        PixelBuffersLocker pixelsLocker(*m_project);
+        QList<QImage *> &greyArrays = m_project->greyArrays();
+        QImage &colourBuffer = m_project->colourArray();
+        QByteArray &maskBuffer = m_project->masks();
+        const QList<Mask *> maskSettings = m_project->maskSettings();
+        const int maxUsedMask = m_project->maxUsedMask();
+        const int segmentCount = m_project->segmentCount();
+        const ProjectGeometry geometry = m_project->geometry();
         if (errorMessage != nullptr)
         {
             errorMessage->clear();
@@ -1552,8 +1557,8 @@ bool MLInterface::FloodFillMask(
 
             if (changed)
             {
-                requireProject()->setMasksDirty(true);
-                requireProject()->setMasksUndoDirty(true);
+                m_project->setMasksDirty(true);
+                m_project->setMasksUndoDirty(true);
             }
         }
 

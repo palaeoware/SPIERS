@@ -29,8 +29,8 @@ MLFeatureTensorCoherenceLocal::MLFeatureTensorCoherenceLocal(Channel channel, in
 
 void MLFeatureTensorCoherenceLocal::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     using TC = MLFeatureTensorComponentLocal::TensorComponent;
 
     Q_ASSERT(mat.type() == CV_32F);

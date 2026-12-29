@@ -41,8 +41,8 @@ bool MLFeatureLoG::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     const float sigma = std::pow(2.0f, _arg1);
     const float scaleFactor = sigma * sigma;
     const MLROISlice sourceROI = roi.expandedByPixels(1);
@@ -168,8 +168,8 @@ QString MLFeatureLoG::Get3DForFile()
 
 void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     float sigma = std::pow(2.0f, _arg1);
     float scaleFactor = sigma * sigma;
 
@@ -186,13 +186,13 @@ void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *d
         .arg(GetPrettyFullName())
     );
 
-    CalcLaplacian2D(mat, slice, scaleFactor);
+    CalcLaplacian2D(data->project(), mat, slice, scaleFactor);
 }
 
 void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices sliceList = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices sliceList = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     float sigma = std::pow(2.0f, _arg1);
     float scaleFactor = sigma * sigma;
 
@@ -215,8 +215,8 @@ void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *d
     cv::Mat xyTerm(geometry.fheight, geometry.fwidth, CV_32F);
     cv::Mat zTerm(geometry.fheight, geometry.fwidth, CV_32F);
 
-    CalcLaplacian2D(xyTerm, slices[centralSliceIndex], scaleFactor);
-    CalcSecondDerivativeZZ(zTerm, slices, centralSliceIndex, scaleFactor);
+    CalcLaplacian2D(data->project(), xyTerm, slices[centralSliceIndex], scaleFactor);
+    CalcSecondDerivativeZZ(data->project(), zTerm, slices, centralSliceIndex, scaleFactor);
 
     MLProgress::setDetailText(
         QString("Combining %1")

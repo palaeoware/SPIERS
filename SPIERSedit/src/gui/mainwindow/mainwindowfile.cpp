@@ -175,6 +175,7 @@ void MainWindow::ReplaceWithFreshProject()
     ResolveHeldWrites();
     outputObjectsPanel->endRegroupMode(); //it would move the new project's objects
     m_projectManager->newProject(QStringList());
+    if (m_mlInterface) m_mlInterface->SetProject(requireProject()); //machine learning works on the open project
     masksPanel->forgetRows();
     segmentsPanel->forgetRows();
     curvesPanel->forgetRows();

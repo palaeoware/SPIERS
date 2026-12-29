@@ -57,8 +57,8 @@ QString MLFeatureGradientComponent::GetDirectionString() const
 
 void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices sliceList = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices sliceList = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     float sigma = std::pow(2.0f, static_cast<float>(_arg1));
     float scaleFactor = sigma;
 
@@ -78,7 +78,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
     {
         int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, 0);
         cv::Mat slice = data->GetWholeSliceFeature(sliceID, gauIndex);
-        CalcFirstDerivativeX(mat, slice, scaleFactor);
+        CalcFirstDerivativeX(data->project(), mat, slice, scaleFactor);
         break;
     }
 
@@ -86,7 +86,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
     {
         int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, 0);
         cv::Mat slice = data->GetWholeSliceFeature(sliceID, gauIndex);
-        CalcFirstDerivativeY(mat, slice, scaleFactor);
+        CalcFirstDerivativeY(data->project(), mat, slice, scaleFactor);
         break;
     }
 
@@ -102,7 +102,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
         slices.append(data->GetWholeSliceFeature(sliceID, gauIndex));
         slices.append(data->GetWholeSliceFeature(nextSlice, gauIndex));
 
-        CalcFirstDerivativeZ(mat, slices, 1, scaleFactor);
+        CalcFirstDerivativeZ(data->project(), mat, slices, 1, scaleFactor);
         break;
     }
 
@@ -118,8 +118,8 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     const float scaleFactor =
         std::pow(2.0f, static_cast<float>(_arg1));
     const GradientDirection direction = GetDirection();

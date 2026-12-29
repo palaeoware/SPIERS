@@ -29,8 +29,8 @@ MLFeatureTensorDeterminantWide::MLFeatureTensorDeterminantWide(Channel channel, 
 
 void MLFeatureTensorDeterminantWide::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     using TC = MLFeatureTensorComponentWide::TensorComponent;
 
     Q_ASSERT(mat.type() == CV_32F);

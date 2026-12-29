@@ -275,17 +275,16 @@ static void cacheFileNotRead(QFile &file, const QString &problem)
  * (3D features reach other slices), so no cache file is written.
  *
  **/
-static bool anySourceUnreadable()
+static bool anySourceUnreadable(Project &project)
 {
-    const ProjectPtr project = requireProject();
-    if (project->unreadableFiles().isEmpty())
+    if (project.unreadableFiles().isEmpty())
     {
         return false;
     }
-    const ProjectSlices slices = project->slices();
+    const ProjectSlices slices = project.slices();
     for (const QString &file : slices.files)
     {
-        if (project->fileUnreadable(file))
+        if (project.fileUnreadable(file))
         {
             return true;
         }
@@ -293,9 +292,9 @@ static bool anySourceUnreadable()
     return false;
 }
 
-void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int fileIndex)
+void MLFileIO::SaveMatBinary(Project &project, const QString& featurename, const cv::Mat& mat, int fileIndex)
 {
-    if (anySourceUnreadable())
+    if (anySourceUnreadable(project))
     {
         return;
     }
@@ -303,7 +302,7 @@ void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int
         QString("Writing cache file for feature %1 for slice %2").arg(featurename)
         .arg(fileIndex));
 
-    QString filename = GetFileName(featurename, fileIndex);
+    QString filename = GetFileName(project, featurename, fileIndex);
 
     QFile file(filename);
     if (!file.open(QIODevice::WriteOnly))
@@ -371,7 +370,7 @@ void MLFileIO::SaveMatBinary(const QString& featurename, const cv::Mat& mat, int
 
 }
 
-bool MLFileIO::LoadMatTiles(
+bool MLFileIO::LoadMatTiles(Project &project,
     const QString &featureName,
     int x,
     int y,
@@ -381,7 +380,7 @@ bool MLFileIO::LoadMatTiles(
     QByteArray &validTiles)
 {
     const QString filename =
-        GetTiledFileName(featureName, fileIndex);
+        GetTiledFileName(project, featureName, fileIndex);
     QFile file(filename);
     if (!file.exists())
         return false;
@@ -467,19 +466,19 @@ bool MLFileIO::LoadMatTiles(
     return true;
 }
 
-void MLFileIO::RemoveMatTiles(
+void MLFileIO::RemoveMatTiles(Project &project,
     const QString &featureName,
     int fileIndex)
 {
-    if (anySourceUnreadable())
+    if (anySourceUnreadable(project))
     {
-        return; // its whole-slice file was not written either (SaveMatBinary())
+        return; // its whole-slice file was not written either (SaveMatBinary(project))
     }
     QFile::remove(
-        GetTiledFileName(featureName, fileIndex));
+        GetTiledFileName(project, featureName, fileIndex));
 }
 
-void MLFileIO::SaveMatTiles(
+void MLFileIO::SaveMatTiles(Project &project,
     const QString &featureName,
     const cv::Mat &mat,
     int fileIndex,
@@ -489,13 +488,13 @@ void MLFileIO::SaveMatTiles(
     Q_ASSERT(mat.rows == roi.height());
     Q_ASSERT(mat.cols == roi.width());
     Q_ASSERT(mat.type() == CV_32F);
-    if (anySourceUnreadable())
+    if (anySourceUnreadable(project))
     {
         return;
     }
 
     const QString filename =
-        GetTiledFileName(featureName, fileIndex);
+        GetTiledFileName(project, featureName, fileIndex);
     QFile file(filename);
     MatTileFileHeader header;
     header.rows = mat.rows;
@@ -647,7 +646,7 @@ void MLFileIO::SaveMatTiles(
     }
 }
 
-void MLFileIO::SaveSignedVisualisation(
+void MLFileIO::SaveSignedVisualisation(Project &project,
     const QString &featureName,
     const cv::Mat &mat,
     int fileIndex,
@@ -669,7 +668,7 @@ void MLFileIO::SaveSignedVisualisation(
         visualisation = cv::Mat(mat.size(), CV_8U, cv::Scalar(128));
     }
 
-    QString filename = GetFileName(featureName, fileIndex);
+    QString filename = GetFileName(project, featureName, fileIndex);
     filename.chop(4);
     filename.append(QStringLiteral(".png"));
     if (!cv::imwrite(filename.toStdString(), visualisation))
@@ -678,44 +677,44 @@ void MLFileIO::SaveSignedVisualisation(
     }
 }
 
-QString MLFileIO::GetFileName(const QString &fname, int index)
+QString MLFileIO::GetFileName(Project &project, const QString &fname, int index)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     QString Fname = slices.files.at(index);
     int lastsep = lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     QString sfname = Fname.left(lastsep);
-    QString temp = "/" + requireProject()->settingsFileName() + "/" + QString("ml_%1").arg(index, 6, 10, QChar('0')) + QString("_")
+    QString temp = "/" + project.settingsFileName() + "/" + QString("ml_%1").arg(index, 6, 10, QChar('0')) + QString("_")
                    + fname + ".bin";
     return sfname + temp;
 
 }
 
-QString MLFileIO::GetTiledFileName(
+QString MLFileIO::GetTiledFileName(Project &project,
     const QString &featureName,
     int fileIndex)
 {
     QString filename =
-        GetFileName(featureName, fileIndex);
+        GetFileName(project, featureName, fileIndex);
     filename.chop(4);
     filename.append(QStringLiteral(".tiles"));
     return filename;
 }
 
-QString MLFileIO::GetWorkingPath()
+QString MLFileIO::GetWorkingPath(Project &project)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     QFileInfo fi(slices.files.at(0));
-    return fi.path() + "/" + requireProject()->settingsFileName();
+    return fi.path() + "/" + project.settingsFileName();
 }
 
 
-cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fileIndex,  bool &ok)
+cv::Mat MLFileIO::LoadMatBinary(Project &project, const QString& featureName, int x, int y, int fileIndex,  bool &ok)
 {
     MLProgress::setDetailText(
         QString("Loading cache file for feature %1 for slice %2").arg(featureName)
         .arg(fileIndex));
 
-    QString filename = GetFileName(featureName, fileIndex);
+    QString filename = GetFileName(project, featureName, fileIndex);
 
     QFile file(filename);
     ok = false;
@@ -802,9 +801,9 @@ cv::Mat MLFileIO::LoadMatBinary(const QString& featureName, int x, int y, int fi
     return mat;
 }
 
-cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
+cv::Mat MLFileIO::LoadMatFromImageFile(Project &project, int sliceIndex, bool expectColour)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     MLProgress::setDetailText(
         QString("Converting source file for slice %1").arg(sliceIndex)
     );
@@ -817,9 +816,9 @@ cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
     };
     while (!convertible(img))
     {
-        const ProjectGeometry geometry = requireProject()->geometry();
+        const ProjectGeometry geometry = project.geometry();
         const cv::Mat black = cv::Mat::zeros(geometry.cheight, geometry.cwidth, expectColour ? CV_32FC3 : CV_32F);
-        if (requireProject()->fileUnreadable(filename))
+        if (project.fileUnreadable(filename))
         {
             return black; // the user already chose to go on without it
         }
@@ -832,13 +831,13 @@ cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
             img = cv::imread(filename.toStdString(), cv::IMREAD_UNCHANGED);
             continue;
         case ReadFailureChoice::ContinueWithout:
-            requireProject()->setFileUnreadable(filename, true); // nothing is cached meanwhile (anySourceUnreadable())
+            project.setFileUnreadable(filename, true); // nothing is cached meanwhile (anySourceUnreadable(project))
             return black;
         case ReadFailureChoice::NotAsked:
             return black;
         }
     }
-    requireProject()->setFileUnreadable(filename, false);
+    project.setFileUnreadable(filename, false);
 
     if (img.type() == CV_8UC1 && !expectColour)
     {
@@ -868,6 +867,6 @@ cv::Mat MLFileIO::LoadMatFromImageFile(int sliceIndex, bool expectColour)
     }
 
     reportProgramError(QStringLiteral("Machine learning: a source image of a type it checked for was not converted. The slice is seen as black."));
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     return cv::Mat::zeros(geometry.cheight, geometry.cwidth, expectColour ? CV_32FC3 : CV_32F);
 }

@@ -37,6 +37,8 @@ class MLInterface
 public:
     MLInterface();
     ~MLInterface(); /// Defined in mlinterface.cpp, where MLParallelForest is a complete type
+    /// The open project; MainWindow sets it at start and whenever the project is replaced
+    void SetProject(ProjectPtr project);
     static bool TestML();
     static bool enabled;
     /// Samples the labels of @p selectedSlices (ascending; with @p incremental, keeping other slices' labels) and trains; with @p autoGen, see AutoSampleTrainAndGenerate()
@@ -86,6 +88,7 @@ public:
         bool fillHoles,
         QString *errorMessage);
 private:
+    ProjectPtr m_project; /// The open project (see SetProject()); the cache it makes holds it too
     bool dataComputed;
     int currentSlice;
     std::unique_ptr<MLParallelForest> rf;

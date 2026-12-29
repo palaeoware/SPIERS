@@ -26,6 +26,7 @@
 
 #include "opencv2/core.hpp"
 #include "ml/features/mlfeature.h"
+#include "project/project.h"
 
 class MLCachedSlice;
 class MLROISlice;
@@ -46,7 +47,9 @@ public:
 class MLCachedAccess
 {
 public:
-    MLCachedAccess(int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin);
+    MLCachedAccess(ProjectPtr project, int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin);
+    /// The project whose slices this caches (kept alive while the cache exists)
+    Project &project() const;
     ~MLCachedAccess();
     /// Called whenever SetFeatureInUse() changes which features are in use (MLInterface resets its model then)
     void SetFeaturesInUseChanged(const std::function<void()> &featuresInUseChanged);
@@ -91,6 +94,7 @@ public:
     void IncrementTimestamp();
     void ResizeCache();
 private:
+    ProjectPtr m_project; /// The project whose slices this caches
     std::function<void()> m_featuresInUseChanged; /// See SetFeaturesInUseChanged()
     uint64_t GetMemorySizeOfSlice();
 

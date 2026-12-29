@@ -28,8 +28,8 @@ MLFeatureSquareIntensity::MLFeatureSquareIntensity(Channel channel)
 
 void MLFeatureSquareIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
@@ -64,7 +64,7 @@ bool MLFeatureSquareIntensity::CalculateFeatureROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = data->project().geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);

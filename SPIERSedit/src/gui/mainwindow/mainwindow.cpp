@@ -82,6 +82,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // An empty Project (no files) until the first New, Open or Import, each of
     // which replaces it with a fresh one (see ReplaceWithFreshProject()).
     m_projectManager->newProject(QStringList());
+    if (m_mlInterface) m_mlInterface->SetProject(requireProject());
     ReadSuperGlobals();
     // A file that cannot be read: the user chooses to retry, or to go on without it
     setReadFailureHandler([this](const QString &message)

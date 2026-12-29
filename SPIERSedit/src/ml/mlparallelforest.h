@@ -23,6 +23,8 @@
 #include <opencv2/core.hpp>
 #include <opencv2/ml.hpp>
 
+class Project;
+
 class MLParallelForest
 {
 public:
@@ -47,7 +49,7 @@ public:
     int GetClassCount() const;
     int GetTotalTreeCount() const;
 
-    bool Train(const cv::Mat &trainData,
+    bool Train(Project &project, const cv::Mat &trainData,
                const cv::Mat &labels,
                int classCount);
 
@@ -63,7 +65,7 @@ private:
         int treeCount = 0;
     };
 
-    static Shard TrainOneShard(const cv::Mat &trainData,
+    static Shard TrainOneShard(Project &project, const cv::Mat &trainData,
                                const cv::Mat &labels,
                                int treeCount,
                                int minSampleCount,

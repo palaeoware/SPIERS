@@ -22,14 +22,15 @@
 #include <opencv2/opencv.hpp>
 
 class MLROISlice;
+class Project;
 
 class MLFileIO
 {
 public:
     MLFileIO();
 
-    static cv::Mat LoadMatBinary(const QString &featureName, int x, int y, int fileIndex, bool &ok);
-    static bool LoadMatTiles(
+    static cv::Mat LoadMatBinary(Project &project, const QString &featureName, int x, int y, int fileIndex, bool &ok);
+    static bool LoadMatTiles(Project &project,
         const QString &featureName,
         int x,
         int y,
@@ -37,21 +38,21 @@ public:
         int tileSize,
         cv::Mat &mat,
         QByteArray &validTiles);
-    static void RemoveMatTiles(
+    static void RemoveMatTiles(Project &project,
         const QString &featureName,
         int fileIndex);
-    static void SaveMatBinary(const QString &featurename, const cv::Mat &mat, int fileIndex);
-    static void SaveMatTiles(
+    static void SaveMatBinary(Project &project, const QString &featurename, const cv::Mat &mat, int fileIndex);
+    static void SaveMatTiles(Project &project,
         const QString &featureName,
         const cv::Mat &mat,
         int fileIndex,
         const MLROISlice &roi);
-    static void SaveSignedVisualisation(const QString &featureName, const cv::Mat &mat, int fileIndex, float maximumAbsoluteValue);
-    static cv::Mat LoadMatFromImageFile(int sliceIndex, bool expectColour);
-    static QString GetWorkingPath();
+    static void SaveSignedVisualisation(Project &project, const QString &featureName, const cv::Mat &mat, int fileIndex, float maximumAbsoluteValue);
+    static cv::Mat LoadMatFromImageFile(Project &project, int sliceIndex, bool expectColour);
+    static QString GetWorkingPath(Project &project);
 private:
-    static QString GetFileName(const QString &fname, int index);
-    static QString GetTiledFileName(
+    static QString GetFileName(Project &project, const QString &fname, int index);
+    static QString GetTiledFileName(Project &project,
         const QString &featureName,
         int fileIndex);
 

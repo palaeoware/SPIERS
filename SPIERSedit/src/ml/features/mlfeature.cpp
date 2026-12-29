@@ -313,8 +313,8 @@ QString MLFeature::GetPrettyChannel(Channel ch)
 void MLFeature::CalcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
                                                 MLCachedAccess *data, int featureIndex1, int featureIndex2)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
 
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
@@ -378,7 +378,7 @@ void MLFeature::CalcTensorComponentROI(
     int radiusLog2,
     const MLROISlice &roi)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = data->project().geometry();
     static constexpr int X = 0;
     static constexpr int Y = 1;
     static constexpr int Z = 2;
@@ -704,9 +704,9 @@ void MLFeature::CalcTensorCoherenceROI(
     }
 }
 
-void MLFeature::CalcLocalMean2D(cv::Mat &out, const cv::Mat &in, int radiusLog2)
+void MLFeature::CalcLocalMean2D(Project &project, cv::Mat &out, const cv::Mat &in, int radiusLog2)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     int r = pow(2.0f, radiusLog2);
 
     for (int y = 0; y < geometry.fheight; ++y)
@@ -749,12 +749,12 @@ void MLFeature::CalcLocalMean2D(cv::Mat &out, const cv::Mat &in, int radiusLog2)
 
 //assumed slicesIn contains slice data in z order, but not necessarily the full volume
 //centralSliceIndex is index of slicesIn for the central slice
-void MLFeature::CalcZMean(cv::Mat &out,
+void MLFeature::CalcZMean(Project &project, cv::Mat &out,
                           const QVector<cv::Mat> &slicesIn,
                           int centralSliceIndex,
                           int radiusLog2)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     int r = pow(2.0f, radiusLog2);
 
     int z0 = centralSliceIndex - r;
@@ -797,9 +797,9 @@ void MLFeature::CalcZMean(cv::Mat &out,
 }
 
 
-void MLFeature::CalcLaplacian2D(cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::CalcLaplacian2D(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
     Q_ASSERT(in.cols == geometry.fwidth);
     Q_ASSERT(in.rows == geometry.fheight);
@@ -812,9 +812,9 @@ void MLFeature::CalcLaplacian2D(cv::Mat &out, const cv::Mat &in, float scaleFact
 }
 
 
-void MLFeature::CalcSecondDerivativeXX(cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::CalcSecondDerivativeXX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
     Q_ASSERT(in.cols == geometry.fwidth);
     Q_ASSERT(in.rows == geometry.fheight);
@@ -843,9 +843,9 @@ void MLFeature::CalcSecondDerivativeXX(cv::Mat &out, const cv::Mat &in, float sc
 }
 
 
-void MLFeature::CalcSecondDerivativeYY(cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::CalcSecondDerivativeYY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
     Q_ASSERT(in.cols == geometry.fwidth);
     Q_ASSERT(in.rows == geometry.fheight);
@@ -874,9 +874,9 @@ void MLFeature::CalcSecondDerivativeYY(cv::Mat &out, const cv::Mat &in, float sc
 }
 
 
-void MLFeature::CalcSecondDerivativeXY(cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::CalcSecondDerivativeXY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
     Q_ASSERT(in.cols == geometry.fwidth);
     Q_ASSERT(in.rows == geometry.fheight);
@@ -917,12 +917,12 @@ void MLFeature::CalcSecondDerivativeXY(cv::Mat &out, const cv::Mat &in, float sc
 
 // assumed slicesIn contains slice data in z order
 // centralSliceIndex is the index of the central slice within slicesIn
-void MLFeature::CalcSecondDerivativeZZ(cv::Mat &out,
+void MLFeature::CalcSecondDerivativeZZ(Project &project, cv::Mat &out,
                                        const QVector<cv::Mat> &slicesIn,
                                        int centralSliceIndex,
                                        float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(!slicesIn.isEmpty());
     Q_ASSERT(centralSliceIndex >= 0);
     Q_ASSERT(centralSliceIndex < slicesIn.count());
@@ -963,12 +963,12 @@ void MLFeature::CalcSecondDerivativeZZ(cv::Mat &out,
 }
 
 
-void MLFeature::CalcSecondDerivativeXZ(cv::Mat &out,
+void MLFeature::CalcSecondDerivativeXZ(Project &project, cv::Mat &out,
                                        const QVector<cv::Mat> &slicesIn,
                                        int centralSliceIndex,
                                        float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(!slicesIn.isEmpty());
     Q_ASSERT(centralSliceIndex >= 0);
     Q_ASSERT(centralSliceIndex < slicesIn.count());
@@ -1015,12 +1015,12 @@ void MLFeature::CalcSecondDerivativeXZ(cv::Mat &out,
 }
 
 
-void MLFeature::CalcSecondDerivativeYZ(cv::Mat &out,
+void MLFeature::CalcSecondDerivativeYZ(Project &project, cv::Mat &out,
                                        const QVector<cv::Mat> &slicesIn,
                                        int centralSliceIndex,
                                        float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(!slicesIn.isEmpty());
     Q_ASSERT(centralSliceIndex >= 0);
     Q_ASSERT(centralSliceIndex < slicesIn.count());
@@ -1094,9 +1094,9 @@ void MLFeature::CalcGaussian1DKernel(QVector<float> &kernel, float sigma)
     }
 }
 
-void MLFeature::CalcGaussian2D(cv::Mat &out, const cv::Mat &in, float sigma)
+void MLFeature::CalcGaussian2D(Project &project, cv::Mat &out, const cv::Mat &in, float sigma)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
     Q_ASSERT(in.cols == geometry.fwidth);
     Q_ASSERT(in.rows == geometry.fheight);
@@ -1164,9 +1164,9 @@ void MLFeature::CalcGaussian2D(cv::Mat &out, const cv::Mat &in, float sigma)
     }
 }
 
-void MLFeature::CalcFirstDerivativeX(cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::CalcFirstDerivativeX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
     Q_ASSERT(in.cols == geometry.fwidth);
     Q_ASSERT(in.rows == geometry.fheight);
@@ -1194,9 +1194,9 @@ void MLFeature::CalcFirstDerivativeX(cv::Mat &out, const cv::Mat &in, float scal
     }
 }
 
-void MLFeature::CalcFirstDerivativeY(cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::CalcFirstDerivativeY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
     Q_ASSERT(in.cols == geometry.fwidth);
     Q_ASSERT(in.rows == geometry.fheight);
@@ -1223,12 +1223,12 @@ void MLFeature::CalcFirstDerivativeY(cv::Mat &out, const cv::Mat &in, float scal
     }
 }
 
-void MLFeature::CalcFirstDerivativeZ(cv::Mat &out,
+void MLFeature::CalcFirstDerivativeZ(Project &project, cv::Mat &out,
                                      const QVector<cv::Mat> &slicesIn,
                                      int centralSliceIndex,
                                      float scaleFactor)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(!slicesIn.isEmpty());
     Q_ASSERT(centralSliceIndex >= 0);
     Q_ASSERT(centralSliceIndex < slicesIn.count());
@@ -1266,8 +1266,8 @@ void MLFeature::CalcFirstDerivativeZ(cv::Mat &out,
 void MLFeature::CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
                                              MLCachedAccess *data, int featureIndex1, int featureIndex2)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
@@ -1284,9 +1284,9 @@ void MLFeature::CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
     cv::multiply(data1, data2, mat);
 }
 
-void MLFeature::CalcMatrixProduct(cv::Mat &out, const cv::Mat &in1, const cv::Mat &in2)
+void MLFeature::CalcMatrixProduct(Project &project, cv::Mat &out, const cv::Mat &in1, const cv::Mat &in2)
 {
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in1.type() == CV_32F);
     Q_ASSERT(in2.type() == CV_32F);
     Q_ASSERT(in1.cols == geometry.fwidth && in1.rows == geometry.fheight);

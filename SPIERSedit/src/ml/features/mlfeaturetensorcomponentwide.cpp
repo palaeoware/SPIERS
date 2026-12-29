@@ -67,8 +67,8 @@ int MLFeatureTensorComponentWide::GetIntegrationRadiusLog2() const
 
 void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
     Q_ASSERT(mat.type() == CV_32F);
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
@@ -90,7 +90,7 @@ void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, M
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
         CalcFeatureProductOfFeatures(prod, sliceID, data, gxIndex, gxIndex);
-        CalcLocalMean2D(mat, prod, GetIntegrationRadiusLog2());
+        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
         break;
     }
 
@@ -101,7 +101,7 @@ void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, M
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
         CalcFeatureProductOfFeatures(prod, sliceID, data, gyIndex, gyIndex);
-        CalcLocalMean2D(mat, prod, GetIntegrationRadiusLog2());
+        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
         break;
     }
 
@@ -112,7 +112,7 @@ void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, M
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
         CalcFeatureProductOfFeatures(prod, sliceID, data, gzIndex, gzIndex);
-        CalcLocalMean2D(mat, prod, GetIntegrationRadiusLog2());
+        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
         break;
     }
 
@@ -125,7 +125,7 @@ void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, M
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
         CalcFeatureProductOfFeatures(prod, sliceID, data, gxIndex, gyIndex);
-        CalcLocalMean2D(mat, prod, GetIntegrationRadiusLog2());
+        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
         break;
     }
 
@@ -138,7 +138,7 @@ void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, M
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
         CalcFeatureProductOfFeatures(prod, sliceID, data, gxIndex, gzIndex);
-        CalcLocalMean2D(mat, prod, GetIntegrationRadiusLog2());
+        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
         break;
     }
 
@@ -151,7 +151,7 @@ void MLFeatureTensorComponentWide::CalculateFeature(cv::Mat &mat, int sliceID, M
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
         CalcFeatureProductOfFeatures(prod, sliceID, data, gyIndex, gzIndex);
-        CalcLocalMean2D(mat, prod, GetIntegrationRadiusLog2());
+        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
         break;
     }
 

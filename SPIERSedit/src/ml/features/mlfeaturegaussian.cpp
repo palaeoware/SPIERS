@@ -97,8 +97,8 @@ QString MLFeatureGaussian::Get3DForFile()
 
 void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
 
     float sigma = std::pow(2.0f, _arg1);
 
@@ -190,8 +190,8 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
 
 void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    const ProjectSlices sliceList = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices sliceList = data->project().slices();
+    const ProjectGeometry geometry = data->project().geometry();
 
     float sigma = std::pow(2.0f, _arg1);
 
@@ -366,7 +366,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    const ProjectSlices sliceList = requireProject()->slices();
+    const ProjectSlices sliceList = data->project().slices();
     const float sigma = std::pow(2.0f, _arg1);
     const int radius = static_cast<int>(std::ceil(3.0 * sigma));
     const int kernelSize = 2 * radius + 1;

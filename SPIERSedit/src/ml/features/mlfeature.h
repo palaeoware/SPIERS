@@ -21,6 +21,7 @@
 
 class MLCachedAccess;
 class MLROISlice;
+class Project;
 class MLFeature
 {
 public:
@@ -114,35 +115,35 @@ protected:
         int featureIndex1,
         int featureIndex2,
         const MLROISlice &roi);
-    void CalcLocalMean2D(cv::Mat &out, const cv::Mat &in, int radiusLog2);
-    void CalcZMean(cv::Mat &out, const QVector<cv::Mat> &slicesIn, int centralSliceIndex, int radiusLog2);
+    void CalcLocalMean2D(Project &project, cv::Mat &out, const cv::Mat &in, int radiusLog2);
+    void CalcZMean(Project &project, cv::Mat &out, const QVector<cv::Mat> &slicesIn, int centralSliceIndex, int radiusLog2);
 
-    void CalcLaplacian2D(cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void CalcLaplacian2D(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
 
-    void CalcSecondDerivativeXX(cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
-    void CalcSecondDerivativeYY(cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
-    void CalcSecondDerivativeXY(cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void CalcSecondDerivativeXX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void CalcSecondDerivativeYY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void CalcSecondDerivativeXY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
 
-    void CalcSecondDerivativeZZ(cv::Mat &out,
+    void CalcSecondDerivativeZZ(Project &project, cv::Mat &out,
                                 const QVector<cv::Mat> &slicesIn,
                                 int centralSliceIndex,
                                 float scaleFactor = 1.0f);
 
-    void CalcSecondDerivativeXZ(cv::Mat &out,
+    void CalcSecondDerivativeXZ(Project &project, cv::Mat &out,
                                 const QVector<cv::Mat> &slicesIn,
                                 int centralSliceIndex,
                                 float scaleFactor = 1.0f);
 
-    void CalcSecondDerivativeYZ(cv::Mat &out,
+    void CalcSecondDerivativeYZ(Project &project, cv::Mat &out,
                                 const QVector<cv::Mat> &slicesIn,
                                 int centralSliceIndex,
                                 float scaleFactor = 1.0f);
 
     void CalcGaussian1DKernel(QVector<float> &kernel, float sigma);
-    void CalcGaussian2D(cv::Mat &out, const cv::Mat &in, float sigma);
-    void CalcFirstDerivativeX(cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
-    void CalcFirstDerivativeY(cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
-    void CalcFirstDerivativeZ(cv::Mat &out, const QVector<cv::Mat> &slicesIn, int centralSliceIndex, float scaleFactor = 1.0f);
+    void CalcGaussian2D(Project &project, cv::Mat &out, const cv::Mat &in, float sigma);
+    void CalcFirstDerivativeX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void CalcFirstDerivativeY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void CalcFirstDerivativeZ(Project &project, cv::Mat &out, const QVector<cv::Mat> &slicesIn, int centralSliceIndex, float scaleFactor = 1.0f);
     void CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
                                       MLCachedAccess *data, int featureIndex1, int featureIndex2);
     void CalcTensorComponentROI(
@@ -171,6 +172,6 @@ protected:
         FeatureType componentType,
         const MLROISlice &roi);
 
-    void CalcMatrixProduct(cv::Mat &out, const cv::Mat &in1, const cv::Mat &in2);
+    void CalcMatrixProduct(Project &project, cv::Mat &out, const cv::Mat &in1, const cv::Mat &in2);
 
 };

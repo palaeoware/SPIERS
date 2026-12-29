@@ -157,7 +157,7 @@ void MainWindow::on_actionCalculate_Features_triggered()
 
 void MainWindow::on_actionSave_feature_set_triggered()
 {
-    const QString filename = QFileDialog::getSaveFileName(this, "Save feature-set", MLFileIO::GetWorkingPath(), "FEAT files (*.feat)");
+    const QString filename = QFileDialog::getSaveFileName(this, "Save feature-set", MLFileIO::GetWorkingPath(*requireProject()), "FEAT files (*.feat)");
     if (filename.isEmpty())
     {
         return;
@@ -167,7 +167,7 @@ void MainWindow::on_actionSave_feature_set_triggered()
 
 void MainWindow::on_actionLoad_feature_set_triggered()
 {
-    const QString filename = QFileDialog::getOpenFileName(this, "Load feature-set", MLFileIO::GetWorkingPath(), "FEAT files (*.feat)");
+    const QString filename = QFileDialog::getOpenFileName(this, "Load feature-set", MLFileIO::GetWorkingPath(*requireProject()), "FEAT files (*.feat)");
     if (filename.isEmpty())
     {
         return;
