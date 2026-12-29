@@ -212,7 +212,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   controls with their signals blocked, then repeats what the handlers do (slice list labels, `ResetFilesDirty()`).
 - Keep the baseline equal to the newest step's state: `CaptureUndoBaseline()` after a step, Undo, Redo and loading
   another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
-  capture it inside `LoadAllData()`: the 3D stroke loads other slices into the editor's buffers.
+  capture it inside `loadSliceData()`: the 3D stroke loads other slices into the editor's buffers.
 - Undo, Redo and the panel's Restore all store edits not yet stored (anything undo-dirty) as a step first, which
   clears the redo steps: Undo then undoes those edits, Redo has nothing left to redo. Never let a slice change
   store them while Redo is taking steps (its `UndoTimer()` empties the redo list).
@@ -251,6 +251,23 @@ These were plain ints; use the enums, and add one rather than a new int code (ru
 
 ## Slice files and the background writer
 
+The slice files are read and written in `io/slices/` (`slicefiles.h` says how they fit together):
+- `slicefiles`: the whole slice (`loadSliceData()`, `saveChangedSliceData()`) and the slice cache (`clearSliceCache()`,
+  `forgetCachedSegmentImages()`); `sourceimagefiles`, `greyfiles` (segment images), `maskfiles`, `lockfiles` each
+  for one buffer.
+- `load...()`/`save...()` work on working slice `fnum` (`ProjectSlices::files`), through the slice cache and the
+  writer. `read...FileDirect()`/`write...FileDirect()` (resample) take a source slice (`fullFiles`) and touch the
+  files only. `readSegmentImage()`/`readMasks()` are for other threads (no dialog, the project passed in).
+- `workingfilepaths` is the one place that builds a working file's name (`s<n>_`, `m_`, `l_` beside the source
+  image's name). Resample still builds its own: two of them take the target's folder from the source's separator
+  position (right only while a project's source images share one folder); agree a fix with the user before changing it.
+- Masks and locks files share `workingbytefiles`; a `WorkingByteFile` holds what differs, and these differences are
+  on purpose: with "Tune cache for rendering" the locks (and the source image) are never cached; saving masks marks
+  the slice changed; only masks clamp unknown mask numbers to 0 and have an off-thread read.
+- `slicefileshared` holds the read failure question (`retryRead()`), writing a file at once and the cache limit.
+- `TestProjectLifecycle::sliceFilesUnderEveryStorageSetting` pins what is written and cached under every file
+  compression, cache compression and rendering setting; extend it when changing these files.
+
 `SliceWriter` (one per `Project`) writes working slice files on its own thread. Anything that reads, copies,
 renames or rewrites working files (export, Save As, resample, segment changes, compression, closing a project)
 calls `requireProject()->sliceWriter().flush()` first. A reader that misses the slice cache asks
@@ -278,12 +295,12 @@ Tests reach them with `DialogResponder` (the `Failures` suite; machine learning 
 
 Continue without it gives a stand-in (a black source image, blank masks or locks) that is never cached, and
 marks the file in `Project::fileUnreadable()`: later reads give the stand-in without asking, and nothing writes
-that file (`SaveMasks()`, `SaveLocks()`) or, for a source image, the slice's segment files (`SaveGreyData()`),
+that file (`saveMasks()`, `saveLocks()`) or, for a source image, the slice's segment files (`saveSegmentImage()`),
 until it reads again. Only the user's answer marks a file: `NotAsked` (no handler, another thread, a box
 already open) gives the stand-in once. A new writer of slice files checks `fileUnreadable()` too.
 Resample is the exception: the old files no longer fit the new size, so an unreadable slice gets blank files at the
 new size (`WorkingFileRead::Unreadable` from the direct loads; blank segments for an unreadable source) and the user
-is told which slices. A whole file written directly (`SimpleSaveMasks()`, `SimpleSaveLocks()`) clears the mark. Machine
+is told which slices. A whole file written directly (`writeMasksFileDirect()`, `writeLocksFileDirect()`) clears the mark. Machine
 learning asks the same question for a source image it cannot read (`MLFileIO::LoadMatFromImageFile()`). While any
 source image is unreadable it writes and removes no cache file (3D features of other slices may use the black one);
 once one reads again, the next run forgets everything it worked out meanwhile (`DropStandInsIfFilesReadAgain()`).
@@ -299,7 +316,7 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals`, the failure reports (`failurereport`), `WorkProgress` (how long work shows progress; `ProgressDialog` is the GUI's) |
 | `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
 | `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke`, `SliceChangeRecorder` (how generation records other slices for its step) |
-| `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer`, copying a dataset (`datasetcopy`), recompressing every working or source file (`recompression`), creating and deleting segment files (`segmentfiles`); work moved out of `ProgressDialog` takes a `WorkProgress &` |
+| `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer`, the slice files (`io/slices/`, below: source images, segment images, masks, locks, their names and the slice cache), copying a dataset (`datasetcopy`), recompressing every working or source file (`recompression`), creating and deleting segment files (`segmentfiles`); work moved out of `ProgressDialog` takes a `WorkProgress &` |
 | `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction, mask copying and masks from curves (`maskcopy`: selections come in as index lists, the caller redraws), generation over the selected slices (`generation`) |
 | `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list); `MLProgress` (`mlprogress.h`) and `MLInterfaceListener` (`mlinterfacelistener.h`), how ML work shows progress and its model without knowing the GUI |
 | `ml/features/` | `MLFeature` and one class per feature |
