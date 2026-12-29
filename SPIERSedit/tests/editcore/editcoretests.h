@@ -150,6 +150,7 @@ private slots:
     void generateAutoRunOverSlicesIsOneStep();
     void rangeDragAsksOnceAndEndsIfReleasedDuringTheQuestion();
     void mainWindowInteractionState();
+    void mainToolboxControlsFollowEachOtherAndTheProject();
     void listUpDownKeepsRepainting_data();
     void listUpDownKeepsRepainting();
     void newProjectClearsStrokeBuffer();

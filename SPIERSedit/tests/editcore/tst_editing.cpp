@@ -2516,6 +2516,82 @@ void TestEditing::listUpDownKeepsRepainting()
     QVERIFY2(tree->updatesEnabled(), "the list no longer repaints");
 }
 
+/**
+ *
+ * The Main Toolbox: each brightness slider and its spin box follow each
+ * other and set the brush setting; the contrast scroll bars push each other
+ * (minimum above maximum raises the maximum, and the other way round) and set
+ * the display settings; the transparency slider sets the transparency, and
+ * the transparency toggle shows full and back; the mask and segment boxes
+ * list the project's masks and segments (the right segment box first offers
+ * "[Delete All]") and choosing in them sets the masks and segments in use.
+ * Baseline before the Main Toolbox moves into a panel of its own.
+ *
+ **/
+void TestEditing::mainToolboxControlsFollowEachOtherAndTheProject()
+{
+    QString error;
+    QVERIFY2(freshProject(QStringLiteral("editing_main_toolbox"), &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    invokeSlot("on_MaskAdd_pressed");
+    invokeSlot("on_SegmentAdd_pressed");
+
+    QStringList lines;
+    auto boxItems = [](const QComboBox *box)
+    {
+        QStringList items;
+        for (int i = 0; i < box->count(); i++)
+        {
+            items << QStringLiteral("%1=%2").arg(box->itemText(i)).arg(box->itemData(i).toInt());
+        }
+        return items.join(QStringLiteral(", "));
+    };
+    auto record = [&](const QString &label)
+    {
+        const ProjectBrushSettings brush = requireProject()->brushSettings();
+        const ProjectDisplaySettings display = requireProject()->displaySettings();
+        lines << QStringLiteral("%1: up %2/%3 -> %4, down %5/%6 -> %7, soft %8/%9 -> %10, contrast %11-%12 -> %13-%14, transparency %15 -> %16")
+                 .arg(label)
+                 .arg(window->verticalSlider->value()).arg(window->SpinUp->value()).arg(brush.brightenUp)
+                 .arg(window->verticalSlider_2->value()).arg(window->SpinDown->value()).arg(brush.brightenDown)
+                 .arg(window->verticalSlider_3->value()).arg(window->SpinSoft->value()).arg(brush.brightenSoft)
+                 .arg(window->MinSlider->value()).arg(window->MaxSlider->value()).arg(display.contrastMin).arg(display.contrastMax)
+                 .arg(window->TransSlider->value()).arg(display.transparency);
+    };
+    record(QStringLiteral("new project"));
+    lines << QStringLiteral("mask boxes: ") + boxItems(window->MaskBoxLeft) + QStringLiteral(" | ") + boxItems(window->MaskBoxRight);
+    lines << QStringLiteral("segment boxes: ") + boxItems(window->SegBoxLeft) + QStringLiteral(" | ") + boxItems(window->SegBoxRight);
+
+    window->verticalSlider->setValue(33);
+    window->SpinDown->setValue(21);
+    window->verticalSlider_3->setValue(3);
+    record(QStringLiteral("brightness set"));
+
+    window->MaxSlider->setValue(50);
+    window->MinSlider->setValue(100);
+    record(QStringLiteral("minimum above maximum"));
+    window->MaxSlider->setValue(40);
+    record(QStringLiteral("maximum below minimum"));
+
+    window->TransSlider->setValue(9);
+    record(QStringLiteral("transparency 9"));
+    invokeSlot("TransToggled");
+    record(QStringLiteral("toggled"));
+    invokeSlot("TransToggled");
+    record(QStringLiteral("toggled back"));
+
+    requireProject()->segments()[1]->LinPercent[0] = 77; // to see the generation controls follow the left segment box
+    window->MaskBoxRight->setCurrentIndex(window->MaskBoxRight->findData(1));
+    window->SegBoxLeft->setCurrentIndex(window->SegBoxLeft->findData(1));
+    window->SegBoxRight->setCurrentIndex(window->SegBoxRight->findData(-2));
+    lines << QStringLiteral("boxes chosen: masks %1/%2, segments %3/%4, linear red shown %5")
+             .arg(requireProject()->selectedMask()).arg(requireProject()->selectedRightMask())
+             .arg(requireProject()->currentSegment()).arg(requireProject()->currentRightSegment())
+             .arg(window->generationPanel->LinearRedSpinBox->value());
+
+    VERIFY_GOLDEN(QStringLiteral("editing_main_toolbox"), lines);
+}
+
 void TestEditing::mainWindowInteractionState()
 {
     QString error;

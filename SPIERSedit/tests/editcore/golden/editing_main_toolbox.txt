@@ -1,0 +1,10 @@
+new project: up 10/10 -> 10, down 10/10 -> 10, soft 0/0 -> 0, contrast 0-255 -> 0-255, transparency 0 -> 0
+mask boxes: Background=0, Mask 1=1 | Background=0, Mask 1=1
+segment boxes: Default=0, Segment 2=1 | [Delete All]=-2, Default=0, Segment 2=1
+brightness set: up 33/33 -> 33, down 21/21 -> 21, soft 3/3 -> 3, contrast 0-255 -> 0-255, transparency 0 -> 0
+minimum above maximum: up 33/33 -> 33, down 21/21 -> 21, soft 3/3 -> 3, contrast 100-100 -> 100-100, transparency 0 -> 0
+maximum below minimum: up 33/33 -> 33, down 21/21 -> 21, soft 3/3 -> 3, contrast 40-40 -> 40-40, transparency 0 -> 0
+transparency 9: up 33/33 -> 33, down 21/21 -> 21, soft 3/3 -> 3, contrast 40-40 -> 40-40, transparency 9 -> 9
+toggled: up 33/33 -> 33, down 21/21 -> 21, soft 3/3 -> 3, contrast 40-40 -> 40-40, transparency 15 -> 15
+toggled back: up 33/33 -> 33, down 21/21 -> 21, soft 3/3 -> 3, contrast 40-40 -> 40-40, transparency 9 -> 9
+boxes chosen: masks 0/1, segments 1/-2, linear red shown 77
