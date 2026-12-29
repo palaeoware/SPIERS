@@ -198,12 +198,12 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     if (!event.MaskChanges.isEmpty())
     {
         masksPanel->refresh();
-        RefreshMasksBoxes();
+        mainToolboxPanel->refreshMaskBoxes();
     }
     if (!event.SegmentChanges.isEmpty())
     {
         segmentsPanel->refresh();
-        RefreshSegmentsBoxes();
+        mainToolboxPanel->refreshSegmentBoxes();
         curvesPanel->refresh(); //curve rows name their segment
     }
     if (activationChanged)
@@ -214,46 +214,6 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     outputObjectsPanel->refresh(); //output object names come from masks and segments
     ShowImage(graphicsView);
     if (previewChanged) previewWidget3D->rebuildAll();
-}
-
-void MainWindow::RefreshMasksBoxes()
-{
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    m_refillingBoxes = true; //flag to control maskbox change event and stop it triggering
-    MaskBoxLeft->clear();
-    MaskBoxRight->clear();
-    QList <bool> usedflags;
-    for (int i = 0; i <= maxUsedMask; i++) usedflags.append(false);
-    for (int kloop = 0; kloop <= maxUsedMask; kloop++)
-    {
-        //find lowest
-        int lowestval = 999999;
-        int lowestindex = -1;
-        for (int j = 0; j <= maxUsedMask; j++)
-        {
-            if (maskSettings[j]->ListOrder < lowestval && usedflags[j] == false)
-            {
-                lowestval = maskSettings[j]->ListOrder;
-                lowestindex = j;
-            }
-        }
-        int i = lowestindex;
-        usedflags[i] = true;
-
-        MaskBoxLeft->addItem(maskSettings[i]->Name, QVariant(i));
-        MaskBoxRight->addItem(maskSettings[i]->Name, QVariant(i));
-    }
-
-
-    int found = MaskBoxLeft->findData(requireProject()->selectedMask());
-    if (found == -1) MaskBoxLeft->setCurrentIndex(0);
-    else MaskBoxLeft->setCurrentIndex(found);
-
-    found = MaskBoxLeft->findData(requireProject()->selectedRightMask());
-    if (found == -1) MaskBoxRight->setCurrentIndex(0);
-    else MaskBoxRight->setCurrentIndex(found);
-    m_refillingBoxes = false;
 }
 
 /*Now mask copying stuff*/

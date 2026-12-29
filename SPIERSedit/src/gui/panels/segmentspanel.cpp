@@ -141,7 +141,7 @@ void SegmentsPanel::on_SegmentMoveUp_pressed()
                                 refreshSegment(i);
                                 refreshSegment(j);
                                 SegmentsTreeWidget->setUpdatesEnabled(true);
-                                m_window->RefreshSegmentsBoxes();
+                                m_window->mainToolboxPanel->refreshSegmentBoxes();
                                 return;
                             }
                 }
@@ -191,7 +191,7 @@ void SegmentsPanel::on_SegmentMoveDown_pressed()
                                 refreshSegment(i);
                                 refreshSegment(j);
                                 SegmentsTreeWidget->setUpdatesEnabled(true);
-                                m_window->RefreshSegmentsBoxes();
+                                m_window->mainToolboxPanel->refreshSegmentBoxes();
                                 return;
                             }
                 }
@@ -389,7 +389,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     m_items[m->Id] = item; //store pointer
     refreshItem(item, requireProject()->segmentCount() - 1);
     refresh();
-    m_window->RefreshSegmentsBoxes();
+    m_window->mainToolboxPanel->refreshSegmentBoxes();
     ShowImage(m_window->graphicsView);
     cacheMutex.unlock();
     //no need to do a showimage - am creating these files empty
@@ -426,7 +426,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
             m_window->CleanseOutputObjects();
             refresh();
             m_window->curvesPanel->refresh();
-            m_window->RefreshSegmentsBoxes();
+            m_window->mainToolboxPanel->refreshSegmentBoxes();
             forgetCachedSegmentImages();
             loadSliceData(requireProject()->currentFile());
             ShowImage(m_window->graphicsView);
@@ -460,7 +460,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int
                     requireProject()->setCurrentRightSegment(i);
                     if (o >= 0) refreshSegment(o); //not if delete all!
                     refreshItem(item, i);
-                    m_window->RefreshSegmentsBoxes();
+                    m_window->mainToolboxPanel->refreshSegmentBoxes();
                 }
             }
         }
@@ -474,7 +474,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int
                     requireProject()->setCurrentSegment(i);
                     refreshItem(item, i);
                     refreshSegment(o);
-                    m_window->RefreshSegmentsBoxes();
+                    m_window->mainToolboxPanel->refreshSegmentBoxes();
                     m_window->SetUpGenerationToolbox(requireProject()->currentSegment());
                     ShowImage(m_window->graphicsView);
                 }
@@ -561,7 +561,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemSelectionChanged()
                 requireProject()->setCurrentSegment(i);
                 refreshSegment(i);
                 refreshSegment(o);
-                m_window->RefreshSegmentsBoxes();
+                m_window->mainToolboxPanel->refreshSegmentBoxes();
                 m_window->SetUpGenerationToolbox(requireProject()->currentSegment());
                 ShowImage(m_window->graphicsView);
                 guiState().rangeScene()->Refresh();

@@ -39,6 +39,7 @@ FORMS += \
     $$PWD/ui/distribute.ui \
     $$PWD/ui/resample.ui \
     $$PWD/ui/about.ui \
+    $$PWD/ui/maintoolboxpanel.ui \
     $$PWD/ui/maskspanel.ui \
     $$PWD/ui/segmentspanel.ui \
     $$PWD/ui/curvespanel.ui \
@@ -144,6 +145,7 @@ HEADERS += \
     $$PWD/src/undo/threedstroke.h \
     $$PWD/src/gui/views/threedstrokepainter.h \
     $$PWD/src/gui/panels/undohistorypanel.h \
+    $$PWD/src/gui/panels/maintoolboxpanel.h \
     $$PWD/src/gui/panels/maskspanel.h \
     $$PWD/src/gui/panels/segmentspanel.h \
     $$PWD/src/gui/panels/curvespanel.h \
@@ -276,6 +278,7 @@ SOURCES += \
     $$PWD/src/undo/threedstroke.cpp \
     $$PWD/src/gui/views/threedstrokepainter.cpp \
     $$PWD/src/gui/panels/undohistorypanel.cpp \
+    $$PWD/src/gui/panels/maintoolboxpanel.cpp \
     $$PWD/src/gui/panels/maskspanel.cpp \
     $$PWD/src/gui/panels/segmentspanel.cpp \
     $$PWD/src/gui/panels/curvespanel.cpp \

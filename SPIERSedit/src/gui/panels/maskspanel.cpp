@@ -204,7 +204,7 @@ void MasksPanel::on_MaskMoveUp_pressed()
                                 refreshMask(i);
                                 refreshMask(j);
                                 MasksTreeWidget->setUpdatesEnabled(true);
-                                m_window->RefreshMasksBoxes();
+                                m_window->mainToolboxPanel->refreshMaskBoxes();
                                 return;
 
                             }
@@ -254,7 +254,7 @@ void MasksPanel::on_MaskMoveDown_pressed()
                                 refreshMask(i);
                                 refreshMask(j);
                                 MasksTreeWidget->setUpdatesEnabled(true);
-                                m_window->RefreshMasksBoxes();
+                                m_window->mainToolboxPanel->refreshMaskBoxes();
                                 return;
                             }
                 }
@@ -286,7 +286,7 @@ void MasksPanel::on_MaskAdd_pressed()
     m_items[m->Id] = item; //store pointer
     refreshItem(item, requireProject()->maxUsedMask() + 1);
     requireProject()->adjustMaxUsedMask(1);
-    m_window->RefreshMasksBoxes();
+    m_window->mainToolboxPanel->refreshMaskBoxes();
 }
 
 void MasksPanel::on_MaskDelete_pressed()
@@ -306,7 +306,7 @@ void MasksPanel::on_MaskDelete_pressed()
         m_window->CleanseOutputObjects();
         ShowImage(m_window->graphicsView);
         refresh();
-        m_window->RefreshMasksBoxes();
+        m_window->mainToolboxPanel->refreshMaskBoxes();
         m_window->ResetUndo();
     }
 }
@@ -469,7 +469,7 @@ void MasksPanel::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
                     requireProject()->setSelectedRightMask(i);
                     refreshMask(o);
                     refreshItem(item, i);
-                    m_window->RefreshMasksBoxes();
+                    m_window->mainToolboxPanel->refreshMaskBoxes();
                 }
             }
         }
@@ -483,7 +483,7 @@ void MasksPanel::on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int colum
                     requireProject()->setSelectedMask(i);
                     refreshItem(item, i);
                     refreshMask(o);
-                    m_window->RefreshMasksBoxes();
+                    m_window->mainToolboxPanel->refreshMaskBoxes();
                 }
             }
         }
@@ -517,7 +517,7 @@ void MasksPanel::on_MasksTreeWidget_itemSelectionChanged()
                 requireProject()->setSelectedMask(i);
                 refreshMask(i);
                 refreshMask(o);
-                m_window->RefreshMasksBoxes();
+                m_window->mainToolboxPanel->refreshMaskBoxes();
             }
         }
     }

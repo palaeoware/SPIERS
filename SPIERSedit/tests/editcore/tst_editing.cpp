@@ -2552,28 +2552,28 @@ void TestEditing::mainToolboxControlsFollowEachOtherAndTheProject()
         const ProjectDisplaySettings display = requireProject()->displaySettings();
         lines << QStringLiteral("%1: up %2/%3 -> %4, down %5/%6 -> %7, soft %8/%9 -> %10, contrast %11-%12 -> %13-%14, transparency %15 -> %16")
                  .arg(label)
-                 .arg(window->verticalSlider->value()).arg(window->SpinUp->value()).arg(brush.brightenUp)
-                 .arg(window->verticalSlider_2->value()).arg(window->SpinDown->value()).arg(brush.brightenDown)
-                 .arg(window->verticalSlider_3->value()).arg(window->SpinSoft->value()).arg(brush.brightenSoft)
-                 .arg(window->MinSlider->value()).arg(window->MaxSlider->value()).arg(display.contrastMin).arg(display.contrastMax)
-                 .arg(window->TransSlider->value()).arg(display.transparency);
+                 .arg(window->mainToolboxPanel->verticalSlider->value()).arg(window->mainToolboxPanel->SpinUp->value()).arg(brush.brightenUp)
+                 .arg(window->mainToolboxPanel->verticalSlider_2->value()).arg(window->mainToolboxPanel->SpinDown->value()).arg(brush.brightenDown)
+                 .arg(window->mainToolboxPanel->verticalSlider_3->value()).arg(window->mainToolboxPanel->SpinSoft->value()).arg(brush.brightenSoft)
+                 .arg(window->mainToolboxPanel->MinSlider->value()).arg(window->mainToolboxPanel->MaxSlider->value()).arg(display.contrastMin).arg(display.contrastMax)
+                 .arg(window->mainToolboxPanel->TransSlider->value()).arg(display.transparency);
     };
     record(QStringLiteral("new project"));
-    lines << QStringLiteral("mask boxes: ") + boxItems(window->MaskBoxLeft) + QStringLiteral(" | ") + boxItems(window->MaskBoxRight);
-    lines << QStringLiteral("segment boxes: ") + boxItems(window->SegBoxLeft) + QStringLiteral(" | ") + boxItems(window->SegBoxRight);
+    lines << QStringLiteral("mask boxes: ") + boxItems(window->mainToolboxPanel->MaskBoxLeft) + QStringLiteral(" | ") + boxItems(window->mainToolboxPanel->MaskBoxRight);
+    lines << QStringLiteral("segment boxes: ") + boxItems(window->mainToolboxPanel->SegBoxLeft) + QStringLiteral(" | ") + boxItems(window->mainToolboxPanel->SegBoxRight);
 
-    window->verticalSlider->setValue(33);
-    window->SpinDown->setValue(21);
-    window->verticalSlider_3->setValue(3);
+    window->mainToolboxPanel->verticalSlider->setValue(33);
+    window->mainToolboxPanel->SpinDown->setValue(21);
+    window->mainToolboxPanel->verticalSlider_3->setValue(3);
     record(QStringLiteral("brightness set"));
 
-    window->MaxSlider->setValue(50);
-    window->MinSlider->setValue(100);
+    window->mainToolboxPanel->MaxSlider->setValue(50);
+    window->mainToolboxPanel->MinSlider->setValue(100);
     record(QStringLiteral("minimum above maximum"));
-    window->MaxSlider->setValue(40);
+    window->mainToolboxPanel->MaxSlider->setValue(40);
     record(QStringLiteral("maximum below minimum"));
 
-    window->TransSlider->setValue(9);
+    window->mainToolboxPanel->TransSlider->setValue(9);
     record(QStringLiteral("transparency 9"));
     invokeSlot("TransToggled");
     record(QStringLiteral("toggled"));
@@ -2581,9 +2581,9 @@ void TestEditing::mainToolboxControlsFollowEachOtherAndTheProject()
     record(QStringLiteral("toggled back"));
 
     requireProject()->segments()[1]->LinPercent[0] = 77; // to see the generation controls follow the left segment box
-    window->MaskBoxRight->setCurrentIndex(window->MaskBoxRight->findData(1));
-    window->SegBoxLeft->setCurrentIndex(window->SegBoxLeft->findData(1));
-    window->SegBoxRight->setCurrentIndex(window->SegBoxRight->findData(-2));
+    window->mainToolboxPanel->MaskBoxRight->setCurrentIndex(window->mainToolboxPanel->MaskBoxRight->findData(1));
+    window->mainToolboxPanel->SegBoxLeft->setCurrentIndex(window->mainToolboxPanel->SegBoxLeft->findData(1));
+    window->mainToolboxPanel->SegBoxRight->setCurrentIndex(window->mainToolboxPanel->SegBoxRight->findData(-2));
     lines << QStringLiteral("boxes chosen: masks %1/%2, segments %3/%4, linear red shown %5")
              .arg(requireProject()->selectedMask()).arg(requireProject()->selectedRightMask())
              .arg(requireProject()->currentSegment()).arg(requireProject()->currentRightSegment())
@@ -2613,9 +2613,9 @@ void TestEditing::mainWindowInteractionState()
     {
         lines << QStringLiteral("%1: masks %2/%3 (boxes %4/%5), segments %6/%7 (boxes %8/%9)")
                  .arg(label).arg(requireProject()->selectedMask()).arg(requireProject()->selectedRightMask())
-                 .arg(window->MaskBoxLeft->currentData().toInt()).arg(window->MaskBoxRight->currentData().toInt())
+                 .arg(window->mainToolboxPanel->MaskBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->MaskBoxRight->currentData().toInt())
                  .arg(requireProject()->currentSegment()).arg(requireProject()->currentRightSegment())
-                 .arg(window->SegBoxLeft->currentData().toInt()).arg(window->SegBoxRight->currentData().toInt());
+                 .arg(window->mainToolboxPanel->SegBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->SegBoxRight->currentData().toInt());
     };
     record(QStringLiteral("after adding"));
 
@@ -2627,8 +2627,8 @@ void TestEditing::mainWindowInteractionState()
     Harness::stopBackgroundTimers();
     record(QStringLiteral("boxes rebuilt"));
 
-    window->MaskBoxLeft->setCurrentIndex(window->MaskBoxLeft->findData(1));
-    window->SegBoxRight->setCurrentIndex(window->SegBoxRight->findData(0));
+    window->mainToolboxPanel->MaskBoxLeft->setCurrentIndex(window->mainToolboxPanel->MaskBoxLeft->findData(1));
+    window->mainToolboxPanel->SegBoxRight->setCurrentIndex(window->mainToolboxPanel->SegBoxRight->findData(0));
     record(QStringLiteral("boxes changed"));
 
     // Output objects: A (mask 1, segment 0), then B (mask 2, segment 1) and

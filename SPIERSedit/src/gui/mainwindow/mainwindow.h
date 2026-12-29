@@ -136,7 +136,6 @@ public:
      * Repopulates the left/right mask combo boxes from the current mask list.
      *
      **/
-    void RefreshMasksBoxes();
 
     /**
      *
@@ -150,7 +149,6 @@ public:
      * Repopulates the left/right segment combo boxes from the current segment list.
      *
      **/
-    void RefreshSegmentsBoxes();
 
     /**
      *
@@ -358,9 +356,6 @@ private slots:
 
     // ── Zoom and display controls ─────────────────────────────────────────
     void Zoom_Slider_Changed(int);                        /// Responds to the zoom slider changing value.
-    void Trans_Changed(int);                              /// Responds to the transparency slider changing value.
-    void Min_Changed(int);                                /// Responds to the brightness-minimum slider changing value.
-    void Max_Changed(int);                                /// Responds to the brightness-maximum slider changing value.
     void on_ZoomSpinBox_valueChanged(int);                /// Responds to direct zoom spin box edits.
     void on_PosSpinBox_valueChanged(int);                 /// Responds to the slice-position spin box changing value.
     void on_actionChange_downsampling_triggered();        /// Opens the downsampling change dialog.
@@ -381,9 +376,6 @@ private slots:
     // ── Drawing mode and brush controls ──────────────────────────────────
     void Mode_Changed(QAction *);                         /// Responds to a drawing-mode action being toggled.
     void BrushChanged(int);                               /// Responds to the brush-shape selector changing.
-    void BrightDownChanged(int);                          /// Responds to the brightness lower-bound spin box changing.
-    void BrightUpChanged(int);                            /// Responds to the brightness upper-bound spin box changing.
-    void SoftChanged(int);                                /// Responds to the soft-brush radius spin box changing.
     void BoostSpinBoxChanged(int);                        /// Responds to the boost-strength spin box changing.
     void BoostRadiusSpinBoxChanged(int);                  /// Responds to the boost-radius spin box changing.
     void BoostAdjustSpinBoxChanged(int);                  /// Responds to the boost-adjust spin box changing.
@@ -433,8 +425,6 @@ private slots:
     void on_actionMaskCopy_all_from_next_triggered();                /// Copies all mask data from the next slice.
     void on_actionMask_Advance_slice_after_copy_operation_toggled(bool); /// Toggles automatic slice advance after a mask copy.
     void on_actionMaskGo_back_one_slice_after_copy_toggled(bool);   /// Toggles automatic slice step-back after a mask copy.
-    void LeftMaskChanged(int index);                                 /// Responds to the left-mask combo selection changing.
-    void RightMaskChanged(int index);                                /// Responds to the right-mask combo selection changing.
 
     // ── Segment management ────────────────────────────────────────────────
     void on_actionCreate_new_segment_triggered();                    /// Creates a new segment with default settings.
@@ -445,8 +435,6 @@ private slots:
     void on_actionDeactivate_selected_segments_triggered();          /// Deactivates all selected segments from the display.
     void on_actionSegment_brush_applies_masks_triggered();           /// Toggles whether the segment brush also paints masks.
     void on_actionSegment_brush_applies_locks_triggered();           /// Toggles whether the segment brush also applies locks.
-    void LeftSegChanged(int index);                                  /// Responds to the left-segment combo selection changing.
-    void RightSegChanged(int index);                                 /// Responds to the right-segment combo selection changing.
 
     // ── Output object management ──────────────────────────────────────────
     void on_actionNew_Output_Object_triggered();                              /// Creates a new output object.
@@ -666,7 +654,6 @@ private:
     QDockWidget *m_undoHistoryDock = nullptr;           /// The Undo History panel (its Window menu item is its toggleViewAction)
     UndoHistoryPanel *m_undoHistoryPanel = nullptr;     /// Its contents
     CommandSliceWork m_commandSliceWork;    /// Pixel work of the open CommandStep (see commandSliceWork())
-    bool m_refillingBoxes = false;          /// True while the mask and segment boxes are refilled: their change handlers do nothing
 
     ProjectManager *m_projectManager;    /// Project manager singleton — owns current project data.
     std::unique_ptr<MLInterface> m_mlInterface; /// Machine-learning generation, made in the constructor if OpenCV works

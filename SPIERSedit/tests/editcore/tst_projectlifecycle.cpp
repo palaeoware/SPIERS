@@ -2929,10 +2929,10 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     Harness::gotoSlice(2);
 
     window->ZoomSpinBox->setValue(250);
-    window->TransSlider->setValue(7);
+    window->mainToolboxPanel->TransSlider->setValue(7);
     window->actionToggle_Source->trigger();   // remembers 7, shows the source fully
-    window->MinSlider->setValue(20);
-    window->MaxSlider->setValue(200);
+    window->mainToolboxPanel->MinSlider->setValue(20);
+    window->mainToolboxPanel->MaxSlider->setValue(200);
     window->actionThreshold->trigger();
     window->actionShowMasks->trigger();
     window->actionShowSegs->trigger();
@@ -2957,9 +2957,9 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_display_reopened_state"), dumpProjectState(Harness::projectRoot()));
     QCOMPARE(window->ZoomSpinBox->value(), 250);
-    QCOMPARE(window->TransSlider->value(), 15);
-    QCOMPARE(window->MinSlider->value(), 20);
-    QCOMPARE(window->MaxSlider->value(), 200);
+    QCOMPARE(window->mainToolboxPanel->TransSlider->value(), 15);
+    QCOMPARE(window->mainToolboxPanel->MinSlider->value(), 20);
+    QCOMPARE(window->mainToolboxPanel->MaxSlider->value(), 200);
     QCOMPARE(window->outputSettingsPanel->Edge_Down_MM->value(), 1.5);
     QCOMPARE(window->outputSettingsPanel->Edge_Left_MM->value(), -2.25);
 }
@@ -3098,10 +3098,10 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
     Harness::fixRandomColours();
 
     window->actionLock->trigger();
-    window->MaskBoxLeft->setCurrentIndex(window->MaskBoxLeft->findData(1));
-    window->MaskBoxRight->setCurrentIndex(window->MaskBoxRight->findData(2));
-    window->SegBoxLeft->setCurrentIndex(window->SegBoxLeft->findData(1));
-    window->SegBoxRight->setCurrentIndex(window->SegBoxRight->findData(2));
+    window->mainToolboxPanel->MaskBoxLeft->setCurrentIndex(window->mainToolboxPanel->MaskBoxLeft->findData(1));
+    window->mainToolboxPanel->MaskBoxRight->setCurrentIndex(window->mainToolboxPanel->MaskBoxRight->findData(2));
+    window->mainToolboxPanel->SegBoxLeft->setCurrentIndex(window->mainToolboxPanel->SegBoxLeft->findData(1));
+    window->mainToolboxPanel->SegBoxRight->setCurrentIndex(window->mainToolboxPanel->SegBoxRight->findData(2));
     window->curvesPanel->CurvesTreeWidget->setCurrentItem(Harness::window()->curvesPanel->item(1));
     Harness::processEvents();
 
@@ -3119,8 +3119,8 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
             lines << QStringLiteral("Segment %1 = %2").arg(i).arg(window->segmentsPanel->item(i)->text(0));
         }
         lines << QStringLiteral("Boxes = %1 %2 %3 %4")
-              .arg(window->MaskBoxLeft->currentData().toInt()).arg(window->MaskBoxRight->currentData().toInt())
-              .arg(window->SegBoxLeft->currentData().toInt()).arg(window->SegBoxRight->currentData().toInt());
+              .arg(window->mainToolboxPanel->MaskBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->MaskBoxRight->currentData().toInt())
+              .arg(window->mainToolboxPanel->SegBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->SegBoxRight->currentData().toInt());
         lines << QStringLiteral("Lock mode = %1").arg(window->actionLock->isChecked());
         const QList<QTreeWidgetItem *> selectedCurves = window->curvesPanel->CurvesTreeWidget->selectedItems();
         const QList<Curve *> curves = requireProject()->curves();
@@ -3176,9 +3176,9 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
     QVERIFY(brushSize != nullptr);
 
     brushSize->setValue(9);
-    window->SpinUp->setValue(23);
-    window->SpinDown->setValue(17);
-    window->SpinSoft->setValue(4);
+    window->mainToolboxPanel->SpinUp->setValue(23);
+    window->mainToolboxPanel->SpinDown->setValue(17);
+    window->mainToolboxPanel->SpinSoft->setValue(4);
     window->actionSquare->trigger();                      // round brush
     window->action3D_Brush->trigger();                    // 3D brush on
     window->actionSegment_brush_applies_masks->trigger();
@@ -3197,7 +3197,7 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
     {
         QStringList lines;
         lines << QStringLiteral("Size box = %1").arg(brushSize->value());
-        lines << QStringLiteral("Bright boxes = %1 %2 %3").arg(window->SpinUp->value()).arg(window->SpinDown->value()).arg(window->SpinSoft->value());
+        lines << QStringLiteral("Bright boxes = %1 %2 %3").arg(window->mainToolboxPanel->SpinUp->value()).arg(window->mainToolboxPanel->SpinDown->value()).arg(window->mainToolboxPanel->SpinSoft->value());
         lines << QStringLiteral("Square ticked = %1").arg(window->actionSquare->isChecked());
         lines << QStringLiteral("3D brush ticked = %1").arg(window->action3D_Brush->isChecked());
         lines << QStringLiteral("Applies masks ticked = %1").arg(window->actionSegment_brush_applies_masks->isChecked());

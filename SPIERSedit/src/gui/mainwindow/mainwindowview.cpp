@@ -116,46 +116,6 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
     ShowImage(graphicsView);
 }
 
-void MainWindow::Trans_Changed(int trans)
-//Transparency setting changed - store it in the project
-{
-    requireProject()->updateDisplaySettings([trans](ProjectDisplaySettings &display)
-    {
-        display.transparency = trans;
-    });
-    ShowImage(graphicsView);
-}
-
-void MainWindow::Min_Changed(int val)
-//Min/max slider handlers
-{
-    requireProject()->updateDisplaySettings([val](ProjectDisplaySettings &display)
-    {
-        display.contrastMin = val;
-    });
-    if (MaxSlider->value() < (val))
-    {
-        MaxSlider->setValue(val);
-        MaxSlider->update();
-    }
-    ShowImage(graphicsView);
-}
-
-void MainWindow::Max_Changed(int val)
-//Min/max slider handlers
-{
-    requireProject()->updateDisplaySettings([val](ProjectDisplaySettings &display)
-    {
-        display.contrastMax = val;
-    });
-    if (MinSlider->value() > val)
-    {
-        MinSlider->setValue(val);
-        MinSlider->update();
-    }
-    ShowImage(graphicsView);
-}
-
 void MainWindow::TransToggled()
 {
     // if it's not full - make it full, save last value. OTHERWISE - revert to last value
@@ -168,7 +128,7 @@ void MainWindow::TransToggled()
         }
         else display.transparency = display.lastTransparency;
     });
-    TransSlider->setValue(requireProject()->displaySettings().transparency);
+    mainToolboxPanel->TransSlider->setValue(requireProject()->displaySettings().transparency);
 }
 
 void MainWindow::ThresholdFlag()

@@ -126,6 +126,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
         QMessageBox::warning(this, "Problem opening file", "Couldn't load segment image, oh dear!  " + file + "\nWill try again - perhaps you can fix the file?");
     });
     setupUi(this);
+    mainToolboxPanel->setMainWindow(this);
     masksPanel->setMainWindow(this);
     segmentsPanel->setMainWindow(this);
     curvesPanel->setMainWindow(this);
@@ -236,22 +237,12 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     //connect other stuff
     QObject::connect(ZoomSlider, SIGNAL(valueChanged(int)), this, SLOT(Zoom_Slider_Changed(int)));
     QObject::connect(SliderPos, SIGNAL(valueChanged(int)), this, SLOT(Moveimage(int)));
-    QObject::connect(TransSlider, SIGNAL(valueChanged(int)), this, SLOT(Trans_Changed(int)));
-    QObject::connect(MinSlider, SIGNAL(valueChanged(int)), this, SLOT(Min_Changed(int)));
-    QObject::connect(MaxSlider, SIGNAL(valueChanged(int)), this, SLOT(Max_Changed(int)));
     QObject::connect(BrushSize, SIGNAL(valueChanged(int)), this, SLOT(BrushChanged(int)));
-    QObject::connect(SpinDown, SIGNAL(valueChanged(int)), this, SLOT(BrightDownChanged(int)));
-    QObject::connect(SpinUp, SIGNAL(valueChanged(int)), this, SLOT(BrightUpChanged(int)));
 
     QObject::connect(generationPanel->BoostSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostSpinBoxChanged(int)));
     QObject::connect(generationPanel->BoostRadiusSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostRadiusSpinBoxChanged(int)));
     QObject::connect(generationPanel->BoostAdjustSpinBox, SIGNAL(valueChanged(int)), this, SLOT(BoostAdjustSpinBoxChanged(int)));
 
-    QObject::connect(SpinSoft, SIGNAL(valueChanged(int)), this, SLOT(SoftChanged(int)));
-    QObject::connect(MaskBoxLeft, SIGNAL(currentIndexChanged(int)), this, SLOT(LeftMaskChanged(int)));
-    QObject::connect(MaskBoxRight, SIGNAL(currentIndexChanged(int)), this, SLOT(RightMaskChanged(int)));
-    QObject::connect(SegBoxLeft, SIGNAL(currentIndexChanged(int)), this, SLOT(LeftSegChanged(int)));
-    QObject::connect(SegBoxRight, SIGNAL(currentIndexChanged(int)), this, SLOT(RightSegChanged(int)));
 
     QActionGroup *myActionGroup = new QActionGroup(this);
     // These actions were created via qt designer
@@ -783,7 +774,6 @@ void MainWindow::InitStates()
 {
     actionMain_Toolbox->setChecked(true);
     actionGeneration->setChecked(true);
-    m_refillingBoxes = false;
     //Do other inits
 }
 
@@ -1122,8 +1112,8 @@ void MainWindow::SetUpGUIFromSettings()
     DontRedoZoom = false;
 
     // Setting a control can change the settings (its slot), so each value is read just before
-    MinSlider->setValue(requireProject()->displaySettings().contrastMin);
-    MaxSlider->setValue(requireProject()->displaySettings().contrastMax);
+    mainToolboxPanel->MinSlider->setValue(requireProject()->displaySettings().contrastMin);
+    mainToolboxPanel->MaxSlider->setValue(requireProject()->displaySettings().contrastMax);
 
     if (timer2) timer2->start(appSettings().undoTimerSeconds() * 1000);
 
@@ -1139,14 +1129,14 @@ void MainWindow::SetUpGUIFromSettings()
 
     BrushSize->setValue(requireProject()->brushSettings().size);
 
-    SpinUp->setValue(requireProject()->brushSettings().brightenUp);
-    SpinDown->setValue(requireProject()->brushSettings().brightenDown);
-    SpinSoft->setValue(requireProject()->brushSettings().brightenSoft);
+    mainToolboxPanel->SpinUp->setValue(requireProject()->brushSettings().brightenUp);
+    mainToolboxPanel->SpinDown->setValue(requireProject()->brushSettings().brightenDown);
+    mainToolboxPanel->SpinSoft->setValue(requireProject()->brushSettings().brightenSoft);
 
     generationPanel->BoostRadiusSpinBox->setValue(requireProject()->generationSettings().lceRadius);
     generationPanel->BoostSpinBox->setValue(requireProject()->generationSettings().lceBoost);
     generationPanel->BoostAdjustSpinBox->setValue(requireProject()->generationSettings().lceAdjust);
-    TransSlider->setValue(requireProject()->displaySettings().transparency);
+    mainToolboxPanel->TransSlider->setValue(requireProject()->displaySettings().transparency);
 
     actionThreshold->setChecked(requireProject()->displaySettings().showThreshold);
     actionShowMasks->setChecked(requireProject()->displaySettings().showMasks);
@@ -1161,8 +1151,8 @@ void MainWindow::SetUpGUIFromSettings()
     actionCurve_markers_as_crosses->setChecked(requireProject()->editingOptions().curveMarkersAsCrosses);
     actionLock_curve_shape->setChecked(requireProject()->editingOptions().curveShapeLocked);
     action3D_Brush->setChecked(requireProject()->brushSettings().threeD);
-    RefreshMasksBoxes();
-    RefreshSegmentsBoxes();
+    mainToolboxPanel->refreshMaskBoxes();
+    mainToolboxPanel->refreshSegmentBoxes();
     masksPanel->refresh();
     masksPanel->applyColumnWidths();
 
