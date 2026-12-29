@@ -792,6 +792,11 @@ void TestRealData::machineLearning()
 
     Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
+    // A dataset saved with machine-learning features asks before the preset replaces them (the responder says yes)
+    QStringList afterPreset = DialogResponder::instance()->messages();
+    afterPreset.removeAll(QStringLiteral("Confirm: This will remove all features and replace them with a predefined set. Are you sure?"));
+    QVERIFY2(afterPreset.isEmpty(), qPrintable(QStringLiteral("the preset reported: ") + afterPreset.join(QStringLiteral(" | "))));
+    DialogResponder::instance()->reset();
     selectSlices(labelled.first(), labelled.last());
     QElapsedTimer timer;
     timer.start();
@@ -808,8 +813,13 @@ void TestRealData::machineLearning()
     timer.restart();
     invoke("on_GenerateButton_clicked");
     qInfo().noquote() << QStringLiteral("ML generation of %1 slices took %2").arg(labelled.last() - labelled.first() + 1).arg(seconds(timer));
-    QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
-             qPrintable(QStringLiteral("generation reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+    // A dataset with hidden segments is asked whether to set them to 0 where it generates (the responder says yes)
+    QStringList afterGeneration = DialogResponder::instance()->messages();
+    afterGeneration.removeIf([](const QString &message)
+    {
+        return message.startsWith(QStringLiteral("Hidden segments: "));
+    });
+    QVERIFY2(afterGeneration.isEmpty(), qPrintable(QStringLiteral("generation reported: ") + afterGeneration.join(QStringLiteral(" | "))));
     QVERIFY2(fingerprintOf(count / 2 + 3) != insideBefore, "ML generation changed nothing in the selection");
     QVERIFY2(fingerprintOf(outside) == outsideBefore, "ML generation changed a slice outside the selection");
     window->generationPanel->tabWidget->setCurrentIndex(0);
