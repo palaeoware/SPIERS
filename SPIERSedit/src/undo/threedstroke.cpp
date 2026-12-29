@@ -178,7 +178,7 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
     guiState().setTimersPaused(true);
     EditorWorkScope editorWork(*requireProject());
     const int current = requireProject()->currentFile();
-    saveChangedSliceData(current);
+    saveChangedSliceData(*requireProject(), current);
     // Decompressing touches no project data, so a batch of records is decompressed at once on the
     // pool threads; the batch limits the memory held (two buffers the size of each record's area)
     const int batchSize = qBound(1, QThread::idealThreadCount(), DECOMPRESS_BATCH);
@@ -196,11 +196,11 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
             const QList<bool> parts = changedParts(record, decompressed[i]);
             loadSlice(record, &parts);
             restore(record, decompressed[i], after, &parts);
-            saveChangedSliceData(record.slice);
+            saveChangedSliceData(*requireProject(), record.slice);
         }
     }
     progress(static_cast<int>(records.count()));
-    loadSliceData(current);
+    loadSliceData(*requireProject(), current);
     guiState().setTimersPaused(timersWerePaused);
 }
 
@@ -373,10 +373,10 @@ void ThreeDStroke::loadSlice(const ThreeDStrokeSlice &record, const QList<bool> 
     {
         return parts == nullptr || parts->value(part++, true);
     };
-    if (record.masks && included()) loadMasks(record.slice);
-    if (record.locks && included()) loadLocks(record.slice);
+    if (record.masks && included()) loadMasks(*requireProject(), record.slice);
+    if (record.locks && included()) loadLocks(*requireProject(), record.slice);
     for (int segment : record.segments)
     {
-        if (included()) loadSegmentImage(record.slice, segment);
+        if (included()) loadSegmentImage(*requireProject(), record.slice, segment);
     }
 }

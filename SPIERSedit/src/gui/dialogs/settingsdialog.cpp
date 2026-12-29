@@ -78,7 +78,7 @@ void SettingsDialog::on_buttonBox_accepted()
 
     const bool rc = appSettings().renderCache();
     appSettings().setRenderCache(BoxRenderCache->isChecked());
-    if (rc != appSettings().renderCache()) clearSliceCache();
+    if (rc != appSettings().renderCache()) clearSliceCache(*requireProject());
 
     if (SliderFileCompression->value() == 0) appSettings().setFileCompressionLevel(0);
     if (SliderFileCompression->value() == 1) appSettings().setFileCompressionLevel(1);
@@ -88,7 +88,7 @@ void SettingsDialog::on_buttonBox_accepted()
     if (SliderCacheCompression->value() == 0) appSettings().setCacheCompressionLevel(0);
     if (SliderCacheCompression->value() == 1) appSettings().setCacheCompressionLevel(1);
     if (SliderCacheCompression->value() == 2) appSettings().setCacheCompressionLevel(9);
-    if (ccl != appSettings().cacheCompressionLevel()) clearSliceCache();
+    if (ccl != appSettings().cacheCompressionLevel()) clearSliceCache(*requireProject());
 
     // Save once every value is set
     WriteSuperGlobals();

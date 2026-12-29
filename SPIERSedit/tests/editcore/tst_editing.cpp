@@ -286,7 +286,7 @@ void TestEditing::maskBrush()
     QVERIFY(requireProject()->masksDirty());
 
     VERIFY_GOLDEN(QStringLiteral("editing_mask_state"), dumpProjectState(Harness::projectRoot()));
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -304,7 +304,7 @@ void TestEditing::lockBrush()
     QVERIFY(requireProject()->locksDirty());
 
     VERIFY_GOLDEN(QStringLiteral("editing_lock_state"), dumpProjectState(Harness::projectRoot()));
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_lock_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -380,7 +380,7 @@ void TestEditing::editsPersistAcrossSliceChanges()
     Harness::gotoSlice(4);
     QCOMPARE(Harness::currentSliceFingerprint(), sliceFour);
 
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_navigation_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -519,7 +519,7 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     invokeSlot("UndoTimer");
     record(QStringLiteral("undo timer"));
 
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     record(QStringLiteral("slice written"));
 
     invokeSlot("Undo");
@@ -2799,7 +2799,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     Harness::window()->curvesPanel->item(0)->setSelected(true);
     Harness::invokeWindowSlot("on_actionCreate_mask_from_curve_triggered");
     Harness::processEvents();
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_curves_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -2829,7 +2829,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     guiState().brush().resize(7, PaintBrush::Shape::Square, 0);
     guiState().brush().mask(30, 30, 1);
     guiState().brush().mask(60, 50, 2);
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
 
     // An output object built from mask 2 and segment 2: deleting segment 2
     // leaves it without a segment, so it must go.
@@ -2870,7 +2870,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     QCOMPARE(requireProject()->curves().count(), 1);
 
     VERIFY_GOLDEN(QStringLiteral("editing_delete_state"), dumpProjectState(Harness::projectRoot()));
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_delete_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -3563,7 +3563,7 @@ bool threeDDragProject(const QString &name, QString *error)
  **/
 QStringList sliceFiles()
 {
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     requireProject()->sliceWriter().flush();
     return dumpWorkingFiles(Harness::projectRoot());
 }
@@ -3576,7 +3576,7 @@ void writeEverySlice(int currentSlice)
         Harness::gotoSlice(slice);
         requireProject()->setMasksDirty(true);
         requireProject()->setLocksDirty(true);
-        saveChangedSliceData(slice);
+        saveChangedSliceData(*requireProject(), slice);
     }
     Harness::gotoSlice(currentSlice);
 }
@@ -4247,7 +4247,7 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
                 for (int y = 0; y < geometry.fheight; y++) for (int x = 0; x < geometry.fwidth / 2; x++) locks[(y * geometry.fwidth + x) * 2] = char(255);
             }
             requireProject()->setLocksDirty(true);
-            saveChangedSliceData(slice);
+            saveChangedSliceData(*requireProject(), slice);
         }
         Harness::gotoSlice(5);
         window->generationPanel->tabWidget->setCurrentIndex(4);

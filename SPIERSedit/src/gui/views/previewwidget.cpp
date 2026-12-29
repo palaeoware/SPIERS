@@ -949,8 +949,8 @@ void PreviewWidget::onDebounceTimeout()
         }
         else
         {
-            for (int s = 0; s < segmentCount; s++) loadSegmentImage(z, s);
-            loadMasks(z);
+            for (int s = 0; s < segmentCount; s++) loadSegmentImage(*requireProject(), z, s);
+            loadMasks(*requireProject(), z);
             uploadSlice(layer, buildSliceRGBA());
             loadedOtherSlice = true;
         }

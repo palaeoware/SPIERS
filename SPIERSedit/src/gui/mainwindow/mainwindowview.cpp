@@ -265,14 +265,14 @@ void MainWindow::Moveimage(int imageno)
     if (guiState().threeDStrokeActive() && guiState().scene()) guiState().scene()->finishThreeDStroke();
 
     PosSpinBox->setValue(imageno);
-    saveChangedSliceData(requireProject()->currentFile());  //store before we move
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());  //store before we move
     UndoTimer(); //write if any changes
 
     const bool storeUndo = !requireProject()->undoHistory().storingSuppressed(); //is Undo or Redo moving the slice? if not..
     if (storeUndo)
         StoreUndoEvent(new UndoEvent(requireProject()->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
     requireProject()->setCurrentFile(imageno - 1);
-    loadSliceData(-10000 + requireProject()->currentFile());
+    loadSliceData(*requireProject(), -10000 + requireProject()->currentFile());
     CaptureUndoBaseline(); //the new slice as loaded: the undo steps made here keep their changes from it
     if (previewWidget3D->isShowingPositionIndicator())
         previewWidget3D->update();

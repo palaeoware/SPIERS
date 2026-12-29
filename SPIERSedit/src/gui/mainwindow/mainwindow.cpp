@@ -758,7 +758,7 @@ MainWindow::~MainWindow()
 //  qDebug()<<"In destructor2";
     WriteSuperGlobals();
 //  qDebug()<<"In destructor3";
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
 //  qDebug()<<"In destructor4";
     ResolveHeldWrites();
 
@@ -1063,7 +1063,7 @@ void MainWindow::SetUpGUIFromSettings()
     ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when ReadSettings() restored it
     //qDebug()<<QImageReader::supportedImageFormats ();
     //qDebug()<<QImageWriter::supportedImageFormats ();
-    clearSliceCache(); //make sure cache is empty
+    clearSliceCache(*requireProject()); //make sure cache is empty
     bool t = guiState().active();
     guiState().setActive(false); //turn off updates while I do this
 

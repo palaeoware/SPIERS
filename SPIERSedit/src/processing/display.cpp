@@ -503,10 +503,10 @@ QList<LabelledPoint> GenerateLabels(const QList<int> &sliceIndexes, int percenta
     QByteArray &lockBuffer = requireProject()->locks();
     const int segmentCount = requireProject()->segmentCount();
     const ProjectGeometry geometry = requireProject()->geometry();
-    saveLocks(requireProject()->currentFile());
+    saveLocks(*requireProject(), requireProject()->currentFile());
     // The loop below reads every selected slice, the current one included,
     // through the cache: put this slice's unsaved painting there first.
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
 
     //First - work out segments at each point
     QList<LabelledPoint> labels;
@@ -516,9 +516,9 @@ QList<LabelledPoint> GenerateLabels(const QList<int> &sliceIndexes, int percenta
         sliceStarted(k);
         for (int n = 0; n < segmentCount; n++)
         {
-            loadSegmentImage(k, n);
+            loadSegmentImage(*requireProject(), k, n);
         }
-        loadLocks(k);
+        loadLocks(*requireProject(), k);
 
 
         QList <uchar *> GApointers;
@@ -561,9 +561,9 @@ QList<LabelledPoint> GenerateLabels(const QList<int> &sliceIndexes, int percenta
     //Restore data for normal operation
     for (int n = 0; n < segmentCount; n++)
     {
-        loadSegmentImage(requireProject()->currentFile(), n);
+        loadSegmentImage(*requireProject(), requireProject()->currentFile(), n);
     }
-    loadLocks(requireProject()->currentFile());
+    loadLocks(*requireProject(), requireProject()->currentFile());
     return labels;
 }
 
@@ -580,7 +580,7 @@ void ResetGreyArrays()
     qDeleteAll(greyArrays);
     greyArrays.clear();
 
-    if (guiState().active()) clearSliceCache();
+    if (guiState().active()) clearSliceCache(*requireProject());
     for (int i = 0; i < segmentCount; i++) greyArrays.append(nullptr); //sets up segment arrays
 }
 
@@ -858,7 +858,7 @@ void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     //load data for file - can and should assume existing data is safe
-    if (!flag) loadSliceData(fnum);
+    if (!flag) loadSliceData(*requireProject(), fnum);
 
     if (segments[seg]->Locked) return;
     uchar *data = greyArrays[seg]->bits(); // get data from the grey array
@@ -877,7 +877,7 @@ void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
                 *(data + (geometry.fwidth4 * h + w))
                     = RadialPixel(w, h, data_original, &NewLocks, bh, geometry);
         }
-    if (!flag) saveSegmentImage(fnum, seg);
+    if (!flag) saveSegmentImage(*requireProject(), fnum, seg);
 }
 
 //Do LCE - based on MakeLinearGreyScale
@@ -889,7 +889,7 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     //load data for file - can and should assume existing data is safe
-    if (!flag) loadSliceData(fnum);
+    if (!flag) loadSliceData(*requireProject(), fnum);
 
     if (segments[seg]->Locked) return;
     uchar *data = greyArrays[seg]->bits(); // get data from the grey array
@@ -909,7 +909,7 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
                 *(data + (geometry.fwidth4 * h + w))
                     = LCEPixel(w, h, data_original, &NewLocks, geometry, generation);
         }
-    if (!flag) saveSegmentImage(fnum, seg);
+    if (!flag) saveSegmentImage(*requireProject(), fnum, seg);
 
 
 }
@@ -923,7 +923,7 @@ void ApplyGradient(int seg, int fnum)
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
     //load data for file - can and should assume existing data is safe
-    loadSliceData(fnum);
+    loadSliceData(*requireProject(), fnum);
 
     if (segments[seg]->Locked) return;
 
@@ -961,7 +961,7 @@ void ApplyGradient(int seg, int fnum)
         }
 
     delete gradientData;
-    saveSegmentImage(fnum, seg);
+    saveSegmentImage(*requireProject(), fnum, seg);
 }
 
 
@@ -972,7 +972,7 @@ void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
     const QList<Segment *> segments = requireProject()->segments();
     QImage &colourImage = requireProject()->colourArray();
     //load data for file - can and should assume existing data is safe
-    if (!flag) loadSliceData(fnum);
+    if (!flag) loadSliceData(*requireProject(), fnum);
     //after the load: loading a slice sets the source format (greyImage, cwidth4)
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -1005,7 +1005,7 @@ void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
             }
     }
 
-    if (!flag) saveSegmentImage(fnum, seg);
+    if (!flag) saveSegmentImage(*requireProject(), fnum, seg);
 
 }
 
@@ -1016,7 +1016,7 @@ void MakeBlankGreyScale(int seg, int fnum, bool flag = false)
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_UNUSED(flag);
     //load data for file - can and should assume existing data is safe
-    loadSegmentImage(fnum, seg);
+    loadSegmentImage(*requireProject(), fnum, seg);
     uchar *data;
     data = greyArrays[seg]->bits();
 
@@ -1027,7 +1027,7 @@ void MakeBlankGreyScale(int seg, int fnum, bool flag = false)
             *(data + (geometry.fwidth4 * h + w)) = 0;
         }
 
-    saveSegmentImage(fnum, seg);
+    saveSegmentImage(*requireProject(), fnum, seg);
 }
 
 void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
@@ -1037,7 +1037,7 @@ void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     QImage &colourImage = requireProject()->colourArray();
-    if (!flag) loadSliceData(fnum);
+    if (!flag) loadSliceData(*requireProject(), fnum);
     //after the load: loading a slice sets the source format (greyImage, cwidth4)
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -1063,7 +1063,7 @@ void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
         {
             if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = RangePixel(w, h, b, t, c, g, seg, geometry, segments, colourImage, generation);
         }
-    if (!flag) saveSegmentImage(fnum, seg);
+    if (!flag) saveSegmentImage(*requireProject(), fnum, seg);
 
 }
 
@@ -1235,7 +1235,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
     const double polyContrast = pow(static_cast<double>(2), segments[seg]->PolyContrast) / segments[seg]->PolyScale;
 
     //load data for file - can and should assume existing data is safe
-    if (!flag) loadSliceData(fnum);
+    if (!flag) loadSliceData(*requireProject(), fnum);
     //after the load: loading a slice sets the source format (greyImage, cwidth4)
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -1262,7 +1262,7 @@ void MakePolyGreyScale(int seg, int fnum, bool flag = false)
                 if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = PolyPixel(w, h, seg, geometry, segments, colourImage, polyContrast);
             }
     }
-    if (!flag) saveSegmentImage(fnum, seg);
+    if (!flag) saveSegmentImage(*requireProject(), fnum, seg);
 }
 
 

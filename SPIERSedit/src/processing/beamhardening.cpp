@@ -43,7 +43,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
 {
     const ProjectGeometry geometry = requireProject()->geometry();
 
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
 
     long pixelCount = 0;
     const int fileCount = static_cast<int>(selectedSlices.count());
@@ -85,7 +85,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
-        loadSliceData(requireProject()->currentFile()); //Sample() loaded other slices: the current one back
+        loadSliceData(*requireProject(), requireProject()->currentFile()); //Sample() loaded other slices: the current one back
         return;
     }
 
@@ -114,7 +114,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
-        loadSliceData(requireProject()->currentFile()); //Sample() loaded other slices: the current one back
+        loadSliceData(*requireProject(), requireProject()->currentFile()); //Sample() loaded other slices: the current one back
         return;
     }
 
@@ -132,7 +132,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
     //Done - sample buffer is now how much we should increase by at that distance
 
     //restore setup
-    loadSliceData(requireProject()->currentFile());
+    loadSliceData(*requireProject(), requireProject()->currentFile());
 
 }
 
@@ -168,8 +168,8 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
     PixelBuffersLocker pixelsLocker(*requireProject());
     QImage &colourBuffer = requireProject()->colourArray();
     long count = 0;
-    loadSourceImage(slice);
-    loadLocks(slice);
+    loadSourceImage(*requireProject(), slice);
+    loadLocks(*requireProject(), slice);
     const ProjectGeometry geometry = requireProject()->geometry();
     const QByteArray &lockBuffer = requireProject()->locks();
 

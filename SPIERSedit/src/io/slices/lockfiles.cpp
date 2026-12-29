@@ -26,27 +26,26 @@
 
 static const WorkingByteFile LOCKS_FILE = {QStringLiteral("locks"), 2, &locksFilePath, &Cache::Locks, false, false}; /// See WorkingByteFile
 
-void writeLocksFileDirect(int fnum, QByteArray array)
+void writeLocksFileDirect(Project &project, int fnum, QByteArray array)
 {
-    writeWorkingByteFileDirect(*requireProject(), LOCKS_FILE, requireProject()->slices().fullFiles.at(fnum), array);
+    writeWorkingByteFileDirect(project, LOCKS_FILE, project.slices().fullFiles.at(fnum), array);
 }
 
-WorkingFileRead readLocksFileDirect(int fnum, int expectedsize, QByteArray *array)
+WorkingFileRead readLocksFileDirect(Project &project, int fnum, int expectedsize, QByteArray *array)
 {
-    return readWorkingByteFileDirect(*requireProject(), LOCKS_FILE, requireProject()->slices().fullFiles.at(fnum), expectedsize, array);
+    return readWorkingByteFileDirect(project, LOCKS_FILE, project.slices().fullFiles.at(fnum), expectedsize, array);
 }
 
-void loadLocks(int fnum)
+void loadLocks(Project &project, int fnum)
 //Load the locks as a byte array
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    Project &project = *requireProject();
+    PixelBuffersLocker pixelsLocker(project);
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     loadWorkingByteFile(project, LOCKS_FILE, project.settingsFileName(), true, fnum, project.locks());
 }
 
-void saveLocks(int fnum)
+void saveLocks(Project &project, int fnum)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    saveWorkingByteFile(*requireProject(), LOCKS_FILE, fnum, requireProject()->locks());
+    PixelBuffersLocker pixelsLocker(project);
+    saveWorkingByteFile(project, LOCKS_FILE, fnum, project.locks());
 }

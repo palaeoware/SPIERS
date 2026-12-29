@@ -154,8 +154,8 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
             int usefile = f + i;
             if ((usefile) >= slices.fileCount) usefile = slices.fileCount - 1; //off end! - can't go off start I hope. Just repeat last file
             {
-                for (int j = 0; j < segmentCount; j++) loadSegmentImage(usefile, j);
-                loadMasks(usefile);
+                for (int j = 0; j < segmentCount; j++) loadSegmentImage(*requireProject(), usefile, j);
+                loadMasks(*requireProject(), usefile);
 
                 if (output.xyDownsample * output.zDownsample == 1)
                 {
@@ -372,8 +372,8 @@ break2:
     }
 
     //restore settings for current file
-    for (int j = 0; j < segmentCount; j++) loadSegmentImage(requireProject()->currentFile(), j);
-    loadMasks(requireProject()->currentFile());
+    for (int j = 0; j < segmentCount; j++) loadSegmentImage(*requireProject(), requireProject()->currentFile(), j);
+    loadMasks(*requireProject(), requireProject()->currentFile());
 
     return;
 

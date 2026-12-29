@@ -22,13 +22,15 @@
 
 #include <QByteArray>
 
+class Project;
+
 /// Loads the locks of working slice @p fnum into the project's lock buffer
-extern void loadLocks(int fnum);
+extern void loadLocks(Project &project, int fnum);
 /// Queues the project's lock buffer for writing as working slice @p fnum's locks and caches it
-extern void saveLocks(int fnum);
+extern void saveLocks(Project &project, int fnum);
 /// Reads the locks file of source slice @p fnum into @p array, without the cache (expected @p expectedsize bytes uncompressed)
-extern WorkingFileRead readLocksFileDirect(int fnum, int expectedsize, QByteArray *array);
+extern WorkingFileRead readLocksFileDirect(Project &project, int fnum, int expectedsize, QByteArray *array);
 /// Writes @p array as the locks file of source slice @p fnum at once, without the cache
-extern void writeLocksFileDirect(int fnum, QByteArray array);
+extern void writeLocksFileDirect(Project &project, int fnum, QByteArray array);
 
 #endif // LOCKFILES_H

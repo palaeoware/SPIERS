@@ -327,17 +327,17 @@ void TestFailures::directMaskWriteFailureCanBeRetriedOrStopped()
     {
         QDir(path).removeRecursively();
     });
-    writeMasksFileDirect(1, masks);
+    writeMasksFileDirect(*requireProject(), 1, masks);
     QCOMPARE(seen.size(), 1);
     QVERIFY2(seen[0].contains(QStringLiteral("Could not write the masks file")), qPrintable(seen[0]));
     QByteArray read;
-    QVERIFY(readMasksFileDirect(1, masks.size(), &read) == WorkingFileRead::Read);
+    QVERIFY(readMasksFileDirect(*requireProject(), 1, masks.size(), &read) == WorkingFileRead::Read);
     QCOMPARE(read, masks);
 
     QVERIFY(QFile::remove(path));
     QVERIFY(QDir().mkpath(path));
     answerNextBox(QStringLiteral("Stop trying"), &seen);
-    writeMasksFileDirect(1, masks);
+    writeMasksFileDirect(*requireProject(), 1, masks);
     QCOMPARE(seen.size(), 2);
     QVERIFY(QFileInfo(path).isDir());
 
@@ -361,7 +361,7 @@ void TestFailures::segmentFileRenameFailureCanBeRetried()
     {
         Harness::invokeWindowSlot("on_SegmentAdd_pressed");
     }
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     requireProject()->sliceWriter().flush();
     QString third = workingFile(QStringLiteral("s3_"), 0, QStringLiteral(".bmp"));
     if (!QFile::exists(third))
@@ -420,7 +420,7 @@ void TestFailures::sourceImageReadFailureCanBeRetriedOrSkipped()
 
     Harness::gotoSlice(0);
     writeFile(source, QByteArray("not an image"));
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     answerNextBox(QStringLiteral("Retry now"), &seen, [source, original]()
     {
         writeFile(source, original);
@@ -432,7 +432,7 @@ void TestFailures::sourceImageReadFailureCanBeRetriedOrSkipped()
 
     Harness::gotoSlice(0);
     writeFile(source, QByteArray("not an image"));
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     answerNextBox(QStringLiteral("Continue without it"), &seen);
     Harness::gotoSlice(2);
     QCOMPARE(seen.size(), 2);
@@ -448,20 +448,20 @@ void TestFailures::sourceImageReadFailureCanBeRetriedOrSkipped()
         requireProject()->greyArrays().at(0)->fill(200); // as a Generate on the black slice might leave it
     }
     requireProject()->segments().at(0)->Dirty = true;
-    saveChangedSliceData(2);
+    saveChangedSliceData(*requireProject(), 2);
     requireProject()->sliceWriter().flush();
     QCOMPARE(fileContents(segmentBmp), segmentBmpBefore);
     QCOMPARE(fileContents(segmentPng), segmentPngBefore);
 
     Harness::gotoSlice(0);
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     Harness::gotoSlice(2);
     QCOMPARE(seen.size(), 2); // already known: blank again, without asking
     QVERIFY(sourceImageIsBlank());
 
     writeFile(source, original);
     Harness::gotoSlice(0);
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     Harness::gotoSlice(2);
     QCOMPARE(seen.size(), 2);
     QVERIFY(!sourceImageIsBlank());
@@ -502,14 +502,14 @@ void TestFailures::workingFileReadFailureProtectsTheFile()
     Harness::gotoSlice(0);
     if (locks)
     {
-        writeLocksFileDirect(1, stored);
+        writeLocksFileDirect(*requireProject(), 1, stored);
     }
     else
     {
-        writeMasksFileDirect(1, stored);
+        writeMasksFileDirect(*requireProject(), 1, stored);
     }
     const QByteArray onDisk = fileContents(path);
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     {
         ExclusiveHold hold(path);
         QVERIFY(hold.held());
@@ -527,19 +527,19 @@ void TestFailures::workingFileReadFailureProtectsTheFile()
         {
             requireProject()->setMasksDirty(true);
         }
-        saveChangedSliceData(1);
+        saveChangedSliceData(*requireProject(), 1);
         requireProject()->sliceWriter().flush();
     }
     QCOMPARE(fileContents(path), onDisk);
 
     Harness::gotoSlice(0);
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     Harness::gotoSlice(1);
     QCOMPARE(seen.size(), 1);
     QCOMPARE(shownBuffer(locks), stored);
 
     Harness::gotoSlice(0);
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     ExclusiveHold hold(path);
     QVERIFY(hold.held());
     answerNextBox(QStringLiteral("Retry now"), &seen, [&hold]()
@@ -571,20 +571,20 @@ void TestFailures::unknownMaskNumbersReadAsMaskZero()
     stored[stored.size() - 1] = static_cast<char>(255);  // unknown
 
     Harness::gotoSlice(0);
-    writeMasksFileDirect(1, stored);
-    clearSliceCache();
+    writeMasksFileDirect(*requireProject(), 1, stored);
+    clearSliceCache(*requireProject());
 
     QByteArray expected = stored;
     expected[0] = 0;
     expected[expected.size() - 1] = 0;
 
     QByteArray direct;
-    QVERIFY(readMasksFileDirect(1, stored.size(), &direct) == WorkingFileRead::Read);
+    QVERIFY(readMasksFileDirect(*requireProject(), 1, stored.size(), &direct) == WorkingFileRead::Read);
     QCOMPARE(direct, expected);
 
-    loadMasks(1); // not drawn: the old code would read past the mask list
+    loadMasks(*requireProject(), 1); // not drawn: the old code would read past the mask list
     QCOMPARE(shownBuffer(false), expected);
-    loadMasks(0);
-    clearSliceCache();
-    writeMasksFileDirect(1, QByteArray(stored.size(), 0));
+    loadMasks(*requireProject(), 0);
+    clearSliceCache(*requireProject());
+    writeMasksFileDirect(*requireProject(), 1, QByteArray(stored.size(), 0));
 }

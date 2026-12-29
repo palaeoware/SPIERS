@@ -18,6 +18,8 @@
 #ifndef SLICEFILES_H
 #define SLICEFILES_H
 
+class Project;
+
 /**
  *
  * A working slice is its source image plus, at the working size, a grey image
@@ -31,12 +33,12 @@
  **/
 
 /// Loads every buffer of working slice @p fnum into the project's buffers
-extern void loadSliceData(int fnum);
+extern void loadSliceData(Project &project, int fnum);
 /// Saves the buffers of working slice @p fnum that changed (segments marked Dirty, masks, locks)
-extern void saveChangedSliceData(int fnum);
+extern void saveChangedSliceData(Project &project, int fnum);
 /// Drops the cached segment images of every slice (after a segment is deleted)
-extern void forgetCachedSegmentImages();
+extern void forgetCachedSegmentImages(Project &project);
 /// Drops every slice cache entry
-extern void clearSliceCache();
+extern void clearSliceCache(Project &project);
 
 #endif // SLICEFILES_H

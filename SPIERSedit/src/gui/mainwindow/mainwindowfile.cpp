@@ -54,7 +54,7 @@ void MainWindow::SaveSettings()
 
 void MainWindow::SaveProject()
 {
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     WriteSettings();
     WriteSuperGlobals();
 }
@@ -212,7 +212,7 @@ void MainWindow::Start()
         geometry.fheight = sourceHeight / geometry.colMonoScale;
     });
 
-    loadSliceData(requireProject()->currentFile());
+    loadSliceData(*requireProject(), requireProject()->currentFile());
     SliceSelectorList->setCurrentRow(requireProject()->currentFile());
 
     requireProject()->updateGeometry([sourceWidth](ProjectGeometry &geometry)

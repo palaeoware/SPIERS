@@ -74,8 +74,8 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
         // get data from the grey array
         memcpy(LCE_sample.data(), greyArrays[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
         //get the per pixel locks - need to load current masks and locks file first
-        loadMasks(requireProject()->currentFile());
-        loadLocks(requireProject()->currentFile());
+        loadMasks(*requireProject(), requireProject()->currentFile());
+        loadLocks(*requireProject(), requireProject()->currentFile());
 
         got_LCE_sample = true;
     }

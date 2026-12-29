@@ -26,14 +26,14 @@
 class Project;
 
 /// Loads the masks of working slice @p fnum into the project's mask buffer (mask numbers the project lacks read as 0)
-extern void loadMasks(int fnum);
+extern void loadMasks(Project &project, int fnum);
 /// Queues the project's mask buffer for writing as working slice @p fnum's masks and caches it
-extern void saveMasks(int fnum);
+extern void saveMasks(Project &project, int fnum);
 /// The masks of slice @p fnum of @p project as a separate array, without touching its mask buffer (as readSegmentImage())
 extern QByteArray readMasks(Project &project, const QString &workingFolder, int fnum);
 /// Reads the masks file of source slice @p fnum into @p array, without the cache (expected @p expectedsize bytes uncompressed)
-extern WorkingFileRead readMasksFileDirect(int fnum, int expectedsize, QByteArray *array);
+extern WorkingFileRead readMasksFileDirect(Project &project, int fnum, int expectedsize, QByteArray *array);
 /// Writes @p array as the masks file of source slice @p fnum at once, without the cache
-extern void writeMasksFileDirect(int fnum, QByteArray array);
+extern void writeMasksFileDirect(Project &project, int fnum, QByteArray array);
 
 #endif // MASKFILES_H

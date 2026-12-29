@@ -20,9 +20,11 @@
 
 #include <QString>
 
+class Project;
+
 /// Loads the source image of working slice @p fnum into the project's colour buffer, from the cache or the file
-extern void loadSourceImage(int fnum);
+extern void loadSourceImage(Project &project, int fnum);
 /// Loads the source image @p fname into the project's colour buffer, without the cache; false if the user went on without it (black)
-extern bool loadSourceImageFile(QString fname);
+extern bool loadSourceImageFile(Project &project, QString fname);
 
 #endif // SOURCEIMAGEFILES_H

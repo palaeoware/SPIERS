@@ -38,9 +38,9 @@ void setSegmentImageLoadFailedHandler(const std::function<void(const QString &fi
     s_segmentImageLoadFailedHandler = handler;
 }
 
-bool readSegmentFileDirect(int fnum, int seg, QImage *greydata)
+bool readSegmentFileDirect(Project &project, int fnum, int seg, QImage *greydata)
 {
-    QString sfname = segmentFileStem(requireProject()->slices().fullFiles.at(fnum), requireProject()->settingsFileName(), seg);
+    QString sfname = segmentFileStem(project.slices().fullFiles.at(fnum), project.settingsFileName(), seg);
 
     if (QFile(sfname + ".bmp").exists()) sfname += ".bmp";
     else if (QFile(sfname + ".png").exists()) sfname += ".png";
@@ -209,15 +209,14 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
     Caches[newcache]->CalcMySize();
 }
 
-void loadSegmentImage(int fnum, int seg)
+void loadSegmentImage(Project &project, int fnum, int seg)
 //Get info from segment file
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    Project &project = *requireProject();
+    PixelBuffersLocker pixelsLocker(project);
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QList<QImage *> &greyArrays = project.greyArrays();
     while (greyArrays.count() <= seg) greyArrays.append(static_cast<QImage *>(nullptr)); //put in a blank if we don't have enough!
-    loadGreyInto(project, requireProject()->settingsFileName(), true, fnum, seg, greyArrays[seg]);
+    loadGreyInto(project, project.settingsFileName(), true, fnum, seg, greyArrays[seg]);
 }
 
 QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum, int seg)
@@ -230,11 +229,11 @@ QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum
     return result;
 }
 
-void writeSegmentFileDirect(int fnum, int seg, QImage greydata)
+void writeSegmentFileDirect(Project &project, int fnum, int seg, QImage greydata)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     QString Fname = slices.fullFiles.at(fnum);
-    QString sfname = segmentFileStem(Fname, requireProject()->settingsFileName(), seg);
+    QString sfname = segmentFileStem(Fname, project.settingsFileName(), seg);
 
     QString sfnamebmp = sfname + ".bmp";
     QString sfnamepng = sfname + ".png";
@@ -252,30 +251,30 @@ void writeSegmentFileDirect(int fnum, int seg, QImage greydata)
     }
 }
 
-void saveSegmentImage(int fnum, int seg)
+void saveSegmentImage(Project &project, int fnum, int seg)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<Cache *> &Caches = requireProject()->sliceCache().entries;
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    requireProject()->setFileDirty(fnum, true);
+    PixelBuffersLocker pixelsLocker(project);
+    QList<Cache *> &Caches = project.sliceCache().entries;
+    QList<QImage *> &greyArrays = project.greyArrays();
+    project.setFileDirty(fnum, true);
 
-    QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
+    QRecursiveMutex &cacheMutex = project.sliceCache().mutex();
     cacheMutex.lock();
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     QString Fname = slices.files.at(fnum);
-    QString sfname = segmentFileStem(Fname, requireProject()->settingsFileName(), seg);
-    if (requireProject()->fileUnreadable(Fname))
+    QString sfname = segmentFileStem(Fname, project.settingsFileName(), seg);
+    if (project.fileUnreadable(Fname))
     {
         cacheMutex.unlock();
         return; // generated from the black stand-in for an unreadable source image: never written over the segment
     }
 
     //the file is written in the background (.bmp uncompressed, .png compressed)
-    requireProject()->sliceWriter().writeImage(sfname, *greyArrays[seg], appSettings().fileCompressionLevel());
+    project.sliceWriter().writeImage(sfname, *greyArrays[seg], appSettings().fileCompressionLevel());
 
     //and insert into cache
     //qDebug()<<"GCI3";
-    int newcache = obtainSliceCacheIndex(fnum); //gets index (may be new) for this to be cached in
+    int newcache = obtainSliceCacheIndex(project, fnum); //gets index (may be new) for this to be cached in
 
     //Caching
     if (appSettings().cacheCompressionLevel() == 0)

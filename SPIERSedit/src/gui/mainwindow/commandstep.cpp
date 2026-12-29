@@ -85,7 +85,7 @@ public:
     {
         m_current = ThreeDStrokeSlice();
         if (!m_recording || slice == requireProject()->currentFile()) return;
-        loadSliceData(slice);
+        loadSliceData(*requireProject(), slice);
         m_current.slice = slice;
         m_current.area = m_area;
         m_current.segments = m_segments;

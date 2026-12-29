@@ -29,71 +29,71 @@
 
 #include <QMutexLocker>
 
-void forgetCachedSegmentImages() //use after deleting a segment!
+void forgetCachedSegmentImages(Project &project) //use after deleting a segment!
 {
-    QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
-    requireProject()->sliceCache().invalidateGreyData();
+    QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
+    project.sliceCache().invalidateGreyData();
 }
 
-void clearSliceCache() //use after deleting a segment and similar circs
+void clearSliceCache(Project &project) //use after deleting a segment and similar circs
 {
-    QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
-    requireProject()->sliceCache().clear();
+    QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
+    project.sliceCache().clear();
 }
 
-int sliceCacheIndex(int fnum)
+int sliceCacheIndex(Project &project, int fnum)
 {
-    return requireProject()->sliceCache().indexOf(fnum);
+    return project.sliceCache().indexOf(fnum);
 }
 
-int obtainSliceCacheIndex(int fnum)
+int obtainSliceCacheIndex(Project &project, int fnum)
 {
-    return requireProject()->sliceCache().obtainIndex(fnum, requireProject()->segmentCount(), cacheMemoryLimit());
+    return project.sliceCache().obtainIndex(fnum, project.segmentCount(), cacheMemoryLimit());
 }
 
-void loadSliceData(int fnum)
+void loadSliceData(Project &project, int fnum)
 //Load all info for currentfile into arrays
 {
-    const int segmentCount = requireProject()->segmentCount();
+    const int segmentCount = project.segmentCount();
     int n;
     if (fnum < 0)
     {
         fnum += 10000;
-        loadSourceImage(fnum);
+        loadSourceImage(project, fnum);
 
         for (n = 0; n < segmentCount; n++)
-            loadSegmentImage(fnum, n);
+            loadSegmentImage(project, fnum, n);
 
-        loadMasks(fnum);
+        loadMasks(project, fnum);
 
-        loadLocks(fnum);
+        loadLocks(project, fnum);
         return;
     }
 
-    loadSourceImage(fnum);
+    loadSourceImage(project, fnum);
 
-    for (n = 0; n < segmentCount; n++) loadSegmentImage(fnum, n);
+    for (n = 0; n < segmentCount; n++) loadSegmentImage(project, fnum, n);
 
-    loadMasks(fnum);
+    loadMasks(project, fnum);
 
-    loadLocks(fnum);
+    loadLocks(project, fnum);
 
     return;
 }
 
-void saveChangedSliceData(int fnum)
+void saveChangedSliceData(Project &project, int fnum)
 {
-    const QList<Segment *> segments = requireProject()->segments();
-    const int segmentCount = requireProject()->segmentCount();
+    const QList<Segment *> segments = project.segments();
+    const int segmentCount = project.segmentCount();
     //save all data for this slice
     for (int i = 0; i < segmentCount; i++)
     {
-        if (segments[i]->Dirty) saveSegmentImage(fnum, i);
+        if (segments[i]->Dirty) saveSegmentImage(project, fnum, i);
         segments[i]->Dirty = false;
     }
-    const bool masksWereDirty = requireProject()->masksDirty();
-    if (masksWereDirty) saveMasks(fnum);
-    if (requireProject()->locksDirty()) saveLocks(fnum);
-    requireProject()->setMasksDirty(false);
-    requireProject()->setLocksDirty(false);
+    const bool masksWereDirty = project.masksDirty();
+    if (masksWereDirty) saveMasks(project, fnum);
+    if (project.locksDirty()) saveLocks(project, fnum);
+    project.setMasksDirty(false);
+    project.setLocksDirty(false);
 }

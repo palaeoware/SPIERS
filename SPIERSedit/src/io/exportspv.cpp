@@ -461,7 +461,7 @@ void ExportSPV::MeasureVols()
 
     m_progress.begin("Counting voxels in volume...");
 
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     WriteSettings();
     m_progress.setMaximum(ActualOutputObjectCount);
 
@@ -476,7 +476,7 @@ void ExportSPV::MeasureVols()
 
     DoOutputRecursive(&translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1, asize, filesused, awidth, aheight, static_cast<QDataStream *>(nullptr), &stretches);
 
-    loadSliceData(requireProject()->currentFile());
+    loadSliceData(*requireProject(), requireProject()->currentFile());
     m_progress.end();
     Message(CountMessage);
 }
@@ -610,7 +610,7 @@ void ExportSPV::RunLegacy(int flag)
 
     m_progress.begin("Creating SPIERSview file...");
 
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     WriteSettings();
     m_progress.setMaximum(ActualOutputObjectCount);
 
@@ -627,7 +627,7 @@ void ExportSPV::RunLegacy(int flag)
     {
         File.close();
         File.remove();
-        loadSliceData(requireProject()->currentFile());
+        loadSliceData(*requireProject(), requireProject()->currentFile());
         m_progress.end();
         return;
     }
@@ -661,7 +661,7 @@ void ExportSPV::RunLegacy(int flag)
     }
 
     File.close();
-    loadSliceData(requireProject()->currentFile());
+    loadSliceData(*requireProject(), requireProject()->currentFile());
     m_progress.end();
 
     qDebug() << "file:" + outputfile;
@@ -851,7 +851,7 @@ void ExportSPV::Run(int flag)
 
     for (n = 0; n <= (filesused + 1); n++) out << stretches2[n];
 
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     WriteSettings();
     m_progress.begin("Creating SPIERSview file...");
 
@@ -939,8 +939,8 @@ void ExportSPV::Run(int flag)
                 if (usefile >= slices.fileCount) usefile = slices.fileCount - 1;
 
                 // Sequential: writes to the project's grey arrays and masks
-                for (int j = 0; j < segmentCount; j++) loadSegmentImage(usefile, j);
-                loadMasks(usefile);
+                for (int j = 0; j < segmentCount; j++) loadSegmentImage(*requireProject(), usefile, j);
+                loadMasks(*requireProject(), usefile);
 
                 // Parallel: the grey arrays, masks, segments and curves are now
                 // read-only; each object writes only to its own arrays.
@@ -1111,8 +1111,8 @@ void ExportSPV::Run(int flag)
     }
 
     // Restore slice data for the currently displayed file
-    for (int j = 0; j < segmentCount; j++) loadSegmentImage(requireProject()->currentFile(), j);
-    loadMasks(requireProject()->currentFile());
+    for (int j = 0; j < segmentCount; j++) loadSegmentImage(*requireProject(), requireProject()->currentFile(), j);
+    loadMasks(*requireProject(), requireProject()->currentFile());
 
     // Write all compressed data per object
     foreach (OutputObject *Object, outlist)
@@ -1170,7 +1170,7 @@ void ExportSPV::Run(int flag)
     }
 
     File.close();
-    loadSliceData(requireProject()->currentFile());
+    loadSliceData(*requireProject(), requireProject()->currentFile());
     m_progress.end();
 
     if (m_progress.stopped())

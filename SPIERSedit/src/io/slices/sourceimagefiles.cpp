@@ -79,34 +79,34 @@ static bool readSourceImage(Project &project, const QString &path, const Project
     }
 }
 
-bool loadSourceImageFile(QString fname)
+bool loadSourceImageFile(Project &project, QString fname)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QImage &colourBuffer = requireProject()->colourArray();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    PixelBuffersLocker pixelsLocker(project);
+    QImage &colourBuffer = project.colourArray();
+    const ProjectGeometry geometry = project.geometry();
 
     QImage Data;
-    const bool read = readSourceImage(*requireProject(), fname, geometry, Data);
+    const bool read = readSourceImage(project, fname, geometry, Data);
     normalizeIndexedSourceImage(Data);
     colourBuffer = Data;
     return read;
 }
 
-void loadSourceImage(int fnum)
+void loadSourceImage(Project &project, int fnum)
 //Get info from colour file
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<Cache *> &Caches = requireProject()->sliceCache().entries;
-    QImage &colourBuffer = requireProject()->colourArray();
-    QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
+    PixelBuffersLocker pixelsLocker(project);
+    QList<Cache *> &Caches = project.sliceCache().entries;
+    QImage &colourBuffer = project.colourArray();
+    QRecursiveMutex &cacheMutex = project.sliceCache().mutex();
     cacheMutex.lock();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectSlices slices = project.slices();
+    const ProjectGeometry geometry = project.geometry();
     //check cache
     int i;
     if (appSettings().renderCache()) goto past;
 
-    i = sliceCacheIndex(fnum);
+    i = sliceCacheIndex(project, fnum);
     if (i >= 0)
     {
         //Use cache copy
@@ -133,7 +133,7 @@ past:  //so can get here with a valid cache entry but no colour file
 //      qDebug()<<"Didn't find cache entry, loading from disk";
 
         QImage Data;
-        const bool read = readSourceImage(*requireProject(), slices.files.at(fnum), geometry, Data);
+        const bool read = readSourceImage(project, slices.files.at(fnum), geometry, Data);
         normalizeIndexedSourceImage(Data);
         colourBuffer = Data;
 
@@ -141,7 +141,7 @@ past:  //so can get here with a valid cache entry but no colour file
         {
             //Store a copy in cache
 
-            int newcache = obtainSliceCacheIndex(fnum); //gets index (may be new) for this to be cached in
+            int newcache = obtainSliceCacheIndex(project, fnum); //gets index (may be new) for this to be cached in
             //store data
             if (appSettings().cacheCompressionLevel() == 0) //no compression -stash data
             {
@@ -169,7 +169,7 @@ past:  //so can get here with a valid cache entry but no colour file
     // Cached data created by older code may still contain palette indices.
     normalizeIndexedSourceImage(colourBuffer);
     const bool greyImage = colourBuffer.format() == QImage::Format_Indexed8 || colourBuffer.format() == QImage::Format_Grayscale8;
-    requireProject()->updateGeometry([greyImage](ProjectGeometry &geometry)
+    project.updateGeometry([greyImage](ProjectGeometry &geometry)
     {
         geometry.greyImage = greyImage;
         geometry.cwidth4 = greyImage ? ProjectGeometry::paddedWidth(geometry.cwidth) : geometry.cwidth;

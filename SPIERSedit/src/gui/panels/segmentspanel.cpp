@@ -353,7 +353,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
 
     // The cache is emptied and the slice reloaded from disk below: save this
     // slice's unsaved painting first, as segment delete does.
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
 
     // The files first (Escape stops their writing): the segment is added only once all exist
     {
@@ -382,9 +382,9 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     // count grows: the 3D preview build reads the cache under it.
     QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();
     cacheMutex.lock();
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     requireProject()->adjustSegmentCount(1);
-    loadSliceData(requireProject()->currentFile());
+    loadSliceData(*requireProject(), requireProject()->currentFile());
 
     m_items[m->Id] = item; //store pointer
     refreshItem(item, requireProject()->segmentCount() - 1);
@@ -402,7 +402,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
 {
     const int segmentCount = requireProject()->segmentCount();
     const ProjectSlices slices = requireProject()->slices();
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     const QList<int> list = selectedSegments();
     if (list.count() == segmentCount)
     {
@@ -419,7 +419,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
             // Hold the slice cache's lock while the segment files are deleted and
             // renamed: the 3D preview build reads the cache, and the files, under it.
             QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
-            clearSliceCache();
+            clearSliceCache(*requireProject());
             ProgressDialog dialog;
             deleteSegments(dialog, list);
 
@@ -427,8 +427,8 @@ void SegmentsPanel::on_SegmentDelete_pressed()
             refresh();
             m_window->curvesPanel->refresh();
             m_window->mainToolboxPanel->refreshSegmentBoxes();
-            forgetCachedSegmentImages();
-            loadSliceData(requireProject()->currentFile());
+            forgetCachedSegmentImages(*requireProject());
+            loadSliceData(*requireProject(), requireProject()->currentFile());
             ShowImage(m_window->graphicsView);
             m_window->ResetUndo();
             m_window->mlInterface()->ResetRFAndSample();

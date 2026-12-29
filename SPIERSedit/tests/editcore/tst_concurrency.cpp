@@ -87,7 +87,7 @@ void runEditScript(bool withPreviewBuilds)
         QCoreApplication::processEvents();
     }
     Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
 }
 
 /**
@@ -132,7 +132,7 @@ QStringList runBrightenScript(bool withPreviewBuilds)
         fingerprints.append(QStringLiteral("slice %1 %2").arg(slice).arg(Harness::currentSliceFingerprint()));
     }
     Harness::window()->preview3DAutoRenderChk->setChecked(true);
-    saveChangedSliceData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     return fingerprints;
 }
 
@@ -621,7 +621,7 @@ void TestConcurrency::readsSeeQueuedSliceWrites()
     const bool savedRenderCache = appSettings().renderCache();
     appSettings().setCacheMemoryMB(0);
     appSettings().setRenderCache(true);
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     writer.setWriteDelay(300);
 
     Harness::gotoSlice(3);
@@ -643,13 +643,13 @@ void TestConcurrency::readsSeeQueuedSliceWrites()
     Harness::gotoSlice(0);
     const QString onDisk = [&]
     {
-        clearSliceCache();
+        clearSliceCache(*requireProject());
         Harness::gotoSlice(3);
         return Harness::currentSliceFingerprint();
     }();
     appSettings().setCacheMemoryMB(savedCacheMemory);
     appSettings().setRenderCache(savedRenderCache);
-    clearSliceCache();
+    clearSliceCache(*requireProject());
     Harness::gotoSlice(0);
 
     QVERIFY2(pendingAtRead > 0, "slice 3's files were already written, so this test checks nothing");

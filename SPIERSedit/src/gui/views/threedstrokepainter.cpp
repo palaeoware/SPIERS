@@ -202,26 +202,26 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
         switch (requireProject()->currentMode())
         {
         case EditMode::Brighten:
-            for (int n = 0; n < segmentCount; n++) loadSegmentImage(file, n);
+            for (int n = 0; n < segmentCount; n++) loadSegmentImage(*requireProject(), file, n);
             break;
         case EditMode::Mask:
-            loadMasks(file);
+            loadMasks(*requireProject(), file);
             break;
         case EditMode::Lock:
-            loadLocks(file);
+            loadLocks(*requireProject(), file);
             break;
         case EditMode::Segment:
         {
             // The segment brush reads and writes the masks and locks only when it applies them;
             // when it does not, the buffers keep another slice's, unchanged, and are not saved
             const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-            for (int n = 0; n < segmentCount; n++) loadSegmentImage(file, n);
-            if (brushSettings.segmentAppliesMasks) loadMasks(file);
-            if (brushSettings.segmentAppliesLocks) loadLocks(file);
+            for (int n = 0; n < segmentCount; n++) loadSegmentImage(*requireProject(), file, n);
+            if (brushSettings.segmentAppliesMasks) loadMasks(*requireProject(), file);
+            if (brushSettings.segmentAppliesLocks) loadLocks(*requireProject(), file);
             break;
         }
         default: //recalc reads the colour data too
-            loadSliceData(file);
+            loadSliceData(*requireProject(), file);
             break;
         }
     };
@@ -290,7 +290,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
             progress.stopRequested();
             sinceEvents.restart();
         }
-        saveChangedSliceData(wfile);
+        saveChangedSliceData(*requireProject(), wfile);
         if (progress.stopWasRequested()) //stop with this slice saved; the current slice is reloaded below
         {
             done = true;
@@ -361,15 +361,15 @@ past:
         {
             ThreeDStroke::loadSlice(record);
             ThreeDStroke::restore(record, false);
-            saveChangedSliceData(record.slice);
+            saveChangedSliceData(*requireProject(), record.slice);
         }
     }
     progress.end();
-    loadSliceData(requireProject()->currentFile());
+    loadSliceData(*requireProject(), requireProject()->currentFile());
     if (cancelled && currentSliceBefore && keepRecords) //and the current slice as it was before the drag
     {
         ThreeDStroke::unpack(*currentSliceBefore, currentSliceBefore->before);
-        saveChangedSliceData(requireProject()->currentFile());
+        saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     }
     guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true), 0);
     guiState().setTimersPaused(timersWerePaused);

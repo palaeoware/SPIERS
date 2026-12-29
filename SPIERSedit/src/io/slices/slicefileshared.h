@@ -39,9 +39,9 @@ enum class WorkingFileRead
 /// The slice cache memory limit from the Cache Memory setting
 qint64 cacheMemoryLimit();
 /// Index of the open project's slice cache entry for slice @p fnum, or -1
-int sliceCacheIndex(int fnum);
+int sliceCacheIndex(Project &project, int fnum);
 /// Index of the open project's slice cache entry for slice @p fnum, made if there is none
-int obtainSliceCacheIndex(int fnum);
+int obtainSliceCacheIndex(Project &project, int fnum);
 /// After @p path could not be read: whether to try again (asks the user the first time; see the definition)
 bool retryRead(Project &project, const QString &path, const QString &message);
 /// Writes @p contents to the working file @p path at once, asking while it fails; whether it was written

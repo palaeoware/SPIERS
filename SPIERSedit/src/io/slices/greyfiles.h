@@ -26,17 +26,17 @@
 class Project;
 
 /// Loads segment @p seg of working slice @p fnum into the project's grey arrays, from the cache, the writer's queue or the file
-extern void loadSegmentImage(int fnum, int seg);
+extern void loadSegmentImage(Project &project, int fnum, int seg);
 /// Queues segment @p seg of working slice @p fnum for writing and caches it (not for a source image the user went on without)
-extern void saveSegmentImage(int fnum, int seg);
+extern void saveSegmentImage(Project &project, int fnum, int seg);
 /// Segment @p seg of slice @p fnum of @p project as a separate image, without touching its grey arrays.
 /// For other threads: @p workingFolder is the project's settings file name, read on the GUI thread; no dialogs
 extern QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum, int seg);
 /// Called when a segment image of the shown slice cannot be read, with its file; the loader then reads it again, until it loads. Without one, the segment is blank.
 void setSegmentImageLoadFailedHandler(const std::function<void(const QString &file)> &handler);
 /// Writes @p greydata as segment @p seg of source slice @p fnum at once (.bmp, or .png when compressed), without the cache
-extern void writeSegmentFileDirect(int fnum, int seg, QImage greydata);
+extern void writeSegmentFileDirect(Project &project, int fnum, int seg, QImage greydata);
 /// Reads segment @p seg of source slice @p fnum from its file into @p greydata; false if it has none
-extern bool readSegmentFileDirect(int fnum, int seg, QImage *greydata);
+extern bool readSegmentFileDirect(Project &project, int fnum, int seg, QImage *greydata);
 
 #endif // GREYFILES_H
