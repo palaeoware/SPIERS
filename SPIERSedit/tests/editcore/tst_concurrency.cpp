@@ -466,7 +466,7 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
         QCOMPARE(requireProject()->segmentCount(), 2);
         QCOMPARE(requireProject()->segments().count(), 2);
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         QCOMPARE(requireProject()->greyArrays().count(), 2);
     }
 }
@@ -535,7 +535,7 @@ void TestConcurrency::previewWorkerSlices()
     const int segmentCount = requireProject()->segmentCount();
     const PreviewWidget::RenderMode modes[] = {PreviewWidget::RenderMode::SegmentMode, PreviewWidget::RenderMode::OutputMode};
     const int steps[] = {1, 3};
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage> greySnapshot;
     for (QImage *grey : requireProject()->greyArrays())
     {

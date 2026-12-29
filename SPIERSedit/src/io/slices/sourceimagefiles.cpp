@@ -81,7 +81,7 @@ static bool readSourceImage(Project &project, const QString &path, const Project
 
 bool loadSourceImageFile(QString fname)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -95,7 +95,7 @@ bool loadSourceImageFile(QString fname)
 void loadSourceImage(int fnum)
 //Get info from colour file
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QImage &colourBuffer = requireProject()->colourArray();
     QRecursiveMutex &cacheMutex = requireProject()->sliceCache().mutex();

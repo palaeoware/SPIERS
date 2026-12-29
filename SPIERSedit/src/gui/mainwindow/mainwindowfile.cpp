@@ -184,7 +184,7 @@ void MainWindow::ReplaceWithFreshProject()
 void MainWindow::Start()
 //runs after new dataset loaded
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     outputObjectsPanel->endRegroupMode(); //after a resample too
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();

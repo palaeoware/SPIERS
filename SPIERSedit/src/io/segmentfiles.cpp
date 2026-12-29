@@ -84,7 +84,7 @@ void deleteSegments(WorkProgress &progress, QList <int> list)
 {
     // Renames and removes working files: queued writes first
     requireProject()->sliceWriter().flush();
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
     const QList<Curve *> curves = requireProject()->curves();

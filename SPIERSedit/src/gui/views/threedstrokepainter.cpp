@@ -55,7 +55,7 @@ const QList<QPoint> &ThreeDStrokePainter::path() const
 
 void ThreeDStrokePainter::begin(StrokeButton button)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     m_active = true;
     m_button = button;
     m_path.clear();
@@ -119,7 +119,7 @@ qint64 ThreeDStrokePainter::estimateUndoBytes(const QList<QPoint> &path)
 
 void ThreeDStrokePainter::prepareSlice(QVector<uchar> *lceSample, QByteArray *locks)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     if (requireProject()->currentMode() != EditMode::Recalc)
     {
         return;
@@ -179,7 +179,7 @@ void ThreeDStrokePainter::paintPoint(int x, int y, StrokeButton button, QVector<
 bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &path, StrokeButton button, const ThreeDStrokeSlice *currentSliceBefore,
                                  QList<ThreeDStrokeSlice> *changes, bool keepRecords)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QVector<uchar> LCE_sample; /// Recalc in LCE generation: each slice's grey sample
     const ProjectSlices slices = requireProject()->slices();
     const QRect area = ThreeDStroke::pathArea(path);
@@ -192,7 +192,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
     const bool timersWerePaused = guiState().timersPaused();
     guiState().setTimersPaused(true);
     // and the 3D preview's rebuild waits, rather than holding the slice cache that each save needs
-    EditorWorkScope editorWork;
+    EditorWorkScope editorWork(*requireProject());
 
     // Each mode loads only the buffers its brush reads and writes; the slices
     // are saved through saveChangedSliceData, which writes only what is dirty

@@ -224,7 +224,7 @@ void mergePixelChangesIntoStep(UndoEvent *step)
 QList<UndoPixelChange> pixelChangesSinceBaseline()
 {
     QList<UndoPixelChange> changes;
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const ProjectUndoHistory::PixelBaseline &baseline = requireProject()->undoHistory().pixelBaseline();
     const QByteArray &masks = requireProject()->masks();
     const QByteArray &locks = requireProject()->locks();
@@ -274,7 +274,7 @@ QList<UndoPixelChange> pixelChangesSinceBaseline()
 
 void CaptureUndoBaseline()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     ProjectUndoHistory::PixelBaseline &baseline = requireProject()->undoHistory().pixelBaseline();
     baseline.valid = true;
     baseline.slice = requireProject()->currentFile();
@@ -286,7 +286,7 @@ void CaptureUndoBaseline()
 
 bool ResetToUndoBaseline()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const ProjectUndoHistory::PixelBaseline &baseline = requireProject()->undoHistory().pixelBaseline();
     if (!baseline.valid || baseline.slice != requireProject()->currentFile())
     {
@@ -588,7 +588,7 @@ UndoOutputSettings CurrentOutputSettings()
 
 void ApplyUndoPixelChanges(const UndoEvent &event)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QByteArray &masks = requireProject()->masks();
     QByteArray &locks = requireProject()->locks();
     QList<QImage *> &greyArrays = requireProject()->greyArrays();

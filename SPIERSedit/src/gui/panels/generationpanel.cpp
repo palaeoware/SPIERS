@@ -341,7 +341,7 @@ void GenerationPanel::on_SpinBoxRangeTop_valueChanged(int v)
 void GenerationPanel::on_SetCentre_clicked()
 {
     CommandStep undoStep(m_window, QStringLiteral("Set radial centre"));
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectSlices slices = requireProject()->slices();
     if (slices.fileCount == 0) return;

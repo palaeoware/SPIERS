@@ -58,7 +58,7 @@ SliceScene::SliceScene() : QGraphicsScene()
 
 void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const ProjectGeometry geometry = requireProject()->geometry();
 
@@ -400,7 +400,7 @@ void SliceScene::finishThreeDStroke()
 void SliceScene::MouseUp()
 //Handle mouse release - mainly resetting of dirty array
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     finishThreeDStroke();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const ProjectGeometry geometry = requireProject()->geometry();

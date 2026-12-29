@@ -39,7 +39,7 @@ WorkingFileRead readLocksFileDirect(int fnum, int expectedsize, QByteArray *arra
 void loadLocks(int fnum)
 //Load the locks as a byte array
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     Project &project = *requireProject();
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     loadWorkingByteFile(project, LOCKS_FILE, project.settingsFileName(), true, fnum, project.locks());
@@ -47,6 +47,6 @@ void loadLocks(int fnum)
 
 void saveLocks(int fnum)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     saveWorkingByteFile(*requireProject(), LOCKS_FILE, fnum, requireProject()->locks());
 }

@@ -28,7 +28,7 @@
 
 bool copyMasksToSlices(WorkProgress &progress, int fromfile, const QList<int> &selectedSlices, const QList<int> &selectedMasks)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const ProjectSlices slices = requireProject()->slices();
@@ -88,7 +88,7 @@ bool copyMasksToSlices(WorkProgress &progress, int fromfile, const QList<int> &s
 
 bool copyMasksToCurrentSlice(int fromfile, const QList<int> &selectedMasks) //this is copy from selected TO currentfile
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     if (selectedMasks.isEmpty())
@@ -117,7 +117,7 @@ bool copyMasksToCurrentSlice(int fromfile, const QList<int> &selectedMasks) //th
 
 bool masksFromCurves(WorkProgress &progress, const QList<int> &selectedSlices, const QList<int> &selectedCurves) //create a mask from a curve
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();

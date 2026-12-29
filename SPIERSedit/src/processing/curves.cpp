@@ -690,7 +690,7 @@ bool ReleaseAutomatedCurveNode(
 
 void ScanlineFill(int c, CurveColours colours, QImage *Thresh, class PointList *LPointList)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();
@@ -1024,7 +1024,7 @@ void DrawCurveOutput(int c, int file, uchar *data, QList <bool> *UseMasks, bool 
 
 void DrawCurve(int c, CurveColours colours, int file, QImage *Thresh)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Curve *> curves = requireProject()->curves();

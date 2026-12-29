@@ -341,7 +341,7 @@ void SegmentsPanel::refresh()
 
 void SegmentsPanel::on_SegmentAdd_pressed()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     //New Segment
     //Creates a new segment and adds it to the list

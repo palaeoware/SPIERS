@@ -750,7 +750,7 @@ bool PaintBrush::draw(int x, int y)
 
 void PaintBrush::brighten(int x, int y, int segment, int effect)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
@@ -860,7 +860,7 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
 
 void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
@@ -916,7 +916,7 @@ void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
 void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
 {
     const ProjectGenerationSettings generation = requireProject()->generationSettings(); // read once, not per pixel
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &dirtyBuffer = requireProject()->dirtyPixels();
     const QList<Segment *> segments = requireProject()->segments();
@@ -967,7 +967,7 @@ void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByte
 
 void PaintBrush::mask(int x, int y, int mask)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
     const int maxUsedMask = requireProject()->maxUsedMask();
@@ -1006,7 +1006,7 @@ void PaintBrush::mask(int x, int y, int mask)
 
 void PaintBrush::lock(int x, int y, int effect)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QByteArray &lockBuffer = requireProject()->locks();
     const ProjectGeometry geometry = requireProject()->geometry();
     int n;
@@ -1042,7 +1042,7 @@ void PaintBrush::lock(int x, int y, int effect)
 
 void PaintBrush::segment(int x, int y, int effect)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const ProjectBrushSettings brushSettings = requireProject()->brushSettings(); // read once, not per pixel
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();

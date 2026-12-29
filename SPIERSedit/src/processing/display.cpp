@@ -89,7 +89,7 @@ double FindDistanceToSegment(
 QByteArray *GetGradientArray()
 {
     const ProjectGenerationSettings generation = requireProject()->generationSettings();
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const QList<Curve *> curves = requireProject()->curves();
     const int maxUsedMask = requireProject()->maxUsedMask();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -160,7 +160,7 @@ QByteArray *GetGradientArray()
 
 QVector<int> GetSegmentMap()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
@@ -205,7 +205,7 @@ QVector<int> GetSegmentMap()
 
 QImage GenerateThresh()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const ProjectDisplaySettings display = requireProject()->displaySettings();
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
@@ -498,7 +498,7 @@ uint32_t SampleHash(int x, int y, int z)
 //A few other simplfications too
 QList<LabelledPoint> GenerateLabels(const QList<int> &sliceIndexes, int percentage, const std::function<void(int)> &sliceStarted)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     const int segmentCount = requireProject()->segmentCount();
@@ -573,7 +573,7 @@ QList<LabelledPoint> GenerateLabels(const QList<int> &sliceIndexes, int percenta
 
 void ResetGreyArrays()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const int segmentCount = requireProject()->segmentCount();
     //the project owns its grey array images (the cache keeps copies of its own)
@@ -586,7 +586,7 @@ void ResetGreyArrays()
 
 void AlterImage(QImage *myimage)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const ProjectDisplaySettings display = requireProject()->displaySettings();
     QImage &colourBuffer = requireProject()->colourArray();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -788,7 +788,7 @@ void AlterImage(QImage *myimage)
 QByteArray DoMaskLocking()
 {
     const ProjectGenerationSettings generation = requireProject()->generationSettings();
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<Mask *> maskSettings = requireProject()->maskSettings();
@@ -853,7 +853,7 @@ QByteArray DoMaskLocking()
 }
 void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -884,7 +884,7 @@ void ApplyRadial(int seg, int fnum, BeamHardening *bh,  bool flag = false)
 void ApplyLCE(int seg, int fnum, bool flag = false)
 {
     const ProjectGenerationSettings generation = requireProject()->generationSettings();
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -918,7 +918,7 @@ void ApplyLCE(int seg, int fnum, bool flag = false)
 //Do LCE - based on MakeLinearGreyScale
 void ApplyGradient(int seg, int fnum)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -967,7 +967,7 @@ void ApplyGradient(int seg, int fnum)
 
 void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     QImage &colourImage = requireProject()->colourArray();
@@ -1011,7 +1011,7 @@ void MakeLinearGreyScale(int seg, int fnum, bool flag = false)
 
 void MakeBlankGreyScale(int seg, int fnum, bool flag = false)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const ProjectGeometry geometry = requireProject()->geometry();
     Q_UNUSED(flag);
@@ -1033,7 +1033,7 @@ void MakeBlankGreyScale(int seg, int fnum, bool flag = false)
 void MakeRangeGreyScale(int seg, int fnum, bool flag = false)
 {
     const ProjectGenerationSettings generation = requireProject()->generationSettings();
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     QImage &colourImage = requireProject()->colourArray();
@@ -1226,7 +1226,7 @@ uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
  **/
 void MakePolyGreyScale(int seg, int fnum, bool flag = false)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     const QList<Segment *> segments = requireProject()->segments();
     QImage &colourImage = requireProject()->colourArray();

@@ -212,7 +212,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
 void loadSegmentImage(int fnum, int seg)
 //Get info from segment file
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     Project &project = *requireProject();
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QList<QImage *> &greyArrays = project.greyArrays();
@@ -254,7 +254,7 @@ void writeSegmentFileDirect(int fnum, int seg, QImage greydata)
 
 void saveSegmentImage(int fnum, int seg)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     requireProject()->setFileDirty(fnum, true);

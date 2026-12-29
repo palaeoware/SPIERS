@@ -26,7 +26,7 @@
 
 extern void ShowInfo(int x, int y)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QVector<int> &segmentMapBuffer = requireProject()->segmentMap();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();

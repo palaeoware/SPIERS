@@ -140,7 +140,7 @@ void ResampleDialog::on_buttonBox_accepted()
     // Reads, renames and rewrites working files directly: queued writes first
     requireProject()->sliceWriter().flush();
     QStringList blankedSlices; /// Slices given blank files because one of theirs could not be read
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
     QByteArray &maskBuffer = requireProject()->masks();

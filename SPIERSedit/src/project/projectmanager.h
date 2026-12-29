@@ -155,30 +155,30 @@ inline ProjectPtr requireProject()
 /**
  *
  * Holds a project's pixel buffers lock (Project::pixelBuffersLock()) until the
- * end of the scope, and keeps the project alive meanwhile. By default, the
- * current project's. Make it the first statement of a function that uses the
- * pixel buffers, before taking any reference to them.
+ * end of the scope. Make it the first statement of a function that uses the
+ * pixel buffers, before taking any reference to them. The caller keeps the
+ * project alive meanwhile (a GUI handler's ProjectPtr, a worker's own).
  *
  **/
 class PixelBuffersLocker
 {
 public:
-    explicit PixelBuffersLocker(ProjectPtr project = requireProject())
-        : m_project(std::move(project))
+    explicit PixelBuffersLocker(Project &project)
+        : m_project(project)
     {
-        m_project->pixelBuffersLock().lock();
+        m_project.pixelBuffersLock().lock();
     }
 
     ~PixelBuffersLocker()
     {
-        m_project->pixelBuffersLock().unlock();
+        m_project.pixelBuffersLock().unlock();
     }
 
     PixelBuffersLocker(const PixelBuffersLocker &) = delete;
     PixelBuffersLocker &operator=(const PixelBuffersLocker &) = delete;
 
 private:
-    ProjectPtr m_project; /// The project whose lock is held
+    Project &m_project; /// The project whose lock is held
 };
 
 /**
@@ -191,22 +191,22 @@ private:
 class EditorWorkScope
 {
 public:
-    explicit EditorWorkScope(ProjectPtr project = requireProject())
-        : m_project(std::move(project))
+    explicit EditorWorkScope(Project &project)
+        : m_project(project)
     {
-        m_project->beginEditorWork();
+        m_project.beginEditorWork();
     }
 
     ~EditorWorkScope()
     {
-        m_project->endEditorWork();
+        m_project.endEditorWork();
     }
 
     EditorWorkScope(const EditorWorkScope &) = delete;
     EditorWorkScope &operator=(const EditorWorkScope &) = delete;
 
 private:
-    ProjectPtr m_project; /// The project marked busy
+    Project &m_project; /// The project marked busy (the caller keeps it alive)
 };
 
 #endif // PROJECTMANAGER_H

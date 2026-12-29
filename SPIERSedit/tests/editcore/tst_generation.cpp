@@ -732,7 +732,7 @@ void TestGeneration::radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice()
     const QString before = Harness::currentSliceFingerprint();
     QString colourBefore;
     {
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         colourBefore = shortHash(QByteArray(reinterpret_cast<const char *>(requireProject()->colourArray().constBits()), requireProject()->colourArray().sizeInBytes()));
     }
 
@@ -740,7 +740,7 @@ void TestGeneration::radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice()
     QCOMPARE(window->generationPanel->labelHardeningData->text(), QStringLiteral("No files with locked (selected) pixels are selected. No measurements made."));
     QVERIFY(!window->bh->HasSample());
     QCOMPARE(Harness::currentSliceFingerprint(), before);
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QCOMPARE(shortHash(QByteArray(reinterpret_cast<const char *>(requireProject()->colourArray().constBits()), requireProject()->colourArray().sizeInBytes())), colourBefore);
 }
 
@@ -760,7 +760,7 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
     Harness::pressGenerate(0);
     Segment *segment = requireProject()->segments()[0];
 
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     // Current-program segment: no polynomial, nothing changes.
     QVERIFY(!HasLegacyPolynomial(segment));
     const QString linear = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);

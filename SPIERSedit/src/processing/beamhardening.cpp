@@ -165,7 +165,7 @@ int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y, const Pr
 
 long BeamHardening::Sample(int slice, int centerX, int centerY)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QImage &colourBuffer = requireProject()->colourArray();
     long count = 0;
     loadSourceImage(slice);

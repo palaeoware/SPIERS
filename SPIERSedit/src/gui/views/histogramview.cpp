@@ -59,7 +59,7 @@ void HistogramView::resizeEvent ( QResizeEvent *event )
  */
 void HistogramView::Refresh()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &lockBuffer = requireProject()->locks();
 

@@ -151,7 +151,7 @@ static void forEachStoredRow(const ThreeDStrokeSlice &record, bool writing, RowF
 
 QByteArray ThreeDStroke::pack(const ThreeDStrokeSlice &record)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QByteArray data;
     forEachStoredRow(record, false, [&data](const uchar *row, qsizetype length, qsizetype)
     {
@@ -162,7 +162,7 @@ QByteArray ThreeDStroke::pack(const ThreeDStrokeSlice &record)
 
 void ThreeDStroke::unpack(const ThreeDStrokeSlice &record, const QByteArray &data)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     forEachStoredRow(record, true, [&data](uchar *row, qsizetype length, qsizetype position)
     {
         std::memcpy(row, data.constData() + position, length);
@@ -171,12 +171,12 @@ void ThreeDStroke::unpack(const ThreeDStrokeSlice &record, const QByteArray &dat
 
 void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool after, const std::function<void(int)> &progress)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     if (records.isEmpty()) return;
     // While other slices are in the editor's buffers the timers must not read them, and the 3D preview waits
     const bool timersWerePaused = guiState().timersPaused();
     guiState().setTimersPaused(true);
-    EditorWorkScope editorWork;
+    EditorWorkScope editorWork(*requireProject());
     const int current = requireProject()->currentFile();
     saveChangedSliceData(current);
     // Decompressing touches no project data, so a batch of records is decompressed at once on the
@@ -343,7 +343,7 @@ void ThreeDStroke::restore(const ThreeDStrokeSlice &record, bool after)
 
 void ThreeDStroke::restore(const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes, bool after, const QList<bool> *parts)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const char *change = changes.changes.constData();
     const char *old = changes.oldValues.constData();
     const qsizetype stored = qMin(changes.changes.size(), changes.oldValues.size());

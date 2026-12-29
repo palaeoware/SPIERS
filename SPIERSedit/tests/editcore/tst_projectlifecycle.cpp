@@ -1301,7 +1301,7 @@ void TestProjectLifecycle::openingAnotherProjectReloadsItsSlices()
         for (int slice = 0; slice < first.slices; slice++)
         {
             Harness::gotoSlice(slice);
-            PixelBuffersLocker pixelsLocker;
+            PixelBuffersLocker pixelsLocker(*requireProject());
             result.append(Harness::currentSliceFingerprint() + QStringLiteral(" | ") + hashImage(requireProject()->colourArray()));
         }
         Harness::gotoSlice(0);
@@ -1761,7 +1761,7 @@ struct ShownSlice
 
 ShownSlice shownSlice()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     return {requireProject()->masks(), requireProject()->locks(), requireProject()->greyArrays().at(0)->copy()};
 }
 
@@ -2151,7 +2151,7 @@ void TestProjectLifecycle::addSegmentStopsOnEscape()
     QCOMPARE(requireProject()->segments().count(), segmentsBefore);
     QCOMPARE(window->segmentsPanel->SegmentsTreeWidget->topLevelItemCount(), segmentsBefore);
     {
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         QCOMPARE(requireProject()->greyArrays().count(), segmentsBefore);
     }
     requireProject()->sliceWriter().flush();
@@ -2421,7 +2421,7 @@ bool writeLegacyCurveFile(const QString &folder, int slice, int curveCount)
 /// The grey value at the middle of the current slice's first segment
 int middleGrey()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const QImage *grey = requireProject()->greyArrays().value(0);
     return grey ? grey->constScanLine(grey->height() / 2)[grey->width() / 2] : -1;
 }
@@ -2736,7 +2736,7 @@ void TestProjectLifecycle::missingSegmentFileLoadsEmpty()
     }
     Harness::gotoSlice(2);
     {
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         const QImage *grey = requireProject()->greyArrays().at(0);
         int nonZero = 0;
         for (int y = 0; y < grey->height(); y++)

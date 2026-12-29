@@ -116,7 +116,7 @@ void writeFile(const QString &path, const QByteArray &contents)
 /// Whether the shown slice's source image is all black (what Continue without it shows)
 bool sourceImageIsBlank()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const QImage &image = requireProject()->colourArray();
     for (int y = 0; y < image.height(); y++)
     {
@@ -134,7 +134,7 @@ bool sourceImageIsBlank()
 /// A copy of the shown slice's masks (@p locks false) or locks
 QByteArray shownBuffer(bool locks)
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     return locks ? QByteArray(requireProject()->locks()) : QByteArray(requireProject()->masks());
 }
 
@@ -444,7 +444,7 @@ void TestFailures::sourceImageReadFailureCanBeRetriedOrSkipped()
     const QByteArray segmentBmpBefore = fileContents(segmentBmp);
     const QByteArray segmentPngBefore = fileContents(segmentPng);
     {
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         requireProject()->greyArrays().at(0)->fill(200); // as a Generate on the black slice might leave it
     }
     requireProject()->segments().at(0)->Dirty = true;

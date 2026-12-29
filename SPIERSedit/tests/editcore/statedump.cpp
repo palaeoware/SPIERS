@@ -442,7 +442,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.add(QStringLiteral("RedoEvents.count"), static_cast<int>(requireProject()->undoHistory().redoSteps().count()));
 
     // Buffers of the slice currently in memory
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     dump.add(QStringLiteral("GA.count"), static_cast<int>(requireProject()->greyArrays().count()));
     for (int i = 0; i < requireProject()->greyArrays().count(); i++)
     {

@@ -58,7 +58,7 @@ static const WorkingByteFile MASKS_FILE = {QStringLiteral("masks"), 1, &masksFil
 void loadMasks(int fnum)
 //Load the masks as a byte array
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     Project &project = *requireProject();
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     loadWorkingByteFile(project, MASKS_FILE, project.settingsFileName(), true, fnum, project.masks());
@@ -77,7 +77,7 @@ QByteArray readMasks(Project &project, const QString &workingFolder, int fnum)
 void saveMasks(int fnum)
 //Save the masks as a byte array
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     saveWorkingByteFile(*requireProject(), MASKS_FILE, fnum, requireProject()->masks());
 }
 

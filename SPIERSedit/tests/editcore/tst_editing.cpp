@@ -580,7 +580,7 @@ void TestEditing::undoHistoryIsTrimmedToTheMemoryLimit()
     };
     auto noise = [](quint32 seed)
     {
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         QImage *grey = requireProject()->greyArrays()[0];
         QRandomGenerator random(seed);
         uchar *bits = grey->bits();
@@ -2714,14 +2714,14 @@ void TestEditing::newProjectClearsStrokeBuffer()
     guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
     guiState().brush().brighten(20, 20, 0, 40); // stroke left open: the buffer now has marks
     {
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         QVERIFY(requireProject()->dirtyPixels().count('\0') < requireProject()->dirtyPixels().size());
     }
 
     // A different name: File > New saves the open project first, so reusing its
     // name would recreate its .spe and the new project would be refused.
     QVERIFY2(freshProject(QStringLiteral("editing_stroke_buffer_next"), &error), qPrintable(error));
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QCOMPARE(requireProject()->dirtyPixels().size(), requireProject()->geometry().fwidth * requireProject()->geometry().fheight);
     QCOMPARE(requireProject()->dirtyPixels().count('\0'), requireProject()->dirtyPixels().size());
 }
@@ -2941,7 +2941,7 @@ void TestEditing::unsavedPaintingSurvivesReloads()
     Harness::pressGenerate(0);
     Harness::gotoSlice(4);
 
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     const QString before = hashImageRows(requireProject()->greyArrays().at(0), requireProject()->geometry().fwidth,
                                          requireProject()->geometry().fheight);
     requireProject()->setCurrentMode(EditMode::Brighten);
@@ -3878,7 +3878,7 @@ void TestEditing::brushShapesPaintTheirFootprint()
                 // The painted pixels of the slice in the editor, about the click
                 auto painted = [&geometry, &centre]()
                 {
-                    PixelBuffersLocker pixelsLocker;
+                    PixelBuffersLocker pixelsLocker(*requireProject());
                     QSet<QPair<int, int>> result;
                     const QByteArray &masks = requireProject()->masks();
                     for (int y = 0; y < geometry.fheight; y++)
@@ -4242,7 +4242,7 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
         {
             Harness::gotoSlice(slice);
             {
-                PixelBuffersLocker pixelsLocker;
+                PixelBuffersLocker pixelsLocker(*requireProject());
                 QByteArray &locks = requireProject()->locks();
                 for (int y = 0; y < geometry.fheight; y++) for (int x = 0; x < geometry.fwidth / 2; x++) locks[(y * geometry.fwidth + x) * 2] = char(255);
             }
@@ -4813,7 +4813,7 @@ void TestEditing::greyRowPaddingIsNotAChange()
 
     // Other padding in the current slice's grey image, saved to the cache as an edit would be
     {
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         QImage *grey = requireProject()->greyArrays()[requireProject()->currentSegment()];
         for (int y = 0; y < grey->height(); y++)
         {
@@ -4973,7 +4973,7 @@ void TestEditing::undoStepsStoreOnlyChanges()
     QVERIFY2(undoPanelProject(QStringLiteral("editing_undo_changes_only"), &error), qPrintable(error));
     qint64 sliceBytes = 0;
     {
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         sliceBytes = requireProject()->masks().size() + requireProject()->locks().size();
         for (const QImage *grey : requireProject()->greyArrays()) sliceBytes += grey->sizeInBytes();
     }

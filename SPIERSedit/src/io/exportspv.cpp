@@ -719,7 +719,7 @@ void ExportSPV::Run(int flag)
     const ProjectOutputSettings output = requireProject()->outputSettings();
     // Reads the whole stack: queued writes first
     requireProject()->sliceWriter().flush();
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage *> &greyArrays = requireProject()->greyArrays();
     QByteArray &maskBuffer = requireProject()->masks();
     const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
