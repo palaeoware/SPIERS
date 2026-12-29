@@ -363,7 +363,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
 
     QString s;
     QTextStream(&s) << "Segment " << requireProject()->segmentCount() + 1;
-    Segment *m = new Segment(s);
+    Segment *m = new Segment(*requireProject(), s);
     requireProject()->addSegment(m);
     QStringList strings;
     strings.append("");
@@ -394,7 +394,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     cacheMutex.unlock();
     //no need to do a showimage - am creating these files empty
     //DumpSettings();
-    ResetFilesDirty();
+    ResetFilesDirty(*requireProject());
     m_window->mlInterface()->ResetRFAndSample();
 }
 
@@ -434,7 +434,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
             m_window->mlInterface()->ResetRFAndSample();
         }
     }
-    ResetFilesDirty();
+    ResetFilesDirty(*requireProject());
 }
 
 void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
@@ -501,7 +501,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
             if (column == 3)
             {
                 segments[i]->Activated = !(segments[i]->Activated);
-                ResetFilesDirty();
+                ResetFilesDirty(*requireProject());
                 guiState().rangeScene()->Refresh();
             }
 

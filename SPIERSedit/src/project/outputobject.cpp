@@ -18,15 +18,15 @@
 #include "project/outputobject.h"
 #include "project/projectmanager.h"
 
-OutputObject::OutputObject(QString name)
+OutputObject::OutputObject(Project &project, QString name)
 {
-    Id = requireProject()->newOutputObjectId();
+    Id = project.newOutputObjectId();
     Name = name;
     Resample = 100;
     Colour[0] = 255;
     Colour[1] = 255;
     Colour[2] = 255;
-    ListOrder = requireProject()->outputObjects().count();
+    ListOrder = project.outputObjects().count();
     IsGroup = false;
     Parent = -1;
     Show = true;
@@ -46,11 +46,11 @@ OutputObject::~OutputObject()
     qDeleteAll(GridArrays.begin(), GridArrays.end());
 }
 
-void OutputObject::SetUpForRender()
+void OutputObject::SetUpForRender(Project &project)
 {
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
+    const int maxUsedMask = project.maxUsedMask();
+    const int segmentCount = project.segmentCount();
+    const ProjectSlices slices = project.slices();
     temparray.clear();
 
     if (CompressedSPVarrays.isEmpty())

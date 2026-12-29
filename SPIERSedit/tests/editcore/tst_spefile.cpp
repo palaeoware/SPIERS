@@ -238,9 +238,9 @@ void TestSpeFile::initTestCase()
     }
 
     // Two curves: the first drawn on slices 1 to 3 and interpolated automatically, the second on one slice
-    Curve *outline = new Curve(QStringLiteral("Outline"));
+    Curve *outline = new Curve(*requireProject(), QStringLiteral("Outline"));
     requireProject()->addCurve(outline);
-    Curve *mark = new Curve(QStringLiteral("Mark"));
+    Curve *mark = new Curve(*requireProject(), QStringLiteral("Mark"));
     requireProject()->addCurve(mark);
     requireProject()->setCurveCount(2);
     for (Curve *curve : {outline, mark})
@@ -264,7 +264,7 @@ void TestSpeFile::initTestCase()
     // A group holding two objects, and one more beside it
     const auto addObject = [](const QString &name, int parent, bool isGroup)
     {
-        OutputObject *object = new OutputObject(name);
+        OutputObject *object = new OutputObject(*requireProject(), name);
         object->Resample = 50 + requireProject()->outputObjects().count();
         object->Colour[0] = 1;
         object->Colour[1] = 2;

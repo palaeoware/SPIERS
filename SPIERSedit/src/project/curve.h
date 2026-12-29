@@ -31,7 +31,7 @@ class Project;
 class Curve
 {
 public:
-    Curve(QString name);
+    Curve(Project &project, QString name);
     ~Curve();
     /**
      *

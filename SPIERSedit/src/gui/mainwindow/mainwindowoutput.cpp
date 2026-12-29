@@ -70,7 +70,7 @@ void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
     if (settings.mirroring != current.mirroring || settings.xyDownsample != current.xyDownsample || settings.zDownsample != current.zDownsample
             || settings.pixelSensitivity != current.pixelSensitivity)
     {
-        ResetFilesDirty();
+        ResetFilesDirty(*requireProject());
     }
 }
 
@@ -118,7 +118,7 @@ void MainWindow::on_actionUngroup_triggered()
     else
     {
         outputObjectsPanel->refresh();
-        ResetFilesDirty();
+        ResetFilesDirty(*requireProject());
     }
     //QMessageBox::information(this,"","returning");
 

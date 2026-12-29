@@ -436,7 +436,7 @@ QList<UndoOutputObjectRecord> CurrentOutputObjectRecords()
 
 Curve *CurveFromRecord(const UndoCurveRecord &record)
 {
-    Curve *curve = new Curve(record.Properties.name); //takes a new Id and colour: both replaced below
+    Curve *curve = new Curve(*requireProject(), record.Properties.name); //takes a new Id and colour: both replaced below
     curve->Id = record.Id;
     for (int c = 0; c < 3; c++) curve->Colour[c] = record.Properties.colour[c];
     curve->Closed = record.Properties.closed;
@@ -452,7 +452,7 @@ Curve *CurveFromRecord(const UndoCurveRecord &record)
 
 OutputObject *OutputObjectFromRecord(const UndoOutputObjectRecord &record)
 {
-    OutputObject *object = new OutputObject(record.Name);
+    OutputObject *object = new OutputObject(*requireProject(), record.Name);
     object->Resample = record.Resample;
     for (int c = 0; c < 3; c++) object->Colour[c] = record.Colour[c];
     object->ComponentMasks = record.ComponentMasks;

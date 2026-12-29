@@ -22,9 +22,9 @@
 #include <climits>
 #include <cmath>
 
-Segment::Segment(QString name)
+Segment::Segment(Project &project, QString name)
 {
-    Id = requireProject()->newSegmentId();
+    Id = project.newSegmentId();
     Name = name;
     quint64 n = static_cast<quint64>(50.0 * static_cast<double>(QRandomGenerator::global()->generate()));
     Colour[0] = 128 + int(static_cast<double>(126) * sin(static_cast<double>(n)));
@@ -65,7 +65,7 @@ Segment::Segment(QString name)
 
     Dirty = false;
     UndoDirty = false;
-    ListOrder = requireProject()->segments().count();
+    ListOrder = project.segments().count();
     Locked = false;
     Activated = true;
 }

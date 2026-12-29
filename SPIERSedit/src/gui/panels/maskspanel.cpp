@@ -267,7 +267,7 @@ void MasksPanel::on_MaskAdd_pressed()
 {
     QString s;
     QTextStream(&s) << "Mask " << requireProject()->maxUsedMask() + 1;
-    Mask *m = new Mask(s);
+    Mask *m = new Mask(*requireProject(), s);
     requireProject()->addMaskSetting(m);
 
     QStringList strings;

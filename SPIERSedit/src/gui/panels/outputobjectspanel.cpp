@@ -445,7 +445,7 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
                 if (requireProject()->outputObjects()[i]->IsGroup)
                 {
                     requireProject()->outputObjects()[i]->Merge = !requireProject()->outputObjects()[i]->Merge;
-                    ResetFilesDirty();
+                    ResetFilesDirty(*requireProject());
                 }
                 else
                 {
@@ -457,7 +457,7 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
                                 == QMessageBox::Yes)
                         {
                             requireProject()->outputObjects()[requireProject()->outputObjects()[i]->Parent]->Merge = !requireProject()->outputObjects()[requireProject()->outputObjects()[i]->Parent]->Merge;
-                            ResetFilesDirty();
+                            ResetFilesDirty(*requireProject());
                         }
                     }
                     else Message("You can only merge a group");
@@ -494,7 +494,7 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
             if (item(i) == selitems[0])
                 if (requireProject()->outputObjects()[i]->IsGroup) parent = i;
 
-    OutputObject *o = new OutputObject("");
+    OutputObject *o = new OutputObject(*requireProject(), "");
     int count = 0;
     QString qname = "";
     QString name;
@@ -609,7 +609,7 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
     requireProject()->addOutputObject(o);
     requireProject()->adjustOutputObjectsCount(1);
 
-    ResetFilesDirty();
+    ResetFilesDirty(*requireProject());
 
     refresh();
     if (NextKey->currentIndex() != 0) NextKey->setCurrentIndex(NextKey->currentIndex() + 1);
@@ -635,7 +635,7 @@ void OutputObjectsPanel::on_OutputObjectGroup_clicked()
                     requireProject()->outputObjects()[j]->Parent = requireProject()->outputObjectsCount(); //reparents if necessary of course
                 }
 
-        OutputObject *o = new OutputObject("Group");
+        OutputObject *o = new OutputObject(*requireProject(), "Group");
         o->Key = static_cast<int>(NextKey->currentText().toLatin1()[0]);
         if (o->Key == 91) o->Key = 0;
         o->Resample = OutputObjectResample->value();
@@ -650,7 +650,7 @@ void OutputObjectsPanel::on_OutputObjectGroup_clicked()
         requireProject()->addOutputObject(o);
         requireProject()->adjustOutputObjectsCount(1);
 
-        ResetFilesDirty(); //need in case one of objects in group was in a merged group previously
+        ResetFilesDirty(*requireProject()); //need in case one of objects in group was in a merged group previously
         refresh();
     }
 

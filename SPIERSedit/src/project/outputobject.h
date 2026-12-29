@@ -23,6 +23,8 @@
 #include <QString>
 #include <QtGlobal>
 
+class Project;
+
 
 /**
  * @brief The OutputObject class — 3D object component for export
@@ -30,7 +32,7 @@
 class OutputObject
 {
 public:
-    OutputObject(QString name);
+    OutputObject(Project &project, QString name);
     ~OutputObject();
 
     int Id;                                 /// Run-time identity (Project::newOutputObjectId()), not saved: the Output panel finds the object's row by it
@@ -61,7 +63,7 @@ public:
     QList<bool> UseSegs;                    /// Per-segment usage flag
     QList<OutputObject *> MergeObjects;     /// Objects to merge with
 
-    void SetUpForRender();
+    void SetUpForRender(Project &project);
 };
 
 #endif // OUTPUTOBJECT_H

@@ -75,13 +75,15 @@
 // UTILITY FUNCTIONS
 // ============================================================================
 
+class Project;
+
 extern void Error(QString message);
 extern void Message(QString message);
 
 extern void WriteSuperGlobals();            /// Save app settings to QSettings
 extern void ReadSuperGlobals();             /// Load app settings from QSettings
-extern void RecentFile(QString fname);      /// Add file to recent list
-extern bool IsDatasetLoaded();              /// Check if project data loaded
-extern void ResetFilesDirty();              /// Reset per-file dirty flags
+extern void RecentFile(Project &project, QString fname);      /// Add file to recent list
+extern bool IsDatasetLoaded(Project &project);              /// Check if project data loaded
+extern void ResetFilesDirty(Project &project);              /// Reset per-file dirty flags
 
 #endif // __GLOBALS_H__

@@ -229,7 +229,7 @@ void ApplyDefaultSettings()
     });
     appSettings().setBackgroundCacheFilling(QThread::idealThreadCount() > 1);
     requireProject()->setSegmentCount(1);
-    requireProject()->addSegment(new Segment("Default"));
+    requireProject()->addSegment(new Segment(*requireProject(), "Default"));
     requireProject()->segments()[0]->Colour[0] = 255;
     requireProject()->segments()[0]->Colour[1] = 255;
     requireProject()->segments()[0]->Colour[2] = 255;
@@ -268,7 +268,7 @@ void ApplyDefaultSettings()
     });
     requireProject()->setSampleArraySize(0);
     requireProject()->setMaxUsedMask(0);
-    requireProject()->addMaskSetting(new Mask("Background"));
+    requireProject()->addMaskSetting(new Mask(*requireProject(), "Background"));
     requireProject()->maskSettings()[0]->ForeColour[0] = 255;
     requireProject()->maskSettings()[0]->ForeColour[1] = 255;
     requireProject()->maskSettings()[0]->ForeColour[2] = 255;

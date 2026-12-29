@@ -208,7 +208,7 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     }
     if (activationChanged)
     {
-        ResetFilesDirty();
+        ResetFilesDirty(*requireProject());
         guiState().rangeScene()->Refresh();
     }
     outputObjectsPanel->refresh(); //output object names come from masks and segments

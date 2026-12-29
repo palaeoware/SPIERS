@@ -87,7 +87,7 @@ void MainWindow::FileOpen()
     }
 
     SetUpGUIFromSettings();
-    RecentFile(file);
+    RecentFile(*requireProject(), file);
 
     Start();
 
@@ -117,7 +117,7 @@ void MainWindow::openRecentFile()
         }
 
         SetUpGUIFromSettings();
-        RecentFile(fname);
+        RecentFile(*requireProject(), fname);
 
         Start();
     }
@@ -150,7 +150,7 @@ void MainWindow::openMore()
     }
 
     SetUpGUIFromSettings();
-    RecentFile(mdialog.fname);
+    RecentFile(*requireProject(), mdialog.fname);
 
     Start();
 }
@@ -274,7 +274,7 @@ void MainWindow::Start()
     StoreUndoEvent(start);
     guiState().rangeScene()->Refresh();
 
-    ResetFilesDirty();
+    ResetFilesDirty(*requireProject());
 
     //ML stuff
     if (m_mlInterface)
@@ -422,7 +422,7 @@ void MainWindow::SaveAs()
     requireProject()->setFullSettingsFileName(newfilename);
 
     WriteSettings();
-    RecentFile(requireProject()->fullSettingsFileName());
+    RecentFile(*requireProject(), requireProject()->fullSettingsFileName());
     BuildRecentFiles();
     WriteSuperGlobals();
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + requireProject()->settingsFileName() + " - " + slices.files[requireProject()->currentFile()]);
@@ -578,7 +578,7 @@ void MainWindow::Menu_File_Import()
     SetUpGUIFromSettings();
 
 
-    RecentFile(requireProject()->fullSettingsFileName());
+    RecentFile(*requireProject(), requireProject()->fullSettingsFileName());
     requireProject()->updateSlices([](ProjectSlices &slices)
     {
         slices.fullFiles = slices.files;
@@ -689,7 +689,7 @@ void MainWindow::Menu_File_New()  //create from scratch
         slices.fullFiles = slices.files = files; //best make a copy I think
         slices.fileCount = slices.files.count();
     });
-    ResetFilesDirty();
+    ResetFilesDirty(*requireProject());
 
 
     ApplyDefaultSettings(); //applies defaults, tries to load
@@ -735,7 +735,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     DockOutputSettings->setVisible(true);
 
     //Set up a single output object
-    OutputObject *o = new OutputObject("");
+    OutputObject *o = new OutputObject(*requireProject(), "");
 
     QString sname = "Object";
     o->ComponentSegments.append(0);
@@ -752,7 +752,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     ProgressDialog cop;
     generateAllBlank(cop);
 
-    RecentFile(requireProject()->fullSettingsFileName());
+    RecentFile(*requireProject(), requireProject()->fullSettingsFileName());
 
     Start();
 }

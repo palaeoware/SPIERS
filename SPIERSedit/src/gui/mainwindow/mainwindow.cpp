@@ -600,7 +600,7 @@ void MainWindow::ScreenUpdate()
             ReadSettings();
 
             SetUpGUIFromSettings();
-            RecentFile(launchFile);
+            RecentFile(*requireProject(), launchFile);
 
             Start();
 

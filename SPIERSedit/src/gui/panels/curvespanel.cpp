@@ -406,7 +406,7 @@ void CurvesPanel::on_Curve_Add_pressed()
 
     QString s;
     QTextStream(&s) << "Curve " << requireProject()->curveCount() + 1;
-    Curve *c = new Curve(s);
+    Curve *c = new Curve(*requireProject(), s);
     //qDebug()<<"H1";
     requireProject()->addCurve(c);
     QStringList strings;

@@ -38,20 +38,20 @@ void Error(QString message)
     exit(EXIT_FAILURE); // a fatal error must not report success to the caller
 }
 
-void ResetFilesDirty()
+void ResetFilesDirty(Project &project)
 {
-    requireProject()->resetFilesDirty();
+    project.resetFilesDirty();
 }
 
-bool IsDatasetLoaded()
+bool IsDatasetLoaded(Project &project)
 {
-    const ProjectSlices slices = requireProject()->slices();
+    const ProjectSlices slices = project.slices();
     return slices.files.count() > 0;
 }
 
-void RecentFile(QString fname)
+void RecentFile(Project &project, QString fname)
 {
-    appSettings().addRecentFile(fname, requireProject()->fileNotes());
+    appSettings().addRecentFile(fname, project.fileNotes());
 }
 
 // ============================================================================

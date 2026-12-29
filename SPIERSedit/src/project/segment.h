@@ -20,6 +20,8 @@
 
 #include <QString>
 
+class Project;
+
 
 /**
  * @brief The Segment class — represents a 3D reconstructed anatomical structure
@@ -27,7 +29,7 @@
 class Segment
 {
 public:
-    Segment(QString name);
+    Segment(Project &project, QString name);
 
     int Id;                                 /// Run-time identity (Project::newSegmentId()), not saved: the undo history finds the segment by it
     QString Name;

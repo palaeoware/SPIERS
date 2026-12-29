@@ -329,7 +329,7 @@ void ResampleDialog::on_buttonBox_accepted()
             output.lastOutputFile = lastOutputFile;
         });
         WriteSettings();
-        ResetFilesDirty();
+        ResetFilesDirty(*requireProject());
     }
 
     if (geometry.colMonoScale != spinBox->value())
@@ -583,7 +583,7 @@ void ResampleDialog::on_buttonBox_accepted()
 
             //4. Reload the dataset - do same as recent file, which is:
             restartflag = true;
-            ResetFilesDirty();
+            ResetFilesDirty(*requireProject());
         }
     }
 

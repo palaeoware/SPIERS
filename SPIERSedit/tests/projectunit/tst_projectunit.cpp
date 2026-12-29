@@ -56,8 +56,9 @@ namespace {
 /**
  *
  * Real objects for the list tests: the project deletes what its lists hold.
- * Their constructors read the open project, so a throwaway manager opens one
- * meanwhile (no test that calls this has a manager of its own).
+ * Their constructors take a project (for their Id and list place), so a
+ * throwaway manager opens one meanwhile (no test that calls this has a
+ * manager of its own).
  *
  **/
 template <typename T>
@@ -66,7 +67,7 @@ QList<T *> newObjects(int count)
     ProjectManager manager;
     manager.newProject(QStringList());
     QList<T *> objects;
-    for (int i = 0; i < count; i++) objects.append(new T(QString::number(i + 1)));
+    for (int i = 0; i < count; i++) objects.append(new T(*manager.currentProject(), QString::number(i + 1)));
     return objects;
 }
 
@@ -415,7 +416,7 @@ void TestProjectUnit::newOutputObjectHasNoHotkey()
         void *used = ::operator new(sizeof(OutputObject));
         memset(used, 0xAB, sizeof(OutputObject));
         ::operator delete(used);
-        OutputObject *object = new OutputObject(QStringLiteral("Object"));
+        OutputObject *object = new OutputObject(*requireProject(), QStringLiteral("Object"));
         const int key = object->Key;
         delete object;
         QCOMPARE(key, 0);

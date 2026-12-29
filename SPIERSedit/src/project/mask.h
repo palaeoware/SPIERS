@@ -20,6 +20,8 @@
 
 #include <QString>
 
+class Project;
+
 
 /**
  * @brief The Mask class — overlay mask/layer
@@ -27,7 +29,7 @@
 class Mask
 {
 public:
-    Mask(QString name);
+    Mask(Project &project, QString name);
 
     int Id;                                 /// Run-time identity (Project::newMaskId()), not saved: the undo history finds the mask by it
     QString Name;

@@ -873,10 +873,10 @@ void ExportSPV::Run(int flag)
         {
             foreach (OutputObject *Object2, Object->MergeObjects)
             {
-                Object2->SetUpForRender();
+                Object2->SetUpForRender(*requireProject());
             }
         }
-        Object->SetUpForRender();
+        Object->SetUpForRender(*requireProject());
         Object->Outputarray.resize(awidth * aheight);
         //qDebug()<<"Object name"<<Object->Name<<"MasksList"<<Object->UseMasks<<"SegList"<<Object->UseSegs<<"OA:"<<Object->Outputarray.size()<<fwidth<<fheight<<fwidth*fheight;
     }

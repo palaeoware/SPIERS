@@ -229,7 +229,7 @@ static void GetSettingsMinus6(QDataStream *in)
     qDeleteAll(requireProject()->takeSegments());
     for (n = 0; n < requireProject()->segmentCount(); n++)
     {
-        requireProject()->addSegment(new Segment(QString::asprintf("Segment %d", n + 1)));
+        requireProject()->addSegment(new Segment(*requireProject(), QString::asprintf("Segment %d", n + 1)));
     }
 
 
@@ -375,7 +375,7 @@ static void GetSettingsMinus6(QDataStream *in)
     qDeleteAll(requireProject()->takeMaskSettings());
     for (n = 0; n <= requireProject()->maxUsedMask(); n++)
     {
-        requireProject()->addMaskSetting(new Mask(QString::asprintf("Mask %d", n + 1)));
+        requireProject()->addMaskSetting(new Mask(*requireProject(), QString::asprintf("Mask %d", n + 1)));
         Mask *mask = requireProject()->maskSettings()[n];
         if (MaskNames[n]) mask->Name = *MaskNames[n];
         for (m = 0; m < 3; m++) if (MaskForeColours[n][m]) mask->ForeColour[m] = *MaskForeColours[n][m]; //r,g,b
@@ -451,7 +451,7 @@ static void GetSettingsMinus6(QDataStream *in)
     }); //need this for appending a curve.... might do some harm later, so will clear it
     for (n = 0; n < requireProject()->curveCount(); n++)
     {
-        requireProject()->addCurve(new Curve(QString::asprintf("Curve %d", n + 1)));
+        requireProject()->addCurve(new Curve(*requireProject(), QString::asprintf("Curve %d", n + 1)));
     }
 
     //a dummy - don't ask why

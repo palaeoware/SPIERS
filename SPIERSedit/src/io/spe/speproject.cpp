@@ -337,28 +337,28 @@ void applySpeData(Project &project, const SpeData &data, const QString &speFolde
     qDeleteAll(project.takeSegments());
     for (const SpeSegment &saved : data.segments)
     {
-        Segment *segment = new Segment("Default");
+        Segment *segment = new Segment(project, "Default");
         project.addSegment(segment);
         applySegment(*segment, saved);
     }
     qDeleteAll(project.takeMaskSettings());
     for (const SpeMask &saved : data.masks)
     {
-        Mask *mask = new Mask("Default");
+        Mask *mask = new Mask(project, "Default");
         project.addMaskSetting(mask);
         applyMask(*mask, saved);
     }
     qDeleteAll(project.takeCurves());
     for (const SpeCurve &saved : data.curves)
     {
-        Curve *curve = new Curve("Default");
+        Curve *curve = new Curve(project, "Default");
         project.addCurve(curve);
         applyCurve(*curve, saved);
     }
     qDeleteAll(project.takeOutputObjects());
     for (const SpeOutputObject &saved : data.outputObjects)
     {
-        OutputObject *object = new OutputObject("Default");
+        OutputObject *object = new OutputObject(project, "Default");
         project.addOutputObject(object);
         applyOutputObject(*object, saved);
     }

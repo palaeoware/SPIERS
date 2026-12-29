@@ -22,9 +22,9 @@
 #include <climits>
 #include <cmath>
 
-Mask::Mask(QString name)
+Mask::Mask(Project &project, QString name)
 {
-    Id = requireProject()->newMaskId();
+    Id = project.newMaskId();
     Name = name;
 
     quint64 n = static_cast<quint64>(50.0 * static_cast<double>(QRandomGenerator::global()->generate()));
@@ -43,5 +43,5 @@ Mask::Mask(QString name)
     Show = true;
     Write = true;
     Lock = false;
-    ListOrder = requireProject()->maskSettings().count();
+    ListOrder = project.maskSettings().count();
 }
