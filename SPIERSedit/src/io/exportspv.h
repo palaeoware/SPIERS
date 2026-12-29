@@ -24,6 +24,7 @@
 
 class ExportProgress;
 class OutputObject;
+class Project;
 
 /**
  * @brief Handles all SPIERSview export operations.
@@ -48,29 +49,29 @@ class ExportSPV
 public:
     explicit ExportSPV(ExportProgress &progress);
 
-    void Run(int flag);        ///< Current optimised export path
-    void RunLegacy(int flag);  ///< Original export path (kept for comparison)
-    void MeasureVols();        ///< Count voxels without writing output
+    void Run(Project &project, int flag);        ///< Current optimised export path
+    void RunLegacy(Project &project, int flag);  ///< Original export path (kept for comparison)
+    void MeasureVols(Project &project);        ///< Count voxels without writing output
 
 private:
     ExportProgress &m_progress; /// Shows progress; asked whether the user wants the export stopped (which then deletes its file)
 
     // Object-tree helpers
-    bool AmIMerged(int n);
-    void StupidBodgyFunction(QList<int> *tt, int parent);
-    bool DoIHaveChildren(int parent);
-    void MakeMergeObject(int *fullOutArrayCount, QByteArray *fullOutArray,
+    bool AmIMerged(Project &project, int n);
+    void StupidBodgyFunction(Project &project, QList<int> *tt, int parent);
+    bool DoIHaveChildren(Project &project, int parent);
+    void MakeMergeObject(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray,
                          QVector<double> *trigArray, int *trigCount,
                          int parent, long long int asize, int filesused,
                          int awidth, int aheight, QDataStream *out,
                          QList<double> *stretches);
-    void MakeMergeObject_2(int parent, OutputObject *target);
-    void DoOutputRecursive(QList<int> *translationtable, int *nexttransentry,
+    void MakeMergeObject_2(Project &project, int parent, OutputObject *target);
+    void DoOutputRecursive(Project &project, QList<int> *translationtable, int *nexttransentry,
                            QList<int> *translationtable2, int *nexttransentry2,
                            int parent, long long int asize, int filesused,
                            int awidth, int aheight, QDataStream *out,
                            QList<double> *stretches);
-    void GetOutputList(QList<OutputObject *> *outlist,
+    void GetOutputList(Project &project, QList<OutputObject *> *outlist,
                        QList<int> *translationtable, int *nexttransentry,
                        QList<int> *translationtable2, int *nexttransentry2,
                        int parent);

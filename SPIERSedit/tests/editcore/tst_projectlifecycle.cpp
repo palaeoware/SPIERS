@@ -131,7 +131,7 @@ void TestProjectLifecycle::legacySettingsReadErrorsAreCounted()
         file.close();
 
         const int before = DialogResponder::instance()->messages().count();
-        GetSettings(QDir(folder));
+        GetSettings(*requireProject(), QDir(folder));
         const QStringList shown = DialogResponder::instance()->messages().mid(before);
         lines << label + QStringLiteral(": ") + (shown.isEmpty() ? QStringLiteral("(no message)") : shown.join(QStringLiteral(" | ")));
     };
@@ -1528,7 +1528,7 @@ void TestProjectLifecycle::sourceRecompressionKeepsFilesItCannotWrite()
 
     {
         ProgressDialog recompress;
-        recompressSourceFiles(recompress, 0);
+        recompressSourceFiles(*requireProject(), recompress, 0);
     }
     const QStringList files = requireProject()->slices().fullFiles;
     QCOMPARE(files.count(), originals.count());
@@ -1585,7 +1585,7 @@ void TestProjectLifecycle::sourceRecompressionToGreyJpgWritesGreyFiles()
     const QStringList originals = requireProject()->slices().fullFiles;
     {
         ProgressDialog recompress;
-        recompressSourceFiles(recompress, 2);
+        recompressSourceFiles(*requireProject(), recompress, 2);
     }
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     const QStringList files = requireProject()->slices().fullFiles;
@@ -1647,7 +1647,7 @@ void TestProjectLifecycle::workingRecompressionConvertsEverySlice()
     Harness::gotoSlice(2);
     {
         ProgressDialog recompress;
-        recompressWorkingFiles(recompress, 1);
+        recompressWorkingFiles(*requireProject(), recompress, 1);
     }
     requireProject()->sliceWriter().flush();
     QCOMPARE(workingFileCount(QStringLiteral("s1_"), QStringLiteral("png")), spec.slices);
@@ -2018,7 +2018,7 @@ void TestProjectLifecycle::workingRecompressionStopsOnEscape()
     {
         ProgressInterrupter interrupter;
         ProgressDialog recompress;
-        recompressWorkingFiles(recompress, 1);
+        recompressWorkingFiles(*requireProject(), recompress, 1);
         QVERIFY(interrupter.sent());
     }
     requireProject()->sliceWriter().flush();
@@ -2083,7 +2083,7 @@ void TestProjectLifecycle::sourceRecompressionStopsOnEscape()
     {
         ProgressInterrupter interrupter;
         ProgressDialog recompress;
-        recompressSourceFiles(recompress, 0); // the synthetic slices are PNGs: to BMP
+        recompressSourceFiles(*requireProject(), recompress, 0); // the synthetic slices are PNGs: to BMP
         QVERIFY(interrupter.sent());
     }
     QVERIFY(!guiState().timersPaused());

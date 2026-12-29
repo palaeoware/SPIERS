@@ -358,7 +358,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     // The files first (Escape stops their writing): the segment is added only once all exist
     {
         ProgressDialog cop;
-        if (!makeNewSegmentFiles(cop, requireProject()->segmentCount())) return;
+        if (!makeNewSegmentFiles(*requireProject(), cop, requireProject()->segmentCount())) return;
     }
 
     QString s;
@@ -421,7 +421,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
             QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
             clearSliceCache(*requireProject());
             ProgressDialog dialog;
-            deleteSegments(dialog, list);
+            deleteSegments(*requireProject(), dialog, list);
 
             m_window->CleanseOutputObjects();
             refresh();

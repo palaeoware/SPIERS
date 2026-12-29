@@ -156,71 +156,71 @@ void createTieredSpeBackup(const QString &fullSettingsFileName, const QString &s
 }
 }
 
-void ApplyDefaultSettings()
+void ApplyDefaultSettings(Project &project)
 {
-    requireProject()->setNotes(QString());
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    project.setNotes(QString());
+    project.updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.threeD = false;
     });
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    project.updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         display.yaw = 0;
         display.pitch = 0;
         display.roll = 0;
     });
-    requireProject()->updateSlices([](ProjectSlices &slices)
+    project.updateSlices([](ProjectSlices &slices)
     {
         slices.zsparsity = 1;
     });
-    requireProject()->updateGeometry([](ProjectGeometry &geometry)
+    project.updateGeometry([](ProjectGeometry &geometry)
     {
         geometry.greyImage = false;
     });
-    requireProject()->updateSlices([](ProjectSlices &slices)
+    project.updateSlices([](ProjectSlices &slices)
     {
         slices.stretches.clear();
     });
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    project.updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         display.showSlicePosition = false;
     });
-    requireProject()->undoHistory().setStoringSuppressed(false);
-    qDeleteAll(requireProject()->takeSegments());
-    qDeleteAll(requireProject()->takeMaskSettings());
-    qDeleteAll(requireProject()->takeCurves());
-    qDeleteAll(requireProject()->takeOutputObjects());
-    requireProject()->undoHistory().clear();
-    requireProject()->setOutputObjectsCount(0);
+    project.undoHistory().setStoringSuppressed(false);
+    qDeleteAll(project.takeSegments());
+    qDeleteAll(project.takeMaskSettings());
+    qDeleteAll(project.takeCurves());
+    qDeleteAll(project.takeOutputObjects());
+    project.undoHistory().clear();
+    project.setOutputObjectsCount(0);
     guiState().setLastMouseX(-1); //no cursor yet
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    project.updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.square = true;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientDensity = 3;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientMinDist = 0;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientMinDistValue = 0;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientMaxDist = 100;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.gradientMaxDistValue = 10;
     });
     //qDebug()<<"Done defaults";
     guiState().setGradientPreview(false);
-    requireProject()->setCurrentFile(0);
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    project.setCurrentFile(0);
+    project.updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         display.zoom = 1;
         display.contrastMax = 255;
@@ -228,17 +228,17 @@ void ApplyDefaultSettings()
         display.transparency = 0;
     });
     appSettings().setBackgroundCacheFilling(QThread::idealThreadCount() > 1);
-    requireProject()->setSegmentCount(1);
-    requireProject()->addSegment(new Segment(*requireProject(), "Default"));
-    requireProject()->segments()[0]->Colour[0] = 255;
-    requireProject()->segments()[0]->Colour[1] = 255;
-    requireProject()->segments()[0]->Colour[2] = 255;
+    project.setSegmentCount(1);
+    project.addSegment(new Segment(project, "Default"));
+    project.segments()[0]->Colour[0] = 255;
+    project.segments()[0]->Colour[1] = 255;
+    project.segments()[0]->Colour[2] = 255;
 
 
-    requireProject()->setCurrentMode(EditMode::Brighten);
-    requireProject()->setCurrentSegment(0);
-    requireProject()->setCurrentRightSegment(-2);
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    project.setCurrentMode(EditMode::Brighten);
+    project.setCurrentSegment(0);
+    project.setCurrentRightSegment(-2);
+    project.updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.size = 5;
         brushSettings.sizeY = brushSettings.size;
@@ -247,99 +247,99 @@ void ApplyDefaultSettings()
         brushSettings.brightenDown = 10;
         brushSettings.brightenSoft = 0;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.lceBoost = 10;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.lceAdjust = 0;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.lceRadius = 5;
     });
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    project.updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         display.lastTransparency = 0;
         display.showThreshold = true;
         display.showMasks = false;
         display.showSegments = false;
     });
-    requireProject()->setSampleArraySize(0);
-    requireProject()->setMaxUsedMask(0);
-    requireProject()->addMaskSetting(new Mask(*requireProject(), "Background"));
-    requireProject()->maskSettings()[0]->ForeColour[0] = 255;
-    requireProject()->maskSettings()[0]->ForeColour[1] = 255;
-    requireProject()->maskSettings()[0]->ForeColour[2] = 255;
-    requireProject()->maskSettings()[0]->BackColour[0] = 0;
-    requireProject()->maskSettings()[0]->BackColour[1] = 0;
-    requireProject()->maskSettings()[0]->BackColour[2] = 0;
-    requireProject()->maskSettings()[0]->Contrast = 4;
+    project.setSampleArraySize(0);
+    project.setMaxUsedMask(0);
+    project.addMaskSetting(new Mask(project, "Background"));
+    project.maskSettings()[0]->ForeColour[0] = 255;
+    project.maskSettings()[0]->ForeColour[1] = 255;
+    project.maskSettings()[0]->ForeColour[2] = 255;
+    project.maskSettings()[0]->BackColour[0] = 0;
+    project.maskSettings()[0]->BackColour[1] = 0;
+    project.maskSettings()[0]->BackColour[2] = 0;
+    project.maskSettings()[0]->Contrast = 4;
 
-    requireProject()->setSelectedMask(0);
-    requireProject()->setSelectedRightMask(0);
-    requireProject()->setSelectedCurve(-1);
-    requireProject()->setCurveCount(0);
+    project.setSelectedMask(0);
+    project.setSelectedRightMask(0);
+    project.setSelectedCurve(-1);
+    project.setCurveCount(0);
 
-    requireProject()->setPixPerMM(1);
-    requireProject()->setSlicePerMM(1);
-    requireProject()->updateDisplaySettings([&](ProjectDisplaySettings &display)
+    project.setPixPerMM(1);
+    project.setSlicePerMM(1);
+    project.updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
         display.skewDown = 0;
         display.skewLeft = 0;
     });
-    const int lastOutputFile = requireProject()->slices().fileCount - 1;
-    requireProject()->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
+    const int lastOutputFile = project.slices().fileCount - 1;
+    project.updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
     {
         output.firstOutputFile = 0;
         output.lastOutputFile = lastOutputFile;
         output.maxTriangles = 4000;
         output.mirroring = false;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.rangeHardFill = false;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.rangeSelectedOnly = false;
     });
-    requireProject()->updateGenerationSettings([&](ProjectGenerationSettings &generation)
+    project.updateGenerationSettings([&](ProjectGenerationSettings &generation)
     {
         generation.hiddenMasksLocked = false;
     });
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    project.updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.segmentAppliesMasks = false;
     });
-    requireProject()->updateBrushSettings([&](ProjectBrushSettings &brushSettings)
+    project.updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.segmentAppliesLocks = false;
     });
 
-    requireProject()->updateEditingOptions([&](ProjectEditingOptions &options)
+    project.updateEditingOptions([&](ProjectEditingOptions &options)
     {
         options.curveShapeLocked = false;
         options.segmentsLocked = false;
         options.curveMarkersAsCrosses = false;
     });
-    requireProject()->updateOutputSettings([](ProjectOutputSettings &output)
+    project.updateOutputSettings([](ProjectOutputSettings &output)
     {
         output.pixelSensitivity = 1;
         output.xyDownsample = 1;
         output.zDownsample = 1;
     });
 
-    requireProject()->setMasksDirty(false);
-    requireProject()->setLocksDirty(false);
-    requireProject()->setCurvesDirty(false);
-    requireProject()->setMasksUndoDirty(false);
-    requireProject()->setLocksUndoDirty(false);
-    requireProject()->setCurvesUndoDirty(false);
+    project.setMasksDirty(false);
+    project.setLocksDirty(false);
+    project.setCurvesDirty(false);
+    project.setMasksUndoDirty(false);
+    project.setLocksUndoDirty(false);
+    project.setCurvesUndoDirty(false);
 
 
-    requireProject()->updatePanelSettings([&](ProjectPanelSettings &panels)
+    project.updatePanelSettings([&](ProjectPanelSettings &panels)
     {
         panels.showGeneration = true;
         panels.showMasks = true;
@@ -353,35 +353,35 @@ void ApplyDefaultSettings()
         panels.show3DPreview = true;
     });
 
-    requireProject()->setMlFeatureList(QByteArray());
+    project.setMlFeatureList(QByteArray());
 }
 
 
-void DumpSettings()
+void DumpSettings(Project &project)
 //debugging version of write settings
 {
-    const ProjectDisplaySettings display = requireProject()->displaySettings();
-    const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-    const ProjectGenerationSettings generation = requireProject()->generationSettings();
-    const ProjectEditingOptions options = requireProject()->editingOptions();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const QList<Curve *> curves = requireProject()->curves();
-    const QList<Mask *> maskSettings = requireProject()->maskSettings();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    const ProjectDisplaySettings display = project.displaySettings();
+    const ProjectBrushSettings brushSettings = project.brushSettings();
+    const ProjectGenerationSettings generation = project.generationSettings();
+    const ProjectEditingOptions options = project.editingOptions();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const QList<Curve *> curves = project.curves();
+    const QList<Mask *> maskSettings = project.maskSettings();
+    const QList<Segment *> segments = project.segments();
+    const int outputObjectsCount = project.outputObjectsCount();
+    const int maxUsedMask = project.maxUsedMask();
+    const int curveCount = project.curveCount();
+    const ProjectSlices slices = project.slices();
+    const ProjectGeometry geometry = project.geometry();
     //Message("HERE");
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
     qDebug() << QString("SPIERSedit settings file");
     qDebug() << static_cast<int>(SPEFILEVERSION);
-    qDebug() << requireProject()->settingsFileName();
+    qDebug() << project.settingsFileName();
 
     //Do all the simple stuff first
-    qDebug() << requireProject()->fileNotes();
-    qDebug() << slices.fileCount << requireProject()->currentFile() << geometry.cwidth << geometry.cheight;
+    qDebug() << project.fileNotes();
+    qDebug() << slices.fileCount << project.currentFile() << geometry.cwidth << geometry.cheight;
     qDebug() << geometry.fwidth << geometry.fheight;
     qDebug() << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
     qDebug() << display.contrastMin << display.contrastMax;
@@ -389,13 +389,13 @@ void DumpSettings()
     qDebug() << brushSettings.segmentAppliesMasks;
     qDebug() << options.segmentsLocked;
     qDebug() << options.curveMarkersAsCrosses << options.curveShapeLocked;
-    qDebug() << static_cast<int>(requireProject()->currentMode()) << requireProject()->currentSegment() << requireProject()->currentRightSegment();
+    qDebug() << static_cast<int>(project.currentMode()) << project.currentSegment() << project.currentRightSegment();
     qDebug() << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
     qDebug() << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
-    qDebug() << display.showSegments << requireProject()->sampleArraySize() << maxUsedMask << requireProject()->selectedMask();
-    qDebug() << requireProject()->selectedRightMask() << requireProject()->selectedCurve() << curveCount << outputObjectsCount;
-    qDebug() << requireProject()->pixPerMM() << requireProject()->slicePerMM() << display.skewDown << display.skewLeft;
-    const ProjectOutputSettings output = requireProject()->outputSettings();
+    qDebug() << display.showSegments << project.sampleArraySize() << maxUsedMask << project.selectedMask();
+    qDebug() << project.selectedRightMask() << project.selectedCurve() << curveCount << outputObjectsCount;
+    qDebug() << project.pixPerMM() << project.slicePerMM() << display.skewDown << display.skewLeft;
+    const ProjectOutputSettings output = project.outputSettings();
     qDebug() << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
     qDebug() << generation.rangeHardFill << generation.rangeSelectedOnly << output.mirroring;
     qDebug() << output.pixelSensitivity << output.xyDownsample << output.zDownsample << brushSettings.square;
@@ -450,7 +450,7 @@ void DumpSettings()
     }
 }
 
-void WriteSettings()
+void WriteSettings(Project &project)
 //Write Settings File
 {
     if (s_settingsWriteHandler)
@@ -458,28 +458,28 @@ void WriteSettings()
         s_settingsWriteHandler(); // the notes, window layout and ML settings the window holds, into the project
     }
     // A saved project has its slices on disk too
-    requireProject()->sliceWriter().flush();
-    const ProjectSlices slices = requireProject()->slices();
+    project.sliceWriter().flush();
+    const ProjectSlices slices = project.slices();
 
     QString Fname = slices.files.at(0);
     int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
     QString sfname = Fname.left(lastsep);
-    sfname.append("/" + requireProject()->settingsFileName() + ".spe");
+    sfname.append("/" + project.settingsFileName() + ".spe");
 
     if (QFile::exists(sfname))
     {
-        createTieredSpeBackup(sfname, requireProject()->settingsFileName());
+        createTieredSpeBackup(sfname, project.settingsFileName());
     }
 
     QFile file(sfname);
     if (!file.open(QIODevice::WriteOnly))
     {
-        Message("Warning - can't open settings file " + requireProject()->settingsFileName() + " to write to");
+        Message("Warning - can't open settings file " + project.settingsFileName() + " to write to");
         return;
     }
     QDataStream out(&file);
     setUpSpeStream(out);
-    SpeData data = speDataFromProject(*requireProject());
+    SpeData data = speDataFromProject(project);
     if (s_mlFeaturesForSaving)
     {
         data.mlFeatureList = s_mlFeaturesForSaving(); // the ML code's current features
@@ -544,20 +544,20 @@ bool CheckSettingsFile(const QString &fullPath)
     return ReadSettingsHeader(in, settingsName, version);
 }
 
-void ReadSettings()
+void ReadSettings(Project &project)
 {
     guiState().setActive(false);
 
     // Initially SettingsFileName has full name and path
-    const QString fullSettingsFileName = requireProject()->fullSettingsFileName();
+    const QString fullSettingsFileName = project.fullSettingsFileName();
     const int lastsep = qMax(fullSettingsFileName.lastIndexOf("\\"), fullSettingsFileName.lastIndexOf("/")); //this is last separator in path
     const QString speFolder = fullSettingsFileName.left(lastsep);
     const QString sfname = fullSettingsFileName.mid(lastsep + 1);
-    requireProject()->setSettingsFileName(sfname.left(sfname.lastIndexOf(".")));
+    project.setSettingsFileName(sfname.left(sfname.lastIndexOf(".")));
     QFile file(fullSettingsFileName);
     if (!file.open(QIODevice::ReadOnly))
     {
-        Message("Warning - can't open settings file " + requireProject()->settingsFileName() + ".spe to read from");
+        Message("Warning - can't open settings file " + project.settingsFileName() + ".spe to read from");
         return;
     }
     QDataStream in(&file);
@@ -565,18 +565,18 @@ void ReadSettings()
 
     //First header - check it has standard text, appropriate v number, then SettingsFileName=myname
     int version = 0;
-    if (!ReadSettingsHeader(in, requireProject()->settingsFileName(), version)) return;
+    if (!ReadSettingsHeader(in, project.settingsFileName(), version)) return;
 
     // Read over the project as it is: what an older file does not reach keeps its value
-    SpeData data = speDataFromProject(*requireProject());
+    SpeData data = speDataFromProject(project);
     data.version = version;
     readSpe(in, data);
     file.close();
-    if (data.settingsFileName != requireProject()->settingsFileName()) Message("Warning - settings file name has been changed (from " + data.settingsFileName + ") - it will be reset to " + requireProject()->settingsFileName() + ".spe when next saved");
+    if (data.settingsFileName != project.settingsFileName()) Message("Warning - settings file name has been changed (from " + data.settingsFileName + ") - it will be reset to " + project.settingsFileName() + ".spe when next saved");
 
     // At this point we assume the file is valid, so create a timestamped backup.
-    createTieredSpeBackup(fullSettingsFileName, requireProject()->settingsFileName());
+    createTieredSpeBackup(fullSettingsFileName, project.settingsFileName());
 
-    applySpeData(*requireProject(), data, speFolder);
+    applySpeData(project, data, speFolder);
     guiState().setActive(true);
 }

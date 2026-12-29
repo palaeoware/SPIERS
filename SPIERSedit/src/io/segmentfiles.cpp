@@ -31,12 +31,12 @@
 #include <QStringList>
 #include <QVector>
 
-bool makeNewSegmentFiles(WorkProgress &progress, int snum)
+bool makeNewSegmentFiles(Project &project, WorkProgress &progress, int snum)
 {
     // Writes working files directly: queued writes first
-    requireProject()->sliceWriter().flush();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    project.sliceWriter().flush();
+    const ProjectSlices slices = project.slices();
+    const ProjectGeometry geometry = project.geometry();
     progress.begin(QStringLiteral("Creating Files..."), true);
     const auto timersPaused = pauseTimersForWork();
     progress.setSteps(slices.files.count());
@@ -56,7 +56,7 @@ bool makeNewSegmentFiles(WorkProgress &progress, int snum)
     bool failed = false;
     for (int i = 0; i < slices.files.count(); i++)
     {
-        QString sfname = segmentFileStem(slices.files.at(i), requireProject()->settingsFileName(), snum) + QStringLiteral(".bmp");
+        QString sfname = segmentFileStem(slices.files.at(i), project.settingsFileName(), snum) + QStringLiteral(".bmp");
 
         if (!tempimage.save(sfname))
         {
@@ -80,17 +80,17 @@ bool makeNewSegmentFiles(WorkProgress &progress, int snum)
     return complete;
 }
 
-void deleteSegments(WorkProgress &progress, QList <int> list)
+void deleteSegments(Project &project, WorkProgress &progress, QList <int> list)
 {
     // Renames and removes working files: queued writes first
-    requireProject()->sliceWriter().flush();
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const QList<Curve *> curves = requireProject()->curves();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
-    const int curveCount = requireProject()->curveCount();
-    const ProjectSlices slices = requireProject()->slices();
+    project.sliceWriter().flush();
+    PixelBuffersLocker pixelsLocker(project);
+    QList<QImage *> &greyArrays = project.greyArrays();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const QList<Curve *> curves = project.curves();
+    const int outputObjectsCount = project.outputObjectsCount();
+    const int curveCount = project.curveCount();
+    const ProjectSlices slices = project.slices();
     //1. Assemble a before and after list
     //2. Rename all the files
     //3. delete Segment items
@@ -102,7 +102,7 @@ void deleteSegments(WorkProgress &progress, QList <int> list)
     int ToSegPos = 0;
 
     //get conversion table
-    for (int i = 0; i < requireProject()->segmentCount(); i++)
+    for (int i = 0; i < project.segmentCount(); i++)
     {
         if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
             ToSegs.append(ToSegPos++);
@@ -116,13 +116,13 @@ void deleteSegments(WorkProgress &progress, QList <int> list)
 
     for (int i = 0; i < slices.fullFiles.count(); i++)
     {
-        for (int seg = 0; seg < requireProject()->segmentCount(); seg++)
+        for (int seg = 0; seg < project.segmentCount(); seg++)
         {
             //this is inneficient but won't matter
             if (ToSegs[seg] != seg)
             {
                 // sfname is now from name WITHOUT extension
-                QString sfname = segmentFileStem(slices.fullFiles.at(i), requireProject()->settingsFileName(), seg);
+                QString sfname = segmentFileStem(slices.fullFiles.at(i), project.settingsFileName(), seg);
 
                 bool png = false;
                 QFile oldfile(sfname + ".bmp");
@@ -141,7 +141,7 @@ void deleteSegments(WorkProgress &progress, QList <int> list)
                     else
                     {
                         // Rename
-                        QString sfname2 = segmentFileStem(slices.fullFiles.at(i), requireProject()->settingsFileName(), ToSegs[seg]);
+                        QString sfname2 = segmentFileStem(slices.fullFiles.at(i), project.settingsFileName(), ToSegs[seg]);
 
                         if (png)
                             sfname2.append(".png");
@@ -177,15 +177,15 @@ void deleteSegments(WorkProgress &progress, QList <int> list)
         }
     }
 
-    if (requireProject()->currentSegment() >= 0) if (ToSegs[requireProject()->currentSegment()] == -1) requireProject()->setCurrentSegment(0);
-    if (requireProject()->currentRightSegment() >= 0) if (ToSegs[requireProject()->currentRightSegment()] == -1) requireProject()->setCurrentRightSegment(0);
+    if (project.currentSegment() >= 0) if (ToSegs[project.currentSegment()] == -1) project.setCurrentSegment(0);
+    if (project.currentRightSegment() >= 0) if (ToSegs[project.currentRightSegment()] == -1) project.setCurrentRightSegment(0);
     //Now hack apart the actual masksdetails list - move pointers as above
 
     //Shuffle the list back and drop the dead ones in one step, then delete them
     //(outside the Project lock, once no list holds them)
-    const int oldSegmentCount = requireProject()->segmentCount();
+    const int oldSegmentCount = project.segmentCount();
     QList<Segment *> deadSegments;
-    requireProject()->withSegments([&list, &ToSegs, &deadSegments, oldSegmentCount](QList<Segment *> &segments)
+    project.withSegments([&list, &ToSegs, &deadSegments, oldSegmentCount](QList<Segment *> &segments)
     {
         for (int i = 0; i < list.count(); i++) deadSegments.append(segments[list[i]]);
 
@@ -200,7 +200,7 @@ void deleteSegments(WorkProgress &progress, QList <int> list)
     });
     qDeleteAll(deadSegments);
 
-    requireProject()->adjustSegmentCount(-list.count());
+    project.adjustSegmentCount(-list.count());
     for (int i = 0; i < list.count(); i++)
     {
         delete greyArrays.takeLast();

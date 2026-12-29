@@ -83,31 +83,31 @@ void ExportSPV::ReverseStretches(QList<double> *stretches, int Sstart, int Sstop
         (*stretches)[n] = (*stretches)[n - 1] + thicks[Sstop - (n - 2)];
 }
 
-bool ExportSPV::DoIHaveChildren(int parent)
+bool ExportSPV::DoIHaveChildren(Project &project, int parent)
 {
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const int outputObjectsCount = project.outputObjectsCount();
     for (int i = 0; i < outputObjectsCount; i++)
         if (outputObjects[i]->IsGroup == false && outputObjects[i]->Parent == parent && outputObjects[i]->Show) return true;
         else
         {
-            if (outputObjects[i]->IsGroup && outputObjects[i]->Parent == parent && outputObjects[i]->Show) if (DoIHaveChildren(i)) return true;
+            if (outputObjects[i]->IsGroup && outputObjects[i]->Parent == parent && outputObjects[i]->Show) if (DoIHaveChildren(project, i)) return true;
         }
     return false;
 }
 
-bool ExportSPV::AmIMerged(int n)
+bool ExportSPV::AmIMerged(Project &project, int n)
 {
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
     if (outputObjects[n]->Parent == -1) return false;
     if (outputObjects[outputObjects[n]->Parent]->Merge == true) return true;
-    return AmIMerged(outputObjects[n]->Parent);
+    return AmIMerged(project, outputObjects[n]->Parent);
 }
 
-void ExportSPV::StupidBodgyFunction(QList<int> *tt, int parent)
+void ExportSPV::StupidBodgyFunction(Project &project, QList<int> *tt, int parent)
 {
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const int outputObjectsCount = project.outputObjectsCount();
     QList<bool> usedflags;
     for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
     for (int kloop = 0; kloop < outputObjectsCount; kloop++)
@@ -131,7 +131,7 @@ void ExportSPV::StupidBodgyFunction(QList<int> *tt, int parent)
             if (outputObjects[i]->IsGroup)
             {
                 if (outputObjects[i]->Merge) tt->append(i);
-                else StupidBodgyFunction(tt, i);
+                else StupidBodgyFunction(project, tt, i);
             }
             else
                 tt->append(i);
@@ -177,12 +177,12 @@ QByteArray ExportSPV::ExpandGrid(QByteArray *grid, int awidth, int aheight)
 // Legacy path helpers (used by RunLegacy / MeasureVols)
 // ============================================================
 
-void ExportSPV::MakeMergeObject(int *FullOutArrayCount, QByteArray *FullOutArray, QVector<double> *TrigArray, int *TrigCount, int parent, long long int asize, int filesused, int awidth,
+void ExportSPV::MakeMergeObject(Project &project, int *FullOutArrayCount, QByteArray *FullOutArray, QVector<double> *TrigArray, int *TrigCount, int parent, long long int asize, int filesused, int awidth,
                                 int aheight, QDataStream *out, QList<double> *stretches)
 {
-    const ProjectOutputSettings output = requireProject()->outputSettings();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const ProjectOutputSettings output = project.outputSettings();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const int outputObjectsCount = project.outputObjectsCount();
     QList<bool> usedflags;
     for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
     for (int kloop = 0; kloop < outputObjectsCount; kloop++)
@@ -207,25 +207,25 @@ void ExportSPV::MakeMergeObject(int *FullOutArrayCount, QByteArray *FullOutArray
         {
             if (outputObjects[i]->IsGroup)
             {
-                if (DoIHaveChildren(i))
+                if (DoIHaveChildren(project, i))
                 {
-                    MakeMergeObject(FullOutArrayCount, FullOutArray, TrigArray, TrigCount, i,
+                    MakeMergeObject(project, FullOutArrayCount, FullOutArray, TrigArray, TrigCount, i,
                                     asize, filesused, awidth, aheight, out, stretches);
                 }
             }
             else
             {
-                PopulateOutputArray(FullOutArrayCount, FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
-                if (out != nullptr) PopulateTriangleList(*requireProject(), i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
+                PopulateOutputArray(project, FullOutArrayCount, FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
+                if (out != nullptr) PopulateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
             }
         }
     }
 }
 
-void ExportSPV::MakeMergeObject_2(int parent, OutputObject *target)
+void ExportSPV::MakeMergeObject_2(Project &project, int parent, OutputObject *target)
 {
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const int outputObjectsCount = project.outputObjectsCount();
     QList<bool> usedflags;
     for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
     for (int kloop = 0; kloop < outputObjectsCount; kloop++)
@@ -248,7 +248,7 @@ void ExportSPV::MakeMergeObject_2(int parent, OutputObject *target)
         {
             if (outputObjects[i]->IsGroup)
             {
-                if (DoIHaveChildren(i)) MakeMergeObject_2(i, target);
+                if (DoIHaveChildren(project, i)) MakeMergeObject_2(project, i, target);
             }
             else
                 target->MergeObjects.append(outputObjects[i]);
@@ -256,12 +256,12 @@ void ExportSPV::MakeMergeObject_2(int parent, OutputObject *target)
     }
 }
 
-void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent, long long int asize, int filesused,
+void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent, long long int asize, int filesused,
                                   int awidth, int aheight, QDataStream *out, QList<double> *stretches)
 {
-    const ProjectOutputSettings output = requireProject()->outputSettings();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const ProjectOutputSettings output = project.outputSettings();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const int outputObjectsCount = project.outputObjectsCount();
     QList<bool> usedflags;
     for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
     for (int kloop = 0; kloop < outputObjectsCount; kloop++)
@@ -296,7 +296,7 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
             {
                 if (outputObjects[i]->Merge)
                 {
-                    if (DoIHaveChildren(i))
+                    if (DoIHaveChildren(project, i))
                     {
                         asize = static_cast<long long int>(filesused) * static_cast<long long int>(awidth) * static_cast<long long int>(aheight);
                         QByteArray FullOutArray;
@@ -306,7 +306,7 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
 
                         if (out == nullptr) Count = 0;
                         else Count = -1;
-                        MakeMergeObject(&FullOutArrayCount, &FullOutArray, &TrigArray, &TrigCount, i, asize, filesused, awidth, aheight, out, stretches);
+                        MakeMergeObject(project, &FullOutArrayCount, &FullOutArray, &TrigArray, &TrigCount, i, asize, filesused, awidth, aheight, out, stretches);
 
                         (*translationtable)[(*nexttransentry)] = i;
                         (*translationtable2)[(*nexttransentry)++] = (*nexttransentry2)++;
@@ -325,10 +325,10 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
                 }
                 else
                 {
-                    if (DoIHaveChildren(i))
+                    if (DoIHaveChildren(project, i))
                     {
                         (*translationtable)[(*nexttransentry)++] = i;
-                        DoOutputRecursive(translationtable, nexttransentry, translationtable2, nexttransentry2, i,
+                        DoOutputRecursive(project, translationtable, nexttransentry, translationtable2, nexttransentry2, i,
                                           asize, filesused, awidth, aheight, out, stretches);
                     }
                 }
@@ -341,12 +341,12 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
                 if (out == nullptr) Count = 0;
                 else Count = -1;
 
-                PopulateOutputArray(&FullOutArrayCount, &FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
+                PopulateOutputArray(project, &FullOutArrayCount, &FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
 
                 QVector<double> TrigArray;
                 int TrigCount = 0;
                 if (out != nullptr)
-                    PopulateTriangleList(*requireProject(), i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, &TrigArray, &TrigCount);
+                    PopulateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, &TrigArray, &TrigCount);
 
                 if (out == nullptr)
                 {
@@ -366,10 +366,10 @@ void ExportSPV::DoOutputRecursive(QList<int> *translationtable, int *nexttransen
     }
 }
 
-void ExportSPV::GetOutputList(QList<OutputObject *> *outlist, QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent)
+void ExportSPV::GetOutputList(Project &project, QList<OutputObject *> *outlist, QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent)
 {
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const int outputObjectsCount = project.outputObjectsCount();
     QList<bool> usedflags;
     for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
     for (int kloop = 0; kloop < outputObjectsCount; kloop++)
@@ -394,22 +394,22 @@ void ExportSPV::GetOutputList(QList<OutputObject *> *outlist, QList<int> *transl
             {
                 if (outputObjects[i]->Merge)
                 {
-                    if (DoIHaveChildren(i))
+                    if (DoIHaveChildren(project, i))
                     {
                         (*translationtable)[(*nexttransentry)] = i;
                         (*translationtable2)[(*nexttransentry)++] = (*nexttransentry2)++;
                         outlist->append(outputObjects[i]);
 
                         outputObjects[i]->MergeObjects.clear();
-                        MakeMergeObject_2(i, outputObjects[i]);
+                        MakeMergeObject_2(project, i, outputObjects[i]);
                     }
                 }
                 else
                 {
-                    if (DoIHaveChildren(i))
+                    if (DoIHaveChildren(project, i))
                     {
                         (*translationtable)[(*nexttransentry)++] = i;
-                        GetOutputList(outlist, translationtable, nexttransentry, translationtable2, nexttransentry2, i);
+                        GetOutputList(project, outlist, translationtable, nexttransentry, translationtable2, nexttransentry2, i);
                     }
                 }
             }
@@ -427,13 +427,13 @@ void ExportSPV::GetOutputList(QList<OutputObject *> *outlist, QList<int> *transl
 // MeasureVols
 // ============================================================
 
-void ExportSPV::MeasureVols()
+void ExportSPV::MeasureVols(Project &project)
 {
-    const ProjectOutputSettings output = requireProject()->outputSettings();
+    const ProjectOutputSettings output = project.outputSettings();
     // Reads the whole stack: queued writes first
-    requireProject()->sliceWriter().flush();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    project.sliceWriter().flush();
+    const int outputObjectsCount = project.outputObjectsCount();
+    const ProjectGeometry geometry = project.geometry();
     int n;
     long long int asize = 0;
     int flen, pos;
@@ -442,7 +442,7 @@ void ExportSPV::MeasureVols()
     int awidth, aheight;
 
     QList<int> translationtable1;
-    StupidBodgyFunction(&translationtable1, -1);
+    StupidBodgyFunction(project, &translationtable1, -1);
 
     int ActualOutputObjectCount = translationtable1.count();
     if (ActualOutputObjectCount == 0)
@@ -461,8 +461,8 @@ void ExportSPV::MeasureVols()
 
     m_progress.begin("Counting voxels in volume...");
 
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
-    WriteSettings();
+    saveChangedSliceData(project, project.currentFile());
+    WriteSettings(project);
     m_progress.setMaximum(ActualOutputObjectCount);
 
     QList<int> translationtable;
@@ -474,9 +474,9 @@ void ExportSPV::MeasureVols()
     QList<double> stretches;
     for (n = 0; n <= filesused + 1; n++) stretches.append(n);
 
-    DoOutputRecursive(&translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1, asize, filesused, awidth, aheight, static_cast<QDataStream *>(nullptr), &stretches);
+    DoOutputRecursive(project, &translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1, asize, filesused, awidth, aheight, static_cast<QDataStream *>(nullptr), &stretches);
 
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     m_progress.end();
     Message(CountMessage);
 }
@@ -485,15 +485,15 @@ void ExportSPV::MeasureVols()
 // RunLegacy  (original ExportSPV — kept for comparison)
 // ============================================================
 
-void ExportSPV::RunLegacy(int flag)
+void ExportSPV::RunLegacy(Project &project, int flag)
 {
-    const ProjectOutputSettings output = requireProject()->outputSettings();
+    const ProjectOutputSettings output = project.outputSettings();
     // Reads the whole stack: queued writes first
-    requireProject()->sliceWriter().flush();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    project.sliceWriter().flush();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const int outputObjectsCount = project.outputObjectsCount();
+    const ProjectSlices slices = project.slices();
+    const ProjectGeometry geometry = project.geometry();
     int n;
     long long int asize = 0;
     QString outputfile;
@@ -506,7 +506,7 @@ void ExportSPV::RunLegacy(int flag)
     m_progress.fixTextWidth(60);
 
     QList<int> translationtable1;
-    StupidBodgyFunction(&translationtable1, -1);
+    StupidBodgyFunction(project, &translationtable1, -1);
     int ActualOutputObjectCount = translationtable1.count();
     if (ActualOutputObjectCount == 0)
     {
@@ -535,7 +535,7 @@ void ExportSPV::RunLegacy(int flag)
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
         QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-        outputfile = sfname + "/" + requireProject()->settingsFileName() + "/temp.spv";
+        outputfile = sfname + "/" + project.settingsFileName() + "/temp.spv";
     }
     if (outputfile == "") return;
     QFile File(outputfile);
@@ -578,9 +578,9 @@ void ExportSPV::RunLegacy(int flag)
 
     out << static_cast<double>(-1);
     out << static_cast<int>(5);
-    out << requireProject()->pixPerMM() / (static_cast<double>(output.xyDownsample * geometry.colMonoScale));
-    out << requireProject()->slicePerMM();
-    out << requireProject()->displaySettings().skewDown << requireProject()->displaySettings().skewLeft;
+    out << project.pixPerMM() / (static_cast<double>(output.xyDownsample * geometry.colMonoScale));
+    out << project.slicePerMM();
+    out << project.displaySettings().skewDown << project.displaySettings().skewLeft;
     out << awidth << aheight;
     out << filesused + 2;
     out << ActualOutputObjectCount;
@@ -610,8 +610,8 @@ void ExportSPV::RunLegacy(int flag)
 
     m_progress.begin("Creating SPIERSview file...");
 
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
-    WriteSettings();
+    saveChangedSliceData(project, project.currentFile());
+    WriteSettings(project);
     m_progress.setMaximum(ActualOutputObjectCount);
 
     QList<int> translationtable;
@@ -620,14 +620,14 @@ void ExportSPV::RunLegacy(int flag)
     QList<int> translationtable2;
     for (int i = 0; i < outputObjectsCount; i++) translationtable2.append(0);
 
-    DoOutputRecursive(&translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1,
+    DoOutputRecursive(project, &translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1,
                       asize, filesused, awidth, aheight, &out, &stretches2);
     // Escape stops the legacy export between output objects; the unfinished file is deleted
     if (m_progress.stopRequested())
     {
         File.close();
         File.remove();
-        loadSliceData(*requireProject(), requireProject()->currentFile());
+        loadSliceData(project, project.currentFile());
         m_progress.end();
         return;
     }
@@ -661,7 +661,7 @@ void ExportSPV::RunLegacy(int flag)
     }
 
     File.close();
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     m_progress.end();
 
     qDebug() << "file:" + outputfile;
@@ -714,22 +714,22 @@ void ExportSPV::RunLegacy(int flag)
 //     a proportional speedup for multi-object datasets.
 // ============================================================
 
-void ExportSPV::Run(int flag)
+void ExportSPV::Run(Project &project, int flag)
 {
-    const ProjectOutputSettings output = requireProject()->outputSettings();
+    const ProjectOutputSettings output = project.outputSettings();
     // Reads the whole stack: queued writes first
-    requireProject()->sliceWriter().flush();
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const QList<Curve *> curves = requireProject()->curves();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int outputObjectsCount = requireProject()->outputObjectsCount();
-    const int curveCount = requireProject()->curveCount();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    project.sliceWriter().flush();
+    PixelBuffersLocker pixelsLocker(project);
+    QList<QImage *> &greyArrays = project.greyArrays();
+    QByteArray &maskBuffer = project.masks();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const QList<Curve *> curves = project.curves();
+    const QList<Segment *> segments = project.segments();
+    const int outputObjectsCount = project.outputObjectsCount();
+    const int curveCount = project.curveCount();
+    const int segmentCount = project.segmentCount();
+    const ProjectSlices slices = project.slices();
+    const ProjectGeometry geometry = project.geometry();
     int n;
     QString outputfile;
     QList<double> stretches, stretches2;
@@ -740,7 +740,7 @@ void ExportSPV::Run(int flag)
     m_progress.fixTextWidth(60);
 
     QList<int> translationtable1;
-    StupidBodgyFunction(&translationtable1, -1);
+    StupidBodgyFunction(project, &translationtable1, -1);
 
     int ActualOutputObjectCount = translationtable1.count();
     if (ActualOutputObjectCount == 0)
@@ -770,7 +770,7 @@ void ExportSPV::Run(int flag)
         lastdot = Fname.lastIndexOf(".");
         QString sfname = Fname.left(lastsep);
         QString actfn = Fname.mid(lastsep + 1, lastdot - lastsep - 1);
-        outputfile = sfname + "/" + requireProject()->settingsFileName() + "/temp.spv";
+        outputfile = sfname + "/" + project.settingsFileName() + "/temp.spv";
     }
     if (outputfile == "") return;
     QFile File(outputfile);
@@ -820,9 +820,9 @@ void ExportSPV::Run(int flag)
 
     out << static_cast<double>(-1);
     out << static_cast<int>(SPVFILEVERSION);
-    out << requireProject()->pixPerMM() / (static_cast<double>(output.xyDownsample * geometry.colMonoScale));
-    out << requireProject()->slicePerMM();
-    out << requireProject()->displaySettings().skewDown << requireProject()->displaySettings().skewLeft;
+    out << project.pixPerMM() / (static_cast<double>(output.xyDownsample * geometry.colMonoScale));
+    out << project.slicePerMM();
+    out << project.displaySettings().skewDown << project.displaySettings().skewLeft;
     out << awidth << aheight;
     out << filesused + 2;
     out << ActualOutputObjectCount;
@@ -851,8 +851,8 @@ void ExportSPV::Run(int flag)
 
     for (n = 0; n <= (filesused + 1); n++) out << stretches2[n];
 
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
-    WriteSettings();
+    saveChangedSliceData(project, project.currentFile());
+    WriteSettings(project);
     m_progress.begin("Creating SPIERSview file...");
 
     QList<int> translationtable;
@@ -862,7 +862,7 @@ void ExportSPV::Run(int flag)
     int nexttransentry = 0, nexttransentry2 = 0;
 
     QList<OutputObject *> outlist;
-    GetOutputList(&outlist, &translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1);
+    GetOutputList(project, &outlist, &translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1);
 
     m_progress.setMaximum(filesused);
 
@@ -873,10 +873,10 @@ void ExportSPV::Run(int flag)
         {
             foreach (OutputObject *Object2, Object->MergeObjects)
             {
-                Object2->SetUpForRender(*requireProject());
+                Object2->SetUpForRender(project);
             }
         }
-        Object->SetUpForRender(*requireProject());
+        Object->SetUpForRender(project);
         Object->Outputarray.resize(awidth * aheight);
         //qDebug()<<"Object name"<<Object->Name<<"MasksList"<<Object->UseMasks<<"SegList"<<Object->UseSegs<<"OA:"<<Object->Outputarray.size()<<fwidth<<fheight<<fwidth*fheight;
     }
@@ -915,7 +915,7 @@ void ExportSPV::Run(int flag)
 
         // Check whether any z-sub-slices for this output slice are dirty
         bool dflag = false;
-        for (int i = 0; i < output.zDownsample; i++) if (requireProject()->fileDirty(i + f)) dflag = true;
+        for (int i = 0; i < output.zDownsample; i++) if (project.fileDirty(i + f)) dflag = true;
 
         if (dflag)
         {
@@ -939,8 +939,8 @@ void ExportSPV::Run(int flag)
                 if (usefile >= slices.fileCount) usefile = slices.fileCount - 1;
 
                 // Sequential: writes to the project's grey arrays and masks
-                for (int j = 0; j < segmentCount; j++) loadSegmentImage(*requireProject(), usefile, j);
-                loadMasks(*requireProject(), usefile);
+                for (int j = 0; j < segmentCount; j++) loadSegmentImage(project, usefile, j);
+                loadMasks(project, usefile);
 
                 // Parallel: the grey arrays, masks, segments and curves are now
                 // read-only; each object writes only to its own arrays.
@@ -991,7 +991,7 @@ void ExportSPV::Run(int flag)
                                 {
                                     int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
-                                    DrawCurveOutput(*requireProject(), sn, usefile, (uchar *)outArr->data(), uMasks, !visible, maskBuffer);
+                                    DrawCurveOutput(project, sn, usefile, (uchar *)outArr->data(), uMasks, !visible, maskBuffer);
                                 }
                             }
                         }
@@ -1028,7 +1028,7 @@ void ExportSPV::Run(int flag)
                                 {
                                     int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
-                                    DrawCurveOutput(*requireProject(), sn, usefile, (uchar *)tmpArr->data() + mi, uMasks, !visible, maskBuffer);
+                                    DrawCurveOutput(project, sn, usefile, (uchar *)tmpArr->data() + mi, uMasks, !visible, maskBuffer);
                                 }
                             }
                         }
@@ -1038,7 +1038,7 @@ void ExportSPV::Run(int flag)
                     }
                 });
 
-                requireProject()->setFileDirty(f + i, false);
+                project.setFileDirty(f + i, false);
             }
 
             // -------------------------------------------------------
@@ -1111,8 +1111,8 @@ void ExportSPV::Run(int flag)
     }
 
     // Restore slice data for the currently displayed file
-    for (int j = 0; j < segmentCount; j++) loadSegmentImage(*requireProject(), requireProject()->currentFile(), j);
-    loadMasks(*requireProject(), requireProject()->currentFile());
+    for (int j = 0; j < segmentCount; j++) loadSegmentImage(project, project.currentFile(), j);
+    loadMasks(project, project.currentFile());
 
     // Write all compressed data per object
     foreach (OutputObject *Object, outlist)
@@ -1170,7 +1170,7 @@ void ExportSPV::Run(int flag)
     }
 
     File.close();
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     m_progress.end();
 
     if (m_progress.stopped())

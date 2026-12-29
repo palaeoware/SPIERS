@@ -23,10 +23,10 @@
 #include <QFile>
 #include <QStringList>
 
-bool copyDataset(WorkProgress &progress, QDir source, QDir dest, bool cancellable)
+bool copyDataset(Project &project, WorkProgress &progress, QDir source, QDir dest, bool cancellable)
 {
     if (!copyDatasetFiles(progress, source, dest, cancellable)) return false;
-    importLegacyCurves(progress, source);
+    importLegacyCurves(project, progress, source);
     return true;
 }
 

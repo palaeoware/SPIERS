@@ -20,18 +20,19 @@
 
 #include <QDir>
 
+class Project;
 class WorkProgress;
 
 /**
  *
  * Copies the files of @p source into @p dest and reads old SPIERS curve
  * files in @p source into the curves (copyDatasetFiles(), then
- * importLegacyCurves()). With @p cancellable, Escape stops the copying
+ * importLegacyCurves(Project &project)). With @p cancellable, Escape stops the copying
  * between files: it then returns false, reads no curves, and the caller
  * removes what it copied.
  *
  **/
-bool copyDataset(WorkProgress &progress, QDir source, QDir dest, bool cancellable);
+bool copyDataset(Project &project, WorkProgress &progress, QDir source, QDir dest, bool cancellable);
 
 /**
  *

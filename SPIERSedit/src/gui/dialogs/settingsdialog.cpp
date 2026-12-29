@@ -132,7 +132,7 @@ void SettingsDialog::on_RecompressFiles_pressed()
             == QMessageBox::Ok)
     {
         ProgressDialog cop;
-        recompressWorkingFiles(cop, SliderFileCompression->value());
+        recompressWorkingFiles(*requireProject(), cop, SliderFileCompression->value());
     }//Do it!
 }
 
@@ -150,6 +150,6 @@ void SettingsDialog::on_RecompressSourceFiles_pressed()
             == QMessageBox::Ok)
     {
         ProgressDialog cop;
-        recompressSourceFiles(cop, SliderFileCompression->value());
+        recompressSourceFiles(*requireProject(), cop, SliderFileCompression->value());
     }
 }

@@ -68,20 +68,20 @@ bool freached(int f, int to, int from)
 }
 
 
-void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, ExportProgress *progress)
+void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, ExportProgress *progress)
 {
-    PixelBuffersLocker pixelsLocker(*requireProject());
-    const ProjectOutputSettings output = requireProject()->outputSettings();
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    QByteArray &maskBuffer = requireProject()->masks();
-    const QList<OutputObject *> outputObjects = requireProject()->outputObjects();
-    const QList<Curve *> curves = requireProject()->curves();
-    const QList<Segment *> segments = requireProject()->segments();
-    const int maxUsedMask = requireProject()->maxUsedMask();
-    const int curveCount = requireProject()->curveCount();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
+    PixelBuffersLocker pixelsLocker(project);
+    const ProjectOutputSettings output = project.outputSettings();
+    QList<QImage *> &greyArrays = project.greyArrays();
+    QByteArray &maskBuffer = project.masks();
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const QList<Curve *> curves = project.curves();
+    const QList<Segment *> segments = project.segments();
+    const int maxUsedMask = project.maxUsedMask();
+    const int curveCount = project.curveCount();
+    const int segmentCount = project.segmentCount();
+    const ProjectSlices slices = project.slices();
+    const ProjectGeometry geometry = project.geometry();
     int f, bigpos, n, m, max, temp;
     Q_UNUSED(max);
     int seg, i, bigposfirst;
@@ -154,8 +154,8 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
             int usefile = f + i;
             if ((usefile) >= slices.fileCount) usefile = slices.fileCount - 1; //off end! - can't go off start I hope. Just repeat last file
             {
-                for (int j = 0; j < segmentCount; j++) loadSegmentImage(*requireProject(), usefile, j);
-                loadMasks(*requireProject(), usefile);
+                for (int j = 0; j < segmentCount; j++) loadSegmentImage(project, usefile, j);
+                loadMasks(project, usefile);
 
                 if (output.xyDownsample * output.zDownsample == 1)
                 {
@@ -201,10 +201,10 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                             int segcv = curves[sn]->Segment - 1;
                             //qDebug()<<usefile<<segcv<< UseSegs[segcv];
                             if (segments[segcv]->Activated && UseSegs[segcv])
-                                DrawCurveOutput(*requireProject(), sn, usefile, (uchar *) OutputArray.data(), &UseMasks, false, maskBuffer);
+                                DrawCurveOutput(project, sn, usefile, (uchar *) OutputArray.data(), &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                DrawCurveOutput(*requireProject(), sn, usefile, (uchar *) OutputArray.data(), &UseMasks, true, maskBuffer);
+                                DrawCurveOutput(project, sn, usefile, (uchar *) OutputArray.data(), &UseMasks, true, maskBuffer);
                         }
                     }
                 }
@@ -252,10 +252,10 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
                         {
                             int segcv = curves[sn]->Segment - 1;
                             if (segments[segcv]->Activated && UseSegs[segcv])
-                                DrawCurveOutput(*requireProject(), sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, false, maskBuffer);
+                                DrawCurveOutput(project, sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                DrawCurveOutput(*requireProject(), sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, true, maskBuffer);
+                                DrawCurveOutput(project, sn, usefile, (uchar *) temparray.data() + mi, &UseMasks, true, maskBuffer);
                         }
                     }
 
@@ -372,8 +372,8 @@ break2:
     }
 
     //restore settings for current file
-    for (int j = 0; j < segmentCount; j++) loadSegmentImage(*requireProject(), requireProject()->currentFile(), j);
-    loadMasks(*requireProject(), requireProject()->currentFile());
+    for (int j = 0; j < segmentCount; j++) loadSegmentImage(project, project.currentFile(), j);
+    loadMasks(project, project.currentFile());
 
     return;
 

@@ -557,7 +557,7 @@ void MainWindow::autosave()
     if (guiState().timersPaused()) return;
     if (guiState().active())
     {
-        WriteSettings();
+        WriteSettings(*requireProject());
     }
 }
 
@@ -598,7 +598,7 @@ void MainWindow::ScreenUpdate()
             guiState().setLaunchFile(launchFile);
             ReplaceWithFreshProject();
             requireProject()->setFullSettingsFileName(launchFile);
-            ReadSettings();
+            ReadSettings(*requireProject());
 
             SetUpGUIFromSettings();
             RecentFile(*requireProject(), launchFile);
@@ -755,7 +755,7 @@ MainWindow::~MainWindow()
 {
 //  qDebug()<<"In destructor";
 //  qDebug()<<"In destructor1";
-    if (guiState().active()) WriteSettings();
+    if (guiState().active()) WriteSettings(*requireProject());
 //  qDebug()<<"In destructor2";
     WriteSuperGlobals();
 //  qDebug()<<"In destructor3";
@@ -1061,7 +1061,7 @@ void MainWindow::SetUpGUIFromSettings()
     // with no row selected and records that, so keep the saved value to select
     // its row afterwards.
     const int savedCurve = requireProject()->selectedCurve();
-    ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when ReadSettings() restored it
+    ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when ReadSettings(*requireProject()) restored it
     //qDebug()<<QImageReader::supportedImageFormats ();
     //qDebug()<<QImageWriter::supportedImageFormats ();
     clearSliceCache(*requireProject()); //make sure cache is empty

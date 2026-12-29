@@ -32,15 +32,15 @@
 #include <QSaveFile>
 #include <QVector>
 
-void recompressWorkingFiles(WorkProgress &progress, int level)
+void recompressWorkingFiles(Project &project, WorkProgress &progress, int level)
 {
     // Rewrites every working file: queued writes first
-    requireProject()->sliceWriter().flush();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
+    project.sliceWriter().flush();
+    const int segmentCount = project.segmentCount();
+    const ProjectSlices slices = project.slices();
     const int before = appSettings().fileCompressionLevel();
 
-    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
+    saveChangedSliceData(project, project.currentFile());
     appSettings().setFileCompressionLevel(level);
 
     // Each slice is rewritten whole, and the loader reads either format: stopping between slices is safe
@@ -50,34 +50,34 @@ void recompressWorkingFiles(WorkProgress &progress, int level)
 
     for (int i = 0; i < slices.fileCount; i++)
     {
-        for (int n = 0; n < segmentCount; n++) loadSegmentImage(*requireProject(), i, n);
-        for (int n = 0; n < segmentCount; n++) saveSegmentImage(*requireProject(), i, n);
-        loadMasks(*requireProject(), i);
-        saveMasks(*requireProject(), i);
-        loadLocks(*requireProject(), i);
-        saveLocks(*requireProject(), i);
+        for (int n = 0; n < segmentCount; n++) loadSegmentImage(project, i, n);
+        for (int n = 0; n < segmentCount; n++) saveSegmentImage(project, i, n);
+        loadMasks(project, i);
+        saveMasks(project, i);
+        loadLocks(project, i);
+        saveLocks(project, i);
 
         progress.setStep(i);
         if (progress.stopRequested()) break;
     }
     appSettings().setFileCompressionLevel(before);
 
-    loadSliceData(*requireProject(), requireProject()->currentFile());
+    loadSliceData(project, project.currentFile());
     progress.end();
 }
 
-void recompressSourceFiles(WorkProgress &progress, int level)
+void recompressSourceFiles(Project &project, WorkProgress &progress, int level)
 {
     // Each image is replaced whole, and the project names each where it is: stopping between images is safe
     progress.begin(QStringLiteral("Recompressing Files..."), true);
     const auto timersPaused = pauseTimersForWork();
-    progress.setSteps(requireProject()->slices().fullFiles.count());
+    progress.setSteps(project.slices().fullFiles.count());
     QImage image;
 
     //do GS check
 
     bool GSflag = false;
-    image.load(requireProject()->slices().fullFiles[0]);
+    image.load(project.slices().fullFiles[0]);
 
     if (image.allGray() && image.format() != QImage::Format_Indexed8)
         if (progress.ask(QStringLiteral("Convert to Greyscale?"),
@@ -93,9 +93,9 @@ void recompressSourceFiles(WorkProgress &progress, int level)
     const int quality = level == 0 ? 0 : (level == 1 ? 50 : 100);
     int failures = 0; /// Files left as they were: unreadable, or the new file could not be written
     int done = 0;     /// Files dealt with before Escape stopped the work (all of them if it did not)
-    for (int i = 0; i < requireProject()->slices().fullFiles.count(); i++)
+    for (int i = 0; i < project.slices().fullFiles.count(); i++)
     {
-        const QString source = requireProject()->slices().fullFiles.at(i);
+        const QString source = project.slices().fullFiles.at(i);
         const int lastdot = source.lastIndexOf(".");
         QString sfname = source.left(lastdot);
         if (level == 0) sfname += ".bmp";
@@ -137,7 +137,7 @@ void recompressSourceFiles(WorkProgress &progress, int level)
         {
             //remove old one if they are different
             if (source.toLower() != sfname.toLower()) QFile::remove(source);
-            requireProject()->updateSlices([i, &sfname](ProjectSlices &slices)
+            project.updateSlices([i, &sfname](ProjectSlices &slices)
             {
                 slices.fullFiles[i] = sfname;
             });
@@ -148,7 +148,7 @@ void recompressSourceFiles(WorkProgress &progress, int level)
         if (progress.stopRequested()) break;
     }
 
-    requireProject()->updateSlices([](ProjectSlices &slices)
+    project.updateSlices([](ProjectSlices &slices)
     {
         if (slices.zsparsity > 1)
         {
@@ -163,19 +163,19 @@ void recompressSourceFiles(WorkProgress &progress, int level)
     });
 
     // Stopped part-way, the dataset holds grey and colour images: each slice's own format is used as it loads
-    if (GSflag && failures == 0 && done == requireProject()->slices().fullFiles.count())
+    if (GSflag && failures == 0 && done == project.slices().fullFiles.count())
     {
-        requireProject()->updateGeometry([](ProjectGeometry &geometry)
+        project.updateGeometry([](ProjectGeometry &geometry)
         {
             geometry.greyImage = true;
         });
     }
-    if (GSflag) clearSliceCache(*requireProject());
+    if (GSflag) clearSliceCache(project);
     progress.end();
-    WriteSettings();
+    WriteSettings(project);
     if (failures > 0)
     {
         Message(QStringLiteral("%1 of %2 source files could not be converted (unreadable, or the new file could not be written); they were left as they were.")
-                .arg(failures).arg(requireProject()->slices().fullFiles.count()));
+                .arg(failures).arg(project.slices().fullFiles.count()));
     }
 }

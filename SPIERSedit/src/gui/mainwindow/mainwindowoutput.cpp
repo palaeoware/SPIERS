@@ -212,24 +212,24 @@ void MainWindow::on_actionOutput_SPIERSview_triggered()
 {
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(0);
-    else exp.Run(0);
+    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(*requireProject(), 0);
+    else exp.Run(*requireProject(), 0);
 }
 
 void MainWindow::on_actionExport_SPIERSview_and_Launch_triggered()
 {
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(1);
-    else exp.Run(1);
+    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(*requireProject(), 1);
+    else exp.Run(*requireProject(), 1);
 }
 
 void MainWindow::on_actionView_in_SPIERSview_triggered()
 {
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(2);
-    else exp.Run(2);
+    if (actionUse_Old_Exporting_Code->isChecked()) exp.RunLegacy(*requireProject(), 2);
+    else exp.Run(*requireProject(), 2);
 }
 
 void MainWindow::on_actionExport_DXF_triggered()
@@ -244,7 +244,7 @@ void MainWindow::on_actionMeasure_Volumes_triggered()
 {
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    exp.MeasureVols();
+    exp.MeasureVols(*requireProject());
 }
 
 void MainWindow::on_actionOutput_visible_image_set_triggered()

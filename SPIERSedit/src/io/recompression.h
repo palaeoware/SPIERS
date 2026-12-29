@@ -18,6 +18,7 @@
 #ifndef RECOMPRESSION_H
 #define RECOMPRESSION_H
 
+class Project;
 class WorkProgress;
 
 /**
@@ -28,7 +29,7 @@ class WorkProgress;
  * rewritten whole, and the loader reads either format.
  *
  **/
-void recompressWorkingFiles(WorkProgress &progress, int level);
+void recompressWorkingFiles(Project &project, WorkProgress &progress, int level);
 
 /**
  *
@@ -39,6 +40,6 @@ void recompressWorkingFiles(WorkProgress &progress, int level);
  * stops it between images.
  *
  **/
-void recompressSourceFiles(WorkProgress &progress, int level);
+void recompressSourceFiles(Project &project, WorkProgress &progress, int level);
 
 #endif // RECOMPRESSION_H

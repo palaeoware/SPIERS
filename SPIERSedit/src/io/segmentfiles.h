@@ -20,6 +20,7 @@
 
 #include <QList>
 
+class Project;
 class WorkProgress;
 
 /**
@@ -30,7 +31,7 @@ class WorkProgress;
  * wrote are removed again, so the caller adds no segment and leaves nothing.
  *
  **/
-bool makeNewSegmentFiles(WorkProgress &progress, int snum);
+bool makeNewSegmentFiles(Project &project, WorkProgress &progress, int snum);
 
 /**
  *
@@ -40,6 +41,6 @@ bool makeNewSegmentFiles(WorkProgress &progress, int snum);
  * curves' segments and the output objects' segments.
  *
  **/
-void deleteSegments(WorkProgress &progress, QList<int> list);
+void deleteSegments(Project &project, WorkProgress &progress, QList<int> list);
 
 #endif // SEGMENTFILES_H

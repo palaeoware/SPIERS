@@ -328,7 +328,7 @@ void ResampleDialog::on_buttonBox_accepted()
             output.firstOutputFile = 0;
             output.lastOutputFile = lastOutputFile;
         });
-        WriteSettings();
+        WriteSettings(*requireProject());
         ResetFilesDirty(*requireProject());
     }
 
@@ -579,7 +579,7 @@ void ResampleDialog::on_buttonBox_accepted()
                 }
 
             //3. Write my settings to disk - will have new ColMonoScale, fwidth, fheight
-            WriteSettings();
+            WriteSettings(*requireProject());
 
             //4. Reload the dataset - do same as recent file, which is:
             restartflag = true;
@@ -590,7 +590,7 @@ void ResampleDialog::on_buttonBox_accepted()
     if (restartflag)
     {
         close();
-        ReadSettings();
+        ReadSettings(*requireProject());
         guiState().setActive(false);
         guiState().brush().Brush_Flag_Restart();
         ClearImages();

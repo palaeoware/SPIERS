@@ -138,12 +138,12 @@ void readSpeBytes(const QString &speFile, const QByteArray &bytes)
         file.write(bytes);
         file.close();
     }
-    ApplyDefaultSettings();
+    ApplyDefaultSettings(*requireProject());
     requireProject()->setMlSettings(ProjectMLSettings());
     requireProject()->setMlFeatureList(QByteArray());
     requireProject()->setWindowLayout(QByteArray());
     requireProject()->setFullSettingsFileName(speFile);
-    ReadSettings();
+    ReadSettings(*requireProject());
 }
 
 /// Writes @p bytes back to @p speFile
@@ -494,7 +494,7 @@ void TestSpeFile::unknownChunksSafeToCopyAreSavedAgain()
     const QByteArray marker = speEncoded(static_cast<quint32>(SPE_CHUNK_AREA_MARKER));
     readSpeBytes(speFile, saved + marker + droppedChunk + keptChunk);
     QCOMPARE(requireProject()->keptSpeChunks().size(), 1);
-    WriteSettings();
+    WriteSettings(*requireProject());
     const QByteArray resaved = savedSpeBytes();
     QVERIFY(resaved.endsWith(marker + keptChunk));
     QCOMPARE(machineIndependent(resaved.left(resaved.size() - marker.size() - keptChunk.size())), machineIndependent(saved));

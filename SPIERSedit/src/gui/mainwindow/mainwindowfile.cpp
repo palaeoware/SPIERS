@@ -55,7 +55,7 @@ void MainWindow::SaveSettings()
 void MainWindow::SaveProject()
 {
     saveChangedSliceData(*requireProject(), requireProject()->currentFile());
-    WriteSettings();
+    WriteSettings(*requireProject());
     WriteSuperGlobals();
 }
 
@@ -73,10 +73,10 @@ void MainWindow::FileOpen()
     //Now we do a whole load of initialisation!
     if (file.isNull()) return; //if nothing there, cancel
     if (!CheckSettingsFile(file)) return; //refused: keep the open project as it is
-    if (guiState().active()) WriteSettings();
+    if (guiState().active()) WriteSettings(*requireProject());
     ReplaceWithFreshProject();
     requireProject()->setFullSettingsFileName(file);
-    ReadSettings();
+    ReadSettings(*requireProject());
 
     //Now do set up - same as for
     if (guiState().active())
@@ -104,10 +104,10 @@ void MainWindow::openRecentFile()
     if (fi.exists())
     {
         if (!CheckSettingsFile(fname)) return; //refused: keep the open project as it is
-        if (guiState().active()) WriteSettings();
+        if (guiState().active()) WriteSettings(*requireProject());
         ReplaceWithFreshProject();
         requireProject()->setFullSettingsFileName(fname);
-        ReadSettings();
+        ReadSettings(*requireProject());
 
         if (guiState().active())
         {
@@ -141,7 +141,7 @@ void MainWindow::openMore()
 
     ReplaceWithFreshProject();
     requireProject()->setFullSettingsFileName(mdialog.fname);
-    ReadSettings();
+    ReadSettings(*requireProject());
     if (guiState().active())
     {
         guiState().setActive(false);
@@ -394,7 +394,7 @@ void MainWindow::SaveAs()
     testfile.remove(); //delete test version
 
     //OK, now we are go! Just copy the files, set the settings, call writesettings. Done!
-    WriteSettings(); //have to save current one first...
+    WriteSettings(*requireProject()); //have to save current one first...
     QDir fromdir(olddirname);
     QDir todir(newdirname);
     QDir rootdir(rootdirname);
@@ -410,7 +410,7 @@ void MainWindow::SaveAs()
     }
 
     ProgressDialog cop;
-    const bool copied = copyDataset(cop, fromdir, todir, true);
+    const bool copied = copyDataset(*requireProject(), cop, fromdir, todir, true);
     curvesPanel->refresh(); //Copy may have reset the curves
     if (!copied)
     {
@@ -422,7 +422,7 @@ void MainWindow::SaveAs()
     requireProject()->setSettingsFileName(file);
     requireProject()->setFullSettingsFileName(newfilename);
 
-    WriteSettings();
+    WriteSettings(*requireProject());
     RecentFile(*requireProject(), requireProject()->fullSettingsFileName());
     BuildRecentFiles();
     WriteSuperGlobals();
@@ -434,7 +434,7 @@ void MainWindow::Menu_File_Import()
 
     //Select files
     if (guiState().active())
-        WriteSettings();
+        WriteSettings(*requireProject());
 
     QStringList files = QFileDialog::getOpenFileNames(
                             this,
@@ -502,7 +502,7 @@ void MainWindow::Menu_File_Import()
     settings2.remove(); //delete test version
 
     // A settings file of a version that cannot be imported: say so before changing anything
-    const QString unsupported = legacySettingsUnsupported(Fname.left(lastsep) + "/imed/settings.dat");
+    const QString unsupported = legacySettingsUnsupported(*requireProject(), Fname.left(lastsep) + "/imed/settings.dat");
     if (!unsupported.isEmpty())
     {
         Message(unsupported);
@@ -569,11 +569,11 @@ void MainWindow::Menu_File_Import()
         slices.fileCount = slices.files.count();
     });
 
-    GetSettings(fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
+    GetSettings(*requireProject(), fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
 
 
     ProgressDialog cop;
-    importLegacyCurves(cop, fromdir); //the curves GetSettings() made, from the old curve files
+    importLegacyCurves(*requireProject(), cop, fromdir); //the curves GetSettings(*requireProject()) made, from the old curve files
 
 
     SetUpGUIFromSettings();
@@ -599,7 +599,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 
 {
     if (guiState().active())
-        WriteSettings();
+        WriteSettings(*requireProject());
 
     // Show the dialog - file selection is now done within it
     NewProjectDialog impdialog;
@@ -693,7 +693,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     ResetFilesDirty(*requireProject());
 
 
-    ApplyDefaultSettings(); //applies defaults, tries to load
+    ApplyDefaultSettings(*requireProject()); //applies defaults, tries to load
 
     // Apply user-specified pixel spacing
     requireProject()->setPixPerMM(impdialog.pixPerMM());
