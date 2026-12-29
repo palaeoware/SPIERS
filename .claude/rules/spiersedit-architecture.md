@@ -87,7 +87,7 @@ Never take them in the other order.
 | `SliceWriter` thread | its queue only |
 
 Rules:
-- **Worker threads never show dialogs** (`QMessageBox`, `Error()`, `Message()`): return a failure instead.
+- **Worker threads never show dialogs** (`QMessageBox`, `showMessageBox()`): return a failure instead.
 - A worker receives its `ProjectPtr` (or a geometry copy) from the thread that starts it; it does not call
   `requireProject()` itself, because during New/Open there is briefly no current project. Pool work that is
   waited for before the function returns (`blockingMap`, the forest's shards) may capture the `Project &`.
@@ -106,7 +106,7 @@ The current slice's buffers in `Project` do not share one layout (x, y in workin
 | `locks()` | 2 (the lock brush writes the first) | bottom row first | `((fheight - 1 - y) * fwidth + x) * 2` |
 | `greyArrays()[segment]` (8-bit `QImage`) | 1 | top row first | `y * fwidth4 + x` (`fwidth4`: `fwidth` rounded up to a multiple of 4) |
 | `dirtyPixels()`, `segmentMap()` | 1 entry | top row first | `y * fwidth + x` |
-| `DoMaskLocking()` result | 1 | top row first | `y * fwidth + x` |
+| `doMaskLocking()` result | 1 | top row first | `y * fwidth + x` |
 
 Code that copies a rectangle of these buffers (the 3D stroke's undo records, `ThreeDStroke::pack()`/`unpack()`)
 must follow each layout; a test that paints masks only would not notice a wrong row order in locks or grey.
@@ -142,7 +142,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   painted instead of showing its own. Use it for other GUI-thread work that is usually quick but can be slow.
 - `ProjectUndoHistory::trimToMemoryLimit()` never drops the two newest steps, so a stroke over the limit stays
   undoable; step sizes are `qint64`. It never leaves a slice change as the oldest step (`addUndo(..., sliceChange)`
-  marks them; `StoreUndoEvent()` passes `FileNumber != -1`): Undo takes it with the start step after it, which
+  marks them; `storeUndoEvent()` passes `FileNumber != -1`): Undo takes it with the start step after it, which
   would empty the list.
 
 ## The undo history and its panel
@@ -161,14 +161,14 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   records each (curve, stored slice) whose points differ, with the points before and after (`UndoCurveChange`).
   Steps and the baseline name a curve by `Curve::Id` (from `Project::newCurveId()`, run-time only, never reused in
   a project), not by its index, which changes when a curve before it is deleted;
-  Undo puts back `Before`, Redo `After` (`ApplyUndoCurveChanges()`), then `CaptureCurveUndoBaseline()`. The copies
+  Undo puts back `Before`, Redo `After` (`applyUndoCurveChanges()`), then `captureCurveUndoBaseline()`. The copies
   share their lists with the curves, so the baseline costs little and unchanged curves compare at once.
 - A curve command is one step: `CommandStep step(this, QStringLiteral("Interpolate curve"));` before it changes
   anything stores edits not yet stored; when `step` goes out of scope, what the command changed is stored as a step
   of that name (nothing if no curve changed). There is no "cannot be redone" curve step any more.
 - A curve's panel settings (name, colour, closed, filled, segment, list order: `CurveProperties`) are in the curve
   baseline beside its automatic range; a step records them in the curve's `StoredSlice` -1 change. A curve the
-  baseline does not know has no property change (its add step keeps it whole). `ApplyUndoCurveChanges()` returns
+  baseline does not know has no property change (its add step keeps it whole). `applyUndoCurveChanges()` returns
   whether properties changed, so Undo and Redo rebuild the Curves and Output panels, and marks a segment-linked
   curve's slices changed when its shape or segment changes, as the panel does. The Editing tests' `invokeSlot()`
   resets curve colours to fixed ones after every slot: press Undo and Redo directly where a colour is checked.
@@ -182,14 +182,14 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   they are kept and their `CurveComponents` follow the curves by Id.
 - The Output panel's commands (new, group, delete, up, down, ungroup, move to group, and name, colour, key,
   resample, show and merge by double-click) are `CommandStep`s too: their steps carry only the output objects.
-  Restoring output objects marks every slice for redrawing (`ResetFilesDirty()`) and rebuilds the 3D preview in
+  Restoring output objects marks every slice for redrawing (`Project::resetFilesDirty()`) and rebuilds the 3D preview in
   output mode, as the commands do. A new output object command needs a `CommandStep` at its start.
 - Mask and segment panel settings (`UndoMaskProperties`, `UndoSegmentProperties`: names, colours, flags, contrast,
   list order; not a segment's generation settings) are recorded by every `CommandStep`, as changes naming the mask or segment by
   `Mask::Id` / `Segment::Id` (`MaskChanges`, `SegmentChanges`; from `Project::newMaskId()` / `newSegmentId()`, run-time
   only, never reused), as each segment's generation settings are.
   `MainWindow::ApplyUndoMaskSegmentChanges()` sets them and does what the panels do (rebuild the panels, curves and
-  output objects, redraw; activation also `ResetFilesDirty()` and the range histogram; activation or colour rebuild
+  output objects, redraw; activation also `Project::resetFilesDirty()` and the range histogram; activation or colour rebuild
   the 3D preview). Choosing the current mask or segment is tool state, not a step.
 - Generation settings (`UndoGenerationSettings`: each segment's linear and range values, `ProjectGenerationSettings`,
   which holds the radial correction's values too; not machine learning's) are recorded by every `CommandStep`; their
@@ -205,7 +205,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   of the segments it writes, compressed on the pool threads) and hand them to the open step through
   `MainWindow::commandSliceWork()`; the outermost `CommandStep` stores them as the step's `OtherSlices` (Undo and Redo
   apply them as for a 3D stroke) and the current slice through the pixel baseline. Outside a `CommandStep` nothing is
-  recorded. Above `GuiState::threeDUndoAskBytes()` the user is asked (`KeepLargeUndo()`, shared with the 3D brush);
+  recorded. Above `GuiState::threeDUndoAskBytes()` the user is asked (`keepLargeUndo()`, shared with the 3D brush);
   no undo sets `discardUndo` and the step clears the history instead.
 - A run with Generate auto over several slices merges like any other: `ThreeDStroke::mergeRecords()` combines each
   slice's record with the step's (changes XOR; old value from the first where it changed the byte, else the second),
@@ -227,8 +227,8 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   (`ProjectUndoHistory::noteNewestStepChanged()`). Merging steps record nothing while `guiState().active()` is
   false (`Start()` fills in the controls). Only the outermost open `CommandStep` records (`GuiState::openCommandSteps()`) (one control setting
   another, as first and last slice do, is one step). `MainWindow::ApplyUndoOutputSettings()` sets the values and the
-  controls with their signals blocked, then repeats what the handlers do (slice list labels, `ResetFilesDirty()`).
-- Keep the baseline equal to the newest step's state: `CaptureUndoBaseline()` after a step, Undo, Redo and loading
+  controls with their signals blocked, then repeats what the handlers do (slice list labels, `Project::resetFilesDirty()`).
+- Keep the baseline equal to the newest step's state: `captureUndoBaseline()` after a step, Undo, Redo and loading
   another slice (`Moveimage`), and `ProjectUndoHistory::clear()` empties it so the next step is a start. Do not
   capture it inside `loadSliceData()`: the 3D stroke loads other slices into the editor's buffers.
 - Undo, Redo and the panel's Restore all store edits not yet stored (anything undo-dirty) as a step first, which
@@ -249,7 +249,7 @@ These were plain ints; use the enums, and add one rather than a new int code (ru
   (as an int): never change or reorder them.
 - `StrokeButton` (`threedstroke.h`): the mouse button a stroke paints with (left, right, middle pans).
 - `PaintBrush::Shape`: square, round, cube, ball; `PaintBrush::shapeFor(square, threeD)` picks it.
-- `CurveColours` (`curves.h`): how `DrawCurve()` colours a curve.
+- `CurveColours` (`curves.h`): how `drawCurve()` colours a curve.
 - `PreviewRenderMode` (`previewwidget.h`, also `PreviewWidget::RenderMode`): what the 3D preview shows; the
   builder worker takes it too.
 - `Qt::MouseButton`: the button held in the range histogram (`RangeHistogramScene`).
@@ -298,7 +298,7 @@ until that is answered. A newer write of the same file replaces a held one. Befo
 
 ## Failures do not quit
 
-`Error()` quits the program; nothing calls it any more (only commented-out code), so use it for nothing. Report through `app/failurereport.h` instead (the GUI
+Nothing quits the program on a failure (the fatal `Error()` is gone). Report through `app/failurereport.h` instead (the GUI
 sets the handlers; off the GUI thread a report is only logged): `reportProgramError()` for a check that
 should never fail (then carry on with a safe default), `reportWriteFailure()` for a file that cannot be
 written, `reportReadFailure()` for a slice file that cannot be read (Retry now, or Continue without it).
@@ -338,16 +338,16 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction, mask copying and masks from curves (`maskcopy`: selections come in as index lists, the caller redraws), generation over the selected slices (`generation`) |
 | `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list); `MLProgress` (`mlprogress.h`) and `MLInterfaceListener` (`mlinterfacelistener.h`), how ML work shows progress and its model without knowing the GUI |
 | `ml/features/` | `MLFeature` and one class per feature |
-| `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel, `CommandStep` and `KeepLargeUndo()` (`commandstep.h`) |
+| `gui/mainwindow/` | `MainWindow` (split by topic, below) and the info panel, `CommandStep` and `keepLargeUndo()` (`commandstep.h`) |
 | `gui/panels/` | the docked panels' contents, `UndoHistoryPanel`, `PanelScrollArea`, `MLFeatureUIManager` (the ML feature table, owned by `GenerationPanel`) |
 | `gui/dialogs/` | every dialog, `ProgressDialog`, `SlowWorkProgress` |
-| `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon, the curve node markers (`DrawCurveMarkers()`), the slice image in the main view (`sliceimage.h`: `InitImage()`, `ShowImage()`), `ThreeDStrokePainter` (the 3D brush stroke) |
+| `gui/views/` | the slice and histogram scenes and views, the 3D preview, `PaintBrush`, the radial centre icon, the curve node markers (`drawCurveMarkers()`), the slice image in the main view (`sliceimage.h`: `initImage()`, `showImage()`), `ThreeDStrokePainter` (the 3D brush stroke) |
 | `gui/widgets/` | small widgets and helpers: `KeysafeSpinBox`, the themed action icons, `NameColumnFitter` |
 
 Put a new file in the folder of its area and list it in `spierseditsources.pri` with its folder.
 Aim: nothing outside `gui/` includes a `gui/` header. `processing/display` and `processing/curves` now compute only
 (their drawing is in `gui/views/sliceimage` and `gui/views/curvemarkers`; questions and progress come in as callbacks,
-as in `KillNode()`, `GenerateLabels()` and `BeamHardening::Measure()`). `app/globals.h` includes no widget or window header:
+as in `killNode()`, `generateLabels()` and `BeamHardening::Measure()`). `app/globals.h` includes no widget or window header:
 include what a file uses (`project/projectmanager.h` for `requireProject()`, `mainwindow.h` for `g_mainWindow`).
 ML work reports progress through `MLProgress` (`ml/mlprogress.h`); `MainWindow` sets its listener, the ML dialog, at
 start, as it sets `SliceWriter`'s failure handler. `MLInterface` takes the selected slices and options as values, asks
@@ -355,7 +355,7 @@ its questions through callbacks (`DoPreset()`, `Generate()`, `RemoveAllCacheFile
 (the `GenerationPanel`, set by `MainWindow`) when the feature table, the status line or the slice image need redrawing.
 `io/fileio.cpp` reads the `.spe` into `Project` only (notes, `windowLayout()`, `mlSettings()`, `mlFeatureList()`);
 `MainWindow::SetUpGUIFromSettings()` shows them (`ShowSavedLayoutAndMLSettings()`: an empty layout or an unset ML value,
-as in a new project, leaves the window as it is). Before writing, `WriteSettings()` calls the handler `MainWindow` sets
+as in a new project, leaves the window as it is). Before writing, `writeProjectFile()` calls the handler `MainWindow` sets
 (`setSettingsWriteHandler()` → `CaptureSettingsForSaving()`), which copies what only the window holds into `Project`;
 the ML features come from `MLInterface` through `setMlFeaturesForSaving()` (`mlFeatureList()` stays the list read from the file).
 An unreadable segment image is reported through `setSegmentImageLoadFailedHandler()` (the warning box, then read again).
@@ -448,13 +448,13 @@ The current `.spe` format lives in `io/spe/`:
   while `keptChunks` is empty) and be read in `readChunks()` before the copy-safe branch, so it never lands in
   `keptChunks`.
 - `speproject.h/.cpp`: `speDataFromProject()` and `applySpeData()`, between `SpeData` and `Project`.
-  `ReadSettings()` reads over the project as it is (`speDataFromProject()` first), so a field an older file does
+  `readProjectFile()` reads over the project as it is (`speDataFromProject()` first), so a field an older file does
   not reach keeps its value, as it always did.
 - Fix-ups for what early versions wrote (zoom 0.1 up to version 2, colours over 255, curve interpolation data
   that does not fit) are in the reader; `applySpeData()` moves the slice paths beside the `.spe` and applies z
   sampling.
-- `ReadSettings()` / `WriteSettings()` in `io/fileio.cpp` keep the file handling, messages and backups.
-- The SPIERS 1.1 import (`GetSettings()`, `LegacySettingsEndEarly()`) is `io/spe/legacysettings`. It writes into
+- `readProjectFile()` / `writeProjectFile()` in `io/fileio.cpp` keep the file handling, messages and backups.
+- The SPIERS 1.1 import (`getSettings()`, `legacySettingsEndEarly()`) is `io/spe/legacysettings`. It writes into
   `Project` directly, not through `SpeData`; other old versions are reported as not supported.
 - The `SpeFile` suite (`tst_spefile.cpp`) pins the bytes written, every cut-short length of the tail and the
   version 1 to 4 differences: any change to the format shows there.
@@ -466,4 +466,4 @@ reorder, a file without chunks written as before.
 
 These are left unfixed on purpose. Fixing one changes behaviour (and, where a test is named, a golden file),
 so agree it with the user first and fix it in its own commit:
-- The polynomial colour code (`CalcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.
+- The polynomial colour code (`calcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.

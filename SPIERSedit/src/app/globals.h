@@ -77,13 +77,11 @@
 
 class Project;
 
-extern void Error(QString message);
-extern void Message(QString message);
+extern void showMessageBox(QString message);
 
-extern void WriteSuperGlobals();            /// Save app settings to QSettings
-extern void ReadSuperGlobals();             /// Load app settings from QSettings
-extern void RecentFile(Project &project, QString fname);      /// Add file to recent list
-extern bool IsDatasetLoaded(Project &project);              /// Check if project data loaded
-extern void ResetFilesDirty(Project &project);              /// Reset per-file dirty flags
+extern void saveAppSettings();            /// Save app settings to QSettings
+extern void loadAppSettings();             /// Load app settings from QSettings
+extern void addRecentFile(Project &project, QString fname);      /// Add file to recent list
+extern bool isDatasetLoaded(Project &project);              /// Check if project data loaded
 
 #endif // __GLOBALS_H__

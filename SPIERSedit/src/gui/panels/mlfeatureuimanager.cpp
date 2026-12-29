@@ -174,11 +174,11 @@ int MLFeatureUIManager::DeleteSelectedFeatures()
     Rebuild();
     if (failedList.count() == 1)
     {
-        Message(QString("Could not remove feature %1 as another feature depends on it").arg(failedList[0]->GetPrettyFullName()));
+        showMessageBox(QString("Could not remove feature %1 as another feature depends on it").arg(failedList[0]->GetPrettyFullName()));
     }
     if (failedList.count() > 1)
     {
-        Message(QString("Could not remove %1 features as other features depend on them").arg(failedList.count()));
+        showMessageBox(QString("Could not remove %1 features as other features depend on them").arg(failedList.count()));
     }
 
     return deleteSelCount;

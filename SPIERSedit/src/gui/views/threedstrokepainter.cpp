@@ -135,7 +135,7 @@ void ThreeDStrokePainter::prepareSlice(QVector<uchar> *lceSample, QByteArray *lo
         std::memcpy(lceSample->data(), project->greyArrays()[project->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
     }
     //recalc reads a lock entry for every brushed pixel, in every mode
-    *locks = DoMaskLocking(*project);
+    *locks = doMaskLocking(*project);
 }
 
 void ThreeDStrokePainter::paintPoint(int x, int y, StrokeButton button, QVector<uchar> *lceSample, QByteArray *locks)

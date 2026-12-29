@@ -118,7 +118,7 @@ void addMarkerLine(QGraphicsScene *scene, double x1, double y1, double x2, doubl
 
 }
 
-void DrawCurveMarkers(QGraphicsScene *scene)
+void drawCurveMarkers(QGraphicsScene *scene)
 {
     const ProjectPtr project = requireProject();
     const ProjectDisplaySettings display = project->displaySettings();

@@ -33,28 +33,28 @@ class Project;
 
 /// The machine-learning training labels of the given working slices (in order): a sample of @p percentage of
 /// each slice's locked pixels, labelled with the segment brightest there. @p sliceStarted is told each slice.
-extern QList<LabelledPoint> GenerateLabels(Project &project, const QList<int> &sliceIndexes, int percentage, const std::function<void(int)> &sliceStarted);
+extern QList<LabelledPoint> generateLabels(Project &project, const QList<int> &sliceIndexes, int percentage, const std::function<void(int)> &sliceStarted);
 /// Empties the project's grey arrays (one empty entry per segment) and, once running, the slice cache
-extern void ResetGreyArrays(Project &project);
+extern void resetGreyArrays(Project &project);
 /// Makes the slice image shown in the main view (source data, masks, segments) into @p myimage
-extern void AlterImage(Project &project, QImage *myimage);
-extern void MakeLinearGreyScale(Project &project, int seg, int fnum, bool flag);
-extern void ApplyLCE(Project &project, int seg, int fnum, bool flag);
-extern void ApplyGradient(Project &project, int seg, int fnum);
-extern void ApplyRadial(Project &project, int seg, int fnum, BeamHardening *bh, bool flag);
-extern void MakeBlankGreyScale(Project &project, int seg, int fnum, bool flag);
-extern uchar GreyScalePixel(int w, int h, int r, int g, int b, int glob, const ProjectGeometry &geometry, QImage &colourImage);
-extern uchar LCEPixel(int w, int h, uchar *original_data, QByteArray *new_locks, const ProjectGeometry &geometry, const ProjectGenerationSettings &generation);
-extern uchar RadialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, BeamHardening *bh, const ProjectGeometry &geometry);
-extern bool HasLegacyPolynomial(const Segment *segment);
-extern void MakePolyGreyScale(Project &project, int seg, int fnum, bool flag);
-extern void MakeRangeGreyScale(Project &project, int seg, int fnum, bool flag);
-extern uchar PolyPixel(int w, int h, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, double polyContrast);
-extern uchar RangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation);
+extern void alterImage(Project &project, QImage *myimage);
+extern void makeLinearGreyScale(Project &project, int seg, int fnum, bool flag);
+extern void applyLce(Project &project, int seg, int fnum, bool flag);
+extern void applyGradient(Project &project, int seg, int fnum);
+extern void applyRadial(Project &project, int seg, int fnum, BeamHardening *bh, bool flag);
+extern void makeBlankGreyScale(Project &project, int seg, int fnum, bool flag);
+extern uchar greyScalePixel(int w, int h, int r, int g, int b, int glob, const ProjectGeometry &geometry, QImage &colourImage);
+extern uchar lcePixel(int w, int h, uchar *original_data, QByteArray *new_locks, const ProjectGeometry &geometry, const ProjectGenerationSettings &generation);
+extern uchar radialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, BeamHardening *bh, const ProjectGeometry &geometry);
+extern bool hasLegacyPolynomial(const Segment *segment);
+extern void makePolyGreyScale(Project &project, int seg, int fnum, bool flag);
+extern void makeRangeGreyScale(Project &project, int seg, int fnum, bool flag);
+extern uchar polyPixel(int w, int h, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, double polyContrast);
+extern uchar rangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation);
 /// One pixel of a segment's grey levels made by @p method (linear, range or LCE; 0 otherwise)
-extern uchar GenPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation);
-extern double CalcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg);
-extern QByteArray DoMaskLocking(Project &project);
-extern QVector<int> GetSegmentMap(Project &project);
+extern uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation);
+extern double calcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg);
+extern QByteArray doMaskLocking(Project &project);
+extern QVector<int> getSegmentMap(Project &project);
 
 #endif // __DISPLAY_H__

@@ -288,13 +288,13 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
 
         if (!rf->IsValid())
         {
-            Message("ML model is not trained");
+            showMessageBox("ML model is not trained");
             return;
         }
 
         if (!visibilityMatchesTrainedSegments())
         {
-            Message("Segment visibility has changed since the ML model was trained. Retrain (Sample/Train) before generating.");
+            showMessageBox("Segment visibility has changed since the ML model was trained. Retrain (Sample/Train) before generating.");
             return;
         }
 
@@ -410,7 +410,7 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 
     MLProgress::setDetailText(QString("Running ML model"));
 
-    MLROISlice roi(geometry.fwidth, geometry.fheight, DoMaskLocking(*m_project));
+    MLROISlice roi(geometry.fwidth, geometry.fheight, doMaskLocking(*m_project));
     if (!roi.isValid())
     {
         qWarning() << "Could not create ML ROI for slice" << sliceID;
@@ -676,7 +676,7 @@ bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, 
         {
             loadSliceData(*m_project, m_project->currentFile());
         }
-        Message(cacheTooSmallMessage());
+        showMessageBox(cacheTooSmallMessage());
         return false;
     }
 }
@@ -689,14 +689,14 @@ bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, boo
     const ProjectSlices slices = m_project->slices();
     if (segmentCount < 2)
     {
-        if (!noMessages) Message(QString("You need at least two segments to perform training"));
+        if (!noMessages) showMessageBox(QString("You need at least two segments to perform training"));
         return false;
     }
 
     qDebug() << "Feature count " << data->GetFeaturesInUse().count();
     if (data->GetFeaturesInUse().count() == 0)
     {
-        if (!noMessages) Message("At least one active feature is required to perform training");
+        if (!noMessages) showMessageBox("At least one active feature is required to perform training");
         return false;
     }
 
@@ -722,7 +722,7 @@ bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, boo
         labels.clear();
     }
 
-    auto newLabels = GenerateLabels(*m_project, selectedSlices, samplePercent, [](int slice)
+    auto newLabels = generateLabels(*m_project, selectedSlices, samplePercent, [](int slice)
     {
         MLProgress::setDetailText(QString("Slice %1").arg(slice));
     });
@@ -743,7 +743,7 @@ bool MLInterface::Train(bool noMessages)
     if (active.count(true) < 2)
     {
         MLProgress::hide();
-        if (!noMessages) Message("At least two visible segments are required for ML training. Hidden segments are treated as absent.");
+        if (!noMessages) showMessageBox("At least two visible segments are required for ML training. Hidden segments are treated as absent.");
         return false;
     }
 
@@ -767,7 +767,7 @@ bool MLInterface::Train(bool noMessages)
 
             MLProgress::hide();
             if (!noMessages)
-                Message(QString("You need at least two samples in each visible segment to perform training. Too few samples: %1. "
+                showMessageBox(QString("You need at least two samples in each visible segment to perform training. Too few samples: %1. "
                                 "Add samples, or hide any segment that is absent from the region of interest.")
                         .arg(names.join(", ")));
             return false;
@@ -843,7 +843,7 @@ bool MLInterface::Train(bool noMessages)
                 MLProgress::hide();
                 if (!noMessages)
                 {
-                    Message(
+                    showMessageBox(
                         QString(
                             "Could not create training ROI for "
                             "slice %1")
@@ -926,7 +926,7 @@ bool MLInterface::Train(bool noMessages)
         m_trainedDescription.clear();
         UpdateStatusLabel();
         if (!noMessages) MLProgress::hide();
-        if (!noMessages) Message("Training failed");
+        if (!noMessages) showMessageBox("Training failed");
         return false;
     }
 
@@ -1179,7 +1179,7 @@ bool MLInterface::EnsureSliceProbabilityCache(
     {
         ResetCachedData();
         m_probabilitiesTooBigFor = sliceID;
-        Message(cacheTooSmallMessage());
+        showMessageBox(cacheTooSmallMessage());
         return false;
     }
 
@@ -1358,7 +1358,7 @@ bool MLInterface::FloodFillMask(
         QImage ctImage;
         int sourceSegment = -1;
         {
-            const QVector<int> segmentAssignments = GetSegmentMap(*m_project);
+            const QVector<int> segmentAssignments = getSegmentMap(*m_project);
             sourceSegment = segmentAssignments.at(y * geometry.fwidth + x);
             if (sourceSegment < 0 || sourceSegment >= segmentCount)
             {

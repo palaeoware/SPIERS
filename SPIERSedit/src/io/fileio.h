@@ -30,14 +30,14 @@
 
 class Project;
 
-extern void WriteSettings(Project &project);
-/// Called by WriteSettings() before it writes anything: the GUI copies what only it holds (notes, window layout, ML settings) into the project
+extern void writeProjectFile(Project &project);
+/// Called by writeProjectFile() before it writes anything: the GUI copies what only it holds (notes, window layout, ML settings) into the project
 void setSettingsWriteHandler(const std::function<void()> &handler);
-/// Gives WriteSettings() the ML feature list to save (the ML code's current one); without one, the list read from the file is saved again
+/// Gives writeProjectFile() the ML feature list to save (the ML code's current one); without one, the list read from the file is saved again
 void setMlFeaturesForSaving(const std::function<QByteArray()> &features);
-extern bool CheckSettingsFile(const QString &fullPath);
-extern void ReadSettings(Project &project);
-extern void DumpSettings(Project &project);
-extern void ApplyDefaultSettings(Project &project);
+extern bool checkSettingsFile(const QString &fullPath);
+extern void readProjectFile(Project &project);
+extern void dumpSettings(Project &project);
+extern void applyDefaultSettings(Project &project);
 
 #endif // __FILEIO_H__

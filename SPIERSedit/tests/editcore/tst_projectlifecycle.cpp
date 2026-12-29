@@ -89,7 +89,7 @@
 
 #include <cmath>
 
-extern QImage GenerateThresh(Project &project);
+extern QImage generateThresh(Project &project);
 
 void TestProjectLifecycle::initTestCase()
 {
@@ -131,7 +131,7 @@ void TestProjectLifecycle::legacySettingsReadErrorsAreCounted()
         file.close();
 
         const int before = DialogResponder::instance()->messages().count();
-        GetSettings(*requireProject(), QDir(folder));
+        getSettings(*requireProject(), QDir(folder));
         const QStringList shown = DialogResponder::instance()->messages().mid(before);
         lines << label + QStringLiteral(": ") + (shown.isEmpty() ? QStringLiteral("(no message)") : shown.join(QStringLiteral(" | ")));
     };
@@ -1473,7 +1473,7 @@ void TestProjectLifecycle::olderFileWithoutZSamplingOpensUnsampled()
     {
         QDataStream stream(&marker, QIODevice::WriteOnly);
         stream.setVersion(QDataStream::Qt_4_3);
-        stream.setByteOrder(QDataStream::LittleEndian); // as WriteSettings
+        stream.setByteOrder(QDataStream::LittleEndian); // as writeProjectFile()
         stream << requireProject()->slices().zsparsity << requireProject()->brushSettings().threeD << requireProject()->brushSettings().sizeY << requireProject()->brushSettings().sizeZ
                << requireProject()->displaySettings().yaw << requireProject()->displaySettings().pitch << requireProject()->displaySettings().roll;
     }
@@ -2307,7 +2307,7 @@ namespace
 
 /**
  *
- * Writes a SPIERS 1.1 settings.dat (file version -6) as GetSettingsMinus6()
+ * Writes a SPIERS 1.1 settings.dat (file version -6) as getSettingsMinus6()
  * reads it, field by field in its order: one segment, one mask, no curves,
  * 1 pixel and 1 slice per mm, no downsampling. Strings end in two zero
  * bytes; booleans are shorts, -1 for true (Visual Basic); colours are
@@ -3029,7 +3029,7 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     Harness::processEvents();
 
     QStringList shown;
-    shown << QStringLiteral("Composite = ") + hashImage(GenerateThresh(*requireProject()));
+    shown << QStringLiteral("Composite = ") + hashImage(generateThresh(*requireProject()));
     shown << QStringLiteral("Scale = ") + QString::number(window->graphicsView->transform().m11());
     shown << QStringLiteral("Title = ") + window->windowTitle().section(QLatin1Char('/'), -1);
     VERIFY_GOLDEN(QStringLiteral("lifecycle_display_shown"), shown);
@@ -3591,7 +3591,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
             }
         }
         stored.sync();
-        ReadSuperGlobals();
+        loadAppSettings();
         Harness::applyDeterministicPreferences();
         if (Harness::window()->mlInterface() != nullptr)
         {
@@ -3611,7 +3611,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
         stored.setValue(APP_SETTING_KEYS[i], fixedValues[i]);
     }
     stored.sync();
-    ReadSuperGlobals();
+    loadAppSettings();
 
     QString error;
     DatasetSpec spec;
@@ -3651,7 +3651,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
     Harness::stopBackgroundTimers();
 
     // Saved, then read back as at the next start
-    WriteSuperGlobals();
+    saveAppSettings();
     appSettings().setCacheMemoryMB(1);
     appSettings().setUndoMemoryMB(1);
     appSettings().setUndoTimerSeconds(1);
@@ -3662,7 +3662,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
     appSettings().setRenderCache(false);
     appSettings().setMlCacheMemoryGB(1);
     appSettings().setPreviewPriority(2);
-    ReadSuperGlobals();
+    loadAppSettings();
     lines << appSettingsLines(QStringLiteral("saved and read back"));
 
     // Every key missing: the values the program reads instead
@@ -3671,7 +3671,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
         stored.remove(key);
     }
     stored.sync();
-    ReadSuperGlobals();
+    loadAppSettings();
     lines << appSettingsLines(QStringLiteral("read with no stored settings"));
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_app_settings"), lines);
@@ -3692,7 +3692,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     auto restore = qScopeGuard([window, listBefore]
     {
         appSettings().setRecentFiles(listBefore);
-        WriteSuperGlobals();
+        saveAppSettings();
         Harness::invokeWindowSlot("BuildRecentFiles");
     });
     appSettings().clearRecentFiles();
@@ -3791,10 +3791,10 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     recordMenu(QStringLiteral("with twelve files"));
 
     // Saved and read back as at the next start
-    WriteSuperGlobals();
+    saveAppSettings();
     const QList<RecentFiles> written = appSettings().recentFiles();
     appSettings().clearRecentFiles();
-    ReadSuperGlobals();
+    loadAppSettings();
     Harness::applyDeterministicPreferences();
     const QList<RecentFiles> readBack = appSettings().recentFiles();
     bool same = readBack.count() == written.count();

@@ -41,7 +41,7 @@ static constexpr int LEGACY_OUTPUT_OBJECTS = 201;    /// Output objects in the o
 static constexpr int LEGACY_POLYNOMIAL_TERMS = 10;   /// Terms of a segment's polynomial for each colour
 static constexpr int LEGACY_SEGMENTS = 8;            /// Segments in the segment tables
 
-int GetShort(QDataStream *in, int &readErrors)
+int getShort(QDataStream *in, int &readErrors)
 {
     qint16 val;
     * in >> val;
@@ -52,7 +52,7 @@ int GetShort(QDataStream *in, int &readErrors)
     return static_cast<int>(val);
 }
 
-static int GetInt(QDataStream *in, int &readErrors)
+static int getInt(QDataStream *in, int &readErrors)
 {
     qint32 val;
     *in >> val;           // extract int - hope endianness is correct!
@@ -63,7 +63,7 @@ static int GetInt(QDataStream *in, int &readErrors)
     return val;
 }
 
-static int GetBool(QDataStream *in, int &readErrors)
+static int getBool(QDataStream *in, int &readErrors)
 {
     qint16 val;
     *in >> val;           // extract int - hope endianness is correct!
@@ -75,10 +75,10 @@ static int GetBool(QDataStream *in, int &readErrors)
     else return false;
 }
 
-static int GetVariantInt(QDataStream *in, int &readErrors)
+static int getVariantInt(QDataStream *in, int &readErrors)
 {
     int test;
-    test = GetShort(in, readErrors);
+    test = getShort(in, readErrors);
     if (test == 0)
     {
         if (in->status()) readErrors++;
@@ -86,7 +86,7 @@ static int GetVariantInt(QDataStream *in, int &readErrors)
     }
     else
     {
-        test = GetShort(in, readErrors);
+        test = getShort(in, readErrors);
         if (in->status())
         {
             readErrors++;
@@ -95,7 +95,7 @@ static int GetVariantInt(QDataStream *in, int &readErrors)
     }
 }
 
-static double GetDouble(QDataStream *in, int &readErrors)
+static double getDouble(QDataStream *in, int &readErrors)
 {
     double test;
     *in >> test;
@@ -106,7 +106,7 @@ static double GetDouble(QDataStream *in, int &readErrors)
     return test;
 }
 
-static void GetBytes(QDataStream *in, char *ptr, int bytes, int &readErrors)
+static void getBytes(QDataStream *in, char *ptr, int bytes, int &readErrors)
 {
     in->readRawData(ptr, bytes);
     if (in->status())
@@ -116,7 +116,7 @@ static void GetBytes(QDataStream *in, char *ptr, int bytes, int &readErrors)
     return;
 }
 
-static QString GetString(QDataStream *in, int &readErrors)
+static QString getString(QDataStream *in, int &readErrors)
 //All strings have a double terminator - it's something <32 followed by 0.
 //Nope, have found a case where it's a legitimate character followed by a 0!
 
@@ -179,7 +179,7 @@ static QString unsupportedVersionMessage(int storedVersion)
     }
 }
 
-static void GetSettingsMinus6(Project &project, QDataStream *in)
+static void getSettingsMinus6(Project &project, QDataStream *in)
 {
 
     //Import from last VB version of SPIERS. This is a painful series of bodges, but if it works it works!
@@ -198,22 +198,22 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     };
     auto shortOr = [in, &readErrors](int fallback)
     {
-        const int value = GetShort(in, readErrors);
+        const int value = getShort(in, readErrors);
         return in->status() == QDataStream::Ok ? value : fallback;
     };
     auto intOr = [in, &readErrors](int fallback)
     {
-        const int value = GetInt(in, readErrors);
+        const int value = getInt(in, readErrors);
         return in->status() == QDataStream::Ok ? value : fallback;
     };
     auto boolOr = [in, &readErrors](bool fallback)
     {
-        const bool value = GetBool(in, readErrors);
+        const bool value = getBool(in, readErrors);
         return in->status() == QDataStream::Ok ? value : fallback;
     };
     auto doubleOr = [in, &readErrors](double fallback)
     {
-        const double value = GetDouble(in, readErrors);
+        const double value = getDouble(in, readErrors);
         return in->status() == QDataStream::Ok ? value : fallback;
     };
     project.updateBrushSettings([&](ProjectBrushSettings &brushSettings)
@@ -235,13 +235,13 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
 
     //two dummys
-    stemp = GetString(in, readErrors);
-    stemp = GetString(in, readErrors);
+    stemp = getString(in, readErrors);
+    stemp = getString(in, readErrors);
 
     //get segment names
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        stemp = GetString(in, readErrors);
+        stemp = getString(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->Name = stemp;
     }
 
@@ -249,21 +249,21 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetVariantInt(in, readErrors);
+        itemp = getVariantInt(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->Colour[0] = itemp;
     }
 
-    itemp = GetVariantInt(in, readErrors); //dummy - should be 0
+    itemp = getVariantInt(in, readErrors); //dummy - should be 0
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetVariantInt(in, readErrors);
+        itemp = getVariantInt(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->Colour[1] = itemp;
     }
 
-    itemp = GetVariantInt(in, readErrors); //dummy - should be 0
+    itemp = getVariantInt(in, readErrors); //dummy - should be 0
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetVariantInt(in, readErrors);
+        itemp = getVariantInt(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->Colour[2] = itemp;
     }
 
@@ -271,41 +271,41 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     for (n = 0; n < LEGACY_SEGMENTS; n++)
         for (m = 0; m < 3; m++)
         {
-            itemp = GetShort(in, readErrors);
+            itemp = getShort(in, readErrors);
             if (n < project.segmentCount() && reached()) project.segments()[n]->LinPercent[m] = itemp;
         }
 
 
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetShort(in, readErrors);
+        itemp = getShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->LinGlobal = itemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        temp = GetBool(in, readErrors);
+        temp = getBool(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->LinInvert = temp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        dtemp = GetDouble(in, readErrors);
+        dtemp = getDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->NeighbourBright = dtemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetInt(in, readErrors);
+        itemp = getInt(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->NeighbourSparse = itemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        temp = GetBool(in, readErrors);
+        temp = getBool(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->NeighbourSingle = temp;
     }
 
 
-    const int sampleArraySize = GetInt(in, readErrors);
+    const int sampleArraySize = getInt(in, readErrors);
     QByteArray sampleArray(qMax(0, sampleArraySize) * 4, 0);
-    GetBytes(in, sampleArray.data(), static_cast<int>(sampleArray.size()), readErrors); // past the end: none, one read error as before
+    getBytes(in, sampleArray.data(), static_cast<int>(sampleArray.size()), readErrors); // past the end: none, one read error as before
     if (reached())
     {
         project.setSampleArraySize(sampleArraySize);
@@ -313,7 +313,7 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     }
 
     //a dummy
-    stemp = GetString(in, readErrors);
+    stemp = getString(in, readErrors);
 
     //Now Masks!
     //First problem - MaxUsedMask (MasksCount) is NOT the first item, so
@@ -333,38 +333,38 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
     for (n = 0; n < LEGACY_MASKS - 1; n++) //Does only seem to want 255 - no idea why, but it works
     {
-        stemp = GetString(in, readErrors);
+        stemp = getString(in, readErrors);
         if (reached()) MaskNames[n] = stemp;
     }
 
     for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_MASKS; n++)
         {
-            itemp = GetInt(in, readErrors);
+            itemp = getInt(in, readErrors);
             if (reached()) MaskForeColours[n][m] = itemp;
         }
     for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_MASKS; n++)
         {
-            itemp = GetInt(in, readErrors);
+            itemp = getInt(in, readErrors);
             if (reached()) MaskBackColours[n][m] = itemp;
         }
     for (n = 0; n < LEGACY_MASKS; n++)
     {
-        temp = GetBool(in, readErrors);
+        temp = getBool(in, readErrors);
         if (reached()) MaskShow[n] = temp;
     }
     for (n = 0; n < LEGACY_MASKS; n++)
     {
-        temp = GetBool(in, readErrors);
+        temp = getBool(in, readErrors);
         if (reached()) MaskWrite[n] = temp;
     }
     for (n = 0; n < LEGACY_MASKS; n++)
     {
-        itemp = GetShort(in, readErrors);
+        itemp = getShort(in, readErrors);
         if (reached()) MaskContrasts[n] = itemp;
     }
     for (n = 0; n < LEGACY_MASKS; n++)
     {
-        temp = GetBool(in, readErrors);
+        temp = getBool(in, readErrors);
         if (reached()) MaskLock[n] = temp;
     }
 
@@ -390,52 +390,52 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     //Next up is polynomial generation settings for segments.
     for (m = 0; m < LEGACY_POLYNOMIAL_TERMS; m++) for (n = 0; n < LEGACY_SEGMENTS; n++)
         {
-            dtemp = GetDouble(in, readErrors);
+            dtemp = getDouble(in, readErrors);
             if (n < project.segmentCount() && reached()) project.segments()[n]->PolyRedConsts[m] = dtemp;
         }
     for (m = 0; m < LEGACY_POLYNOMIAL_TERMS; m++) for (n = 0; n < LEGACY_SEGMENTS; n++)
         {
-            dtemp = GetDouble(in, readErrors);
+            dtemp = getDouble(in, readErrors);
             if (n < project.segmentCount() && reached()) project.segments()[n]->PolyGreenConsts[m] = dtemp;
         }
     for (m = 0; m < LEGACY_POLYNOMIAL_TERMS; m++) for (n = 0; n < LEGACY_SEGMENTS; n++)
         {
-            dtemp = GetDouble(in, readErrors);
+            dtemp = getDouble(in, readErrors);
             if (n < project.segmentCount() && reached()) project.segments()[n]->PolyBlueConsts[m] = dtemp;
         }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        dtemp = GetDouble(in, readErrors);
+        dtemp = getDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyKall = dtemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        dtemp = GetDouble(in, readErrors);
+        dtemp = getDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyOrder = static_cast<int>(dtemp);
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetShort(in, readErrors);
+        itemp = getShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolySparse = itemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetShort(in, readErrors);
+        itemp = getShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyRetries = itemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetShort(in, readErrors);
+        itemp = getShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyConverge = itemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        dtemp = GetDouble(in, readErrors);
+        dtemp = getDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyScale = dtemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetShort(in, readErrors);
+        itemp = getShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->PolyContrast = itemp;
     }
     //all seems to work fine here... as if I care!
@@ -453,32 +453,32 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     }
 
     //a dummy - don't ask why
-    stemp = GetString(in, readErrors);
+    stemp = getString(in, readErrors);
     for (n = 0; n < LEGACY_CURVES - 1; n++) //Does only seem to want 255 - no idea why, but it works
     {
-        stemp = GetString(in, readErrors);
+        stemp = getString(in, readErrors);
         if (n < project.curveCount() && reached()) project.curves()[n]->Name = stemp;
     }
 
 
     for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_CURVES; n++) //There are 255 not 256 curves
         {
-            itemp = GetInt(in, readErrors);
+            itemp = getInt(in, readErrors);
             if (n < project.curveCount() && reached()) project.curves()[n]->Colour[m] = itemp;
         }
     for (n = 0; n < LEGACY_CURVES; n++) //There are 255 not 256 curves
     {
-        temp = GetBool(in, readErrors);
+        temp = getBool(in, readErrors);
         if (n < project.curveCount() && reached()) project.curves()[n]->Closed = temp;
     }
     for (n = 0; n < LEGACY_CURVES; n++) //There are 255 not 256 curves
     {
-        temp = GetBool(in, readErrors);
+        temp = getBool(in, readErrors);
         if (n < project.curveCount() && reached()) project.curves()[n]->Filled = temp;
     }
     for (n = 0; n < LEGACY_CURVES; n++) //There are 255 not 256 curves
     {
-        itemp = GetShort(in, readErrors);
+        itemp = getShort(in, readErrors);
         if (n < project.curveCount() && reached()) project.curves()[n]->Segment = itemp;
     }
     project.setSelectedCurve(shortOr(project.selectedCurve()));
@@ -494,12 +494,12 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
 
     for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
-        OutKeys[n] = GetShort(in, readErrors);
+        OutKeys[n] = getShort(in, readErrors);
     for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
-        OutResamples[n] = GetShort(in, readErrors);
+        OutResamples[n] = getShort(in, readErrors);
 
 
-    itemp = GetShort(in, readErrors);
+    itemp = getShort(in, readErrors);
 
     qDeleteAll(project.takeOutputObjects());
     project.setOutputObjectsCount(0);
@@ -507,7 +507,7 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     // Which masks and segments each output object holds: read past, output objects are not imported
     for (o = 0; o < LEGACY_MASKS; o++) for (m = 0; m < LEGACY_SEGMENTS; m++) for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
             {
-                temp = GetBool(in, readErrors);
+                temp = getBool(in, readErrors);
             }
 
     project.setPixPerMM(doubleOr(project.pixPerMM()));
@@ -526,30 +526,30 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
     for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
         {
-            itemp = GetShort(in, readErrors);
+            itemp = getShort(in, readErrors);
             if (n < project.outputObjectsCount()) project.outputObjects()[n]->Colour[m] = itemp;
         }
 
-    temp = GetBool(in, readErrors); // show toolbox setting - don't keep
-    temp = GetBool(in, readErrors); // show gen toolbox setting - don't keep
+    temp = getBool(in, readErrors); // show toolbox setting - don't keep
+    temp = getBool(in, readErrors); // show gen toolbox setting - don't keep
     //now some Zoom Mode stuff - ignore
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
 
     //now some GUI settings - again ignore
-    itemp = GetShort(in, readErrors); //Brush Mode
-    itemp = GetShort(in, readErrors); //Mode
-    itemp = GetShort(in, readErrors); //Square/round
+    itemp = getShort(in, readErrors); //Brush Mode
+    itemp = getShort(in, readErrors); //Mode
+    itemp = getShort(in, readErrors); //Square/round
 
-    itemp = GetShort(in, readErrors); //Various menu checks
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors); //trans setting
-    itemp = GetShort(in, readErrors); //position in dataset
+    itemp = getShort(in, readErrors); //Various menu checks
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors); //trans setting
+    itemp = getShort(in, readErrors); //position in dataset
 
 
     project.updateOutputSettings([&](ProjectOutputSettings &output)
@@ -560,11 +560,11 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
 
     //5 more booleans for menu state
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
-    itemp = GetShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
+    itemp = getShort(in, readErrors);
 
     //v4 now
     const int colMonoScale = shortOr(1); // not reached: no binning (a new project's 0 would divide by zero)
@@ -573,25 +573,25 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
         geometry.colMonoScale = colMonoScale;
     });
 
-    itemp = GetShort(in, readErrors); //allows for 0 base of RangeBases array - which appears to be an error
+    itemp = getShort(in, readErrors); //allows for 0 base of RangeBases array - which appears to be an error
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetShort(in, readErrors);
+        itemp = getShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->RangeBase = itemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        itemp = GetShort(in, readErrors);
+        itemp = getShort(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->RangeTop = itemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        dtemp = GetDouble(in, readErrors);
+        dtemp = getDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->RangeCenter = dtemp;
     }
     for (n = 0; n < LEGACY_SEGMENTS; n++)
     {
-        dtemp = GetDouble(in, readErrors);
+        dtemp = getDouble(in, readErrors);
         if (n < project.segmentCount() && reached()) project.segments()[n]->RangeGradient = dtemp;
     }
 
@@ -623,7 +623,7 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
 
     for (m = 0; m < LEGACY_CURVES; m++) for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++) //out curves
         {
-            temp = GetBool(in, readErrors);
+            temp = getBool(in, readErrors);
         }
 
     project.updateSlices([](ProjectSlices &slices)
@@ -637,20 +637,20 @@ static void GetSettingsMinus6(Project &project, QDataStream *in)
     if (readErrors > 0)
     {
         QString Mess = QString::asprintf("Warning - %d read errors encountered in settings file", readErrors);
-        Message(Mess);
-        DumpSettings(project);
+        showMessageBox(Mess);
+        dumpSettings(project);
     }
 
     return;
 }
 
-bool GetSettings(Project &project, QDir srcdir)
+bool getSettings(Project &project, QDir srcdir)
 //This is old Vb import one
 {
     //returns false if it can't find a settings file
     int tempint;
 
-    ApplyDefaultSettings(project); //will be overridden by anything we can read in
+    applyDefaultSettings(project); //will be overridden by anything we can read in
 
     QString Fname = srcdir.canonicalPath() + "/" +  "settings.dat";
 
@@ -658,23 +658,23 @@ bool GetSettings(Project &project, QDir srcdir)
     QFile file(Fname);
     if (!file.open(QIODevice::ReadOnly))
     {
-        Message("No settings file - using defaults");
+        showMessageBox("No settings file - using defaults");
         return false;
     }
 
     QDataStream in(&file);    // Set up the datastream object
     in.setByteOrder(QDataStream::LittleEndian);  //Windows is LE, so will keep ALL our datafiles LE
-    int readErrors = 0; // the version field only: GetSettingsMinus6(project) counts its own
-    tempint = GetShort(&in, readErrors);
+    int readErrors = 0; // the version field only: getSettingsMinus6(project) counts its own
+    tempint = getShort(&in, readErrors);
 
     // Import checks the version first (legacySettingsUnsupported()); the defaults stay for another version
     const QString unsupported = unsupportedVersionMessage(tempint);
     if (!unsupported.isEmpty())
     {
-        Message(unsupported);
+        showMessageBox(unsupported);
         return true;
     }
-    GetSettingsMinus6(project, &in);
+    getSettingsMinus6(project, &in);
     file.close();
     return true;
 }
@@ -684,25 +684,25 @@ QString legacySettingsUnsupported(const QString &fileName)
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly))
     {
-        return QString(); // GetSettings(project) uses the defaults
+        return QString(); // getSettings(project) uses the defaults
     }
     QDataStream in(&file);
     in.setByteOrder(QDataStream::LittleEndian);
     int readErrors = 0;
-    return unsupportedVersionMessage(GetShort(&in, readErrors));
+    return unsupportedVersionMessage(getShort(&in, readErrors));
 }
 
 /**
  *
  * Whether the SPIERS 1.1 settings file @p fileName (version -6) ends before
- * everything GetSettingsMinus6() reads: it reads the file the same way, with
+ * everything getSettingsMinus6() reads: it reads the file the same way, with
  * the same helpers in the same order, and keeps nothing. Import asks before
- * it changes anything (GetSettingsMinus6() would report read errors). False
+ * it changes anything (getSettingsMinus6() would report read errors). False
  * for a file it cannot open or of another version: those have their own
  * messages.
  *
  **/
-bool LegacySettingsEndEarly(const QString &fileName)
+bool legacySettingsEndEarly(const QString &fileName)
 {
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly)) return false;
@@ -710,29 +710,29 @@ bool LegacySettingsEndEarly(const QString &fileName)
     stream.setByteOrder(QDataStream::LittleEndian);
     QDataStream *in = &stream;
     int readErrors = 0;
-    if (GetShort(in, readErrors) != -6) return false;
+    if (getShort(in, readErrors) != -6) return false;
 
     auto shorts = [in, &readErrors](int count)
     {
-        for (int i = 0; i < count; i++) GetShort(in, readErrors);
+        for (int i = 0; i < count; i++) getShort(in, readErrors);
     };
     auto ints = [in, &readErrors](int count)
     {
-        for (int i = 0; i < count; i++) GetInt(in, readErrors);
+        for (int i = 0; i < count; i++) getInt(in, readErrors);
     };
     auto doubles = [in, &readErrors](int count)
     {
-        for (int i = 0; i < count; i++) GetDouble(in, readErrors);
+        for (int i = 0; i < count; i++) getDouble(in, readErrors);
     };
     auto strings = [in, &readErrors](int count)
     {
-        for (int i = 0; i < count; i++) GetString(in, readErrors);
+        for (int i = 0; i < count; i++) getString(in, readErrors);
     };
     auto variants = [in, &readErrors](int count)
     {
-        for (int i = 0; i < count; i++) GetVariantInt(in, readErrors);
+        for (int i = 0; i < count; i++) getVariantInt(in, readErrors);
     };
-    auto bools = shorts; // GetBool() reads a short
+    auto bools = shorts; // getBool() reads a short
 
     shorts(3); // brighten up, down, segment count
     strings(2 + LEGACY_SEGMENTS); // two dummies, segment names
@@ -742,7 +742,7 @@ bool LegacySettingsEndEarly(const QString &fileName)
     doubles(LEGACY_SEGMENTS); // neighbour brightness
     ints(LEGACY_SEGMENTS); // neighbour sparseness
     bools(LEGACY_SEGMENTS); // neighbour single
-    const int sampleArraySize = GetInt(in, readErrors);
+    const int sampleArraySize = getInt(in, readErrors);
     if (sampleArraySize > 0 && in->status() == QDataStream::Ok
             && in->skipRawData(sampleArraySize * 4) != sampleArraySize * 4)
     {
@@ -818,7 +818,7 @@ void importLegacyCurves(Project &project, WorkProgress &progress, QDir source)
                 }
 
             for (int i = 0; i < LEGACY_CURVES; i++)
-                SplineCount[i] = GetShort(&in, readErrors);
+                SplineCount[i] = getShort(&in, readErrors);
 
 
             //OK, now we can try filling

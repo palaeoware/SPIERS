@@ -156,7 +156,7 @@ void MasksPanel::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
             }
             refreshMask(i);
             MasksTreeWidget->resizeColumnToContents(1); //resize text column
-            ShowImage(m_window->graphicsView);
+            showImage(m_window->graphicsView);
         }
     guiState().listDoubleClickTimer().restart();
 }
@@ -170,7 +170,7 @@ void MasksPanel::on_MaskMoveUp_pressed()
     //Move selected mask up
     MasksTreeWidget->setUpdatesEnabled(false);
     if ((MasksTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE mask");
+        showMessageBox("Select a SINGLE mask");
     else
     {
         for (int i = 0;  i <= maxUsedMask; i++)
@@ -221,7 +221,7 @@ void MasksPanel::on_MaskMoveDown_pressed()
     MasksTreeWidget->setUpdatesEnabled(false);
 
     if ((MasksTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE mask");
+        showMessageBox("Select a SINGLE mask");
     else
     {
         for (int i = 0;  i <= maxUsedMask; i++)
@@ -266,7 +266,7 @@ void MasksPanel::on_MaskAdd_pressed()
     const ProjectPtr project = requireProject();
     if (project->maxUsedMask() + 1 >= MAX_MASKS)
     {
-        Message(QStringLiteral("A project can have at most %1 masks.").arg(MAX_MASKS));
+        showMessageBox(QStringLiteral("A project can have at most %1 masks.").arg(MAX_MASKS));
         return;
     }
     QString s;
@@ -299,7 +299,7 @@ void MasksPanel::on_MaskDelete_pressed()
     const int maxUsedMask = project->maxUsedMask();
     if (maxUsedMask == 0)
     {
-        Message("Can't delete the last mask!");
+        showMessageBox("Can't delete the last mask!");
         return;
     }
     const QList<int> list = selectedMasks();
@@ -309,7 +309,7 @@ void MasksPanel::on_MaskDelete_pressed()
         dialog.exec();
 
         m_window->CleanseOutputObjects();
-        ShowImage(m_window->graphicsView);
+        showImage(m_window->graphicsView);
         refresh();
         m_window->mainToolboxPanel->refreshMaskBoxes();
         m_window->ResetUndo();

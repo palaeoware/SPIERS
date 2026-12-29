@@ -29,19 +29,19 @@
 #include <QImage>
 #include <QTransform>
 
-void SaveMainImage(QString fname)
+void saveMainImage(QString fname)
 {
     guiState().mainImage()->pixmap().save(fname);
 }
 
-void ClearImages()
+void clearImages()
 {
     //called to reset on a reload
     delete guiState().mainImage();
     delete guiState().scene();
 }
 
-void InitImage(QGraphicsView *gv)
+void initImage(QGraphicsView *gv)
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
@@ -52,7 +52,7 @@ void InitImage(QGraphicsView *gv)
     guiState().setMainImage(mainImage);
     guiState().setScene(new SliceScene);
 
-    ResetGreyArrays(*project);
+    resetGreyArrays(*project);
 
     // The source image size (the main image's pixmap) is stored by the caller,
     // MainWindow::Start(), together with the working size in one step.
@@ -66,7 +66,7 @@ void InitImage(QGraphicsView *gv)
 
 }
 
-void ShowImage(QGraphicsView *gv)
+void showImage(QGraphicsView *gv)
 {
     const ProjectPtr project = requireProject();
     const ProjectGeometry geometry = project->geometry();
@@ -75,7 +75,7 @@ void ShowImage(QGraphicsView *gv)
     QImage myimage(geometry.cwidth, geometry.cheight, QImage::Format_RGB32);
 
 
-    AlterImage(*project, &myimage); //Preprocess original image (contrast, transparency), add new one
+    alterImage(*project, &myimage); //Preprocess original image (contrast, transparency), add new one
     guiState().mainImage()->setPixmap(QPixmap::fromImage(myimage));
 
     gv->setSceneRect(myimage.rect()); //keep scene size to this image - in case of curve markers for instance dragging it out
@@ -92,7 +92,7 @@ void ShowImage(QGraphicsView *gv)
 
     //Do curve markers
 
-    DrawCurveMarkers(gv->scene());
+    drawCurveMarkers(gv->scene());
 
     MainWindow *mw = static_cast<MainWindow *>(gv->parent()->parent());
     if (geometry.greyImage)

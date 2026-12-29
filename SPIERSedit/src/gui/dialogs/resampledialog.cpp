@@ -135,7 +135,7 @@ static void reportBlankedSlices(QStringList &blankedSlices, const QString &what)
         message += QStringLiteral("\n... and %1 more.").arg(blankedSlices.size() - shown);
     }
     blankedSlices.clear();
-    Message(message);
+    showMessageBox(message);
 }
 
 void ResampleDialog::on_buttonBox_accepted()
@@ -154,7 +154,7 @@ void ResampleDialog::on_buttonBox_accepted()
         {
             if (curve->AutomaticallyInterpolated)
             {
-                Message(
+                showMessageBox(
                     "Stop automatic curve interpolation before "
                     "changing Z resampling");
                 return;
@@ -285,17 +285,17 @@ void ResampleDialog::on_buttonBox_accepted()
                             greyArrays[seg]->fill(0);
                             noteBlankedSlice(&blankedSlices, NewFiles[i]);
                         }
-                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::Linear) MakeLinearGreyScale(*project, seg, i, true);
+                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::Linear) makeLinearGreyScale(*project, seg, i, true);
                         // Tab 1 was the old Polynomial tab and is now Machine Learning,
                         // which resampling cannot run. Only segments from older projects
                         // with a fitted polynomial keep the legacy behaviour; others are
                         // left empty rather than given a meaningless polynomial result.
                         else if (g_mainWindow->generationPanel->method() == GenerationMethod::MachineLearning)
                         {
-                            if (HasLegacyPolynomial(segments[seg])) MakePolyGreyScale(*project, seg, i, true);
+                            if (hasLegacyPolynomial(segments[seg])) makePolyGreyScale(*project, seg, i, true);
                             else greyArrays[seg]->fill(0);
                         }
-                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::Range) MakeRangeGreyScale(*project, seg, i, true);
+                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::Range) makeRangeGreyScale(*project, seg, i, true);
 
                         writeSegmentFileDirect(*project, project->slices().fullFiles.indexOf(NewFiles[i]), seg, *greyArrays[seg]);
 
@@ -322,8 +322,8 @@ void ResampleDialog::on_buttonBox_accepted()
             output.firstOutputFile = 0;
             output.lastOutputFile = lastOutputFile;
         });
-        WriteSettings(*project);
-        ResetFilesDirty(*project);
+        writeProjectFile(*project);
+        project->resetFilesDirty();
     }
 
     if (geometry.colMonoScale != spinBox->value())
@@ -572,21 +572,21 @@ void ResampleDialog::on_buttonBox_accepted()
                 }
 
             //3. Write my settings to disk - will have new ColMonoScale, fwidth, fheight
-            WriteSettings(*project);
+            writeProjectFile(*project);
 
             //4. Reload the dataset - do same as recent file, which is:
             restartflag = true;
-            ResetFilesDirty(*project);
+            project->resetFilesDirty();
         }
     }
 
     if (restartflag)
     {
         close();
-        ReadSettings(*project);
+        readProjectFile(*project);
         guiState().setActive(false);
         guiState().brush().Brush_Flag_Restart();
-        ClearImages();
+        clearImages();
         g_mainWindow->SetUpGUIFromSettings();
         g_mainWindow->Start();
     }

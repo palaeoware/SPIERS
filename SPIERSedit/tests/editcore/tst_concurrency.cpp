@@ -316,13 +316,13 @@ void TestConcurrency::previewPrioritySetting()
     QCOMPARE(appSettings().previewPriority(), 1);
 
     appSettings().setPreviewPriority(2);
-    WriteSuperGlobals();
+    saveAppSettings();
     appSettings().setPreviewPriority(0);
-    ReadSuperGlobals();
+    loadAppSettings();
     const int reread = appSettings().previewPriority();
 
     appSettings().setPreviewPriority(0);
-    WriteSuperGlobals();
+    saveAppSettings();
     Harness::applyDeterministicPreferences();
     QCOMPARE(reread, 2);
 }

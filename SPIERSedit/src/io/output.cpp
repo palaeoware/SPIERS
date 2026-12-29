@@ -29,7 +29,7 @@
 #include <QCoreApplication>
 #include <QEventLoop>
 
-uchar ResampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry, const ProjectOutputSettings &output)
+uchar resampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry, const ProjectOutputSettings &output)
 {
     int n, m, o, c = 0, max;
 
@@ -199,10 +199,10 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                         {
                             int segcv = curves[sn]->Segment - 1;
                             if (segments[segcv]->Activated && UseSegs[segcv])
-                                DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, false, maskBuffer);
+                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, true, maskBuffer);
+                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, true, maskBuffer);
                         }
                     }
                 }
@@ -250,10 +250,10 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                         {
                             int segcv = curves[sn]->Segment - 1;
                             if (segments[segcv]->Activated && UseSegs[segcv])
-                                DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &UseMasks, false, maskBuffer);
+                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &UseMasks, true, maskBuffer);
+                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &UseMasks, true, maskBuffer);
                         }
                     }
 
@@ -265,7 +265,7 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
         if (output.xyDownsample * output.zDownsample > 1)
         {
             for (n = 0; n < awidth; n++) for (m = 0; m < aheight; m++)
-                    if (ResampleForLoRes(n * output.xyDownsample, m * output.xyDownsample, &temparray, geometry, output)) OutputArray[m * awidth + n] = static_cast<char>(255);
+                    if (resampleForLoRes(n * output.xyDownsample, m * output.xyDownsample, &temparray, geometry, output)) OutputArray[m * awidth + n] = static_cast<char>(255);
         }
 
         if (*Count == -1)

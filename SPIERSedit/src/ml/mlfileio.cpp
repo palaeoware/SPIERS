@@ -73,13 +73,13 @@ struct MatTileDirectoryEntry
 
 namespace {
 
-void ConfigureDataStream(QDataStream &stream)
+void configureDataStream(QDataStream &stream)
 {
     stream.setByteOrder(QDataStream::LittleEndian);
     stream.setVersion(QDataStream::Qt_6_0);
 }
 
-QRect TileRect(
+QRect tileRect(
     int tile,
     int columns,
     int tileSize,
@@ -97,14 +97,14 @@ QRect TileRect(
                qMin(tileSize, height - top));
 }
 
-quint64 TileDataSize(const QRect &rect, int type)
+quint64 tileDataSize(const QRect &rect, int type)
 {
     return static_cast<quint64>(rect.width())
            * rect.height()
            * CV_ELEM_SIZE(type);
 }
 
-bool ReadTileHeader(
+bool readTileHeader(
     QFile &file,
     MatTileFileHeader &header)
 {
@@ -112,7 +112,7 @@ bool ReadTileHeader(
         return false;
 
     QDataStream input(&file);
-    ConfigureDataStream(input);
+    configureDataStream(input);
     input >> header.magic
           >> header.version
           >> header.rows
@@ -125,7 +125,7 @@ bool ReadTileHeader(
     return input.status() == QDataStream::Ok;
 }
 
-bool TileHeaderMatches(
+bool tileHeaderMatches(
     const MatTileFileHeader &header,
     int width,
     int height,
@@ -154,7 +154,7 @@ bool TileHeaderMatches(
            == expectedColumns * expectedRows;
 }
 
-QVector<MatTileDirectoryEntry> ReadTileDirectory(
+QVector<MatTileDirectoryEntry> readTileDirectory(
     QFile &file,
     const MatTileFileHeader &header)
 {
@@ -164,7 +164,7 @@ QVector<MatTileDirectoryEntry> ReadTileDirectory(
         return {};
 
     QDataStream input(&file);
-    ConfigureDataStream(input);
+    configureDataStream(input);
     for (int tile = 0; tile < header.tileCount; tile++)
     {
         input >> entries[tile].dataOffset
@@ -188,14 +188,14 @@ QVector<MatTileDirectoryEntry> ReadTileDirectory(
             continue;
         }
 
-        const QRect rect = TileRect(
+        const QRect rect = tileRect(
                                tile,
                                header.tileColumns,
                                header.tileSize,
                                header.cols,
                                header.rows);
         const quint64 expectedSize =
-            TileDataSize(rect, header.type);
+            tileDataSize(rect, header.type);
         if (entry.dataOffset < directoryEnd
                 || entry.dataSize != expectedSize
                 || entry.dataOffset > fileSize
@@ -207,7 +207,7 @@ QVector<MatTileDirectoryEntry> ReadTileDirectory(
     return entries;
 }
 
-bool CreateTileFile(
+bool createTileFile(
     QFile &file,
     const MatTileFileHeader &header)
 {
@@ -220,7 +220,7 @@ bool CreateTileFile(
     }
 
     QDataStream output(&file);
-    ConfigureDataStream(output);
+    configureDataStream(output);
     output << header.magic
            << header.version
            << header.rows
@@ -391,7 +391,7 @@ bool MLFileIO::LoadMatTiles(Project &project,
     }
 
     MatTileFileHeader header;
-    if (!ReadTileHeader(file, header))
+    if (!readTileHeader(file, header))
     {
         cacheFileNotRead(file, QStringLiteral("its header could not be read"));
         return false;
@@ -406,14 +406,14 @@ bool MLFileIO::LoadMatTiles(Project &project,
         cacheFileNotRead(file, QStringLiteral("it is from another version of SPIERSedit (cache version %1)").arg(header.version));
         return false;
     }
-    if (!TileHeaderMatches(header, x, y, CV_32F, tileSize))
+    if (!tileHeaderMatches(header, x, y, CV_32F, tileSize))
     {
         qDebug() << "Tiled feature cache of another size or tiling - ignoring:" << filename; // as the whole-slice files: rewritten when saved
         return false;
     }
 
     const QVector<MatTileDirectoryEntry> entries =
-        ReadTileDirectory(file, header);
+        readTileDirectory(file, header);
     if (entries.size() != header.tileCount)
     {
         cacheFileNotRead(file, QStringLiteral("its tile directory is damaged"));
@@ -429,7 +429,7 @@ bool MLFileIO::LoadMatTiles(Project &project,
         if (entry.dataOffset == 0)
             continue;
 
-        const QRect rect = TileRect(
+        const QRect rect = tileRect(
                                tile,
                                header.tileColumns,
                                header.tileSize,
@@ -511,8 +511,8 @@ void MLFileIO::SaveMatTiles(Project &project,
     {
         MatTileFileHeader existingHeader;
         recreateFile =
-            !ReadTileHeader(file, existingHeader)
-            || !TileHeaderMatches(
+            !readTileHeader(file, existingHeader)
+            || !tileHeaderMatches(
                 existingHeader,
                 mat.cols,
                 mat.rows,
@@ -527,7 +527,7 @@ void MLFileIO::SaveMatTiles(Project &project,
 
     if (recreateFile)
     {
-        if (!CreateTileFile(file, header))
+        if (!createTileFile(file, header))
         {
             cacheFileNotWritten(file, QStringLiteral("could not create tiled feature cache"));
             return;
@@ -535,15 +535,15 @@ void MLFileIO::SaveMatTiles(Project &project,
     }
 
     QVector<MatTileDirectoryEntry> entries =
-        ReadTileDirectory(file, header);
+        readTileDirectory(file, header);
     if (entries.size() != header.tileCount)
     {
-        if (!CreateTileFile(file, header))
+        if (!createTileFile(file, header))
         {
             cacheFileNotWritten(file, QStringLiteral("could not recreate tiled feature cache"));
             return;
         }
-        entries = ReadTileDirectory(file, header);
+        entries = readTileDirectory(file, header);
     }
 
     struct PendingTileEntry
@@ -585,7 +585,7 @@ void MLFileIO::SaveMatTiles(Project &project,
             pending.entry.dataOffset =
                 static_cast<quint64>(file.pos());
             pending.entry.dataSize =
-                TileDataSize(rect, mat.type());
+                tileDataSize(rect, mat.type());
 
             const qint64 rowSize =
                 static_cast<qint64>(rect.width())
@@ -629,7 +629,7 @@ void MLFileIO::SaveMatTiles(Project &project,
         }
 
         QDataStream output(&file);
-        ConfigureDataStream(output);
+        configureDataStream(output);
         output << pending.entry.dataOffset
                << pending.entry.dataSize;
         if (output.status() != QDataStream::Ok)

@@ -542,7 +542,7 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     requireProject()->setCurrentMode(EditMode::Curve);
     guiState().setLastMouseX(20);
     guiState().setLastMouseY(20);
-    AddNode(*requireProject());
+    addNode(*requireProject());
     record(QStringLiteral("curve node"));
     invokeSlot("UndoTimer");
     record(QStringLiteral("undo timer"));
@@ -738,7 +738,7 @@ void drawNodes(int curve, const QList<QPoint> &nodes)
     {
         guiState().setLastMouseX(node.x());
         guiState().setLastMouseY(node.y());
-        AddNode(*requireProject());
+        addNode(*requireProject());
     }
     invokeSlot("UndoTimer");
 }
@@ -1392,7 +1392,7 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     requireProject()->setCurrentMode(EditMode::Curve);
     guiState().setLastMouseX(50);
     guiState().setLastMouseY(50);
-    AddNode(*requireProject()); //with no curve selected it adds nothing
+    addNode(*requireProject()); //with no curve selected it adds nothing
     if (curvesAndOutputObjects() != before)
     {
         invokeSlot("UndoTimer");
@@ -2771,7 +2771,7 @@ void TestEditing::addMaskAndSegment()
 
 /**
  *
- * requireProject()->curves() built with the editor's own node insertion (AddNode, as a click in
+ * requireProject()->curves() built with the editor's own node insertion (addNode, as a click in
  * curve mode does) on several slices: their points must survive save/reopen,
  * and Create mask from curve must fill the same pixels every time.
  *
@@ -2795,7 +2795,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
         {
             guiState().setLastMouseX(point[0] + slice);
             guiState().setLastMouseY(point[1]);
-            AddNode(*requireProject());
+            addNode(*requireProject());
         }
     }
     requireProject()->curves()[0]->Closed = true;
@@ -3306,7 +3306,7 @@ void TestEditing::sceneMouseFloodFillAndPan()
     {
         display.zoom = 40.0;
     });
-    ShowImage(Harness::window()->graphicsView);
+    showImage(Harness::window()->graphicsView);
     Harness::processEvents();
     QScrollBar *horizontal = Harness::window()->graphicsView->horizontalScrollBar();
     QScrollBar *vertical = Harness::window()->graphicsView->verticalScrollBar();
@@ -3328,7 +3328,7 @@ void TestEditing::sceneMouseFloodFillAndPan()
     {
         display.zoom = 1.0;
     });
-    ShowImage(Harness::window()->graphicsView);
+    showImage(Harness::window()->graphicsView);
     Harness::processEvents();
 
     VERIFY_GOLDEN(QStringLiteral("editing_scene_mouse"), lines);
@@ -4208,7 +4208,7 @@ void drawGradientCurve()
         {
             guiState().setLastMouseX(point[0]);
             guiState().setLastMouseY(point[1]);
-            AddNode(*requireProject());
+            addNode(*requireProject());
         }
     }
     Curve *curve = requireProject()->curves().last();

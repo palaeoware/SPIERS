@@ -26,7 +26,7 @@ class QString;
 /**
  *
  * What @p project would save in its .spe file. The ML feature list is the
- * project's (the one read from the file); WriteSettings() puts the ML code's
+ * project's (the one read from the file); writeProjectFile() puts the ML code's
  * current list in its place.
  *
  **/

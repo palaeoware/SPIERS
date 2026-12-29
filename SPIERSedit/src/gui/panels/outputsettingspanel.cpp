@@ -118,7 +118,7 @@ void OutputSettingsPanel::on_CheckMirror_toggled(bool checked)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Mirror output"));
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
     project->updateOutputSettings([checked](ProjectOutputSettings &output)
     {
         output.mirroring = checked;
@@ -153,7 +153,7 @@ void OutputSettingsPanel::on_DownsampleXY_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set XY downsampling"), true);
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
     project->updateOutputSettings([value](ProjectOutputSettings &output)
     {
         output.xyDownsample = value;
@@ -164,7 +164,7 @@ void OutputSettingsPanel::on_DownsampleZ_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set Z downsampling"), true);
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
     project->updateOutputSettings([value](ProjectOutputSettings &output)
     {
         output.zDownsample = value;
@@ -175,7 +175,7 @@ void OutputSettingsPanel::on_PixelSensitivity_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set pixel sensitivity"), true);
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
     project->updateOutputSettings([value](ProjectOutputSettings &output)
     {
         output.pixelSensitivity = value;

@@ -27,17 +27,17 @@ class WorkProgress;
 /**
  *
  * Reads imed/settings.dat of a SPIERS 1.1 dataset in @p srcdir into the
- * open project, over ApplyDefaultSettings(Project &project). Files of other old versions
+ * open project, over applyDefaultSettings(Project &project). Files of other old versions
  * are reported as not supported. Returns false if there is no settings file.
  *
  **/
-bool GetSettings(Project &project, QDir srcdir);
+bool getSettings(Project &project, QDir srcdir);
 
 /// Why the settings file @p fileName cannot be imported (a version other than SPIERS 1.1's); empty if it can, or cannot be opened
 QString legacySettingsUnsupported(const QString &fileName);
 
-/// Whether the SPIERS 1.1 settings file @p fileName ends before everything GetSettings() reads (Import asks first)
-bool LegacySettingsEndEarly(const QString &fileName);
+/// Whether the SPIERS 1.1 settings file @p fileName ends before everything getSettings() reads (Import asks first)
+bool legacySettingsEndEarly(const QString &fileName);
 
 /**
  *
@@ -50,6 +50,6 @@ bool LegacySettingsEndEarly(const QString &fileName);
 void importLegacyCurves(Project &project, WorkProgress &progress, QDir source);
 
 /// A 16-bit value of an old SPIERS file; @p readErrors counts reads past the end
-int GetShort(QDataStream *in, int &readErrors);
+int getShort(QDataStream *in, int &readErrors);
 
 #endif // LEGACYSETTINGS_H

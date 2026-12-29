@@ -44,7 +44,7 @@ bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
     const ProjectPtr project = requireProject();
     if (m_mlInterface == nullptr)
     {
-        Message(QStringLiteral("Mask flood fill is unavailable"));
+        showMessageBox(QStringLiteral("Mask flood fill is unavailable"));
         return false;
     }
 
@@ -62,7 +62,7 @@ bool MainWindow::ApplyMaskFloodFill(int x, int y, int maskId)
                              &errorMessage);
     if (!changed && !errorMessage.isEmpty())
     {
-        Message(errorMessage);
+        showMessageBox(errorMessage);
     }
     return changed;
 }
@@ -107,7 +107,7 @@ void MainWindow::on_actionShow_Selected_Masks_triggered()
         maskSettings[i]->Show = true;
         masksPanel->refreshMask(i);
     }
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::on_actionUnShow_Selected_Masks_triggered()
@@ -120,7 +120,7 @@ void MainWindow::on_actionUnShow_Selected_Masks_triggered()
         maskSettings[i]->Show = false;
         masksPanel->refreshMask(i);
     }
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::on_actionWrite_Selected_Masks_triggered()
@@ -216,11 +216,11 @@ void MainWindow::ApplyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     }
     if (activationChanged)
     {
-        ResetFilesDirty(*project);
+        project->resetFilesDirty();
         guiState().rangeScene()->Refresh();
     }
     outputObjectsPanel->refresh(); //output object names come from masks and segments
-    ShowImage(graphicsView);
+    showImage(graphicsView);
     if (previewChanged) previewWidget3D->rebuildAll();
 }
 
@@ -231,20 +231,20 @@ void MainWindow::on_actionMaskCopy_selected_from_Previous_triggered()
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     ProgressDialog cop;
-    if (project->currentFile() == 0) Message("This is the first slice image in the dataset");
+    if (project->currentFile() == 0) showMessageBox("This is the first slice image in the dataset");
     else
     {
-        if (copyMasksToSlices(*project, cop, project->currentFile() - 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
+        if (copyMasksToSlices(*project, cop, project->currentFile() - 1, selectedSlices(), masksPanel->selectedMasks())) showImage(graphicsView);
         ResetUndo();
         //do advance/back
         if (project->editingOptions().masksMoveForward)
         {
-            if (project->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+            if (project->currentFile() == slices.fileCount - 1) showMessageBox ("This is the last file - can't move forward!");
             else SliderPos->setValue(project->currentFile() + 2);
         }
         else if (project->editingOptions().masksMoveBack)
         {
-            if (project->currentFile() == 0) Message ("This is the first file - can't move back!");
+            if (project->currentFile() == 0) showMessageBox ("This is the first file - can't move back!");
             else SliderPos->setValue(project->currentFile());
         }
     }
@@ -255,17 +255,17 @@ void MainWindow::on_actionMaskCopy_all_from_previous_triggered() //from current 
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     ProgressDialog cop;
-    if (copyMasksToSlices(*project, cop, project->currentFile(), selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
+    if (copyMasksToSlices(*project, cop, project->currentFile(), selectedSlices(), masksPanel->selectedMasks())) showImage(graphicsView);
     ResetUndo();
     //do advance/back
     if (project->editingOptions().masksMoveForward)
     {
-        if (project->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+        if (project->currentFile() == slices.fileCount - 1) showMessageBox ("This is the last file - can't move forward!");
         else SliderPos->setValue(project->currentFile() + 2);
     }
     else if (project->editingOptions().masksMoveBack)
     {
-        if (project->currentFile() == 0) Message ("This is the first file - can't move back!");
+        if (project->currentFile() == 0) showMessageBox ("This is the first file - can't move back!");
         else SliderPos->setValue(project->currentFile());
     }
 }
@@ -275,20 +275,20 @@ void MainWindow::on_actionMaskCopy_selected_from_next_triggered() //from next ac
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     ProgressDialog cop;
-    if (project->currentFile() == slices.fileCount - 1) Message("This is the last slice image in the dataset");
+    if (project->currentFile() == slices.fileCount - 1) showMessageBox("This is the last slice image in the dataset");
     else
     {
-        if (copyMasksToSlices(*project, cop, project->currentFile() + 1, selectedSlices(), masksPanel->selectedMasks())) ShowImage(graphicsView);
+        if (copyMasksToSlices(*project, cop, project->currentFile() + 1, selectedSlices(), masksPanel->selectedMasks())) showImage(graphicsView);
 
         //do advance/back
         if (project->editingOptions().masksMoveForward)
         {
-            if (project->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+            if (project->currentFile() == slices.fileCount - 1) showMessageBox ("This is the last file - can't move forward!");
             else SliderPos->setValue(project->currentFile() + 2);
         }
         else if (project->editingOptions().masksMoveBack)
         {
-            if (project->currentFile() == 0) Message ("This is the first file - can't move back!");
+            if (project->currentFile() == 0) showMessageBox ("This is the first file - can't move back!");
             else SliderPos->setValue(project->currentFile());
         }
 
@@ -302,22 +302,22 @@ void MainWindow::on_actionMaskCopy_all_from_next_triggered() //actually copy fro
     const ProjectSlices slices = project->slices();
     if (SliceSelectorList->selectedItems().count() == 0 || SliceSelectorList->selectedItems().count() > 1 || (SliceSelectorList->selectedItems().count() == 1
                                                                                                               && SliceSelectorList->item(project->currentFile())->isSelected()))
-        Message("Select ONE other slice to copy from");
+        showMessageBox("Select ONE other slice to copy from");
     else
         for (int i = 0; i < slices.fileCount; i++)
             if (SliceSelectorList->item(i)->isSelected())
             {
-                if (copyMasksToCurrentSlice(*project, i, masksPanel->selectedMasks())) ShowImage(graphicsView);
+                if (copyMasksToCurrentSlice(*project, i, masksPanel->selectedMasks())) showImage(graphicsView);
 
                 //do advance/back
                 if (project->editingOptions().masksMoveForward)
                 {
-                    if (project->currentFile() == slices.fileCount - 1) Message ("This is the last file - can't move forward!");
+                    if (project->currentFile() == slices.fileCount - 1) showMessageBox ("This is the last file - can't move forward!");
                     else SliderPos->setValue(project->currentFile() + 2);
                 }
                 else if (project->editingOptions().masksMoveBack)
                 {
-                    if (project->currentFile() == 0) Message ("This is the first file - can't move back!");
+                    if (project->currentFile() == 0) showMessageBox ("This is the first file - can't move back!");
                     else SliderPos->setValue(project->currentFile());
                 }
                 ResetUndo();
@@ -370,5 +370,5 @@ void MainWindow::on_actionCreate_mask_from_curve_triggered()
 {
     const ProjectPtr project = requireProject();
     ProgressDialog cop;
-    if (masksFromCurves(*project, cop, selectedSlices(), curvesPanel->selectedCurves())) ShowImage(graphicsView);
+    if (masksFromCurves(*project, cop, selectedSlices(), curvesPanel->selectedCurves())) showImage(graphicsView);
 }

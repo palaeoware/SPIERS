@@ -44,7 +44,7 @@ void MainWindow::cmac()
     {
         options.curveMarkersAsCrosses = crosses;
     });
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::LockShape()
@@ -74,20 +74,20 @@ void MainWindow::on_actionLock_curve_shape_triggered(bool checked)
 void MainWindow::on_actionAdd_new_point_triggered()
 {
     const ProjectPtr project = requireProject();
-    AddNode(*project);
-    ShowImage(graphicsView);
+    addNode(*project);
+    showImage(graphicsView);
     curvesPanel->refresh();
 }
 
 void MainWindow::on_actionRemove_node_under_cursor_triggered()
 {
     const ProjectPtr project = requireProject();
-    KillNode(*project, [this]()
+    killNode(*project, [this]()
     {
         return QMessageBox::question(this, "Remove Nodes", "Minimum of four points required - do you want to remove all curve points from this image?",
                                      QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok;
     });
-    ShowImage(graphicsView);
+    showImage(graphicsView);
     curvesPanel->refresh();
 }
 
@@ -100,7 +100,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
         curvesPanel->CurvesTreeWidget->selectedItems();
     if (selectedCurves.size() != 1)
     {
-        Message("Select a single curve to automate");
+        showMessageBox("Select a single curve to automate");
         return;
     }
 
@@ -115,12 +115,12 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
     }
     if (curveIndex < 0)
     {
-        Message("Could not find the selected curve");
+        showMessageBox("Could not find the selected curve");
         return;
     }
     if (curves[curveIndex]->AutomaticallyInterpolated)
     {
-        Message("The selected curve is already automated");
+        showMessageBox("The selected curve is already automated");
         return;
     }
 
@@ -147,12 +147,12 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
     }
     if (selectedSliceCount < 2)
     {
-        Message("Select at least two slices for the automatic range");
+        showMessageBox("Select at least two slices for the automatic range");
         return;
     }
     if (sourceCount != 1)
     {
-        Message(
+        showMessageBox(
             "The curve must contain data on precisely one "
             "selected slice");
         return;
@@ -166,7 +166,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
         if (slice != sourceStoredSlice
                 && curves[curveIndex]->SplinePoints[slice]->Count > 0)
         {
-            Message(
+            showMessageBox(
                 "The curve already contains data outside its "
                 "single selected source slice");
             return;
@@ -175,18 +175,18 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Automate curve"));
     QString errorMessage;
-    if (!AutomateCurve(*project,
+    if (!automateCurve(*project,
                 curveIndex,
                 firstSlice,
                 lastSlice,
                 sourceSlice,
                 &errorMessage))
     {
-        Message(errorMessage);
+        showMessageBox(errorMessage);
         return;
     }
     curvesPanel->refresh();
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
@@ -206,15 +206,15 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
     }
     if (curveIndices.isEmpty())
     {
-        Message("No automated curves are selected");
+        showMessageBox("No automated curves are selected");
         return;
     }
 
     CommandStep undoStep(this, QStringLiteral("Stop curve automation"));
     for (int curveIndex : curveIndices)
-        DeautomateCurve(*project, curveIndex);
+        deautomateCurve(*project, curveIndex);
     curvesPanel->refresh();
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
@@ -225,7 +225,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
     if (project->selectedCurve() < 0
             || !curves[project->selectedCurve()]->AutomaticallyInterpolated)
     {
-        Message("Select an automated curve");
+        showMessageBox("Select an automated curve");
         return;
     }
     const int storedSlice = project->currentFile() * slices.zsparsity;
@@ -233,32 +233,32 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
     if (storedSlice <= curve->AutomaticStartSlice
             || storedSlice >= curve->AutomaticEndSlice)
     {
-        Message(
+        showMessageBox(
             "Nodes on the first and last automatic slices "
             "must remain fixed");
         return;
     }
-    const int node = FindClosestNode(*project, guiState().lastMouseX(), guiState().lastMouseY());
+    const int node = findClosestNode(*project, guiState().lastMouseX(), guiState().lastMouseY());
     if (node < 0)
     {
-        Message("There is no curve node under the cursor");
+        showMessageBox("There is no curve node under the cursor");
         return;
     }
 
     CommandStep undoStep(this, QStringLiteral("Make curve node calculated"));
     QString errorMessage;
-    if (!ReleaseAutomatedCurveNode(*project,
+    if (!releaseAutomatedCurveNode(*project,
                 project->selectedCurve(),
                 project->currentFile(),
                 node,
                 false,
                 &errorMessage))
     {
-        Message(errorMessage);
+        showMessageBox(errorMessage);
         return;
     }
     curvesPanel->refresh();
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
@@ -269,7 +269,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
     if (project->selectedCurve() < 0
             || !curves[project->selectedCurve()]->AutomaticallyInterpolated)
     {
-        Message("Select an automated curve");
+        showMessageBox("Select an automated curve");
         return;
     }
     const int storedSlice = project->currentFile() * slices.zsparsity;
@@ -277,7 +277,7 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
     if (storedSlice <= curve->AutomaticStartSlice
             || storedSlice >= curve->AutomaticEndSlice)
     {
-        Message(
+        showMessageBox(
             "Nodes on the first and last automatic slices "
             "must remain fixed");
         return;
@@ -285,18 +285,18 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
 
     CommandStep undoStep(this, QStringLiteral("Make slice's curve nodes calculated"));
     QString errorMessage;
-    if (!ReleaseAutomatedCurveNode(*project,
+    if (!releaseAutomatedCurveNode(*project,
                 project->selectedCurve(),
                 project->currentFile(),
                 -1,
                 true,
                 &errorMessage))
     {
-        Message(errorMessage);
+        showMessageBox(errorMessage);
         return;
     }
     curvesPanel->refresh();
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
@@ -308,7 +308,7 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
     const QList<UndoOutputObjectRecord> &objectsFrom = after ? event.OutputObjectsBefore : event.OutputObjectsAfter;
     const QList<UndoOutputObjectRecord> &objectsTo = after ? event.OutputObjectsAfter : event.OutputObjectsBefore;
     // The output objects go back as stored only if nothing outside the history has changed them since the step
-    const bool objectsAsStored = event.StoredOutputObjects && CurrentOutputObjectRecords(*project) == objectsFrom;
+    const bool objectsAsStored = event.StoredOutputObjects && currentOutputObjectRecords(*project) == objectsFrom;
     QList<int> idsBefore;
     for (const Curve *curve : project->curves()) idsBefore.append(curve->Id);
 
@@ -318,7 +318,7 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
         return a.Index < b.Index;
     });
     QList<Curve *> inserted;
-    for (const UndoCurveRecord &record : std::as_const(toInsert)) inserted.append(CurveFromRecord(*project, record));
+    for (const UndoCurveRecord &record : std::as_const(toInsert)) inserted.append(curveFromRecord(*project, record));
     QSet<int> removeIds;
     for (const UndoCurveRecord &record : toRemove) removeIds.insert(record.Id);
     QList<Curve *> dead;
@@ -342,10 +342,10 @@ bool MainWindow::ApplyUndoCurveListChanges(const UndoEvent &event, bool after)
     if (objectsAsStored)
     {
         qDeleteAll(project->takeOutputObjects());
-        for (const UndoOutputObjectRecord &record : objectsTo) project->addOutputObject(OutputObjectFromRecord(*project, record));
+        for (const UndoOutputObjectRecord &record : objectsTo) project->addOutputObject(outputObjectFromRecord(*project, record));
         project->setOutputObjectsCount(static_cast<int>(objectsTo.count()));
         // What is shown on every slice and in the 3D output view follows the output objects, as after the Output panel's commands
-        ResetFilesDirty(*project);
+        project->resetFilesDirty();
         if (previewWidget3D->renderMode() == PreviewWidget::RenderMode::OutputMode) previewWidget3D->rebuildAll();
     }
     else
@@ -376,7 +376,7 @@ void MainWindow::CurveCopy(int fromfile)
     const int curveCount = project->curveCount();
     const ProjectSlices slices = project->slices();
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
-    if (selitems.count() == 0) Message("No curves selected to copy");
+    if (selitems.count() == 0) showMessageBox("No curves selected to copy");
     else
     {
         QList<int> destinationSlices;
@@ -396,7 +396,7 @@ void MainWindow::CurveCopy(int fromfile)
             {
                 if (destinationSlices.count() != 1)
                 {
-                    Message(
+                    showMessageBox(
                         "An automatically interpolated curve can "
                         "only be copied to one slice at a time");
                     return;
@@ -411,7 +411,7 @@ void MainWindow::CurveCopy(int fromfile)
                         || destinationStored
                         > curve->AutomaticEndSlice)
                 {
-                    Message(
+                    showMessageBox(
                         "Automatic curve copying must remain "
                         "inside the automatic slice range");
                     return;
@@ -447,9 +447,9 @@ void MainWindow::CurveCopy(int fromfile)
                                         curves[j]
                                         ->SplinePoints[k * slices.zsparsity]
                                         ->Count);
-                                if (!RecalculateAutomatedCurve(*project, j))
+                                if (!recalculateAutomatedCurve(*project, j))
                                 {
-                                    Message(
+                                    showMessageBox(
                                         "Could not recalculate the "
                                         "automatic curve after copying");
                                     return;
@@ -461,7 +461,7 @@ void MainWindow::CurveCopy(int fromfile)
                 }
             }
         }
-        ShowImage(graphicsView);
+        showImage(graphicsView);
     }
     project->setCurvesDirty(true);
 
@@ -471,7 +471,7 @@ void MainWindow::CurveCopy(int fromfile)
 void MainWindow::on_actionCopyCurvesFromPrevious_triggered()
 {
     const ProjectPtr project = requireProject();
-    if (project->currentFile() == 0) Message("This is the first slice image in the dataset");
+    if (project->currentFile() == 0) showMessageBox("This is the first slice image in the dataset");
     else CurveCopy(project->currentFile() - 1);
     curvesPanel->refresh();
 }
@@ -480,7 +480,7 @@ void MainWindow::on_actionCopyCurvesFromNext_triggered()
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
-    if (project->currentFile() == slices.files.count() - 1) Message("This is the last slice image in the dataset");
+    if (project->currentFile() == slices.files.count() - 1) showMessageBox("This is the last slice image in the dataset");
     else CurveCopy(project->currentFile() + 1);
     curvesPanel->refresh();
 }
@@ -493,7 +493,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
     const ProjectSlices slices = project->slices();
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
     QList <QListWidgetItem *> selslices = SliceSelectorList->selectedItems();
-    if (selslices.count() != 1) Message("Select a single slice to copy curves from");
+    if (selslices.count() != 1) showMessageBox("Select a single slice to copy curves from");
     else
     {
         int sourceSlice = -1;
@@ -517,7 +517,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
             const int destinationStored = project->currentFile() * slices.zsparsity;
             if (sourceSlice == project->currentFile())
             {
-                Message("The curve source and destination are the same slice");
+                showMessageBox("The curve source and destination are the same slice");
                 return;
             }
             if (sourceStored < curve->AutomaticStartSlice
@@ -525,7 +525,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                     || destinationStored < curve->AutomaticStartSlice
                     || destinationStored > curve->AutomaticEndSlice)
             {
-                Message(
+                showMessageBox(
                     "Automatic curve copying must remain inside "
                     "the automatic slice range");
                 return;
@@ -561,9 +561,9 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                                         curves[j]
                                         ->SplinePoints[project->currentFile() * slices.zsparsity]
                                         ->Count);
-                                if (!RecalculateAutomatedCurve(*project, j))
+                                if (!recalculateAutomatedCurve(*project, j))
                                 {
-                                    Message(
+                                    showMessageBox(
                                         "Could not recalculate the "
                                         "automatic curve after copying");
                                     return;
@@ -573,7 +573,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                 }
             }
         }
-        ShowImage(graphicsView);
+        showImage(graphicsView);
         project->setCurvesDirty(true);
         project->setCurvesUndoDirty(true);
         project->setFileDirty(project->currentFile(), true);
@@ -600,7 +600,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
         if (selitems.contains(curvesPanel->itemFor(curve))
                 && curve->AutomaticallyInterpolated)
         {
-            Message(
+            showMessageBox(
                 "Slice removal is disabled for automatically "
                 "interpolated curves");
             return;
@@ -627,7 +627,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
             }
         }
     }
-    ShowImage(graphicsView);
+    showImage(graphicsView);
     curvesPanel->refresh();
 }
 
@@ -639,7 +639,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
     const ProjectSlices slices = project->slices();
     //this works on all selected slices
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
-    if (selitems.count() == 0) Message ("No curves selected");
+    if (selitems.count() == 0) showMessageBox ("No curves selected");
     else
     {
         for (Curve *curve : curves)
@@ -647,7 +647,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
             if (selitems.contains(curvesPanel->itemFor(curve))
                     && curve->AutomaticallyInterpolated)
             {
-                Message(
+                showMessageBox(
                     "Curve resizing is disabled for automatically "
                     "interpolated curves");
                 return;
@@ -691,7 +691,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
                     }
                 }
             }
-            ShowImage(graphicsView);
+            showImage(graphicsView);
         }
     }
 }
@@ -711,7 +711,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
     //Interpolate selected curve(s) from first to last selected slice
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
 
-    if (selitems.count() != 1) Message ("Select a single curve");
+    if (selitems.count() != 1) showMessageBox ("Select a single curve");
     else
     {
         int c = -1;
@@ -726,13 +726,13 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
         }
         if (curves[c]->AutomaticallyInterpolated)
         {
-            Message(
+            showMessageBox(
                 "Manual interpolation is disabled for an "
                 "automatically interpolated curve");
             return;
         }
         QList <QListWidgetItem *> selitems2 = SliceSelectorList->selectedItems();
-        if (selitems2.count() < 2) Message ("Select at least two slices to interpolate between");
+        if (selitems2.count() < 2) showMessageBox ("Select at least two slices to interpolate between");
         else
         {
             //work out first and last slices
@@ -750,11 +750,11 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
             LastFile *= slices.zsparsity;
             if (FirstFile + 1 >= LastFile)
             {
-                Message("Nothing to interpolate!");
+                showMessageBox("Nothing to interpolate!");
                 return;
             }
             //loop through selected curves, check all
-            if (curves[c]->SplinePoints[FirstFile]->Count != curves[c]->SplinePoints[LastFile]->Count) Message("Curve must have same number of points on first and last slices");
+            if (curves[c]->SplinePoints[FirstFile]->Count != curves[c]->SplinePoints[LastFile]->Count) showMessageBox("Curve must have same number of points on first and last slices");
             else
             {
                 if (QMessageBox::question(this, "Interpolate Curves",
@@ -795,7 +795,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
         }
     }
 
-    ShowImage(graphicsView);
+    showImage(graphicsView);
     curvesPanel->refresh();
 }
 
@@ -814,7 +814,7 @@ void MainWindow::on_actionExport_Curves_as_CSV_triggered()
     QFile file(filen);
     if (!file.open(QIODevice::WriteOnly))
     {
-        Message("Warning - can't open");
+        showMessageBox("Warning - can't open");
         return;
     }
     QTextStream out(&file);
@@ -846,13 +846,13 @@ void MainWindow::on_actionImport_Curves_as_CSV_triggered()
     {
         if (curve->AutomaticallyInterpolated)
         {
-            Message(
+            showMessageBox(
                 "CSV curve import is disabled while any curve "
                 "uses automatic interpolation");
             return;
         }
     }
-    Message("This is an experimental bodge. Only use if the curves dataset you are importing has the same number of curves and the same number of tomograms");
+    showMessageBox("This is an experimental bodge. Only use if the curves dataset you are importing has the same number of curves and the same number of tomograms");
     QString filen = QFileDialog::getOpenFileName(
                         this,
                         "CSV curves file",
@@ -864,7 +864,7 @@ void MainWindow::on_actionImport_Curves_as_CSV_triggered()
     QFile file(filen);
     if (!file.open(QIODevice::ReadOnly))
     {
-        Message("Warning - can't open");
+        showMessageBox("Warning - can't open");
         return;
     }
 

@@ -27,6 +27,6 @@ class QGraphicsScene;
  * (GuiState::curveMarkers() keeps them).
  *
  **/
-void DrawCurveMarkers(QGraphicsScene *scene);
+void drawCurveMarkers(QGraphicsScene *scene);
 
 #endif // CURVEMARKERS_H

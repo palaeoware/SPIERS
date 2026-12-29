@@ -19,7 +19,6 @@
 #include "app/globals.h"
 #include "project/projectmanager.h"
 
-#include <cstdlib>
 #include <QSettings>
 #include <QMessageBox>
 
@@ -27,29 +26,18 @@
 // UTILITY FUNCTIONS
 // ============================================================================
 
-void Message(QString message)
+void showMessageBox(QString message)
 {
     QMessageBox::information(nullptr, "Message", message, QMessageBox::Ok);
 }
 
-void Error(QString message)
-{
-    QMessageBox::critical(nullptr, "ERROR", message, QMessageBox::Ok);
-    exit(EXIT_FAILURE); // a fatal error must not report success to the caller
-}
-
-void ResetFilesDirty(Project &project)
-{
-    project.resetFilesDirty();
-}
-
-bool IsDatasetLoaded(Project &project)
+bool isDatasetLoaded(Project &project)
 {
     const ProjectSlices slices = project.slices();
     return slices.files.count() > 0;
 }
 
-void RecentFile(Project &project, QString fname)
+void addRecentFile(Project &project, QString fname)
 {
     appSettings().addRecentFile(fname, project.fileNotes());
 }
@@ -58,13 +46,13 @@ void RecentFile(Project &project, QString fname)
 // QSETTINGS PERSISTENCE (Program-wide settings)
 // ============================================================================
 
-void WriteSuperGlobals()
+void saveAppSettings()
 {
     QSettings settings("Palaeoware", "SPIERSedit");
     appSettings().save(settings);
 }
 
-void ReadSuperGlobals()
+void loadAppSettings()
 {
     QSettings settings("Palaeoware", "SPIERSedit");
     appSettings().load(settings);

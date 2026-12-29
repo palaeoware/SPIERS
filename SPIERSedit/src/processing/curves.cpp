@@ -46,7 +46,7 @@
 #define M43 -1.5
 #define M44 0.5
 
-int WrapSpline(int a, int c) //vb version passed curve number as c, this wants the number of spline points
+int wrapSpline(int a, int c) //vb version passed curve number as c, this wants the number of spline points
 {
     if (a < 0) return a + c;
     if (a < c) return a;
@@ -54,7 +54,7 @@ int WrapSpline(int a, int c) //vb version passed curve number as c, this wants t
 }
 
 
-double DCatmullRomSpline(double X, double v1, double v2, double v3, double v4)
+double dCatmullRomSpline(double X, double v1, double v2, double v3, double v4)
 {
     double c1, c2, c3, c4;
 
@@ -67,7 +67,7 @@ double DCatmullRomSpline(double X, double v1, double v2, double v3, double v4)
 }
 
 
-int CatmullRomSpline(double X, double v1, double v2, double v3, double v4)
+int catmullRomSpline(double X, double v1, double v2, double v3, double v4)
 {
     double c1, c2, c3, c4;
 
@@ -111,7 +111,7 @@ double limity(Project &project, double y)
     return y;
 }
 
-void AddNode(Project &project)
+void addNode(Project &project)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
@@ -123,7 +123,7 @@ void AddNode(Project &project)
     if (project.selectedCurve() == -1 || project.currentMode() != EditMode::Curve) return; //Not appropriate
     if (curves[project.selectedCurve()]->AutomaticallyInterpolated)
     {
-        Message(
+        showMessageBox(
             "Nodes cannot be added to an automatically "
             "interpolated curve. Stop automatic interpolation "
             "first.");
@@ -169,8 +169,8 @@ void AddNode(Project &project)
             {
                 sm2 = static_cast<double>(sm) / 10;
 
-                sx = CatmullRomSpline(sm2, p->X[WrapSpline(sn - 1, p->Count)], p->X[WrapSpline(sn, p->Count)], p->X[WrapSpline(sn + 1, p->Count)], p->X[WrapSpline(sn + 2, p->Count)]);
-                sy = CatmullRomSpline(sm2, p->Y[WrapSpline(sn - 1, p->Count)], p->Y[WrapSpline(sn, p->Count)], p->Y[WrapSpline(sn + 1, p->Count)], p->Y[WrapSpline(sn + 2, p->Count)]);
+                sx = catmullRomSpline(sm2, p->X[wrapSpline(sn - 1, p->Count)], p->X[wrapSpline(sn, p->Count)], p->X[wrapSpline(sn + 1, p->Count)], p->X[wrapSpline(sn + 2, p->Count)]);
+                sy = catmullRomSpline(sm2, p->Y[wrapSpline(sn - 1, p->Count)], p->Y[wrapSpline(sn, p->Count)], p->Y[wrapSpline(sn + 1, p->Count)], p->Y[wrapSpline(sn + 2, p->Count)]);
 
                 d = static_cast<int>((sx - mx) * (sx - mx) + (sy - my) * (sy - my));
                 if (d < mind)
@@ -189,8 +189,8 @@ void AddNode(Project &project)
             {
                 sm2 = double(sm) / 10;
 
-                sx = CatmullRomSpline(sm2, p->X[WrapSpline(sn - 1, p->Count)], p->X[WrapSpline(sn, p->Count)], p->X[WrapSpline(sn + 1, p->Count)], p->X[WrapSpline(sn + 2, p->Count)]);
-                sy = CatmullRomSpline(sm2, p->Y[WrapSpline(sn - 1, p->Count)], p->Y[WrapSpline(sn, p->Count)], p->Y[WrapSpline(sn + 1, p->Count)], p->Y[WrapSpline(sn + 2, p->Count)]);
+                sx = catmullRomSpline(sm2, p->X[wrapSpline(sn - 1, p->Count)], p->X[wrapSpline(sn, p->Count)], p->X[wrapSpline(sn + 1, p->Count)], p->X[wrapSpline(sn + 2, p->Count)]);
+                sy = catmullRomSpline(sm2, p->Y[wrapSpline(sn - 1, p->Count)], p->Y[wrapSpline(sn, p->Count)], p->Y[wrapSpline(sn + 1, p->Count)], p->Y[wrapSpline(sn + 2, p->Count)]);
 
                 d = static_cast<int>((sx - mx) * (sx - mx) + (sy - my) * (sy - my));
                 if (d < mind)
@@ -208,14 +208,14 @@ void AddNode(Project &project)
     project.setCurvesUndoDirty(true);
 }
 
-void KillNode(Project &project, const std::function<bool()> &confirmRemoveAllPoints)
+void killNode(Project &project, const std::function<bool()> &confirmRemoveAllPoints)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
     if (project.selectedCurve() >= 0
             && curves[project.selectedCurve()]->AutomaticallyInterpolated)
     {
-        Message(
+        showMessageBox(
             "Nodes cannot be removed from an automatically "
             "interpolated curve. Stop automatic interpolation "
             "first.");
@@ -223,7 +223,7 @@ void KillNode(Project &project, const std::function<bool()> &confirmRemoveAllPoi
     }
 
     //find node
-    int node = FindClosestNode(project, static_cast<double>(guiState().lastMouseX()), static_cast<double>(guiState().lastMouseY()));
+    int node = findClosestNode(project, static_cast<double>(guiState().lastMouseX()), static_cast<double>(guiState().lastMouseY()));
     project.setFileDirty(project.currentFile(), true);
 
     if (node >= 0)   //selected curve must be 0 or more for this to be the case
@@ -250,7 +250,7 @@ void KillNode(Project &project, const std::function<bool()> &confirmRemoveAllPoi
 }
 
 
-int FindClosestNode(Project &project, double X, double Y)
+int findClosestNode(Project &project, double X, double Y)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
@@ -283,7 +283,7 @@ int FindClosestNode(Project &project, double X, double Y)
 
 namespace {
 
-void SetCurveAutomationError(
+void setCurveAutomationError(
     QString *errorMessage,
     const QString &message)
 {
@@ -291,7 +291,7 @@ void SetCurveAutomationError(
         *errorMessage = message;
 }
 
-void MarkCurveRangeDirty(Project &project, 
+void markCurveRangeDirty(Project &project, 
     const Curve *curve,
     int firstStoredSlice,
     int lastStoredSlice)
@@ -310,7 +310,7 @@ void MarkCurveRangeDirty(Project &project,
         project.setFileDirty(file, true);
 }
 
-bool AutomatedCurveIsConsistent(
+bool automatedCurveIsConsistent(
     const Curve *curve,
     QString *errorMessage = nullptr)
 {
@@ -322,7 +322,7 @@ bool AutomatedCurveIsConsistent(
             || curve->AutomaticStartSlice
             >= curve->AutomaticEndSlice)
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral(
                 "The automatic curve range is invalid."));
@@ -334,7 +334,7 @@ bool AutomatedCurveIsConsistent(
         ->Count;
     if (nodeCount <= 0)
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral(
                 "The automatic curve has no nodes."));
@@ -351,7 +351,7 @@ bool AutomatedCurveIsConsistent(
                 || points->Y.size() != nodeCount
                 || points->Fixed.size() != nodeCount)
         {
-            SetCurveAutomationError(
+            setCurveAutomationError(
                 errorMessage,
                 QStringLiteral(
                     "The automatic curve has inconsistent "
@@ -367,7 +367,7 @@ bool AutomatedCurveIsConsistent(
     if (first->Fixed.contains(char(0))
             || last->Fixed.contains(char(0)))
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral(
                 "Every node on the first and last slices "
@@ -377,11 +377,11 @@ bool AutomatedCurveIsConsistent(
     return true;
 }
 
-bool InterpolateAutomatedCurveNode(
+bool interpolateAutomatedCurveNode(
     Curve *curve,
     int nodeIndex)
 {
-    if (!AutomatedCurveIsConsistent(curve)
+    if (!automatedCurveIsConsistent(curve)
             || nodeIndex < 0
             || nodeIndex
             >= curve->SplinePoints[
@@ -430,7 +430,7 @@ bool InterpolateAutomatedCurveNode(
 
 }
 
-bool AutomateCurve(Project &project, 
+bool automateCurve(Project &project, 
     int curveIndex,
     int firstSlice,
     int lastSlice,
@@ -441,7 +441,7 @@ bool AutomateCurve(Project &project,
     const ProjectSlices slices = project.slices();
     if (curveIndex < 0 || curveIndex >= curves.size())
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral("No curve is selected."));
         return false;
@@ -452,7 +452,7 @@ bool AutomateCurve(Project &project,
             || sourceSlice < firstSlice
             || sourceSlice > lastSlice)
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral(
                 "Select at least two slices containing the "
@@ -463,7 +463,7 @@ bool AutomateCurve(Project &project,
     Curve *curve = curves[curveIndex];
     if (curve->AutomaticallyInterpolated)
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral(
                 "This curve is already automatically "
@@ -476,7 +476,7 @@ bool AutomateCurve(Project &project,
     const int sourceStoredSlice = sourceSlice * slices.zsparsity;
     if (lastStoredSlice >= curve->SplinePoints.size())
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral(
                 "The selected range is outside the curve "
@@ -490,7 +490,7 @@ bool AutomateCurve(Project &project,
             || source->X.size() != source->Count
             || source->Y.size() != source->Count)
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral(
                 "The source slice has no valid curve data."));
@@ -504,7 +504,7 @@ bool AutomateCurve(Project &project,
         if (slice != sourceStoredSlice
                 && curve->SplinePoints[slice]->Count > 0)
         {
-            SetCurveAutomationError(
+            setCurveAutomationError(
                 errorMessage,
                 QStringLiteral(
                     "The curve already has data outside its "
@@ -536,14 +536,14 @@ bool AutomateCurve(Project &project,
     curve->AutomaticallyInterpolated = true;
     curve->AutomaticStartSlice = firstStoredSlice;
     curve->AutomaticEndSlice = lastStoredSlice;
-    MarkCurveRangeDirty(project,
+    markCurveRangeDirty(project,
         curve,
         firstStoredSlice,
         lastStoredSlice);
     return true;
 }
 
-void DeautomateCurve(Project &project, int curveIndex)
+void deautomateCurve(Project &project, int curveIndex)
 {
     const QList<Curve *> curves = project.curves();
     if (curveIndex < 0 || curveIndex >= curves.size())
@@ -559,13 +559,13 @@ void DeautomateCurve(Project &project, int curveIndex)
     project.setCurvesUndoDirty(true);
 }
 
-bool RecalculateAutomatedCurve(Project &project, int curveIndex)
+bool recalculateAutomatedCurve(Project &project, int curveIndex)
 {
     const QList<Curve *> curves = project.curves();
     if (curveIndex < 0 || curveIndex >= curves.size())
         return false;
     Curve *curve = curves[curveIndex];
-    if (!AutomatedCurveIsConsistent(curve))
+    if (!automatedCurveIsConsistent(curve))
         return false;
 
     const int nodeCount =
@@ -573,17 +573,17 @@ bool RecalculateAutomatedCurve(Project &project, int curveIndex)
         ->Count;
     for (int node = 0; node < nodeCount; node++)
     {
-        if (!InterpolateAutomatedCurveNode(curve, node))
+        if (!interpolateAutomatedCurveNode(curve, node))
             return false;
     }
-    MarkCurveRangeDirty(project,
+    markCurveRangeDirty(project,
         curve,
         curve->AutomaticStartSlice,
         curve->AutomaticEndSlice);
     return true;
 }
 
-bool FixAndInterpolateCurveNode(Project &project, 
+bool fixAndInterpolateCurveNode(Project &project, 
     int curveIndex,
     int sliceIndex,
     int nodeIndex,
@@ -595,7 +595,7 @@ bool FixAndInterpolateCurveNode(Project &project,
         return false;
     Curve *curve = curves[curveIndex];
     const int storedSlice = sliceIndex * slices.zsparsity;
-    if (!AutomatedCurveIsConsistent(curve)
+    if (!automatedCurveIsConsistent(curve)
             || storedSlice < curve->AutomaticStartSlice
             || storedSlice > curve->AutomaticEndSlice)
     {
@@ -609,15 +609,15 @@ bool FixAndInterpolateCurveNode(Project &project,
     if (wholeCurve)
     {
         points->Fixed.fill(char(1), points->Count);
-        return RecalculateAutomatedCurve(project, curveIndex);
+        return recalculateAutomatedCurve(project, curveIndex);
     }
 
     points->Fixed[nodeIndex] = 1;
     const bool result =
-        InterpolateAutomatedCurveNode(curve, nodeIndex);
+        interpolateAutomatedCurveNode(curve, nodeIndex);
     if (result)
     {
-        MarkCurveRangeDirty(project,
+        markCurveRangeDirty(project,
             curve,
             curve->AutomaticStartSlice,
             curve->AutomaticEndSlice);
@@ -625,7 +625,7 @@ bool FixAndInterpolateCurveNode(Project &project,
     return result;
 }
 
-bool ReleaseAutomatedCurveNode(Project &project, 
+bool releaseAutomatedCurveNode(Project &project, 
     int curveIndex,
     int sliceIndex,
     int nodeIndex,
@@ -636,19 +636,19 @@ bool ReleaseAutomatedCurveNode(Project &project,
     const ProjectSlices slices = project.slices();
     if (curveIndex < 0 || curveIndex >= curves.size())
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral("No curve is selected."));
         return false;
     }
     Curve *curve = curves[curveIndex];
     const int storedSlice = sliceIndex * slices.zsparsity;
-    if (!AutomatedCurveIsConsistent(curve, errorMessage))
+    if (!automatedCurveIsConsistent(curve, errorMessage))
         return false;
     if (storedSlice <= curve->AutomaticStartSlice
             || storedSlice >= curve->AutomaticEndSlice)
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral(
                 "Nodes on the first and last automatic "
@@ -660,7 +660,7 @@ bool ReleaseAutomatedCurveNode(Project &project,
     if (!wholeSlice
             && (nodeIndex < 0 || nodeIndex >= points->Count))
     {
-        SetCurveAutomationError(
+        setCurveAutomationError(
             errorMessage,
             QStringLiteral(
                 "There is no curve node under the cursor."));
@@ -670,15 +670,15 @@ bool ReleaseAutomatedCurveNode(Project &project,
     if (wholeSlice)
     {
         points->Fixed.fill(char(0), points->Count);
-        return RecalculateAutomatedCurve(project, curveIndex);
+        return recalculateAutomatedCurve(project, curveIndex);
     }
 
     points->Fixed[nodeIndex] = 0;
     const bool result =
-        InterpolateAutomatedCurveNode(curve, nodeIndex);
+        interpolateAutomatedCurveNode(curve, nodeIndex);
     if (result)
     {
-        MarkCurveRangeDirty(project,
+        markCurveRangeDirty(project,
             curve,
             curve->AutomaticStartSlice,
             curve->AutomaticEndSlice);
@@ -687,7 +687,7 @@ bool ReleaseAutomatedCurveNode(Project &project,
 }
 
 
-void ScanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh, class PointList *LPointList)
+void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh, class PointList *LPointList)
 {
     PixelBuffersLocker pixelsLocker(project);
     QVector<int> &segmentMapBuffer = project.segmentMap();
@@ -826,7 +826,7 @@ nextrow:
     }
 }
 
-void ScanlineFillOutput(Project &project, int c, uchar *data, class PointList *LPointList, QList <bool> *UseMasks, uchar setval, const QByteArray &maskBuffer)
+void scanlineFillOutput(Project &project, int c, uchar *data, class PointList *LPointList, QList <bool> *UseMasks, uchar setval, const QByteArray &maskBuffer)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_UNUSED(c);
@@ -922,12 +922,12 @@ void setcval(uchar *data, int offset, uchar setval)
     data[offset] = setval;
 }
 
-void DrawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer)
+void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
     const ProjectGeometry geometry = project.geometry();
-    //This modified from C++ DrawCurve rather than VB DrawCurveOutput
+    //This modified from C++ drawCurve rather than VB drawCurveOutput
 
     double d, d2, dist, sm2;
     int sn, sm, sx, sy;
@@ -953,9 +953,9 @@ void DrawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
         for (sn = 0; sn < p->Count; sn++)
         {
             //work out distance
-            d = p->X[WrapSpline(sn, p->Count)] - p->X[WrapSpline(sn + 1, p->Count)];
+            d = p->X[wrapSpline(sn, p->Count)] - p->X[wrapSpline(sn + 1, p->Count)];
 
-            d2 = p->Y[WrapSpline(sn, p->Count)] - p->Y[WrapSpline(sn + 1, p->Count)];
+            d2 = p->Y[wrapSpline(sn, p->Count)] - p->Y[wrapSpline(sn + 1, p->Count)];
             d = qAbs(d);
             d2 = qAbs(d2);
             if (d2 > d) d = d2;
@@ -967,10 +967,10 @@ void DrawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
                 {
                     sm2 = double(sm) * dist;
 
-                    sx = CatmullRomSpline(sm2, p->X[WrapSpline(sn - 1, p->Count)], p->X[WrapSpline(sn, p->Count)],
-                                          p->X[WrapSpline(sn + 1, p->Count)], p->X[WrapSpline(sn + 2, p->Count)]);
-                    sy = CatmullRomSpline(sm2, p->Y[WrapSpline(sn - 1, p->Count)], p->Y[WrapSpline(sn, p->Count)],
-                                          p->Y[WrapSpline(sn + 1, p->Count)], p->Y[WrapSpline(sn + 2, p->Count)]);
+                    sx = catmullRomSpline(sm2, p->X[wrapSpline(sn - 1, p->Count)], p->X[wrapSpline(sn, p->Count)],
+                                          p->X[wrapSpline(sn + 1, p->Count)], p->X[wrapSpline(sn + 2, p->Count)]);
+                    sy = catmullRomSpline(sm2, p->Y[wrapSpline(sn - 1, p->Count)], p->Y[wrapSpline(sn, p->Count)],
+                                          p->Y[wrapSpline(sn + 1, p->Count)], p->Y[wrapSpline(sn + 2, p->Count)]);
 
                     if (cv->Filled)   //store them for scanline stuff even if off edge
                     {
@@ -983,7 +983,7 @@ void DrawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
             }
         }
         LPointList.Count = LPointList.X.count();
-        if (cv->Filled) ScanlineFillOutput(project, c, data, &LPointList, UseMasks, setval, maskBuffer);
+        if (cv->Filled) scanlineFillOutput(project, c, data, &LPointList, UseMasks, setval, maskBuffer);
     }
     else     //open
     {
@@ -1003,8 +1003,8 @@ void DrawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
                 {
                     sm2 = static_cast<double>(sm * dist);
 
-                    sx = CatmullRomSpline(sm2, p->X[sn - 1], p->X[sn], p->X[sn + 1], p->X[sn + 2]);
-                    sy = CatmullRomSpline(sm2, p->Y[sn - 1], p->Y[sn], p->Y[sn + 1], p->Y[sn + 2]);
+                    sx = catmullRomSpline(sm2, p->X[sn - 1], p->X[sn], p->X[sn + 1], p->X[sn + 2]);
+                    sy = catmullRomSpline(sm2, p->Y[sn - 1], p->Y[sn], p->Y[sn + 1], p->Y[sn + 2]);
 
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                         if ((*UseMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy) * geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
@@ -1015,7 +1015,7 @@ void DrawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
 }
 
 
-void DrawCurve(Project &project, int c, CurveColours colours, int file, QImage *Thresh)
+void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *Thresh)
 {
     PixelBuffersLocker pixelsLocker(project);
     QVector<int> &segmentMapBuffer = project.segmentMap();
@@ -1074,9 +1074,9 @@ void DrawCurve(Project &project, int c, CurveColours colours, int file, QImage *
         for (sn = 0; sn < p->Count; sn++)
         {
             //work out distance
-            d = p->X[WrapSpline(sn, p->Count)] - p->X[WrapSpline(sn + 1, p->Count)];
+            d = p->X[wrapSpline(sn, p->Count)] - p->X[wrapSpline(sn + 1, p->Count)];
 
-            d2 = p->Y[WrapSpline(sn, p->Count)] - p->Y[WrapSpline(sn + 1, p->Count)];
+            d2 = p->Y[wrapSpline(sn, p->Count)] - p->Y[wrapSpline(sn + 1, p->Count)];
             d = qAbs(d);
             d2 = qAbs(d2);
             if (d2 > d) d = d2;
@@ -1088,10 +1088,10 @@ void DrawCurve(Project &project, int c, CurveColours colours, int file, QImage *
                 {
                     sm2 = double(sm) * dist;
 
-                    sx = CatmullRomSpline(sm2, p->X[WrapSpline(sn - 1, p->Count)], p->X[WrapSpline(sn, p->Count)],
-                                          p->X[WrapSpline(sn + 1, p->Count)], p->X[WrapSpline(sn + 2, p->Count)]);
-                    sy = CatmullRomSpline(sm2, p->Y[WrapSpline(sn - 1, p->Count)], p->Y[WrapSpline(sn, p->Count)],
-                                          p->Y[WrapSpline(sn + 1, p->Count)], p->Y[WrapSpline(sn + 2, p->Count)]);
+                    sx = catmullRomSpline(sm2, p->X[wrapSpline(sn - 1, p->Count)], p->X[wrapSpline(sn, p->Count)],
+                                          p->X[wrapSpline(sn + 1, p->Count)], p->X[wrapSpline(sn + 2, p->Count)]);
+                    sy = catmullRomSpline(sm2, p->Y[wrapSpline(sn - 1, p->Count)], p->Y[wrapSpline(sn, p->Count)],
+                                          p->Y[wrapSpline(sn + 1, p->Count)], p->Y[wrapSpline(sn + 2, p->Count)]);
 
                     if (cv->Filled)   //store them for scanline stuff even if off edge
                     {
@@ -1122,7 +1122,7 @@ void DrawCurve(Project &project, int c, CurveColours colours, int file, QImage *
             }
         }
         LPointList.Count = LPointList.X.count();
-        if (cv->Filled) ScanlineFill(project, c, colours, Thresh, &LPointList);
+        if (cv->Filled) scanlineFill(project, c, colours, Thresh, &LPointList);
     }
     else     //open
     {
@@ -1143,8 +1143,8 @@ void DrawCurve(Project &project, int c, CurveColours colours, int file, QImage *
                 {
                     sm2 = static_cast<double>(sm) * dist;
 
-                    sx = CatmullRomSpline(sm2, p->X[sn - 1], p->X[sn], p->X[sn + 1], p->X[sn + 2]);
-                    sy = CatmullRomSpline(sm2, p->Y[sn - 1], p->Y[sn], p->Y[sn + 1], p->Y[sn + 2]);
+                    sx = catmullRomSpline(sm2, p->X[sn - 1], p->X[sn], p->X[sn + 1], p->X[sn + 2]);
+                    sy = catmullRomSpline(sm2, p->Y[sn - 1], p->Y[sn], p->Y[sn + 1], p->Y[sn + 2]);
 
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                     {
@@ -1176,7 +1176,7 @@ void DrawCurve(Project &project, int c, CurveColours colours, int file, QImage *
 
 /* Now some function relating to direct curve surfacing. Directly translated from the VB */
 
-double GetLinearSplineLength(Project &project, int scurve, int filenum, QList <double> *NodeSpacings)
+double getLinearSplineLength(Project &project, int scurve, int filenum, QList <double> *NodeSpacings)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
@@ -1184,19 +1184,19 @@ double GetLinearSplineLength(Project &project, int scurve, int filenum, QList <d
     double s1, s2;
     int i;
 
-    double GetLinearSplineLength = 0;
+    double getLinearSplineLength = 0;
     if (curves[scurve]->Closed)
     {
         for (i = 1; i < curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Count; i++)
         {
             s1 = curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i] - curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i - 1];
             s2 = curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i] - curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i - 1];
-            GetLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
+            getLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
         }
         //and the 'wrapround' one
         s1 = curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i - 1] - curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[0];
         s2 = curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i - 1] - curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[0];
-        GetLinearSplineLength += (*NodeSpacings)[0] = sqrt(s1 * s1 + s2 * s2);
+        getLinearSplineLength += (*NodeSpacings)[0] = sqrt(s1 * s1 + s2 * s2);
     }
     else
     {
@@ -1204,13 +1204,13 @@ double GetLinearSplineLength(Project &project, int scurve, int filenum, QList <d
         {
             s1 = curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i] - curves[scurve]->SplinePoints[filenum * slices.zsparsity]->X[i - 1];
             s2 = curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i] - curves[scurve]->SplinePoints[filenum * slices.zsparsity]->Y[i - 1];
-            GetLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
+            getLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
         }
     }
-    return GetLinearSplineLength;
+    return getLinearSplineLength;
 }
 
-void WorkOutNewNodes(Project &project, int scurve, int filenum, double SplineLength, QList <double> *NodeSpacings, int NodesToUse, QList <double> *NodeX, QList <double> *NodeY, QList <double> *NodeNormX,
+void workOutNewNodes(Project &project, int scurve, int filenum, double SplineLength, QList <double> *NodeSpacings, int NodesToUse, QList <double> *NodeX, QList <double> *NodeY, QList <double> *NodeNormX,
                      QList <double> *NodeNormY, int ArrayBase)
 {
     const ProjectOutputSettings output = project.outputSettings();
@@ -1266,17 +1266,17 @@ void WorkOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
                 }
 
                 ratiopos = currentpos / (*NodeSpacings)[nextpoint];
-                (*NodeX)[i + ArrayBase] = DCatmullRomSpline(ratiopos, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
-                (*NodeY)[i + ArrayBase] = DCatmullRomSpline(ratiopos, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
+                (*NodeX)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
+                (*NodeY)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
 
                 //and the gradient - store x increase and y increase in NodeNormX, NodeNormY
                 ratiopos2 = ratiopos + 0.01;
                 if (ratiopos2 > 1) ratiopos2 = 1;
                 ratiopos1 = ratiopos2 - 0.02;
-                (*NodeNormX)[i + ArrayBase] = DCatmullRomSpline(ratiopos2, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown
-                                              - DCatmullRomSpline(ratiopos1, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
-                (*NodeNormX)[i + ArrayBase] = DCatmullRomSpline(ratiopos2, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown
-                                              - DCatmullRomSpline(ratiopos1, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
+                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown
+                                              - dCatmullRomSpline(ratiopos1, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
+                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown
+                                              - dCatmullRomSpline(ratiopos1, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
 
                 if (i != NodesToUse - 1)   //skip for last iteration
                 {
@@ -1304,17 +1304,17 @@ void WorkOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
                 v3 = currentpoint + 1;
                 v4 = currentpoint + 2;
                 ratiopos = currentpos / (*NodeSpacings)[currentpoint + 1];
-                (*NodeX)[i + ArrayBase] = DCatmullRomSpline(ratiopos, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
-                (*NodeY)[i + ArrayBase] = DCatmullRomSpline(ratiopos, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
+                (*NodeX)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
+                (*NodeY)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
 
                 //and the gradient - store x increase and y increase in NodeNormX, NodeNormY
                 ratiopos2 = ratiopos + 0.01;
                 if (ratiopos2 > 1) ratiopos2 = 1;
                 ratiopos1 = ratiopos2 - 0.02;
-                (*NodeNormX)[i + ArrayBase] = DCatmullRomSpline(ratiopos2, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown
-                                              - DCatmullRomSpline(ratiopos1, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
-                (*NodeNormX)[i + ArrayBase] = DCatmullRomSpline(ratiopos2, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown
-                                              - DCatmullRomSpline(ratiopos1, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
+                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown
+                                              - dCatmullRomSpline(ratiopos1, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
+                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown
+                                              - dCatmullRomSpline(ratiopos1, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
 
 
                 if (i != NodesToUse - 1)   //skip for last iteration
@@ -1328,7 +1328,7 @@ void WorkOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
     }
 }
 
-double GetStretch(int Index, QList <double> *stretches, int Smax)
+double getStretch(int Index, QList <double> *stretches, int Smax)
 {
     if (Index < 0) return (*stretches)[0] - (*stretches)[1]  - (*stretches)[0];
     if (Index > Smax) return (*stretches)[Smax] + (*stretches)[Smax] - (*stretches)[Smax - 1];
@@ -1336,7 +1336,7 @@ double GetStretch(int Index, QList <double> *stretches, int Smax)
 }
 
 
-double GetZpos(int Index, QList <double> *stretches)
+double getZpos(int Index, QList <double> *stretches)
 {
     Index++;
     if (Index >= (stretches->size() - 1))
@@ -1348,7 +1348,7 @@ double GetZpos(int Index, QList <double> *stretches)
     return (((*stretches)[Index] + (*stretches)[Index + 1])) / 2;
 }
 
-void SurfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QList <double> *stretches, int resamps, QVector <double> *TrigArray, int *TrigCount)
+void surfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QList <double> *stretches, int resamps, QVector <double> *TrigArray, int *TrigCount)
 {
     const ProjectOutputSettings output = project.outputSettings();
     const QList<Curve *> curves = project.curves();
@@ -1419,9 +1419,9 @@ void SurfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
         if (curves[scurve]->SplinePoints[n * slices.zsparsity]->Count > 0)
         {
             Present[Arrayn] = true;
-            SplineLength = GetLinearSplineLength(project, scurve, n, &NodeSpacings);  //needs fnum
+            SplineLength = getLinearSplineLength(project, scurve, n, &NodeSpacings);  //needs fnum
             NodeBase = Arrayn * NodesToUse;  //first position in NodeX/Y arrays
-            WorkOutNewNodes (project, scurve, n, SplineLength, &NodeSpacings, NodesToUse, &NodeX, &NodeY, &NodeNormX, &NodeNormY, NodeBase);
+            workOutNewNodes (project, scurve, n, SplineLength, &NodeSpacings, NodesToUse, &NodeX, &NodeY, &NodeNormX, &NodeNormY, NodeBase);
         }
         Arrayn++;
     }
@@ -1440,9 +1440,9 @@ void SurfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
                     flag = true;
                     //there is one next too
                     if (running == false)
-                        v1z = GetZpos(Arrayn + 1, stretches) - GetZpos(Arrayn, stretches);
+                        v1z = getZpos(Arrayn + 1, stretches) - getZpos(Arrayn, stretches);
                     else
-                        v1z = GetZpos(Arrayn + 1, stretches) - GetZpos(Arrayn - 1, stretches);
+                        v1z = getZpos(Arrayn + 1, stretches) - getZpos(Arrayn - 1, stretches);
 
                     for (m = 0; m < NodesToUse; m++)
                     {
@@ -1473,8 +1473,8 @@ void SurfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
             if (flag == false)   //this is just an else for the double if
             {
                 //this is the last of a run, so
-                v1z = (*stretches)[Arrayn] - GetStretch(Arrayn - 1, stretches, Smax);
-                v1z = GetZpos(Arrayn, stretches) - GetZpos(Arrayn, stretches);
+                v1z = (*stretches)[Arrayn] - getStretch(Arrayn - 1, stretches, Smax);
+                v1z = getZpos(Arrayn, stretches) - getZpos(Arrayn, stretches);
                 if (running)
                 {
                     for (m = 0; m < NodesToUse; m++)
@@ -1531,12 +1531,12 @@ void SurfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
                 }
                 cx /= NodesToUse;
                 cy /= NodesToUse;
-                cz = (GetZpos(Arrayn, stretches) + GetZpos(Arrayn - 1, stretches)) / 2;
+                cz = (getZpos(Arrayn, stretches) + getZpos(Arrayn - 1, stretches)) / 2;
 
                 //now define a triangle strip with all a points as this
                 TrigArray->resize(*TrigCount * 6 + (NodesToUse * 12) + 6); //resizes array
                 //possible bug - do I need to initialise Tpos here?
-                zposb = GetZpos(Arrayn, stretches);
+                zposb = getZpos(Arrayn, stretches);
                 for (m = 0; m < NodesToUse; m++)
                 {
                     tmp = Arrayn * NodesToUse + m;
@@ -1563,8 +1563,8 @@ void SurfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
             running = true;
             TrigArray->resize(*TrigCount * 6 + (NodesToUse * 12)  + 6);
             tpos = *TrigCount * 6;
-            zposa = GetZpos(Arrayn, stretches);
-            zposb = GetZpos(Arrayn + 1, stretches);
+            zposa = getZpos(Arrayn, stretches);
+            zposb = getZpos(Arrayn + 1, stretches);
             for (m = 0; m < NodesToUse; m++)
             {
                 tmp = Arrayn * NodesToUse + m;
@@ -1605,12 +1605,12 @@ void SurfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
                 }
                 cx /= NodesToUse;
                 cy /= NodesToUse;
-                cz = (GetZpos(Arrayn, stretches) + GetZpos(Arrayn + 1, stretches)) / 2;
-                //cz = GetStretch(Arrayn + 1, stretches, Smax)
+                cz = (getZpos(Arrayn, stretches) + getZpos(Arrayn + 1, stretches)) / 2;
+                //cz = getStretch(Arrayn + 1, stretches, Smax)
 
                 //now define a triangle strip with all a points as this
                 TrigArray->resize(*TrigCount * 6 + (NodesToUse * 12) + 6);
-                zposb = GetZpos(Arrayn, stretches);
+                zposb = getZpos(Arrayn, stretches);
                 for (m = 0; m < NodesToUse; m++)
                 {
                     (*TrigArray)[tpos + 6] = 0;
@@ -1638,17 +1638,17 @@ void SurfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
     }
 }
 
-void PopulateTriangleList(Project &project, int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount)
+void populateTriangleList(Project &project, int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount)
 {
     const QList<OutputObject *> outputObjects = project.outputObjects();
     int n;
     //ReDim OutTrigArray(0) As Double
     for (n = 0; n < outputObjects[OutObject]->CurveComponents.count(); n++)
-        SurfaceCurve (project, n, firstfile, lastfile, stretches, resamps, TrigArray, TrigCount);
+        surfaceCurve (project, n, firstfile, lastfile, stretches, resamps, TrigArray, TrigCount);
 }
 
 
-int GetGradientXPos(double pos, PointList *p)
+int getGradientXPos(double pos, PointList *p)
 {
     //get int and double parts of pos
     int intPart = static_cast<int>(pos);
@@ -1670,12 +1670,12 @@ int GetGradientXPos(double pos, PointList *p)
     if (i3 >= p->Count) i3 -= p->Count;
 
     //points are, apparently, already in threshold space.
-    return CatmullRomSpline(doublePart, (*p).X[i0], (*p).X[i1], (*p).X[i2], (*p).X[i3]);
+    return catmullRomSpline(doublePart, (*p).X[i0], (*p).X[i1], (*p).X[i2], (*p).X[i3]);
 
 }
 
 
-int GetGradientYPos(double pos, PointList *p)
+int getGradientYPos(double pos, PointList *p)
 {
     //get int and double parts of pos
     int intPart = static_cast<int>(pos);
@@ -1696,14 +1696,14 @@ int GetGradientYPos(double pos, PointList *p)
     if (i3 < 0) i3 += p->Count;
     if (i3 >= p->Count) i3 -= p->Count;
 
-    return CatmullRomSpline(doublePart, (*p).Y[i0], (*p).Y[i1], (*p).Y[i2], (*p).Y[i3]);
+    return catmullRomSpline(doublePart, (*p).Y[i0], (*p).Y[i1], (*p).Y[i2], (*p).Y[i3]);
 
 }
 
 
 // for gradients system. Sample - in threshold image space - a series of positions
 // Assumed lists are empty
-void GetPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList<int> *yPos)
+void getPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList<int> *yPos)
 {
     const QList<Curve *> curves = project.curves();
     xPos->clear();
@@ -1738,7 +1738,7 @@ void GetPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList
     for (int i = 0; i < numberOfPoints; i++)
     {
 
-        xPos->append(GetGradientXPos(posBase + i * posAdd, p));
-        yPos->append(GetGradientYPos(posBase + i * posAdd, p));
+        xPos->append(getGradientXPos(posBase + i * posAdd, p));
+        yPos->append(getGradientYPos(posBase + i * posAdd, p));
     }
 }

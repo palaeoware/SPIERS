@@ -282,10 +282,10 @@ public:
 };
 
 /// Add a new step to the current project's undo history, which takes ownership
-void StoreUndoEvent(Project &project, UndoEvent *event);
+void storeUndoEvent(Project &project, UndoEvent *event);
 
 /// Makes the editor's pixel buffers the undo history's pixel baseline (after a step, Undo, Redo or loading another slice)
-void CaptureUndoBaseline(Project &project);
+void captureUndoBaseline(Project &project);
 
 /**
  *
@@ -297,16 +297,16 @@ void CaptureUndoBaseline(Project &project);
  * then would turn the slice into garbage, so the caller must not apply it.
  *
  **/
-bool ResetToUndoBaseline(Project &project);
+bool resetToUndoBaseline(Project &project);
 
 /// Applies @p event's pixel changes to the editor's buffers (either direction: before XOR change gives after)
-void ApplyUndoPixelChanges(Project &project, const UndoEvent &event);
+void applyUndoPixelChanges(Project &project, const UndoEvent &event);
 
 /// Makes every curve, on every slice, the undo history's curve baseline (after a step, Undo and Redo)
-void CaptureCurveUndoBaseline(Project &project);
+void captureCurveUndoBaseline(Project &project);
 
 /// Whether any curve differs from the undo history's curve baseline (true if there is no baseline)
-bool CurvesDifferFromUndoBaseline(Project &project);
+bool curvesDifferFromUndoBaseline(Project &project);
 
 /**
  *
@@ -315,28 +315,28 @@ bool CurvesDifferFromUndoBaseline(Project &project);
  * changed: the Curves and Output panels then need rebuilding.
  *
  **/
-bool ApplyUndoCurveChanges(Project &project, const UndoEvent &event, bool after);
+bool applyUndoCurveChanges(Project &project, const UndoEvent &event, bool after);
 
 /// Every curve as an undo record (place, Id, saved fields, points), in list order
-QList<UndoCurveRecord> CurrentCurveRecords(Project &project);
+QList<UndoCurveRecord> currentCurveRecords(Project &project);
 
 /// Every output object's saved fields, in list order
-QList<UndoOutputObjectRecord> CurrentOutputObjectRecords(Project &project);
+QList<UndoOutputObjectRecord> currentOutputObjectRecords(Project &project);
 
 /// A new Curve as @p record describes it, with the record's Id (the caller adds it to the project)
-Curve *CurveFromRecord(Project &project, const UndoCurveRecord &record);
+Curve *curveFromRecord(Project &project, const UndoCurveRecord &record);
 
 /// A new OutputObject as @p record describes it (the caller adds it to the project)
-OutputObject *OutputObjectFromRecord(Project &project, const UndoOutputObjectRecord &record);
+OutputObject *outputObjectFromRecord(Project &project, const UndoOutputObjectRecord &record);
 
 /// The Output panel's settings as they are now
-UndoOutputSettings CurrentOutputSettings(Project &project);
+UndoOutputSettings currentOutputSettings(Project &project);
 
 /// Every mask's panel settings, by index
-QList<UndoMaskProperties> CurrentMaskProperties(Project &project);
+QList<UndoMaskProperties> currentMaskProperties(Project &project);
 
 /// The generation settings as they are now
-UndoGenerationSettings CurrentGenerationSettings(Project &project);
+UndoGenerationSettings currentGenerationSettings(Project &project);
 
 /// How the editor's buffers differ from the pixel baseline (empty if it is of another slice)
 QList<UndoPixelChange> pixelChangesSinceBaseline(Project &project);
@@ -345,6 +345,6 @@ QList<UndoPixelChange> pixelChangesSinceBaseline(Project &project);
 void mergePixelChangesIntoStep(Project &project, UndoEvent *step);
 
 /// Every segment's panel settings, by index
-QList<UndoSegmentProperties> CurrentSegmentProperties(Project &project);
+QList<UndoSegmentProperties> currentSegmentProperties(Project &project);
 
 #endif // __UNDO_H__

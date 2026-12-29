@@ -48,7 +48,7 @@ namespace {
 
 /**
  *
- * SPIERSedit's Error() shows a message box then calls exit(). This turns any
+ * Nothing in SPIERSedit should call exit() (the fatal Error() is gone). This turns any
  * exit() before the suites finish into a failure (exit code 3), reports the
  * dialogs seen, and restores the developer's settings.
  *
@@ -57,7 +57,7 @@ void exitGuard()
 {
     if (!Harness::finishedNormally())
     {
-        std::fprintf(stderr, "FATAL: the application called exit() during the tests (SPIERSedit Error()?)\n");
+        std::fprintf(stderr, "FATAL: the application called exit() during the tests\n");
         const QStringList messages = DialogResponder::instance()->messages();
         for (const QString &message : messages)
         {

@@ -38,7 +38,7 @@ bool copyMasksToSlices(Project &project, WorkProgress &progress, int fromfile, c
 
     if (selectedMasks.isEmpty())
     {
-        Message("No masks selected to copy");
+        showMessageBox("No masks selected to copy");
         return false;
     }
     else
@@ -93,7 +93,7 @@ bool copyMasksToCurrentSlice(Project &project, int fromfile, const QList<int> &s
     const QList<Mask *> maskSettings = project.maskSettings();
     if (selectedMasks.isEmpty())
     {
-        Message("No masks selected to copy");
+        showMessageBox("No masks selected to copy");
         return false;
     }
     else
@@ -127,7 +127,7 @@ bool masksFromCurves(Project &project, WorkProgress &progress, const QList<int> 
     const ProjectGeometry geometry = project.geometry();
     if (selectedCurves.isEmpty())
     {
-        Message("No curves selected!");
+        showMessageBox("No curves selected!");
         return false;
     }
     bool IsShow = false;
@@ -169,7 +169,7 @@ bool masksFromCurves(Project &project, WorkProgress &progress, const QList<int> 
                 for (int sn = 0; sn < curveCount; sn++)
                 {
                     if (selectedCurves.contains(sn))
-                        DrawCurveOutput(project, sn, i, reinterpret_cast<uchar *>(array.data()), &UseMasks, false, maskBuffer);
+                        drawCurveOutput(project, sn, i, reinterpret_cast<uchar *>(array.data()), &UseMasks, false, maskBuffer);
                 }
 
                 loadMasks(project, i);

@@ -138,12 +138,12 @@ void readSpeBytes(const QString &speFile, const QByteArray &bytes)
         file.write(bytes);
         file.close();
     }
-    ApplyDefaultSettings(*requireProject());
+    applyDefaultSettings(*requireProject());
     requireProject()->setMlSettings(ProjectMLSettings());
     requireProject()->setMlFeatureList(QByteArray());
     requireProject()->setWindowLayout(QByteArray());
     requireProject()->setFullSettingsFileName(speFile);
-    ReadSettings(*requireProject());
+    readProjectFile(*requireProject());
 }
 
 /// Writes @p bytes back to @p speFile
@@ -480,7 +480,7 @@ void TestSpeFile::olderVersionNumbersReadTheSameBytes()
  * A file from a later SPIERSedit, with a chunk area holding two chunks this
  * build does not know: one marked safe to copy, one not. Read and saved,
  * the file keeps the first, unchanged, and drops the second; everything
- * before the chunk area is written as before. (Read with ReadSettings():
+ * before the chunk area is written as before. (Read with readProjectFile():
  * File > Open would first save the open project over the file.)
  *
  **/
@@ -494,7 +494,7 @@ void TestSpeFile::unknownChunksSafeToCopyAreSavedAgain()
     const QByteArray marker = speEncoded(static_cast<quint32>(SPE_CHUNK_AREA_MARKER));
     readSpeBytes(speFile, saved + marker + droppedChunk + keptChunk);
     QCOMPARE(requireProject()->keptSpeChunks().size(), 1);
-    WriteSettings(*requireProject());
+    writeProjectFile(*requireProject());
     const QByteArray resaved = savedSpeBytes();
     QVERIFY(resaved.endsWith(marker + keptChunk));
     QCOMPARE(machineIndependent(resaved.left(resaved.size() - marker.size() - keptChunk.size())), machineIndependent(saved));

@@ -74,7 +74,7 @@ void MainWindow::SetMasksFlag()
     {
         display.showMasks = show;
     });
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::SetSegsFlag()
@@ -85,7 +85,7 @@ void MainWindow::SetSegsFlag()
     {
         display.showSegments = show;
     });
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::Zoom_Slider_Changed(int zoom)
@@ -101,7 +101,7 @@ void MainWindow::Zoom_Slider_Changed(int zoom)
     DontRedoZoom = true;
     ZoomSpinBox->setValue(static_cast<int>(newZoom * 100));
     DontRedoZoom = false;
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
@@ -120,7 +120,7 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
     ZoomSpinBox->setValue(static_cast<int>(newZoom * 100.00));
     ZoomSlider->setValue(slider);
     DontRedoZoom = false;
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::TransToggled()
@@ -147,7 +147,7 @@ void MainWindow::ThresholdFlag()
     {
         display.showThreshold = show;
     });
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::on_actionThreshold_triggered()
@@ -162,14 +162,14 @@ void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
     {
         actionSegment->setChecked(true);
         project->setCurrentMode(EditMode::Segment);
-        ShowImage(graphicsView);
+        showImage(graphicsView);
         return;
     }
     if (actionSegment->isChecked())
     {
         actionMask->setChecked(true);
         project->setCurrentMode(EditMode::Mask);
-        ShowImage(graphicsView);
+        showImage(graphicsView);
         return;
     }
 
@@ -177,7 +177,7 @@ void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
     {
         actionBright->setChecked(true);
         project->setCurrentMode(EditMode::Brighten);
-        ShowImage(graphicsView);
+        showImage(graphicsView);
         return;
     }
 
@@ -280,10 +280,10 @@ void MainWindow::Moveimage(int imageno)
 
     const bool storeUndo = !project->undoHistory().storingSuppressed(); //is Undo or Redo moving the slice? if not..
     if (storeUndo)
-        StoreUndoEvent(*project, new UndoEvent(*project, project->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
+        storeUndoEvent(*project, new UndoEvent(*project, project->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
     project->setCurrentFile(imageno - 1);
     loadSliceData(*project, -10000 + project->currentFile());
-    CaptureUndoBaseline(*project); //the new slice as loaded: the undo steps made here keep their changes from it
+    captureUndoBaseline(*project); //the new slice as loaded: the undo steps made here keep their changes from it
     if (previewWidget3D->isShowingPositionIndicator())
         previewWidget3D->update();
 
@@ -297,13 +297,13 @@ void MainWindow::Moveimage(int imageno)
 
         UndoEvent *arrived = new UndoEvent(*project, -1, -1);
         arrived->Description = QStringLiteral("Go to slice %1").arg(imageno);
-        StoreUndoEvent(*project, arrived);
+        storeUndoEvent(*project, arrived);
         project->undoHistory().clearRedo(); //wipe the redo
         if (project->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);
         else actionRedo->setEnabled(false);
     }
 
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 
     setWindowTitle("SPIERSEdit - " + project->settingsFileName() + " - " + slices.files[project->currentFile()]);
     SliceSelectorList->clearSelection();

@@ -100,7 +100,7 @@ void createTieredSpeBackup(const QString &fullSettingsFileName, const QString &s
     QDir backupDir(backupDirectoryPath);
     if (!backupDir.exists() && !QDir().mkpath(backupDirectoryPath))
     {
-        Message("Warning - unable to create SPE backup directory " + backupDirectoryPath);
+        showMessageBox("Warning - unable to create SPE backup directory " + backupDirectoryPath);
         return;
     }
 
@@ -110,7 +110,7 @@ void createTieredSpeBackup(const QString &fullSettingsFileName, const QString &s
     const QString backupFilePath = backupDir.filePath(backupFileName);
     if (!QFile::copy(fullSettingsFileName, backupFilePath))
     {
-        Message("Warning - unable to create SPE backup file " + backupFilePath);
+        showMessageBox("Warning - unable to create SPE backup file " + backupFilePath);
         return;
     }
 
@@ -156,7 +156,7 @@ void createTieredSpeBackup(const QString &fullSettingsFileName, const QString &s
 }
 }
 
-void ApplyDefaultSettings(Project &project)
+void applyDefaultSettings(Project &project)
 {
     project.setNotes(QString());
     project.updateBrushSettings([&](ProjectBrushSettings &brushSettings)
@@ -356,7 +356,7 @@ void ApplyDefaultSettings(Project &project)
 }
 
 
-void DumpSettings(Project &project)
+void dumpSettings(Project &project)
 //debugging version of write settings
 {
     const ProjectDisplaySettings display = project.displaySettings();
@@ -435,7 +435,7 @@ void DumpSettings(Project &project)
     }
 }
 
-void WriteSettings(Project &project)
+void writeProjectFile(Project &project)
 //Write Settings File
 {
     if (s_settingsWriteHandler)
@@ -459,7 +459,7 @@ void WriteSettings(Project &project)
     QFile file(sfname);
     if (!file.open(QIODevice::WriteOnly))
     {
-        Message("Warning - can't open settings file " + project.settingsFileName() + " to write to");
+        showMessageBox("Warning - can't open settings file " + project.settingsFileName() + " to write to");
         return;
     }
     QDataStream out(&file);
@@ -474,7 +474,7 @@ void WriteSettings(Project &project)
 }
 
 /**
- * @brief ReadSettings Read Settings File - QT version (i.e. the spe file)
+ * @brief readProjectFile Read Settings File - QT version (i.e. the spe file)
  */
 /**
  *
@@ -484,17 +484,17 @@ void WriteSettings(Project &project)
  * for the warning; @p version receives the version read.
  *
  **/
-static bool ReadSettingsHeader(QDataStream &in, const QString &settingsName, int &version)
+static bool readSettingsHeader(QDataStream &in, const QString &settingsName, int &version)
 {
     if (!readSpeHeader(in, version))
     {
-        Message("Warning - settings file " + settingsName + ".spe is not a valid SPIERSedit file");
+        showMessageBox("Warning - settings file " + settingsName + ".spe is not a valid SPIERSedit file");
         return false;
     }
 
     if (version > SPEFILEVERSION)
     {
-        Message(
+        showMessageBox(
             "Error - settings file "
             + settingsName
             + ".spe was created by a newer SPIERSedit version ("
@@ -510,26 +510,26 @@ static bool ReadSettingsHeader(QDataStream &in, const QString &settingsName, int
 /**
  *
  * Checks, before anything is changed, that @p fullPath is a settings file this
- * build can open: ReadSettings would refuse it part way through, after the open
- * project had been replaced. Shows the same warnings as ReadSettings.
+ * build can open: readProjectFile would refuse it part way through, after the open
+ * project had been replaced. Shows the same warnings as readProjectFile.
  *
  **/
-bool CheckSettingsFile(const QString &fullPath)
+bool checkSettingsFile(const QString &fullPath)
 {
     const QString settingsName = QFileInfo(fullPath).completeBaseName();
     QFile file(fullPath);
     if (!file.open(QIODevice::ReadOnly))
     {
-        Message("Warning - can't open settings file " + settingsName + ".spe to read from");
+        showMessageBox("Warning - can't open settings file " + settingsName + ".spe to read from");
         return false;
     }
     QDataStream in(&file);
     setUpSpeStream(in);
     int version = 0;
-    return ReadSettingsHeader(in, settingsName, version);
+    return readSettingsHeader(in, settingsName, version);
 }
 
-void ReadSettings(Project &project)
+void readProjectFile(Project &project)
 {
     guiState().setActive(false);
 
@@ -542,7 +542,7 @@ void ReadSettings(Project &project)
     QFile file(fullSettingsFileName);
     if (!file.open(QIODevice::ReadOnly))
     {
-        Message("Warning - can't open settings file " + project.settingsFileName() + ".spe to read from");
+        showMessageBox("Warning - can't open settings file " + project.settingsFileName() + ".spe to read from");
         return;
     }
     QDataStream in(&file);
@@ -550,14 +550,14 @@ void ReadSettings(Project &project)
 
     //First header - check it has standard text, appropriate v number, then SettingsFileName=myname
     int version = 0;
-    if (!ReadSettingsHeader(in, project.settingsFileName(), version)) return;
+    if (!readSettingsHeader(in, project.settingsFileName(), version)) return;
 
     // Read over the project as it is: what an older file does not reach keeps its value
     SpeData data = speDataFromProject(project);
     data.version = version;
     readSpe(in, data);
     file.close();
-    if (data.settingsFileName != project.settingsFileName()) Message("Warning - settings file name has been changed (from " + data.settingsFileName + ") - it will be reset to " + project.settingsFileName() + ".spe when next saved");
+    if (data.settingsFileName != project.settingsFileName()) showMessageBox("Warning - settings file name has been changed (from " + data.settingsFileName + ") - it will be reset to " + project.settingsFileName() + ".spe when next saved");
 
     // At this point we assume the file is valid, so create a timestamped backup.
     createTieredSpeBackup(fullSettingsFileName, project.settingsFileName());

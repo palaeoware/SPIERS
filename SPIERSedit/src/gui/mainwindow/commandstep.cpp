@@ -63,7 +63,7 @@ public:
         bool keep = true;
         if (work.answered) keep = work.keep;
         else if (run.valid && run.label == work.label && run.revision == m_project->undoHistory().revision()) keep = run.keep;
-        else keep = KeepLargeUndo(estimate, QStringLiteral("Generate Undo"),
+        else keep = keepLargeUndo(estimate, QStringLiteral("Generate Undo"),
                            QStringLiteral("Making this generation undoable may need up to %1 of memory (it changes %2 other slices).\n\n"
                                           "Keep undo: the generation can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
                                           "No undo: nothing is stored. The generation cannot be undone, and the undo history is cleared.")
@@ -139,7 +139,7 @@ std::unique_ptr<SliceChangeRecorder> makeGenerationUndoRecorder(const QList<int>
     return std::make_unique<GenerationUndoRecorder>(selectedSlices, segments);
 }
 
-bool KeepLargeUndo(qint64 estimate, const QString &title, const QString &question)
+bool keepLargeUndo(qint64 estimate, const QString &title, const QString &question)
 {
     if (estimate <= guiState().threeDUndoAskBytes()) return true;
     if (guiState().threeDUndoChoice() == GuiState::ThreeDUndoChoice::Keep) return true;
@@ -170,12 +170,12 @@ CommandStep::CommandStep(MainWindow *window, const QString &description, bool me
     guiState().setOpenCommandSteps(guiState().openCommandSteps() + 1);
     if (!m_recording) return;
     m_window->MakeUndo(); //edits not yet stored are a step of their own
-    m_curvesBefore = CurrentCurveRecords(*project);
-    m_outputObjectsBefore = CurrentOutputObjectRecords(*project);
-    m_settingsBefore = CurrentOutputSettings(*project);
-    m_masksBefore = CurrentMaskProperties(*project);
-    m_segmentsBefore = CurrentSegmentProperties(*project);
-    m_generationBefore = CurrentGenerationSettings(*project);
+    m_curvesBefore = currentCurveRecords(*project);
+    m_outputObjectsBefore = currentOutputObjectRecords(*project);
+    m_settingsBefore = currentOutputSettings(*project);
+    m_masksBefore = currentMaskProperties(*project);
+    m_segmentsBefore = currentSegmentProperties(*project);
+    m_generationBefore = currentGenerationSettings(*project);
 }
 
 CommandStep::~CommandStep()
@@ -205,7 +205,7 @@ CommandStep::~CommandStep()
     // Generate with nothing to change (the same settings again) stores no step, as other commands do
     const bool slicesChanged = !sliceWork.otherSlices.isEmpty() || (sliceWork.currentSliceChanged && !pixelChangesSinceBaseline(*project).isEmpty());
     // Curves added or deleted (the point comparison sees neither: a new curve is empty, a deleted one is gone)
-    const QList<UndoCurveRecord> curvesNow = CurrentCurveRecords(*project);
+    const QList<UndoCurveRecord> curvesNow = currentCurveRecords(*project);
     QSet<int> idsBefore;
     QSet<int> idsNow;
     for (const UndoCurveRecord &record : m_curvesBefore) idsBefore.insert(record.Id);
@@ -214,16 +214,16 @@ CommandStep::~CommandStep()
     QList<UndoCurveRecord> added;
     for (const UndoCurveRecord &record : m_curvesBefore) if (!idsNow.contains(record.Id)) removed.append(record);
     for (const UndoCurveRecord &record : curvesNow) if (!idsBefore.contains(record.Id)) added.append(record);
-    const QList<UndoOutputObjectRecord> objectsNow = CurrentOutputObjectRecords(*project);
+    const QList<UndoOutputObjectRecord> objectsNow = currentOutputObjectRecords(*project);
     const bool objectsChanged = objectsNow != m_outputObjectsBefore;
-    const UndoOutputSettings settingsNow = CurrentOutputSettings(*project);
+    const UndoOutputSettings settingsNow = currentOutputSettings(*project);
     const bool settingsChanged = settingsNow != m_settingsBefore;
-    const UndoGenerationSettings generationNow = CurrentGenerationSettings(*project);
+    const UndoGenerationSettings generationNow = currentGenerationSettings(*project);
     const bool generationChanged = generationNow != m_generationBefore;
-    const bool curvesChanged = !removed.isEmpty() || !added.isEmpty() || CurvesDifferFromUndoBaseline(*project);
+    const bool curvesChanged = !removed.isEmpty() || !added.isEmpty() || curvesDifferFromUndoBaseline(*project);
     // Masks and segments by Id: one there before and after whose settings differ
     QList<UndoMaskChange> maskChanges;
-    for (const UndoMaskProperties &now : CurrentMaskProperties(*project))
+    for (const UndoMaskProperties &now : currentMaskProperties(*project))
     {
         for (const UndoMaskProperties &before : std::as_const(m_masksBefore))
         {
@@ -231,7 +231,7 @@ CommandStep::~CommandStep()
         }
     }
     QList<UndoSegmentChange> segmentChanges;
-    for (const UndoSegmentProperties &now : CurrentSegmentProperties(*project))
+    for (const UndoSegmentProperties &now : currentSegmentProperties(*project))
     {
         for (const UndoSegmentProperties &before : std::as_const(m_segmentsBefore))
         {
@@ -261,7 +261,7 @@ CommandStep::~CommandStep()
             if (settingsChanged) newest->OutputSettingsAfter = settingsNow;
             if (generationChanged) newest->GenerationSettingsAfter = generationNow;
             mergePixelChangesIntoStep(*project, newest);
-            CaptureUndoBaseline(*project);
+            captureUndoBaseline(*project);
             history.noteNewestStepChanged(newest->dataSize());
             newest->MergeRevision = history.revision();
             return;

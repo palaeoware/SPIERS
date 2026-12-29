@@ -23,12 +23,12 @@
 class QGraphicsView;
 
 /// Saves the slice image as shown in the main view to @p fname
-void SaveMainImage(QString fname);
+void saveMainImage(QString fname);
 /// Deletes the slice image and the main view's scene (before another project's are made)
-void ClearImages();
+void clearImages();
 /// Makes the main view's scene and slice image for a newly opened project, and empties its grey arrays
-void InitImage(QGraphicsView *gv);
+void initImage(QGraphicsView *gv);
 /// Draws the current slice in @p gv (with the masks, segments and curve markers) at the project's zoom
-void ShowImage(QGraphicsView *gv);
+void showImage(QGraphicsView *gv);
 
 #endif // SLICEIMAGE_H

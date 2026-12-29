@@ -49,15 +49,15 @@
 void MainWindow::SaveSettings()
 {
     SaveProject();
-    Message("Settings saved");
+    showMessageBox("Settings saved");
 }
 
 void MainWindow::SaveProject()
 {
     const ProjectPtr project = requireProject();
     saveChangedSliceData(*project, project->currentFile());
-    WriteSettings(*project);
-    WriteSuperGlobals();
+    writeProjectFile(*project);
+    saveAppSettings();
 }
 
 void MainWindow::FileOpen()
@@ -74,23 +74,23 @@ void MainWindow::FileOpen()
 
     //Now we do a whole load of initialisation!
     if (file.isNull()) return; //if nothing there, cancel
-    if (!CheckSettingsFile(file)) return; //refused: keep the open project as it is
-    if (guiState().active()) WriteSettings(*requireProject());
+    if (!checkSettingsFile(file)) return; //refused: keep the open project as it is
+    if (guiState().active()) writeProjectFile(*requireProject());
     ReplaceWithFreshProject();
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
     project->setFullSettingsFileName(file);
-    ReadSettings(*project);
+    readProjectFile(*project);
 
     //Now do set up - same as for
     if (guiState().active())
     {
         guiState().setActive(false);
         guiState().brush().Brush_Flag_Restart();
-        ClearImages();
+        clearImages();
     }
 
     SetUpGUIFromSettings();
-    RecentFile(*project, file);
+    addRecentFile(*project, file);
 
     Start();
 
@@ -107,28 +107,28 @@ void MainWindow::openRecentFile()
     QFileInfo fi (fname);
     if (fi.exists())
     {
-        if (!CheckSettingsFile(fname)) return; //refused: keep the open project as it is
-        if (guiState().active()) WriteSettings(*requireProject());
+        if (!checkSettingsFile(fname)) return; //refused: keep the open project as it is
+        if (guiState().active()) writeProjectFile(*requireProject());
         ReplaceWithFreshProject();
         const ProjectPtr project = requireProject(); //the fresh project: take it only now
         project->setFullSettingsFileName(fname);
-        ReadSettings(*project);
+        readProjectFile(*project);
 
         if (guiState().active())
         {
             guiState().setActive(false);
             guiState().brush().Brush_Flag_Restart();
-            ClearImages();
+            clearImages();
         }
 
         SetUpGUIFromSettings();
-        RecentFile(*project, fname);
+        addRecentFile(*project, fname);
 
         Start();
     }
     else
     {
-        Message("File " + fname + " not found");
+        showMessageBox("File " + fname + " not found");
         if (appSettings().removeRecentFile(fname)) BuildRecentFiles();
     }
 }
@@ -141,23 +141,23 @@ void MainWindow::openMore()
 
     //do some error checking and ways out!
     if (mdialog.Cancelled == true) return;
-    if (!CheckSettingsFile(mdialog.fname)) return; //refused: keep the open project as it is
+    if (!checkSettingsFile(mdialog.fname)) return; //refused: keep the open project as it is
 
     //Got filename - go as per file open (code copied!)
 
     ReplaceWithFreshProject();
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
     project->setFullSettingsFileName(mdialog.fname);
-    ReadSettings(*project);
+    readProjectFile(*project);
     if (guiState().active())
     {
         guiState().setActive(false);
         guiState().brush().Brush_Flag_Restart();
-        ClearImages();
+        clearImages();
     }
 
     SetUpGUIFromSettings();
-    RecentFile(*project, mdialog.fname);
+    addRecentFile(*project, mdialog.fname);
 
     Start();
 }
@@ -228,7 +228,7 @@ void MainWindow::Start()
 
     guiState().curveMarkers().clear();
 
-    InitImage(graphicsView);
+    initImage(graphicsView);
 
     const int sourceWidth = guiState().mainImage()->pixmap().width();
     const int sourceHeight = guiState().mainImage()->pixmap().height();
@@ -269,7 +269,7 @@ void MainWindow::Start()
     preview3DAutoRenderChk->setEnabled(true);
     preview3DRefreshBtn->setEnabled(true);
 
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 
     // Reset 3D preview ROI controls to full dataset on project open.
     // Block signals while resetting spinboxes so they don't each trigger a
@@ -300,10 +300,10 @@ void MainWindow::Start()
     for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
     UndoEvent *start = new UndoEvent(*project, -1, -1);
     start->Description = QStringLiteral("Start");
-    StoreUndoEvent(*project, start);
+    storeUndoEvent(*project, start);
     guiState().rangeScene()->Refresh();
 
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
 
     //ML stuff
     if (m_mlInterface)
@@ -396,7 +396,7 @@ void MainWindow::SaveAs()
     //watch for sneaky stuff
     if (file.contains(".") || file.contains("/") || file.contains("\\"))
     {
-        Message("Illegal Filename - try again");
+        showMessageBox("Illegal Filename - try again");
         return;
     }
 
@@ -405,14 +405,14 @@ void MainWindow::SaveAs()
     if (testfile.exists())
     {
         //no overwrite facility
-        Message("SPIERSedit file " + file + ".spe already exists. SPIERSedit will not overwrite existing files - delete the old one manually before proceeding if you really want to do this.");
+        showMessageBox("SPIERSedit file " + file + ".spe already exists. SPIERSedit will not overwrite existing files - delete the old one manually before proceeding if you really want to do this.");
         return;
     }
 
     //now check we can create it OK
     if (!testfile.open(QIODevice::WriteOnly))
     {
-        Message("ERROR - can't create SPIERSedit settings file " + file + ".spe - filename probably invalid");
+        showMessageBox("ERROR - can't create SPIERSedit settings file " + file + ".spe - filename probably invalid");
         return;
     }
 
@@ -420,7 +420,7 @@ void MainWindow::SaveAs()
     testfile.remove(); //delete test version
 
     //OK, now we are go! Just copy the files, set the settings, call writesettings. Done!
-    WriteSettings(*project); //have to save current one first...
+    writeProjectFile(*project); //have to save current one first...
     QDir fromdir(olddirname);
     QDir todir(newdirname);
     QDir rootdir(rootdirname);
@@ -431,7 +431,7 @@ void MainWindow::SaveAs()
         QString outstring = "ERROR - can't create SPIERSedit subdirectory ";
         outstring.append(todir.canonicalPath());
         outstring.append(" - please check directory permiossions");
-        Message(outstring);
+        showMessageBox(outstring);
         return;
     }
 
@@ -448,10 +448,10 @@ void MainWindow::SaveAs()
     project->setSettingsFileName(file);
     project->setFullSettingsFileName(newfilename);
 
-    WriteSettings(*project);
-    RecentFile(*project, project->fullSettingsFileName());
+    writeProjectFile(*project);
+    addRecentFile(*project, project->fullSettingsFileName());
     BuildRecentFiles();
-    WriteSuperGlobals();
+    saveAppSettings();
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->settingsFileName() + " - " + slices.files[project->currentFile()]);
 }
 
@@ -461,7 +461,7 @@ void MainWindow::Menu_File_Import()
 
     //Select files
     if (guiState().active())
-        WriteSettings(*requireProject());
+        writeProjectFile(*requireProject());
 
     QStringList files = QFileDialog::getOpenFileNames(
                             this,
@@ -492,7 +492,7 @@ void MainWindow::Menu_File_Import()
     QFile settings(setname);
     if (!(settings.exists()))
     {
-        Message("ERROR - couldn't find a SPIERS 1.1 dataset here (imed/settings.dat missing)");
+        showMessageBox("ERROR - couldn't find a SPIERS 1.1 dataset here (imed/settings.dat missing)");
         return;
     }
 
@@ -508,7 +508,7 @@ void MainWindow::Menu_File_Import()
         outstring.append("ERROR - SPIERS edit file ");
         outstring.append(setname);
         outstring.append(" already exists!");
-        Message(outstring);
+        showMessageBox(outstring);
         return;
     }
 
@@ -520,7 +520,7 @@ void MainWindow::Menu_File_Import()
         QString outstring = "ERROR - can't create SPIERS edit settings file ";
         outstring.append(setname);
         outstring.append(" - filename probably invalid");
-        Message(outstring);
+        showMessageBox(outstring);
         return;
     }
 
@@ -532,12 +532,12 @@ void MainWindow::Menu_File_Import()
     const QString unsupported = legacySettingsUnsupported(Fname.left(lastsep) + "/imed/settings.dat");
     if (!unsupported.isEmpty())
     {
-        Message(unsupported);
+        showMessageBox(unsupported);
         return;
     }
 
     // A damaged settings file (it ends early): stop, or import with defaults for what it does not reach
-    if (LegacySettingsEndEarly(Fname.left(lastsep) + "/imed/settings.dat"))
+    if (legacySettingsEndEarly(Fname.left(lastsep) + "/imed/settings.dat"))
     {
         QMessageBox question(QMessageBox::Warning, QStringLiteral("Damaged SPIERS 1.1 dataset"),
                              QStringLiteral("imed/settings.dat ends early: the file is damaged. The settings it does not reach "
@@ -564,7 +564,7 @@ void MainWindow::Menu_File_Import()
         QString outstring = "ERROR - can't create SPIERS edit subdirectory ";
         outstring.append(todir.canonicalPath());
         outstring.append(" - please check directory permiossions");
-        Message(outstring);
+        showMessageBox(outstring);
         return;
     }
 
@@ -584,7 +584,7 @@ void MainWindow::Menu_File_Import()
     {
         guiState().setActive(false);
         guiState().brush().Brush_Flag_Restart();
-        ClearImages();
+        clearImages();
     }
     ReplaceWithFreshProject();
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
@@ -597,17 +597,17 @@ void MainWindow::Menu_File_Import()
         slices.fileCount = slices.files.count();
     });
 
-    GetSettings(*project, fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
+    getSettings(*project, fromdir); //applies defaults, tries to load. Need to do this here to get curves ready to read in!
 
 
     ProgressDialog cop;
-    importLegacyCurves(*project, cop, fromdir); //the curves GetSettings(*project) made, from the old curve files
+    importLegacyCurves(*project, cop, fromdir); //the curves getSettings(*project) made, from the old curve files
 
 
     SetUpGUIFromSettings();
 
 
-    RecentFile(*project, project->fullSettingsFileName());
+    addRecentFile(*project, project->fullSettingsFileName());
     project->updateSlices([](ProjectSlices &slices)
     {
         slices.fullFiles = slices.files;
@@ -619,8 +619,8 @@ void MainWindow::Menu_File_Import()
     Start();
 
 
-    WriteSuperGlobals();
-    Message("SPIERS 1.1 dataset successfully converted to new format!");
+    saveAppSettings();
+    showMessageBox("SPIERS 1.1 dataset successfully converted to new format!");
 }
 
 void MainWindow::Menu_File_New()  //create from scratch
@@ -628,7 +628,7 @@ void MainWindow::Menu_File_New()  //create from scratch
 {
     if (m_projectReplacementBlocked) return; //work in progress uses the open project
     if (guiState().active())
-        WriteSettings(*requireProject());
+        writeProjectFile(*requireProject());
 
     // Show the dialog - file selection is now done within it
     NewProjectDialog impdialog;
@@ -650,7 +650,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     {
         if (f.endsWith(".tif", Qt::CaseInsensitive) || f.endsWith(".tiff", Qt::CaseInsensitive))
         {
-            Message("Tiff support is a relatively recent addition to SPIERSedit, and has not been extensively tested. Please can you submit an issue on the Palaeoware SPIERS GitHub repository should you encounter any issues.");
+            showMessageBox("Tiff support is a relatively recent addition to SPIERSedit, and has not been extensively tested. Please can you submit an issue on the Palaeoware SPIERS GitHub repository should you encounter any issues.");
             break;
         }
     }
@@ -669,7 +669,7 @@ void MainWindow::Menu_File_New()  //create from scratch
         outstring.append("ERROR - SPIERS edit file ");
         outstring.append(setname);
         outstring.append(" already exists!");
-        Message(outstring);
+        showMessageBox(outstring);
         return;
     }
 
@@ -681,7 +681,7 @@ void MainWindow::Menu_File_New()  //create from scratch
         QString outstring = "ERROR - can't create SPIERS edit settings file ";
         outstring.append(setname);
         outstring.append(" - filename probably invalid");
-        Message(outstring);
+        showMessageBox(outstring);
         return;
     }
 
@@ -699,7 +699,7 @@ void MainWindow::Menu_File_New()  //create from scratch
         QString outstring = "ERROR - can't create SPIERS edit data subdirectory ";
         outstring.append(Fname.left(lastsep) + "/" + newSettingsFileName);
         outstring.append(" - filename probably invalid");
-        Message(outstring);
+        showMessageBox(outstring);
         return;
     };
 
@@ -708,7 +708,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     {
         guiState().setActive(false);
         guiState().brush().Brush_Flag_Restart();
-        ClearImages();
+        clearImages();
     }
     ReplaceWithFreshProject();
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
@@ -720,10 +720,10 @@ void MainWindow::Menu_File_New()  //create from scratch
         slices.fullFiles = slices.files = files; //best make a copy I think
         slices.fileCount = slices.files.count();
     });
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
 
 
-    ApplyDefaultSettings(*project); //applies defaults, tries to load
+    applyDefaultSettings(*project); //applies defaults, tries to load
 
     // Apply user-specified pixel spacing
     project->setPixPerMM(impdialog.pixPerMM());
@@ -753,7 +753,7 @@ void MainWindow::Menu_File_New()  //create from scratch
             slices.fileCount = slices.files.count();
         }
     });
-    //ApplyDefaultSettings ran before the sampling, so it set the last output file from the full stack
+    //applyDefaultSettings ran before the sampling, so it set the last output file from the full stack
     const int lastOutputFile = project->slices().fileCount - 1;
     project->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
     {
@@ -783,7 +783,7 @@ void MainWindow::Menu_File_New()  //create from scratch
     ProgressDialog cop;
     generateAllBlank(*project, cop);
 
-    RecentFile(*project, project->fullSettingsFileName());
+    addRecentFile(*project, project->fullSettingsFileName());
 
     Start();
 }
@@ -860,7 +860,7 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
     // This is relative slice spacing
     if (SliceSelectorList->selectedItems().count() == 0)
     {
-        Message("No slices selected!");
+        showMessageBox("No slices selected!");
         return;
     }
 
@@ -896,7 +896,7 @@ void MainWindow::on_actionSet_slice_position_triggered()
     double lowvalue, currentvalue;
     if (SliceSelectorList->selectedItems().count() == 0)
     {
-        Message("No slices selected!");
+        showMessageBox("No slices selected!");
         return;
     }
 

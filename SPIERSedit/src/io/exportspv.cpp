@@ -216,7 +216,7 @@ void ExportSPV::MakeMergeObject(Project &project, int *FullOutArrayCount, QByteA
             else
             {
                 PopulateOutputArray(project, FullOutArrayCount, FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
-                if (out != nullptr) PopulateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
+                if (out != nullptr) populateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
             }
         }
     }
@@ -346,7 +346,7 @@ void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable
                 QVector<double> TrigArray;
                 int TrigCount = 0;
                 if (out != nullptr)
-                    PopulateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, &TrigArray, &TrigCount);
+                    populateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, &TrigArray, &TrigCount);
 
                 if (out == nullptr)
                 {
@@ -447,7 +447,7 @@ void ExportSPV::MeasureVols(Project &project)
     int ActualOutputObjectCount = translationtable1.count();
     if (ActualOutputObjectCount == 0)
     {
-        Message("Nothing to Count!");
+        showMessageBox("Nothing to Count!");
         return;
     }
 
@@ -462,7 +462,7 @@ void ExportSPV::MeasureVols(Project &project)
     m_progress.begin("Counting voxels in volume...");
 
     saveChangedSliceData(project, project.currentFile());
-    WriteSettings(project);
+    writeProjectFile(project);
     m_progress.setMaximum(ActualOutputObjectCount);
 
     QList<int> translationtable;
@@ -478,7 +478,7 @@ void ExportSPV::MeasureVols(Project &project)
 
     loadSliceData(project, project.currentFile());
     m_progress.end();
-    Message(CountMessage);
+    showMessageBox(CountMessage);
 }
 
 // ============================================================
@@ -510,7 +510,7 @@ void ExportSPV::RunLegacy(Project &project, int flag)
     int ActualOutputObjectCount = translationtable1.count();
     if (ActualOutputObjectCount == 0)
     {
-        Message("Nothing to Export!");
+        showMessageBox("Nothing to Export!");
         return;
     }
 
@@ -569,7 +569,7 @@ void ExportSPV::RunLegacy(Project &project, int flag)
 
     if (!File.open(QIODevice::WriteOnly))
     {
-        Message("Sorry, can't open spv file for writing");
+        showMessageBox("Sorry, can't open spv file for writing");
         return;
     }
     QDataStream out(&File);
@@ -611,7 +611,7 @@ void ExportSPV::RunLegacy(Project &project, int flag)
     m_progress.begin("Creating SPIERSview file...");
 
     saveChangedSliceData(project, project.currentFile());
-    WriteSettings(project);
+    writeProjectFile(project);
     m_progress.setMaximum(ActualOutputObjectCount);
 
     QList<int> translationtable;
@@ -706,7 +706,7 @@ void ExportSPV::RunLegacy(Project &project, int flag)
 //     buffers), then become read-only while all objects process their
 //     pixels concurrently.
 //     Each object writes only to its own Outputarray / temparray.
-//     DrawCurveOutput reads the curves (read-only during export) and
+//     drawCurveOutput reads the curves (read-only during export) and
 //     writes to the per-object output buffer — no shared mutable state.
 //
 //  3. Per-object post-processing (resample, pad, grid, compress) is also
@@ -745,7 +745,7 @@ void ExportSPV::Run(Project &project, int flag)
     int ActualOutputObjectCount = translationtable1.count();
     if (ActualOutputObjectCount == 0)
     {
-        Message("Nothing to Export!");
+        showMessageBox("Nothing to Export!");
         return;
     }
 
@@ -811,7 +811,7 @@ void ExportSPV::Run(Project &project, int flag)
 
     if (!File.open(QIODevice::WriteOnly))
     {
-        Message("Sorry, can't open spv file for writing");
+        showMessageBox("Sorry, can't open spv file for writing");
         return;
     }
     QDataStream out(&File);
@@ -852,7 +852,7 @@ void ExportSPV::Run(Project &project, int flag)
     for (n = 0; n <= (filesused + 1); n++) out << stretches2[n];
 
     saveChangedSliceData(project, project.currentFile());
-    WriteSettings(project);
+    writeProjectFile(project);
     m_progress.begin("Creating SPIERSview file...");
 
     QList<int> translationtable;
@@ -990,7 +990,7 @@ void ExportSPV::Run(Project &project, int flag)
                                 {
                                     int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
-                                    DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(outArr->data()), uMasks, !visible, maskBuffer);
+                                    drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(outArr->data()), uMasks, !visible, maskBuffer);
                                 }
                             }
                         }
@@ -1027,7 +1027,7 @@ void ExportSPV::Run(Project &project, int flag)
                                 {
                                     int segcv = curves[sn]->Segment - 1;
                                     bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
-                                    DrawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(tmpArr->data()) + mi, uMasks, !visible, maskBuffer);
+                                    drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(tmpArr->data()) + mi, uMasks, !visible, maskBuffer);
                                 }
                             }
                         }
@@ -1055,7 +1055,7 @@ void ExportSPV::Run(Project &project, int flag)
                 {
                     for (int pn = 0; pn < awidth; pn++)
                         for (int pm = 0; pm < aheight; pm++)
-                            if (ResampleForLoRes(pn * output.xyDownsample, pm * output.xyDownsample, tmpArr, geometry, output))
+                            if (resampleForLoRes(pn * output.xyDownsample, pm * output.xyDownsample, tmpArr, geometry, output))
                                 (*outArr)[pm * awidth + pn] = 255u;
                 }
 

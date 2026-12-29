@@ -172,10 +172,10 @@ void recompressSourceFiles(Project &project, WorkProgress &progress, int level)
     }
     if (GSflag) clearSliceCache(project);
     progress.end();
-    WriteSettings(project);
+    writeProjectFile(project);
     if (failures > 0)
     {
-        Message(QStringLiteral("%1 of %2 source files could not be converted (unreadable, or the new file could not be written); they were left as they were.")
+        showMessageBox(QStringLiteral("%1 of %2 source files could not be converted (unreadable, or the new file could not be written); they were left as they were.")
                 .arg(failures).arg(project.slices().fullFiles.count()));
     }
 }

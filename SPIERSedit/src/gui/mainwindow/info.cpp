@@ -24,7 +24,7 @@
 
 #include <QLabel>
 
-extern void ShowInfo(int x, int y)
+extern void showInfoAt(int x, int y)
 {
     const ProjectPtr project = requireProject();
     PixelBuffersLocker pixelsLocker(*project);

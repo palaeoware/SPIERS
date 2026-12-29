@@ -60,8 +60,8 @@ void SettingsDialog::on_pushButton_clicked()
 {
     //clear RUF list
     appSettings().clearRecentFiles();
-    WriteSuperGlobals();
-    Message("List Cleared");
+    saveAppSettings();
+    showMessageBox("List Cleared");
     pushButton->setEnabled(false);
 }
 
@@ -92,7 +92,7 @@ void SettingsDialog::on_buttonBox_accepted()
     if (ccl != appSettings().cacheCompressionLevel()) clearSliceCache(*project);
 
     // Save once every value is set
-    WriteSuperGlobals();
+    saveAppSettings();
 
     // Apply theme immediately and save preference
     m_themeSelector->applyTheme();

@@ -45,7 +45,7 @@ void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
     const ProjectPtr project = requireProject();
     if (!event.StoredOutputSettings) return;
     const UndoOutputSettings &settings = after ? event.OutputSettingsAfter : event.OutputSettingsBefore;
-    const UndoOutputSettings current = CurrentOutputSettings(*project);
+    const UndoOutputSettings current = currentOutputSettings(*project);
     if (settings == current) return;
     project->setSlicePerMM(settings.slicePerMM);
     project->setPixPerMM(settings.pixPerMM);
@@ -72,7 +72,7 @@ void MainWindow::ApplyUndoOutputSettings(const UndoEvent &event, bool after)
     if (settings.mirroring != current.mirroring || settings.xyDownsample != current.xyDownsample || settings.zDownsample != current.zDownsample
             || settings.pixelSensitivity != current.pixelSensitivity)
     {
-        ResetFilesDirty(*project);
+        project->resetFilesDirty();
     }
 }
 
@@ -113,11 +113,11 @@ void MainWindow::on_actionUngroup_triggered()
         }
     }
 
-    if (flag) Message ("No objects selected that can be removed from groups!");
+    if (flag) showMessageBox ("No objects selected that can be removed from groups!");
     else
     {
         outputObjectsPanel->refresh();
-        ResetFilesDirty(*project);
+        project->resetFilesDirty();
     }
 
 }
@@ -295,7 +295,7 @@ void MainWindow::on_actionOutput_visible_image_set_triggered()
 
         QString formattedi = QString::asprintf("%05i", i);
         out << targetdir << "/" << formattedi << ".png";
-        SaveMainImage(outstring);
+        saveMainImage(outstring);
 
         if (ExportingImages == false) break;
 

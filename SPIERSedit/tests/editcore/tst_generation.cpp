@@ -57,7 +57,7 @@
 #include <QTest>
 #include <QTimer>
 
-extern QImage GenerateThresh(Project &project);
+extern QImage generateThresh(Project &project);
 
 namespace {
 
@@ -247,7 +247,7 @@ void TestGeneration::localContrastGeneration()
 
 /**
  *
- * The image the editor paints (GenerateThresh) under each combination of the
+ * The image the editor paints (generateThresh) under each combination of the
  * threshold / masks / segments display flags, with a mask and a lock painted.
  *
  **/
@@ -274,7 +274,7 @@ void TestGeneration::displayComposite()
             display.showSegments = (combination & 4) != 0;
         });
         const ProjectDisplaySettings display = requireProject()->displaySettings();
-        const QImage composite = GenerateThresh(*requireProject());
+        const QImage composite = generateThresh(*requireProject());
         lines.append(QStringLiteral("thresh=%1 masks=%2 segs=%3 -> %4")
                      .arg(display.showThreshold).arg(display.showMasks).arg(display.showSegments)
                      .arg(hashImage(composite)));
@@ -763,12 +763,12 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
 
     PixelBuffersLocker pixelsLocker(*requireProject());
     // Current-program segment: no polynomial, nothing changes.
-    QVERIFY(!HasLegacyPolynomial(segment));
+    QVERIFY(!hasLegacyPolynomial(segment));
     const QString linear = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
-    MakePolyGreyScale(*requireProject(), 0, requireProject()->currentFile(), true);
+    makePolyGreyScale(*requireProject(), 0, requireProject()->currentFile(), true);
     QCOMPARE(hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), linear);
     segment->PolyScale = 0.0;
-    QVERIFY(!HasLegacyPolynomial(segment));
+    QVERIFY(!hasLegacyPolynomial(segment));
 
     // As loaded from an older project with a fitted polynomial.
     segment->PolyScale = 4.0;
@@ -776,14 +776,14 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
     segment->PolyKall = -40.0;
     segment->PolyRedConsts[0] = 0.2;
     segment->PolyRedConsts[1] = -0.0004;
-    QVERIFY(HasLegacyPolynomial(segment));
-    MakePolyGreyScale(*requireProject(), 0, requireProject()->currentFile(), true);
+    QVERIFY(hasLegacyPolynomial(segment));
+    makePolyGreyScale(*requireProject(), 0, requireProject()->currentFile(), true);
     const QString legacy = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
     QVERIFY(legacy != linear);
 
     segment->PolyGreenConsts[0] = 5.0;
     segment->PolyBlueConsts[0] = -5.0;
-    MakePolyGreyScale(*requireProject(), 0, requireProject()->currentFile(), true);
+    makePolyGreyScale(*requireProject(), 0, requireProject()->currentFile(), true);
     QCOMPARE(hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), legacy);
 
     VERIFY_GOLDEN(QStringLiteral("generation_legacy_polynomial"), QStringList({QStringLiteral("GA[0] = ") + legacy}));
@@ -886,7 +886,7 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
         {
             guiState().setLastMouseX(point[0]);
             guiState().setLastMouseY(point[1]);
-            AddNode(*requireProject());
+            addNode(*requireProject());
         }
     }
     requireProject()->curves()[0]->Closed = true;
@@ -953,7 +953,7 @@ void TestGeneration::gradientUsesTheCurveOnAZSampledSlice()
         {
             guiState().setLastMouseX(point[0]);
             guiState().setLastMouseY(point[1]);
-            AddNode(*requireProject());
+            addNode(*requireProject());
         }
     }
     QVERIFY(requireProject()->curves()[0]->SplinePoints[1 * 3]->Count > 0);
@@ -1013,7 +1013,7 @@ void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
         {
             guiState().setLastMouseX(point[0]);
             guiState().setLastMouseY(point[1]);
-            AddNode(*requireProject());
+            addNode(*requireProject());
         }
     }
     requireProject()->curves()[0]->Closed = true;
@@ -1098,7 +1098,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
         {
             guiState().setLastMouseX(point[0]);
             guiState().setLastMouseY(point[1]);
-            AddNode(*requireProject());
+            addNode(*requireProject());
         }
     }
     requireProject()->curves()[0]->Closed = true;
@@ -1136,7 +1136,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
 /**
  *
  * The gradient preview box: ticking it shows the gradient in the slice view;
- * File > New turns the preview off (ApplyDefaultSettings) without unticking
+ * File > New turns the preview off (applyDefaultSettings) without unticking
  * the box; generating a gradient unticks it.
  *
  **/
@@ -1174,7 +1174,7 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
         {
             guiState().setLastMouseX(point[0]);
             guiState().setLastMouseY(point[1]);
-            AddNode(*requireProject());
+            addNode(*requireProject());
         }
         requireProject()->curves()[0]->Closed = true;
         requireProject()->curves()[0]->Filled = true;
@@ -1196,7 +1196,7 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
     {
         lines << QStringLiteral("%1: box %2, preview %3, view %4")
                  .arg(label).arg(window->generationPanel->chkGradientsPreview->isChecked()).arg(guiState().gradientPreview())
-                 .arg(hashImage(GenerateThresh(*requireProject())));
+                 .arg(hashImage(generateThresh(*requireProject())));
     };
     record(QStringLiteral("start"));
     window->generationPanel->chkGradientsPreview->setChecked(true);

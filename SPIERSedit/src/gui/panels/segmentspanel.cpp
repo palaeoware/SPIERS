@@ -112,7 +112,7 @@ void SegmentsPanel::on_SegmentMoveUp_pressed()
     SegmentsTreeWidget->setUpdatesEnabled(false);
 
     if ((SegmentsTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE segment");
+        showMessageBox("Select a SINGLE segment");
     else
     {
         for (int i = 0;  i < segmentCount; i++)
@@ -163,7 +163,7 @@ void SegmentsPanel::on_SegmentMoveDown_pressed()
     SegmentsTreeWidget->setUpdatesEnabled(false);
 
     if ((SegmentsTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE segment");
+        showMessageBox("Select a SINGLE segment");
     else
     {
         for (int i = 0;  i < segmentCount; i++)
@@ -397,10 +397,10 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     refreshItem(item, project->segmentCount() - 1);
     refresh();
     m_window->mainToolboxPanel->refreshSegmentBoxes();
-    ShowImage(m_window->graphicsView);
+    showImage(m_window->graphicsView);
     cacheMutex.unlock();
     //no need to do a showimage - am creating these files empty
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
     m_window->mlInterface()->ResetRFAndSample();
 }
 
@@ -413,7 +413,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
     const QList<int> list = selectedSegments();
     if (list.count() == segmentCount)
     {
-        Message("Can't delete the last segment");
+        showMessageBox("Can't delete the last segment");
         return;
     }
     if (list.count() > 0)
@@ -436,12 +436,12 @@ void SegmentsPanel::on_SegmentDelete_pressed()
             m_window->mainToolboxPanel->refreshSegmentBoxes();
             forgetCachedSegmentImages(*project);
             loadSliceData(*project, project->currentFile());
-            ShowImage(m_window->graphicsView);
+            showImage(m_window->graphicsView);
             m_window->ResetUndo();
             m_window->mlInterface()->ResetRFAndSample();
         }
     }
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
 }
 
 void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
@@ -484,7 +484,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int
                     refreshSegment(o);
                     m_window->mainToolboxPanel->refreshSegmentBoxes();
                     m_window->SetUpGenerationToolbox(project->currentSegment());
-                    ShowImage(m_window->graphicsView);
+                    showImage(m_window->graphicsView);
                 }
             }
         }
@@ -510,7 +510,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
             if (column == 3)
             {
                 segments[i]->Activated = !(segments[i]->Activated);
-                ResetFilesDirty(*project);
+                project->resetFilesDirty();
                 guiState().rangeScene()->Refresh();
             }
 
@@ -538,7 +538,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
             refreshSegment(i);
             SegmentsTreeWidget->resizeColumnToContents(1);
 
-            ShowImage(m_window->graphicsView);
+            showImage(m_window->graphicsView);
             m_window->previewWidget3D->rebuildAll(); // colour is baked into texture
         }
     guiState().listDoubleClickTimer().restart();
@@ -573,7 +573,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemSelectionChanged()
                 refreshSegment(o);
                 m_window->mainToolboxPanel->refreshSegmentBoxes();
                 m_window->SetUpGenerationToolbox(project->currentSegment());
-                ShowImage(m_window->graphicsView);
+                showImage(m_window->graphicsView);
                 guiState().rangeScene()->Refresh();
             }
         }

@@ -44,7 +44,7 @@ void MainToolboxPanel::on_TransSlider_valueChanged(int trans)
     {
         display.transparency = trans;
     });
-    ShowImage(m_window->graphicsView);
+    showImage(m_window->graphicsView);
 }
 
 void MainToolboxPanel::on_MinSlider_valueChanged(int val)
@@ -60,7 +60,7 @@ void MainToolboxPanel::on_MinSlider_valueChanged(int val)
         MaxSlider->setValue(val);
         MaxSlider->update();
     }
-    ShowImage(m_window->graphicsView);
+    showImage(m_window->graphicsView);
 }
 
 void MainToolboxPanel::on_MaxSlider_valueChanged(int val)
@@ -76,7 +76,7 @@ void MainToolboxPanel::on_MaxSlider_valueChanged(int val)
         MinSlider->setValue(val);
         MinSlider->update();
     }
-    ShowImage(m_window->graphicsView);
+    showImage(m_window->graphicsView);
 }
 
 void MainToolboxPanel::on_SpinUp_valueChanged(int trans)
@@ -147,7 +147,7 @@ void MainToolboxPanel::on_SegBoxLeft_currentIndexChanged(int index)
         if (old >= 0) m_window->segmentsPanel->refreshSegment(old);
         if (project->currentSegment() >= 0) m_window->segmentsPanel->refreshSegment(project->currentSegment());
         m_window->SetUpGenerationToolbox(project->currentSegment());
-        ShowImage(m_window->graphicsView); //might update if grey mode
+        showImage(m_window->graphicsView); //might update if grey mode
         guiState().rangeScene()->Refresh();
     }
 }
@@ -163,7 +163,7 @@ void MainToolboxPanel::on_SegBoxRight_currentIndexChanged(int index)
         project->setCurrentRightSegment((SegBoxRight->itemData(index)).toInt());
         if (old >= 0) m_window->segmentsPanel->refreshSegment(old);
         if (project->currentRightSegment() >= 0) m_window->segmentsPanel->refreshSegment(project->currentRightSegment());
-        ShowImage(m_window->graphicsView); //might update if grey mode
+        showImage(m_window->graphicsView); //might update if grey mode
     }
 }
 

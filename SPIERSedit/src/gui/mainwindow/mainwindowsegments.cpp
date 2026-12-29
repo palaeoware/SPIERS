@@ -70,9 +70,9 @@ void MainWindow::on_actionActivate_selected_segments_triggered()
         segmentsPanel->refreshSegment(i);
     }
     // As the double-click does: every slice shows the change, and so does the range histogram
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
     guiState().rangeScene()->Refresh();
-    ShowImage(graphicsView);
+    showImage(graphicsView);
     previewWidget3D->rebuildAll();
 }
 
@@ -87,9 +87,9 @@ void MainWindow::on_actionDeactivate_selected_segments_triggered()
         segmentsPanel->refreshSegment(i);
     }
     // As the double-click does: every slice shows the change, and so does the range histogram
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
     guiState().rangeScene()->Refresh();
-    ShowImage(graphicsView);
+    showImage(graphicsView);
     previewWidget3D->rebuildAll();
 }
 

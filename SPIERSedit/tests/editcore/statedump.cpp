@@ -136,7 +136,7 @@ private:
 
 /**
  *
- * Everything WriteSettings() stores in the .spe file, in the same order.
+ * Everything writeProjectFile() stores in the .spe file, in the same order.
  *
  **/
 void addPersistent(Dump &dump)
@@ -356,7 +356,7 @@ QString hashImage(const QImage &image)
     QCryptographicHash hash(QCryptographicHash::Sha1);
     if (image.format() == QImage::Format_RGB32)
     {
-        // The top byte of RGB32 is unused and GenerateThresh() never writes it,
+        // The top byte of RGB32 is unused and generateThresh() never writes it,
         // so it holds leftover memory: hash only the colour channels.
         QByteArray row(image.width() * 4, '\0');
         for (int y = 0; y < image.height(); y++)

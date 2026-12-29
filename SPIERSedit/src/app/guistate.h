@@ -149,15 +149,15 @@ public:
     bool gradientPreview() const;
     void setGradientPreview(bool preview);
 
-    /// The slice image in the main view's scene, made by InitImage() and deleted by ClearImages(); not owned here
+    /// The slice image in the main view's scene, made by initImage() and deleted by clearImages(); not owned here
     QGraphicsPixmapItem *mainImage() const;
     void setMainImage(QGraphicsPixmapItem *image);
 
-    /// Zoom the main view is scaled to; ShowImage() rescales the view only when the project's zoom differs
+    /// Zoom the main view is scaled to; showImage() rescales the view only when the project's zoom differs
     double viewZoom() const;
     void setViewZoom(double zoom);
 
-    /// The main view's scene, made by InitImage() for each project (which deletes the previous one); not owned here
+    /// The main view's scene, made by initImage() for each project (which deletes the previous one); not owned here
     SliceScene *scene() const;
     void setScene(SliceScene *scene);
     /// The range generation tab's histogram scene, made by the main window; not owned here

@@ -532,7 +532,7 @@ void TestProjectUnit::filesDirtyFollowsFileList()
 {
     Project project;
     setFileList(project, {QStringLiteral("a.png"), QStringLiteral("b.png"), QStringLiteral("c.png")});
-    // Like ResetFilesDirty(): one flag per file, all set.
+    // One flag per file, all set.
     QCOMPARE(project.filesDirty(), QList<bool>({true, true, true}));
     project.clearAllDirtyFlags();
     project.setFileDirty(1, true);

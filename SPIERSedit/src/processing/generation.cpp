@@ -40,7 +40,7 @@ void generateLinear(Project &project, WorkProgress &progress, const QList<int> &
         if (selectedSlices.contains(i))
         {
             recorder->before(i);
-            MakeLinearGreyScale(project, project.currentSegment(), i, false);
+            makeLinearGreyScale(project, project.currentSegment(), i, false);
             recorder->after();
         }
         if (c > 1) progress.setStep(item_count++);
@@ -72,9 +72,9 @@ void generateRange(Project &project, WorkProgress &progress, const QList<int> &s
     for (int i = 0; i < slices.files.count(); i++)
     {
         if (selectedSlices.contains(i)) recorder->before(i);
-        if (project.generationSettings().rangeSelectedOnly) if (selectedSlices.contains(i)) MakeRangeGreyScale(project, project.currentSegment(), i, false);
+        if (project.generationSettings().rangeSelectedOnly) if (selectedSlices.contains(i)) makeRangeGreyScale(project, project.currentSegment(), i, false);
         if (!project.generationSettings().rangeSelectedOnly) if (selectedSlices.contains(i))
-                for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) MakeRangeGreyScale(project, j, i, false);
+                for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) makeRangeGreyScale(project, j, i, false);
         if (selectedSlices.contains(i)) recorder->after();
 
         if (c > 1) progress.setStep(item_count++);
@@ -101,7 +101,7 @@ void generateLCE(Project &project, WorkProgress &progress, const QList<int> &sel
         if (selectedSlices.contains(i))
         {
             recorder->before(i);
-            ApplyLCE(project, project.currentSegment(), i, false);
+            applyLce(project, project.currentSegment(), i, false);
             recorder->after();
         }
         if (c > 1) progress.setStep(item_count++);
@@ -132,7 +132,7 @@ void generateRadial(Project &project, WorkProgress &progress, const QList<int> &
         if (selectedSlices.contains(i))
         {
             recorder->before(i);
-            ApplyRadial(project, project.currentSegment(), i, bh, false);
+            applyRadial(project, project.currentSegment(), i, bh, false);
             recorder->after();
         }
         if (c > 1) progress.setStep(item_count++);
@@ -160,7 +160,7 @@ void generateGradient(Project &project, WorkProgress &progress, const QList<int>
         if (selectedSlices.contains(i))
         {
             recorder->before(i);
-            ApplyGradient(project, project.currentSegment(), i); //once: it used to run once per activated segment, adding the gradient again each time
+            applyGradient(project, project.currentSegment(), i); //once: it used to run once per activated segment, adding the gradient again each time
             recorder->after();
             item_count++;
             if (c > 1)
@@ -184,7 +184,7 @@ void generateAllBlank(Project &project, WorkProgress &progress)
     progress.setSteps(slices.files.count());
     for (int i = 0; i < slices.files.count(); i++)
     {
-        MakeBlankGreyScale(project, project.currentSegment(), i, false);
+        makeBlankGreyScale(project, project.currentSegment(), i, false);
         progress.setStep(i);
         progress.keepPainted();
     }

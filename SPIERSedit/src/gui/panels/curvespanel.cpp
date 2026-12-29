@@ -353,7 +353,7 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
 
             refreshCurve(i);
             CurvesTreeWidget->resizeColumnToContents(0);
-            ShowImage(m_window->graphicsView);
+            showImage(m_window->graphicsView);
         }
     guiState().listDoubleClickTimer().restart();
 }
@@ -385,7 +385,7 @@ void CurvesPanel::on_CurvesTreeWidget_itemSelectionChanged()
         else  f.setUnderline(false);
         t->setFont(0, f);
     }
-    ShowImage(m_window->graphicsView);
+    showImage(m_window->graphicsView);
 }
 
 void CurvesPanel::on_Curve_Add_pressed()
@@ -416,7 +416,7 @@ void CurvesPanel::on_Curve_Add_pressed()
     m_items[c->Id] = item; //store pointer
     refreshItem(item, project->curveCount() - 1);
     refresh();
-    ShowImage(m_window->graphicsView);
+    showImage(m_window->graphicsView);
 }
 
 void CurvesPanel::on_CurveDelete_pressed()
@@ -482,7 +482,7 @@ void CurvesPanel::on_CurveDelete_pressed()
             project->adjustCurveCount(-list.count());
 
             //the undo steps find curves by Curve::Id: the deleted curves' changes are skipped
-            ShowImage(m_window->graphicsView);
+            showImage(m_window->graphicsView);
             refresh();
 
             //sort out output objects
@@ -504,7 +504,7 @@ void CurvesPanel::on_CurveMoveUp_pressed()
     //Move selected curve up
     CurvesTreeWidget->setUpdatesEnabled(false);
     if ((CurvesTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE curve");
+        showMessageBox("Select a SINGLE curve");
     else
     {
         for (int i = 0;  i < curveCount; i++)
@@ -554,7 +554,7 @@ void CurvesPanel::on_CurveMoveDown_pressed()
     CurvesTreeWidget->setUpdatesEnabled(false);
 
     if ((CurvesTreeWidget->selectedItems()).count() != 1)
-        Message("Select a SINGLE curve");
+        showMessageBox("Select a SINGLE curve");
     else
     {
         for (int i = 0;  i < curveCount; i++)

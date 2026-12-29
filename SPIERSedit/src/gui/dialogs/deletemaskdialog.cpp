@@ -70,7 +70,7 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
     tflag = false;
     if (flag == false) //big fat timer bodge to close window if needbe
     {
-        Message("At least one mask must be left undeleted!");
+        showMessageBox("At least one mask must be left undeleted!");
         tflag = true;
         QTimer *timer = new QTimer(this);
         connect(timer, SIGNAL(timeout()), this, SLOT(Timer()));

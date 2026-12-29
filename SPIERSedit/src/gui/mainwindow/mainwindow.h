@@ -170,7 +170,7 @@ public:
      *
      **/
     void SetUpGUIFromSettings();
-    /// Copies what only the window holds (notes, layout, ML settings) into the project; WriteSettings() calls it first
+    /// Copies what only the window holds (notes, layout, ML settings) into the project; writeProjectFile() calls it first
     void CaptureSettingsForSaving();
     /// Saves the project as File > Save does (the shown slice, the .spe, the preferences), without its message
     void SaveProject();

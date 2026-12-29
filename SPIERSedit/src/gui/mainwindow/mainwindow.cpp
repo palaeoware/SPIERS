@@ -83,7 +83,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // which replaces it with a fresh one (see ReplaceWithFreshProject()).
     m_projectManager->newProject(QStringList());
     if (m_mlInterface) m_mlInterface->SetProject(requireProject());
-    ReadSuperGlobals();
+    loadAppSettings();
     // A file that cannot be read: the user chooses to retry, or to go on without it
     setReadFailureHandler([this](const QString &message)
     {
@@ -557,7 +557,7 @@ void MainWindow::autosave()
     if (guiState().timersPaused()) return;
     if (guiState().active())
     {
-        WriteSettings(*project);
+        writeProjectFile(*project);
     }
 }
 
@@ -567,7 +567,7 @@ void MainWindow::ScreenUpdate()
     if (guiState().active())
     {
         if (guiState().mouseMoved()) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
-        if (guiState().redrawNeeded()) ShowImage(graphicsView);
+        if (guiState().redrawNeeded()) showImage(graphicsView);
         bool wasEdited = guiState().mouseMoved();
         guiState().setMouseMoved(false);
         guiState().setRedrawNeeded(false); //reset flags
@@ -585,11 +585,11 @@ void MainWindow::ScreenUpdate()
             QFile f(launchFile);
             if (f.exists() == false)
             {
-                Message("File " + launchFile + " does not exist");
+                showMessageBox("File " + launchFile + " does not exist");
                 guiState().setLaunchFile(""); //once only: this runs on every screen update tick
                 return;
             }
-            if (!CheckSettingsFile(launchFile))
+            if (!checkSettingsFile(launchFile))
             {
                 guiState().setLaunchFile("");
                 return;
@@ -599,10 +599,10 @@ void MainWindow::ScreenUpdate()
             ReplaceWithFreshProject();
             const ProjectPtr project = requireProject(); //the fresh project: take it only now
             project->setFullSettingsFileName(launchFile);
-            ReadSettings(*project);
+            readProjectFile(*project);
 
             SetUpGUIFromSettings();
-            RecentFile(*project, launchFile);
+            addRecentFile(*project, launchFile);
 
             Start();
 
@@ -757,8 +757,8 @@ void MainWindow::ResolveHeldWrites()
 MainWindow::~MainWindow()
 {
     const ProjectPtr project = requireProject();
-    if (guiState().active()) WriteSettings(*project);
-    WriteSuperGlobals();
+    if (guiState().active()) writeProjectFile(*project);
+    saveAppSettings();
     saveChangedSliceData(*project, project->currentFile());
     ResolveHeldWrites();
 
@@ -937,7 +937,7 @@ void MainWindow::on_actionHistogram_shows_selected_triggered(bool checked)
     {
         panels.histogramSelectedOnly = show;
     });
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 void MainWindow::on_actionInfo_triggered(bool checked)
@@ -1008,7 +1008,7 @@ void MainWindow::on_actionTEST_triggered()
 
 /**
  *
- * Copies what only the window holds into the project, for WriteSettings():
+ * Copies what only the window holds into the project, for writeProjectFile():
  * the notes, the window layout and the ML settings.
  *
  **/
@@ -1073,7 +1073,7 @@ void MainWindow::SetUpGUIFromSettings()
     // with no row selected and records that, so keep the saved value to select
     // its row afterwards.
     const int savedCurve = project->selectedCurve();
-    ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when ReadSettings(*project) restored it
+    ShowSavedLayoutAndMLSettings(); // before the panels are shown or hidden, as when readProjectFile(*project) restored it
     clearSliceCache(*project); //make sure cache is empty
     bool t = guiState().active();
     guiState().setActive(false); //turn off updates while I do this
@@ -1609,7 +1609,7 @@ void MainWindow::MakeDockScrollable(QDockWidget *dock)
  */
 void MainWindow::on_actionRefresh_triggered()
 {
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }
 
 /**

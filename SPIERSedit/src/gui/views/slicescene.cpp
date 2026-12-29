@@ -82,7 +82,7 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
     }
 
     if (project->currentMode() == EditMode::Recalc && guiState().active()) //recalc
-        gen_locks = DoMaskLocking(*project);
+        gen_locks = doMaskLocking(*project);
 
     if (x != guiState().lastMouseX() || y != guiState().lastMouseY()) // an actual move
     {
@@ -171,7 +171,7 @@ void SliceScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
     //do info stuff
     if (project->panelSettings().showInfo)
     {
-        ShowInfo(x, y);
+        showInfoAt(x, y);
     }
 }
 
@@ -193,7 +193,7 @@ void SliceScene::DoAction(int x, int y)
             //ML recalc only predicts for the current slice, so would write wrong data to other slices
             if (project->currentMode() == EditMode::Recalc && g_mainWindow->generationPanel->method() == GenerationMethod::MachineLearning)
             {
-                Message("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
+                showMessageBox("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
                 MouseUp();
                 return;
             }
@@ -248,7 +248,7 @@ void SliceScene::DoAction(int x, int y)
         case EditMode::Curve:
             if (button == StrokeButton::Left)
             {
-                if (CurrentClosestNode == -1) CurrentClosestNode = FindClosestNode(*project, static_cast<double>(x), static_cast<double>(y));
+                if (CurrentClosestNode == -1) CurrentClosestNode = findClosestNode(*project, static_cast<double>(x), static_cast<double>(y));
                 if (CurrentClosestNode >= 0) //selected curve must be 0 or more for this
                 {
                     if (!automaticCurveDrag
@@ -359,7 +359,7 @@ bool SliceScene::keepThreeDStrokeUndo(const QList<QPoint> &path)
 {
     const qint64 estimate = ThreeDStrokePainter::estimateUndoBytes(path);
     if (estimate <= guiState().threeDUndoAskBytes()) return true; //before otherSlicesReached(), which resizes the brush
-    return KeepLargeUndo(estimate, QStringLiteral("3D Brush Undo"),
+    return keepLargeUndo(estimate, QStringLiteral("3D Brush Undo"),
                          QStringLiteral("Making this 3D stroke undoable may need up to %1 of memory (it reaches %2 other slices).\n\n"
                                         "Keep undo: the stroke can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
                                         "No undo: nothing is stored. The stroke cannot be undone, Escape stops it without removing what is done, "
@@ -413,18 +413,18 @@ void SliceScene::MouseUp()
     int n;
     if (automaticCurveDrag)
     {
-        if (!FixAndInterpolateCurveNode(*project,
+        if (!fixAndInterpolateCurveNode(*project,
                     automaticCurveDragCurve,
                     project->currentFile(),
                     automaticCurveDragNode,
                     automaticCurveDragWholeCurve))
         {
-            Message(
+            showMessageBox(
                 "Automatic curve interpolation failed because "
                 "the curve data is inconsistent.");
         }
         g_mainWindow->curvesPanel->refresh();
-        ShowImage(g_mainWindow->graphicsView);
+        showImage(g_mainWindow->graphicsView);
     }
     automaticCurveDrag = false;
     automaticCurveDragCurve = -1;

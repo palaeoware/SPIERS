@@ -90,7 +90,7 @@ struct ProjectSlices
  *
  * The project's output settings (the Output dock): which working slices an
  * export covers and how it downsamples them. Saved in the .spe. Read and
- * written as one value; ApplyDefaultSettings() gives the real defaults.
+ * written as one value; applyDefaultSettings() gives the real defaults.
  *
  **/
 struct ProjectOutputSettings
@@ -109,7 +109,7 @@ struct ProjectOutputSettings
  * How the project is shown: zoom, transparency of the source image, contrast,
  * which overlays are on, the slice position in the slice list, the skew, and
  * the 3D view angles. Saved in the .spe. Read and written as one value; the
- * defaults are those of the globals it replaced (ApplyDefaultSettings() sets
+ * defaults are those of the globals it replaced (applyDefaultSettings() sets
  * the defaults of a new project).
  *
  **/
@@ -135,7 +135,7 @@ struct ProjectDisplaySettings
  *
  * Which panels (docks) the Window menu shows, and whether the histogram counts
  * only the selected masks. Saved in the .spe. Read and written as one value;
- * the defaults are those of the globals it replaced (ApplyDefaultSettings()
+ * the defaults are those of the globals it replaced (applyDefaultSettings()
  * sets the defaults of a new project).
  *
  **/
@@ -190,7 +190,7 @@ struct SpeChunk
  * The brush: its size and shape, the 3D brush, how much brighten mode adds or
  * removes, and what the segment brush also applies. Saved in the .spe. Read
  * and written as one value; the defaults are those of the globals it replaced
- * (ApplyDefaultSettings() sets the defaults of a new project).
+ * (applyDefaultSettings() sets the defaults of a new project).
  *
  **/
 /**
@@ -230,7 +230,7 @@ struct ProjectBrushSettings
  * options, whether hidden masks are locked for generation, and the gradient
  * distances, values and point density. Saved in the .spe. Read and written as
  * one value; the defaults are those of the globals it replaced
- * (ApplyDefaultSettings() sets the defaults of a new project). Per-pixel
+ * (applyDefaultSettings() sets the defaults of a new project). Per-pixel
  * helpers take a copy as a parameter.
  *
  **/
@@ -454,7 +454,7 @@ public:
     void markAllFilesDirty();
     /// Clear all dirty flags
     void clearAllDirtyFlags();
-    /// One dirty flag per working slice file, all set (as the ResetFilesDirty() global function does)
+    /// One dirty flag per working slice file, all set: every slice is redrawn
     void resetFilesDirty();
 
     // ---- Count Accessors (objects group) ----
@@ -650,7 +650,7 @@ public:
      * - greyArrays(): one 8-bit QImage per segment, rows top first, stride fwidth4
      *   (fwidth rounded up to a multiple of 4): y * fwidth4 + x.
      * - dirtyPixels() and segmentMap(): 1 entry a pixel, rows top first: y * fwidth + x.
-     * - DoMaskLocking() returns its own lock array: 1 byte a pixel, rows top first.
+     * - doMaskLocking() returns its own lock array: 1 byte a pixel, rows top first.
      * Code that copies part of a buffer (ThreeDStroke::pack()) must follow each layout.
      *
      **/

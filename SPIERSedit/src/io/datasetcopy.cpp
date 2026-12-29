@@ -45,7 +45,7 @@ bool copyDatasetFiles(WorkProgress &progress, QDir source, QDir dest, bool cance
     {
         if (str.left(6) != "curves" && !QFile::copy(n1 + "/" + str, n2 + "/" + str))
         {
-            Message(QStringLiteral("Could not copy %1 (is it open in another program, or the disk full?). The copy has been stopped and removed.").arg(str));
+            showMessageBox(QStringLiteral("Could not copy %1 (is it open in another program, or the disk full?). The copy has been stopped and removed.").arg(str));
             stopped = true;
             break;
         }

@@ -191,7 +191,7 @@ void GenerationPanel::statusChanged(const QString &status)
 
 void GenerationPanel::currentSliceGenerated()
 {
-    ShowImage(m_window->graphicsView);
+    showImage(m_window->graphicsView);
 }
 
 void GenerationPanel::on_spinBoxMinSampleCount_valueChanged(int arg1)
@@ -271,7 +271,7 @@ void GenerationPanel::on_GenerateButton_clicked()
         }
         chkGradientsPreview->setChecked(false); //always turn off preview after a generate
     }
-    ShowImage(m_window->graphicsView);
+    showImage(m_window->graphicsView);
 }
 
 void GenerationPanel::on_LinearRedSpinBox_valueChanged(int value)

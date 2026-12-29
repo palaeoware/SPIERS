@@ -230,7 +230,7 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
             g_mainWindow->segmentsPanel->refreshSegment(o);
             g_mainWindow->mainToolboxPanel->refreshSegmentBoxes();
             g_mainWindow->SetUpGenerationToolbox(project->currentSegment());
-            ShowImage(g_mainWindow->graphicsView);
+            showImage(g_mainWindow->graphicsView);
         }
 
 

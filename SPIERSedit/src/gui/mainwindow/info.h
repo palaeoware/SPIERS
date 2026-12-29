@@ -18,6 +18,6 @@
 #ifndef __INFO_H__
 #define __INFO_H__
 
-extern void ShowInfo(int x, int y);
+extern void showInfoAt(int x, int y);
 
 #endif // __INFO_H__

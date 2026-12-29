@@ -441,7 +441,7 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
                 if (project->outputObjects()[i]->IsGroup)
                 {
                     project->outputObjects()[i]->Merge = !project->outputObjects()[i]->Merge;
-                    ResetFilesDirty(*project);
+                    project->resetFilesDirty();
                 }
                 else
                 {
@@ -453,10 +453,10 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
                                 == QMessageBox::Yes)
                         {
                             project->outputObjects()[project->outputObjects()[i]->Parent]->Merge = !project->outputObjects()[project->outputObjects()[i]->Parent]->Merge;
-                            ResetFilesDirty(*project);
+                            project->resetFilesDirty();
                         }
                     }
-                    else Message("You can only merge a group");
+                    else showMessageBox("You can only merge a group");
                 }
                 refresh(); //refresh the whole thing
             }
@@ -523,7 +523,7 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
 
     if (count == 0)
     {
-        Message("Select one or more segments");
+        showMessageBox("Select one or more segments");
         delete o;
         return;
     }
@@ -544,7 +544,7 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
 
     if (count == 0 && cflag == false)
     {
-        Message("Select one or more masks");
+        showMessageBox("Select one or more masks");
         delete o;
         return;
     }
@@ -605,7 +605,7 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
     project->addOutputObject(o);
     project->adjustOutputObjectsCount(1);
 
-    ResetFilesDirty(*project);
+    project->resetFilesDirty();
 
     refresh();
     if (NextKey->currentIndex() != 0) NextKey->setCurrentIndex(NextKey->currentIndex() + 1);
@@ -619,7 +619,7 @@ void OutputObjectsPanel::on_OutputObjectGroup_clicked()
     QList <QTreeWidgetItem *> selected = OutputObjectsTreeWidget->selectedItems();
     int oldparent = -2;
     bool flag = false;
-    if (selected.count() == 0) Message("Select objects to group");
+    if (selected.count() == 0) showMessageBox("Select objects to group");
     else
     {
         //OK, do grouping
@@ -646,7 +646,7 @@ void OutputObjectsPanel::on_OutputObjectGroup_clicked()
         project->addOutputObject(o);
         project->adjustOutputObjectsCount(1);
 
-        ResetFilesDirty(*project); //need in case one of objects in group was in a merged group previously
+        project->resetFilesDirty(); //need in case one of objects in group was in a merged group previously
         refresh();
     }
 
@@ -710,7 +710,7 @@ void OutputObjectsPanel::on_OutputObjectUp_clicked()
     CommandStep undoStep(m_window, QStringLiteral("Move output object up"));
     const int outputObjectsCount = project->outputObjectsCount();
     QList <QTreeWidgetItem *> selected = OutputObjectsTreeWidget->selectedItems();
-    if (selected.count() != 1) Message("Select a single item to move up");
+    if (selected.count() != 1) showMessageBox("Select a single item to move up");
     else
     {
         for (int i = 0; i < outputObjectsCount; i++)
@@ -750,7 +750,7 @@ void OutputObjectsPanel::on_OutputObjectDown_clicked()
     CommandStep undoStep(m_window, QStringLiteral("Move output object down"));
     const int outputObjectsCount = project->outputObjectsCount();
     QList <QTreeWidgetItem *> selected = OutputObjectsTreeWidget->selectedItems();
-    if (selected.count() != 1) Message("Select a single item to move down");
+    if (selected.count() != 1) showMessageBox("Select a single item to move down");
     else
     {
         for (int i = 0; i < outputObjectsCount; i++)

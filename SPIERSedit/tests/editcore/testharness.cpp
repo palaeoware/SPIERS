@@ -280,7 +280,7 @@ SettingsGuard::SettingsGuard()
         backup.sync();
     }
 
-    // Fixed values, read by ReadSuperGlobals() when the MainWindow is built.
+    // Fixed values, read by loadAppSettings() when the MainWindow is built.
     QSettings live(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
     live.clear();
     live.setValue(QStringLiteral("Cache Memory (Mb)"), cacheMemoryMB());

@@ -960,7 +960,7 @@ void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByte
                         int pos4 = ay * geometry.fwidth4 + ax;
                         if (locks->at(pos) == 0)
                         {
-                            data[pos4] = GenPixel(method, ax, ay, segment, sample, locks, geometry, segments, colourImage, generation);
+                            data[pos4] = genPixel(method, ax, ay, segment, sample, locks, geometry, segments, colourImage, generation);
                             dirtyBuffer[pos] = 1;
                         }
                     }

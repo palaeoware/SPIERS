@@ -95,7 +95,7 @@ void MainWindow::ApplyUndoGenerationSettings(const UndoEvent &event, bool after)
     const ProjectPtr project = requireProject();
     if (!event.StoredGenerationSettings) return;
     const UndoGenerationSettings &settings = after ? event.GenerationSettingsAfter : event.GenerationSettingsBefore;
-    const UndoGenerationSettings current = CurrentGenerationSettings(*project);
+    const UndoGenerationSettings current = currentGenerationSettings(*project);
     if (settings == current) return;
     const QList<Segment *> segments = project->segments();
     for (const UndoSegmentGeneration &generation : settings.Segments)
@@ -257,7 +257,7 @@ void MainWindow::on_actionDistribute_over_range_triggered()
         if (segments[i]->Activated && segmentsPanel->item(i) != nullptr)
             if (segmentsPanel->item(i)->isSelected()) count++;
     }
-    if (count < 2) Message("Select as least two segments to distribute");
+    if (count < 2) showMessageBox("Select as least two segments to distribute");
     else
     {
         DistributeSegmentsDialog dialog;
@@ -318,5 +318,5 @@ void MainWindow::SetGradientMaxDistValue(int v)
 void MainWindow::DoGradientsUpdate()
 {
     /// Redo preview with updated gradient values
-    ShowImage(graphicsView);
+    showImage(graphicsView);
 }

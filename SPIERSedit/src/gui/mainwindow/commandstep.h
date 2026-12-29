@@ -37,7 +37,7 @@ class SliceChangeRecorder;
  * @p title, unless "Don't ask again" was ticked earlier in the session.
  *
  **/
-bool KeepLargeUndo(qint64 estimate, const QString &title, const QString &question);
+bool keepLargeUndo(qint64 estimate, const QString &title, const QString &question);
 
 /**
  *
@@ -45,7 +45,7 @@ bool KeepLargeUndo(qint64 estimate, const QString &title, const QString &questio
  * setGenerationRecorderFactory()): whole-slice records of the segments
  * @p segments on each slice of @p selectedSlices other than the current one,
  * handed to the open step's commandSliceWork() by finish(). Above the undo
- * memory threshold it asks KeepLargeUndo() first (once a step or run).
+ * memory threshold it asks keepLargeUndo() first (once a step or run).
  *
  **/
 std::unique_ptr<SliceChangeRecorder> makeGenerationUndoRecorder(const QList<int> &selectedSlices, const QList<int> &segments);

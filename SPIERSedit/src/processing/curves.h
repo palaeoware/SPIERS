@@ -30,33 +30,33 @@ class Project;
 //maybe oneday make this modifyable?
 #define TRIANGLE_DENSITY 100
 
-extern void AddNode(Project &project);
+extern void addNode(Project &project);
 /// Removes the node of the selected curve nearest the mouse on the current slice. With only four
 /// nodes left it removes them all if @p confirmRemoveAllPoints returns true, and none otherwise.
-extern void KillNode(Project &project, const std::function<bool()> &confirmRemoveAllPoints);
-extern int FindClosestNode(Project &project, double X, double Y);
-extern bool AutomateCurve(Project &project, 
+extern void killNode(Project &project, const std::function<bool()> &confirmRemoveAllPoints);
+extern int findClosestNode(Project &project, double X, double Y);
+extern bool automateCurve(Project &project, 
     int curveIndex,
     int firstSlice,
     int lastSlice,
     int sourceSlice,
     QString *errorMessage = nullptr);
-extern void DeautomateCurve(Project &project, int curveIndex);
-extern bool FixAndInterpolateCurveNode(Project &project, 
+extern void deautomateCurve(Project &project, int curveIndex);
+extern bool fixAndInterpolateCurveNode(Project &project, 
     int curveIndex,
     int sliceIndex,
     int nodeIndex,
     bool wholeCurve);
-extern bool ReleaseAutomatedCurveNode(Project &project, 
+extern bool releaseAutomatedCurveNode(Project &project, 
     int curveIndex,
     int sliceIndex,
     int nodeIndex,
     bool wholeSlice,
     QString *errorMessage = nullptr);
-extern bool RecalculateAutomatedCurve(Project &project, int curveIndex);
+extern bool recalculateAutomatedCurve(Project &project, int curveIndex);
 /**
  *
- * How DrawCurve() colours a curve in the slice view. A curve not in a segment
+ * How drawCurve() colours a curve in the slice view. A curve not in a segment
  * always takes its own colour. (These were the plain ints 0 to 2.)
  *
  **/
@@ -66,12 +66,12 @@ enum class CurveColours
     Curve = 1,   /// The curve's own colour (curve mode)
     None = 2     /// No colour: only the segment map is written (mask mode, merged masks)
 };
-extern void DrawCurve(Project &project, int c, CurveColours colours, int file, QImage *Thresh);
+extern void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *Thresh);
 /// Draw curve c of the given file into fullarray, where the mask in maskBuffer (the
 /// current slice's masks, read only) is in UseMasks. Takes no lock and calls no pixel
 /// buffer accessor, so the SPV exporter can call it from its worker threads: the caller
 /// holds the pixel buffers lock and passes the buffer in.
-extern void DrawCurveOutput(Project &project, int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer);
-extern void PopulateTriangleList(Project &project, int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount);
-extern void GetPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList<int> *yPos);
+extern void drawCurveOutput(Project &project, int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer);
+extern void populateTriangleList(Project &project, int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount);
+extern void getPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList<int> *yPos);
 #endif // __CURVES_H__

@@ -467,7 +467,7 @@ void PreviewWidget::rebuildAll()
         return;
     }
 
-    if (!IsDatasetLoaded(*project))
+    if (!isDatasetLoaded(*project))
     {
         invalidate();
         return;
@@ -671,7 +671,7 @@ qint64 PreviewWidget::estimatedVRAMBytes(int xyStep, int physicalDepth, int zSte
 {
     const ProjectPtr project = requireProject();
     const ProjectGeometry geometry = project->geometry();
-    if (!IsDatasetLoaded(*project) || geometry.fwidth <= 0 || geometry.fheight <= 0
+    if (!isDatasetLoaded(*project) || geometry.fwidth <= 0 || geometry.fheight <= 0
             || physicalDepth <= 0 || xyStep <= 0 || zStep <= 0)
         return 0;
     const qint64 tw = (static_cast<qint64>(geometry.fwidth)        + xyStep - 1) / xyStep;
@@ -903,7 +903,7 @@ void PreviewWidget::onDebounceTimeout()
 
     if (m_renderMode == RenderMode::NoneMode) return;
 
-    if (!m_glReady || m_dirtySlices.isEmpty() || !IsDatasetLoaded(*project)) return;
+    if (!m_glReady || m_dirtySlices.isEmpty() || !isDatasetLoaded(*project)) return;
 
     makeCurrent();
 

@@ -75,7 +75,7 @@ bool makeNewSegmentFiles(Project &project, WorkProgress &progress, int snum)
     progress.end();
     if (failed)
     {
-        Message(QStringLiteral("Could not write the new segment's files; no segment was added. Check the disk has space and the folder is not read-only."));
+        showMessageBox(QStringLiteral("Could not write the new segment's files; no segment was added. Check the disk has space and the folder is not read-only."));
     }
     return complete;
 }
