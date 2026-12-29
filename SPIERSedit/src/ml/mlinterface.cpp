@@ -89,6 +89,7 @@ void MLInterface::SetListener(MLInterfaceListener *listener)
 void MLInterface::SetProject(ProjectPtr project)
 {
     m_project = std::move(project);
+    if (data != nullptr) data->setProject(m_project); //until Initialise() makes a cache for it: nothing keeps the old project
 }
 
 void MLInterface::Initialise()

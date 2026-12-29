@@ -903,6 +903,35 @@ void TestProjectLifecycle::switchingProjectsResetsState()
 
 /**
  *
+ * File > New, Open and Import replace the project (ReplaceWithFreshProject()):
+ * nothing in the window keeps the old one alive afterwards (machine learning
+ * and its cache included), so its slice cache, undo history and buffers are
+ * freed before the new project is read.
+ *
+ **/
+void TestProjectLifecycle::replacingTheProjectFreesTheOldOne()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_replace_frees");
+    spec.slices = 4;
+    spec.seed = 61;
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QVERIFY(Harness::waitForPreviewIdle(10000));
+    Harness::stopBackgroundTimers();
+    QWeakPointer<Project> old = requireProject().toWeakRef();
+    Harness::window()->ReplaceWithFreshProject();
+    const bool freed = old.isNull();
+
+    // Leave the window with a project of its own again. The fresh project was
+    // never started: File > New must not save it first, as it saves an open one
+    guiState().setActive(false);
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QVERIFY2(freed, "the replaced project was still alive");
+}
+
+/**
+ *
  * Project notes: typed into the notes box, saved with the project, and shown
  * again on reopen. Records what File > New does to the notes of the previous
  * project, whatever that is, so migrating Notes cannot change it unnoticed.

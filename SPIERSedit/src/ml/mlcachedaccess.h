@@ -48,8 +48,11 @@ class MLCachedAccess
 {
 public:
     MLCachedAccess(ProjectPtr project, int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin);
-    /// The project whose slices this caches (kept alive while the cache exists)
+    /// The project whose slices this caches: the open one (MLInterface::SetProject() passes a new one on)
     Project &project() const;
+    /// Follows the open project when another replaces it, so the replaced one is freed at once (as before the
+    /// cache held its project). Initialise() then makes a new cache for it
+    void setProject(ProjectPtr project);
     ~MLCachedAccess();
     /// Called whenever SetFeatureInUse() changes which features are in use (MLInterface resets its model then)
     void SetFeaturesInUseChanged(const std::function<void()> &featuresInUseChanged);
@@ -94,7 +97,7 @@ public:
     void IncrementTimestamp();
     void ResizeCache();
 private:
-    ProjectPtr m_project; /// The project whose slices this caches
+    ProjectPtr m_project; /// The project whose slices this caches (the open one)
     std::function<void()> m_featuresInUseChanged; /// See SetFeaturesInUseChanged()
     uint64_t GetMemorySizeOfSlice();
 

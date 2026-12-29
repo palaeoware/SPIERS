@@ -30,8 +30,8 @@ Rules:
   - A lambda that runs later (`connect`, `QTimer::singleShot`, a stored handler) looks the project up when it runs,
     never captures the local.
   - Objects that live through a run hold a `ProjectPtr`: `MLInterface` (given the open project by `SetProject()`,
-    which `MainWindow` calls at start and in `ReplaceWithFreshProject()`), the ML cache `MLCachedAccess` (the project
-    it was made for; features use `data->project()`), the generation undo recorder, and the workers (below).
+    which `MainWindow` calls at start and in `ReplaceWithFreshProject()`), the ML cache `MLCachedAccess` (the open
+    project, passed on by `SetProject()` so a replaced project is freed at once; features use `data->project()`), the generation undo recorder, and the workers (below).
   The full check (`spiersedit-testing.md`) searches for a lookup outside `gui/`.
 - A new saved preference goes in `AppSettings` with its getter, setter and its key in `load()`/`save()`.
   Keep the original `QSettings` key and default when moving an existing value.

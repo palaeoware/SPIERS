@@ -37,6 +37,7 @@ private slots:
     void newProjectDownsampled();
     void saveAndReopenRoundTrip();
     void switchingProjectsResetsState();
+    void replacingTheProjectFreesTheOldOne();
     void notesFollowTheProject();
     void machineLearningSettingsAndLayoutFollowTheProject();
     void segmentImageThatFailsToLoadIsRetried();

@@ -73,6 +73,11 @@ Project &MLCachedAccess::project() const
     return *m_project;
 }
 
+void MLCachedAccess::setProject(ProjectPtr project)
+{
+    m_project = std::move(project);
+}
+
 MLCachedAccess::~MLCachedAccess()
 {
     qDeleteAll(cachedSlices);
