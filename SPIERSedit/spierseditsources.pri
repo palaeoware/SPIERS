@@ -59,6 +59,12 @@ HEADERS += \
     $$PWD/src/processing/curves.h \
     $$PWD/src/io/datasetcopy.h \
     $$PWD/src/io/fileio.h \
+    $$PWD/src/io/slices/greyfiles.h \
+    $$PWD/src/io/slices/lockfiles.h \
+    $$PWD/src/io/slices/maskfiles.h \
+    $$PWD/src/io/slices/slicefiles.h \
+    $$PWD/src/io/slices/slicefileshared.h \
+    $$PWD/src/io/slices/sourceimagefiles.h \
     $$PWD/src/io/sourceimagenormalizer.h \
     $$PWD/src/io/spe/legacysettings.h \
     $$PWD/src/io/spe/spedata.h \
@@ -179,6 +185,12 @@ SOURCES += \
     $$PWD/src/processing/curves.cpp \
     $$PWD/src/io/datasetcopy.cpp \
     $$PWD/src/io/fileio.cpp \
+    $$PWD/src/io/slices/greyfiles.cpp \
+    $$PWD/src/io/slices/lockfiles.cpp \
+    $$PWD/src/io/slices/maskfiles.cpp \
+    $$PWD/src/io/slices/slicefiles.cpp \
+    $$PWD/src/io/slices/slicefileshared.cpp \
+    $$PWD/src/io/slices/sourceimagefiles.cpp \
     $$PWD/src/io/spe/legacysettings.cpp \
     $$PWD/src/io/spe/speformat.cpp \
     $$PWD/src/io/spe/speproject.cpp \
