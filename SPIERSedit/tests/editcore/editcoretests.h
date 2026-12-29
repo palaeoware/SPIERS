@@ -230,6 +230,7 @@ private slots:
     void radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice();
     void legacyPolynomialOnlyForOlderProjects();
     void resampleChangesBinning();
+    void resampleKeepsTheLastMask();
     void gradientSkipsSlicesWithoutTheCurve();
     void gradientUsesTheCurveOnAZSampledSlice();
     void gradientAppliesOnceWhateverSegmentsAreActive();

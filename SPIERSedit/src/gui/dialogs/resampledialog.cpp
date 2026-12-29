@@ -20,6 +20,7 @@
 #include "gui/dialogs/resampledialog.h"
 #include "app/guistate.h"
 #include "app/globals.h"
+#include "project/mask.h"
 #include "project/projectmanager.h"
 #include "project/segment.h"
 #include "project/slicewriter.h"
@@ -460,7 +461,7 @@ void ResampleDialog::on_buttonBox_accepted()
                         //now downsample into newlocks
                         data1 = reinterpret_cast<uchar *>(bigmasks.data());
                         data2  = reinterpret_cast<uchar *>(newmasks.data());
-                        int mcount[255]; //nice and simple!
+                        int mcount[MAX_MASKS]; //pixels of each mask number in the binned pixel
                         for (int x = 0; x < geometry.fwidth; x++)
                             for (int y = 0; y < geometry.fheight; y++)
                             {

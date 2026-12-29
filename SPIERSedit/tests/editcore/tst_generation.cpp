@@ -26,6 +26,7 @@
 #include "app/globals.h"
 #include "io/fileio.h"
 #include "io/slices/maskfiles.h"
+#include "project/mask.h"
 #include "io/slices/slicefiles.h"
 #include "ml/features/mlfeature.h"
 #include "ml/mlfeaturepresets.h"
@@ -820,6 +821,43 @@ void TestGeneration::resampleChangesBinning()
 
     VERIFY_GOLDEN(QStringLiteral("generation_resample_state"), dumpProjectState(Harness::projectRoot()));
     VERIFY_GOLDEN(QStringLiteral("generation_resample_files"), dumpWorkingFiles(Harness::projectRoot()));
+}
+
+/**
+ *
+ * Resample with a new XY binning keeps a pixel in the last mask number
+ * (MAX_MASKS - 1): the table that counts each mask's pixels in a binned
+ * pixel holds every mask number (it used to end one short).
+ *
+ **/
+void TestGeneration::resampleKeepsTheLastMask()
+{
+    QString error;
+    QVERIFY2(generationProject(QStringLiteral("generation_resample_last_mask"), &error), qPrintable(error));
+    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    while (requireProject()->maskSettings().count() < MAX_MASKS)
+    {
+        requireProject()->addMaskSetting(new Mask(*requireProject(), QStringLiteral("Mask")));
+        requireProject()->adjustMaxUsedMask(1);
+    }
+    QCOMPARE(requireProject()->maxUsedMask(), MAX_MASKS - 1);
+    requireProject()->setSelectedMask(MAX_MASKS - 1);
+    guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
+    guiState().brush().mask(40, 30, MAX_MASKS - 1);
+    Harness::endStroke();
+    Harness::saveProject();
+
+    {
+        ResampleDialog dialog;
+        dialog.spinBox->setValue(2);
+        QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
+    }
+    Harness::processEvents();
+
+    const ProjectGeometry geometry = requireProject()->geometry();
+    QByteArray masks;
+    QVERIFY(readMasksFileDirect(*requireProject(), requireProject()->currentFile(), geometry.fwidth * geometry.fheight, &masks) == WorkingFileRead::Read);
+    QVERIFY2(masks.count(static_cast<char>(MAX_MASKS - 1)) > 0, "the last mask was lost");
 }
 
 /**
