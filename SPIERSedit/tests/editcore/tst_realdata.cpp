@@ -39,6 +39,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
+#include <QMessageBox>
 #include <QMap>
 #include <QFile>
 #include <QFileInfo>
@@ -306,6 +307,21 @@ QString sliceList(const QList<int> &slices)
         parts.append(QString::number(slice));
     }
     return parts.join(QStringLiteral(", "));
+}
+
+/// Answers Yes to the next message box whose text starts with @p textStart (a question some datasets raise and others do not)
+void answerYesTo(const QString &textStart)
+{
+    DialogResponder::instance()->pushHandler([textStart](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr || !box->text().startsWith(textStart) || box->button(QMessageBox::Yes) == nullptr)
+        {
+            return false;
+        }
+        box->button(QMessageBox::Yes)->click();
+        return true;
+    });
 }
 
 QString seconds(const QElapsedTimer &timer)
@@ -790,9 +806,10 @@ void TestRealData::machineLearning()
     }
     requireProject()->setCurrentSegment(0);
 
+    // A dataset saved with machine-learning features asks before the preset replaces them
+    answerYesTo(QStringLiteral("This will remove all features"));
     Harness::window()->ApplyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
-    // A dataset saved with machine-learning features asks before the preset replaces them (the responder says yes)
     QStringList afterPreset = DialogResponder::instance()->messages();
     afterPreset.removeAll(QStringLiteral("Confirm: This will remove all features and replace them with a predefined set. Are you sure?"));
     QVERIFY2(afterPreset.isEmpty(), qPrintable(QStringLiteral("the preset reported: ") + afterPreset.join(QStringLiteral(" | "))));
@@ -810,10 +827,12 @@ void TestRealData::machineLearning()
     const QString insideBefore = fingerprintOf(count / 2 + 3);
     window->generationPanel->tabWidget->setCurrentIndex(1);
     selectSlices(labelled.first(), labelled.last());
+    // A dataset with hidden segments asks whether to set them to 0 where it generates. Its default is No, which
+    // stops generation: answer Yes, as a user who wants to generate does
+    answerYesTo(QStringLiteral("The following hidden segments will be set to 0"));
     timer.restart();
     invoke("on_GenerateButton_clicked");
     qInfo().noquote() << QStringLiteral("ML generation of %1 slices took %2").arg(labelled.last() - labelled.first() + 1).arg(seconds(timer));
-    // A dataset with hidden segments is asked whether to set them to 0 where it generates (the responder says yes)
     QStringList afterGeneration = DialogResponder::instance()->messages();
     afterGeneration.removeIf([](const QString &message)
     {
@@ -822,6 +841,7 @@ void TestRealData::machineLearning()
     QVERIFY2(afterGeneration.isEmpty(), qPrintable(QStringLiteral("generation reported: ") + afterGeneration.join(QStringLiteral(" | "))));
     QVERIFY2(fingerprintOf(count / 2 + 3) != insideBefore, "ML generation changed nothing in the selection");
     QVERIFY2(fingerprintOf(outside) == outsideBefore, "ML generation changed a slice outside the selection");
+    DialogResponder::instance()->reset();
     window->generationPanel->tabWidget->setCurrentIndex(0);
 
     // Mask flood fill: Ctrl+click in mask mode
