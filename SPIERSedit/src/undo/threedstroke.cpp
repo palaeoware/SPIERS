@@ -19,7 +19,10 @@
 #include "undo/threedstroke.h"
 
 #include "processing/display.h"
-#include "io/fileio.h"
+#include "io/slices/greyfiles.h"
+#include "io/slices/lockfiles.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
 #include "app/guistate.h"
 #include "project/projectmanager.h"
 #include "app/globals.h"
@@ -175,7 +178,7 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
     guiState().setTimersPaused(true);
     EditorWorkScope editorWork;
     const int current = requireProject()->currentFile();
-    WriteAllData(current);
+    saveChangedSliceData(current);
     // Decompressing touches no project data, so a batch of records is decompressed at once on the
     // pool threads; the batch limits the memory held (two buffers the size of each record's area)
     const int batchSize = qBound(1, QThread::idealThreadCount(), DECOMPRESS_BATCH);
@@ -193,11 +196,11 @@ void ThreeDStroke::applyToSlices(const QList<ThreeDStrokeSlice> &records, bool a
             const QList<bool> parts = changedParts(record, decompressed[i]);
             loadSlice(record, &parts);
             restore(record, decompressed[i], after, &parts);
-            WriteAllData(record.slice);
+            saveChangedSliceData(record.slice);
         }
     }
     progress(static_cast<int>(records.count()));
-    LoadAllData(current);
+    loadSliceData(current);
     guiState().setTimersPaused(timersWerePaused);
 }
 
@@ -370,10 +373,10 @@ void ThreeDStroke::loadSlice(const ThreeDStrokeSlice &record, const QList<bool> 
     {
         return parts == nullptr || parts->value(part++, true);
     };
-    if (record.masks && included()) LoadMasks(record.slice);
-    if (record.locks && included()) LoadLocks(record.slice);
+    if (record.masks && included()) loadMasks(record.slice);
+    if (record.locks && included()) loadLocks(record.slice);
     for (int segment : record.segments)
     {
-        if (included()) LoadGreyData(record.slice, segment);
+        if (included()) loadSegmentImage(record.slice, segment);
     }
 }

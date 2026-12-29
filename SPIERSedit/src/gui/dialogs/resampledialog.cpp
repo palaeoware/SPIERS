@@ -24,6 +24,11 @@
 #include "project/segment.h"
 #include "project/slicewriter.h"
 #include "io/fileio.h"
+#include "io/slices/greyfiles.h"
+#include "io/slices/lockfiles.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
+#include "io/slices/sourceimagefiles.h"
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
 #include "gui/mainwindow/mainwindow.h"
@@ -166,7 +171,7 @@ void ResampleDialog::on_buttonBox_accepted()
     //sort out zsparsity
     if (requireProject()->slices().zsparsity != SpinBoxZ->value())
     {
-        WriteAllData(requireProject()->currentFile());
+        saveChangedSliceData(requireProject()->currentFile());
         int oldzsparsity = requireProject()->slices().zsparsity;
         const int newZsparsity = SpinBoxZ->value();
         requireProject()->updateSlices([newZsparsity](ProjectSlices &slices)
@@ -338,7 +343,7 @@ void ResampleDialog::on_buttonBox_accepted()
                         });
 
 //                      qDebug()<<"About to load";
-                        if (!SimpleLoadColourData(requireProject()->slices().files[i]))
+                        if (!loadSourceImageFile(requireProject()->slices().files[i]))
                         {
                             // Unreadable (the user went on without it): blank, never generated from the black stand-in
                             greyArrays[seg]->fill(0);
@@ -356,7 +361,7 @@ void ResampleDialog::on_buttonBox_accepted()
                         }
                         else if (g_mainWindow->generationPanel->method() == GenerationMethod::Range) MakeRangeGreyScale(seg, i, true);
 
-                        SimpleSaveGreyData(requireProject()->slices().fullFiles.indexOf(NewFiles[i]), seg, *greyArrays[seg]);
+                        writeSegmentFileDirect(requireProject()->slices().fullFiles.indexOf(NewFiles[i]), seg, *greyArrays[seg]);
 //                      qDebug()<<"Saved";
 
                         //debodge!
@@ -412,7 +417,7 @@ void ResampleDialog::on_buttonBox_accepted()
             //Right, let's get on with it
             //Plan:
             //1. Save all data
-            WriteAllData(requireProject()->currentFile());
+            saveChangedSliceData(requireProject()->currentFile());
 
             //2. Go through each lock, mask and greyscale file, load, resample, write back (in accordance with current compression settings)
             //Will first upsample to 1:1, then downsample if necessary again
@@ -429,10 +434,10 @@ void ResampleDialog::on_buttonBox_accepted()
                 QByteArray biglocks(geometry.cwidth * geometry.cheight * 2, 0);
                 QByteArray newlocks(geometry.fwidth * geometry.fheight * 2, 0);
 
-                const WorkingFileRead locksRead = SimpleLoadLocks(i, oldfwidth * oldfheight * 2, &locks);
+                const WorkingFileRead locksRead = readLocksFileDirect(i, oldfwidth * oldfheight * 2, &locks);
                 if (locksRead == WorkingFileRead::Unreadable)
                 {
-                    SimpleSaveLocks(i, newlocks); // blank at the new size: the old-size file no longer fits
+                    writeLocksFileDirect(i, newlocks); // blank at the new size: the old-size file no longer fits
                     noteBlankedSlice(&blankedSlices, requireProject()->slices().fullFiles.at(i));
                 }
                 if (locksRead == WorkingFileRead::Read)
@@ -480,17 +485,17 @@ void ResampleDialog::on_buttonBox_accepted()
                     }
 
 
-                    SimpleSaveLocks(i, newlocks);
+                    writeLocksFileDirect(i, newlocks);
                 }
                 //Now masks
 
                 QByteArray masks;
                 QByteArray bigmasks(geometry.cwidth * geometry.cheight, 0);
                 QByteArray newmasks(geometry.fwidth * geometry.fheight, 0);
-                const WorkingFileRead masksRead = SimpleLoadMasks(i, oldfwidth * oldfheight, &masks);
+                const WorkingFileRead masksRead = readMasksFileDirect(i, oldfwidth * oldfheight, &masks);
                 if (masksRead == WorkingFileRead::Unreadable)
                 {
-                    SimpleSaveMasks(i, newmasks); // blank at the new size: the old-size file no longer fits
+                    writeMasksFileDirect(i, newmasks); // blank at the new size: the old-size file no longer fits
                     noteBlankedSlice(&blankedSlices, requireProject()->slices().fullFiles.at(i));
                 }
                 if (masksRead == WorkingFileRead::Read)
@@ -551,7 +556,7 @@ void ResampleDialog::on_buttonBox_accepted()
                     }
 
 
-                    SimpleSaveMasks(i, newmasks);
+                    writeMasksFileDirect(i, newmasks);
                 }
 
                 //Greyscales can be resampled using QImage resize?
@@ -570,7 +575,7 @@ void ResampleDialog::on_buttonBox_accepted()
 
 
                     QImage greydataold(oldfwidth, oldfheight, QImage::Format_Indexed8);
-                    if (SimpleLoadGreyData(i, s, &greydataold))
+                    if (readSegmentFileDirect(i, s, &greydataold))
                     {
                         //Resample up to full size - this should be fine
                         //Actually seems that rescale is subtly bugged, so am writing my own
@@ -614,7 +619,7 @@ void ResampleDialog::on_buttonBox_accepted()
 
                                 data2[(y * geometry.fwidth4 + x)] = (uchar) tot;
                             }
-                        SimpleSaveGreyData(i, s, greydata2);
+                        writeSegmentFileDirect(i, s, greydata2);
                     }
                 }
             }

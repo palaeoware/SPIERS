@@ -16,7 +16,9 @@
  */
 #include "app/globals.h"
 #include "processing/beamhardening.h"
-#include "io/fileio.h"
+#include "io/slices/lockfiles.h"
+#include "io/slices/slicefiles.h"
+#include "io/slices/sourceimagefiles.h"
 #include "project/projectmanager.h"
 #include <QList>
 #include <QtMath>
@@ -41,7 +43,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
 {
     const ProjectGeometry geometry = requireProject()->geometry();
 
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
 
     long pixelCount = 0;
     const int fileCount = static_cast<int>(selectedSlices.count());
@@ -83,7 +85,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
-        LoadAllData(requireProject()->currentFile()); //Sample() loaded other slices: the current one back
+        loadSliceData(requireProject()->currentFile()); //Sample() loaded other slices: the current one back
         return;
     }
 
@@ -112,7 +114,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
-        LoadAllData(requireProject()->currentFile()); //Sample() loaded other slices: the current one back
+        loadSliceData(requireProject()->currentFile()); //Sample() loaded other slices: the current one back
         return;
     }
 
@@ -130,7 +132,7 @@ void BeamHardening::Measure(const QList<int> &selectedSlices, int cX, int cY, co
     //Done - sample buffer is now how much we should increase by at that distance
 
     //restore setup
-    LoadAllData(requireProject()->currentFile());
+    loadSliceData(requireProject()->currentFile());
 
 }
 
@@ -166,8 +168,8 @@ long BeamHardening::Sample(int slice, int centerX, int centerY)
     PixelBuffersLocker pixelsLocker;
     QImage &colourBuffer = requireProject()->colourArray();
     long count = 0;
-    LoadColourData(slice);
-    LoadLocks(slice);
+    loadSourceImage(slice);
+    loadLocks(slice);
     const ProjectGeometry geometry = requireProject()->geometry();
     const QByteArray &lockBuffer = requireProject()->locks();
 

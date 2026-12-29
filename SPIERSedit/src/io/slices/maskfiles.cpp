@@ -55,7 +55,7 @@ static void clampMaskNumbers(QByteArray &masks, int maskCount)
 
 static const WorkingByteFile MASKS_FILE = {QStringLiteral("masks"), 1, &masksFilePath, &Cache::Masks, true, true}; /// See WorkingByteFile
 
-void LoadMasks(int fnum)
+void loadMasks(int fnum)
 //Load the masks as a byte array
 {
     PixelBuffersLocker pixelsLocker;
@@ -65,7 +65,7 @@ void LoadMasks(int fnum)
     clampMaskNumbers(project.masks(), project.maskSettings().size());
 }
 
-QByteArray ReadMasksForSlice(Project &project, const QString &workingFolder, int fnum)
+QByteArray readMasks(Project &project, const QString &workingFolder, int fnum)
 {
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QByteArray masks;
@@ -74,27 +74,21 @@ QByteArray ReadMasksForSlice(Project &project, const QString &workingFolder, int
     return masks;
 }
 
-void SaveMasks(int fnum)
+void saveMasks(int fnum)
 //Save the masks as a byte array
 {
     PixelBuffersLocker pixelsLocker;
     saveWorkingByteFile(*requireProject(), MASKS_FILE, fnum, requireProject()->masks());
 }
 
-void SimpleSaveMasks(int fnum, QByteArray array)
+void writeMasksFileDirect(int fnum, QByteArray array)
 {
     writeWorkingByteFileDirect(*requireProject(), MASKS_FILE, requireProject()->slices().fullFiles.at(fnum), array);
 }
 
-WorkingFileRead SimpleLoadMasks(int fnum, int expectedsize, QByteArray *array)
+WorkingFileRead readMasksFileDirect(int fnum, int expectedsize, QByteArray *array)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    return SimpleLoadMasksForFile(slices.fullFiles.at(fnum), expectedsize, array);
-}
-
-WorkingFileRead SimpleLoadMasksForFile(const QString &fileName, int expectedsize, QByteArray *array)
-{
-    const WorkingFileRead read = readWorkingByteFileDirect(*requireProject(), MASKS_FILE, fileName, expectedsize, array);
+    const WorkingFileRead read = readWorkingByteFileDirect(*requireProject(), MASKS_FILE, requireProject()->slices().fullFiles.at(fnum), expectedsize, array);
     if (read == WorkingFileRead::Read)
     {
         clampMaskNumbers(*array, requireProject()->maskSettings().size());

@@ -19,6 +19,10 @@
 #include "app/globals.h"
 #include "app/workprogress.h"
 #include "io/fileio.h"
+#include "io/slices/greyfiles.h"
+#include "io/slices/lockfiles.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
 #include "io/recompression.h"
 #include "project/projectmanager.h"
 #include "project/slicewriter.h"
@@ -36,7 +40,7 @@ void recompressWorkingFiles(WorkProgress &progress, int level)
     const ProjectSlices slices = requireProject()->slices();
     const int before = appSettings().fileCompressionLevel();
 
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
     appSettings().setFileCompressionLevel(level);
 
     // Each slice is rewritten whole, and the loader reads either format: stopping between slices is safe
@@ -46,19 +50,19 @@ void recompressWorkingFiles(WorkProgress &progress, int level)
 
     for (int i = 0; i < slices.fileCount; i++)
     {
-        for (int n = 0; n < segmentCount; n++) LoadGreyData(i, n);
-        for (int n = 0; n < segmentCount; n++) SaveGreyData(i, n);
-        LoadMasks(i);
-        SaveMasks(i);
-        LoadLocks(i);
-        SaveLocks(i);
+        for (int n = 0; n < segmentCount; n++) loadSegmentImage(i, n);
+        for (int n = 0; n < segmentCount; n++) saveSegmentImage(i, n);
+        loadMasks(i);
+        saveMasks(i);
+        loadLocks(i);
+        saveLocks(i);
 
         progress.setStep(i);
         if (progress.stopRequested()) break;
     }
     appSettings().setFileCompressionLevel(before);
 
-    LoadAllData(requireProject()->currentFile());
+    loadSliceData(requireProject()->currentFile());
     progress.end();
 }
 
@@ -166,7 +170,7 @@ void recompressSourceFiles(WorkProgress &progress, int level)
             geometry.greyImage = true;
         });
     }
-    if (GSflag) ClearCache();
+    if (GSflag) clearSliceCache();
     progress.end();
     WriteSettings();
     if (failures > 0)

@@ -18,11 +18,25 @@
 #ifndef SLICEFILES_H
 #define SLICEFILES_H
 
-extern void LoadAllData(int fnum);
-extern void WriteAllData(int fnum);
-extern void InvalidateAllGreyCaches(); //use after segment delete
-extern void ClearCache();
-extern int CacheIndex(int fnum);
-extern int GetCacheIndex(int fnum);
+/**
+ *
+ * A working slice is its source image plus, at the working size, a grey image
+ * a segment (greyfiles), its masks (maskfiles) and its locks (lockfiles),
+ * each in a file of the working folder (workingfilepaths). The editor holds
+ * the current slice's in the project's buffers; the slice cache keeps copies
+ * of recently used slices; the slice writer writes files in the background.
+ * "fnum" is a working slice (an index into ProjectSlices::files); the direct
+ * reads and writes ("...Direct") take a source slice (into fullFiles).
+ *
+ **/
+
+/// Loads every buffer of working slice @p fnum into the project's buffers
+extern void loadSliceData(int fnum);
+/// Saves the buffers of working slice @p fnum that changed (segments marked Dirty, masks, locks)
+extern void saveChangedSliceData(int fnum);
+/// Drops the cached segment images of every slice (after a segment is deleted)
+extern void forgetCachedSegmentImages();
+/// Drops every slice cache entry
+extern void clearSliceCache();
 
 #endif // SLICEFILES_H

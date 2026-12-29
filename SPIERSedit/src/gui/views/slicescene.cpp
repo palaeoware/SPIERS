@@ -28,7 +28,8 @@
 #include "processing/curves.h"
 #include "gui/dialogs/progressdialog.h"
 #include "gui/mainwindow/info.h"
-#include "io/fileio.h"
+#include "io/slices/lockfiles.h"
+#include "io/slices/maskfiles.h"
 #include "undo/undo.h"
 
 #include <QCheckBox>
@@ -73,8 +74,8 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
         // get data from the grey array
         memcpy(LCE_sample.data(), greyArrays[requireProject()->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
         //get the per pixel locks - need to load current masks and locks file first
-        LoadMasks(requireProject()->currentFile());
-        LoadLocks(requireProject()->currentFile());
+        loadMasks(requireProject()->currentFile());
+        loadLocks(requireProject()->currentFile());
 
         got_LCE_sample = true;
     }

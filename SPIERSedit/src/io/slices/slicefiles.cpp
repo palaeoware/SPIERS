@@ -29,29 +29,29 @@
 
 #include <QMutexLocker>
 
-void InvalidateAllGreyCaches() //use after deleting a segment!
+void forgetCachedSegmentImages() //use after deleting a segment!
 {
     QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
     requireProject()->sliceCache().invalidateGreyData();
 }
 
-void ClearCache() //use after deleting a segment and similar circs
+void clearSliceCache() //use after deleting a segment and similar circs
 {
     QMutexLocker<QRecursiveMutex> locker(&requireProject()->sliceCache().mutex());
     requireProject()->sliceCache().clear();
 }
 
-int CacheIndex(int fnum)
+int sliceCacheIndex(int fnum)
 {
     return requireProject()->sliceCache().indexOf(fnum);
 }
 
-int GetCacheIndex(int fnum)
+int obtainSliceCacheIndex(int fnum)
 {
     return requireProject()->sliceCache().obtainIndex(fnum, requireProject()->segmentCount(), cacheMemoryLimit());
 }
 
-void LoadAllData(int fnum)
+void loadSliceData(int fnum)
 //Load all info for currentfile into arrays
 {
     const int segmentCount = requireProject()->segmentCount();
@@ -59,41 +59,41 @@ void LoadAllData(int fnum)
     if (fnum < 0)
     {
         fnum += 10000;
-        LoadColourData(fnum);
+        loadSourceImage(fnum);
 
         for (n = 0; n < segmentCount; n++)
-            LoadGreyData(fnum, n);
+            loadSegmentImage(fnum, n);
 
-        LoadMasks(fnum);
+        loadMasks(fnum);
 
-        LoadLocks(fnum);
+        loadLocks(fnum);
         return;
     }
 
-    LoadColourData(fnum);
+    loadSourceImage(fnum);
 
-    for (n = 0; n < segmentCount; n++) LoadGreyData(fnum, n);
+    for (n = 0; n < segmentCount; n++) loadSegmentImage(fnum, n);
 
-    LoadMasks(fnum);
+    loadMasks(fnum);
 
-    LoadLocks(fnum);
+    loadLocks(fnum);
 
     return;
 }
 
-void WriteAllData(int fnum)
+void saveChangedSliceData(int fnum)
 {
     const QList<Segment *> segments = requireProject()->segments();
     const int segmentCount = requireProject()->segmentCount();
     //save all data for this slice
     for (int i = 0; i < segmentCount; i++)
     {
-        if (segments[i]->Dirty) SaveGreyData(fnum, i);
+        if (segments[i]->Dirty) saveSegmentImage(fnum, i);
         segments[i]->Dirty = false;
     }
     const bool masksWereDirty = requireProject()->masksDirty();
-    if (masksWereDirty) SaveMasks(fnum);
-    if (requireProject()->locksDirty()) SaveLocks(fnum);
+    if (masksWereDirty) saveMasks(fnum);
+    if (requireProject()->locksDirty()) saveLocks(fnum);
     requireProject()->setMasksDirty(false);
     requireProject()->setLocksDirty(false);
 }

@@ -79,7 +79,7 @@ static bool readSourceImage(Project &project, const QString &path, const Project
     }
 }
 
-bool SimpleLoadColourData(QString fname)
+bool loadSourceImageFile(QString fname)
 {
     PixelBuffersLocker pixelsLocker;
     QImage &colourBuffer = requireProject()->colourArray();
@@ -92,7 +92,7 @@ bool SimpleLoadColourData(QString fname)
     return read;
 }
 
-void LoadColourData(int fnum)
+void loadSourceImage(int fnum)
 //Get info from colour file
 {
     PixelBuffersLocker pixelsLocker;
@@ -106,7 +106,7 @@ void LoadColourData(int fnum)
     int i;
     if (appSettings().renderCache()) goto past;
 
-    i = CacheIndex(fnum);
+    i = sliceCacheIndex(fnum);
     if (i >= 0)
     {
         //Use cache copy
@@ -141,7 +141,7 @@ past:  //so can get here with a valid cache entry but no colour file
         {
             //Store a copy in cache
 
-            int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
+            int newcache = obtainSliceCacheIndex(fnum); //gets index (may be new) for this to be cached in
             //store data
             if (appSettings().cacheCompressionLevel() == 0) //no compression -stash data
             {

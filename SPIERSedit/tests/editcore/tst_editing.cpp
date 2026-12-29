@@ -33,7 +33,8 @@
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
 #include "editcoretests.h"
-#include "io/fileio.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/views/slicescene.h"
@@ -175,7 +176,7 @@ QStringList maskCountsPerSlice()
     const int sliceCount = requireProject()->slices().fileCount;
     for (int slice = 0; slice < sliceCount; slice++)
     {
-        const QByteArray masks = ReadMasksForSlice(*requireProject(), requireProject()->settingsFileName(), slice);
+        const QByteArray masks = readMasks(*requireProject(), requireProject()->settingsFileName(), slice);
         lines << QStringLiteral("  slice %1: mask 1 %2, mask 2 %3").arg(slice).arg(masks.count(static_cast<char>(1))).arg(masks.count(static_cast<char>(2)));
     }
     return lines;
@@ -285,7 +286,7 @@ void TestEditing::maskBrush()
     QVERIFY(requireProject()->masksDirty());
 
     VERIFY_GOLDEN(QStringLiteral("editing_mask_state"), dumpProjectState(Harness::projectRoot()));
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -303,7 +304,7 @@ void TestEditing::lockBrush()
     QVERIFY(requireProject()->locksDirty());
 
     VERIFY_GOLDEN(QStringLiteral("editing_lock_state"), dumpProjectState(Harness::projectRoot()));
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_lock_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -379,7 +380,7 @@ void TestEditing::editsPersistAcrossSliceChanges()
     Harness::gotoSlice(4);
     QCOMPARE(Harness::currentSliceFingerprint(), sliceFour);
 
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_navigation_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -518,7 +519,7 @@ void TestEditing::dirtyFlagsFollowEditsSavesAndUndo()
     invokeSlot("UndoTimer");
     record(QStringLiteral("undo timer"));
 
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
     record(QStringLiteral("slice written"));
 
     invokeSlot("Undo");
@@ -2722,7 +2723,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     Harness::window()->curvesPanel->item(0)->setSelected(true);
     Harness::invokeWindowSlot("on_actionCreate_mask_from_curve_triggered");
     Harness::processEvents();
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_curves_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -2752,7 +2753,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     guiState().brush().resize(7, PaintBrush::Shape::Square, 0);
     guiState().brush().mask(30, 30, 1);
     guiState().brush().mask(60, 50, 2);
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
 
     // An output object built from mask 2 and segment 2: deleting segment 2
     // leaves it without a segment, so it must go.
@@ -2793,7 +2794,7 @@ void TestEditing::deleteMaskSegmentAndCurve()
     QCOMPARE(requireProject()->curves().count(), 1);
 
     VERIFY_GOLDEN(QStringLiteral("editing_delete_state"), dumpProjectState(Harness::projectRoot()));
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_delete_files"), dumpWorkingFiles(Harness::projectRoot()));
 }
 
@@ -3486,7 +3487,7 @@ bool threeDDragProject(const QString &name, QString *error)
  **/
 QStringList sliceFiles()
 {
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
     requireProject()->sliceWriter().flush();
     return dumpWorkingFiles(Harness::projectRoot());
 }
@@ -3499,7 +3500,7 @@ void writeEverySlice(int currentSlice)
         Harness::gotoSlice(slice);
         requireProject()->setMasksDirty(true);
         requireProject()->setLocksDirty(true);
-        WriteAllData(slice);
+        saveChangedSliceData(slice);
     }
     Harness::gotoSlice(currentSlice);
 }
@@ -4170,7 +4171,7 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
                 for (int y = 0; y < geometry.fheight; y++) for (int x = 0; x < geometry.fwidth / 2; x++) locks[(y * geometry.fwidth + x) * 2] = char(255);
             }
             requireProject()->setLocksDirty(true);
-            WriteAllData(slice);
+            saveChangedSliceData(slice);
         }
         Harness::gotoSlice(5);
         window->generationPanel->tabWidget->setCurrentIndex(4);

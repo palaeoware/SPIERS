@@ -18,7 +18,7 @@
 #include "gui/mainwindow/mainwindow.h"
 #include "processing/display.h"
 #include "gui/views/sliceimage.h"
-#include "io/fileio.h"
+#include "io/slices/slicefiles.h"
 #include "app/guistate.h"
 #include "project/segment.h"
 #include "gui/views/slicescene.h"
@@ -305,14 +305,14 @@ void MainWindow::Moveimage(int imageno)
     if (guiState().threeDStrokeActive() && guiState().scene()) guiState().scene()->finishThreeDStroke();
 
     PosSpinBox->setValue(imageno);
-    WriteAllData(requireProject()->currentFile());  //store before we move
+    saveChangedSliceData(requireProject()->currentFile());  //store before we move
     UndoTimer(); //write if any changes
 
     const bool storeUndo = !requireProject()->undoHistory().storingSuppressed(); //is Undo or Redo moving the slice? if not..
     if (storeUndo)
         StoreUndoEvent(new UndoEvent(requireProject()->currentFile(), imageno - 1)); //add the move event to undo list - store move FROM not to!
     requireProject()->setCurrentFile(imageno - 1);
-    LoadAllData(-10000 + requireProject()->currentFile());
+    loadSliceData(-10000 + requireProject()->currentFile());
     CaptureUndoBaseline(); //the new slice as loaded: the undo steps made here keep their changes from it
     if (previewWidget3D->isShowingPositionIndicator())
         previewWidget3D->update();

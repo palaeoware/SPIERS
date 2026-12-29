@@ -18,7 +18,7 @@
 #include "gui/mainwindow/commandstep.h"
 #include "app/guistate.h"
 #include "gui/mainwindow/mainwindow.h"
-#include "io/fileio.h"
+#include "io/slices/slicefiles.h"
 #include "project/projectmanager.h"
 #include "undo/slicechangerecorder.h"
 #include "undo/threedstroke.h"
@@ -85,7 +85,7 @@ public:
     {
         m_current = ThreeDStrokeSlice();
         if (!m_recording || slice == requireProject()->currentFile()) return;
-        LoadAllData(slice);
+        loadSliceData(slice);
         m_current.slice = slice;
         m_current.area = m_area;
         m_current.segments = m_segments;

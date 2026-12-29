@@ -28,13 +28,6 @@
 
 #include <functional>
 
-// The slice files moved to io/slices/; included here until their callers include them
-#include "io/slices/greyfiles.h"
-#include "io/slices/lockfiles.h"
-#include "io/slices/maskfiles.h"
-#include "io/slices/slicefiles.h"
-#include "io/slices/sourceimagefiles.h"
-
 extern void WriteSettings();
 /// Called by WriteSettings() before it writes anything: the GUI copies what only it holds (notes, window layout, ML settings) into the project
 void setSettingsWriteHandler(const std::function<void()> &handler);

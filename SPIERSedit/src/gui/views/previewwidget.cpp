@@ -20,8 +20,11 @@
 #include "app/guistate.h"
 #include "app/appsettings.h"
 #include "app/globals.h"
-#include "io/fileio.h"
+#include "io/slices/greyfiles.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
 #include "project/segment.h"
+#include "project/slicecache.h"
 
 #include <array>
 
@@ -166,8 +169,8 @@ QByteArray PreviewBuilderWorker::buildSliceLocal(int z)
     else
     {
         for (int s = 0; s < segCount; s++)
-            greyArrays.append(ReadGreyForSlice(*m_project, m_workingFolder, z, s));
-        sliceMasks = ReadMasksForSlice(*m_project, m_workingFolder, z);
+            greyArrays.append(readSegmentImage(*m_project, m_workingFolder, z, s));
+        sliceMasks = readMasks(*m_project, m_workingFolder, z);
     }
     cacheMutex.unlock();
 
@@ -916,8 +919,8 @@ void PreviewWidget::onDebounceTimeout()
     //
     // IMPORTANT: Masks is a value-copy QByteArray (not a pointer into the
     // cache).  Painting a mask sets masksDirty() but only flushes to the
-    // cache when WriteAllData() is called on slice change.  Calling
-    // LoadMasks(savedFile) after the loop would read the stale pre-paint
+    // cache when saveChangedSliceData() is called on slice change.  Calling
+    // loadMasks(savedFile) after the loop would read the stale pre-paint
     // cache entry and silently destroy any in-progress mask strokes.
     //
     // The same holds for the grey arrays: the project owns the images and the cache has
@@ -946,8 +949,8 @@ void PreviewWidget::onDebounceTimeout()
         }
         else
         {
-            for (int s = 0; s < segmentCount; s++) LoadGreyData(z, s);
-            LoadMasks(z);
+            for (int s = 0; s < segmentCount; s++) loadSegmentImage(z, s);
+            loadMasks(z);
             uploadSlice(layer, buildSliceRGBA());
             loadedOtherSlice = true;
         }

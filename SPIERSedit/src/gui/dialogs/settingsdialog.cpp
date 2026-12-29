@@ -17,7 +17,7 @@
 
 #include "gui/dialogs/settingsdialog.h"
 #include "app/guistate.h"
-#include "io/fileio.h"
+#include "io/slices/slicefiles.h"
 #include "io/recompression.h"
 #include "app/appsettings.h"
 #include "app/globals.h"
@@ -78,7 +78,7 @@ void SettingsDialog::on_buttonBox_accepted()
 
     const bool rc = appSettings().renderCache();
     appSettings().setRenderCache(BoxRenderCache->isChecked());
-    if (rc != appSettings().renderCache()) ClearCache();
+    if (rc != appSettings().renderCache()) clearSliceCache();
 
     if (SliderFileCompression->value() == 0) appSettings().setFileCompressionLevel(0);
     if (SliderFileCompression->value() == 1) appSettings().setFileCompressionLevel(1);
@@ -88,7 +88,7 @@ void SettingsDialog::on_buttonBox_accepted()
     if (SliderCacheCompression->value() == 0) appSettings().setCacheCompressionLevel(0);
     if (SliderCacheCompression->value() == 1) appSettings().setCacheCompressionLevel(1);
     if (SliderCacheCompression->value() == 2) appSettings().setCacheCompressionLevel(9);
-    if (ccl != appSettings().cacheCompressionLevel()) ClearCache();
+    if (ccl != appSettings().cacheCompressionLevel()) clearSliceCache();
 
     // Save once every value is set
     WriteSuperGlobals();

@@ -33,7 +33,10 @@
 #include "ml/mlroislice.h"
 #include "ml/mlsegmentvalues.h"
 #include "ml/mlprogress.h"
-#include "io/fileio.h"
+#include "io/slices/greyfiles.h"
+#include "io/slices/lockfiles.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
 
 #include <QDebug>
 #include <QComboBox>
@@ -275,7 +278,7 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
         const int segmentCount = requireProject()->segmentCount();
         const ProjectSlices slices = requireProject()->slices();
         CreateSingletonsIfNeeded();
-        WriteAllData(requireProject()->currentFile());
+        saveChangedSliceData(requireProject()->currentFile());
 
         if (!rf->IsValid())
         {
@@ -313,11 +316,11 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
             {
                 MLProgress::setHighLevelText(QString("Slice %1").arg(i));
                 MLProgress::setDetailText(QString("Fetching slice data"));
-                LoadLocks(i);
-                LoadMasks(i);
+                loadLocks(i);
+                loadMasks(i);
                 for (int s = 0; s < segmentCount; s++)
                 {
-                    LoadGreyData(i, s);
+                    loadSegmentImage(i, s);
                 }
 
                 ComputeSliceProbabilitiesFromVotes(i);
@@ -326,7 +329,7 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
                 for (int s = 0; s < segmentCount; s++)
                 {
                     if (writable.at(s))
-                        SaveGreyData(i, s);
+                        saveSegmentImage(i, s);
                 }
             }
 
@@ -335,7 +338,7 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
 
         }
 
-        LoadAllData(requireProject()->currentFile());
+        loadSliceData(requireProject()->currentFile());
         MLProgress::hide();
     }, true);
 }
@@ -568,7 +571,7 @@ void MLInterface::CalculateFeatureData(const QList<int> &selectedSlices)
     {
         const ProjectSlices slices = requireProject()->slices();
         CreateSingletonsIfNeeded();
-        WriteAllData(requireProject()->currentFile());
+        saveChangedSliceData(requireProject()->currentFile());
 
         MLProgress::show("Initialising", "", "Calculating Feature Data");
         int featureCount = data->GetFeatureCount();
@@ -616,7 +619,7 @@ void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
         for (int i = 0; i < segmentCount; i++)
         {
             if (!segments[i]->Locked)
-                SaveGreyData(requireProject()->currentFile(), i);
+                saveSegmentImage(requireProject()->currentFile(), i);
         }
 
         if (m_listener)
@@ -665,7 +668,7 @@ bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, 
         ResetCachedData(); // no slice left half worked out
         if (reloadCurrentSlice)
         {
-            LoadAllData(requireProject()->currentFile());
+            loadSliceData(requireProject()->currentFile());
         }
         Message(cacheTooSmallMessage());
         return false;
@@ -982,7 +985,7 @@ void MLInterface::SampleAndTrain(const QList<int> &selectedSlices, bool incremen
     RunStoppingIfCacheTooSmall([&]()
     {
         CreateSingletonsIfNeeded();
-        WriteAllData(requireProject()->currentFile());
+        saveChangedSliceData(requireProject()->currentFile());
 
         if (autoGen)
         {

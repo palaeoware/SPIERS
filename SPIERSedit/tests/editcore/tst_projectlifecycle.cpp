@@ -25,6 +25,10 @@
 #include "editcoretests.h"
 #include "exclusivefilelock.h"
 #include "io/fileio.h"
+#include "io/slices/greyfiles.h"
+#include "io/slices/lockfiles.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
 #include "io/recompression.h"
 #include "io/spe/legacysettings.h"
 #include "app/globals.h"
@@ -1099,7 +1103,7 @@ void TestProjectLifecycle::segmentImageThatFailsToLoadIsRetried()
     };
     answer(false);
     answer(true);
-    ClearCache();
+    clearSliceCache();
     Harness::gotoSlice(2);
     lines << QStringLiteral("answers left = %1").arg(DialogResponder::instance()->pendingHandlers());
     DialogResponder::instance()->reset();
@@ -1308,7 +1312,7 @@ void TestProjectLifecycle::openingAnotherProjectReloadsItsSlices()
     const QStringList firstSlices = fingerprints();
     QVERIFY2(Harness::openProject(secondFile, &error), qPrintable(error));
     const QStringList afterOpen = fingerprints();
-    ClearCache();
+    clearSliceCache();
     const QStringList reloaded = fingerprints();
 
     QVERIFY(afterOpen.first() != firstSlices.first());
@@ -1570,7 +1574,7 @@ void TestProjectLifecycle::sourceRecompressionToGreyJpgWritesGreyFiles()
         QImage grey = image.convertToFormat(QImage::Format_Grayscale8).convertToFormat(QImage::Format_RGB32);
         QVERIFY(grey.save(file));
     }
-    ClearCache();
+    clearSliceCache();
     DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
     {
         QMessageBox *box = qobject_cast<QMessageBox *>(widget);
@@ -1652,7 +1656,7 @@ void TestProjectLifecycle::workingRecompressionConvertsEverySlice()
     QVERIFY(!guiState().timersPaused());
     QCOMPARE(requireProject()->currentFile(), 2);
     QCOMPARE(everySliceFingerprint(), before);
-    ClearCache();
+    clearSliceCache();
     QCOMPARE(everySliceFingerprint(), before);
 }
 
@@ -1796,7 +1800,7 @@ void TestProjectLifecycle::sliceFilesUnderEveryStorageSetting()
         appSettings().setFileCompressionLevel(0);
         appSettings().setCacheCompressionLevel(cacheCompressionLevel());
         appSettings().setRenderCache(false);
-        ClearCache();
+        clearSliceCache();
     });
     Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1, to paint with
     requireProject()->setCurrentSegment(0);
@@ -1816,7 +1820,7 @@ void TestProjectLifecycle::sliceFilesUnderEveryStorageSetting()
                 appSettings().setCacheCompressionLevel(cacheLevel);
                 appSettings().setRenderCache(renderCache);
                 Harness::gotoSlice(0);
-                ClearCache(); // as the Settings dialog does
+                clearSliceCache(); // as the Settings dialog does
                 Harness::gotoSlice(1);
                 Harness::endStroke();
                 const int x = 10 + round * 3;
@@ -1841,18 +1845,18 @@ void TestProjectLifecycle::sliceFilesUnderEveryStorageSetting()
                 QByteArray directMasks;
                 QByteArray directLocks;
                 QImage directGrey;
-                const bool masksRead = SimpleLoadMasks(1, pixels, &directMasks) == WorkingFileRead::Read;
-                const bool locksRead = SimpleLoadLocks(1, pixels * 2, &directLocks) == WorkingFileRead::Read;
-                const bool greyRead = SimpleLoadGreyData(1, 0, &directGrey);
+                const bool masksRead = readMasksFileDirect(1, pixels, &directMasks) == WorkingFileRead::Read;
+                const bool locksRead = readLocksFileDirect(1, pixels * 2, &directLocks) == WorkingFileRead::Read;
+                const bool greyRead = readSegmentFileDirect(1, 0, &directGrey);
                 lines << QStringLiteral("  direct reads: masks %1, locks %2, segment %3")
                       .arg(sameOrNot(masksRead && directMasks == shown.masks), sameOrNot(locksRead && directLocks == shown.locks),
                            sameOrNot(greyRead && sameGreyPixels(directGrey, shown.grey)));
                 lines << QStringLiteral("  preview thread reads: masks %1, segment %2")
-                      .arg(sameOrNot(ReadMasksForSlice(*requireProject(), workingFolder, 1) == shown.masks),
-                           sameOrNot(sameGreyPixels(ReadGreyForSlice(*requireProject(), workingFolder, 1, 0), shown.grey)));
+                      .arg(sameOrNot(readMasks(*requireProject(), workingFolder, 1) == shown.masks),
+                           sameOrNot(sameGreyPixels(readSegmentImage(*requireProject(), workingFolder, 1, 0), shown.grey)));
 
                 Harness::gotoSlice(2);
-                ClearCache();
+                clearSliceCache();
                 Harness::gotoSlice(1);
                 lines << QStringLiteral("  read back from the files: ") + sameOrNot(Harness::currentSliceFingerprint() == painted);
                 lines << QStringLiteral("  cached after reading the files: ") + sliceCacheContents(1);
@@ -1899,21 +1903,21 @@ void TestProjectLifecycle::directSliceFileAccessUsesTheFullSliceList()
     requireProject()->sliceWriter().flush();
     QByteArray directLocks;
     QImage directGrey;
-    QVERIFY(SimpleLoadLocks(2, pixels * 2, &directLocks) == WorkingFileRead::Read);
+    QVERIFY(readLocksFileDirect(2, pixels * 2, &directLocks) == WorkingFileRead::Read);
     QCOMPARE(directLocks, shown.locks);
-    QVERIFY(SimpleLoadGreyData(2, 0, &directGrey));
+    QVERIFY(readSegmentFileDirect(2, 0, &directGrey));
     QVERIFY(sameGreyPixels(directGrey, shown.grey));
-    QVERIFY(SimpleLoadLocks(1, pixels * 2, &directLocks) == WorkingFileRead::Missing);
+    QVERIFY(readLocksFileDirect(1, pixels * 2, &directLocks) == WorkingFileRead::Missing);
 
     // Written directly as source slice 4, shown on working slice 2
     Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1, so it is not read as mask 0
     QByteArray masks(pixels, 0);
     masks[5] = 1;
-    SimpleSaveMasks(4, masks);
+    writeMasksFileDirect(4, masks);
     QByteArray locks(pixels * 2, 0);
     locks[pixels] = static_cast<char>(255);
-    SimpleSaveLocks(4, locks);
-    ClearCache();
+    writeLocksFileDirect(4, locks);
+    clearSliceCache();
     Harness::gotoSlice(2);
     QCOMPARE(shownSlice().locks, locks);
     QCOMPARE(shownSlice().masks, masks);
@@ -1962,7 +1966,7 @@ void TestProjectLifecycle::workingRecompressionStopsOnEscape()
     QCOMPARE(requireProject()->currentFile(), 4);
 
     QCOMPARE(everySliceFingerprint(), before);
-    ClearCache();
+    clearSliceCache();
     QCOMPARE(everySliceFingerprint(), before);
 }
 
@@ -1999,7 +2003,7 @@ void TestProjectLifecycle::sourceRecompressionStopsOnEscape()
             QImage image(file);
             QVERIFY(image.convertToFormat(QImage::Format_Grayscale8).convertToFormat(QImage::Format_RGB32).save(file));
         }
-        ClearCache();
+        clearSliceCache();
         DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
         {
             QMessageBox *box = qobject_cast<QMessageBox *>(widget);
@@ -2653,7 +2657,7 @@ void TestProjectLifecycle::missingSegmentFileLoadsEmpty()
     const QStringList segmentFiles = folder.entryList({QStringLiteral("s1_*")}, QDir::Files, QDir::Name);
     QCOMPARE(segmentFiles.count(), spec.slices);
     QVERIFY(QFile::remove(folder.filePath(segmentFiles.at(2))));
-    ClearCache();
+    clearSliceCache();
 
     const ProjectGeometry geometry = requireProject()->geometry();
     {
@@ -3447,7 +3451,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
         {
             Harness::window()->mlInterface()->ResizeCache();
         }
-        ClearCache();
+        clearSliceCache();
         Harness::window()->SetUpGUIFromSettings();
         Harness::stopBackgroundTimers();
     });

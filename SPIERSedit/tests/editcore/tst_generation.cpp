@@ -25,6 +25,8 @@
 #include "editcoretests.h"
 #include "app/globals.h"
 #include "io/fileio.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
 #include "ml/features/mlfeature.h"
 #include "ml/mlfeaturepresets.h"
 #include "ml/mlfileio.h"
@@ -1512,7 +1514,7 @@ void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
         QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
         file.write(original);
     }
-    ClearCache();
+    clearSliceCache();
     Harness::gotoSlice(4);
     Harness::gotoSlice(0);
     generateSlice4();
@@ -1643,7 +1645,7 @@ void TestGeneration::resampleBlanksAnUnreadableMasksFile()
     Harness::endStroke();
     Harness::gotoSlice(0);
     Harness::saveProject();
-    ClearCache();
+    clearSliceCache();
 
     const QString masksFile = workingFileStem(QStringLiteral("m_"), 1) + QStringLiteral(".bmp");
     QVERIFY(QFile::exists(masksFile));
@@ -1667,7 +1669,7 @@ void TestGeneration::resampleBlanksAnUnreadableMasksFile()
     QVERIFY2(messages[0].contains(QStringLiteral("slice_001")), qPrintable(messages[0]));
     const ProjectGeometry geometry = requireProject()->geometry();
     QByteArray masks;
-    QVERIFY(SimpleLoadMasks(1, geometry.fwidth * geometry.fheight, &masks) == WorkingFileRead::Read);
+    QVERIFY(readMasksFileDirect(1, geometry.fwidth * geometry.fheight, &masks) == WorkingFileRead::Read);
     QCOMPARE(masks, QByteArray(geometry.fwidth * geometry.fheight, 0));
     QVERIFY(!requireProject()->fileUnreadable(masksFile));
 }

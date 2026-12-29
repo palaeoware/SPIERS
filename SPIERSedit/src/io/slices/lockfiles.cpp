@@ -26,17 +26,17 @@
 
 static const WorkingByteFile LOCKS_FILE = {QStringLiteral("locks"), 2, &locksFilePath, &Cache::Locks, false, false}; /// See WorkingByteFile
 
-void SimpleSaveLocks(int fnum, QByteArray array)
+void writeLocksFileDirect(int fnum, QByteArray array)
 {
     writeWorkingByteFileDirect(*requireProject(), LOCKS_FILE, requireProject()->slices().fullFiles.at(fnum), array);
 }
 
-WorkingFileRead SimpleLoadLocks(int fnum, int expectedsize, QByteArray *array)
+WorkingFileRead readLocksFileDirect(int fnum, int expectedsize, QByteArray *array)
 {
     return readWorkingByteFileDirect(*requireProject(), LOCKS_FILE, requireProject()->slices().fullFiles.at(fnum), expectedsize, array);
 }
 
-void LoadLocks(int fnum)
+void loadLocks(int fnum)
 //Load the locks as a byte array
 {
     PixelBuffersLocker pixelsLocker;
@@ -45,7 +45,7 @@ void LoadLocks(int fnum)
     loadWorkingByteFile(project, LOCKS_FILE, project.settingsFileName(), true, fnum, project.locks());
 }
 
-void SaveLocks(int fnum)
+void saveLocks(int fnum)
 {
     PixelBuffersLocker pixelsLocker;
     saveWorkingByteFile(*requireProject(), LOCKS_FILE, fnum, requireProject()->locks());

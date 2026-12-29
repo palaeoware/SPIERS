@@ -38,16 +38,9 @@ void setSegmentImageLoadFailedHandler(const std::function<void(const QString &fi
     s_segmentImageLoadFailedHandler = handler;
 }
 
-bool SimpleLoadGreyData(int fnum, int seg, QImage *greydata)
+bool readSegmentFileDirect(int fnum, int seg, QImage *greydata)
 {
-    const ProjectSlices slices = requireProject()->slices();
-    return SimpleLoadGreyDataForFile(slices.fullFiles.at(fnum), seg, greydata);
-}
-
-bool SimpleLoadGreyDataForFile(const QString &fileName, int seg, QImage *greydata)
-{
-    QString Fname = fileName;
-    QString sfname = segmentFileStem(Fname, requireProject()->settingsFileName(), seg);
+    QString sfname = segmentFileStem(requireProject()->slices().fullFiles.at(fnum), requireProject()->settingsFileName(), seg);
 
     if (QFile(sfname + ".bmp").exists()) sfname += ".bmp";
     else if (QFile(sfname + ".png").exists()) sfname += ".png";
@@ -216,7 +209,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
     Caches[newcache]->CalcMySize();
 }
 
-void LoadGreyData(int fnum, int seg)
+void loadSegmentImage(int fnum, int seg)
 //Get info from segment file
 {
     PixelBuffersLocker pixelsLocker;
@@ -227,7 +220,7 @@ void LoadGreyData(int fnum, int seg)
     loadGreyInto(project, requireProject()->settingsFileName(), true, fnum, seg, greyArrays[seg]);
 }
 
-QImage ReadGreyForSlice(Project &project, const QString &workingFolder, int fnum, int seg)
+QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum, int seg)
 {
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QImage *slot = nullptr;
@@ -237,7 +230,7 @@ QImage ReadGreyForSlice(Project &project, const QString &workingFolder, int fnum
     return result;
 }
 
-void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
+void writeSegmentFileDirect(int fnum, int seg, QImage greydata)
 {
     const ProjectSlices slices = requireProject()->slices();
     QString Fname = slices.fullFiles.at(fnum);
@@ -259,7 +252,7 @@ void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
     }
 }
 
-void SaveGreyData(int fnum, int seg)
+void saveSegmentImage(int fnum, int seg)
 {
     PixelBuffersLocker pixelsLocker;
     QList<Cache *> &Caches = requireProject()->sliceCache().entries;
@@ -282,7 +275,7 @@ void SaveGreyData(int fnum, int seg)
 
     //and insert into cache
     //qDebug()<<"GCI3";
-    int newcache = GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
+    int newcache = obtainSliceCacheIndex(fnum); //gets index (may be new) for this to be cached in
 
     //Caching
     if (appSettings().cacheCompressionLevel() == 0)

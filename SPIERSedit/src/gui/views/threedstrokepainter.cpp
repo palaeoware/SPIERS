@@ -22,7 +22,10 @@
 #include "app/workprogress.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/views/paintbrush.h"
-#include "io/fileio.h"
+#include "io/slices/greyfiles.h"
+#include "io/slices/lockfiles.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
 #include "processing/display.h"
 #include "processing/generationmethod.h"
 #include "project/projectmanager.h"
@@ -192,33 +195,33 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
     EditorWorkScope editorWork;
 
     // Each mode loads only the buffers its brush reads and writes; the slices
-    // are saved through WriteAllData, which writes only what is dirty
+    // are saved through saveChangedSliceData, which writes only what is dirty
     auto loadForBrush = [](int file)
     {
         const int segmentCount = requireProject()->segmentCount();
         switch (requireProject()->currentMode())
         {
         case EditMode::Brighten:
-            for (int n = 0; n < segmentCount; n++) LoadGreyData(file, n);
+            for (int n = 0; n < segmentCount; n++) loadSegmentImage(file, n);
             break;
         case EditMode::Mask:
-            LoadMasks(file);
+            loadMasks(file);
             break;
         case EditMode::Lock:
-            LoadLocks(file);
+            loadLocks(file);
             break;
         case EditMode::Segment:
         {
             // The segment brush reads and writes the masks and locks only when it applies them;
             // when it does not, the buffers keep another slice's, unchanged, and are not saved
             const ProjectBrushSettings brushSettings = requireProject()->brushSettings();
-            for (int n = 0; n < segmentCount; n++) LoadGreyData(file, n);
-            if (brushSettings.segmentAppliesMasks) LoadMasks(file);
-            if (brushSettings.segmentAppliesLocks) LoadLocks(file);
+            for (int n = 0; n < segmentCount; n++) loadSegmentImage(file, n);
+            if (brushSettings.segmentAppliesMasks) loadMasks(file);
+            if (brushSettings.segmentAppliesLocks) loadLocks(file);
             break;
         }
         default: //recalc reads the colour data too
-            LoadAllData(file);
+            loadSliceData(file);
             break;
         }
     };
@@ -287,7 +290,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
             progress.stopRequested();
             sinceEvents.restart();
         }
-        WriteAllData(wfile);
+        saveChangedSliceData(wfile);
         if (progress.stopWasRequested()) //stop with this slice saved; the current slice is reloaded below
         {
             done = true;
@@ -358,15 +361,15 @@ past:
         {
             ThreeDStroke::loadSlice(record);
             ThreeDStroke::restore(record, false);
-            WriteAllData(record.slice);
+            saveChangedSliceData(record.slice);
         }
     }
     progress.end();
-    LoadAllData(requireProject()->currentFile());
+    loadSliceData(requireProject()->currentFile());
     if (cancelled && currentSliceBefore && keepRecords) //and the current slice as it was before the drag
     {
         ThreeDStroke::unpack(*currentSliceBefore, currentSliceBefore->before);
-        WriteAllData(requireProject()->currentFile());
+        saveChangedSliceData(requireProject()->currentFile());
     }
     guiState().brush().resize(requireProject()->brushSettings().size, PaintBrush::shapeFor(requireProject()->brushSettings().square, true), 0);
     guiState().setTimersPaused(timersWerePaused);

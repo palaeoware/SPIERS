@@ -16,7 +16,7 @@
  */
 
 #include "app/globals.h"
-#include "io/fileio.h"
+#include "io/slices/maskfiles.h"
 #include "gui/dialogs/deletemaskdialog.h"
 #include "project/mask.h"
 #include "project/outputobject.h"
@@ -119,16 +119,16 @@ void DeleteMaskDialog::on_buttonBox_accepted()
 
     progressBar->setMaximum(slices.files.count() + 1);
 
-    SaveMasks(requireProject()->currentFile());
+    saveMasks(requireProject()->currentFile());
     for (int i = 0; i < slices.files.count(); i++)
     {
-        LoadMasks(i);
+        loadMasks(i);
         for (int j = 0; j < maskBuffer.size(); j++) maskBuffer[j] = ToMasks[(quint8)maskBuffer[j]]; // new mask from table
-        SaveMasks(i);
+        saveMasks(i);
         progressBar->setValue(i + 1);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
     }
-    LoadMasks(requireProject()->currentFile());
+    loadMasks(requireProject()->currentFile());
 
     //Now hack apart the actual masksdetails list - move pointers as above
 

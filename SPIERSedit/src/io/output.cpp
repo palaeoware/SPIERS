@@ -20,7 +20,8 @@
 #include "io/exportprogress.h"
 #include "app/globals.h"
 #include "processing/curves.h"
-#include "io/fileio.h"
+#include "io/slices/greyfiles.h"
+#include "io/slices/maskfiles.h"
 #include "project/outputobject.h"
 #include "project/segment.h"
 #include "project/projectmanager.h"
@@ -153,8 +154,8 @@ void PopulateOutputArray (int *FullOutArrayCount, QByteArray *FullOutArray, int 
             int usefile = f + i;
             if ((usefile) >= slices.fileCount) usefile = slices.fileCount - 1; //off end! - can't go off start I hope. Just repeat last file
             {
-                for (int j = 0; j < segmentCount; j++) LoadGreyData(usefile, j);
-                LoadMasks(usefile);
+                for (int j = 0; j < segmentCount; j++) loadSegmentImage(usefile, j);
+                loadMasks(usefile);
 
                 if (output.xyDownsample * output.zDownsample == 1)
                 {
@@ -371,8 +372,8 @@ break2:
     }
 
     //restore settings for current file
-    for (int j = 0; j < segmentCount; j++) LoadGreyData(requireProject()->currentFile(), j);
-    LoadMasks(requireProject()->currentFile());
+    for (int j = 0; j < segmentCount; j++) loadSegmentImage(requireProject()->currentFile(), j);
+    loadMasks(requireProject()->currentFile());
 
     return;
 

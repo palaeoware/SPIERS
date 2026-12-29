@@ -20,7 +20,9 @@
 
 #include <QString>
 
-extern void LoadColourData(int fnum);
-extern bool SimpleLoadColourData(QString fname);
+/// Loads the source image of working slice @p fnum into the project's colour buffer, from the cache or the file
+extern void loadSourceImage(int fnum);
+/// Loads the source image @p fname into the project's colour buffer, without the cache; false if the user went on without it (black)
+extern bool loadSourceImageFile(QString fname);
 
 #endif // SOURCEIMAGEFILES_H

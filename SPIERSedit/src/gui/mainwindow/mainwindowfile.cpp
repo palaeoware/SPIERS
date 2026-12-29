@@ -23,6 +23,7 @@
 #include "gui/views/sliceimage.h"
 #include "io/datasetcopy.h"
 #include "io/fileio.h"
+#include "io/slices/slicefiles.h"
 #include "io/spe/legacysettings.h"
 #include "app/guistate.h"
 #include "gui/dialogs/moredialog.h"
@@ -53,7 +54,7 @@ void MainWindow::SaveSettings()
 
 void MainWindow::SaveProject()
 {
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(requireProject()->currentFile());
     WriteSettings();
     WriteSuperGlobals();
 }
@@ -211,7 +212,7 @@ void MainWindow::Start()
         geometry.fheight = sourceHeight / geometry.colMonoScale;
     });
 
-    LoadAllData(requireProject()->currentFile());
+    loadSliceData(requireProject()->currentFile());
     SliceSelectorList->setCurrentRow(requireProject()->currentFile());
 
     requireProject()->updateGeometry([sourceWidth](ProjectGeometry &geometry)
