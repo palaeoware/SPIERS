@@ -18,7 +18,7 @@
 #ifndef MASKFILES_H
 #define MASKFILES_H
 
-#include "io/slices/slicefileshared.h"
+#include "io/slices/workingfileread.h"
 
 #include <QByteArray>
 #include <QString>

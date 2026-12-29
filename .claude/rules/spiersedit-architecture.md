@@ -282,6 +282,7 @@ The slice files are read and written in `io/slices/` (`slicefiles.h` says how th
   on purpose: with "Tune cache for rendering" the locks (and the source image) are never cached; saving masks marks
   the slice changed; only masks clamp unknown mask numbers to 0 and have an off-thread read.
 - `slicefileshared` holds the read failure question (`retryRead()`), writing a file at once and the cache limit.
+  Only the files in `io/slices/` include it; `WorkingFileRead` (what a direct load found) is in `workingfileread.h`.
 - `TestProjectLifecycle::sliceFilesUnderEveryStorageSetting` pins what is written and cached under every file
   compression, cache compression and rendering setting; extend it when changing these files.
 

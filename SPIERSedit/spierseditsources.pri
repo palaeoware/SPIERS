@@ -65,6 +65,7 @@ HEADERS += \
     $$PWD/src/io/slices/maskfiles.h \
     $$PWD/src/io/slices/slicefiles.h \
     $$PWD/src/io/slices/slicefileshared.h \
+    $$PWD/src/io/slices/workingfileread.h \
     $$PWD/src/io/slices/sourceimagefiles.h \
     $$PWD/src/io/slices/workingbytefiles.h \
     $$PWD/src/io/slices/workingfilepaths.h \

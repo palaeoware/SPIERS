@@ -1,6 +1,7 @@
 /**
  * @file
- * Header: What the slice file readers and writers share: the read failure question, the cache size, writing a file at once
+ * Header: What the slice file readers and writers share: the read failure question, the cache size, writing a file at once.
+ * Only for the files in io/slices; other code includes the header of the buffer it reads or writes
  *
  * All SPIERS code is released under the GNU General Public License.
  * See LICENSE.md files in the programme directory.
@@ -18,23 +19,13 @@
 #ifndef SLICEFILESHARED_H
 #define SLICEFILESHARED_H
 
+#include "io/slices/workingfileread.h"
+
 #include <QString>
 #include <QtGlobal>
 
 class Project;
 class QByteArray;
-
-/**
- *
- * What a direct load of a slice's masks or locks file found.
- *
- **/
-enum class WorkingFileRead
-{
-    Read,      /// The file was read into the array
-    Missing,   /// There is no file (or it is empty): the slice has none
-    Unreadable /// The file could not be read and the user went on without it (reportReadFailure())
-};
 
 /// The slice cache memory limit from the Cache Memory setting
 qint64 cacheMemoryLimit();

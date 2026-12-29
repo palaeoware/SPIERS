@@ -18,7 +18,7 @@
 #ifndef LOCKFILES_H
 #define LOCKFILES_H
 
-#include "io/slices/slicefileshared.h"
+#include "io/slices/workingfileread.h"
 
 #include <QByteArray>
 
