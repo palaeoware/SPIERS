@@ -55,7 +55,6 @@ extern void ReadSettings();
 extern void DumpSettings();
 extern void ApplyDefaultSettings();
 extern void WriteAllData(int fnum);
-extern void SaveMasks(int fnum);
 extern void InvalidateAllGreyCaches(); //use after segment delete
 extern void ClearCache();
 extern int CacheIndex(int fnum);

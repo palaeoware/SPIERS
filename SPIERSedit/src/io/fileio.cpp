@@ -190,18 +190,6 @@ int CacheIndex(int fnum)
     return requireProject()->sliceCache().indexOf(fnum);
 }
 
-void CacheDebug(int i, QString message)
-{
-    QList<Cache *> &Caches = requireProject()->sliceCache().entries;
-    const ProjectSlices slices = requireProject()->slices();
-    qDebug() << message << " cache#" << i << " fnum" << Caches[i]->Filenum << "=" << slices.files[Caches[i]->Filenum] << "Size" << Caches[i]->Size;
-    qDebug() << "  ColCompressed " << Caches[i]->ColDataCompressed << " ColData" << Caches[i]->ColData;
-    qDebug() << "  Locks" << Caches[i]->Locks << "  Masks" << Caches[i]->Masks;
-    qDebug() << "  ColData" << Caches[i]->ColDataCompressed;
-    for (int j = 0; j < Caches[i]->GreyData.count(); j++)
-        qDebug() << "    GD " << j << " Comp " << Caches[i]->GreyData[j]->CompressedData << " Norm" << Caches[i]->GreyData[j]->Data;
-}
-
 int GetCacheIndex(int fnum)
 {
     return requireProject()->sliceCache().obtainIndex(fnum, requireProject()->segmentCount(), cacheMemoryLimit());
@@ -632,135 +620,6 @@ QImage ReadGreyForSlice(Project &project, const QString &workingFolder, int fnum
     return result;
 }
 
-/*
-void OldLoadGreyData(int fnum, int seg)
-//Get info from segment file
-{
-    QList<QImage *> &greyArrays = requireProject()->greyArrays();
-    const int segmentCount = requireProject()->segmentCount();
-    const ProjectSlices slices = requireProject()->slices();
-    const ProjectGeometry geometry = requireProject()->geometry();
-    {
-        //check cache
-        int i=CacheIndex(fnum);
-
-        if (i>=0)
-        {
-            CacheDebug(i,"Found cache for this file (reload greys)");
-            //Use cache copy
-            if (Caches[i]->GreyData.count()>seg) //i.e. if there are enough entries - should always be true
-                {
-                    if (Caches[i]->GreyData[seg]>0) //i.e. if there's an object there - ditto
-                    {
-                        bool found=false;
-                        if (Caches[i]->GreyData[seg]->Compressed==false && Caches[i]->GreyData[seg]->Data)  //not compressed, data exists
-                        {
-                            qDebug()<<"Loading a cached copy"<<GAdelete[seg]<<greyArrays[seg];
-                            if (GAdelete[seg]) if (greyArrays[seg]) delete greyArrays[seg];
-                            greyArrays[seg]->load(slices.files[fnum]);
-                            greyArrays[seg] = Caches[i]->GreyData[seg]->Data;
-                            Caches[i]->GreyData[seg]->Compressed=false;
-                            GAdelete[i]=false;
-                            found=true;
-                            goto past;
-                        }
-                        else
-                        if (Caches[i]->GreyData[seg]->Compressed==true && Caches[i]->GreyData[seg]->CompressedData)//compressed data
-                        {
-                            if (GAdelete[seg])  if (greyArrays[seg]) delete greyArrays[seg];
-                            if (Caches[i]->GreyData[seg]->Data) delete Caches[i]->GreyData[seg]->Data;  //delete any uncomp data
-                            greyArrays[seg]=new QImage;
-                            greyArrays[seg]->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
-                            Caches[i]->GreyData[seg]->Compressed=true;
-                            GAdelete[i]=true;
-                            found=true;
-                        }
-                        if (found==false) goto past; //bodgy structure or what!
-                    }
-                     else goto past;
-                } //isn't an entry after all
-                else goto past;
-        }
-        else
-        {
-    past:  //so can get here with a valid cache entry but no grey file
-            qDebug()<<"Didn't find cache entry, loading from disk";
-
-            int lastsep, lastdot;
-            QString Fname = slices.files.at(fnum);
-            lastsep=Fname.lastIndexOf("\\");  //this is last separator in path
-            lastdot=Fname.lastIndexOf(".");
-            QString sfname=Fname.left(lastsep);
-            QString actfn=Fname.mid(lastsep+1, lastdot-lastsep-1);
-            QString temp = "/" + requireProject()->settingsFileName() + "/" + "s";
-            QString t2 = QString::asprintf("%d_", seg + 1);
-            temp.append(t2); temp.append(actfn);
-            sfname.append(temp);
-
-            if (QFile(sfname+".bmp").exists()) sfname+=".bmp";
-            else if (QFile(sfname+".png").exists()) sfname+=".png";
-            //Load it from disk
-            QImage *Data;
-
-            QFile f(sfname);
-            if ((f.exists()))
-            {
-                Data = new QImage(sfname);
-            }
-            else
-            {
-                Data = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
-                //set up the CLUT
-                QVector <QRgb> clut(256);
-
-                for (int i=0; i<256; i++)
-                    clut[i]=qRgb(i,i,i);
-                Data->setColorTable(clut);
-            }
-
-            if (Data->isNull()) Error("Couldn't load segment image, oh dear!  " + sfname);
-            greyArrays[seg] = Data; //assign to seg array
-
-            //Store in cache
-            int newcache=GetCacheIndex(fnum); //gets index (may be new) for this to be cached in
-            //add new entries for segments
-
-            if (appSettings().cacheCompressionLevel()==0)
-            {
-                //delete any compressed data
-                if ( Caches[newcache]->GreyData[seg]->CompressedData) {qDebug()<<"Deleting some compressed data";delete Caches[newcache]->GreyData[seg]->CompressedData;}
-                //shouldn't be any uncomp data at all!
-                if (Caches[newcache]->GreyData[seg]->Data) {qDebug ("Found  data in loadgrey - shouldn't be any!"); delete Caches[newcache]->GreyData[seg]->Data;}
-
-                Caches[newcache]->GreyData[seg]->Data= Data; //Store copy of this data
-                GAdelete[seg]=false; //there's a cache copy of this, so don't delete it!
-                Caches[newcache]->GreyData[seg]->Compressed=false;
-            }
-            else
-            {
-                //delete any uncompressed data - unless a grey array also points to it? A sanity check!
-                if ( Caches[newcache]->GreyData[seg]->Data)
-                {
-                    for (int j=0; j<segmentCount; j++) if (greyArrays[j]==Caches[j]->GreyData[seg]->Data) goto past2;
-                    delete Caches[newcache]->GreyData[seg]->Data;
-                }//shouldn't be any uncomp data at all!
-past2:
-                if (Caches[newcache]->GreyData[seg]->CompressedData) Error ("Found  data in loadgrey(comp) - shouldn't be any!");
-
-                Caches[newcache]->GreyData[seg]->CompressedData=new QByteArray;
-                QBuffer buffer(Caches[newcache]->GreyData[seg]->CompressedData);
-                buffer.open(QIODevice::WriteOnly);
-                Data->save(&buffer, "PNG"); // writes image into ba in PNG format
-                GAdelete[seg]=true; //there's no cache copy of this, so DO delete it when replacing!
-                Caches[newcache]->GreyData[seg]->Compressed=true;
-            }
-            Caches[newcache]->CalcMySize();
-
-        }
-    }
-    ProjectManager::legacyMutex().unlock();
-}
-*/
 void WriteAllData(int fnum)
 {
     const QList<Segment *> segments = requireProject()->segments();
@@ -776,9 +635,6 @@ void WriteAllData(int fnum)
     if (requireProject()->locksDirty()) SaveLocks(fnum);
     requireProject()->setMasksDirty(false);
     requireProject()->setLocksDirty(false);
-
-//  for (int i=0; i<Caches.count(); i++)
-//       CacheDebug(i,"");
 }
 
 void SimpleSaveGreyData(int fnum, int seg, QImage greydata)
