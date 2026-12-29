@@ -53,6 +53,8 @@ private slots:
     void sourceRecompressionToGreyJpgWritesGreyFiles();
     void workingRecompressionStopsOnEscape();
     void workingRecompressionConvertsEverySlice();
+    void sliceFilesUnderEveryStorageSetting();
+    void directSliceFileAccessUsesTheFullSliceList();
     void sourceRecompressionStopsOnEscape_data();
     void sourceRecompressionStopsOnEscape();
     void addSegmentStopsOnEscape();

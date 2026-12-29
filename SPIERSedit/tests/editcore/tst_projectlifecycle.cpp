@@ -41,6 +41,7 @@
 #include "project/segment.h"
 #include "gui/dialogs/settingsdialog.h"
 #include "gui/dialogs/slicespacingdialog.h"
+#include "project/slicecache.h"
 #include "project/slicewriter.h"
 #include "statedump.h"
 #include "testharness.h"
@@ -53,6 +54,7 @@
 #include <QApplication>
 #include <QDockWidget>
 #include <QMouseEvent>
+#include <QMutexLocker>
 #include <QStyle>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -1652,6 +1654,273 @@ void TestProjectLifecycle::workingRecompressionConvertsEverySlice()
     QCOMPARE(everySliceFingerprint(), before);
     ClearCache();
     QCOMPARE(everySliceFingerprint(), before);
+}
+
+namespace
+{
+
+/// The working file @p prefix + source slice @p fullSlice's name + @p extension
+QString workingFileOf(const QString &prefix, int fullSlice, const QString &extension)
+{
+    const QString source = requireProject()->slices().fullFiles.at(fullSlice);
+    const int lastSeparator = qMax(source.lastIndexOf(QLatin1Char('\\')), source.lastIndexOf(QLatin1Char('/')));
+    const int lastDot = source.lastIndexOf(QLatin1Char('.'));
+    return source.left(lastSeparator) + QStringLiteral("/") + requireProject()->settingsFileName() + QStringLiteral("/") + prefix
+           + source.mid(lastSeparator + 1, lastDot - lastSeparator - 1) + extension;
+}
+
+/// "raw" if @p size is @p rawSize bytes, else "compressed"
+QString storedForm(qsizetype size, qsizetype rawSize)
+{
+    return size == rawSize ? QStringLiteral("raw") : QStringLiteral("compressed");
+}
+
+/// The working files of source slice @p fullSlice: masks and locks raw or compressed, the segment files' formats
+QString workingFilesOf(int fullSlice)
+{
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const qsizetype pixels = static_cast<qsizetype>(geometry.fwidth) * geometry.fheight;
+    const QFileInfo masks(workingFileOf(QStringLiteral("m_"), fullSlice, QStringLiteral(".bmp")));
+    const QFileInfo locks(workingFileOf(QStringLiteral("l_"), fullSlice, QStringLiteral(".bmp")));
+    QStringList segments;
+    for (int segment = 0; segment < requireProject()->segmentCount(); segment++)
+    {
+        const QString stem = workingFileOf(QStringLiteral("s%1_").arg(segment + 1), fullSlice, QString());
+        QStringList formats;
+        if (QFile::exists(stem + QStringLiteral(".bmp")))
+        {
+            formats << QStringLiteral("bmp");
+        }
+        if (QFile::exists(stem + QStringLiteral(".png")))
+        {
+            formats << QStringLiteral("png");
+        }
+        segments << (formats.isEmpty() ? QStringLiteral("none") : formats.join(QLatin1Char('+')));
+    }
+    return QStringLiteral("masks %1, locks %2, segments %3")
+           .arg(masks.exists() ? storedForm(masks.size(), pixels) : QStringLiteral("none"),
+                locks.exists() ? storedForm(locks.size(), pixels * 2) : QStringLiteral("none"), segments.join(QStringLiteral(", ")));
+}
+
+/// What the slice cache holds of working slice @p slice (read without marking it used)
+QString sliceCacheContents(int slice)
+{
+    SliceCache &cache = requireProject()->sliceCache();
+    QMutexLocker<QRecursiveMutex> locker(&cache.mutex());
+    const Cache *entry = nullptr;
+    for (const Cache *candidate : std::as_const(cache.entries))
+    {
+        if (candidate->Filenum == slice)
+        {
+            entry = candidate;
+        }
+    }
+    if (entry == nullptr)
+    {
+        return QStringLiteral("not cached");
+    }
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const qsizetype pixels = static_cast<qsizetype>(geometry.fwidth) * geometry.fheight;
+    QString colour = QStringLiteral("none");
+    if (entry->ColData != nullptr)
+    {
+        colour = QStringLiteral("image");
+    }
+    else if (entry->ColDataCompressed != nullptr)
+    {
+        colour = entry->ColDataCompressed->startsWith("\x89PNG") ? QStringLiteral("png") : QStringLiteral("jpg");
+    }
+    QStringList segments;
+    for (const CacheGreyData *grey : entry->GreyData)
+    {
+        segments << (grey->Data != nullptr ? QStringLiteral("image") : grey->CompressedData != nullptr ? QStringLiteral("png") : QStringLiteral("none"));
+    }
+    return QStringLiteral("colour %1, masks %2, locks %3, segments %4")
+           .arg(colour, entry->Masks != nullptr ? storedForm(entry->Masks->size(), pixels) : QStringLiteral("none"),
+                entry->Locks != nullptr ? storedForm(entry->Locks->size(), pixels * 2) : QStringLiteral("none"), segments.join(QStringLiteral(", ")));
+}
+
+/// Whether @p first and @p second have the same pixels (not the row padding)
+bool sameGreyPixels(const QImage &first, const QImage &second)
+{
+    const ProjectGeometry geometry = requireProject()->geometry();
+    return hashImageRows(&first, geometry.fwidth, geometry.fheight) == hashImageRows(&second, geometry.fwidth, geometry.fheight);
+}
+
+/// The shown slice's masks, locks and segment 0 (copies)
+struct ShownSlice
+{
+    QByteArray masks;
+    QByteArray locks;
+    QImage grey;
+};
+
+ShownSlice shownSlice()
+{
+    PixelBuffersLocker pixelsLocker;
+    return {requireProject()->masks(), requireProject()->locks(), requireProject()->greyArrays().at(0)->copy()};
+}
+
+/// "same" if @p same, else "different"
+QString sameOrNot(bool same)
+{
+    return same ? QStringLiteral("same") : QStringLiteral("different");
+}
+
+}
+
+/**
+ *
+ * One slice painted, saved, and read back from the slice cache, from its
+ * files, by the direct reads resample uses and by the reads the 3D preview
+ * thread uses, under every file compression, cache compression and "Tune
+ * cache for rendering" setting the Settings dialog offers. Records what is
+ * written and what the cache keeps (with rendering tuned, the source image
+ * and the locks are never cached). Baseline before the slice file code moves
+ * out of fileio.cpp.
+ *
+ **/
+void TestProjectLifecycle::sliceFilesUnderEveryStorageSetting()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_slice_files");
+    spec.slices = 4;
+    spec.seed = 85;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const int cacheMemoryBefore = appSettings().cacheMemoryMB();
+    appSettings().setCacheMemoryMB(512); // room for every slice, whatever the run's cache size
+    auto restore = qScopeGuard([cacheMemoryBefore]
+    {
+        appSettings().setCacheMemoryMB(cacheMemoryBefore);
+        appSettings().setFileCompressionLevel(0);
+        appSettings().setCacheCompressionLevel(cacheCompressionLevel());
+        appSettings().setRenderCache(false);
+        ClearCache();
+    });
+    Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1, to paint with
+    requireProject()->setCurrentSegment(0);
+    const QString workingFolder = requireProject()->settingsFileName();
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const int pixels = geometry.fwidth * geometry.fheight;
+
+    QStringList lines;
+    int round = 0;
+    for (int fileLevel : {0, 1, 9})
+    {
+        for (int cacheLevel : {0, 1, 9})
+        {
+            for (bool renderCache : {false, true})
+            {
+                appSettings().setFileCompressionLevel(fileLevel);
+                appSettings().setCacheCompressionLevel(cacheLevel);
+                appSettings().setRenderCache(renderCache);
+                Harness::gotoSlice(0);
+                ClearCache(); // as the Settings dialog does
+                Harness::gotoSlice(1);
+                Harness::endStroke();
+                const int x = 10 + round * 3;
+                guiState().brush().resize(2, PaintBrush::Shape::Round, 0);
+                guiState().brush().lock(x, 20, 255);
+                guiState().brush().mask(x, 40, 1);
+                guiState().brush().brighten(x, 60, 0, 60);
+                Harness::endStroke();
+                const QString painted = Harness::currentSliceFingerprint();
+                const ShownSlice shown = shownSlice();
+
+                Harness::gotoSlice(2);
+                requireProject()->sliceWriter().flush();
+                lines << QStringLiteral("file %1, cache %2, %3:").arg(fileLevel).arg(cacheLevel)
+                      .arg(renderCache ? QStringLiteral("tuned for rendering") : QStringLiteral("not tuned"));
+                lines << QStringLiteral("  written: ") + workingFilesOf(1);
+                lines << QStringLiteral("  cached after saving: ") + sliceCacheContents(1);
+
+                Harness::gotoSlice(1);
+                lines << QStringLiteral("  read back after saving: ") + sameOrNot(Harness::currentSliceFingerprint() == painted);
+
+                QByteArray directMasks;
+                QByteArray directLocks;
+                QImage directGrey;
+                const bool masksRead = SimpleLoadMasks(1, pixels, &directMasks) == WorkingFileRead::Read;
+                const bool locksRead = SimpleLoadLocks(1, pixels * 2, &directLocks) == WorkingFileRead::Read;
+                const bool greyRead = SimpleLoadGreyData(1, 0, &directGrey);
+                lines << QStringLiteral("  direct reads: masks %1, locks %2, segment %3")
+                      .arg(sameOrNot(masksRead && directMasks == shown.masks), sameOrNot(locksRead && directLocks == shown.locks),
+                           sameOrNot(greyRead && sameGreyPixels(directGrey, shown.grey)));
+                lines << QStringLiteral("  preview thread reads: masks %1, segment %2")
+                      .arg(sameOrNot(ReadMasksForSlice(*requireProject(), workingFolder, 1) == shown.masks),
+                           sameOrNot(sameGreyPixels(ReadGreyForSlice(*requireProject(), workingFolder, 1, 0), shown.grey)));
+
+                Harness::gotoSlice(2);
+                ClearCache();
+                Harness::gotoSlice(1);
+                lines << QStringLiteral("  read back from the files: ") + sameOrNot(Harness::currentSliceFingerprint() == painted);
+                lines << QStringLiteral("  cached after reading the files: ") + sliceCacheContents(1);
+                round++;
+            }
+        }
+    }
+    QVERIFY(DialogResponder::instance()->messages().isEmpty());
+    VERIFY_GOLDEN(QStringLiteral("lifecycle_slice_files"), lines);
+}
+
+/**
+ *
+ * With z sampling, the editor reads and writes working slice n (the n-th
+ * sampled source slice), while the direct reads and writes resample uses
+ * take the number of the source slice: on every 2nd slice, working slice 1
+ * is source slice 2. Baseline before the slice file code moves out of
+ * fileio.cpp.
+ *
+ **/
+void TestProjectLifecycle::directSliceFileAccessUsesTheFullSliceList()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_slice_files_sampled");
+    spec.slices = 6;
+    spec.seed = 86;
+    spec.zSparsity = 2;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    QCOMPARE(requireProject()->slices().fileCount, 3);
+    requireProject()->setCurrentSegment(0);
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const int pixels = geometry.fwidth * geometry.fheight;
+
+    // Painted on working slice 1, read directly as source slice 2
+    Harness::gotoSlice(1);
+    Harness::endStroke();
+    guiState().brush().resize(3, PaintBrush::Shape::Round, 0);
+    guiState().brush().lock(20, 20, 255);
+    guiState().brush().brighten(30, 30, 0, 60);
+    Harness::endStroke();
+    const ShownSlice shown = shownSlice();
+    Harness::gotoSlice(0);
+    requireProject()->sliceWriter().flush();
+    QByteArray directLocks;
+    QImage directGrey;
+    QVERIFY(SimpleLoadLocks(2, pixels * 2, &directLocks) == WorkingFileRead::Read);
+    QCOMPARE(directLocks, shown.locks);
+    QVERIFY(SimpleLoadGreyData(2, 0, &directGrey));
+    QVERIFY(sameGreyPixels(directGrey, shown.grey));
+    QVERIFY(SimpleLoadLocks(1, pixels * 2, &directLocks) == WorkingFileRead::Missing);
+
+    // Written directly as source slice 4, shown on working slice 2
+    Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1, so it is not read as mask 0
+    QByteArray masks(pixels, 0);
+    masks[5] = 1;
+    SimpleSaveMasks(4, masks);
+    QByteArray locks(pixels * 2, 0);
+    locks[pixels] = static_cast<char>(255);
+    SimpleSaveLocks(4, locks);
+    ClearCache();
+    Harness::gotoSlice(2);
+    QCOMPARE(shownSlice().locks, locks);
+    QCOMPARE(shownSlice().masks, masks);
+    QVERIFY(QFile::exists(workingFileOf(QStringLiteral("l_"), 4, QStringLiteral(".bmp"))));
+    QVERIFY(!QFile::exists(workingFileOf(QStringLiteral("l_"), 3, QStringLiteral(".bmp")))); // not a working slice
+    Harness::gotoSlice(0);
+    QVERIFY(DialogResponder::instance()->messages().isEmpty());
 }
 
 /**
