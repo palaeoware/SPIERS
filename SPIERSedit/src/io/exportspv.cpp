@@ -216,7 +216,7 @@ void ExportSPV::makeMergeObject(Project &project, int *fullOutArrayCount, QByteA
             }
             else
             {
-                PopulateOutputArray(project, fullOutArrayCount, fullOutArray, &count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
+                populateOutputArray(project, fullOutArrayCount, fullOutArray, &count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
                 if (out != nullptr) populateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->resample, trigArray, trigCount);
             }
         }
@@ -342,7 +342,7 @@ void ExportSPV::doOutputRecursive(Project &project, QList<int> *translationtable
                 if (out == nullptr) count = 0;
                 else count = -1;
 
-                PopulateOutputArray(project, &fullOutArrayCount, &fullOutArray, &count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
+                populateOutputArray(project, &fullOutArrayCount, &fullOutArray, &count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
 
                 QVector<double> trigArray;
                 int trigCount = 0;

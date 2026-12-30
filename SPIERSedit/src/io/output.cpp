@@ -68,7 +68,7 @@ bool freached(int f, int to, int from)
 }
 
 
-void PopulateOutputArray (Project &project, int *fullOutArrayCount, QByteArray *fullOutArray, int *count, int firstOutputFile, int lastOutputFile, int object, int awidth, int aheight, ExportProgress *progress)
+void populateOutputArray(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray, int *count, int firstOutputFile, int lastOutputFile, int object, int awidth, int aheight, ExportProgress *progress)
 {
     PixelBuffersLocker pixelsLocker(project);
     const ProjectOutputSettings output = project.outputSettings();
