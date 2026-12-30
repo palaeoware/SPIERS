@@ -380,16 +380,16 @@ void PaintBrush::resize(int size, Shape shape, double offset)
         //do vertical sweeps first
         for (int x = 0 - max; x < max; x++)
         {
-            QList <int> TY;
+            QList <int> ty;
             int i = -1;
-            while ((i = xPos.indexOf(x, i + 1)) != -1) TY.append(yPos[i]);
+            while ((i = xPos.indexOf(x, i + 1)) != -1) ty.append(yPos[i]);
 
-            if (TY.count())
+            if (ty.count())
             {
-                std::sort(TY.begin(), TY.end()); //replaced qSort
+                std::sort(ty.begin(), ty.end()); //replaced qSort
                 bool on = false;
-                int last = TY[0] - 2;
-                foreach (int y, TY)
+                int last = ty[0] - 2;
+                foreach (int y, ty)
                 {
                     if (y != last + 1)
                     {
@@ -417,17 +417,17 @@ void PaintBrush::resize(int size, Shape shape, double offset)
         //Now horizontal
         for (int y = 0 - max; y < max; y++)
         {
-            QList <int> TX;
+            QList <int> tx;
             int i = -1;
-            while ((i = yPos.indexOf(y, i + 1)) != -1) TX.append(xPos[i]);
+            while ((i = yPos.indexOf(y, i + 1)) != -1) tx.append(xPos[i]);
 
-            if (TX.count())
+            if (tx.count())
             {
-                std::sort(TX.begin(), TX.end());
+                std::sort(tx.begin(), tx.end());
 
                 bool on = false;
-                int last = TX[0] - 2;
-                foreach (int x, TX)
+                int last = tx[0] - 2;
+                foreach (int x, tx)
                 {
                     if (x != last + 1)
                     {
@@ -573,7 +573,7 @@ bool PaintBrush::threeDBrushReaches(double offset, Shape shape) const
     return section > 0.0 && sectionCoverage(0, 0, section, shape) >= 0.5;
 }
 
-void PaintBrush::threeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape)
+void PaintBrush::threeDBrushPixels(QList <int> *pixelsX, QList <int> *pixelsY, int *pointCount, double offset, Shape shape)
 {
     const ProjectPtr project = requireProject();
     //returns the pixels of the 3D brush's section on a slice offset slices away (in stretch units), about the
@@ -591,14 +591,14 @@ void PaintBrush::threeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCou
             {
                 if (sectionCoverage(x, y, section, shape) >= 0.5 && (shape != Shape::Ball || insideSmallRound(x, y, size)))
                 {
-                    *X << x;
-                    *Y << y;
+                    *pixelsX << x;
+                    *pixelsY << y;
                 }
             }
         }
     }
 
-    *PointCount = X->count();
+    *pointCount = pixelsX->count();
 }
 
 
@@ -615,27 +615,27 @@ bool PaintBrush::draw(int x, int y)
     const ProjectPtr project = requireProject();
     const ProjectGeometry geometry = project->geometry();
     int n;
-    bool NoRecreateFlag = false;
-    QPen MyPen;
+    bool noRecreateFlag = false;
+    QPen pen;
     qreal rcms = static_cast<qreal>(geometry.colMonoScale);
     qreal rx1, rx2, ry1, ry2;
     int lx, ly;
 
     if (guiState().active() == false) return false;
     QGraphicsLineItem *temp;
-    MyPen.setCosmetic(true);
-    MyPen.setColor(QColor(102, 153, 255));
-    MyPen.setWidth(2);
+    pen.setCosmetic(true);
+    pen.setColor(QColor(102, 153, 255));
+    pen.setWidth(2);
 
     //first check to see if we need to recreate or just move lines
-    if (lineList.count() == topLinesCount + bottomLinesCount + leftLinesCount + rightLinesCount) NoRecreateFlag = true;
-    if (restartFlag) NoRecreateFlag = false; //on a reload you need to redo it all - no lines left!
+    if (lineList.count() == topLinesCount + bottomLinesCount + leftLinesCount + rightLinesCount) noRecreateFlag = true;
+    if (restartFlag) noRecreateFlag = false; //on a reload you need to redo it all - no lines left!
 
-    if (NoRecreateFlag) for (n = 0; n < lineList.count(); n++) lineList[n]->setVisible(false);
+    if (noRecreateFlag) for (n = 0; n < lineList.count(); n++) lineList[n]->setVisible(false);
 
 
     //remove list
-    if (!NoRecreateFlag)
+    if (!noRecreateFlag)
     {
         if (!restartFlag) qDeleteAll(lineList.begin(), lineList.end());
         lineList.clear();
@@ -659,14 +659,14 @@ bool PaintBrush::draw(int x, int y)
             rx2 = rx1;
             ry1 = static_cast<qreal>(ly) * rcms;
             ry2 = (static_cast<qreal>(ly) + 1) * rcms;
-            if (NoRecreateFlag)
+            if (noRecreateFlag)
             {
                 lineList[counter]->setLine (rx1, ry1, rx2, ry2);
                 lineList[counter++]->setVisible(true);
             }
             else
             {
-                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, pen);
                 temp->setZValue(1);
                 lineList.append(temp);
             }
@@ -684,14 +684,14 @@ bool PaintBrush::draw(int x, int y)
             rx2 = rx1;
             ry1 = static_cast<qreal>(ly) * rcms;
             ry2 = (static_cast<qreal>(ly) + 1) * rcms;
-            if (NoRecreateFlag)
+            if (noRecreateFlag)
             {
                 lineList[counter]->setLine (rx1, ry1, rx2, ry2);
                 lineList[counter++]->setVisible(true);
             }
             else
             {
-                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, pen);
                 temp->setZValue(1);
                 lineList.append(temp);
             }
@@ -709,14 +709,14 @@ bool PaintBrush::draw(int x, int y)
             rx2 = (static_cast<qreal>(lx) + 1) * rcms;
             ry1 = (static_cast<qreal>(ly) + 1) * rcms;
             ry2 = ry1;
-            if (NoRecreateFlag)
+            if (noRecreateFlag)
             {
                 lineList[counter]->setLine (rx1, ry1, rx2, ry2);
                 lineList[counter++]->setVisible(true);
             }
             else
             {
-                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, pen);
                 temp->setZValue(1);
                 lineList.append(temp);
             }
@@ -734,14 +734,14 @@ bool PaintBrush::draw(int x, int y)
             rx2 = (static_cast<qreal>(lx) + 1) * rcms;
             ry1 = (static_cast<qreal>(ly)) * rcms;
             ry2 = ry1;
-            if (NoRecreateFlag)
+            if (noRecreateFlag)
             {
                 lineList[counter]->setLine (rx1, ry1, rx2, ry2);
                 lineList[counter++]->setVisible(true);
             }
             else
             {
-                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, pen);
                 temp->setZValue(1);
                 lineList.append(temp);
             }
@@ -762,18 +762,18 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
     const int segmentCount = project->segmentCount();
     const ProjectGeometry geometry = project->geometry();
     int n;
-    int soft_effect = 10 - g_mainWindow->mainToolboxPanel->spinSoft->value();
+    int softEffect = 10 - g_mainWindow->mainToolboxPanel->spinSoft->value();
     //work out real values for this
-    int soft_start = static_cast<int>((static_cast<double>(soft_effect)   * static_cast<double>(radius) / 10.0));
-    //soft_start is distance out if pixels for softing to start
+    int softStart = static_cast<int>((static_cast<double>(softEffect)   * static_cast<double>(radius) / 10.0));
+    //softStart is distance out if pixels for softing to start
     uchar *data;
     int pos;
     int val;
     int xoff, yoff;
     int ax, ay;
     int high, seg, temp;
-    double divisor = static_cast<double>(radius) - static_cast<double>(soft_start);
-    int act_effect = effect; // won't get changed if no soft-brushing
+    double divisor = static_cast<double>(radius) - static_cast<double>(softStart);
+    int actEffect = effect; // won't get changed if no soft-brushing
 
     if (segments[segment]->locked) return;
     xoff = x / geometry.colMonoScale;
@@ -795,15 +795,15 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
                         int pos4 = ay * geometry.fwidth4 + ax;
                         //work out distance
 
-                        if (soft_effect != 10)
+                        if (softEffect != 10)
                         {
-                            if (dist[n] > soft_start) //Will be a soft_effect
-                                act_effect = static_cast<int>(static_cast<double>(effect) * (static_cast<double>(divisor - (dist[n] - soft_start))) / divisor);
+                            if (dist[n] > softStart) //Will be a softEffect
+                                actEffect = static_cast<int>(static_cast<double>(effect) * (static_cast<double>(divisor - (dist[n] - softStart))) / divisor);
                             else
-                                act_effect = effect;
+                                actEffect = effect;
                         }
 
-                        if (dirtyBuffer.at(pos) < qAbs(act_effect))
+                        if (dirtyBuffer.at(pos) < qAbs(actEffect))
                         {
                             if (flag)
                             {
@@ -828,31 +828,31 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
                                 else
                                 {
                                     val = static_cast<int>(data[pos4]);
-                                    if (act_effect < 0)
+                                    if (actEffect < 0)
                                     {
-                                        val += act_effect + dirtyBuffer.at(pos);
+                                        val += actEffect + dirtyBuffer.at(pos);
                                         if (val < 0) val = 0;
                                     }
                                     else
                                     {
-                                        val += act_effect - dirtyBuffer.at(pos);
+                                        val += actEffect - dirtyBuffer.at(pos);
                                         if (val > 255) val = 255;
                                     }
                                     data[pos4] = static_cast<uchar>(val);
-                                    dirtyBuffer[pos] = static_cast<uchar>(qAbs(act_effect));
+                                    dirtyBuffer[pos] = static_cast<uchar>(qAbs(actEffect));
                                 }
                             }
                             else
                             {
                                 val = static_cast<int>(data[pos4]);
-                                if (act_effect < 0)
-                                    val += act_effect + dirtyBuffer.at(pos);
+                                if (actEffect < 0)
+                                    val += actEffect + dirtyBuffer.at(pos);
                                 else
-                                    val += act_effect - dirtyBuffer.at(pos);
+                                    val += actEffect - dirtyBuffer.at(pos);
                                 if (val > 255) val = 255;
                                 else if (val < 0) val = 0;
                                 data[pos4] = static_cast<uchar>(val);
-                                dirtyBuffer[pos] = static_cast<uchar>(qAbs(act_effect));
+                                dirtyBuffer[pos] = static_cast<uchar>(qAbs(actEffect));
                             }
                         }
                     }

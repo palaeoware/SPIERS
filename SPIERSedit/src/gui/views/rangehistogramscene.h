@@ -42,7 +42,7 @@ private:
     int selectedtop;
     int selectedbottom;
     void mouseUp();
-    void doMouse(int x, int y, Qt::MouseButton PressedButton);
+    void doMouse(int x, int y, Qt::MouseButton pressedButton);
     int closestbase(int x, int *dist);
     int closesttop(int x, int *dist);
     int limitTop(int x);

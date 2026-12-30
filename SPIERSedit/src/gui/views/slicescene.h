@@ -50,7 +50,7 @@ private:
     void doAction(int x, int y);
     void mouseUp();
     bool keepThreeDStrokeUndo(const QList<QPoint> &path);
-    void doMouse(int x, int y, StrokeButton PressedButton);
+    void doMouse(int x, int y, StrokeButton pressedButton);
     QElapsedTimer mousetimer;
     int currentClosestNode;
     bool automaticCurveDrag;

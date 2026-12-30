@@ -186,7 +186,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
 {
     const ProjectPtr project = requireProject();
     PixelBuffersLocker pixelsLocker(*project);
-    QVector<uchar> LCE_sample; /// Recalc in LCE generation: each slice's grey sample
+    QVector<uchar> lceSample; /// Recalc in LCE generation: each slice's grey sample
     const ProjectSlices slices = project->slices();
     const QRect area = ThreeDStroke::pathArea(*project, path);
     QList<ThreeDStrokeSlice> painted; //each slice painted here, before and after
@@ -235,7 +235,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
 
     progress.begin(QStringLiteral("Applying 3D brush..."), true);
     int count = 0;
-    double BaseOffset = slices.stretches[project->currentFile()];
+    double baseOffset = slices.stretches[project->currentFile()];
     //the slices the loop below visits: forwards, then backwards, each up to the
     //last slice the brush reaches
     int sliceTotal = 0;
@@ -244,7 +244,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
         for (int file = direction == 1 ? project->currentFile() : project->currentFile() - 1;
                 file >= 0 && file < slices.files.count(); file += direction)
         {
-            if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - BaseOffset),
+            if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - baseOffset),
                                                          PaintBrush::shapeFor(project->brushSettings().square, true)))
             {
                 break;
@@ -254,10 +254,10 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
     }
     // Whether the brush paints any pixel on a slice: the loop's own test (the brush sized for the slice).
     // It leaves the brush sized for that slice, as the loop sizes it again anyway
-    auto brushReaches = [&slices, BaseOffset, &project](int file)
+    auto brushReaches = [&slices, baseOffset, &project](int file)
     {
         guiState().brush().resize(project->brushSettings().size, PaintBrush::shapeFor(project->brushSettings().square, true),
-                                  qAbs(slices.stretches[file] - BaseOffset));
+                                  qAbs(slices.stretches[file] - baseOffset));
         return guiState().brush().pixelCount > 0;
     };
     progress.setSteps(qMax(1, sliceTotal));
@@ -271,17 +271,17 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
         // record shared by all slices left every slice but the first unchanged
         project->dirtyPixels().fill(0);
         guiState().brush().resize(project->brushSettings().size, PaintBrush::shapeFor(project->brushSettings().square, true),
-                                  qAbs(slices.stretches[wfile] - BaseOffset));
+                                  qAbs(slices.stretches[wfile] - baseOffset));
 
         if (wfile != project->currentFile() || !currentSliceBefore)
         {
             ThreeDStrokeSlice record;
             if (keepRecords) record = ThreeDStroke::capture(*project, wfile, area);
             QByteArray sliceLocks;
-            prepareSlice(&LCE_sample, &sliceLocks);
+            prepareSlice(&lceSample, &sliceLocks);
             for (const QPoint &point : path)
             {
-                paintPoint(point.x(), point.y(), button, &LCE_sample, &sliceLocks);
+                paintPoint(point.x(), point.y(), button, &lceSample, &sliceLocks);
             }
             ThreeDStrokeChanges uncompressed;
             if (keepRecords && ThreeDStroke::recordChanges(*project, &record, &uncompressed))

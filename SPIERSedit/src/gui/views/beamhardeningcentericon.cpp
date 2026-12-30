@@ -43,7 +43,7 @@ void BeamHardeningCenterIcon::placeCenter(int x, int y, int radius)
     lastX = x;
     lastY = y;
     lastRadius = radius;
-    QPen MyPen;
+    QPen pen;
     qreal rx1, rx2, ry1, ry2;
 
     //delete any old ones
@@ -69,26 +69,26 @@ void BeamHardeningCenterIcon::placeCenter(int x, int y, int radius)
 
     if (guiState().active() == false || centerVisible == false) return;
 
-    MyPen.setCosmetic(true);
-    MyPen.setColor(QColor(255, 255, 255));  //white pen
-    MyPen.setWidth(3);
+    pen.setCosmetic(true);
+    pen.setColor(QColor(255, 255, 255));  //white pen
+    pen.setWidth(3);
 
     //make cross - offset by .5 to be in centre of pixels
     rx1 = static_cast<qreal>(x - 3);
     rx2 = static_cast<qreal>(x + 3);
     ry1 = static_cast<qreal>(y - 3);
     ry2 = static_cast<qreal>(y + 3);
-    center1 = guiState().scene()->addLine( rx1 + .5, ry1 + .5, rx2 + .5, ry2 + .5, MyPen);
+    center1 = guiState().scene()->addLine( rx1 + .5, ry1 + .5, rx2 + .5, ry2 + .5, pen);
     center1->setZValue(1);
 
     ry1 = static_cast<qreal>(y + 3);
     ry2 = static_cast<qreal>(y - 3);
-    center2 = guiState().scene()->addLine( rx1 + .5, ry1 + .5, rx2 + .5, ry2 + .5, MyPen);
+    center2 = guiState().scene()->addLine( rx1 + .5, ry1 + .5, rx2 + .5, ry2 + .5, pen);
     center2->setZValue(1);
 
     //and make circle
     rx1 = static_cast<qreal>(x + .5);
     ry1 = static_cast<qreal>(y + .5);
-    radiusItem = guiState().scene()->addEllipse(rx1 - (qreal)radius / 2.0, ry1 - (qreal)radius / 2.0, radius, radius, MyPen);
+    radiusItem = guiState().scene()->addEllipse(rx1 - (qreal)radius / 2.0, ry1 - (qreal)radius / 2.0, radius, radius, pen);
 
 }

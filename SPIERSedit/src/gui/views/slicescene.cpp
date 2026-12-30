@@ -56,14 +56,14 @@ SliceScene::SliceScene() : QGraphicsScene()
     maskFloodFillStroke = false;
 }
 
-void SliceScene::doMouse(int x, int y, StrokeButton PressedButton)
+void SliceScene::doMouse(int x, int y, StrokeButton pressedButton)
 {
     const ProjectPtr project = requireProject();
     PixelBuffersLocker pixelsLocker(*project);
     QList<QImage *> &greyArrays = project->greyArrays();
     const ProjectGeometry geometry = project->geometry();
 
-    if (PressedButton != StrokeButton::None) mouseDown = true;
+    if (pressedButton != StrokeButton::None) mouseDown = true;
 
     //if I'm in LCE mode and don't have a sample - grab one
     //MIGHT have swapped into this mode mid mouse-action - so not always on mousedown
@@ -104,15 +104,15 @@ void SliceScene::doMouse(int x, int y, StrokeButton PressedButton)
     {
         //Not a move - maybe a click though?
 
-        if (button == PressedButton) return; //nothing new
+        if (button == pressedButton) return; //nothing new
 
-        if (PressedButton == StrokeButton::None && button != StrokeButton::None)
+        if (pressedButton == StrokeButton::None && button != StrokeButton::None)
         {
             mouseUp();    //no button
             return;
         }
         //catch new button presses
-        if (PressedButton == StrokeButton::Left && button == StrokeButton::None)
+        if (pressedButton == StrokeButton::Left && button == StrokeButton::None)
         {
             m_dragMoves = 0;
             button = StrokeButton::Left;
@@ -120,7 +120,7 @@ void SliceScene::doMouse(int x, int y, StrokeButton PressedButton)
             return;
         }
 
-        if (PressedButton == StrokeButton::Right && button == StrokeButton::None)
+        if (pressedButton == StrokeButton::Right && button == StrokeButton::None)
         {
             m_dragMoves = 0;
             button = StrokeButton::Right;
@@ -128,7 +128,7 @@ void SliceScene::doMouse(int x, int y, StrokeButton PressedButton)
             return;
         }
 
-        if (PressedButton == StrokeButton::Middle && button == StrokeButton::None)
+        if (pressedButton == StrokeButton::Middle && button == StrokeButton::None)
         {
             m_dragMoves = 0;
             button = StrokeButton::Middle;
@@ -140,14 +140,14 @@ void SliceScene::doMouse(int x, int y, StrokeButton PressedButton)
         }
 
         //catch button swaps
-        if (PressedButton == StrokeButton::Left  && button == StrokeButton::Right)
+        if (pressedButton == StrokeButton::Left  && button == StrokeButton::Right)
         {
             mouseUp();
             button = StrokeButton::Left;
             doAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
-        if (PressedButton == StrokeButton::Right  && button == StrokeButton::Left)
+        if (pressedButton == StrokeButton::Right  && button == StrokeButton::Left)
         {
             mouseUp();
             button = StrokeButton::Right;

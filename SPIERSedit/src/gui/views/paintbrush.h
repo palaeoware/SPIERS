@@ -76,7 +76,7 @@ private:
     int bottomLinesCount;
     bool restartFlag;
     QList <QGraphicsLineItem *> lineList;
-    void threeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape);
+    void threeDBrushPixels(QList <int> *pixelsX, QList <int> *pixelsY, int *pointCount, double offset, Shape shape);
     /// The 3D brush's section offset slices away, in working pixels (the disc's radius or the square's
     /// half-width); 0 or less outside the shape
     double threeDBrushSection(double offset, Shape shape) const;

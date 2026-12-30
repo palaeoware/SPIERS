@@ -111,7 +111,7 @@ int RangeHistogramScene::limitBase(int x)
     return x;
 }
 
-void RangeHistogramScene::doMouse(int x, int y, Qt::MouseButton PressedButton)
+void RangeHistogramScene::doMouse(int x, int y, Qt::MouseButton pressedButton)
 {
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
@@ -119,7 +119,7 @@ void RangeHistogramScene::doMouse(int x, int y, Qt::MouseButton PressedButton)
     int dist, dist2;
     Q_UNUSED(y);
 
-    if (PressedButton != Qt::NoButton)
+    if (pressedButton != Qt::NoButton)
     {
         // A drag is one undo step (its moves merge)
         CommandStep undoStep(g_mainWindow, QStringLiteral("Drag segment range"), true);
@@ -134,7 +134,7 @@ void RangeHistogramScene::doMouse(int x, int y, Qt::MouseButton PressedButton)
                         project->setCurrentSegment(i);
                 }
 
-        button = PressedButton;
+        button = pressedButton;
         if (selectedtop == -1 && selectedbottom == -1) //nothing selected - see if we can pick up
         {
             int i = closesttop(x, &dist);  //find closest top line, and distance to
