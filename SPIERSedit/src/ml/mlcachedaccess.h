@@ -47,7 +47,7 @@ public:
 class MLCachedAccess
 {
 public:
-    MLCachedAccess(ProjectPtr project, int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin);
+    MLCachedAccess(ProjectPtr project, int sliceCount, bool colourImages, int fwidth, int fheight, int xyBinning, int zBinning);
     /// The project whose slices this caches: the open one (MLInterface::setProject() passes a new one on)
     Project &project() const;
     /// Follows the open project when another replaces it, so the replaced one is freed at once (as before the

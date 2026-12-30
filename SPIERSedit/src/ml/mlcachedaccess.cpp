@@ -37,7 +37,7 @@ MLCacheTooSmall::MLCacheTooSmall()
 {
 }
 
-MLCachedAccess::MLCachedAccess(ProjectPtr project, int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin)
+MLCachedAccess::MLCachedAccess(ProjectPtr project, int sliceCount, bool colourImages, int fwidth, int fheight, int xyBinning, int zBinning)
     : m_project(std::move(project))
 {
 
@@ -46,8 +46,8 @@ MLCachedAccess::MLCachedAccess(ProjectPtr project, int sliceCount, bool colourIm
         cacheIndicesBySlice.append(-1);
 
 
-    xyBin = _xyBin;
-    zBin = _zBin;
+    xyBin = xyBinning;
+    zBin = zBinning;
     zSize = sliceCount;
     xSize = fwidth;
     ySize = fheight;

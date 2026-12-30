@@ -650,9 +650,9 @@ void MLFileIO::saveMatTiles(Project &project,
 QString MLFileIO::getFileName(Project &project, const QString &fname, int index)
 {
     const ProjectSlices slices = project.slices();
-    QString Fname = slices.files.at(index);
-    int lastsep = lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    QString sfname = Fname.left(lastsep);
+    QString sliceFile = slices.files.at(index);
+    int lastsep = lastsep = qMax(sliceFile.lastIndexOf("\\"), sliceFile.lastIndexOf("/")); //this is last separator in path
+    QString sfname = sliceFile.left(lastsep);
     QString temp = "/" + project.settingsFileName() + "/" + QString("ml_%1").arg(index, 6, 10, QChar('0')) + QString("_")
                    + fname + ".bin";
     return sfname + temp;
