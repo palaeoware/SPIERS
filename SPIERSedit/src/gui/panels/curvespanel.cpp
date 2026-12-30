@@ -440,22 +440,22 @@ void CurvesPanel::on_curveDelete_pressed()
             //now do actual removal. Complex as need to keep indices working properly
 
             //First - work out a  conversion table.
-            QList <int> ToCurves;
-            int ToCurvePos = 0;
+            QList <int> toCurves;
+            int toCurvePos = 0;
 
             //get conversion table
             for (int i = 0; i < project->curveCount(); i++)
             {
                 if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
-                    ToCurves.append(ToCurvePos++);
+                    toCurves.append(toCurvePos++);
                 else
-                    ToCurves.append(-1);//means delete
+                    toCurves.append(-1);//means delete
             }
 
             //OK, should now have correct conversion list
 
             //fix selectedcurve
-            if (project->selectedCurve() >= 0) if (ToCurves[project->selectedCurve()] == -1) project->setSelectedCurve(0);
+            if (project->selectedCurve() >= 0) if (toCurves[project->selectedCurve()] == -1) project->setSelectedCurve(0);
 
             //Now hack apart the actual list - move pointers as above
 
@@ -463,7 +463,7 @@ void CurvesPanel::on_curveDelete_pressed()
             //(outside the Project lock: a segment-linked curve marks its slices changed)
             const int oldCurveCount = project->curveCount();
             QList<Curve *> deadCurves;
-            project->withCurves([&list, &ToCurves, &deadCurves, oldCurveCount](QList<Curve *> &curves)
+            project->withCurves([&list, &toCurves, &deadCurves, oldCurveCount](QList<Curve *> &curves)
             {
                 for (int i = 0; i < list.count(); i++) deadCurves.append(curves[list[i]]);
 
@@ -471,7 +471,7 @@ void CurvesPanel::on_curveDelete_pressed()
                 for (int i = 0; i < oldCurveCount; i++)
                 {
                     if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
-                        curves[ToCurves[i]] = curves[i];
+                        curves[toCurves[i]] = curves[i];
                 }
 
                 for (int i = 0; i < list.count(); i++) curves.removeLast();
@@ -488,7 +488,7 @@ void CurvesPanel::on_curveDelete_pressed()
             //sort out output objects
             for (int i = 0; i < outputObjectsCount; i++)
                 for (int j = 0; j < outputObjects[i]->curveComponents.count(); j++)
-                    outputObjects[i]->curveComponents[j] = ToCurves[outputObjects[i]->curveComponents[j]];
+                    outputObjects[i]->curveComponents[j] = toCurves[outputObjects[i]->curveComponents[j]];
 
             m_window->cleanseOutputObjects();
         }

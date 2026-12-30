@@ -158,17 +158,17 @@ void OutputObjectsPanel::refreshItem(QTreeWidgetItem *item, int i)
 
     outputObjectsTreeWidget->setItemWidget (item, 1, test);
 
-    QString KeySt(QChar(project->outputObjects()[i]->key));
-    if (project->outputObjects()[i]->key == OutputObject::NO_KEY) KeySt = "[-]";
+    QString keyString(QChar(project->outputObjects()[i]->key));
+    if (project->outputObjects()[i]->key == OutputObject::NO_KEY) keyString = "[-]";
 
-    QString ResampleSt;
-    QTextStream rs(&ResampleSt);
+    QString resampleString;
+    QTextStream rs(&resampleString);
     //if (OutputObjects[i]->Resample==100) ResampleSt="None"; else
     rs << project->outputObjects()[i]->resample << "%";
 
     item->setText(0, project->outputObjects()[i]->name);
-    item->setText(2, KeySt);
-    item->setText(3, ResampleSt);
+    item->setText(2, keyString);
+    item->setText(3, resampleString);
 
     auto themedPixmap = [](const QString &iconName) -> QPixmap
     {
@@ -414,9 +414,9 @@ void OutputObjectsPanel::on_outputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
 
                 const int current = qMax(0, items.indexOf(QString(QChar(project->outputObjects()[i]->key))));
 
-                QString item = QInputDialog::getItem(this, tr("Shortcut Key"),
-                                                     "", items, current, false, &ok);
-                if (ok && !item.isEmpty()) project->outputObjects()[i]->key = keyFromChoice(item);
+                QString chosenKey = QInputDialog::getItem(this, tr("Shortcut Key"),
+                                                          "", items, current, false, &ok);
+                if (ok && !chosenKey.isEmpty()) project->outputObjects()[i]->key = keyFromChoice(chosenKey);
                 refreshObject(i);
 
             }

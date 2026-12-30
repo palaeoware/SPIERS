@@ -165,11 +165,11 @@ void GenerationPanel::featureDataReplaced()
     m_featureTable.reset();
 }
 
-void GenerationPanel::featureTableNeeded(MLCachedAccess *data)
+void GenerationPanel::featureTableNeeded(MLCachedAccess *featureData)
 {
     if (m_featureTable == nullptr)
     {
-        m_featureTable = std::make_unique<MLFeatureUIManager>(data, tblMLFeatureList);
+        m_featureTable = std::make_unique<MLFeatureUIManager>(featureData, tblMLFeatureList);
         m_featureTable->rebuild();
     }
 }

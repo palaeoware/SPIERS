@@ -53,7 +53,7 @@ public:
 
     // MLInterfaceListener: the feature table, the status line and the slice image
     void featureDataReplaced() override;
-    void featureTableNeeded(MLCachedAccess *data) override;
+    void featureTableNeeded(MLCachedAccess *featureData) override;
     void featuresChanged() override;
     void importancesChanged() override;
     void statusChanged(const QString &status) override;
