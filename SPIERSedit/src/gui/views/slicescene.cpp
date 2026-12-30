@@ -253,15 +253,15 @@ void SliceScene::DoAction(int x, int y)
                 {
                     if (!automaticCurveDrag
                             && curves[project->selectedCurve()]
-                            ->AutomaticallyInterpolated)
+                            ->automaticallyInterpolated)
                     {
                         const int storedSlice =
                             project->currentFile() * slices.zsparsity;
                         Curve *curve = curves[project->selectedCurve()];
                         if (storedSlice
-                                < curve->AutomaticStartSlice
+                                < curve->automaticStartSlice
                                 || storedSlice
-                                > curve->AutomaticEndSlice)
+                                > curve->automaticEndSlice)
                         {
                             break;
                         }
@@ -279,18 +279,18 @@ void SliceScene::DoAction(int x, int y)
                     project->setCurvesUndoDirty(true);
                     if (project->editingOptions().curveShapeLocked)
                     {
-                        double offsetx = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
-                        double offsety = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];
-                        for (int n = 0; n < curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->Count; n++)
+                        double offsetx = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
+                        double offsety = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];
+                        for (int n = 0; n < curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->Count; n++)
                         {
-                            curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->X[n] += offsetx;
-                            curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->Y[n] += offsety;
+                            curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->X[n] += offsetx;
+                            curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->Y[n] += offsety;
                         }
                     }
                     else
                     {
-                        curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode] = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale));
-                        curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode] = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale));
+                        curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode] = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale));
+                        curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode] = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale));
                     }
                 }
             }
@@ -308,7 +308,7 @@ void SliceScene::DoAction(int x, int y)
                 guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), project->currentSegment(), &LCE_sample, &gen_locks);
             else
                 //all segs
-                for (int i = 0; i < segmentCount; i++) if (segments[i]->Activated) guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), i, &LCE_sample, &gen_locks);
+                for (int i = 0; i < segmentCount; i++) if (segments[i]->activated) guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), i, &LCE_sample, &gen_locks);
             break;
         }
 
@@ -396,7 +396,7 @@ void SliceScene::finishThreeDStroke()
         // Cancelled: the slices are as they were, so there is nothing new to store
         project->setMasksUndoDirty(false);
         project->setLocksUndoDirty(false);
-        for (Segment *segment : project->segments()) segment->UndoDirty = false;
+        for (Segment *segment : project->segments()) segment->undoDirty = false;
     }
     guiState().setThreeDStrokeActive(false);
     guiState().setRedrawNeeded(true);

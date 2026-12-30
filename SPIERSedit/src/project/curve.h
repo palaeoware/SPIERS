@@ -43,17 +43,17 @@ public:
      **/
     void markSegmentSlicesChanged(Project *project) const;
 
-    int Id;                                 /// Run-time identity (Project::newCurveId()), not saved: the undo history finds the curve by it
-    QString Name;
-    int Colour[3];                          /// RGB color
-    bool Closed;                            /// Closed curve
-    bool Filled;                            /// Filled region
-    int Segment;                            /// Associated segment (segment+1; 0 = none)
-    bool AutomaticallyInterpolated;         /// Uses per-node interpolation keyframes
-    int AutomaticStartSlice;                /// First managed SplinePoints index
-    int AutomaticEndSlice;                  /// Last managed SplinePoints index
-    QList<PointList *> SplinePoints;        /// Points on each file/slice
-    int ListOrder;                          /// Display list position
+    int id;                                 /// Run-time identity (Project::newCurveId()), not saved: the undo history finds the curve by it
+    QString name;
+    int colour[3];                          /// RGB color
+    bool closed;                            /// Closed curve
+    bool filled;                            /// Filled region
+    int segment;                            /// Associated segment (segment+1; 0 = none)
+    bool automaticallyInterpolated;         /// Uses per-node interpolation keyframes
+    int automaticStartSlice;                /// First managed SplinePoints index
+    int automaticEndSlice;                  /// Last managed SplinePoints index
+    QList<PointList *> splinePoints;        /// Points on each file/slice
+    int listOrder;                          /// Display list position
 };
 
 #endif // CURVE_H

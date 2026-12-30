@@ -141,7 +141,7 @@ void drawCurveMarkers(QGraphicsScene *scene)
     double size = MARKER_BASE_SIZE / (display.zoom);
     double size2 = size / 2.0;
 
-    PointList *p = curves[project->selectedCurve()]->SplinePoints[project->currentFile() * slices.zsparsity];
+    PointList *p = curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity];
     QPen mypen = QPen(QBrush(QColor(0, 255, 0)), MARKER_PEN_WIDTH);
     mypen.setCosmetic(true);
     QPen redpen = QPen(QBrush(QColor(0, 100, 255)), MARKER_PEN_WIDTH);
@@ -149,9 +149,9 @@ void drawCurveMarkers(QGraphicsScene *scene)
 
     Curve *selectedCurve = curves[project->selectedCurve()];
     const int storedSlice = project->currentFile() * slices.zsparsity;
-    if (selectedCurve->AutomaticallyInterpolated
-            && storedSlice >= selectedCurve->AutomaticStartSlice
-            && storedSlice <= selectedCurve->AutomaticEndSlice
+    if (selectedCurve->automaticallyInterpolated
+            && storedSlice >= selectedCurve->automaticStartSlice
+            && storedSlice <= selectedCurve->automaticEndSlice
             && p->Fixed.size() == p->Count)
     {
         const double automatedSize = AUTOMATED_MARKER_BASE_SIZE / (display.zoom);

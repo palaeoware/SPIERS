@@ -33,7 +33,7 @@ class QTreeWidgetItem;
  * objects and groups with their colours, keys, resample, show and merge
  * marks, the settings for new objects (resample, key, curves) and the New,
  * Group, Delete, Up and Down buttons. It keeps each object's row (by
- * OutputObject::Id); refresh() rebuilds the rows from the project. It also
+ * OutputObject::id); refresh() rebuilds the rows from the project. It also
  * holds "Move item to group" while it waits for a group to be picked
  * (beginRegroupMode(), endRegroupMode()). The output menu commands and the
  * Settings tab are MainWindow's.
@@ -90,7 +90,7 @@ private:
     bool isMerged(int index);
 
     MainWindow *m_window = nullptr;            /// The main window (not owned)
-    QHash<int, QTreeWidgetItem *> m_items;     /// Each output object's row, by OutputObject::Id; rebuilt by refresh()
+    QHash<int, QTreeWidgetItem *> m_items;     /// Each output object's row, by OutputObject::id; rebuilt by refresh()
     bool m_regroupMode = false;                /// Move to Group is waiting for a group to be selected
 };
 

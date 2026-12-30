@@ -391,10 +391,10 @@ void TestProjectUnit::maskAndSegmentIdsAreNeverReused()
     const QList<Mask *> masks = newObjects<Mask>(3);
     const QList<Segment *> segments = newObjects<Segment>(3);
     QSet<int> made;
-    for (const Mask *mask : masks) made.insert(mask->Id);
+    for (const Mask *mask : masks) made.insert(mask->id);
     QCOMPARE(made.count(), 3);
     made.clear();
-    for (const Segment *segment : segments) made.insert(segment->Id);
+    for (const Segment *segment : segments) made.insert(segment->id);
     QCOMPARE(made.count(), 3);
     qDeleteAll(masks);
     qDeleteAll(segments);
@@ -417,7 +417,7 @@ void TestProjectUnit::newOutputObjectHasNoHotkey()
         memset(used, 0xAB, sizeof(OutputObject));
         ::operator delete(used);
         OutputObject *object = new OutputObject(*requireProject(), QStringLiteral("Object"));
-        const int key = object->Key;
+        const int key = object->key;
         delete object;
         QCOMPARE(key, 0);
     }

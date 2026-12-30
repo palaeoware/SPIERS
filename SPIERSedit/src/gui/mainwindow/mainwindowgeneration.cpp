@@ -102,12 +102,12 @@ void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
     {
         for (Segment *segment : segments)
         {
-            if (segment->Id != generation.Id) continue; //by Id: one no longer there is left out
-            for (int c = 0; c < 3; c++) segment->LinPercent[c] = generation.LinPercent[c];
-            segment->LinGlobal = generation.LinGlobal;
-            segment->LinInvert = generation.LinInvert;
-            segment->RangeBase = generation.RangeBase;
-            segment->RangeTop = generation.RangeTop;
+            if (segment->id != generation.Id) continue; //by Id: one no longer there is left out
+            for (int c = 0; c < 3; c++) segment->linPercent[c] = generation.LinPercent[c];
+            segment->linGlobal = generation.LinGlobal;
+            segment->linInvert = generation.LinInvert;
+            segment->rangeBase = generation.RangeBase;
+            segment->rangeTop = generation.RangeTop;
         }
     }
     project->updateGenerationSettings([&settings](ProjectGenerationSettings &generation)
@@ -231,11 +231,11 @@ void MainWindow::setUpGenerationToolbox(int s)
 {
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
-    generationPanel->LinearRedSpinBox->setValue(segments[s]->LinPercent[0]);
-    generationPanel->LinearGreenSpinBox->setValue(segments[s]->LinPercent[1]);
-    generationPanel->LinearBlueSpinBox->setValue(segments[s]->LinPercent[2]);
-    generationPanel->LinearGlobalSpinBox->setValue(segments[s]->LinGlobal);
-    generationPanel->GenInvert->setChecked(segments[s]->LinInvert);
+    generationPanel->LinearRedSpinBox->setValue(segments[s]->linPercent[0]);
+    generationPanel->LinearGreenSpinBox->setValue(segments[s]->linPercent[1]);
+    generationPanel->LinearBlueSpinBox->setValue(segments[s]->linPercent[2]);
+    generationPanel->LinearGlobalSpinBox->setValue(segments[s]->linGlobal);
+    generationPanel->GenInvert->setChecked(segments[s]->linInvert);
 
 }
 
@@ -254,7 +254,7 @@ void MainWindow::on_actionDistribute_over_range_triggered()
     int count = 0;
     for (int i = 0; i < segmentCount; i++)
     {
-        if (segments[i]->Activated && segmentsPanel->item(i) != nullptr)
+        if (segments[i]->activated && segmentsPanel->item(i) != nullptr)
             if (segmentsPanel->item(i)->isSelected()) count++;
     }
     if (count < 2) showMessageBox("Select as least two segments to distribute");

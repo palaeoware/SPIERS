@@ -104,7 +104,7 @@ QByteArray *getGradientArray(Project &project)
     getPointsOnSpline(project, curveIndex, &xPoints, &yPoints);
 
 
-    bool insideNeeded = curves[curveIndex]->Filled;
+    bool insideNeeded = curves[curveIndex]->filled;
 
     QByteArray curveInsides(geometry.fwidth * geometry.fheight, 0);
     if (insideNeeded)
@@ -180,7 +180,7 @@ QVector<int> getSegmentMap(Project &project)
 
             for (int i = 0; i < segmentCount; i++)
             {
-                if (segments[i]->Activated)
+                if (segments[i]->activated)
                 {
                     int temp = static_cast<int>(*((GApointers[i]) + jy * geometry.fwidth4 + jx));
 
@@ -249,7 +249,7 @@ QImage generateThresh(Project &project)
             seg = -1;
             for (i = 0; i < segmentCount; i++)
             {
-                if (segments[i]->Activated)
+                if (segments[i]->activated)
                 {
                     if (previewGradient)
                         gradientAddition = (static_cast<int>(gradientArray->at(jy * geometry.fwidth + jx)));
@@ -334,14 +334,14 @@ QImage generateThresh(Project &project)
             for (x = 0; x < geometry.fwidth; x++)
             {
                 invertedpos = (geometry.fheight - 1 - y) * geometry.fwidth + x;
-                if (!(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->Show))
+                if (!(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->show))
                 {
                     m = n * 4;
                     if (maskmode)
                     {
-                        RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[0]);
-                        GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[1]);
-                        BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[2]);
+                        RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[0]);
+                        GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[1]);
+                        BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[2]);
                     }
                     else
                     {
@@ -360,9 +360,9 @@ QImage generateThresh(Project &project)
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 3);
-                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 3);
-                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]));
+                                RED(data, m) = static_cast<uchar>((segments[seg]->colour[0]) / 3);
+                                GREEN(data, m) = static_cast<uchar>((segments[seg]->colour[1]) / 3);
+                                BLUE(data, m) = static_cast<uchar>((segments[seg]->colour[2]));
                             }
                             else     //'background - no seg over 128
                             {
@@ -375,9 +375,9 @@ QImage generateThresh(Project &project)
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>(segments[seg]->Colour[0]);
-                                GREEN(data, m) = static_cast<uchar>(segments[seg]->Colour[1]);
-                                BLUE(data, m) = static_cast<uchar>(segments[seg]->Colour[2]);
+                                RED(data, m) = static_cast<uchar>(segments[seg]->colour[0]);
+                                GREEN(data, m) = static_cast<uchar>(segments[seg]->colour[1]);
+                                BLUE(data, m) = static_cast<uchar>(segments[seg]->colour[2]);
                             }
                             else     //background - no seg over 128
                             {
@@ -393,30 +393,30 @@ QImage generateThresh(Project &project)
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[0] / 2));
-                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[1] / 2));
-                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[2] / 2));
+                                RED(data, m) = static_cast<uchar>((segments[seg]->colour[0]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->foreColour[0] / 2));
+                                GREEN(data, m) = static_cast<uchar>((segments[seg]->colour[1]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->foreColour[1] / 2));
+                                BLUE(data, m) = static_cast<uchar>((segments[seg]->colour[2]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->foreColour[2] / 2));
                             }
                             else     //background - no seg over 128
                             {
-                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[0]);
-                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[1]);
-                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[2]);
+                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[0]);
+                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[1]);
+                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[2]);
                             }
                         }
                         else
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[0]);
-                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[1]);
-                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[2]);
+                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->foreColour[0]);
+                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->foreColour[1]);
+                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->foreColour[2]);
                             }
                             else     //background - no seg over 128
                             {
-                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[0]);
-                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[1]);
-                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[2]);
+                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[0]);
+                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[1]);
+                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[2]);
                             }
                         }
                     }
@@ -426,15 +426,15 @@ QImage generateThresh(Project &project)
                         {
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>((segments[seg]->Colour[0]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[0] / 2));
-                                GREEN(data, m) = static_cast<uchar>((segments[seg]->Colour[1]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[1] / 2));
-                                BLUE(data, m) = static_cast<uchar>((segments[seg]->Colour[2]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->ForeColour[2] / 2));
+                                RED(data, m) = static_cast<uchar>((segments[seg]->colour[0]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->foreColour[0] / 2));
+                                GREEN(data, m) = static_cast<uchar>((segments[seg]->colour[1]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->foreColour[1] / 2));
+                                BLUE(data, m) = static_cast<uchar>((segments[seg]->colour[2]) / 2  + (maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->foreColour[2] / 2));
                             }
                             else     //background - no seg over 128
                             {
-                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[0]);
-                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[1]);
-                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->BackColour[2]);
+                                RED(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[0]);
+                                GREEN(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[1]);
+                                BLUE(data, m) = static_cast<uchar>(maskSettings[static_cast<quint8>(maskBuffer[invertedpos])]->backColour[2]);
                             }
                         }
                         else
@@ -442,9 +442,9 @@ QImage generateThresh(Project &project)
                             //This one is 'normal'
                             if (seg >= 0)
                             {
-                                RED(data, m) = static_cast<uchar>(segments[seg]->Colour[0]);
-                                GREEN(data, m) = static_cast<uchar>(segments[seg]->Colour[1]);
-                                BLUE(data, m) = static_cast<uchar>(segments[seg]->Colour[2]);
+                                RED(data, m) = static_cast<uchar>(segments[seg]->colour[0]);
+                                GREEN(data, m) = static_cast<uchar>(segments[seg]->colour[1]);
+                                BLUE(data, m) = static_cast<uchar>(segments[seg]->colour[2]);
                             }
                             else     //background - no seg over 128
                             {
@@ -823,7 +823,7 @@ QByteArray doMaskLocking(Project &project)
                     if (firstInvalidMaskId == -1)
                         firstInvalidMaskId = maskId;
                 }
-                else if (!maskSettings.at(maskId)->Show)
+                else if (!maskSettings.at(maskId)->show)
                 {
                     newlocks[outputPosition] = static_cast<char>(255);
                 }
@@ -849,7 +849,7 @@ void applyRadial(Project &project, int seg, int fnum, BeamHardening *bh,  bool f
     //load data for file - can and should assume existing data is safe
     if (!flag) loadSliceData(project, fnum);
 
-    if (segments[seg]->Locked) return;
+    if (segments[seg]->locked) return;
     uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
@@ -880,7 +880,7 @@ void applyLce(Project &project, int seg, int fnum, bool flag = false)
     //load data for file - can and should assume existing data is safe
     if (!flag) loadSliceData(project, fnum);
 
-    if (segments[seg]->Locked) return;
+    if (segments[seg]->locked) return;
     uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
@@ -914,10 +914,10 @@ void applyGradient(Project &project, int seg, int fnum)
     //load data for file - can and should assume existing data is safe
     loadSliceData(project, fnum);
 
-    if (segments[seg]->Locked) return;
+    if (segments[seg]->locked) return;
 
     // A slice where the selected curve has no nodes gets no gradient (indexed as getPointsOnSpline does)
-    if (project.curves()[project.selectedCurve()]->SplinePoints[fnum * project.slices().zsparsity]->Count == 0) return;
+    if (project.curves()[project.selectedCurve()]->splinePoints[fnum * project.slices().zsparsity]->Count == 0) return;
     uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
@@ -965,18 +965,18 @@ void makeLinearGreyScale(Project &project, int seg, int fnum, bool flag = false)
     //after the load: loading a slice sets the source format (greyImage, cwidth4)
     const ProjectGeometry geometry = project.geometry();
 
-    int r = segments[seg]->LinPercent[0];
-    int g = segments[seg]->LinPercent[1];
-    int b = segments[seg]->LinPercent[2];
-    int glob = segments[seg]->LinGlobal;
-    if (segments[seg]->Locked) return;
+    int r = segments[seg]->linPercent[0];
+    int g = segments[seg]->linPercent[1];
+    int b = segments[seg]->linPercent[2];
+    int glob = segments[seg]->linGlobal;
+    if (segments[seg]->locked) return;
     uchar *data;
     data = greyArrays[seg]->bits();
 
     QByteArray NewLocks = doMaskLocking(project);
 
 
-    if (segments[seg]->LinInvert)
+    if (segments[seg]->linInvert)
     {
 
         for (int h = 0; h < geometry.fheight; h++)
@@ -1031,14 +1031,14 @@ void makeRangeGreyScale(Project &project, int seg, int fnum, bool flag = false)
     const ProjectGeometry geometry = project.geometry();
 
 
-    if (segments[seg]->Locked) return;
+    if (segments[seg]->locked) return;
     uchar *data;
     data = greyArrays[seg]->bits();
 
     QByteArray NewLocks = doMaskLocking(project);
 
-    int b = segments[seg]->RangeBase;
-    int t = segments[seg]->RangeTop;
+    int b = segments[seg]->rangeBase;
+    int t = segments[seg]->rangeTop;
 
     //work out centers and gradients
     double c = static_cast<double>(b) + ((static_cast<double>(t) - static_cast<double>(b)) / 2.0);
@@ -1067,7 +1067,7 @@ void makeRangeGreyScale(Project &project, int seg, int fnum, bool flag = false)
  **/
 bool hasLegacyPolynomial(const Segment *segment)
 {
-    return segment != nullptr && segment->PolyScale != -1.0 && segment->PolyScale != 0.0;
+    return segment != nullptr && segment->polyScale != -1.0 && segment->polyScale != 0.0;
 }
 
 double calcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg)
@@ -1084,18 +1084,18 @@ double calcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg)
     greenp = green = static_cast<double>(g);
     bluep = blue = static_cast<double>(b);
 
-    result = seg->PolyKall; //start with constant
+    result = seg->polyKall; //start with constant
 
     // Known slip, deliberately kept: gc and bc should point at PolyGreenConsts
     // and PolyBlueConsts, but every polynomial in existence was made and used
     // with this code. Only older project files reach here (see
     // hasLegacyPolynomial()), and "fixing" it would change their generated
     // segments. Do not change these three lines.
-    double *rc = seg->PolyRedConsts;
-    double *gc = seg->PolyRedConsts;
-    double *bc = seg->PolyRedConsts;
+    double *rc = seg->polyRedConsts;
+    double *gc = seg->polyRedConsts;
+    double *bc = seg->polyRedConsts;
 
-    int check = seg->PolyOrder;
+    int check = seg->polyOrder;
     for (n = 0; n < check; n++)
     {
         result += (rc[n] * redp + gc[n] * greenp + bc[n] * bluep);
@@ -1191,7 +1191,7 @@ uchar rangePixel(int w, int h, int bot, int top, double cen, double gra, int seg
     //have my average RGB value  - work out function!
     if (generation.rangeHardFill)
     {
-        if (r >= segments[seg]->RangeBase && r <= segments[seg]->RangeTop)
+        if (r >= segments[seg]->rangeBase && r <= segments[seg]->rangeTop)
             //Fix up any other segs
             return 255;
         else
@@ -1221,20 +1221,20 @@ void makePolyGreyScale(Project &project, int seg, int fnum, bool flag = false)
     QImage &colourImage = project.colourArray();
     if (!hasLegacyPolynomial(segments[seg])) return;
 
-    const double polyContrast = pow(static_cast<double>(2), segments[seg]->PolyContrast) / segments[seg]->PolyScale;
+    const double polyContrast = pow(static_cast<double>(2), segments[seg]->polyContrast) / segments[seg]->polyScale;
 
     //load data for file - can and should assume existing data is safe
     if (!flag) loadSliceData(project, fnum);
     //after the load: loading a slice sets the source format (greyImage, cwidth4)
     const ProjectGeometry geometry = project.geometry();
 
-    if (segments[seg]->Locked) return;
+    if (segments[seg]->locked) return;
     uchar *data;
     data = greyArrays[seg]->bits();
 
     QByteArray NewLocks = doMaskLocking(project);
 
-    if (segments[seg]->LinInvert)
+    if (segments[seg]->linInvert)
     {
 
         for (int h = 0; h < geometry.fheight; h++)
@@ -1261,10 +1261,10 @@ uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sam
     //generate a pixel using whatever method
     if (method == GenerationMethod::Linear)
     {
-        uchar t = greyScalePixel( x,  y,  segments[s]->LinPercent[0],
-                                  segments[s]->LinPercent[1],  segments[s]->LinPercent[2],  segments[s]->LinGlobal, geometry, colourImage);
+        uchar t = greyScalePixel( x,  y,  segments[s]->linPercent[0],
+                                  segments[s]->linPercent[1],  segments[s]->linPercent[2],  segments[s]->linGlobal, geometry, colourImage);
 
-        if (segments[s]->LinInvert) return 255 - t;
+        if (segments[s]->linInvert) return 255 - t;
         else return t;
     }
 
@@ -1275,8 +1275,8 @@ uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sam
 
     if (method == GenerationMethod::Range)
     {
-        int b = segments[s]->RangeBase;
-        int t = segments[s]->RangeTop;
+        int b = segments[s]->rangeBase;
+        int t = segments[s]->rangeTop;
         //work out centers and gradients
         double c = static_cast<double>(b) + ((static_cast<double>(t) - static_cast<double>(b)) / 2.0);
         double g;

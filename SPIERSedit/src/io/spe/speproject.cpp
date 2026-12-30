@@ -30,158 +30,158 @@ namespace
 SpeSegment speSegment(const Segment &segment)
 {
     SpeSegment saved;
-    saved.name = segment.Name;
-    std::copy(segment.Colour, segment.Colour + 3, saved.colour);
-    std::copy(segment.LinPercent, segment.LinPercent + 3, saved.linPercent);
-    saved.linGlobal = segment.LinGlobal;
-    saved.linInvert = segment.LinInvert;
-    saved.neighbourBright = segment.NeighbourBright;
-    saved.neighbourSparse = segment.NeighbourSparse;
-    saved.neighbourSingle = segment.NeighbourSingle;
-    saved.polyKall = segment.PolyKall;
-    saved.polyOrder = segment.PolyOrder;
-    saved.polySparse = segment.PolySparse;
-    saved.polyRetries = segment.PolyRetries;
-    saved.polyConverge = segment.PolyConverge;
-    saved.polyScale = segment.PolyScale;
-    saved.polyContrast = segment.PolyContrast;
-    saved.rangeBase = segment.RangeBase;
-    saved.rangeTop = segment.RangeTop;
-    saved.rangeGradient = segment.RangeGradient;
-    saved.rangeCenter = segment.RangeCenter;
-    std::copy(segment.PolyRedConsts, segment.PolyRedConsts + 10, saved.polyRedConsts);
-    std::copy(segment.PolyGreenConsts, segment.PolyGreenConsts + 10, saved.polyGreenConsts);
-    std::copy(segment.PolyBlueConsts, segment.PolyBlueConsts + 10, saved.polyBlueConsts);
-    saved.listOrder = segment.ListOrder;
-    saved.locked = segment.Locked;
-    saved.activated = segment.Activated;
+    saved.name = segment.name;
+    std::copy(segment.colour, segment.colour + 3, saved.colour);
+    std::copy(segment.linPercent, segment.linPercent + 3, saved.linPercent);
+    saved.linGlobal = segment.linGlobal;
+    saved.linInvert = segment.linInvert;
+    saved.neighbourBright = segment.neighbourBright;
+    saved.neighbourSparse = segment.neighbourSparse;
+    saved.neighbourSingle = segment.neighbourSingle;
+    saved.polyKall = segment.polyKall;
+    saved.polyOrder = segment.polyOrder;
+    saved.polySparse = segment.polySparse;
+    saved.polyRetries = segment.polyRetries;
+    saved.polyConverge = segment.polyConverge;
+    saved.polyScale = segment.polyScale;
+    saved.polyContrast = segment.polyContrast;
+    saved.rangeBase = segment.rangeBase;
+    saved.rangeTop = segment.rangeTop;
+    saved.rangeGradient = segment.rangeGradient;
+    saved.rangeCenter = segment.rangeCenter;
+    std::copy(segment.polyRedConsts, segment.polyRedConsts + 10, saved.polyRedConsts);
+    std::copy(segment.polyGreenConsts, segment.polyGreenConsts + 10, saved.polyGreenConsts);
+    std::copy(segment.polyBlueConsts, segment.polyBlueConsts + 10, saved.polyBlueConsts);
+    saved.listOrder = segment.listOrder;
+    saved.locked = segment.locked;
+    saved.activated = segment.activated;
     return saved;
 }
 
 SpeMask speMask(const Mask &mask)
 {
     SpeMask saved;
-    saved.name = mask.Name;
-    std::copy(mask.ForeColour, mask.ForeColour + 3, saved.foreColour);
-    std::copy(mask.BackColour, mask.BackColour + 3, saved.backColour);
-    saved.show = mask.Show;
-    saved.write = mask.Write;
-    saved.contrast = mask.Contrast;
-    saved.lock = mask.Lock;
-    saved.listOrder = mask.ListOrder;
+    saved.name = mask.name;
+    std::copy(mask.foreColour, mask.foreColour + 3, saved.foreColour);
+    std::copy(mask.backColour, mask.backColour + 3, saved.backColour);
+    saved.show = mask.show;
+    saved.write = mask.write;
+    saved.contrast = mask.contrast;
+    saved.lock = mask.lock;
+    saved.listOrder = mask.listOrder;
     return saved;
 }
 
 SpeCurve speCurve(const Curve &curve)
 {
     SpeCurve saved;
-    saved.name = curve.Name;
-    std::copy(curve.Colour, curve.Colour + 3, saved.colour);
-    saved.closed = curve.Closed;
-    saved.filled = curve.Filled;
-    saved.segment = curve.Segment;
-    saved.listOrder = curve.ListOrder;
-    for (const PointList *points : curve.SplinePoints)
+    saved.name = curve.name;
+    std::copy(curve.colour, curve.colour + 3, saved.colour);
+    saved.closed = curve.closed;
+    saved.filled = curve.filled;
+    saved.segment = curve.segment;
+    saved.listOrder = curve.listOrder;
+    for (const PointList *points : curve.splinePoints)
     {
         saved.points.append(*points);
     }
-    saved.automaticallyInterpolated = curve.AutomaticallyInterpolated;
-    saved.automaticStartSlice = curve.AutomaticStartSlice;
-    saved.automaticEndSlice = curve.AutomaticEndSlice;
+    saved.automaticallyInterpolated = curve.automaticallyInterpolated;
+    saved.automaticStartSlice = curve.automaticStartSlice;
+    saved.automaticEndSlice = curve.automaticEndSlice;
     return saved;
 }
 
 SpeOutputObject speOutputObject(const OutputObject &object)
 {
     SpeOutputObject saved;
-    saved.name = object.Name;
-    saved.resample = object.Resample;
-    std::copy(object.Colour, object.Colour + 3, saved.colour);
-    saved.componentMasks = object.ComponentMasks;
-    saved.componentSegments = object.ComponentSegments;
-    saved.curveComponents = object.CurveComponents;
-    saved.listOrder = object.ListOrder;
-    saved.isGroup = object.IsGroup;
-    saved.parent = object.Parent;
-    saved.key = object.Key;
-    saved.show = object.Show;
-    saved.merge = object.Merge;
+    saved.name = object.name;
+    saved.resample = object.resample;
+    std::copy(object.colour, object.colour + 3, saved.colour);
+    saved.componentMasks = object.componentMasks;
+    saved.componentSegments = object.componentSegments;
+    saved.curveComponents = object.curveComponents;
+    saved.listOrder = object.listOrder;
+    saved.isGroup = object.isGroup;
+    saved.parent = object.parent;
+    saved.key = object.key;
+    saved.show = object.show;
+    saved.merge = object.merge;
     return saved;
 }
 
 void applySegment(Segment &segment, const SpeSegment &saved)
 {
-    segment.Name = saved.name;
-    std::copy(saved.colour, saved.colour + 3, segment.Colour);
-    std::copy(saved.linPercent, saved.linPercent + 3, segment.LinPercent);
-    segment.LinGlobal = saved.linGlobal;
-    segment.LinInvert = saved.linInvert;
-    segment.NeighbourBright = saved.neighbourBright;
-    segment.NeighbourSparse = saved.neighbourSparse;
-    segment.NeighbourSingle = saved.neighbourSingle;
-    segment.PolyKall = saved.polyKall;
-    segment.PolyOrder = saved.polyOrder;
-    segment.PolySparse = saved.polySparse;
-    segment.PolyRetries = saved.polyRetries;
-    segment.PolyConverge = saved.polyConverge;
-    segment.PolyScale = saved.polyScale;
-    segment.PolyContrast = saved.polyContrast;
-    segment.RangeBase = saved.rangeBase;
-    segment.RangeTop = saved.rangeTop;
-    segment.RangeGradient = saved.rangeGradient;
-    segment.RangeCenter = saved.rangeCenter;
-    std::copy(saved.polyRedConsts, saved.polyRedConsts + 10, segment.PolyRedConsts);
-    std::copy(saved.polyGreenConsts, saved.polyGreenConsts + 10, segment.PolyGreenConsts);
-    std::copy(saved.polyBlueConsts, saved.polyBlueConsts + 10, segment.PolyBlueConsts);
-    segment.ListOrder = saved.listOrder;
-    segment.Locked = saved.locked;
-    segment.Activated = saved.activated;
+    segment.name = saved.name;
+    std::copy(saved.colour, saved.colour + 3, segment.colour);
+    std::copy(saved.linPercent, saved.linPercent + 3, segment.linPercent);
+    segment.linGlobal = saved.linGlobal;
+    segment.linInvert = saved.linInvert;
+    segment.neighbourBright = saved.neighbourBright;
+    segment.neighbourSparse = saved.neighbourSparse;
+    segment.neighbourSingle = saved.neighbourSingle;
+    segment.polyKall = saved.polyKall;
+    segment.polyOrder = saved.polyOrder;
+    segment.polySparse = saved.polySparse;
+    segment.polyRetries = saved.polyRetries;
+    segment.polyConverge = saved.polyConverge;
+    segment.polyScale = saved.polyScale;
+    segment.polyContrast = saved.polyContrast;
+    segment.rangeBase = saved.rangeBase;
+    segment.rangeTop = saved.rangeTop;
+    segment.rangeGradient = saved.rangeGradient;
+    segment.rangeCenter = saved.rangeCenter;
+    std::copy(saved.polyRedConsts, saved.polyRedConsts + 10, segment.polyRedConsts);
+    std::copy(saved.polyGreenConsts, saved.polyGreenConsts + 10, segment.polyGreenConsts);
+    std::copy(saved.polyBlueConsts, saved.polyBlueConsts + 10, segment.polyBlueConsts);
+    segment.listOrder = saved.listOrder;
+    segment.locked = saved.locked;
+    segment.activated = saved.activated;
 }
 
 void applyMask(Mask &mask, const SpeMask &saved)
 {
-    mask.Name = saved.name;
-    std::copy(saved.foreColour, saved.foreColour + 3, mask.ForeColour);
-    std::copy(saved.backColour, saved.backColour + 3, mask.BackColour);
-    mask.Show = saved.show;
-    mask.Write = saved.write;
-    mask.Contrast = saved.contrast;
-    mask.Lock = saved.lock;
-    mask.ListOrder = saved.listOrder;
+    mask.name = saved.name;
+    std::copy(saved.foreColour, saved.foreColour + 3, mask.foreColour);
+    std::copy(saved.backColour, saved.backColour + 3, mask.backColour);
+    mask.show = saved.show;
+    mask.write = saved.write;
+    mask.contrast = saved.contrast;
+    mask.lock = saved.lock;
+    mask.listOrder = saved.listOrder;
 }
 
 /// @p saved into @p curve, made for the project's source slices
 void applyCurve(Curve &curve, const SpeCurve &saved)
 {
-    curve.Name = saved.name;
-    std::copy(saved.colour, saved.colour + 3, curve.Colour);
-    curve.Closed = saved.closed;
-    curve.Filled = saved.filled;
-    curve.Segment = saved.segment;
-    curve.ListOrder = saved.listOrder;
-    for (int slice = 0; slice < saved.points.size() && slice < curve.SplinePoints.size(); slice++)
+    curve.name = saved.name;
+    std::copy(saved.colour, saved.colour + 3, curve.colour);
+    curve.closed = saved.closed;
+    curve.filled = saved.filled;
+    curve.segment = saved.segment;
+    curve.listOrder = saved.listOrder;
+    for (int slice = 0; slice < saved.points.size() && slice < curve.splinePoints.size(); slice++)
     {
-        *curve.SplinePoints[slice] = saved.points[slice];
+        *curve.splinePoints[slice] = saved.points[slice];
     }
-    curve.AutomaticallyInterpolated = saved.automaticallyInterpolated;
-    curve.AutomaticStartSlice = saved.automaticStartSlice;
-    curve.AutomaticEndSlice = saved.automaticEndSlice;
+    curve.automaticallyInterpolated = saved.automaticallyInterpolated;
+    curve.automaticStartSlice = saved.automaticStartSlice;
+    curve.automaticEndSlice = saved.automaticEndSlice;
 }
 
 void applyOutputObject(OutputObject &object, const SpeOutputObject &saved)
 {
-    object.Name = saved.name;
-    object.Resample = saved.resample;
-    std::copy(saved.colour, saved.colour + 3, object.Colour);
-    object.ComponentMasks = saved.componentMasks;
-    object.ComponentSegments = saved.componentSegments;
-    object.CurveComponents = saved.curveComponents;
-    object.ListOrder = saved.listOrder;
-    object.IsGroup = saved.isGroup;
-    object.Parent = saved.parent;
-    object.Key = saved.key;
-    object.Show = saved.show;
-    object.Merge = saved.merge;
+    object.name = saved.name;
+    object.resample = saved.resample;
+    std::copy(saved.colour, saved.colour + 3, object.colour);
+    object.componentMasks = saved.componentMasks;
+    object.componentSegments = saved.componentSegments;
+    object.curveComponents = saved.curveComponents;
+    object.listOrder = saved.listOrder;
+    object.isGroup = saved.isGroup;
+    object.parent = saved.parent;
+    object.key = saved.key;
+    object.show = saved.show;
+    object.merge = saved.merge;
 }
 
 /// @p file moved into @p folder: the folder and name, whichever separator the file was written with

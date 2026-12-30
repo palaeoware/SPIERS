@@ -67,7 +67,7 @@ void MainWindow::makeUndo(const QString &description, const std::function<void(U
     {
         //anything dirty?
         if (project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty()) OK = true;
-        else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
+        else for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) OK = true;
 
         //if so, add a new undo event, and kill all the redo events
         ProjectUndoHistory &history = project->undoHistory();
@@ -213,7 +213,7 @@ void MainWindow::undo()
     {
         //Back to last or one before? Depends if any changes since last...
         if (project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty()) OK = true;
-        else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
+        else for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) OK = true;
 
         ProjectUndoHistory &history = project->undoHistory();
         if (OK) //Store changes as an undo event; like any edit, they end the steps that could be redone
@@ -286,7 +286,7 @@ void MainWindow::redo()
         const QList<Segment *> segments = project->segments();
         const int segmentCount = project->segmentCount();
         bool unstored = project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty();
-        for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) unstored = true;
+        for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) unstored = true;
         if (unstored) makeUndo("");
 
         if (history.redoSteps().count() < 1)
@@ -474,7 +474,7 @@ void MainWindow::resetUndo()
     project->setMasksUndoDirty(true);
     project->setLocksUndoDirty(true);
     project->setCurvesUndoDirty(true);
-    for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
+    for (int i = 0; i < segmentCount; i++) segments[i]->undoDirty = true;
     UndoEvent *start = new UndoEvent(*project, -1, -1);
     start->Description = QStringLiteral("Start");
     storeUndoEvent(*project, start);

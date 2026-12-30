@@ -78,17 +78,17 @@ PreviewBuilderWorker::PreviewBuilderWorker(ProjectPtr project,
     m_segments.resize(segments.count());
     for (int s = 0; s < segments.count(); s++)
     {
-        m_segments[s].activated = segments[s]->Activated;
-        for (int c = 0; c < 3; c++) m_segments[s].colour[c] = segments[s]->Colour[c];
+        m_segments[s].activated = segments[s]->activated;
+        for (int c = 0; c < 3; c++) m_segments[s].colour[c] = segments[s]->colour[c];
     }
     const QList<OutputObject *> outputObjects = m_project->outputObjects();
     m_outputObjects.resize(outputObjects.count());
     for (int i = 0; i < outputObjects.count(); i++)
     {
-        m_outputObjects[i].shown = outputObjects[i]->Show && !outputObjects[i]->IsGroup;
-        m_outputObjects[i].componentMasks = outputObjects[i]->ComponentMasks;
-        m_outputObjects[i].componentSegments = outputObjects[i]->ComponentSegments;
-        for (int c = 0; c < 3; c++) m_outputObjects[i].colour[c] = outputObjects[i]->Colour[c];
+        m_outputObjects[i].shown = outputObjects[i]->show && !outputObjects[i]->isGroup;
+        m_outputObjects[i].componentMasks = outputObjects[i]->componentMasks;
+        m_outputObjects[i].componentSegments = outputObjects[i]->componentSegments;
+        for (int c = 0; c < 3; c++) m_outputObjects[i].colour[c] = outputObjects[i]->colour[c];
     }
 }
 
@@ -1309,7 +1309,7 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                 int bestVal = VOXEL_THRESHOLD, bestSeg = -1;
                 for (int s = 0; s < segmentCount; s++)
                 {
-                    if (!segments[s]->Activated) continue;
+                    if (!segments[s]->activated) continue;
                     if (!greyArrays[s] || greyArrays[s]->isNull()) continue;
                     const int val = static_cast<int>(
                                         *(greyArrays[s]->bits() + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
@@ -1321,9 +1321,9 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                 }
                 if (bestSeg >= 0)
                 {
-                    dst[0] = static_cast<uchar>(segments[bestSeg]->Colour[0]);
-                    dst[1] = static_cast<uchar>(segments[bestSeg]->Colour[1]);
-                    dst[2] = static_cast<uchar>(segments[bestSeg]->Colour[2]);
+                    dst[0] = static_cast<uchar>(segments[bestSeg]->colour[0]);
+                    dst[1] = static_cast<uchar>(segments[bestSeg]->colour[1]);
+                    dst[2] = static_cast<uchar>(segments[bestSeg]->colour[2]);
                     dst[3] = 255;
                 }
                 dst += 4;
@@ -1340,8 +1340,8 @@ QByteArray PreviewWidget::buildSliceRGBA() const
         for (int i = 0; i < objCount; i++)
         {
             const OutputObject *obj = outputObjects[i];
-            if (!obj->Show || obj->IsGroup) continue;
-            for (int mi : obj->ComponentMasks)
+            if (!obj->show || obj->isGroup) continue;
+            for (int mi : obj->componentMasks)
                 if (mi >= 0 && mi < MAX_MASKS) objMasks[i][mi] = true;
         }
 
@@ -1357,12 +1357,12 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                 for (int i = 0; i < objCount; i++)
                 {
                     const OutputObject *obj = outputObjects[i];
-                    if (!obj->Show || obj->IsGroup) continue;
+                    if (!obj->show || obj->isGroup) continue;
                     if (!objMasks[i][maskIdx]) continue;  // pixel outside this object's masks
 
-                    for (int j = 0; j < obj->ComponentSegments.count(); j++)
+                    for (int j = 0; j < obj->componentSegments.count(); j++)
                     {
-                        const int segIdx = obj->ComponentSegments[j];
+                        const int segIdx = obj->componentSegments[j];
                         if (segIdx < 0 || segIdx >= segmentCount) continue;
                         if (!greyArrays[segIdx] || greyArrays[segIdx]->isNull()) continue;
                         const int val = static_cast<int>(
@@ -1370,9 +1370,9 @@ QByteArray PreviewWidget::buildSliceRGBA() const
                         if (val >= bestVal)
                         {
                             bestVal = val;
-                            bestR = obj->Colour[0];
-                            bestG = obj->Colour[1];
-                            bestB = obj->Colour[2];
+                            bestR = obj->colour[0];
+                            bestG = obj->colour[1];
+                            bestB = obj->colour[2];
                             hit   = true;
                         }
                     }

@@ -48,7 +48,7 @@ struct UndoPixelChange
 /**
  *
  * How one curve changed in an undo step, against the step before: its points
- * on one stored slice (StoredSlice, an index into Curve::SplinePoints, so the
+ * on one stored slice (StoredSlice, an index into Curve::splinePoints, so the
  * working slice times zsparsity) or, with StoredSlice -1, its settings: its
  * properties (name, colour, shape, segment, place in the list) and whether
  * and over which slices it is automatically interpolated. Undo puts back the
@@ -58,7 +58,7 @@ struct UndoPixelChange
  **/
 struct UndoCurveChange
 {
-    int CurveId = -1;                   /// The curve's Curve::Id (its index changes when a curve before it is deleted)
+    int CurveId = -1;                   /// The curve's Curve::id (its index changes when a curve before it is deleted)
     int StoredSlice = -1;               /// Index into the curve's SplinePoints; -1: the automatic range changed
     PointList Before;                   /// The points before the step
     PointList After;                    /// The points after it
@@ -78,7 +78,7 @@ struct UndoCurveChange
 struct UndoCurveRecord
 {
     int Index = -1;                 /// Its place in Project::curves()
-    int Id = -1;                    /// Curve::Id
+    int Id = -1;                    /// Curve::id
     CurveProperties Properties;     /// Its name, colour, shape, segment and place in the panel
     CurveAutomation Automation;     /// The automatic range
     QList<PointList> Points;        /// Its points on each stored slice
@@ -92,19 +92,19 @@ struct UndoCurveRecord
  **/
 struct UndoOutputObjectRecord
 {
-    QString Name;                   /// OutputObject::Name
-    int Resample = 100;             /// OutputObject::Resample
-    int Colour[3] = {0, 0, 0};      /// OutputObject::Colour
-    QList<int> ComponentMasks;      /// OutputObject::ComponentMasks
-    QList<int> ComponentSegments;   /// OutputObject::ComponentSegments
-    QList<int> CurveComponents;     /// OutputObject::CurveComponents (curve indices)
-    int ListOrder = 0;              /// OutputObject::ListOrder
-    bool IsGroup = false;           /// OutputObject::IsGroup
-    int Parent = -1;                /// OutputObject::Parent
-    uchar Key = 0;                  /// OutputObject::Key
-    bool Show = true;               /// OutputObject::Show
-    bool Merge = false;             /// OutputObject::Merge
-    bool Expanded = false;          /// OutputObject::Expanded
+    QString Name;                   /// OutputObject::name
+    int Resample = 100;             /// OutputObject::resample
+    int Colour[3] = {0, 0, 0};      /// OutputObject::colour
+    QList<int> ComponentMasks;      /// OutputObject::componentMasks
+    QList<int> ComponentSegments;   /// OutputObject::componentSegments
+    QList<int> CurveComponents;     /// OutputObject::curveComponents (curve indices)
+    int ListOrder = 0;              /// OutputObject::listOrder
+    bool IsGroup = false;           /// OutputObject::isGroup
+    int Parent = -1;                /// OutputObject::parent
+    uchar Key = 0;                  /// OutputObject::key
+    bool Show = true;               /// OutputObject::show
+    bool Merge = false;             /// OutputObject::merge
+    bool Expanded = false;          /// OutputObject::expanded
 
     bool operator==(const UndoOutputObjectRecord &other) const;
     bool operator!=(const UndoOutputObjectRecord &other) const
@@ -120,15 +120,15 @@ struct UndoOutputObjectRecord
  **/
 struct UndoMaskProperties
 {
-    int Id = -1;                    /// Mask::Id: which mask these are
-    QString Name;                   /// Mask::Name
-    int ForeColour[3] = {0, 0, 0};  /// Mask::ForeColour
-    int BackColour[3] = {0, 0, 0};  /// Mask::BackColour
-    bool Show = true;               /// Mask::Show
-    bool Write = true;              /// Mask::Write
-    int Contrast = 0;               /// Mask::Contrast
-    bool Lock = false;              /// Mask::Lock
-    int ListOrder = 0;              /// Mask::ListOrder
+    int Id = -1;                    /// Mask::id: which mask these are
+    QString Name;                   /// Mask::name
+    int ForeColour[3] = {0, 0, 0};  /// Mask::foreColour
+    int BackColour[3] = {0, 0, 0};  /// Mask::backColour
+    bool Show = true;               /// Mask::show
+    bool Write = true;              /// Mask::write
+    int Contrast = 0;               /// Mask::contrast
+    bool Lock = false;              /// Mask::lock
+    int ListOrder = 0;              /// Mask::listOrder
 
     bool operator==(const UndoMaskProperties &other) const;
     bool operator!=(const UndoMaskProperties &other) const
@@ -145,12 +145,12 @@ struct UndoMaskProperties
  **/
 struct UndoSegmentProperties
 {
-    int Id = -1;                    /// Segment::Id: which segment these are
-    QString Name;                   /// Segment::Name
-    int Colour[3] = {0, 0, 0};      /// Segment::Colour
-    bool Locked = false;            /// Segment::Locked
-    bool Activated = true;          /// Segment::Activated
-    int ListOrder = 0;              /// Segment::ListOrder
+    int Id = -1;                    /// Segment::id: which segment these are
+    QString Name;                   /// Segment::name
+    int Colour[3] = {0, 0, 0};      /// Segment::colour
+    bool Locked = false;            /// Segment::locked
+    bool Activated = true;          /// Segment::activated
+    int ListOrder = 0;              /// Segment::listOrder
 
     bool operator==(const UndoSegmentProperties &other) const;
     bool operator!=(const UndoSegmentProperties &other) const
@@ -159,18 +159,18 @@ struct UndoSegmentProperties
     }
 };
 
-/// How one mask's settings changed in an undo step, naming the mask by its Mask::Id (not its place in the list)
+/// How one mask's settings changed in an undo step, naming the mask by its Mask::id (not its place in the list)
 struct UndoMaskChange
 {
-    int Id = -1;                    /// Mask::Id
+    int Id = -1;                    /// Mask::id
     UndoMaskProperties Before;      /// Its settings before the step
     UndoMaskProperties After;       /// Its settings after it
 };
 
-/// How one segment's settings changed in an undo step, naming the segment by its Segment::Id
+/// How one segment's settings changed in an undo step, naming the segment by its Segment::id
 struct UndoSegmentChange
 {
-    int Id = -1;                    /// Segment::Id
+    int Id = -1;                    /// Segment::id
     UndoSegmentProperties Before;   /// Its settings before the step
     UndoSegmentProperties After;    /// Its settings after it
 };
@@ -178,12 +178,12 @@ struct UndoSegmentChange
 /// A segment's generation settings (Segment's fields of the same names; machine learning's are not kept)
 struct UndoSegmentGeneration
 {
-    int Id = -1;                    /// Segment::Id: which segment these are
-    int LinPercent[3] = {0, 0, 0};  /// Segment::LinPercent
-    int LinGlobal = 0;              /// Segment::LinGlobal
-    bool LinInvert = false;         /// Segment::LinInvert
-    int RangeBase = 0;              /// Segment::RangeBase
-    int RangeTop = 0;               /// Segment::RangeTop
+    int Id = -1;                    /// Segment::id: which segment these are
+    int LinPercent[3] = {0, 0, 0};  /// Segment::linPercent
+    int LinGlobal = 0;              /// Segment::linGlobal
+    bool LinInvert = false;         /// Segment::linInvert
+    int RangeBase = 0;              /// Segment::rangeBase
+    int RangeTop = 0;               /// Segment::rangeTop
 
     bool operator==(const UndoSegmentGeneration &other) const;
 };

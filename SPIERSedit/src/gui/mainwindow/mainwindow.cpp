@@ -1001,7 +1001,7 @@ void MainWindow::on_actionTEST_triggered()
 
     foreach (OutputObject *o, outputObjects)
     {
-        o->ComponentSegments.append(1);
+        o->componentSegments.append(1);
     }
     outputObjectsPanel->refresh();
 }

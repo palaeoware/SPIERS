@@ -25,39 +25,39 @@
 Curve::Curve(Project &project, QString name)
 {
     const ProjectSlices slices = project.slices();
-    Id = project.newCurveId();
-    Name = name;
+    id = project.newCurveId();
+    this->name = name;
     quint64 n = static_cast<quint64>(50.0 * static_cast<double>(QRandomGenerator::global()->generate()));
-    Colour[0] = 128 + int(static_cast<double>(126) * sin(static_cast<double>(n)));
-    Colour[1] = 128 + int(static_cast<double>(126) * cos(static_cast<double>(n)));
-    Colour[2] = 128 + int(static_cast<double>(127) * (static_cast<double>(QRandomGenerator::global()->generate()) / static_cast<double>(UINT_MAX)));
+    colour[0] = 128 + int(static_cast<double>(126) * sin(static_cast<double>(n)));
+    colour[1] = 128 + int(static_cast<double>(126) * cos(static_cast<double>(n)));
+    colour[2] = 128 + int(static_cast<double>(127) * (static_cast<double>(QRandomGenerator::global()->generate()) / static_cast<double>(UINT_MAX)));
 
-    Closed = false;
-    Filled = false;
-    Segment = 0;
-    AutomaticallyInterpolated = false;
-    AutomaticStartSlice = -1;
-    AutomaticEndSlice = -1;
+    closed = false;
+    filled = false;
+    segment = 0;
+    automaticallyInterpolated = false;
+    automaticStartSlice = -1;
+    automaticEndSlice = -1;
 
     for (int i = 0; i < slices.fullFiles.count(); i++)
     {
-        SplinePoints.append(new PointList());
+        splinePoints.append(new PointList());
     }
-    ListOrder = project.curves().count();
+    listOrder = project.curves().count();
 }
 
 Curve::~Curve()
 {
-    qDeleteAll(SplinePoints.begin(), SplinePoints.end());
+    qDeleteAll(splinePoints.begin(), splinePoints.end());
 }
 
 void Curve::markSegmentSlicesChanged(Project *project) const
 {
-    if (Segment == 0) return;
+    if (segment == 0) return;
     const ProjectSlices slices = project->slices();
     for (int slice = 0; slice < slices.files.count(); slice++)
     {
         const int stored = slice * slices.zsparsity;
-        if (stored < SplinePoints.count() && SplinePoints[stored]->Count > 0) project->setFileDirty(slice, true);
+        if (stored < splinePoints.count() && splinePoints[stored]->Count > 0) project->setFileDirty(slice, true);
     }
 }

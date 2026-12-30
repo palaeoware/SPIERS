@@ -20,30 +20,30 @@
 
 OutputObject::OutputObject(Project &project, QString name)
 {
-    Id = project.newOutputObjectId();
-    Name = name;
-    Resample = 100;
-    Colour[0] = 255;
-    Colour[1] = 255;
-    Colour[2] = 255;
-    ListOrder = project.outputObjects().count();
-    IsGroup = false;
-    Parent = -1;
-    Show = true;
-    Merge = false;
-    Key = NO_KEY;
-    Expanded = false;
-    TempSelected = false;
-    ComponentMasks.clear();
-    ComponentSegments.clear();
-    CurveComponents.clear();
-    MergeObjects.clear();
+    id = project.newOutputObjectId();
+    this->name = name;
+    resample = 100;
+    colour[0] = 255;
+    colour[1] = 255;
+    colour[2] = 255;
+    listOrder = project.outputObjects().count();
+    isGroup = false;
+    parent = -1;
+    show = true;
+    merge = false;
+    key = NO_KEY;
+    expanded = false;
+    tempSelected = false;
+    componentMasks.clear();
+    componentSegments.clear();
+    curveComponents.clear();
+    mergeObjects.clear();
 }
 
 OutputObject::~OutputObject()
 {
-    qDeleteAll(CompressedSPVarrays.begin(), CompressedSPVarrays.end());
-    qDeleteAll(GridArrays.begin(), GridArrays.end());
+    qDeleteAll(compressedSpvArrays.begin(), compressedSpvArrays.end());
+    qDeleteAll(gridArrays.begin(), gridArrays.end());
 }
 
 void OutputObject::SetUpForRender(Project &project)
@@ -53,38 +53,38 @@ void OutputObject::SetUpForRender(Project &project)
     const ProjectSlices slices = project.slices();
     temparray.clear();
 
-    if (CompressedSPVarrays.isEmpty())
+    if (compressedSpvArrays.isEmpty())
     {
         for (int i = 0; i < slices.files.count(); i++)
         {
-            CompressedSPVarrays.append(new QByteArray);
-            GridArrays.append(new QByteArray);
+            compressedSpvArrays.append(new QByteArray);
+            gridArrays.append(new QByteArray);
         }
     }
 
-    UseMasks.clear();
+    useMasks.clear();
     for (int i = 0; i <= maxUsedMask; i++)
     {
-        if (ComponentMasks.indexOf(i) >= 0)
+        if (componentMasks.indexOf(i) >= 0)
         {
-            UseMasks.append(true);
+            useMasks.append(true);
         }
         else
         {
-            UseMasks.append(false);
+            useMasks.append(false);
         }
     }
 
-    UseSegs.clear();
+    useSegs.clear();
     for (int i = 0; i < segmentCount; i++)
     {
-        if (ComponentSegments.indexOf(i) >= 0)
+        if (componentSegments.indexOf(i) >= 0)
         {
-            UseSegs.append(true);
+            useSegs.append(true);
         }
         else
         {
-            UseSegs.append(false);
+            useSegs.append(false);
         }
     }
 }

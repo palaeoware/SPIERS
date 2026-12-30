@@ -297,7 +297,7 @@ void MainWindow::start()
     project->setMasksUndoDirty(true);
     project->setLocksUndoDirty(true);
     project->setCurvesUndoDirty(true);
-    for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
+    for (int i = 0; i < segmentCount; i++) segments[i]->undoDirty = true;
     UndoEvent *start = new UndoEvent(*project, -1, -1);
     start->Description = QStringLiteral("Start");
     storeUndoEvent(*project, start);
@@ -768,11 +768,11 @@ void MainWindow::fileNew()  //create from scratch
     OutputObject *o = new OutputObject(*project, "");
 
     QString sname = "Object";
-    o->ComponentSegments.append(0);
-    o->ComponentMasks.append(0);
-    o->Name = "Object";
-    o->Key = OutputObject::NO_KEY;
-    o->Parent = -1;
+    o->componentSegments.append(0);
+    o->componentMasks.append(0);
+    o->name = "Object";
+    o->key = OutputObject::NO_KEY;
+    o->parent = -1;
     project->addOutputObject(o);
     project->adjustOutputObjectsCount(1);
 

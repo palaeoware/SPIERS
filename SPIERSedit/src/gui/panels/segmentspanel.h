@@ -32,7 +32,7 @@ class QTreeWidgetItem;
  * The Segments panel (the contents of the Segments dock): the list of the open
  * project's segments with their left and right brush marks, colours,
  * activation and lock icons, and the New, Delete, Up and Down buttons. It keeps
- * each segment's row (by Segment::Id); refresh() rebuilds the rows from the
+ * each segment's row (by Segment::id); refresh() rebuilds the rows from the
  * project. The commands that act on selected segments from the menus are
  * MainWindow's; they use selectedSegments() and refreshSegment().
  *
@@ -78,7 +78,7 @@ private:
     void refreshItem(QTreeWidgetItem *item, int index);
 
     MainWindow *m_window = nullptr;            /// The main window (not owned)
-    QHash<int, QTreeWidgetItem *> m_items;     /// Each segment's row, by Segment::Id; rebuilt by refresh()
+    QHash<int, QTreeWidgetItem *> m_items;     /// Each segment's row, by Segment::id; rebuilt by refresh()
 };
 
 #endif // SEGMENTSPANEL_H

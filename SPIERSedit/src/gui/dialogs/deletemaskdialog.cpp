@@ -33,7 +33,7 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
     //Populate masks list
     MaskToDeleteIndex = MasksToDelete[0];
     MasksToDeleteList = MasksToDelete;
-    if (MasksToDelete.count() == 1) this->setWindowTitle("Delete Mask '" + maskSettings[MaskToDeleteIndex]->Name + "'");
+    if (MasksToDelete.count() == 1) this->setWindowTitle("Delete Mask '" + maskSettings[MaskToDeleteIndex]->name + "'");
     else
         this->setWindowTitle("Delete Multiple Masks");
     //first find lowest listorder...
@@ -47,9 +47,9 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
         int lowestindex = -1;
         for (int j = 0; j <= maxUsedMask; j++)
         {
-            if (maskSettings[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (maskSettings[j]->listOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = maskSettings[j]->ListOrder;
+                lowestval = maskSettings[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -59,7 +59,7 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
         if (MasksToDelete.indexOf(i) < 0) //can't merge with self
         {
             QListWidgetItem *item = new QListWidgetItem;
-            item->setText(maskSettings[i]->Name);
+            item->setText(maskSettings[i]->name);
             item->setData(Qt::UserRole, i);
             ListTargetMasks->addItem(item);
             if (flag == false) item->setSelected(true); //do the first one
@@ -158,8 +158,8 @@ void DeleteMaskDialog::on_buttonBox_accepted()
     Cancelled = false;
 
     for (int i = 0; i < outputObjectsCount; i++)
-        for (int j = 0; j < outputObjects[i]->ComponentMasks.count(); j++)
-            outputObjects[i]->ComponentMasks[j] = ToMasks[outputObjects[i]->ComponentMasks[j]];
+        for (int j = 0; j < outputObjects[i]->componentMasks.count(); j++)
+            outputObjects[i]->componentMasks[j] = ToMasks[outputObjects[i]->componentMasks[j]];
 
     close();
 }

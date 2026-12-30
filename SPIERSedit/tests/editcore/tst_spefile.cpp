@@ -201,40 +201,40 @@ void TestSpeFile::initTestCase()
     for (int i = 0; i < segments.count(); i++)
     {
         Segment *segment = segments.at(i);
-        segment->Name = QStringLiteral("Segment %1").arg(i);
-        segment->Colour[0] = 10 + i;
-        segment->Colour[1] = 100 + i;
-        segment->Colour[2] = 200 + i;
-        segment->LinPercent[0] = 20 + i;
-        segment->LinPercent[1] = 30 + i;
-        segment->LinPercent[2] = 50 - 2 * i;
-        segment->LinGlobal = 40 + i;
-        segment->LinInvert = i == 1;
-        segment->RangeBase = 10 * i;
-        segment->RangeTop = 100 + 10 * i;
-        segment->PolyOrder = 2 + i;
-        segment->PolyRedConsts[3] = 0.125 * (i + 1);
-        segment->ListOrder = 2 - i;
-        segment->Locked = i == 2;
-        segment->Activated = i != 1;
+        segment->name = QStringLiteral("Segment %1").arg(i);
+        segment->colour[0] = 10 + i;
+        segment->colour[1] = 100 + i;
+        segment->colour[2] = 200 + i;
+        segment->linPercent[0] = 20 + i;
+        segment->linPercent[1] = 30 + i;
+        segment->linPercent[2] = 50 - 2 * i;
+        segment->linGlobal = 40 + i;
+        segment->linInvert = i == 1;
+        segment->rangeBase = 10 * i;
+        segment->rangeTop = 100 + 10 * i;
+        segment->polyOrder = 2 + i;
+        segment->polyRedConsts[3] = 0.125 * (i + 1);
+        segment->listOrder = 2 - i;
+        segment->locked = i == 2;
+        segment->activated = i != 1;
     }
     const QList<Mask *> masks = requireProject()->maskSettings();
     QCOMPARE(masks.count(), 3);
     for (int i = 0; i < masks.count(); i++)
     {
         Mask *mask = masks.at(i);
-        mask->Name = QStringLiteral("Mask %1").arg(i);
-        mask->ForeColour[0] = 50 + i;
-        mask->ForeColour[1] = 60 + i;
-        mask->ForeColour[2] = 70 + i;
-        mask->BackColour[0] = 150 + i;
-        mask->BackColour[1] = 160 + i;
-        mask->BackColour[2] = 170 + i;
-        mask->Show = i != 2;
-        mask->Write = i != 1;
-        mask->Contrast = i == 1;
-        mask->Lock = i == 2;
-        mask->ListOrder = 2 - i;
+        mask->name = QStringLiteral("Mask %1").arg(i);
+        mask->foreColour[0] = 50 + i;
+        mask->foreColour[1] = 60 + i;
+        mask->foreColour[2] = 70 + i;
+        mask->backColour[0] = 150 + i;
+        mask->backColour[1] = 160 + i;
+        mask->backColour[2] = 170 + i;
+        mask->show = i != 2;
+        mask->write = i != 1;
+        mask->contrast = i == 1;
+        mask->lock = i == 2;
+        mask->listOrder = 2 - i;
     }
 
     // Two curves: the first drawn on slices 1 to 3 and interpolated automatically, the second on one slice
@@ -245,33 +245,33 @@ void TestSpeFile::initTestCase()
     requireProject()->setCurveCount(2);
     for (Curve *curve : {outline, mark})
     {
-        curve->Colour[0] = 11;
-        curve->Colour[1] = 22;
-        curve->Colour[2] = curve == outline ? 33 : 44;
+        curve->colour[0] = 11;
+        curve->colour[1] = 22;
+        curve->colour[2] = curve == outline ? 33 : 44;
     }
-    outline->Closed = true;
-    outline->Filled = true;
-    outline->Segment = 1;
+    outline->closed = true;
+    outline->filled = true;
+    outline->segment = 1;
     for (int slice = 1; slice <= 3; slice++)
     {
-        setCurvePoints(outline->SplinePoints[slice], 4, 20.0 + slice, 30.0, true);
+        setCurvePoints(outline->splinePoints[slice], 4, 20.0 + slice, 30.0, true);
     }
-    outline->AutomaticallyInterpolated = true;
-    outline->AutomaticStartSlice = 1;
-    outline->AutomaticEndSlice = 3;
-    setCurvePoints(mark->SplinePoints[5], 3, 50.5, 12.75, false);
+    outline->automaticallyInterpolated = true;
+    outline->automaticStartSlice = 1;
+    outline->automaticEndSlice = 3;
+    setCurvePoints(mark->splinePoints[5], 3, 50.5, 12.75, false);
 
     // A group holding two objects, and one more beside it
     const auto addObject = [](const QString &name, int parent, bool isGroup)
     {
         OutputObject *object = new OutputObject(*requireProject(), name);
-        object->Resample = 50 + requireProject()->outputObjects().count();
-        object->Colour[0] = 1;
-        object->Colour[1] = 2;
-        object->Colour[2] = 3 + requireProject()->outputObjects().count();
-        object->IsGroup = isGroup;
-        object->Parent = parent;
-        object->ListOrder = requireProject()->outputObjects().count();
+        object->resample = 50 + requireProject()->outputObjects().count();
+        object->colour[0] = 1;
+        object->colour[1] = 2;
+        object->colour[2] = 3 + requireProject()->outputObjects().count();
+        object->isGroup = isGroup;
+        object->parent = parent;
+        object->listOrder = requireProject()->outputObjects().count();
         requireProject()->addOutputObject(object);
         requireProject()->setOutputObjectsCount(static_cast<int>(requireProject()->outputObjects().count()));
         return object;
@@ -279,16 +279,16 @@ void TestSpeFile::initTestCase()
     const int group = static_cast<int>(requireProject()->outputObjects().count()); // a new project has objects already
     addObject(QStringLiteral("Group"), -1, true);
     OutputObject *body = addObject(QStringLiteral("Body"), group, false);
-    body->ComponentMasks = {0, 2};
-    body->ComponentSegments = {1};
-    body->Key = 'B';
-    body->Merge = true;
+    body->componentMasks = {0, 2};
+    body->componentSegments = {1};
+    body->key = 'B';
+    body->merge = true;
     OutputObject *rim = addObject(QStringLiteral("Rim"), group, false);
-    rim->ComponentSegments = {0, 2};
-    rim->CurveComponents = {0};
-    rim->Show = false;
+    rim->componentSegments = {0, 2};
+    rim->curveComponents = {0};
+    rim->show = false;
     OutputObject *loose = addObject(QStringLiteral("Loose"), -1, false);
-    loose->ComponentMasks = {1};
+    loose->componentMasks = {1};
 
     requireProject()->setNotes(QStringLiteral("Project notes\nsecond line"));
     requireProject()->setPixPerMM(2.5);
@@ -465,8 +465,8 @@ void TestSpeFile::olderVersionNumbersReadTheSameBytes()
         readSpeBytes(speFile, bytes);
         const Curve *outline = requireProject()->curves().at(0);
         lines << QStringLiteral("version %1: zoom %2, automatic %3 %4-%5, fixed %6")
-              .arg(version).arg(requireProject()->displaySettings().zoom).arg(outline->AutomaticallyInterpolated)
-              .arg(outline->AutomaticStartSlice).arg(outline->AutomaticEndSlice).arg(shortHash(outline->SplinePoints[2]->Fixed));
+              .arg(version).arg(requireProject()->displaySettings().zoom).arg(outline->automaticallyInterpolated)
+              .arg(outline->automaticStartSlice).arg(outline->automaticEndSlice).arg(shortHash(outline->splinePoints[2]->Fixed));
     }
 
     restoreSpeFile(speFile, saved);

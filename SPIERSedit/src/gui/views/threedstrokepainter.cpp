@@ -168,7 +168,7 @@ void ThreeDStrokePainter::paintPoint(int x, int y, StrokeButton button, QVector<
             const QList<Segment *> segments = project->segments();
             for (int i = 0; i < segments.count(); i++)
             {
-                if (segments[i]->Activated)
+                if (segments[i]->activated)
                 {
                     brush.recalc(x, y, i, lceSample, locks);
                 }

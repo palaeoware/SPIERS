@@ -62,7 +62,7 @@ extern void showInfoAt(int x, int y)
         }
         qCDebug(lcGui) << "Mask" << maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
         qCDebug(lcGui) << "MaskSettings len" << maskSettings.count();
-        QString mn = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->Name;
+        QString mn = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->name;
         if (mn.length() >= 15) mn = mn.left(12) + "...";
         o << mn << " (";
 
@@ -72,7 +72,7 @@ extern void showInfoAt(int x, int y)
         if (seg == -1) o << "None";
         else
         {
-            QString nm = segments[seg]->Name;
+            QString nm = segments[seg]->name;
             if (nm.length() >= 15) nm = nm.left(12) + "...";
             o << nm;
         }

@@ -33,15 +33,15 @@ class Mask
 public:
     Mask(Project &project, QString name);
 
-    int Id;                                 /// Run-time identity (Project::newMaskId()), not saved: the undo history finds the mask by it
-    QString Name;
-    int ForeColour[3];                      /// Foreground RGB color
-    int BackColour[3];                      /// Background RGB color
-    bool Show;                              /// Visible
-    bool Write;                             /// Editable
-    int Contrast;                           /// Display contrast
-    bool Lock;                              /// Locked from editing
-    int ListOrder;                          /// Display list position
+    int id;                                 /// Run-time identity (Project::newMaskId()), not saved: the undo history finds the mask by it
+    QString name;
+    int foreColour[3];                      /// Foreground RGB color
+    int backColour[3];                      /// Background RGB color
+    bool show;                              /// Visible
+    bool write;                             /// Editable
+    int contrast;                           /// Display contrast
+    bool lock;                              /// Locked from editing
+    int listOrder;                          /// Display list position
 };
 
 #endif // MASK_H

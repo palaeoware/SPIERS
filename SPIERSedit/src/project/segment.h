@@ -31,34 +31,34 @@ class Segment
 public:
     Segment(Project &project, QString name);
 
-    int Id;                                 /// Run-time identity (Project::newSegmentId()), not saved: the undo history finds the segment by it
-    QString Name;
-    int Colour[3];                          /// RGB color
-    int LinPercent[3];                      /// Linearization percentages (RGB)
-    int LinGlobal;                          /// Global linearization percentage
-    bool LinInvert;                         /// Invert linearization
-    double NeighbourBright;                 /// Neighbor brightness parameter
-    int NeighbourSparse;                    /// Neighbor sparsity
-    bool NeighbourSingle;                   /// Single neighbor mode
-    double PolyRedConsts[10];               /// Polynomial color constants (red)
-    double PolyGreenConsts[10];             /// Polynomial color constants (green)
-    double PolyBlueConsts[10];              /// Polynomial color constants (blue)
-    double PolyKall;                        /// Polynomial overall constant
-    int PolyOrder;                          /// Polynomial order
-    int PolySparse;                         /// Polynomial sparsity
-    int PolyRetries;                        /// Polynomial fit retries
-    int PolyConverge;                       /// Polynomial convergence threshold
-    double PolyScale;                       /// Polynomial scale factor
-    int PolyContrast;                       /// Polynomial contrast
-    int RangeBase;                          /// Range base value
-    int RangeTop;                           /// Range top value
-    double RangeGradient;                   /// Range gradient
-    double RangeCenter;                     /// Range center
-    int ListOrder;                          /// Display list position
-    bool Dirty;                             /// Changed on current slice
-    bool UndoDirty;                         /// Changed since last undo save
-    bool Locked;                            /// Locked from editing
-    bool Activated;                         /// Active/visible
+    int id;                                 /// Run-time identity (Project::newSegmentId()), not saved: the undo history finds the segment by it
+    QString name;
+    int colour[3];                          /// RGB color
+    int linPercent[3];                      /// Linearization percentages (RGB)
+    int linGlobal;                          /// Global linearization percentage
+    bool linInvert;                         /// Invert linearization
+    double neighbourBright;                 /// Neighbor brightness parameter
+    int neighbourSparse;                    /// Neighbor sparsity
+    bool neighbourSingle;                   /// Single neighbor mode
+    double polyRedConsts[10];               /// Polynomial color constants (red)
+    double polyGreenConsts[10];             /// Polynomial color constants (green)
+    double polyBlueConsts[10];              /// Polynomial color constants (blue)
+    double polyKall;                        /// Polynomial overall constant
+    int polyOrder;                          /// Polynomial order
+    int polySparse;                         /// Polynomial sparsity
+    int polyRetries;                        /// Polynomial fit retries
+    int polyConverge;                       /// Polynomial convergence threshold
+    double polyScale;                       /// Polynomial scale factor
+    int polyContrast;                       /// Polynomial contrast
+    int rangeBase;                          /// Range base value
+    int rangeTop;                           /// Range top value
+    double rangeGradient;                   /// Range gradient
+    double rangeCenter;                     /// Range center
+    int listOrder;                          /// Display list position
+    bool dirty;                             /// Changed on current slice
+    bool undoDirty;                         /// Changed since last undo save
+    bool locked;                            /// Locked from editing
+    bool activated;                         /// Active/visible
 };
 
 #endif // SEGMENT_H

@@ -41,16 +41,16 @@ SelectSegmentDialog::SelectSegmentDialog( int seg, QWidget *parent, Qt::WindowFl
         int lowestindex = -1;
         for (int j = 0; j < segmentCount; j++)
         {
-            if (segments[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (segments[j]->listOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = segments[j]->ListOrder;
+                lowestval = segments[j]->listOrder;
                 lowestindex = j;
             }
         }
         int i = lowestindex;
         usedflags[i] = true;
 
-        comboBox->addItem(segments[i]->Name, i + 1);
+        comboBox->addItem(segments[i]->name, i + 1);
     }
 
     comboBox->setCurrentIndex (comboBox->findData(seg));

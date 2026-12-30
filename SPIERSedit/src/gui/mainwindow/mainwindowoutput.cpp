@@ -104,10 +104,10 @@ void MainWindow::on_actionUngroup_triggered()
     {
         if (outputObjectsPanel->item(i)->isSelected())
         {
-            if (outputObjects[i]->Parent != -1)
+            if (outputObjects[i]->parent != -1)
             {
 
-                outputObjects[i]->Parent = outputObjects[outputObjects[i]->Parent]->Parent;
+                outputObjects[i]->parent = outputObjects[outputObjects[i]->parent]->parent;
                 flag = false;
             }
         }
@@ -131,10 +131,10 @@ void MainWindow::on_actionMove_item_to_Group_triggered()
     {
         if (outputObjectsPanel->item(i)->isSelected())
         {
-            project->outputObjects()[i]->TempSelected = true;
+            project->outputObjects()[i]->tempSelected = true;
             count++;
         }
-        else  project->outputObjects()[i]->TempSelected = false;
+        else  project->outputObjects()[i]->tempSelected = false;
         if (count != 0)
         {
             outputObjectsPanel->beginRegroupMode();
@@ -149,35 +149,35 @@ void MainWindow::cleanseOutputObjects()
 
     for (int i = 0; i < project->outputObjectsCount(); i++)
     {
-        if (!(project->outputObjects()[i]->IsGroup))
+        if (!(project->outputObjects()[i]->isGroup))
         {
             QList <int> NewList;
 
             NewList.clear();
-            foreach (int v, project->outputObjects()[i]->ComponentMasks)
+            foreach (int v, project->outputObjects()[i]->componentMasks)
             {
                 if (v != -1) if (NewList.indexOf(v) == -1) //if not already there
                         NewList.append(v);
             }
-            project->outputObjects()[i]->ComponentMasks = NewList;
+            project->outputObjects()[i]->componentMasks = NewList;
 
             NewList.clear();
-            foreach (int v, project->outputObjects()[i]->ComponentSegments)
+            foreach (int v, project->outputObjects()[i]->componentSegments)
             {
                 if (v != -1) if (NewList.indexOf(v) == -1) //if not already there
                         NewList.append(v);
             }
-            project->outputObjects()[i]->ComponentSegments = NewList;
+            project->outputObjects()[i]->componentSegments = NewList;
 
             NewList.clear();
-            foreach (int v, project->outputObjects()[i]->CurveComponents)
+            foreach (int v, project->outputObjects()[i]->curveComponents)
             {
                 if (v != -1) if (NewList.indexOf(v) == -1) //if not already there
                         NewList.append(v);
             }
-            project->outputObjects()[i]->CurveComponents = NewList;
+            project->outputObjects()[i]->curveComponents = NewList;
 
-            if ((project->outputObjects()[i]->CurveComponents.count() +  project->outputObjects()[i]->ComponentSegments.count() +  project->outputObjects()[i]->ComponentMasks.count())
+            if ((project->outputObjects()[i]->curveComponents.count() +  project->outputObjects()[i]->componentSegments.count() +  project->outputObjects()[i]->componentMasks.count())
                     == 0)
             {
                 //item now empty
@@ -187,9 +187,9 @@ void MainWindow::cleanseOutputObjects()
             }
             else
             {
-                if (project->outputObjects()[i]->ComponentMasks.count() == 0 || project->outputObjects()[i]->ComponentSegments.count() == 0)
+                if (project->outputObjects()[i]->componentMasks.count() == 0 || project->outputObjects()[i]->componentSegments.count() == 0)
                 {
-                    if (project->outputObjects()[i]->CurveComponents.count() == 0)
+                    if (project->outputObjects()[i]->curveComponents.count() == 0)
                     {
                         // if only one mask OR segment and no curves - can delete the whole object
                         delete project->takeOutputObjectAt(i);
@@ -198,8 +198,8 @@ void MainWindow::cleanseOutputObjects()
                     }
                     else     //there are curves - so delete the remaining seg/mask - just clear both lists - but leave object
                     {
-                        project->outputObjects()[i]->ComponentMasks.clear();
-                        project->outputObjects()[i]->ComponentSegments.clear();
+                        project->outputObjects()[i]->componentMasks.clear();
+                        project->outputObjects()[i]->componentSegments.clear();
                     }
                 }
             }

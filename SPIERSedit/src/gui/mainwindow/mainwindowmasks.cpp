@@ -80,7 +80,7 @@ void MainWindow::on_actionLock_Selected_Masks_triggered()
     const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
-        maskSettings[i]->Lock = true;
+        maskSettings[i]->lock = true;
         masksPanel->refreshMask(i);
     }
 }
@@ -92,7 +92,7 @@ void MainWindow::on_actionUnlock_Selected_Masks_triggered()
     const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
-        maskSettings[i]->Lock = false;
+        maskSettings[i]->lock = false;
         masksPanel->refreshMask(i);
     }
 }
@@ -104,7 +104,7 @@ void MainWindow::on_actionShow_Selected_Masks_triggered()
     const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
-        maskSettings[i]->Show = true;
+        maskSettings[i]->show = true;
         masksPanel->refreshMask(i);
     }
     showImage(graphicsView);
@@ -117,7 +117,7 @@ void MainWindow::on_actionUnShow_Selected_Masks_triggered()
     const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
-        maskSettings[i]->Show = false;
+        maskSettings[i]->show = false;
         masksPanel->refreshMask(i);
     }
     showImage(graphicsView);
@@ -130,7 +130,7 @@ void MainWindow::on_actionWrite_Selected_Masks_triggered()
     const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
-        maskSettings[i]->Write = true;
+        maskSettings[i]->write = true;
         masksPanel->refreshMask(i);
     }
 }
@@ -142,7 +142,7 @@ void MainWindow::on_actionUnWrite_Selected_Masks_triggered()
     const QList<Mask *> maskSettings = project->maskSettings();
     for (int i : masksPanel->selectedMasks())
     {
-        maskSettings[i]->Write = false;
+        maskSettings[i]->write = false;
         masksPanel->refreshMask(i);
     }
 }
@@ -166,20 +166,20 @@ void MainWindow::applyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     for (const UndoMaskChange &change : event.MaskChanges)
     {
         Mask *mask = nullptr;
-        for (Mask *candidate : masks) if (candidate->Id == change.Id) mask = candidate;
+        for (Mask *candidate : masks) if (candidate->id == change.Id) mask = candidate;
         if (mask == nullptr) continue; //no longer there
         const UndoMaskProperties &properties = after ? change.After : change.Before;
-        mask->Name = properties.Name;
+        mask->name = properties.Name;
         for (int c = 0; c < 3; c++)
         {
-            mask->ForeColour[c] = properties.ForeColour[c];
-            mask->BackColour[c] = properties.BackColour[c];
+            mask->foreColour[c] = properties.ForeColour[c];
+            mask->backColour[c] = properties.BackColour[c];
         }
-        mask->Show = properties.Show;
-        mask->Write = properties.Write;
-        mask->Contrast = properties.Contrast;
-        mask->Lock = properties.Lock;
-        mask->ListOrder = properties.ListOrder;
+        mask->show = properties.Show;
+        mask->write = properties.Write;
+        mask->contrast = properties.Contrast;
+        mask->lock = properties.Lock;
+        mask->listOrder = properties.ListOrder;
     }
     const QList<Segment *> segments = project->segments();
     bool activationChanged = false;
@@ -187,20 +187,20 @@ void MainWindow::applyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     for (const UndoSegmentChange &change : event.SegmentChanges)
     {
         Segment *segment = nullptr;
-        for (Segment *candidate : segments) if (candidate->Id == change.Id) segment = candidate;
+        for (Segment *candidate : segments) if (candidate->id == change.Id) segment = candidate;
         if (segment == nullptr) continue; //no longer there
         const UndoSegmentProperties &properties = after ? change.After : change.Before;
-        if (segment->Activated != properties.Activated) activationChanged = true;
-        if (segment->Activated != properties.Activated || segment->Colour[0] != properties.Colour[0] || segment->Colour[1] != properties.Colour[1]
-                || segment->Colour[2] != properties.Colour[2])
+        if (segment->activated != properties.Activated) activationChanged = true;
+        if (segment->activated != properties.Activated || segment->colour[0] != properties.Colour[0] || segment->colour[1] != properties.Colour[1]
+                || segment->colour[2] != properties.Colour[2])
         {
             previewChanged = true;
         }
-        segment->Name = properties.Name;
-        for (int c = 0; c < 3; c++) segment->Colour[c] = properties.Colour[c];
-        segment->Locked = properties.Locked;
-        segment->Activated = properties.Activated;
-        segment->ListOrder = properties.ListOrder;
+        segment->name = properties.Name;
+        for (int c = 0; c < 3; c++) segment->colour[c] = properties.Colour[c];
+        segment->locked = properties.Locked;
+        segment->activated = properties.Activated;
+        segment->listOrder = properties.ListOrder;
     }
     // What the panels' own commands do
     if (!event.MaskChanges.isEmpty())

@@ -61,7 +61,7 @@ void generateRange(Project &project, WorkProgress &progress, const QList<int> &s
     QList<int> written;
     for (int j = 0; j < segmentCount; j++)
     {
-        if (project.generationSettings().rangeSelectedOnly ? j == project.currentSegment() : segments[j]->Activated) written.append(j);
+        if (project.generationSettings().rangeSelectedOnly ? j == project.currentSegment() : segments[j]->activated) written.append(j);
     }
     const std::unique_ptr<SliceChangeRecorder> recorder = makeGenerationRecorder(selectedSlices, written);
     progress.begin(QStringLiteral("Generating range segment files..."), true, c > 1);
@@ -74,7 +74,7 @@ void generateRange(Project &project, WorkProgress &progress, const QList<int> &s
         if (selectedSlices.contains(i)) recorder->before(i);
         if (project.generationSettings().rangeSelectedOnly) if (selectedSlices.contains(i)) makeRangeGreyScale(project, project.currentSegment(), i, false);
         if (!project.generationSettings().rangeSelectedOnly) if (selectedSlices.contains(i))
-                for (int j = 0; j < segmentCount; j++) if (segments[j]->Activated) makeRangeGreyScale(project, j, i, false);
+                for (int j = 0; j < segmentCount; j++) if (segments[j]->activated) makeRangeGreyScale(project, j, i, false);
         if (selectedSlices.contains(i)) recorder->after();
 
         if (c > 1) progress.setStep(item_count++);

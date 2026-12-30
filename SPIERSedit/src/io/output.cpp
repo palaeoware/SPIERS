@@ -120,12 +120,12 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
     QList <bool> UseSegs;
 
     for (i = 0; i <= maxUsedMask; i++)
-        if ((outputObjects[Object]->ComponentMasks.indexOf(i)) >= 0)
+        if ((outputObjects[Object]->componentMasks.indexOf(i)) >= 0)
             UseMasks.append(true);
         else UseMasks.append(false);
 
     for (i = 0; i < segmentCount; i++)
-        if ((outputObjects[Object]->ComponentSegments.indexOf(i)) >= 0)
+        if ((outputObjects[Object]->componentSegments.indexOf(i)) >= 0)
             UseSegs.append(true);
         else UseSegs.append(false);
 
@@ -172,7 +172,7 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                                 seg = -1;
                                 for (int s = 0; s < segmentCount; s++)
                                 {
-                                    if (segments[s]->Activated)
+                                    if (segments[s]->activated)
                                     {
                                         temp = static_cast<int>(*((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                         if (temp >= high)
@@ -195,10 +195,10 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                     //Now curves
                     for (int sn = 0; sn < curveCount; sn++)
                     {
-                        if (curves[sn]->Segment != 0) //0 means not in any seg
+                        if (curves[sn]->segment != 0) //0 means not in any seg
                         {
-                            int segcv = curves[sn]->Segment - 1;
-                            if (segments[segcv]->Activated && UseSegs[segcv])
+                            int segcv = curves[sn]->segment - 1;
+                            if (segments[segcv]->activated && UseSegs[segcv])
                                 drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
@@ -222,7 +222,7 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                                 seg = -1;
                                 for (int s = 0; s < segmentCount; s++)
                                 {
-                                    if (segments[s]->Activated)
+                                    if (segments[s]->activated)
                                     {
                                         //RJG - have left a few of these old style cast due to the fact that these are pointers and don't necessarily need a static cast
                                         temp = static_cast<int>(*((greyArrays[s]->bits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
@@ -246,10 +246,10 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                     //Now the curves
                     for (int sn = 0; sn < curveCount; sn++)
                     {
-                        if (curves[sn]->Segment != 0) //0 means not in any seg
+                        if (curves[sn]->segment != 0) //0 means not in any seg
                         {
-                            int segcv = curves[sn]->Segment - 1;
-                            if (segments[segcv]->Activated && UseSegs[segcv])
+                            int segcv = curves[sn]->segment - 1;
+                            if (segments[segcv]->activated && UseSegs[segcv])
                                 drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &UseMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!

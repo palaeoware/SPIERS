@@ -48,12 +48,12 @@ int RangeHistogramScene::closesttop(int x, int *dist)
     int d = 500;
     int c = -1;
     for (int i = 0; i < segmentCount; i++)
-        if (segments[i]->Activated)
+        if (segments[i]->activated)
         {
-            if (qAbs(segments[i]->RangeTop - x) < d)
+            if (qAbs(segments[i]->rangeTop - x) < d)
             {
                 c = i;
-                d =    qAbs(segments[i]->RangeTop - x);
+                d =    qAbs(segments[i]->rangeTop - x);
             }
         }
     *dist = d;
@@ -68,12 +68,12 @@ int RangeHistogramScene::closestbase(int x, int *dist)
     int d = 500;
     int c = -1;
     for (int i = 0; i < segmentCount; i++)
-        if (segments[i]->Activated)
+        if (segments[i]->activated)
         {
-            if (qAbs(segments[i]->RangeBase - x) < d)
+            if (qAbs(segments[i]->rangeBase - x) < d)
             {
                 c = i;
-                d =   qAbs(segments[i]->RangeBase - x);
+                d =   qAbs(segments[i]->rangeBase - x);
             }
         }
     *dist = d;
@@ -90,7 +90,7 @@ int RangeHistogramScene::LimitTop(int x)
     if (x < 0) x = 0;
 
     //stop it going below it's base
-    if (x <= segments[selectedtop]->RangeBase) x = segments[selectedtop]->RangeBase + 1;
+    if (x <= segments[selectedtop]->rangeBase) x = segments[selectedtop]->rangeBase + 1;
 
     //all else is allowed
     return x;
@@ -105,7 +105,7 @@ int RangeHistogramScene::LimitBase(int x)
     if (x < 0) x = 0;
 
     //stop it going below it's base
-    if (x >= segments[selectedbottom]->RangeTop) x = segments[selectedbottom]->RangeTop - 1;
+    if (x >= segments[selectedbottom]->rangeTop) x = segments[selectedbottom]->rangeTop - 1;
 
     //all else is allowed
     return x;
@@ -128,9 +128,9 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
         //can  choose a segment by clicking in it   - may get overridden later
         if (selectedbottom == -1 && selectedtop == -1 && button == Qt::NoButton)
             for (int i = 0; i < segmentCount; i++)
-                if (segments[i]->Activated)
+                if (segments[i]->activated)
                 {
-                    if (x >= segments[i]->RangeBase && x <= segments[i]->RangeTop)
+                    if (x >= segments[i]->rangeBase && x <= segments[i]->rangeTop)
                         project->setCurrentSegment(i);
                 }
 
@@ -141,7 +141,7 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
             if (i != -1 && dist < 10) //pick up top line
             {
                 selectedtop = i;
-                int j = closestbase(segments[i]->RangeTop, &dist2);
+                int j = closestbase(segments[i]->rangeTop, &dist2);
                 if (dist2 == 0 && button == Qt::LeftButton) //found a base at same position
                     selectedbottom = j; //only do this for left mouse button
                 else  //is base closer?, but not on same - drop top
@@ -174,16 +174,16 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
                 int min = 1000;
                 int t = -1;
                 for (int i = 0; i < segmentCount; i++)
-                    if (segments[i]->Activated)
+                    if (segments[i]->activated)
                     {
-                        if ((segments[i]->RangeBase - x) > 0 && ((segments[i]->RangeBase - x) < min))
+                        if ((segments[i]->rangeBase - x) > 0 && ((segments[i]->rangeBase - x) < min))
                         {
                             t = i;
-                            min = segments[i]->RangeBase - x;
+                            min = segments[i]->rangeBase - x;
                         }
                     }
                 //min is now distance up to closest
-                if (min < 5 && min > 0 && t != -1) x = segments[t]->RangeBase;
+                if (min < 5 && min > 0 && t != -1) x = segments[t]->rangeBase;
             }
 
             if (selectedbottom >= 0 && selectedtop == -1) //can snap to a topline
@@ -192,16 +192,16 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
                 int min = 1000;
                 int t = -1;
                 for (int i = 0; i < segmentCount; i++)
-                    if (segments[i]->Activated)
+                    if (segments[i]->activated)
                     {
-                        if ((x - segments[i]->RangeTop) > 0 && ((x - segments[i]->RangeTop) < min))
+                        if ((x - segments[i]->rangeTop) > 0 && ((x - segments[i]->rangeTop) < min))
                         {
-                            min = x - segments[i]->RangeTop;
+                            min = x - segments[i]->rangeTop;
                             t = i;
                         }
                     }
                 //min is now distance up to closest
-                if (min < 5 && min > 0 && t != -1) x = segments[t]->RangeTop;
+                if (min < 5 && min > 0 && t != -1) x = segments[t]->rangeTop;
             }
         }
 
@@ -209,13 +209,13 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
         {
             x = LimitTop(x);
             if (selectedbottom >= 0) x = LimitBase(x);
-            segments[selectedtop]->RangeTop = x;
+            segments[selectedtop]->rangeTop = x;
             flag = true;
         }
         if (selectedbottom >= 0)
         {
             x = LimitBase(x);
-            segments[selectedbottom]->RangeBase = x;
+            segments[selectedbottom]->rangeBase = x;
             flag = true;
         }
 
@@ -311,20 +311,20 @@ void RangeHistogramScene::Refresh()
     mypen.setCosmetic(true);
 
     for (int i = 0; i < segmentCount; i++)
-        if (segments[i]->Activated)
+        if (segments[i]->activated)
         {
             //draw it
-            m_segmentBars[i]->setRect(segments[i]->RangeBase, 32, segments[i]->RangeTop - segments[i]->RangeBase, 192);
-            mypen.setColor(QColor(255 - segments[i]->Colour[0], 255, 0));
+            m_segmentBars[i]->setRect(segments[i]->rangeBase, 32, segments[i]->rangeTop - segments[i]->rangeBase, 192);
+            mypen.setColor(QColor(255 - segments[i]->colour[0], 255, 0));
             m_segmentBars[i]->setPen(QPen(Qt::NoPen));
             if (i == project->currentSegment())
             {
-                m_segmentBars[i]->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 170)));
+                m_segmentBars[i]->setBrush(QBrush(QColor(segments[i]->colour[0], segments[i]->colour[1], segments[i]->colour[2], 170)));
                 m_segmentBars[i]->setZValue(2);
                 m_segmentBars[i]->setPen(mypen);
             }
             else
-                m_segmentBars[i]->setBrush(QBrush(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2], 70)));
+                m_segmentBars[i]->setBrush(QBrush(QColor(segments[i]->colour[0], segments[i]->colour[1], segments[i]->colour[2], 70)));
             m_segmentBars[i]->setZValue(1);
             m_segmentBars[i]->setVisible(true);
         }
@@ -332,8 +332,8 @@ void RangeHistogramScene::Refresh()
 
     if (project->currentSegment() >= 0)
     {
-        g_mainWindow->generationPanel->SpinBoxRangeBase->setValue(segments[project->currentSegment()]->RangeBase);
-        g_mainWindow->generationPanel->SpinBoxRangeTop->setValue(segments[project->currentSegment()]->RangeTop);
+        g_mainWindow->generationPanel->SpinBoxRangeBase->setValue(segments[project->currentSegment()]->rangeBase);
+        g_mainWindow->generationPanel->SpinBoxRangeTop->setValue(segments[project->currentSegment()]->rangeTop);
         g_mainWindow->generationPanel->SpinBoxRangeTop->setVisible(true);
         g_mainWindow->generationPanel->SpinBoxRangeBase->setVisible(true);
     }

@@ -563,24 +563,24 @@ void Harness::fixRandomColours()
 {
     for (int i = 0; i < requireProject()->curves().count(); i++)
     {
-        requireProject()->curves()[i]->Colour[0] = 40 + i * 50;
-        requireProject()->curves()[i]->Colour[1] = 220;
-        requireProject()->curves()[i]->Colour[2] = (i * 90) % 256;
+        requireProject()->curves()[i]->colour[0] = 40 + i * 50;
+        requireProject()->curves()[i]->colour[1] = 220;
+        requireProject()->curves()[i]->colour[2] = (i * 90) % 256;
     }
     for (int i = 1; i < requireProject()->segments().count(); i++)
     {
-        requireProject()->segments()[i]->Colour[0] = (i * 70) % 256;
-        requireProject()->segments()[i]->Colour[1] = (i * 130) % 256;
-        requireProject()->segments()[i]->Colour[2] = 200;
+        requireProject()->segments()[i]->colour[0] = (i * 70) % 256;
+        requireProject()->segments()[i]->colour[1] = (i * 130) % 256;
+        requireProject()->segments()[i]->colour[2] = 200;
     }
     for (int i = 1; i < requireProject()->maskSettings().count(); i++)
     {
-        requireProject()->maskSettings()[i]->ForeColour[0] = 255;
-        requireProject()->maskSettings()[i]->ForeColour[1] = (i * 60) % 256;
-        requireProject()->maskSettings()[i]->ForeColour[2] = (i * 110) % 256;
-        requireProject()->maskSettings()[i]->BackColour[0] = 90;
-        requireProject()->maskSettings()[i]->BackColour[1] = (i * 20) % 256;
-        requireProject()->maskSettings()[i]->BackColour[2] = (i * 35) % 256;
+        requireProject()->maskSettings()[i]->foreColour[0] = 255;
+        requireProject()->maskSettings()[i]->foreColour[1] = (i * 60) % 256;
+        requireProject()->maskSettings()[i]->foreColour[2] = (i * 110) % 256;
+        requireProject()->maskSettings()[i]->backColour[0] = 90;
+        requireProject()->maskSettings()[i]->backColour[1] = (i * 20) % 256;
+        requireProject()->maskSettings()[i]->backColour[2] = (i * 35) % 256;
     }
 }
 

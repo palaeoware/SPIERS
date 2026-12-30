@@ -48,7 +48,7 @@ void DistributeSegmentsDialog::on_buttonBox_accepted()
     int count = 0;
     for (int i = 0; i < segmentCount; i++)
     {
-        if (segments[i]->Activated && g_mainWindow->segmentsPanel->item(i) != nullptr)
+        if (segments[i]->activated && g_mainWindow->segmentsPanel->item(i) != nullptr)
             if (g_mainWindow->segmentsPanel->item(i)->isSelected()) count++;
     }
 
@@ -63,9 +63,9 @@ void DistributeSegmentsDialog::on_buttonBox_accepted()
         int lowestindex = -1;
         for (int j = 0; j < segmentCount; j++)
         {
-            if (segments[j]->ListOrder < lowestval && usedflags[j] == false && segments[j]->Activated && g_mainWindow->segmentsPanel->item(j)->isSelected())
+            if (segments[j]->listOrder < lowestval && usedflags[j] == false && segments[j]->activated && g_mainWindow->segmentsPanel->item(j)->isSelected())
             {
-                lowestval = segments[j]->ListOrder;
+                lowestval = segments[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -78,8 +78,8 @@ void DistributeSegmentsDialog::on_buttonBox_accepted()
         usedflags[i] = true;
 
         //i is now next in list order
-        segments[i]->RangeBase = static_cast<int>(pos + .5);
-        segments[i]->RangeTop = static_cast<int>(pos + range + .5);
+        segments[i]->rangeBase = static_cast<int>(pos + .5);
+        segments[i]->rangeTop = static_cast<int>(pos + range + .5);
         pos += range;
     }
     close();

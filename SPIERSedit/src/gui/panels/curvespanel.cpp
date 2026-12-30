@@ -67,7 +67,7 @@ QTreeWidgetItem *CurvesPanel::item(int index) const
 
 QTreeWidgetItem *CurvesPanel::itemFor(const Curve *curve) const
 {
-    return m_items.value(curve->Id, nullptr);
+    return m_items.value(curve->id, nullptr);
 }
 
 QList<int> CurvesPanel::selectedCurves() const
@@ -119,16 +119,16 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     /// Return early if index is out of range
     if (i < 0) return;
     /// Create color swatch for curve color
-    QLabel *test = new ColourSwatchLabel(QColor(curves[i]->Colour[0], curves[i]->Colour[1], curves[i]->Colour[2]));
+    QLabel *test = new ColourSwatchLabel(QColor(curves[i]->colour[0], curves[i]->colour[1], curves[i]->colour[2]));
 
     CurvesTreeWidget->setItemWidget (item, 1, test);
 
-    item->setText(0, curves[i]->Name);
+    item->setText(0, curves[i]->name);
 
     //Grey out name if appropriate
     if (m_window->actionGrey_out_curves_not_no_current_slice->isChecked())
     {
-        if (curves[i]->SplinePoints[project->currentFile()]->Count == 0)
+        if (curves[i]->splinePoints[project->currentFile()]->Count == 0)
         {
             item->setForeground(0, QBrush(QColor(Qt::gray)));
         }
@@ -139,14 +139,14 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     }
     //now my tristate widget
     QLabel *write = new QLabel();
-    if (curves[i]->Closed == false) write->setPixmap(QPixmap(":/icons/curve_open.bmp"));
-    else if (curves[i]->Closed && curves[i]->Filled == false) write->setPixmap(QPixmap(":/icons/curve_closed.bmp"));
+    if (curves[i]->closed == false) write->setPixmap(QPixmap(":/icons/curve_open.bmp"));
+    else if (curves[i]->closed && curves[i]->filled == false) write->setPixmap(QPixmap(":/icons/curve_closed.bmp"));
     else write->setPixmap(QPixmap(":/icons/curve_filled.bmp"));
     CurvesTreeWidget->setItemWidget (item, 2, write);
 
-    if (curves[i]->Segment != 0)
+    if (curves[i]->segment != 0)
     {
-        item->setText(3, segments[(curves[i]->Segment - 1)]->Name);
+        item->setText(3, segments[(curves[i]->segment - 1)]->name);
     }
     else
     {
@@ -157,7 +157,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     item->setText(5, "n/a");
     item->setText(
         6,
-        curves[i]->AutomaticallyInterpolated
+        curves[i]->automaticallyInterpolated
         ? QStringLiteral("\u2713")
         : QString());
     QString str;
@@ -165,7 +165,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     int temp = -1;
     for (int j = 0; j < slices.fileCount; j++)
     {
-        if (curves[i]->SplinePoints[j]->Count > 0)
+        if (curves[i]->splinePoints[j]->Count > 0)
         {
             s << j + 1;
             item->setText(4, str);
@@ -177,7 +177,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     str = "";
     for (int j = slices.fileCount - 1; j > 0; j--)
     {
-        if (curves[i]->SplinePoints[j]->Count > 0)
+        if (curves[i]->splinePoints[j]->Count > 0)
         {
             //if only one slice, just one number will do
             if (temp != j)
@@ -250,9 +250,9 @@ void CurvesPanel::refresh()
             /// Skip null entries
             if (!curves[j])
                 continue;
-            if (curves[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (curves[j]->listOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = curves[j]->ListOrder;
+                lowestval = curves[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -270,7 +270,7 @@ void CurvesPanel::refresh()
         //create colours, BG first
 
         if (selflags[i]) row->setSelected(true);
-        m_items[curves[i]->Id] = row; //store pointer
+        m_items[curves[i]->id] = row; //store pointer
 
     }
     CurvesTreeWidget->resizeColumnToContents(0);
@@ -300,29 +300,29 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
             CommandStep undoStep(m_window, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change curve"));
             if (column == 2)   //widget
             {
-                if (curves[i]->Closed == false)
+                if (curves[i]->closed == false)
                 {
-                    curves[i]->Closed = true;
-                    curves[i]->Filled = false;
+                    curves[i]->closed = true;
+                    curves[i]->filled = false;
                 }
-                else if (curves[i]->Filled == false)
+                else if (curves[i]->filled == false)
                 {
-                    curves[i]->Filled = true;
+                    curves[i]->filled = true;
                 }
                 else
                 {
-                    curves[i]->Closed = false;
-                    curves[i]->Filled = false;
+                    curves[i]->closed = false;
+                    curves[i]->filled = false;
                 }
-                if (curves[i]->Segment != 0) for (int j = 0; j < slices.files.count(); j++) if (curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) project->setFileDirty(j, true);
+                if (curves[i]->segment != 0) for (int j = 0; j < slices.files.count(); j++) if (curves[i]->splinePoints[j * slices.zsparsity]->Count > 0) project->setFileDirty(j, true);
             }
 
             if (column == 0)
             {
                 QString temp =
-                    QInputDialog::getText (this, "", "", QLineEdit::Normal, curves[i]->Name);
+                    QInputDialog::getText (this, "", "", QLineEdit::Normal, curves[i]->name);
 
-                if (temp != "") curves[i]->Name = temp;
+                if (temp != "") curves[i]->name = temp;
                 m_window->outputObjectsPanel->refresh();
             }
 
@@ -330,23 +330,23 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
             {
                 QColor newcol;
 
-                newcol = QColorDialog::getColor(QColor(curves[i]->Colour[0], curves[i]->Colour[1], curves[i]->Colour[2]));
+                newcol = QColorDialog::getColor(QColor(curves[i]->colour[0], curves[i]->colour[1], curves[i]->colour[2]));
                 if (newcol.isValid())
                 {
-                    curves[i]->Colour[0] = newcol.red();
-                    curves[i]->Colour[1] = newcol.green();
-                    curves[i]->Colour[2] = newcol.blue();
+                    curves[i]->colour[0] = newcol.red();
+                    curves[i]->colour[1] = newcol.green();
+                    curves[i]->colour[2] = newcol.blue();
                 }
             }
 
             if (column == 3)   //segment
             {
-                SelectSegmentDialog dialog(curves[i]->Segment);
+                SelectSegmentDialog dialog(curves[i]->segment);
                 dialog.exec();
                 if (dialog.Cancelled == false)
                 {
-                    curves[i]->Segment = dialog.RetValue;
-                    for (int j = 0; j < slices.files.count(); j++) if (curves[i]->SplinePoints[j * slices.zsparsity]->Count > 0) project->setFileDirty(j, true);
+                    curves[i]->segment = dialog.RetValue;
+                    for (int j = 0; j < slices.files.count(); j++) if (curves[i]->splinePoints[j * slices.zsparsity]->Count > 0) project->setFileDirty(j, true);
 
                 }
             }
@@ -413,7 +413,7 @@ void CurvesPanel::on_Curve_Add_pressed()
 
     project->adjustCurveCount(1);
 
-    m_items[c->Id] = item; //store pointer
+    m_items[c->id] = item; //store pointer
     refreshItem(item, project->curveCount() - 1);
     refresh();
     showImage(m_window->graphicsView);
@@ -481,14 +481,14 @@ void CurvesPanel::on_CurveDelete_pressed()
 
             project->adjustCurveCount(-list.count());
 
-            //the undo steps find curves by Curve::Id: the deleted curves' changes are skipped
+            //the undo steps find curves by Curve::id: the deleted curves' changes are skipped
             showImage(m_window->graphicsView);
             refresh();
 
             //sort out output objects
             for (int i = 0; i < outputObjectsCount; i++)
-                for (int j = 0; j < outputObjects[i]->CurveComponents.count(); j++)
-                    outputObjects[i]->CurveComponents[j] = ToCurves[outputObjects[i]->CurveComponents[j]];
+                for (int j = 0; j < outputObjects[i]->curveComponents.count(); j++)
+                    outputObjects[i]->curveComponents[j] = ToCurves[outputObjects[i]->curveComponents[j]];
 
             m_window->cleanseOutputObjects();
         }
@@ -520,13 +520,13 @@ void CurvesPanel::on_CurveMoveUp_pressed()
                             if (item(j) == search)
                             {
                                 //found it
-                                int temp = curves[i]->ListOrder;
+                                int temp = curves[i]->listOrder;
                                 QTreeWidgetItem *temp2 = item(i);
-                                curves[i]->ListOrder = curves[j]->ListOrder;
-                                m_items[curves[i]->Id] = item(j);
+                                curves[i]->listOrder = curves[j]->listOrder;
+                                m_items[curves[i]->id] = item(j);
 
-                                curves[j]->ListOrder = temp;
-                                m_items[curves[j]->Id] = temp2;
+                                curves[j]->listOrder = temp;
+                                m_items[curves[j]->id] = temp2;
 
                                 CurvesTreeWidget->setFocus(Qt::OtherFocusReason);
                                 item(i)->setSelected(true);
@@ -570,13 +570,13 @@ void CurvesPanel::on_CurveMoveDown_pressed()
                             if (item(j) == search)
                             {
                                 //found it
-                                int temp = curves[i]->ListOrder;
+                                int temp = curves[i]->listOrder;
                                 QTreeWidgetItem *temp2 = item(i);
-                                curves[i]->ListOrder = curves[j]->ListOrder;
-                                m_items[curves[i]->Id] = item(j);
+                                curves[i]->listOrder = curves[j]->listOrder;
+                                m_items[curves[i]->id] = item(j);
 
-                                curves[j]->ListOrder = temp;
-                                m_items[curves[j]->Id] = temp2;
+                                curves[j]->listOrder = temp;
+                                m_items[curves[j]->id] = temp2;
 
                                 //now do it in the widget
                                 CurvesTreeWidget->setFocus(Qt::OtherFocusReason);

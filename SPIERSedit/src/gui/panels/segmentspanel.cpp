@@ -67,7 +67,7 @@ QTreeWidgetItem *SegmentsPanel::item(int index) const
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
     if (index < 0 || index >= segments.count()) return nullptr;
-    return m_items.value(segments[index]->Id, nullptr);
+    return m_items.value(segments[index]->id, nullptr);
 }
 
 QList<int> SegmentsPanel::selectedSegments() const
@@ -128,13 +128,13 @@ void SegmentsPanel::on_SegmentMoveUp_pressed()
                             if (item(j) == search)
                             {
                                 //found it
-                                int temp = segments[i]->ListOrder;
+                                int temp = segments[i]->listOrder;
                                 QTreeWidgetItem *temp2 = item(i);
-                                segments[i]->ListOrder = segments[j]->ListOrder;
-                                m_items[segments[i]->Id] = item(j);
+                                segments[i]->listOrder = segments[j]->listOrder;
+                                m_items[segments[i]->id] = item(j);
 
-                                segments[j]->ListOrder = temp;
-                                m_items[segments[j]->Id] = temp2;
+                                segments[j]->listOrder = temp;
+                                m_items[segments[j]->id] = temp2;
 
                                 //now do it in the widget
                                 SegmentsTreeWidget->setFocus(Qt::OtherFocusReason);
@@ -179,13 +179,13 @@ void SegmentsPanel::on_SegmentMoveDown_pressed()
                             if (item(j) == search)
                             {
                                 //found it
-                                int temp = segments[i]->ListOrder;
+                                int temp = segments[i]->listOrder;
                                 QTreeWidgetItem *temp2 = item(i);
-                                segments[i]->ListOrder = segments[j]->ListOrder;
-                                m_items[segments[i]->Id] = item(j);
+                                segments[i]->listOrder = segments[j]->listOrder;
+                                m_items[segments[i]->id] = item(j);
 
-                                segments[j]->ListOrder = temp;
-                                m_items[segments[j]->Id] = temp2;
+                                segments[j]->listOrder = temp;
+                                m_items[segments[j]->id] = temp2;
 
                                 //now do it in the widget
                                 SegmentsTreeWidget->setFocus(Qt::OtherFocusReason);
@@ -218,7 +218,7 @@ void SegmentsPanel::refreshItem(QTreeWidgetItem *item, int i)
     /// Return early if index is out of range
     if (i < 0) return;
     /// Create color swatch for segment color
-    QLabel *test = new ColourSwatchLabel(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2]));
+    QLabel *test = new ColourSwatchLabel(QColor(segments[i]->colour[0], segments[i]->colour[1], segments[i]->colour[2]));
 
     item->setText(0, " ");
     if (project->currentSegment() == i && project->currentRightSegment() != i) item->setText(0, "L");
@@ -227,7 +227,7 @@ void SegmentsPanel::refreshItem(QTreeWidgetItem *item, int i)
 
     SegmentsTreeWidget->setItemWidget (item, 2, test);
 
-    item->setText(1, segments[i]->Name);
+    item->setText(1, segments[i]->name);
 
     //now my write, show, lock widgets
     auto themedPixmap = [](const QString &iconName) -> QPixmap
@@ -236,14 +236,14 @@ void SegmentsPanel::refreshItem(QTreeWidgetItem *item, int i)
     };
 
     QLabel *write = new QLabel();
-    if (segments[i]->Activated)
+    if (segments[i]->activated)
         write->setPixmap(themedPixmap(QStringLiteral("icon_eye_open.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     else
         write->setPixmap(themedPixmap(QStringLiteral("icon_eye_closed.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     SegmentsTreeWidget->setItemWidget (item, 3, write);
 
     QLabel *lock = new QLabel();
-    if (segments[i]->Locked)
+    if (segments[i]->locked)
         lock->setPixmap(themedPixmap(QStringLiteral("icon_padlock_closed.svg")).scaled(14, 14, Qt::KeepAspectRatio));
     else
         lock->setPixmap(themedPixmap(QStringLiteral("icon_padlock_open.svg")).scaled(14, 14, Qt::KeepAspectRatio));
@@ -299,9 +299,9 @@ void SegmentsPanel::refresh()
         int lowestindex = -1;
         for (int j = 0; j < segmentCount; j++)
         {
-            if (segments[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (segments[j]->listOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = segments[j]->ListOrder;
+                lowestval = segments[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -327,7 +327,7 @@ void SegmentsPanel::refresh()
 
 
 
-        m_items[segments[i]->Id] = row; //store pointer
+        m_items[segments[i]->id] = row; //store pointer
         if (selflags[i])
         {
             row->setSelected(true);
@@ -393,7 +393,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     project->adjustSegmentCount(1);
     loadSliceData(*project, project->currentFile());
 
-    m_items[m->Id] = item; //store pointer
+    m_items[m->id] = item; //store pointer
     refreshItem(item, project->segmentCount() - 1);
     refresh();
     m_window->mainToolboxPanel->refreshSegmentBoxes();
@@ -506,10 +506,10 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
                                                     QStringLiteral("Activate or deactivate segment"), QStringLiteral("Lock or unlock segment")
                                                    };
             CommandStep undoStep(m_window, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change segment"));
-            if (column == 4)  segments[i]->Locked = !(segments[i]->Locked);
+            if (column == 4)  segments[i]->locked = !(segments[i]->locked);
             if (column == 3)
             {
-                segments[i]->Activated = !(segments[i]->Activated);
+                segments[i]->activated = !(segments[i]->activated);
                 project->resetFilesDirty();
                 guiState().rangeScene()->Refresh();
             }
@@ -517,21 +517,21 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
             if (column == 1)
             {
                 QString temp =
-                    QInputDialog::getText (this, "", "", QLineEdit::Normal, segments[i]->Name);
+                    QInputDialog::getText (this, "", "", QLineEdit::Normal, segments[i]->name);
 
-                if (temp != "") segments[i]->Name = temp;
+                if (temp != "") segments[i]->name = temp;
                 m_window->outputObjectsPanel->refresh();
                 m_window->curvesPanel->refresh();
             }
 
             if (column == 2)   //colour
             {
-                QColor newcol = QColorDialog::getColor(QColor(segments[i]->Colour[0], segments[i]->Colour[1], segments[i]->Colour[2]));
+                QColor newcol = QColorDialog::getColor(QColor(segments[i]->colour[0], segments[i]->colour[1], segments[i]->colour[2]));
                 if (newcol.isValid())
                 {
-                    segments[i]->Colour[0] = newcol.red();
-                    segments[i]->Colour[1] = newcol.green();
-                    segments[i]->Colour[2] = newcol.blue();
+                    segments[i]->colour[0] = newcol.red();
+                    segments[i]->colour[1] = newcol.green();
+                    segments[i]->colour[2] = newcol.blue();
                 }
             }
 

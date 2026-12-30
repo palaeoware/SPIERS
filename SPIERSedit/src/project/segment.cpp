@@ -24,48 +24,48 @@
 
 Segment::Segment(Project &project, QString name)
 {
-    Id = project.newSegmentId();
-    Name = name;
+    id = project.newSegmentId();
+    this->name = name;
     quint64 n = static_cast<quint64>(50.0 * static_cast<double>(QRandomGenerator::global()->generate()));
-    Colour[0] = 128 + int(static_cast<double>(126) * sin(static_cast<double>(n)));
-    Colour[1] = 128 + int(static_cast<double>(126) * cos(static_cast<double>(n)));
-    Colour[2] = 128 + int(static_cast<double>(127) * (static_cast<double>(QRandomGenerator::global()->generate()) / static_cast<double>(UINT_MAX)));
+    colour[0] = 128 + int(static_cast<double>(126) * sin(static_cast<double>(n)));
+    colour[1] = 128 + int(static_cast<double>(126) * cos(static_cast<double>(n)));
+    colour[2] = 128 + int(static_cast<double>(127) * (static_cast<double>(QRandomGenerator::global()->generate()) / static_cast<double>(UINT_MAX)));
 
-    LinPercent[0] = 100;
-    LinPercent[1] = 100;
-    LinPercent[2] = 100;
-    LinGlobal = 100;
-    LinInvert = false;
+    linPercent[0] = 100;
+    linPercent[1] = 100;
+    linPercent[2] = 100;
+    linGlobal = 100;
+    linInvert = false;
 
     // No polynomial has been fitted yet: zero the constants so they are not
     // left uninitialised and then written to the .spe file.
-    PolyKall = 0.0;
+    polyKall = 0.0;
     for (int i = 0; i < 10; i++)
     {
-        PolyRedConsts[i] = 0.0;
-        PolyGreenConsts[i] = 0.0;
-        PolyBlueConsts[i] = 0.0;
+        polyRedConsts[i] = 0.0;
+        polyGreenConsts[i] = 0.0;
+        polyBlueConsts[i] = 0.0;
     }
-    PolyOrder = 4;
-    PolySparse = 1;
-    PolyRetries = 10;
-    PolyConverge = 4;
-    PolyContrast = 3;
+    polyOrder = 4;
+    polySparse = 1;
+    polyRetries = 10;
+    polyConverge = 4;
+    polyContrast = 3;
 
-    NeighbourBright = 1.0;
-    NeighbourSparse = 1;
-    NeighbourSingle = false;
+    neighbourBright = 1.0;
+    neighbourSparse = 1;
+    neighbourSingle = false;
 
-    PolyScale = -1.0;
+    polyScale = -1.0;
 
-    RangeBase = 0;
-    RangeTop = 255;
-    RangeGradient = 1.0;
-    RangeCenter = 1.0;
+    rangeBase = 0;
+    rangeTop = 255;
+    rangeGradient = 1.0;
+    rangeCenter = 1.0;
 
-    Dirty = false;
-    UndoDirty = false;
-    ListOrder = project.segments().count();
-    Locked = false;
-    Activated = true;
+    dirty = false;
+    undoDirty = false;
+    listOrder = project.segments().count();
+    locked = false;
+    activated = true;
 }

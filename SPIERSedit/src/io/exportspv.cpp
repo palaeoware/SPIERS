@@ -89,10 +89,10 @@ bool ExportSPV::DoIHaveChildren(Project &project, int parent)
     const QList<OutputObject *> outputObjects = project.outputObjects();
     const int outputObjectsCount = project.outputObjectsCount();
     for (int i = 0; i < outputObjectsCount; i++)
-        if (outputObjects[i]->IsGroup == false && outputObjects[i]->Parent == parent && outputObjects[i]->Show) return true;
+        if (outputObjects[i]->isGroup == false && outputObjects[i]->parent == parent && outputObjects[i]->show) return true;
         else
         {
-            if (outputObjects[i]->IsGroup && outputObjects[i]->Parent == parent && outputObjects[i]->Show) if (DoIHaveChildren(project, i)) return true;
+            if (outputObjects[i]->isGroup && outputObjects[i]->parent == parent && outputObjects[i]->show) if (DoIHaveChildren(project, i)) return true;
         }
     return false;
 }
@@ -100,9 +100,9 @@ bool ExportSPV::DoIHaveChildren(Project &project, int parent)
 bool ExportSPV::AmIMerged(Project &project, int n)
 {
     const QList<OutputObject *> outputObjects = project.outputObjects();
-    if (outputObjects[n]->Parent == -1) return false;
-    if (outputObjects[outputObjects[n]->Parent]->Merge == true) return true;
-    return AmIMerged(project, outputObjects[n]->Parent);
+    if (outputObjects[n]->parent == -1) return false;
+    if (outputObjects[outputObjects[n]->parent]->merge == true) return true;
+    return AmIMerged(project, outputObjects[n]->parent);
 }
 
 void ExportSPV::StupidBodgyFunction(Project &project, QList<int> *tt, int parent)
@@ -117,9 +117,9 @@ void ExportSPV::StupidBodgyFunction(Project &project, QList<int> *tt, int parent
         int lowestindex = -1;
         for (int j = 0; j < outputObjectsCount; j++)
         {
-            if (outputObjects[j]->ListOrder < lowestval && usedflags[j] == false && outputObjects[j]->Parent == parent)
+            if (outputObjects[j]->listOrder < lowestval && usedflags[j] == false && outputObjects[j]->parent == parent)
             {
-                lowestval = outputObjects[j]->ListOrder;
+                lowestval = outputObjects[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -127,11 +127,11 @@ void ExportSPV::StupidBodgyFunction(Project &project, QList<int> *tt, int parent
         int i = lowestindex;
         usedflags[i] = true;
 
-        if (outputObjects[i]->Show)
+        if (outputObjects[i]->show)
         {
-            if (outputObjects[i]->IsGroup)
+            if (outputObjects[i]->isGroup)
             {
-                if (outputObjects[i]->Merge) tt->append(i);
+                if (outputObjects[i]->merge) tt->append(i);
                 else StupidBodgyFunction(project, tt, i);
             }
             else
@@ -192,9 +192,9 @@ void ExportSPV::MakeMergeObject(Project &project, int *FullOutArrayCount, QByteA
         int lowestindex = -1;
         for (int j = 0; j < outputObjectsCount; j++)
         {
-            if (outputObjects[j]->ListOrder < lowestval && usedflags[j] == false && outputObjects[j]->Parent == parent)
+            if (outputObjects[j]->listOrder < lowestval && usedflags[j] == false && outputObjects[j]->parent == parent)
             {
-                lowestval = outputObjects[j]->ListOrder;
+                lowestval = outputObjects[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -204,9 +204,9 @@ void ExportSPV::MakeMergeObject(Project &project, int *FullOutArrayCount, QByteA
 
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
 
-        if (outputObjects[i]->Show)
+        if (outputObjects[i]->show)
         {
-            if (outputObjects[i]->IsGroup)
+            if (outputObjects[i]->isGroup)
             {
                 if (DoIHaveChildren(project, i))
                 {
@@ -217,7 +217,7 @@ void ExportSPV::MakeMergeObject(Project &project, int *FullOutArrayCount, QByteA
             else
             {
                 PopulateOutputArray(project, FullOutArrayCount, FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
-                if (out != nullptr) populateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, TrigArray, TrigCount);
+                if (out != nullptr) populateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->resample, TrigArray, TrigCount);
             }
         }
     }
@@ -235,9 +235,9 @@ void ExportSPV::MakeMergeObject_2(Project &project, int parent, OutputObject *ta
         int lowestindex = -1;
         for (int j = 0; j < outputObjectsCount; j++)
         {
-            if (outputObjects[j]->ListOrder < lowestval && usedflags[j] == false && outputObjects[j]->Parent == parent)
+            if (outputObjects[j]->listOrder < lowestval && usedflags[j] == false && outputObjects[j]->parent == parent)
             {
-                lowestval = outputObjects[j]->ListOrder;
+                lowestval = outputObjects[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -245,14 +245,14 @@ void ExportSPV::MakeMergeObject_2(Project &project, int parent, OutputObject *ta
         int i = lowestindex;
         usedflags[i] = true;
 
-        if (outputObjects[i]->Show)
+        if (outputObjects[i]->show)
         {
-            if (outputObjects[i]->IsGroup)
+            if (outputObjects[i]->isGroup)
             {
                 if (DoIHaveChildren(project, i)) MakeMergeObject_2(project, i, target);
             }
             else
-                target->MergeObjects.append(outputObjects[i]);
+                target->mergeObjects.append(outputObjects[i]);
         }
     }
 }
@@ -271,9 +271,9 @@ void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable
         int lowestindex = -1;
         for (int j = 0; j < outputObjectsCount; j++)
         {
-            if (outputObjects[j]->ListOrder < lowestval && usedflags[j] == false && outputObjects[j]->Parent == parent)
+            if (outputObjects[j]->listOrder < lowestval && usedflags[j] == false && outputObjects[j]->parent == parent)
             {
-                lowestval = outputObjects[j]->ListOrder;
+                lowestval = outputObjects[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -291,11 +291,11 @@ void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable
             qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
         }
 
-        if (outputObjects[i]->Show)
+        if (outputObjects[i]->show)
         {
-            if (outputObjects[i]->IsGroup)
+            if (outputObjects[i]->isGroup)
             {
-                if (outputObjects[i]->Merge)
+                if (outputObjects[i]->merge)
                 {
                     if (DoIHaveChildren(project, i))
                     {
@@ -316,7 +316,7 @@ void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable
                         {
                             QTextStream t(&CountMessage);
                             if (CountMessage.length() == 0) t << "Total voxels in volume: " << asize << "\n";
-                            t << outputObjects[i]->Name << ": " << Count << " voxels (" << (static_cast<double>((static_cast<long long int>(Count) * static_cast<long long int>(100000)) / asize)) / 1000 << "%)\n";
+                            t << outputObjects[i]->name << ": " << Count << " voxels (" << (static_cast<double>((static_cast<long long int>(Count) * static_cast<long long int>(100000)) / asize)) / 1000 << "%)\n";
                         }
                         else
                         {
@@ -347,13 +347,13 @@ void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable
                 QVector<double> TrigArray;
                 int TrigCount = 0;
                 if (out != nullptr)
-                    populateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->Resample, &TrigArray, &TrigCount);
+                    populateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->resample, &TrigArray, &TrigCount);
 
                 if (out == nullptr)
                 {
                     QTextStream t(&CountMessage);
                     if (CountMessage.length() == 0) t << "Total voxels in volume: " << asize << "\n";
-                    t << outputObjects[i]->Name << ": " << Count << " voxels (" << (static_cast<double>((static_cast<long long int>(Count) * static_cast<long long int>(100000)) / asize)) / 1000 << "%)\n";
+                    t << outputObjects[i]->name << ": " << Count << " voxels (" << (static_cast<double>((static_cast<long long int>(Count) * static_cast<long long int>(100000)) / asize)) / 1000 << "%)\n";
                 }
                 else
                 {
@@ -379,9 +379,9 @@ void ExportSPV::GetOutputList(Project &project, QList<OutputObject *> *outlist, 
         int lowestindex = -1;
         for (int j = 0; j < outputObjectsCount; j++)
         {
-            if (outputObjects[j]->ListOrder < lowestval && usedflags[j] == false && outputObjects[j]->Parent == parent)
+            if (outputObjects[j]->listOrder < lowestval && usedflags[j] == false && outputObjects[j]->parent == parent)
             {
-                lowestval = outputObjects[j]->ListOrder;
+                lowestval = outputObjects[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -389,11 +389,11 @@ void ExportSPV::GetOutputList(Project &project, QList<OutputObject *> *outlist, 
         int i = lowestindex;
         usedflags[i] = true;
 
-        if (outputObjects[i]->Show)
+        if (outputObjects[i]->show)
         {
-            if (outputObjects[i]->IsGroup)
+            if (outputObjects[i]->isGroup)
             {
-                if (outputObjects[i]->Merge)
+                if (outputObjects[i]->merge)
                 {
                     if (DoIHaveChildren(project, i))
                     {
@@ -401,7 +401,7 @@ void ExportSPV::GetOutputList(Project &project, QList<OutputObject *> *outlist, 
                         (*translationtable2)[(*nexttransentry)++] = (*nexttransentry2)++;
                         outlist->append(outputObjects[i]);
 
-                        outputObjects[i]->MergeObjects.clear();
+                        outputObjects[i]->mergeObjects.clear();
                         MakeMergeObject_2(project, i, outputObjects[i]);
                     }
                 }
@@ -589,7 +589,7 @@ void ExportSPV::RunLegacy(Project &project, int flag)
     QByteArray OutKeys(402, 0);
     pos = 0;
     for (n = 0; n < translationtable1.count(); n++)
-        if (outputObjects[translationtable1[n]]->Key != OutputObject::NO_KEY) OutKeys[(pos++ * 2)] = static_cast<char>(outputObjects[translationtable1[n]]->Key);
+        if (outputObjects[translationtable1[n]]->key != OutputObject::NO_KEY) OutKeys[(pos++ * 2)] = static_cast<char>(outputObjects[translationtable1[n]]->key);
         else OutKeys[(pos++ * 2)] = 1;
     for (n = 0; n < 402; n++) out << static_cast<quint8>(OutKeys[n]);
 
@@ -598,13 +598,13 @@ void ExportSPV::RunLegacy(Project &project, int flag)
     {
         pos = 0;
         for (n = 0; n < translationtable1.count(); n++)
-            OutColours[(pos++ * 2 + 402 * i)] = static_cast<char>(outputObjects[translationtable1[n]]->Colour[i]);
+            OutColours[(pos++ * 2 + 402 * i)] = static_cast<char>(outputObjects[translationtable1[n]]->colour[i]);
     }
     for (n = 0; n < 402 * 3; n++) out << static_cast<quint8>(OutColours[n]);
 
     QByteArray OutResamples(402, 0);
     pos = 0;
-    for (n = 0; n < translationtable1.count(); n++) OutResamples[(pos++ * 2)] = outputObjects[translationtable1[n]]->Resample;
+    for (n = 0; n < translationtable1.count(); n++) OutResamples[(pos++ * 2)] = outputObjects[translationtable1[n]]->resample;
     for (n = 0; n < 402; n++) out << static_cast<quint8>(OutResamples[n]);
 
     for (n = 0; n <= (filesused + 1); n++) out << stretches2[n];
@@ -637,26 +637,26 @@ void ExportSPV::RunLegacy(Project &project, int flag)
     out << nexttransentry;
     for (int i = 0; i < nexttransentry; i++) out << translationtable2[i];
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->Parent == -1) out << static_cast<int>(-1);
-        else out << translationtable.indexOf(outputObjects[translationtable[i]]->Parent);
+        if (outputObjects[translationtable[i]]->parent == -1) out << static_cast<int>(-1);
+        else out << translationtable.indexOf(outputObjects[translationtable[i]]->parent);
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->IsGroup && outputObjects[translationtable[i]]->Merge == false) out << static_cast<uchar>(1);
+        if (outputObjects[translationtable[i]]->isGroup && outputObjects[translationtable[i]]->merge == false) out << static_cast<uchar>(1);
         else out << static_cast<uchar>(0);
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->IsGroup) out << static_cast<uchar>(1);
+        if (outputObjects[translationtable[i]]->isGroup) out << static_cast<uchar>(1);
         else out << static_cast<uchar>(0);
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->Key == OutputObject::NO_KEY) out << static_cast<uchar>(1);
-        else out << static_cast<uchar>(outputObjects[translationtable[i]]->Key);
+        if (outputObjects[translationtable[i]]->key == OutputObject::NO_KEY) out << static_cast<uchar>(1);
+        else out << static_cast<uchar>(outputObjects[translationtable[i]]->key);
     for (int i = 0; i < nexttransentry; i++)
     {
         QString s;
-        if (outputObjects[translationtable[i]]->Key != OutputObject::NO_KEY)
+        if (outputObjects[translationtable[i]]->key != OutputObject::NO_KEY)
         {
-            s.append(QChar(static_cast<uchar>(outputObjects[translationtable[i]]->Key)));
+            s.append(QChar(static_cast<uchar>(outputObjects[translationtable[i]]->key)));
             s += " - ";
         }
-        s += outputObjects[translationtable[i]]->Name;
+        s += outputObjects[translationtable[i]]->name;
         out << static_cast<int>(s.size());
         out.writeRawData(s.toLatin1().constData(), s.size());
     }
@@ -831,7 +831,7 @@ void ExportSPV::Run(Project &project, int flag)
     QByteArray OutKeys(402, 0);
     pos = 0;
     for (n = 0; n < translationtable1.count(); n++)
-        if (outputObjects[translationtable1[n]]->Key != OutputObject::NO_KEY) OutKeys[(pos++ * 2)] = static_cast<char>(outputObjects[translationtable1[n]]->Key);
+        if (outputObjects[translationtable1[n]]->key != OutputObject::NO_KEY) OutKeys[(pos++ * 2)] = static_cast<char>(outputObjects[translationtable1[n]]->key);
         else OutKeys[(pos++ * 2)] = 1;
     for (n = 0; n < 402; n++) out << static_cast<quint8>(OutKeys[n]);
 
@@ -840,14 +840,14 @@ void ExportSPV::Run(Project &project, int flag)
     {
         pos = 0;
         for (n = 0; n < translationtable1.count(); n++)
-            OutColours[(pos++ * 2 + 402 * i)] = static_cast<uchar>(outputObjects[translationtable1[n]]->Colour[i]);
+            OutColours[(pos++ * 2 + 402 * i)] = static_cast<uchar>(outputObjects[translationtable1[n]]->colour[i]);
     }
     for (n = 0; n < 402 * 3; n++) out << static_cast<quint8>(OutColours[n]);
 
     QByteArray OutResamples(402, 0);
     pos = 0;
     for (n = 0; n < translationtable1.count(); n++)
-        OutResamples[(pos++ * 2)] = outputObjects[translationtable1[n]]->Resample;
+        OutResamples[(pos++ * 2)] = outputObjects[translationtable1[n]]->resample;
     for (n = 0; n < 402; n++) out << static_cast<quint8>(OutResamples[n]);
 
     for (n = 0; n <= (filesused + 1); n++) out << stretches2[n];
@@ -870,15 +870,15 @@ void ExportSPV::Run(Project &project, int flag)
     // Set up per-object working arrays
     foreach (OutputObject *Object, outlist)
     {
-        if (Object->Merge)
+        if (Object->merge)
         {
-            foreach (OutputObject *Object2, Object->MergeObjects)
+            foreach (OutputObject *Object2, Object->mergeObjects)
             {
                 Object2->SetUpForRender(project);
             }
         }
         Object->SetUpForRender(project);
-        Object->Outputarray.resize(awidth * aheight);
+        Object->outputArray.resize(awidth * aheight);
     }
 
     const int fmax = (geometry.fwidth * geometry.fheight) - 1;
@@ -926,7 +926,7 @@ void ExportSPV::Run(Project &project, int flag)
                 Object->tpos = 0;
                 if (output.xyDownsample * output.zDownsample > 1)
                     Object->temparray.fill(0, (fmax + 1) * output.zDownsample);
-                Object->Outputarray.fill(0);
+                Object->outputArray.fill(0);
             }
 
             // -------------------------------------------------------
@@ -947,17 +947,17 @@ void ExportSPV::Run(Project &project, int flag)
                 QtConcurrent::blockingMap(outlist, [&](OutputObject * Object)
                 {
                     QList<OutputObject *> ObsToUse;
-                    if (Object->Merge) ObsToUse = Object->MergeObjects;
+                    if (Object->merge) ObsToUse = Object->mergeObjects;
                     else ObsToUse.append(Object);
 
                     foreach (OutputObject *Obj, ObsToUse)
                     {
                         int bp = Object->bigpos;
                         int tp = Object->tpos;
-                        QByteArray *outArr = &(Object->Outputarray);
+                        QByteArray *outArr = &(Object->outputArray);
                         QByteArray *tmpArr = &(Object->temparray);
-                        QList<bool> *uMasks = &(Obj->UseMasks);
-                        QList<bool> *uSegs  = &(Obj->UseSegs);
+                        QList<bool> *uMasks = &(Obj->useMasks);
+                        QList<bool> *uSegs  = &(Obj->useSegs);
 
                         if (output.xyDownsample * output.zDownsample == 1)
                         {
@@ -969,7 +969,7 @@ void ExportSPV::Run(Project &project, int flag)
                                         int high = 128, seg = -1;
                                         for (int s = 0; s < segmentCount; s++)
                                         {
-                                            if (segments[s]->Activated)
+                                            if (segments[s]->activated)
                                             {
                                                 int pval = static_cast<int>(*((greyArrays[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                                 if (pval >= high)
@@ -987,10 +987,10 @@ void ExportSPV::Run(Project &project, int flag)
 
                             for (int sn = 0; sn < curveCount; sn++)
                             {
-                                if (curves[sn]->Segment != 0)
+                                if (curves[sn]->segment != 0)
                                 {
-                                    int segcv = curves[sn]->Segment - 1;
-                                    bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
+                                    int segcv = curves[sn]->segment - 1;
+                                    bool visible = segments[segcv]->activated && (*uSegs)[segcv];
                                     drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(outArr->data()), uMasks, !visible, maskBuffer);
                                 }
                             }
@@ -1006,7 +1006,7 @@ void ExportSPV::Run(Project &project, int flag)
                                         int high = 128, seg = -1;
                                         for (int s = 0; s < segmentCount; s++)
                                         {
-                                            if (segments[s]->Activated)
+                                            if (segments[s]->activated)
                                             {
                                                 int pval = static_cast<int>(*((greyArrays[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
                                                 if (pval >= high)
@@ -1024,10 +1024,10 @@ void ExportSPV::Run(Project &project, int flag)
 
                             for (int sn = 0; sn < curveCount; sn++)
                             {
-                                if (curves[sn]->Segment != 0)
+                                if (curves[sn]->segment != 0)
                                 {
-                                    int segcv = curves[sn]->Segment - 1;
-                                    bool visible = segments[segcv]->Activated && (*uSegs)[segcv];
+                                    int segcv = curves[sn]->segment - 1;
+                                    bool visible = segments[segcv]->activated && (*uSegs)[segcv];
                                     drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(tmpArr->data()) + mi, uMasks, !visible, maskBuffer);
                                 }
                             }
@@ -1048,7 +1048,7 @@ void ExportSPV::Run(Project &project, int flag)
             // -------------------------------------------------------
             QtConcurrent::blockingMap(outlist, [&](OutputObject * Object)
             {
-                QByteArray *outArr = &(Object->Outputarray);
+                QByteArray *outArr = &(Object->outputArray);
                 QByteArray *tmpArr = &(Object->temparray);
 
                 // Resample if needed
@@ -1075,7 +1075,7 @@ void ExportSPV::Run(Project &project, int flag)
                 bool zflag = true;
                 const int gxsize = (awidth  / GRID_SCALE) + 1;
                 const int gysize = (aheight / GRID_SCALE) + 1;
-                QByteArray *GridArray = Object->GridArrays[f];
+                QByteArray *GridArray = Object->gridArrays[f];
                 GridArray->fill(0, gxsize * gysize);
 
                 int Gpos = 0;
@@ -1105,7 +1105,7 @@ void ExportSPV::Run(Project &project, int flag)
 
                 // Compress non-empty slices
                 if (!zflag)
-                    (*(Object->CompressedSPVarrays[f])) = qCompress(*outArr, 9);
+                    (*(Object->compressedSpvArrays[f])) = qCompress(*outArr, 9);
             });
         }
     }
@@ -1121,7 +1121,7 @@ void ExportSPV::Run(Project &project, int flag)
 
         for (int f = loopfrom; freached(f, loopto, loopfrom); f += loopstep)
         {
-            QByteArray *carray = Object->CompressedSPVarrays[f];
+            QByteArray *carray = Object->compressedSpvArrays[f];
             if (carray->isEmpty())
             {
                 out << static_cast<int>(-1);
@@ -1132,7 +1132,7 @@ void ExportSPV::Run(Project &project, int flag)
                 out << outsize;
                 out.writeRawData(carray->constData() + 4, outsize);
 
-                QByteArray OutputGrid = ExpandGrid(Object->GridArrays[f], awidth, aheight);
+                QByteArray OutputGrid = ExpandGrid(Object->gridArrays[f], awidth, aheight);
                 out.writeRawData(OutputGrid.constData(), OutputGrid.size());
             }
         }
@@ -1145,26 +1145,26 @@ void ExportSPV::Run(Project &project, int flag)
     for (int i = 0; i < nexttransentry; i++)
         out << translationtable2[i];
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->Parent == -1) out << static_cast<int>(-1);
-        else out << translationtable.indexOf(outputObjects[translationtable[i]]->Parent);
+        if (outputObjects[translationtable[i]]->parent == -1) out << static_cast<int>(-1);
+        else out << translationtable.indexOf(outputObjects[translationtable[i]]->parent);
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->IsGroup && outputObjects[translationtable[i]]->Merge == false) out << static_cast<uchar>(1);
+        if (outputObjects[translationtable[i]]->isGroup && outputObjects[translationtable[i]]->merge == false) out << static_cast<uchar>(1);
         else out << static_cast<uchar>(0);
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->IsGroup) out << static_cast<uchar>(1);
+        if (outputObjects[translationtable[i]]->isGroup) out << static_cast<uchar>(1);
         else out << static_cast<uchar>(0);
     for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->Key == OutputObject::NO_KEY) out << static_cast<uchar>(1);
-        else out << static_cast<uchar>(outputObjects[translationtable[i]]->Key);
+        if (outputObjects[translationtable[i]]->key == OutputObject::NO_KEY) out << static_cast<uchar>(1);
+        else out << static_cast<uchar>(outputObjects[translationtable[i]]->key);
     for (int i = 0; i < nexttransentry; i++)
     {
         QString s;
-        if (outputObjects[translationtable[i]]->Key != OutputObject::NO_KEY)
+        if (outputObjects[translationtable[i]]->key != OutputObject::NO_KEY)
         {
-            s.append(QChar(static_cast<uchar>(outputObjects[translationtable[i]]->Key)));
+            s.append(QChar(static_cast<uchar>(outputObjects[translationtable[i]]->key)));
             s += " - ";
         }
-        s += outputObjects[translationtable[i]]->Name;
+        s += outputObjects[translationtable[i]]->name;
         out << static_cast<int>(s.size());
         out.writeRawData(s.toLatin1().constData(), s.size());
     }

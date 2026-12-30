@@ -42,7 +42,7 @@ void MainWindow::on_actionLock_selected_segments_triggered()
     const QList<Segment *> segments = project->segments();
     for (int i : segmentsPanel->selectedSegments())
     {
-        segments[i]->Locked = true;
+        segments[i]->locked = true;
         segmentsPanel->refreshSegment(i);
     }
 }
@@ -54,7 +54,7 @@ void MainWindow::on_actionUnlock_selected_segments_triggered()
     const QList<Segment *> segments = project->segments();
     for (int i : segmentsPanel->selectedSegments())
     {
-        segments[i]->Locked = false;
+        segments[i]->locked = false;
         segmentsPanel->refreshSegment(i);
     }
 }
@@ -66,7 +66,7 @@ void MainWindow::on_actionActivate_selected_segments_triggered()
     const QList<Segment *> segments = project->segments();
     for (int i : segmentsPanel->selectedSegments())
     {
-        segments[i]->Activated = true;
+        segments[i]->activated = true;
         segmentsPanel->refreshSegment(i);
     }
     // As the double-click does: every slice shows the change, and so does the range histogram
@@ -83,7 +83,7 @@ void MainWindow::on_actionDeactivate_selected_segments_triggered()
     const QList<Segment *> segments = project->segments();
     for (int i : segmentsPanel->selectedSegments())
     {
-        segments[i]->Activated = false;
+        segments[i]->activated = false;
         segmentsPanel->refreshSegment(i);
     }
     // As the double-click does: every slice shows the change, and so does the range histogram

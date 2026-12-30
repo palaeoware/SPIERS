@@ -67,7 +67,7 @@ QTreeWidgetItem *MasksPanel::item(int index) const
     const ProjectPtr project = requireProject();
     const QList<Mask *> maskSettings = project->maskSettings();
     if (index < 0 || index >= maskSettings.count()) return nullptr;
-    return m_items.value(maskSettings[index]->Id, nullptr);
+    return m_items.value(maskSettings[index]->id, nullptr);
 }
 
 QList<int> MasksPanel::selectedMasks() const
@@ -118,14 +118,14 @@ void MasksPanel::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
                                                     QStringLiteral("Recolour mask"), QStringLiteral("Show or hide mask"), QStringLiteral("Lock or unlock mask")
                                                    };
             CommandStep undoStep(m_window, column >= 0 && column < STEP_LABELS.count() ? STEP_LABELS.at(column) : QStringLiteral("Change mask"));
-            if (column == 4)  maskSettings[i]->Show = !(maskSettings[i]->Show);
-            if (column == 5)  maskSettings[i]->Lock = !(maskSettings[i]->Lock);
+            if (column == 4)  maskSettings[i]->show = !(maskSettings[i]->show);
+            if (column == 5)  maskSettings[i]->lock = !(maskSettings[i]->lock);
             if (column == 1)
             {
                 QString temp =
-                    QInputDialog::getText (this, "", "", QLineEdit::Normal, maskSettings[i]->Name);
+                    QInputDialog::getText (this, "", "", QLineEdit::Normal, maskSettings[i]->name);
 
-                if (temp != "") maskSettings[i]->Name = temp;
+                if (temp != "") maskSettings[i]->name = temp;
                 m_window->outputObjectsPanel->refresh();
             }
 
@@ -133,18 +133,18 @@ void MasksPanel::on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int
             {
                 QColor newcol;
 
-                newcol = QColorDialog::getColor(QColor(maskSettings[i]->ForeColour[0], maskSettings[i]->ForeColour[1], maskSettings[i]->ForeColour[2]));
+                newcol = QColorDialog::getColor(QColor(maskSettings[i]->foreColour[0], maskSettings[i]->foreColour[1], maskSettings[i]->foreColour[2]));
                 if (newcol.isValid())
                 {
-                    maskSettings[i]->ForeColour[0] = newcol.red();
-                    maskSettings[i]->ForeColour[1] = newcol.green();
-                    maskSettings[i]->ForeColour[2] = newcol.blue();
+                    maskSettings[i]->foreColour[0] = newcol.red();
+                    maskSettings[i]->foreColour[1] = newcol.green();
+                    maskSettings[i]->foreColour[2] = newcol.blue();
 
-                    int c = maskSettings[i]->Contrast + 1;
+                    int c = maskSettings[i]->contrast + 1;
                     if (c == 6) c = 20000; //big value, want 0's!
-                    maskSettings[i]->BackColour[0] = maskSettings[i]->ForeColour[0] / c;
-                    maskSettings[i]->BackColour[1] = maskSettings[i]->ForeColour[1] / c;
-                    maskSettings[i]->BackColour[2] = maskSettings[i]->ForeColour[2] / c;
+                    maskSettings[i]->backColour[0] = maskSettings[i]->foreColour[0] / c;
+                    maskSettings[i]->backColour[1] = maskSettings[i]->foreColour[1] / c;
+                    maskSettings[i]->backColour[2] = maskSettings[i]->foreColour[2] / c;
                 }
             }
 
@@ -186,13 +186,13 @@ void MasksPanel::on_MaskMoveUp_pressed()
                             if (item(j) == search)
                             {
                                 //found it
-                                int temp = maskSettings[i]->ListOrder;
+                                int temp = maskSettings[i]->listOrder;
                                 QTreeWidgetItem *temp2 = item(i);
-                                maskSettings[i]->ListOrder = maskSettings[j]->ListOrder;
-                                m_items[maskSettings[i]->Id] = item(j);
+                                maskSettings[i]->listOrder = maskSettings[j]->listOrder;
+                                m_items[maskSettings[i]->id] = item(j);
 
-                                maskSettings[j]->ListOrder = temp;
-                                m_items[maskSettings[j]->Id] = temp2;
+                                maskSettings[j]->listOrder = temp;
+                                m_items[maskSettings[j]->id] = temp2;
 
                                 MasksTreeWidget->setFocus(Qt::OtherFocusReason);
                                 item(i)->setSelected(true);
@@ -237,13 +237,13 @@ void MasksPanel::on_MaskMoveDown_pressed()
                             if (item(j) == search)
                             {
                                 //found it
-                                int temp = maskSettings[i]->ListOrder;
+                                int temp = maskSettings[i]->listOrder;
                                 QTreeWidgetItem *temp2 = item(i);
-                                maskSettings[i]->ListOrder = maskSettings[j]->ListOrder;
-                                m_items[maskSettings[i]->Id] = item(j);
+                                maskSettings[i]->listOrder = maskSettings[j]->listOrder;
+                                m_items[maskSettings[i]->id] = item(j);
 
-                                maskSettings[j]->ListOrder = temp;
-                                m_items[maskSettings[j]->Id] = temp2;
+                                maskSettings[j]->listOrder = temp;
+                                m_items[maskSettings[j]->id] = temp2;
 
                                 MasksTreeWidget->setFocus(Qt::OtherFocusReason);
                                 item(i)->setSelected(true);
@@ -276,7 +276,7 @@ void MasksPanel::on_MaskAdd_pressed()
 
     QStringList strings;
     strings.append("");
-    strings.append(project->maskSettings()[project->maxUsedMask() + 1]->Name);
+    strings.append(project->maskSettings()[project->maxUsedMask() + 1]->name);
     strings.append("");
     strings.append("");
     strings.append("");
@@ -287,7 +287,7 @@ void MasksPanel::on_MaskAdd_pressed()
     item->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEditable | Qt::ItemIsEnabled);
     MasksTreeWidget->addTopLevelItem(item);
 
-    m_items[m->Id] = item; //store pointer
+    m_items[m->id] = item; //store pointer
     refreshItem(item, project->maxUsedMask() + 1);
     project->adjustMaxUsedMask(1);
     m_window->mainToolboxPanel->refreshMaskBoxes();
@@ -327,10 +327,10 @@ void MasksPanel::refreshItem(QTreeWidgetItem *item, int i)
     const ProjectPtr project = requireProject();
     const QList<Mask *> maskSettings = project->maskSettings();
     /// Create color swatch for background color
-    QLabel *test = new ColourSwatchLabel(QColor(maskSettings[i]->BackColour[0], maskSettings[i]->BackColour[1], maskSettings[i]->BackColour[2]));
+    QLabel *test = new ColourSwatchLabel(QColor(maskSettings[i]->backColour[0], maskSettings[i]->backColour[1], maskSettings[i]->backColour[2]));
 
     /// Create color swatch for foreground color
-    QLabel *test2 = new ColourSwatchLabel(QColor(maskSettings[i]->ForeColour[0], maskSettings[i]->ForeColour[1], maskSettings[i]->ForeColour[2]));
+    QLabel *test2 = new ColourSwatchLabel(QColor(maskSettings[i]->foreColour[0], maskSettings[i]->foreColour[1], maskSettings[i]->foreColour[2]));
 
     item->setText(0, " ");
     if (project->selectedMask() == i && project->selectedRightMask() != i) item->setText(0, "L");
@@ -340,7 +340,7 @@ void MasksPanel::refreshItem(QTreeWidgetItem *item, int i)
     MasksTreeWidget->setItemWidget (item, 2, test);
     MasksTreeWidget->setItemWidget (item, 3, test2);
 
-    item->setText(1, maskSettings[i]->Name);
+    item->setText(1, maskSettings[i]->name);
 
     //now my write, show, lock widgets
     auto themedPixmap = [](const QString &iconName) -> QPixmap
@@ -349,14 +349,14 @@ void MasksPanel::refreshItem(QTreeWidgetItem *item, int i)
     };
 
     QLabel *show = new QLabel();
-    if (maskSettings[i]->Show)
+    if (maskSettings[i]->show)
         show->setPixmap(themedPixmap(QStringLiteral("icon_eye_open.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     else
         show->setPixmap(themedPixmap(QStringLiteral("icon_eye_closed.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     MasksTreeWidget->setItemWidget (item, 4, show);
 
     QLabel *lock = new QLabel();
-    if (maskSettings[i]->Lock)
+    if (maskSettings[i]->lock)
         lock->setPixmap(themedPixmap(QStringLiteral("icon_padlock_closed.svg")).scaled(14, 14, Qt::KeepAspectRatio));
     else
         lock->setPixmap(themedPixmap(QStringLiteral("icon_padlock_open.svg")).scaled(14, 14, Qt::KeepAspectRatio));
@@ -415,9 +415,9 @@ void MasksPanel::refresh()
             /// Skip null entries
             if (!maskSettings[j])
                 continue;
-            if (maskSettings[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (maskSettings[j]->listOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = maskSettings[j]->ListOrder;
+                lowestval = maskSettings[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -443,7 +443,7 @@ void MasksPanel::refresh()
 
 
         if (selflags[i]) row->setSelected(true);
-        m_items[maskSettings[i]->Id] = row; //store pointer
+        m_items[maskSettings[i]->id] = row; //store pointer
     }
     MasksTreeWidget->resizeColumnToContents(1); //resize text column
     MasksTreeWidget->setUpdatesEnabled(true);

@@ -593,38 +593,38 @@ void TestRealData::objectsAndCurves()
     // Rename and recolour through the tree widgets' double-click handlers
     answerTextDialog(QStringLiteral("Test mask"));
     doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 1);
-    QCOMPARE(requireProject()->maskSettings()[mask]->Name, QStringLiteral("Test mask"));
+    QCOMPARE(requireProject()->maskSettings()[mask]->name, QStringLiteral("Test mask"));
     answerColourDialog(QColor(10, 200, 30));
     doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 3);
-    QCOMPARE(requireProject()->maskSettings()[mask]->ForeColour[1], 200);
+    QCOMPARE(requireProject()->maskSettings()[mask]->foreColour[1], 200);
     answerTextDialog(QStringLiteral("Test segment"));
     doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 1);
-    QCOMPARE(requireProject()->segments()[segment]->Name, QStringLiteral("Test segment"));
+    QCOMPARE(requireProject()->segments()[segment]->name, QStringLiteral("Test segment"));
     answerColourDialog(QColor(220, 40, 50));
     doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 2);
-    QCOMPARE(requireProject()->segments()[segment]->Colour[0], 220);
+    QCOMPARE(requireProject()->segments()[segment]->colour[0], 220);
     answerTextDialog(QStringLiteral("Test curve"));
     doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 0);
-    QCOMPARE(requireProject()->curves()[curve]->Name, QStringLiteral("Test curve"));
+    QCOMPARE(requireProject()->curves()[curve]->name, QStringLiteral("Test curve"));
     answerColourDialog(QColor(30, 60, 250));
     doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 1);
-    QCOMPARE(requireProject()->curves()[curve]->Colour[2], 250);
+    QCOMPARE(requireProject()->curves()[curve]->colour[2], 250);
 
     // Hide and lock, then back
     for (int toggle = 0; toggle < 2; toggle++)
     {
-        const bool show = requireProject()->maskSettings()[mask]->Show;
+        const bool show = requireProject()->maskSettings()[mask]->show;
         doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 4);
-        QCOMPARE(requireProject()->maskSettings()[mask]->Show, !show);
-        const bool lock = requireProject()->maskSettings()[mask]->Lock;
+        QCOMPARE(requireProject()->maskSettings()[mask]->show, !show);
+        const bool lock = requireProject()->maskSettings()[mask]->lock;
         doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 5);
-        QCOMPARE(requireProject()->maskSettings()[mask]->Lock, !lock);
-        const bool active = requireProject()->segments()[segment]->Activated;
+        QCOMPARE(requireProject()->maskSettings()[mask]->lock, !lock);
+        const bool active = requireProject()->segments()[segment]->activated;
         doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 3);
-        QCOMPARE(requireProject()->segments()[segment]->Activated, !active);
-        const bool segmentLocked = requireProject()->segments()[segment]->Locked;
+        QCOMPARE(requireProject()->segments()[segment]->activated, !active);
+        const bool segmentLocked = requireProject()->segments()[segment]->locked;
         doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 4);
-        QCOMPARE(requireProject()->segments()[segment]->Locked, !segmentLocked);
+        QCOMPARE(requireProject()->segments()[segment]->locked, !segmentLocked);
     }
 
     // A curve drawn with curve-mode clicks on several slices
@@ -640,13 +640,13 @@ void TestRealData::objectsAndCurves()
         {
             addCurveNode(node);
         }
-        QVERIFY2(requireProject()->curves()[curve]->SplinePoints[slice * requireProject()->slices().zsparsity]->Count > 0,
+        QVERIFY2(requireProject()->curves()[curve]->splinePoints[slice * requireProject()->slices().zsparsity]->Count > 0,
                  qPrintable(QStringLiteral("no curve nodes on slice %1").arg(slice)));
     }
     doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // closed
     doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // filled
-    QVERIFY(requireProject()->curves()[curve]->Closed);
-    QVERIFY(requireProject()->curves()[curve]->Filled);
+    QVERIFY(requireProject()->curves()[curve]->closed);
+    QVERIFY(requireProject()->curves()[curve]->filled);
 
     // Create mask from curve into the new mask
     requireProject()->setSelectedMask(mask);
@@ -723,8 +723,8 @@ void TestRealData::generationEveryTab()
             addCurveNode(node);
         }
     }
-    requireProject()->curves()[curve]->Closed = true;
-    requireProject()->curves()[curve]->Filled = true;
+    requireProject()->curves()[curve]->closed = true;
+    requireProject()->curves()[curve]->filled = true;
     QCOMPARE(requireProject()->selectedCurve(), curve);
     setAction(window->actionBright, true);
 
@@ -790,7 +790,7 @@ void TestRealData::machineLearning()
         Harness::gotoSlice(slice);
         for (int segment = 0; segment < requireProject()->segmentCount(); segment++)
         {
-            if (!requireProject()->segments()[segment]->Activated)
+            if (!requireProject()->segments()[segment]->activated)
             {
                 continue;
             }
@@ -1195,9 +1195,9 @@ void TestRealData::exportEverything()
             addCurveNode(node);
         }
     }
-    requireProject()->curves()[curve]->Closed = true;
-    requireProject()->curves()[curve]->Filled = true;
-    requireProject()->curves()[curve]->Segment = 1;
+    requireProject()->curves()[curve]->closed = true;
+    requireProject()->curves()[curve]->filled = true;
+    requireProject()->curves()[curve]->segment = 1;
     requireProject()->setCurvesDirty(true);
     setAction(window->actionBright, true);
     Harness::gotoSlice(0);
@@ -1377,13 +1377,13 @@ void TestRealData::importLegacyDatasets()
         QStringList segmentNames;
         for (const Segment *segment : requireProject()->segments())
         {
-            segmentNames.append(segment->Name);
+            segmentNames.append(segment->name);
         }
         QStringList maskNames;
         const QList<Mask *> masks = requireProject()->maskSettings();
         for (int i = 0; i <= requireProject()->maxUsedMask() && i < masks.count(); i++)
         {
-            maskNames.append(masks.at(i)->Name);
+            maskNames.append(masks.at(i)->name);
         }
         const ProjectGeometry geometry = requireProject()->geometry();
         qInfo().noquote() << QStringLiteral("%1: imported %2 slices, %3 x %4 working, segments [%5], masks [%6], %7 curves, %8 pixels/mm, %9 slices/mm, in %10")

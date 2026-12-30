@@ -85,8 +85,8 @@ void setUpMachineLearningLabels()
     Harness::fixRandomColours();
     QCOMPARE(requireProject()->segmentCount(), 2);
     requireProject()->setCurrentSegment(1);
-    requireProject()->segments()[1]->RangeBase = 0;
-    requireProject()->segments()[1]->RangeTop = 90;
+    requireProject()->segments()[1]->rangeBase = 0;
+    requireProject()->segments()[1]->rangeTop = 90;
     Harness::pressGenerate(2);
     requireProject()->setCurrentSegment(0);
 
@@ -171,10 +171,10 @@ void TestGeneration::linearGeneration()
 {
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_linear"), &error), qPrintable(error));
-    requireProject()->segments()[0]->LinPercent[0] = 60;
-    requireProject()->segments()[0]->LinPercent[1] = 30;
-    requireProject()->segments()[0]->LinPercent[2] = 10;
-    requireProject()->segments()[0]->LinGlobal = 120;
+    requireProject()->segments()[0]->linPercent[0] = 60;
+    requireProject()->segments()[0]->linPercent[1] = 30;
+    requireProject()->segments()[0]->linPercent[2] = 10;
+    requireProject()->segments()[0]->linGlobal = 120;
     Harness::pressGenerate(0);
 
     VERIFY_GOLDEN(QStringLiteral("generation_linear_state"), dumpProjectState(Harness::projectRoot()));
@@ -198,16 +198,16 @@ void TestGeneration::greyscaleSourceGeneration()
     spec.seed = 303;
     spec.greyscale = true;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
-    requireProject()->segments()[0]->LinPercent[0] = 50;
-    requireProject()->segments()[0]->LinPercent[1] = 30;
-    requireProject()->segments()[0]->LinPercent[2] = 20;
-    requireProject()->segments()[0]->LinGlobal = 110;
+    requireProject()->segments()[0]->linPercent[0] = 50;
+    requireProject()->segments()[0]->linPercent[1] = 30;
+    requireProject()->segments()[0]->linPercent[2] = 20;
+    requireProject()->segments()[0]->linGlobal = 110;
     Harness::pressGenerate(0);
     VERIFY_GOLDEN(QStringLiteral("generation_grey_linear_state"), dumpProjectState(Harness::projectRoot()));
     VERIFY_GOLDEN(QStringLiteral("generation_grey_linear_files"), dumpWorkingFiles(Harness::projectRoot()));
 
-    requireProject()->segments()[0]->RangeBase = 70;
-    requireProject()->segments()[0]->RangeTop = 160;
+    requireProject()->segments()[0]->rangeBase = 70;
+    requireProject()->segments()[0]->rangeTop = 160;
     Harness::pressGenerate(2);
     VERIFY_GOLDEN(QStringLiteral("generation_grey_range_files"), dumpWorkingFiles(Harness::projectRoot()));
 
@@ -226,8 +226,8 @@ void TestGeneration::rangeGeneration()
 {
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_range"), &error), qPrintable(error));
-    requireProject()->segments()[0]->RangeBase = 60;
-    requireProject()->segments()[0]->RangeTop = 170;
+    requireProject()->segments()[0]->rangeBase = 60;
+    requireProject()->segments()[0]->rangeTop = 170;
     Harness::pressGenerate(2);
 
     VERIFY_GOLDEN(QStringLiteral("generation_range_state"), dumpProjectState(Harness::projectRoot()));
@@ -767,22 +767,22 @@ void TestGeneration::legacyPolynomialOnlyForOlderProjects()
     const QString linear = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
     makePolyGreyScale(*requireProject(), 0, requireProject()->currentFile(), true);
     QCOMPARE(hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), linear);
-    segment->PolyScale = 0.0;
+    segment->polyScale = 0.0;
     QVERIFY(!hasLegacyPolynomial(segment));
 
     // As loaded from an older project with a fitted polynomial.
-    segment->PolyScale = 4.0;
-    segment->PolyOrder = 2;
-    segment->PolyKall = -40.0;
-    segment->PolyRedConsts[0] = 0.2;
-    segment->PolyRedConsts[1] = -0.0004;
+    segment->polyScale = 4.0;
+    segment->polyOrder = 2;
+    segment->polyKall = -40.0;
+    segment->polyRedConsts[0] = 0.2;
+    segment->polyRedConsts[1] = -0.0004;
     QVERIFY(hasLegacyPolynomial(segment));
     makePolyGreyScale(*requireProject(), 0, requireProject()->currentFile(), true);
     const QString legacy = hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight);
     QVERIFY(legacy != linear);
 
-    segment->PolyGreenConsts[0] = 5.0;
-    segment->PolyBlueConsts[0] = -5.0;
+    segment->polyGreenConsts[0] = 5.0;
+    segment->polyBlueConsts[0] = -5.0;
     makePolyGreyScale(*requireProject(), 0, requireProject()->currentFile(), true);
     QCOMPARE(hashImageRows(requireProject()->greyArrays()[0], requireProject()->geometry().fwidth, requireProject()->geometry().fheight), legacy);
 
@@ -889,8 +889,8 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
             addNode(*requireProject());
         }
     }
-    requireProject()->curves()[0]->Closed = true;
-    requireProject()->curves()[0]->Filled = true;
+    requireProject()->curves()[0]->closed = true;
+    requireProject()->curves()[0]->filled = true;
     Harness::window()->curvesPanel->item(0)->setSelected(true);
     requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
@@ -956,9 +956,9 @@ void TestGeneration::gradientUsesTheCurveOnAZSampledSlice()
             addNode(*requireProject());
         }
     }
-    QVERIFY(requireProject()->curves()[0]->SplinePoints[1 * 3]->Count > 0);
-    requireProject()->curves()[0]->Closed = true;
-    requireProject()->curves()[0]->Filled = true;
+    QVERIFY(requireProject()->curves()[0]->splinePoints[1 * 3]->Count > 0);
+    requireProject()->curves()[0]->closed = true;
+    requireProject()->curves()[0]->filled = true;
     Harness::window()->curvesPanel->item(0)->setSelected(true);
     requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
@@ -1016,8 +1016,8 @@ void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
             addNode(*requireProject());
         }
     }
-    requireProject()->curves()[0]->Closed = true;
-    requireProject()->curves()[0]->Filled = true;
+    requireProject()->curves()[0]->closed = true;
+    requireProject()->curves()[0]->filled = true;
     Harness::window()->curvesPanel->item(0)->setSelected(true);
     requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
@@ -1025,7 +1025,7 @@ void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
     const QString before = Harness::currentSliceFingerprint();
 
     // Both segments activated
-    QVERIFY(requireProject()->segments()[0]->Activated && requireProject()->segments()[1]->Activated);
+    QVERIFY(requireProject()->segments()[0]->activated && requireProject()->segments()[1]->activated);
     Harness::pressGenerate(5);
     const QString withTwoActive = Harness::currentSliceFingerprint();
     QVERIFY2(withTwoActive != before, "the gradient changed nothing");
@@ -1034,10 +1034,10 @@ void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
     Harness::invokeWindowSlot("undo");
     Harness::processEvents();
     QCOMPARE(Harness::currentSliceFingerprint(), before);
-    requireProject()->segments()[1]->Activated = false;
+    requireProject()->segments()[1]->activated = false;
     Harness::pressGenerate(5);
     const QString withOneActive = Harness::currentSliceFingerprint();
-    requireProject()->segments()[1]->Activated = true;
+    requireProject()->segments()[1]->activated = true;
     QCOMPARE(withTwoActive, withOneActive);
     const QStringList messages = DialogResponder::instance()->messages();
     QVERIFY2(messages.filter(QStringLiteral("Cannot proceed")).isEmpty(), qPrintable(messages.join(QStringLiteral(" | ")))); //the gradient ran each time
@@ -1078,8 +1078,8 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     VERIFY_GOLDEN(QStringLiteral("generation_settings_lce_files"), dumpWorkingFiles(Harness::projectRoot()));
 
     // Range with hard fill, on the selected slices only
-    requireProject()->segments()[0]->RangeBase = 60;
-    requireProject()->segments()[0]->RangeTop = 170;
+    requireProject()->segments()[0]->rangeBase = 60;
+    requireProject()->segments()[0]->rangeTop = 170;
     Harness::gotoSlice(2);
     Harness::pressGenerate(2);
     VERIFY_GOLDEN(QStringLiteral("generation_settings_range_files"), dumpWorkingFiles(Harness::projectRoot()));
@@ -1101,8 +1101,8 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
             addNode(*requireProject());
         }
     }
-    requireProject()->curves()[0]->Closed = true;
-    requireProject()->curves()[0]->Filled = true;
+    requireProject()->curves()[0]->closed = true;
+    requireProject()->curves()[0]->filled = true;
     Harness::window()->curvesPanel->item(0)->setSelected(true);
     requireProject()->setCurrentMode(EditMode::Brighten);
     requireProject()->setCurrentSegment(0);
@@ -1176,8 +1176,8 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
             guiState().setLastMouseY(point[1]);
             addNode(*requireProject());
         }
-        requireProject()->curves()[0]->Closed = true;
-        requireProject()->curves()[0]->Filled = true;
+        requireProject()->curves()[0]->closed = true;
+        requireProject()->curves()[0]->filled = true;
         Harness::window()->curvesPanel->item(0)->setSelected(true);
         requireProject()->setCurrentMode(EditMode::Brighten);
         requireProject()->setCurrentSegment(0);
@@ -1729,8 +1729,8 @@ void TestGeneration::resampleBlanksSlicesWithAnUnreadableSource()
     spec.zSparsity = 3;
     QString error;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
-    requireProject()->segments()[0]->RangeBase = 0;
-    requireProject()->segments()[0]->RangeTop = 255;
+    requireProject()->segments()[0]->rangeBase = 0;
+    requireProject()->segments()[0]->rangeTop = 255;
     Harness::pressGenerate(2);
     Harness::saveProject();
 

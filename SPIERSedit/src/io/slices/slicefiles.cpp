@@ -88,8 +88,8 @@ void saveChangedSliceData(Project &project, int fnum)
     //save all data for this slice
     for (int i = 0; i < segmentCount; i++)
     {
-        if (segments[i]->Dirty) saveSegmentImage(project, fnum, i);
-        segments[i]->Dirty = false;
+        if (segments[i]->dirty) saveSegmentImage(project, fnum, i);
+        segments[i]->dirty = false;
     }
     const bool masksWereDirty = project.masksDirty();
     if (masksWereDirty) saveMasks(project, fnum);

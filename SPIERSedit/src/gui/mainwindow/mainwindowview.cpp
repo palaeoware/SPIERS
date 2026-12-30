@@ -293,7 +293,7 @@ void MainWindow::moveImage(int imageno)
         project->setMasksUndoDirty(true);
         project->setLocksUndoDirty(true);
         project->setCurvesUndoDirty(true);
-        for (int i = 0; i < segmentCount; i++) segments[i]->UndoDirty = true;
+        for (int i = 0; i < segmentCount; i++) segments[i]->undoDirty = true;
 
         UndoEvent *arrived = new UndoEvent(*project, -1, -1);
         arrived->Description = QStringLiteral("Go to slice %1").arg(imageno);

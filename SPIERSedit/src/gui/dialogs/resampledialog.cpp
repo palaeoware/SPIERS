@@ -152,7 +152,7 @@ void ResampleDialog::on_buttonBox_accepted()
     {
         for (const Curve *curve : project->curves())
         {
-            if (curve->AutomaticallyInterpolated)
+            if (curve->automaticallyInterpolated)
             {
                 showMessageBox(
                     "Stop automatic curve interpolation before "
@@ -223,9 +223,9 @@ void ResampleDialog::on_buttonBox_accepted()
                     //OK, curves first. ONly task here is interpolation
                     for (int cu = 0; cu < curveCount; cu++)
                     {
-                        curves[cu]->SplinePoints[i]->X = curves[cu]->SplinePoints[c]->X;
-                        curves[cu]->SplinePoints[i]->Y = curves[cu]->SplinePoints[c]->Y;
-                        curves[cu]->SplinePoints[i]->Count = curves[cu]->SplinePoints[c]->Count;
+                        curves[cu]->splinePoints[i]->X = curves[cu]->splinePoints[c]->X;
+                        curves[cu]->splinePoints[i]->Y = curves[cu]->splinePoints[c]->Y;
+                        curves[cu]->splinePoints[i]->Count = curves[cu]->splinePoints[c]->Count;
                     }
                 }
                 //This NewFile is NOT currently in use
@@ -562,7 +562,7 @@ void ResampleDialog::on_buttonBox_accepted()
             for (int i = 0; i < project->slices().fullFiles.count(); i++)
                 for (int j = 0; j < curveCount; j++)
                 {
-                    PointList *p = curves[j]->SplinePoints[i];
+                    PointList *p = curves[j]->splinePoints[i];
 
                     for (int k = 0; k < p->Count; k++)
                     {

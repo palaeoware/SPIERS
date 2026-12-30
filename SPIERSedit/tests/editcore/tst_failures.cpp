@@ -447,7 +447,7 @@ void TestFailures::sourceImageReadFailureCanBeRetriedOrSkipped()
         PixelBuffersLocker pixelsLocker(*requireProject());
         requireProject()->greyArrays().at(0)->fill(200); // as a Generate on the black slice might leave it
     }
-    requireProject()->segments().at(0)->Dirty = true;
+    requireProject()->segments().at(0)->dirty = true;
     saveChangedSliceData(*requireProject(), 2);
     requireProject()->sliceWriter().flush();
     QCOMPARE(fileContents(segmentBmp), segmentBmpBefore);

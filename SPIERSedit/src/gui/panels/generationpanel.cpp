@@ -219,7 +219,7 @@ void GenerationPanel::on_GenInvert_toggled(bool checked)
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Invert linear generation"));
     const QList<Segment *> segments = project->segments();
-    segments[project->currentSegment()]->LinInvert = checked;
+    segments[project->currentSegment()]->linInvert = checked;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
@@ -279,7 +279,7 @@ void GenerationPanel::on_LinearRedSpinBox_valueChanged(int value)
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set linear red"), true);
     const QList<Segment *> segments = project->segments();
-    segments[project->currentSegment()]->LinPercent[0] = value;
+    segments[project->currentSegment()]->linPercent[0] = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
@@ -288,7 +288,7 @@ void GenerationPanel::on_LinearGreenSpinBox_valueChanged(int value)
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set linear green"), true);
     const QList<Segment *> segments = project->segments();
-    segments[project->currentSegment()]->LinPercent[1] = value;
+    segments[project->currentSegment()]->linPercent[1] = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
@@ -301,7 +301,7 @@ void GenerationPanel::on_LinearBlueSpinBox_valueChanged(int value)
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set linear blue"), true);
     const QList<Segment *> segments = project->segments();
-    segments[project->currentSegment()]->LinPercent[2] = value;
+    segments[project->currentSegment()]->linPercent[2] = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
@@ -310,7 +310,7 @@ void GenerationPanel::on_LinearGlobalSpinBox_valueChanged(int value )
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set linear global"), true);
     const QList<Segment *> segments = project->segments();
-    segments[project->currentSegment()]->LinGlobal = value;
+    segments[project->currentSegment()]->linGlobal = value;
     if (GenerateAuto->checkState()) on_GenerateButton_clicked();
 }
 
@@ -321,9 +321,9 @@ void GenerationPanel::on_SpinBoxRangeBase_valueChanged(int v )
     const QList<Segment *> segments = project->segments();
     if (guiState().active())
     {
-        segments[project->currentSegment()]->RangeBase = v;
-        if (v >= segments[project->currentSegment()]->RangeTop)
-            SpinBoxRangeBase->setValue(segments[project->currentSegment()]->RangeTop - 1);
+        segments[project->currentSegment()]->rangeBase = v;
+        if (v >= segments[project->currentSegment()]->rangeTop)
+            SpinBoxRangeBase->setValue(segments[project->currentSegment()]->rangeTop - 1);
         else
             guiState().rangeScene()->Refresh();
         if (GenerateAuto->checkState()) m_window->genButton();
@@ -337,9 +337,9 @@ void GenerationPanel::on_SpinBoxRangeTop_valueChanged(int v)
     const QList<Segment *> segments = project->segments();
     if (guiState().active())
     {
-        segments[project->currentSegment()]->RangeTop = v;
-        if (v <= segments[project->currentSegment()]->RangeBase)
-            SpinBoxRangeTop->setValue(segments[project->currentSegment()]->RangeBase + 1);
+        segments[project->currentSegment()]->rangeTop = v;
+        if (v <= segments[project->currentSegment()]->rangeBase)
+            SpinBoxRangeTop->setValue(segments[project->currentSegment()]->rangeBase + 1);
         else
             guiState().rangeScene()->Refresh();
         if (GenerateAuto->checkState()) m_window->genButton();

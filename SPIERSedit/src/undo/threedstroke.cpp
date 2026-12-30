@@ -145,7 +145,7 @@ static void forEachStoredRow(Project &project, const ThreeDStrokeSlice &record, 
         const bool use = included();
         QImage *grey = project.greyArrays()[segment];
         rows(writing && use ? grey->bits() : const_cast<uchar *>(grey->constBits()), grey->bytesPerLine(), 1, false, use);
-        if (writing && use) segments[segment]->Dirty = true;
+        if (writing && use) segments[segment]->dirty = true;
     }
 }
 

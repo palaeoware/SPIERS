@@ -775,12 +775,12 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
     double divisor = static_cast<double>(Radius) - static_cast<double>(soft_start);
     int act_effect = effect; // won't get changed if no soft-brushing
 
-    if (segments[segment]->Locked) return;
+    if (segments[segment]->locked) return;
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
     data = greyArrays[segment]->bits();
     bool flag = false;
-    for (n = 0; n < segmentCount; n++) if (segments[n]->Locked)flag = true;
+    for (n = 0; n < segmentCount; n++) if (segments[n]->locked)flag = true;
     for (n = 0; n < PixelCount; n++)
     {
         ay = Ypos[n] + yoff;
@@ -813,14 +813,14 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
                                 bool sflag = false;
                                 for (int i = 0; i < segmentCount; i++)
                                 {
-                                    if (segments[i]->Activated)
+                                    if (segments[i]->activated)
                                     {
                                         temp = static_cast<int>(*((greyArrays[i]->bits()) + pos4));
                                         if (temp >= high)
                                         {
                                             high = temp;
                                             seg = i;
-                                            sflag = segments[seg]->Locked;
+                                            sflag = segments[seg]->locked;
                                         }
                                     }
                                 }
@@ -858,8 +858,8 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
                     }
             }
     }
-    segments[project->currentSegment()]->Dirty = true;
-    segments[project->currentSegment()]->UndoDirty = true;
+    segments[project->currentSegment()]->dirty = true;
+    segments[project->currentSegment()]->undoDirty = true;
 }
 
 void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
@@ -902,11 +902,11 @@ void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
                                 continue;
                             for (int i = 0; i < segmentCount; i++)
                             {
-                                if (!segments[i]->Locked)
+                                if (!segments[i]->locked)
                                 {
                                     greyArrays[i]->bits()[pos4] = static_cast<uchar>(segBuffer[i]);
-                                    segments[i]->Dirty = true;
-                                    segments[i]->UndoDirty = true;
+                                    segments[i]->dirty = true;
+                                    segments[i]->undoDirty = true;
                                 }
                             }
                             dirtyBuffer[pos] = 1;
@@ -941,7 +941,7 @@ void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByte
         return;
     }
 
-    if (segments[segment]->Locked) return;
+    if (segments[segment]->locked) return;
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
     data = greyArrays[segment]->bits();
@@ -966,8 +966,8 @@ void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByte
                     }
             }
     }
-    segments[segment]->Dirty = true;
-    segments[segment]->UndoDirty = true;
+    segments[segment]->dirty = true;
+    segments[segment]->undoDirty = true;
 }
 
 
@@ -1002,7 +1002,7 @@ void PaintBrush::mask(int x, int y, int mask)
                     {
                         pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                         tmp = data[pos];
-                        if (tmp <= maxUsedMask) if ((maskSettings[static_cast<int>(tmp)]->Lock) == false) data[pos] = m;
+                        if (tmp <= maxUsedMask) if ((maskSettings[static_cast<int>(tmp)]->lock) == false) data[pos] = m;
                     }
             }
     }
@@ -1099,7 +1099,7 @@ void PaintBrush::segment(int x, int y, int effect)
                             pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
                             tmp = mdata[pos];
                             if (tmp <= maxUsedMask)
-                                if ((maskSettings[static_cast<int>(tmp)]->Lock) == false)
+                                if ((maskSettings[static_cast<int>(tmp)]->lock) == false)
                                     mdata[pos] = static_cast<uchar>(m);
                         }
                         //now do actual segmentation effect
@@ -1107,7 +1107,7 @@ void PaintBrush::segment(int x, int y, int effect)
                         if (s == -2)   //delete mode
                         {
                             pos = (ay * geometry.fwidth4 + ax);
-                            for (n = 0; n < segmentCount; n++) if (!(segments[n]->Locked))(data[n])[pos] = 0; // all segments blank
+                            for (n = 0; n < segmentCount; n++) if (!(segments[n]->locked))(data[n])[pos] = 0; // all segments blank
                         }
                         else     //not delete - normal segment mode
                         {
@@ -1116,19 +1116,19 @@ void PaintBrush::segment(int x, int y, int effect)
                             smax = 0;
                             bool flag = false;
                             for (n = 0; n < segmentCount; n++)
-                                if (segments[n]->Activated)
+                                if (segments[n]->activated)
                                 {
                                     if ((data[n])[pos] >= max)
                                     {
                                         smax = n + 1;
                                         max = (data[n])[pos];
-                                        flag = segments[n]->Locked;
+                                        flag = segments[n]->locked;
                                     }
                                 }
                             //max now has maximum, smax the segment (+1 - 0 means none), flag is true if our max seg is locked
                             if (!flag)
                             {
-                                if (!(segments[s]->Locked))
+                                if (!(segments[s]->locked))
                                 {
                                     if (smax == 0)
                                     {
@@ -1139,7 +1139,7 @@ void PaintBrush::segment(int x, int y, int effect)
                                     {
                                         for (n = 0; n < segmentCount; n++)
                                             if ((data[n])[pos] == 255)
-                                                if (!(segments[n]->Locked))
+                                                if (!(segments[n]->locked))
                                                     (data[n])[pos] = static_cast<uchar>(254); // all segments capped at 254
                                         (data[s])[pos] = static_cast<uchar>(255);
                                     }
@@ -1161,8 +1161,8 @@ void PaintBrush::segment(int x, int y, int effect)
     }
     foreach (Segment *s, segments)
     {
-        s->Dirty = true;
-        s->UndoDirty = true;
+        s->dirty = true;
+        s->undoDirty = true;
     }
     if (brushSettings.segmentAppliesMasks) project->setMasksDirty(true);
     if (brushSettings.segmentAppliesLocks) project->setLocksDirty(true);

@@ -230,9 +230,9 @@ void applyDefaultSettings(Project &project)
     appSettings().setBackgroundCacheFilling(QThread::idealThreadCount() > 1);
     project.setSegmentCount(1);
     project.addSegment(new Segment(project, "Default"));
-    project.segments()[0]->Colour[0] = 255;
-    project.segments()[0]->Colour[1] = 255;
-    project.segments()[0]->Colour[2] = 255;
+    project.segments()[0]->colour[0] = 255;
+    project.segments()[0]->colour[1] = 255;
+    project.segments()[0]->colour[2] = 255;
 
 
     project.setCurrentMode(EditMode::Brighten);
@@ -269,13 +269,13 @@ void applyDefaultSettings(Project &project)
     project.setSampleArraySize(0);
     project.setMaxUsedMask(0);
     project.addMaskSetting(new Mask(project, "Background"));
-    project.maskSettings()[0]->ForeColour[0] = 255;
-    project.maskSettings()[0]->ForeColour[1] = 255;
-    project.maskSettings()[0]->ForeColour[2] = 255;
-    project.maskSettings()[0]->BackColour[0] = 0;
-    project.maskSettings()[0]->BackColour[1] = 0;
-    project.maskSettings()[0]->BackColour[2] = 0;
-    project.maskSettings()[0]->Contrast = 4;
+    project.maskSettings()[0]->foreColour[0] = 255;
+    project.maskSettings()[0]->foreColour[1] = 255;
+    project.maskSettings()[0]->foreColour[2] = 255;
+    project.maskSettings()[0]->backColour[0] = 0;
+    project.maskSettings()[0]->backColour[1] = 0;
+    project.maskSettings()[0]->backColour[2] = 0;
+    project.maskSettings()[0]->contrast = 4;
 
     project.setSelectedMask(0);
     project.setSelectedRightMask(0);
@@ -404,35 +404,35 @@ void dumpSettings(Project &project)
     //It seems there ARE no segments - just reading masks -
     foreach (class Segment *seg, segments)
     {
-        qCDebug(lcIo) << seg->Name;
-        qCDebug(lcIo) << seg->Colour[0] << seg->Colour[1] << seg->Colour[2]; //r,g,b
-        qCDebug(lcIo) << seg->LinPercent[0] << seg->LinPercent[1] << seg->LinPercent[2]; //r,g,b
-        qCDebug(lcIo) << seg->LinGlobal << seg->LinInvert << seg->NeighbourBright << seg->NeighbourSparse;
-        qCDebug(lcIo) << seg->NeighbourSingle << seg->PolyKall << seg->PolyOrder << seg->PolySparse;
-        qCDebug(lcIo) << seg->PolyRetries << seg->PolyConverge << seg->PolyScale << seg->PolyContrast;
-        qCDebug(lcIo) << seg->RangeBase << seg->RangeTop << seg->RangeGradient << seg->RangeCenter;
+        qCDebug(lcIo) << seg->name;
+        qCDebug(lcIo) << seg->colour[0] << seg->colour[1] << seg->colour[2]; //r,g,b
+        qCDebug(lcIo) << seg->linPercent[0] << seg->linPercent[1] << seg->linPercent[2]; //r,g,b
+        qCDebug(lcIo) << seg->linGlobal << seg->linInvert << seg->neighbourBright << seg->neighbourSparse;
+        qCDebug(lcIo) << seg->neighbourSingle << seg->polyKall << seg->polyOrder << seg->polySparse;
+        qCDebug(lcIo) << seg->polyRetries << seg->polyConverge << seg->polyScale << seg->polyContrast;
+        qCDebug(lcIo) << seg->rangeBase << seg->rangeTop << seg->rangeGradient << seg->rangeCenter;
     }
 
     foreach (class Mask *m, maskSettings)
     {
-        qCDebug(lcIo) << m->Name;
-        qCDebug(lcIo) << m->ForeColour[0] << m->ForeColour[1] << m->ForeColour[2]; //r,g,b
-        qCDebug(lcIo) << m->BackColour[0] << m->BackColour[1] << m->BackColour[2]; //r,g,b
-        qCDebug(lcIo) << m->Show << m->Write << m->Contrast << m->Lock;
+        qCDebug(lcIo) << m->name;
+        qCDebug(lcIo) << m->foreColour[0] << m->foreColour[1] << m->foreColour[2]; //r,g,b
+        qCDebug(lcIo) << m->backColour[0] << m->backColour[1] << m->backColour[2]; //r,g,b
+        qCDebug(lcIo) << m->show << m->write << m->contrast << m->lock;
     }
 
     foreach (class Curve *c, curves)
     {
-        qCDebug(lcIo) << c->Name;
-        qCDebug(lcIo) << c->Colour[0] << c->Colour[1] << c->Colour[2]; //r,g,b
-        qCDebug(lcIo) << c->Closed << c->Filled << c->Segment;
+        qCDebug(lcIo) << c->name;
+        qCDebug(lcIo) << c->colour[0] << c->colour[1] << c->colour[2]; //r,g,b
+        qCDebug(lcIo) << c->closed << c->filled << c->segment;
     }
 
     foreach (class OutputObject *o, outputObjects)
     {
-        qCDebug(lcIo) << o->Name;
-        qCDebug(lcIo) << o->Resample;
-        qCDebug(lcIo) << o->Colour[0] << o->Colour[1] << o->Colour[2]; //r,g,b
+        qCDebug(lcIo) << o->name;
+        qCDebug(lcIo) << o->resample;
+        qCDebug(lcIo) << o->colour[0] << o->colour[1] << o->colour[2]; //r,g,b
     }
 }
 

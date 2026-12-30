@@ -43,9 +43,9 @@ void TestExport::initTestCase()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
     // Two segments and two masks so the export has more than one object to write.
-    requireProject()->segments()[0]->LinPercent[0] = 60;
-    requireProject()->segments()[0]->LinPercent[1] = 30;
-    requireProject()->segments()[0]->LinPercent[2] = 10;
+    requireProject()->segments()[0]->linPercent[0] = 60;
+    requireProject()->segments()[0]->linPercent[1] = 30;
+    requireProject()->segments()[0]->linPercent[2] = 10;
     Harness::pressGenerate(0);
     Harness::invokeWindowSlot("on_MaskAdd_pressed");
     Harness::fixRandomColours();
@@ -148,9 +148,9 @@ void TestExport::spvExportWithSegmentCurve()
     }
     Harness::gotoSlice(0);
     Curve *curve = requireProject()->curves()[0];
-    curve->Closed = true;
-    curve->Filled = true;
-    curve->Segment = 1;
+    curve->closed = true;
+    curve->filled = true;
+    curve->segment = 1;
     requireProject()->setCurvesDirty(true);
 
     QFile current(exportTo(QStringLiteral("curve_current.spv"), false));

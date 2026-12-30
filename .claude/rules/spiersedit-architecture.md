@@ -157,9 +157,9 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   the compressed slice cache or a file has other bytes there. Compare or record grey images row by row over the
   pixels only (`compressedImageXor()`, the 3D stroke's rows), never with `memcmp` over `sizeInBytes()`.
 - Curves work the same way across every slice: `ProjectUndoHistory::curveBaseline()` holds every curve's automatic
-  range and its points on every stored slice (`SplinePoints` index, so z sampling needs no special case). A step
+  range and its points on every stored slice (`splinePoints` index, so z sampling needs no special case). A step
   records each (curve, stored slice) whose points differ, with the points before and after (`UndoCurveChange`).
-  Steps and the baseline name a curve by `Curve::Id` (from `Project::newCurveId()`, run-time only, never reused in
+  Steps and the baseline name a curve by `Curve::id` (from `Project::newCurveId()`, run-time only, never reused in
   a project), not by its index, which changes when a curve before it is deleted;
   Undo puts back `Before`, Redo `After` (`applyUndoCurveChanges()`), then `captureCurveUndoBaseline()`. The copies
   share their lists with the curves, so the baseline costs little and unchanged curves compare at once.
@@ -179,14 +179,14 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   `MainWindow::applyUndoCurveListChanges()` puts them back before the point changes are applied: curves at their
   old place with their old Id (never a new one), `curveCount` and the selected curve kept in step. Output objects
   are restored as stored only if they still match the step's other side; otherwise (changed outside the history)
-  they are kept and their `CurveComponents` follow the curves by Id.
+  they are kept and their `curveComponents` follow the curves by Id.
 - The Output panel's commands (new, group, delete, up, down, ungroup, move to group, and name, colour, key,
   resample, show and merge by double-click) are `CommandStep`s too: their steps carry only the output objects.
   Restoring output objects marks every slice for redrawing (`Project::resetFilesDirty()`) and rebuilds the 3D preview in
   output mode, as the commands do. A new output object command needs a `CommandStep` at its start.
 - Mask and segment panel settings (`UndoMaskProperties`, `UndoSegmentProperties`: names, colours, flags, contrast,
   list order; not a segment's generation settings) are recorded by every `CommandStep`, as changes naming the mask or segment by
-  `Mask::Id` / `Segment::Id` (`MaskChanges`, `SegmentChanges`; from `Project::newMaskId()` / `newSegmentId()`, run-time
+  `Mask::id` / `Segment::id` (`MaskChanges`, `SegmentChanges`; from `Project::newMaskId()` / `newSegmentId()`, run-time
   only, never reused), as each segment's generation settings are.
   `MainWindow::applyUndoMaskSegmentChanges()` sets them and does what the panels do (rebuild the panels, curves and
   output objects, redraw; activation also `Project::resetFilesDirty()` and the range histogram; activation or colour rebuild
@@ -214,7 +214,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   A question box during a range drag swallows the mouse release: `RangeHistogramScene::DoMouse()` ends the drag if a
   question was shown (`largeUndoQuestionsShown()`) and no button is held.
 - "Move item to group" waits for a group to be picked (`OutputObjectsPanel::beginRegroupMode()`, objects marked
-  `TempSelected`). `outputObjectsPanel->endRegroupMode()` ends the wait in Undo, Redo, `start()` and `replaceWithFreshProject()`: anything that can
+  `tempSelected`). `outputObjectsPanel->endRegroupMode()` ends the wait in Undo, Redo, `start()` and `replaceWithFreshProject()`: anything that can
   replace the output objects must end it, or the next selection moves the wrong objects.
 - Connections are new-style (`connect(sender, &Sender::signal, this, &Class::slot)`). Unlike the old `SLOT()` strings,
   these still call a widget's slot while its children are being deleted: a slot connected to a child's model or
@@ -388,17 +388,17 @@ is the Main Toolbox dock's contents: the brighten brush's sliders and spin boxes
 (`refreshMaskBoxes()`, `refreshSegmentBoxes()`), contrast and transparency, with their slots; `MainWindow` fills
 the brightness, contrast and transparency controls in `setUpGUIFromSettings()` and keeps `transToggled()`. `MasksPanel` (`maskspanel.h/.cpp`,
 `ui/maskspanel.ui`) is the Masks dock's contents, promoted in `mainwindow.ui` (`window->masksPanel`). It holds the
-list, its buttons and their slots, `refresh()`, `refreshMask(index)`, and each mask's row by `Mask::Id`
+list, its buttons and their slots, `refresh()`, `refreshMask(index)`, and each mask's row by `Mask::id`
 (`item(index)`, `selectedMasks()`); it clears the rows map whenever it clears the list (a fresh project reuses
 the Ids). The menu commands on selected masks and mask copying stay in `MainWindow` and use that
 API. `SegmentsPanel` (`segmentspanel.h/.cpp`, `ui/segmentspanel.ui`, `window->segmentsPanel`) is built the same
-way (`refreshSegment(index)`, `selectedSegments()`, rows by `Segment::Id`); the segment menu commands and
+way (`refreshSegment(index)`, `selectedSegments()`, rows by `Segment::id`); the segment menu commands and
 Distribute over range stay outside it. `CurvesPanel` (`curvespanel.h/.cpp`, `ui/curvespanel.ui`,
 `window->curvesPanel`) likewise (`refreshCurve(index)`, `selectedCurves()`, and `itemFor(curve)` for loops over
 `Curve *`); the curve menu commands stay in `mainwindowcurves.cpp` and read the panel's list.
 `OutputObjectsPanel` (`outputobjectspanel.h/.cpp`, `ui/outputobjectspanel.ui`, `window->outputObjectsPanel`) is
 the Output dock's Objects tab page, promoted inside `OutputTabs`: the
-tree, the new-object controls (resample, key, curves), the buttons, rows by `OutputObject::Id`
+tree, the new-object controls (resample, key, curves), the buttons, rows by `OutputObject::id`
 (`Project::newOutputObjectId()`, run-time only) and the "Move item to group" wait. Ungroup, Move item to group and
 `cleanseOutputObjects()` stay in `MainWindow`.
 `OutputSettingsPanel` (`outputsettingspanel.h/.cpp`, `ui/outputsettingspanel.ui`, `window->outputSettingsPanel`) is

@@ -169,11 +169,11 @@ void deleteSegments(Project &project, WorkProgress &progress, QList <int> list)
     //sort out the curve segment selection
     for (int i = 0; i < curveCount; i++)
     {
-        int oldseg = curves[i]->Segment;
+        int oldseg = curves[i]->segment;
         if (oldseg > 0)
         {
-            if (ToSegs[oldseg - 1] == -1) curves[i]->Segment = 0;
-            else curves[i]->Segment = ToSegs[oldseg - 1] + 1;
+            if (ToSegs[oldseg - 1] == -1) curves[i]->segment = 0;
+            else curves[i]->segment = ToSegs[oldseg - 1] + 1;
         }
     }
 
@@ -208,8 +208,8 @@ void deleteSegments(Project &project, WorkProgress &progress, QList <int> list)
 
     //sort out output objects
     for (int i = 0; i < outputObjectsCount; i++)
-        for (int j = 0; j < outputObjects[i]->ComponentSegments.count(); j++)
-            outputObjects[i]->ComponentSegments[j] = ToSegs[outputObjects[i]->ComponentSegments[j]];
+        for (int j = 0; j < outputObjects[i]->componentSegments.count(); j++)
+            outputObjects[i]->componentSegments[j] = ToSegs[outputObjects[i]->componentSegments[j]];
 
     progress.end();
 }

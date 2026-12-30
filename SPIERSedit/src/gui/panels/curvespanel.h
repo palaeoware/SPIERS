@@ -33,7 +33,7 @@ class QTreeWidgetItem;
  * The Curves panel (the contents of the Curves dock): the list of the open
  * project's curves with their colours, shape (open, closed, filled), linked
  * segment, first and last slice and automatic interpolation mark, and the New,
- * Delete, Up and Down buttons. It keeps each curve's row (by Curve::Id);
+ * Delete, Up and Down buttons. It keeps each curve's row (by Curve::id);
  * refresh() rebuilds the rows from the project. The curve commands in the
  * menus are MainWindow's; they use item(), itemFor(), selectedCurves() and
  * the list itself.
@@ -82,7 +82,7 @@ private:
     void refreshItem(QTreeWidgetItem *item, int index);
 
     MainWindow *m_window = nullptr;            /// The main window (not owned)
-    QHash<int, QTreeWidgetItem *> m_items;     /// Each curve's row, by Curve::Id; rebuilt by refresh()
+    QHash<int, QTreeWidgetItem *> m_items;     /// Each curve's row, by Curve::id; rebuilt by refresh()
 };
 
 #endif // CURVESPANEL_H

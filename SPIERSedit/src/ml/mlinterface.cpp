@@ -305,7 +305,7 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
         for (int s = 0; s < segmentCount; s++)
         {
             if (!m_trainedSegments.at(s) && writable.at(s))
-                zeroedNames.append(segments[s]->Name);
+                zeroedNames.append(segments[s]->name);
         }
 
         if (!zeroedNames.isEmpty())
@@ -495,7 +495,7 @@ QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels
             else
             {
                 parts << QStringLiteral("-");
-                absentNames << segments[s]->Name;
+                absentNames << segments[s]->name;
             }
         }
 
@@ -625,7 +625,7 @@ void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
 
         for (int i = 0; i < segmentCount; i++)
         {
-            if (!segments[i]->Locked)
+            if (!segments[i]->locked)
                 saveSegmentImage(*m_project, m_project->currentFile(), i);
         }
 
@@ -764,7 +764,7 @@ bool MLInterface::Train(bool noMessages)
         {
             QStringList names;
             for (int s : shortSegments)
-                names.append(segments[s]->Name);
+                names.append(segments[s]->name);
 
             MLProgress::hide();
             if (!noMessages)
@@ -1256,7 +1256,7 @@ bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffe
     //Called per pixel, so refill a reused buffer rather than allocating
     m_writableScratch.resize(segmentCount);
     for (int s = 0; s < segmentCount; s++)
-        m_writableScratch[s] = !segments[s]->Locked;
+        m_writableScratch[s] = !segments[s]->locked;
 
     //Caller (recalc brush) writes only unlocked segments
     MLSegmentValues::probabilitiesToSegmentValues(
@@ -1280,7 +1280,7 @@ bool MLInterface::visibilityMatchesTrainedSegments(const QList<Segment *> &segme
 
     for (int s = 0; s < segmentCount; s++)
     {
-        if (m_trainedSegments.at(s) != segments[s]->Activated)
+        if (m_trainedSegments.at(s) != segments[s]->activated)
             return false;
     }
     return true;
@@ -1292,7 +1292,7 @@ QVector<bool> MLInterface::activeSegments() const
     const int segmentCount = m_project->segmentCount();
     QVector<bool> active(segmentCount, false);
     for (int s = 0; s < segmentCount; s++)
-        active[s] = segments[s]->Activated;
+        active[s] = segments[s]->activated;
     return active;
 }
 
@@ -1302,7 +1302,7 @@ QVector<bool> MLInterface::writableSegments() const
     const int segmentCount = m_project->segmentCount();
     QVector<bool> writable(segmentCount, false);
     for (int s = 0; s < segmentCount; s++)
-        writable[s] = !segments[s]->Locked;
+        writable[s] = !segments[s]->locked;
     return writable;
 }
 
@@ -1548,7 +1548,7 @@ bool MLInterface::FloodFillMask(
                     const int maskPosition = maskRow * geometry.fwidth + columnIndex;
                     const int oldMaskId = maskData[maskPosition];
                     if (oldMaskId <= maxUsedMask
-                            && !maskSettings[oldMaskId]->Lock
+                            && !maskSettings[oldMaskId]->lock
                             && oldMaskId != maskId)
                     {
                         maskData[maskPosition] = static_cast<uchar>(maskId);

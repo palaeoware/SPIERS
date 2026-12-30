@@ -835,11 +835,11 @@ void TestProjectLifecycle::saveAndReopenRoundTrip()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
     // Change a spread of stored settings so the round trip covers more than defaults.
-    requireProject()->segments()[0]->LinPercent[0] = 70;
-    requireProject()->segments()[0]->LinPercent[1] = 20;
-    requireProject()->segments()[0]->LinPercent[2] = 10;
-    requireProject()->segments()[0]->RangeBase = 40;
-    requireProject()->segments()[0]->RangeTop = 180;
+    requireProject()->segments()[0]->linPercent[0] = 70;
+    requireProject()->segments()[0]->linPercent[1] = 20;
+    requireProject()->segments()[0]->linPercent[2] = 10;
+    requireProject()->segments()[0]->rangeBase = 40;
+    requireProject()->segments()[0]->rangeTop = 180;
     requireProject()->setPixPerMM(12.5);
     requireProject()->setSlicePerMM(4.25);
     requireProject()->updateOutputSettings([](ProjectOutputSettings &output)
@@ -1037,8 +1037,8 @@ void TestProjectLifecycle::openingCapsTheMaskCount()
     }
     project->setSelectedMask(MAX_MASKS + 1);
     OutputObject *object = new OutputObject(*project, QStringLiteral("Object"));
-    object->ComponentMasks = {1, MAX_MASKS + 1, 2};
-    object->ComponentSegments = {0, 0, 0};
+    object->componentMasks = {1, MAX_MASKS + 1, 2};
+    object->componentSegments = {0, 0, 0};
     project->addOutputObject(object);
     project->adjustOutputObjectsCount(1);
     Harness::saveProject();
@@ -1051,8 +1051,8 @@ void TestProjectLifecycle::openingCapsTheMaskCount()
     QCOMPARE(opened->maxUsedMask(), MAX_MASKS - 1);
     QVERIFY(opened->selectedMask() < MAX_MASKS);
     QCOMPARE(opened->outputObjectsCount(), project->outputObjectsCount());
-    QCOMPARE(opened->outputObjects().last()->ComponentMasks, QList<int>({1, 2}));
-    QCOMPARE(opened->outputObjects().last()->ComponentSegments, QList<int>({0, 0}));
+    QCOMPARE(opened->outputObjects().last()->componentMasks, QList<int>({1, 2}));
+    QCOMPARE(opened->outputObjects().last()->componentSegments, QList<int>({0, 0}));
     int told = 0;
     for (const QString &message : DialogResponder::instance()->messages())
     {
@@ -2657,7 +2657,7 @@ void TestProjectLifecycle::importLegacyCurves()
     {
         for (int slice = 0; slice < files.count(); slice++)
         {
-            const PointList *points = curves[curve]->SplinePoints[slice];
+            const PointList *points = curves[curve]->splinePoints[slice];
             const int expected = slice == damagedSlice ? 0 : slice + curve + 1;
             QCOMPARE(points->Count, expected);
             QCOMPARE(points->X.count(), expected);
@@ -2849,7 +2849,7 @@ void TestProjectLifecycle::importAsksAboutADamagedSettingsFile()
     QVERIFY(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty());
     QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
     QCOMPARE(requireProject()->segmentCount(), 1);
-    QCOMPARE(requireProject()->segments().at(0)->Name, segmentName);
+    QCOMPARE(requireProject()->segments().at(0)->name, segmentName);
     QCOMPARE(requireProject()->geometry().colMonoScale, 1);
     for (int slice = 0; slice < 5; slice++)
     {

@@ -37,33 +37,33 @@ public:
     static constexpr uchar NO_KEY = 0; /// Key of an object with no hotkey
     ~OutputObject();
 
-    int Id;                                 /// Run-time identity (Project::newOutputObjectId()), not saved: the Output panel finds the object's row by it
-    QString Name;
-    int Resample;                           /// Resample percentage
-    int Colour[3];                          /// RGB color
-    QList<int> ComponentMasks;              /// Included masks
-    QList<int> ComponentSegments;           /// Included segments
-    QList<int> CurveComponents;             /// Included curves
-    int ListOrder;                          /// Display list position
-    bool IsGroup;                           /// Is a group container
-    int Parent;                             /// Parent object index (-1 = root)
-    uchar Key;                              /// Hotkey in SPIERSview: a letter or digit, or NO_KEY
-    bool Show;                              /// Visible in output
-    bool Merge;                             /// Merge with other objects
-    bool Expanded;                          /// Tree expanded state
-    bool TempSelected;                      /// Temporary selection state
+    int id;                                 /// Run-time identity (Project::newOutputObjectId()), not saved: the Output panel finds the object's row by it
+    QString name;
+    int resample;                           /// Resample percentage
+    int colour[3];                          /// RGB color
+    QList<int> componentMasks;              /// Included masks
+    QList<int> componentSegments;           /// Included segments
+    QList<int> curveComponents;             /// Included curves
+    int listOrder;                          /// Display list position
+    bool isGroup;                           /// Is a group container
+    int parent;                             /// Parent object index (-1 = root)
+    uchar key;                              /// Hotkey in SPIERSview: a letter or digit, or NO_KEY
+    bool show;                              /// Visible in output
+    bool merge;                             /// Merge with other objects
+    bool expanded;                          /// Tree expanded state
+    bool tempSelected;                      /// Temporary selection state
 
     // Output-only temporary data
     QByteArray temparray;                   /// Temporary work array
-    QByteArray Outputarray;                 /// Output data array
-    QList<QByteArray *> CompressedSPVarrays; /// Per-file compressed SPV data
-    QList<QByteArray *> GridArrays;        /// Per-file grid arrays
+    QByteArray outputArray;                 /// Output data array
+    QList<QByteArray *> compressedSpvArrays; /// Per-file compressed SPV data
+    QList<QByteArray *> gridArrays;        /// Per-file grid arrays
     int bigposfirst;                        /// Output position start
     int bigpos;                             /// Current output position
     int tpos;                               /// Temporary position
-    QList<bool> UseMasks;                   /// Per-mask usage flag
-    QList<bool> UseSegs;                    /// Per-segment usage flag
-    QList<OutputObject *> MergeObjects;     /// Objects to merge with
+    QList<bool> useMasks;                   /// Per-mask usage flag
+    QList<bool> useSegs;                    /// Per-segment usage flag
+    QList<OutputObject *> mergeObjects;     /// Objects to merge with
 
     void SetUpForRender(Project &project);
 };

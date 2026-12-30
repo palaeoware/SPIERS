@@ -94,7 +94,7 @@ QTreeWidgetItem *OutputObjectsPanel::item(int index) const
     const ProjectPtr project = requireProject();
     const QList<OutputObject *> outputObjects = project->outputObjects();
     if (index < 0 || index >= outputObjects.count()) return nullptr;
-    return m_items.value(outputObjects[index]->Id, nullptr);
+    return m_items.value(outputObjects[index]->id, nullptr);
 }
 
 void OutputObjectsPanel::forgetRows()
@@ -134,9 +134,9 @@ bool OutputObjectsPanel::isMerged(int i)
 {
     const ProjectPtr project = requireProject();
     const QList<OutputObject *> outputObjects = project->outputObjects();
-    if (outputObjects[i]->Merge) return true;
-    if (outputObjects[i]->Parent == -1) return false;
-    else return isMerged(outputObjects[i]->Parent);
+    if (outputObjects[i]->merge) return true;
+    if (outputObjects[i]->parent == -1) return false;
+    else return isMerged(outputObjects[i]->parent);
 }
 
 /**
@@ -154,19 +154,19 @@ void OutputObjectsPanel::refreshItem(QTreeWidgetItem *item, int i)
     const QList<Segment *> segments = project->segments();
     /// Return early if index is out of range
     if (i < 0) return;
-    QLabel *test = new ColourSwatchLabel(QColor(project->outputObjects()[i]->Colour[0], project->outputObjects()[i]->Colour[1], project->outputObjects()[i]->Colour[2]));
+    QLabel *test = new ColourSwatchLabel(QColor(project->outputObjects()[i]->colour[0], project->outputObjects()[i]->colour[1], project->outputObjects()[i]->colour[2]));
 
     OutputObjectsTreeWidget->setItemWidget (item, 1, test);
 
-    QString KeySt(QChar(project->outputObjects()[i]->Key));
-    if (project->outputObjects()[i]->Key == OutputObject::NO_KEY) KeySt = "[-]";
+    QString KeySt(QChar(project->outputObjects()[i]->key));
+    if (project->outputObjects()[i]->key == OutputObject::NO_KEY) KeySt = "[-]";
 
     QString ResampleSt;
     QTextStream rs(&ResampleSt);
     //if (OutputObjects[i]->Resample==100) ResampleSt="None"; else
-    rs << project->outputObjects()[i]->Resample << "%";
+    rs << project->outputObjects()[i]->resample << "%";
 
-    item->setText(0, project->outputObjects()[i]->Name);
+    item->setText(0, project->outputObjects()[i]->name);
     item->setText(2, KeySt);
     item->setText(3, ResampleSt);
 
@@ -176,7 +176,7 @@ void OutputObjectsPanel::refreshItem(QTreeWidgetItem *item, int i)
     };
 
     QLabel *show = new QLabel();
-    if (project->outputObjects()[i]->Show)
+    if (project->outputObjects()[i]->show)
         show->setPixmap(themedPixmap(QStringLiteral("icon_eye_open.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     else
         show->setPixmap(themedPixmap(QStringLiteral("icon_eye_closed.svg")).scaled(18, 18, Qt::KeepAspectRatio));
@@ -187,19 +187,19 @@ void OutputObjectsPanel::refreshItem(QTreeWidgetItem *item, int i)
     else show->setPixmap(QPixmap(":/icons/not_merged.bmp"));
     OutputObjectsTreeWidget->setItemWidget (item, 5, show);
 
-    QString text = project->outputObjects()[i]->Name + " components:";
-    for (int j = 0; j < project->outputObjects()[i]->ComponentMasks.count(); j++)
-        text += "\nMask: " + maskSettings[project->outputObjects()[i]->ComponentMasks[j]]->Name;
-    for (int j = 0; j < project->outputObjects()[i]->ComponentSegments.count(); j++)
+    QString text = project->outputObjects()[i]->name + " components:";
+    for (int j = 0; j < project->outputObjects()[i]->componentMasks.count(); j++)
+        text += "\nMask: " + maskSettings[project->outputObjects()[i]->componentMasks[j]]->name;
+    for (int j = 0; j < project->outputObjects()[i]->componentSegments.count(); j++)
     {
-        text += "\nSegment: " + segments[project->outputObjects()[i]->ComponentSegments[j]]->Name;
+        text += "\nSegment: " + segments[project->outputObjects()[i]->componentSegments[j]]->name;
     }
-    for (int j = 0; j < project->outputObjects()[i]->CurveComponents.count(); j++)
-        text += "\nCurve: " + curves[project->outputObjects()[i]->CurveComponents[j]]->Name;
+    for (int j = 0; j < project->outputObjects()[i]->curveComponents.count(); j++)
+        text += "\nCurve: " + curves[project->outputObjects()[i]->curveComponents[j]]->name;
 
     item->setToolTip(0, text);
 
-    if (project->outputObjects()[i]->IsGroup) item->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
+    if (project->outputObjects()[i]->isGroup) item->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
 }
 
 void OutputObjectsPanel::drawChildren( QList <bool> selflags, int parent)
@@ -219,9 +219,9 @@ void OutputObjectsPanel::drawChildren( QList <bool> selflags, int parent)
         int lowestindex = -1;
         for (int j = 0; j < outputObjectsCount; j++)
         {
-            if (project->outputObjects()[j]->ListOrder < lowestval && usedflags[j] == false && project->outputObjects()[j]->Parent == parent)
+            if (project->outputObjects()[j]->listOrder < lowestval && usedflags[j] == false && project->outputObjects()[j]->parent == parent)
             {
-                lowestval = project->outputObjects()[j]->ListOrder;
+                lowestval = project->outputObjects()[j]->listOrder;
                 lowestindex = j;
             }
         }
@@ -246,8 +246,8 @@ void OutputObjectsPanel::drawChildren( QList <bool> selflags, int parent)
 
             refreshItem(item, i);
             if (selflags[i]) item->setSelected(true);
-            m_items[project->outputObjects()[i]->Id] = item; //store pointer
-            if (project->outputObjects()[i]->IsGroup) drawChildren(selflags, i);
+            m_items[project->outputObjects()[i]->id] = item; //store pointer
+            if (project->outputObjects()[i]->isGroup) drawChildren(selflags, i);
         }
     }
 }
@@ -279,25 +279,25 @@ void OutputObjectsPanel::refresh()
             /// Skip null entries
             if (!project->outputObjects()[i])
                 continue;
-            if (project->outputObjects()[i]->Parent != -1)
+            if (project->outputObjects()[i]->parent != -1)
             {
-                if (project->outputObjects()[i]->Parent < 0 || project->outputObjects()[i]->Parent >= project->outputObjectsCount() ) flag = true;
+                if (project->outputObjects()[i]->parent < 0 || project->outputObjects()[i]->parent >= project->outputObjectsCount() ) flag = true;
                 else
                 {
-                    if (project->outputObjects()[project->outputObjects()[i]->Parent]->IsGroup == false) flag = true;
+                    if (project->outputObjects()[project->outputObjects()[i]->parent]->isGroup == false) flag = true;
                 }
             }
             //flag is true - delete object
             if (flag)
             {
-                qCDebug(lcGui) << "Output Object " << i << " (" << project->outputObjects()[i]->Name << ") is incorrectly parented, and will be deleted";
+                qCDebug(lcGui) << "Output Object " << i << " (" << project->outputObjects()[i]->name << ") is incorrectly parented, and will be deleted";
 
                 //will be deleting this one, so reduce all parents indices that will be affected by 1
                 for (int j = 0; j < project->outputObjectsCount(); j++)
                 {
 
-                    if (project->outputObjects()[j]->Parent == i) project->outputObjects()[j]->Parent = -1; //if anything has THIS as parent, put in root
-                    if (project->outputObjects()[j]->Parent > i) project->outputObjects()[j]->Parent--; //reduce parent ID by 1
+                    if (project->outputObjects()[j]->parent == i) project->outputObjects()[j]->parent = -1; //if anything has THIS as parent, put in root
+                    if (project->outputObjects()[j]->parent > i) project->outputObjects()[j]->parent--; //reduce parent ID by 1
                 }
 
                 delete project->takeOutputObjectAt(i); //will be deleted
@@ -323,8 +323,8 @@ void OutputObjectsPanel::refresh()
         {
 
             if (item(i)->isSelected()) sf = true;
-            if (item(i)->isExpanded()) project->outputObjects()[i]->Expanded = true;
-            else project->outputObjects()[i]->Expanded = false;
+            if (item(i)->isExpanded()) project->outputObjects()[i]->expanded = true;
+            else project->outputObjects()[i]->expanded = false;
         }
         selflags.append(sf);
     }
@@ -336,7 +336,7 @@ void OutputObjectsPanel::refresh()
     {
         if (item(i))
         {
-            if (project->outputObjects()[i]->Expanded) item(i)->setExpanded(true);
+            if (project->outputObjects()[i]->expanded) item(i)->setExpanded(true);
             else item(i)->setExpanded(false);
         }
     }
@@ -377,9 +377,9 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
             if (column == 0)   //Name
             {
                 QString temp =
-                    QInputDialog::getText (this, "", "", QLineEdit::Normal, project->outputObjects()[i]->Name);
+                    QInputDialog::getText (this, "", "", QLineEdit::Normal, project->outputObjects()[i]->name);
 
-                if (temp != "") project->outputObjects()[i]->Name = temp;
+                if (temp != "") project->outputObjects()[i]->name = temp;
                 refreshObject(i);
                 OutputObjectsTreeWidget->resizeColumnToContents(0);
             }
@@ -387,12 +387,12 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
             if (column == 1)   //Colour
             {
                 QColor newcol;
-                newcol = QColorDialog::getColor(QColor(project->outputObjects()[i]->Colour[0], project->outputObjects()[i]->Colour[1], project->outputObjects()[i]->Colour[2]));
+                newcol = QColorDialog::getColor(QColor(project->outputObjects()[i]->colour[0], project->outputObjects()[i]->colour[1], project->outputObjects()[i]->colour[2]));
                 if (newcol.isValid())
                 {
-                    project->outputObjects()[i]->Colour[0] = newcol.red();
-                    project->outputObjects()[i]->Colour[1] = newcol.green();
-                    project->outputObjects()[i]->Colour[2] = newcol.blue();
+                    project->outputObjects()[i]->colour[0] = newcol.red();
+                    project->outputObjects()[i]->colour[1] = newcol.green();
+                    project->outputObjects()[i]->colour[2] = newcol.blue();
                 }
                 refreshObject(i);
             }
@@ -401,8 +401,8 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
             {
                 bool ok;
                 int newresample = QInputDialog::getInt(this, tr("Resample value"),
-                                                       "", project->outputObjects()[i]->Resample, 0, 100, 1, &ok);
-                if (ok) project->outputObjects()[i]->Resample = newresample;
+                                                       "", project->outputObjects()[i]->resample, 0, 100, 1, &ok);
+                if (ok) project->outputObjects()[i]->resample = newresample;
                 refreshObject(i);
             }
 
@@ -412,23 +412,23 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
 
                 bool ok;
 
-                const int current = qMax(0, items.indexOf(QString(QChar(project->outputObjects()[i]->Key))));
+                const int current = qMax(0, items.indexOf(QString(QChar(project->outputObjects()[i]->key))));
 
                 QString item = QInputDialog::getItem(this, tr("Shortcut Key"),
                                                      "", items, current, false, &ok);
-                if (ok && !item.isEmpty()) project->outputObjects()[i]->Key = keyFromChoice(item);
+                if (ok && !item.isEmpty()) project->outputObjects()[i]->key = keyFromChoice(item);
                 refreshObject(i);
 
             }
 
             if (column == 4)   //show
             {
-                project->outputObjects()[i]->Show = !project->outputObjects()[i]->Show;
+                project->outputObjects()[i]->show = !project->outputObjects()[i]->show;
 
                 //Complex filedirty issue
-                if (project->outputObjects()[i]->Show == true)
+                if (project->outputObjects()[i]->show == true)
                     for (int x = 0; x < slices.files.count(); x++)
-                        if (project->outputObjects()[i]->Outputarray.isEmpty()) project->setFileDirty(x, true);
+                        if (project->outputObjects()[i]->outputArray.isEmpty()) project->setFileDirty(x, true);
 
                 refreshObject(i);
 
@@ -439,21 +439,21 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
 
             if (column == 5)   //merge
             {
-                if (project->outputObjects()[i]->IsGroup)
+                if (project->outputObjects()[i]->isGroup)
                 {
-                    project->outputObjects()[i]->Merge = !project->outputObjects()[i]->Merge;
+                    project->outputObjects()[i]->merge = !project->outputObjects()[i]->merge;
                     project->resetFilesDirty();
                 }
                 else
                 {
-                    if (project->outputObjects()[i]->Parent != -1)
+                    if (project->outputObjects()[i]->parent != -1)
                     {
                         QString message = "Merge this group together?";
-                        if (project->outputObjects()[project->outputObjects()[i]->Parent]->Merge) message = "Un-merge this group?";
+                        if (project->outputObjects()[project->outputObjects()[i]->parent]->merge) message = "Un-merge this group?";
                         if (QMessageBox::question(this, "Merge Output Objects", message, QMessageBox::Yes | QMessageBox::No)
                                 == QMessageBox::Yes)
                         {
-                            project->outputObjects()[project->outputObjects()[i]->Parent]->Merge = !project->outputObjects()[project->outputObjects()[i]->Parent]->Merge;
+                            project->outputObjects()[project->outputObjects()[i]->parent]->merge = !project->outputObjects()[project->outputObjects()[i]->parent]->merge;
                             project->resetFilesDirty();
                         }
                     }
@@ -490,7 +490,7 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
     if (selitems.count() == 1)
         for (int i = 0; i < project->outputObjectsCount(); i++)
             if (item(i) == selitems[0])
-                if (project->outputObjects()[i]->IsGroup) parent = i;
+                if (project->outputObjects()[i]->isGroup) parent = i;
 
     OutputObject *o = new OutputObject(*project, "");
     int count = 0;
@@ -504,8 +504,8 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
         {
             if (m_window->curvesPanel->item(i)->isSelected())
             {
-                o->CurveComponents.append(i);
-                qname = curves[i]->Name + " ";
+                o->curveComponents.append(i);
+                qname = curves[i]->name + " ";
                 count++;
                 cflag = true;
             }
@@ -516,9 +516,9 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
     for (int i = 0; i < segmentCount; i++)
         if (m_window->segmentsPanel->item(i)->isSelected() || (segmentCount == 1 && cflag == false))
         {
-            o->ComponentSegments.append(i);
+            o->componentSegments.append(i);
             count++;
-            if (sname == "") sname = " (" + segments[i]->Name + ")";
+            if (sname == "") sname = " (" + segments[i]->name + ")";
             else sname = " (Multiple Segs)";
         }
 
@@ -536,9 +536,9 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
         if (m_window->masksPanel->item(j)->isSelected())
         {
             //this combo is in
-            o->ComponentMasks.append(j);
-            if (segmentCount == 1) name = maskSettings[j]->Name;
-            else name = maskSettings[j]->Name + sname;
+            o->componentMasks.append(j);
+            if (segmentCount == 1) name = maskSettings[j]->name;
+            else name = maskSettings[j]->name + sname;
             count++;
         }
     }
@@ -556,37 +556,37 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
         QTextStream t(&name);
         t << project->outputObjects().count();
     }
-    o->Name = qname + name;
-    o->Key = keyFromChoice(NextKey->currentText());
-    o->Resample = OutputObjectResample->value();
-    o->Parent = parent;
+    o->name = qname + name;
+    o->key = keyFromChoice(NextKey->currentText());
+    o->resample = OutputObjectResample->value();
+    o->parent = parent;
 
     //work out a colour
     int r = 0, g = 0, b = 0, countc = 0;
 
     //average of all curves and masks
-    for (int i = 0; i < o->ComponentMasks.count(); i++)
+    for (int i = 0; i < o->componentMasks.count(); i++)
     {
-        r += maskSettings[o->ComponentMasks[i]]->ForeColour[0];
-        g += maskSettings[o->ComponentMasks[i]]->ForeColour[1];
-        b += maskSettings[o->ComponentMasks[i]]->ForeColour[2];
+        r += maskSettings[o->componentMasks[i]]->foreColour[0];
+        g += maskSettings[o->componentMasks[i]]->foreColour[1];
+        b += maskSettings[o->componentMasks[i]]->foreColour[2];
         countc++;
     }
-    for (int i = 0; i < o->CurveComponents.count(); i++)
+    for (int i = 0; i < o->curveComponents.count(); i++)
     {
-        r += curves[o->CurveComponents[i]]->Colour[0];
-        g += curves[o->CurveComponents[i]]->Colour[1];
-        b += curves[o->CurveComponents[i]]->Colour[2];
+        r += curves[o->curveComponents[i]]->colour[0];
+        g += curves[o->curveComponents[i]]->colour[1];
+        b += curves[o->curveComponents[i]]->colour[2];
         countc++;
     }
 
-    if (o->ComponentSegments.count() > 1)   //also include segs if more than one
+    if (o->componentSegments.count() > 1)   //also include segs if more than one
     {
-        for (int i = 0; i < o->ComponentSegments.count(); i++)
+        for (int i = 0; i < o->componentSegments.count(); i++)
         {
-            r += segments[o->ComponentSegments[i]]->Colour[0];
-            g += segments[o->ComponentSegments[i]]->Colour[1];
-            b += segments[o->ComponentSegments[i]]->Colour[2];
+            r += segments[o->componentSegments[i]]->colour[0];
+            g += segments[o->componentSegments[i]]->colour[1];
+            b += segments[o->componentSegments[i]]->colour[2];
             countc++;
         }
     }
@@ -594,15 +594,15 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
     g /= countc;
     b /= countc;
 
-    o->Colour[0] = r;
-    o->Colour[1] = g;
-    o->Colour[2] = b;
+    o->colour[0] = r;
+    o->colour[1] = g;
+    o->colour[2] = b;
 
     int max = -1;
     for (int i = 0; i < project->outputObjectsCount(); i++)
-        if (project->outputObjects()[i]->ListOrder > max) max = project->outputObjects()[i]->ListOrder;
+        if (project->outputObjects()[i]->listOrder > max) max = project->outputObjects()[i]->listOrder;
 
-    o->ListOrder = max + 1;
+    o->listOrder = max + 1;
     project->addOutputObject(o);
     project->adjustOutputObjectsCount(1);
 
@@ -628,22 +628,22 @@ void OutputObjectsPanel::on_OutputObjectGroup_clicked()
             for (int j = 0; j < project->outputObjectsCount(); j++)
                 if (item(j) == selected[i])
                 {
-                    if (oldparent == -2) oldparent = project->outputObjects()[j]->Parent;
-                    if (oldparent != project->outputObjects()[j]->Parent) flag = true; //this will have to be root level
-                    project->outputObjects()[j]->Parent = project->outputObjectsCount(); //reparents if necessary of course
+                    if (oldparent == -2) oldparent = project->outputObjects()[j]->parent;
+                    if (oldparent != project->outputObjects()[j]->parent) flag = true; //this will have to be root level
+                    project->outputObjects()[j]->parent = project->outputObjectsCount(); //reparents if necessary of course
                 }
 
         OutputObject *o = new OutputObject(*project, "Group");
-        o->Key = keyFromChoice(NextKey->currentText());
-        o->Resample = OutputObjectResample->value();
-        o->IsGroup = true;
-        if (flag) o->Parent = -1;
-        else o->Parent = oldparent;
+        o->key = keyFromChoice(NextKey->currentText());
+        o->resample = OutputObjectResample->value();
+        o->isGroup = true;
+        if (flag) o->parent = -1;
+        else o->parent = oldparent;
         int max = -1;
         for (int i = 0; i < project->outputObjectsCount(); i++)
-            if (project->outputObjects()[i]->ListOrder > max) max = project->outputObjects()[i]->ListOrder;
+            if (project->outputObjects()[i]->listOrder > max) max = project->outputObjects()[i]->listOrder;
 
-        o->ListOrder = max + 1;
+        o->listOrder = max + 1;
         project->addOutputObject(o);
         project->adjustOutputObjectsCount(1);
 
@@ -665,11 +665,11 @@ restart:
             if (item(i)->isSelected())
             {
                 bool flag = false;
-                if (project->outputObjects()[i]->IsGroup == true && item(i)->isExpanded() == false)
+                if (project->outputObjects()[i]->isGroup == true && item(i)->isExpanded() == false)
                 {
                     //unexpanded group - if there are any unselected in here we want to ask if they should be deleted too
                     for (int j = 0; j < project->outputObjectsCount(); j++)
-                        if (project->outputObjects()[j]->Parent == i)
+                        if (project->outputObjects()[j]->parent == i)
                         {
                             if (item(j))
                                 if (item(j)->isSelected() == false)
@@ -679,11 +679,11 @@ restart:
 
                 if (flag)
                 {
-                    if (QMessageBox::question(this, "Delete Output Objects", "Delete objects within group " + project->outputObjects()[i]->Name + "?", QMessageBox::Yes | QMessageBox::No)
+                    if (QMessageBox::question(this, "Delete Output Objects", "Delete objects within group " + project->outputObjects()[i]->name + "?", QMessageBox::Yes | QMessageBox::No)
                             == QMessageBox::Yes)
                         //Yes, delete them - simply select them
                         for (int j = 0; j < project->outputObjectsCount(); j++)
-                            if (project->outputObjects()[j]->Parent == i)
+                            if (project->outputObjects()[j]->parent == i)
                                 if (item(j)) item(j)->setSelected(true);
                 }
 
@@ -691,8 +691,8 @@ restart:
                 for (int j = 0; j < project->outputObjectsCount(); j++)
                 {
 
-                    if (project->outputObjects()[j]->Parent == i) project->outputObjects()[j]->Parent = project->outputObjects()[i]->Parent;
-                    if (project->outputObjects()[j]->Parent > i) project->outputObjects()[j]->Parent--;
+                    if (project->outputObjects()[j]->parent == i) project->outputObjects()[j]->parent = project->outputObjects()[i]->parent;
+                    if (project->outputObjects()[j]->parent > i) project->outputObjects()[j]->parent--;
                 }
 
                 delete project->takeOutputObjectAt(i); //will be deleted
@@ -724,10 +724,10 @@ void OutputObjectsPanel::on_OutputObjectUp_clicked()
                 int highindex = -1;
                 for (int j = 0; j < outputObjectsCount; j++)
                 {
-                    if ((project->outputObjects()[j]->ListOrder) > highestval && (project->outputObjects()[j]->ListOrder) < project->outputObjects()[i]->ListOrder
-                            && (project->outputObjects()[j]->Parent) == (project->outputObjects()[i]->Parent))
+                    if ((project->outputObjects()[j]->listOrder) > highestval && (project->outputObjects()[j]->listOrder) < project->outputObjects()[i]->listOrder
+                            && (project->outputObjects()[j]->parent) == (project->outputObjects()[i]->parent))
                     {
-                        highestval = project->outputObjects()[j]->ListOrder;
+                        highestval = project->outputObjects()[j]->listOrder;
                         highindex = j;
                     }
                 }
@@ -735,9 +735,9 @@ void OutputObjectsPanel::on_OutputObjectUp_clicked()
                 if (highindex >= 0)
                 {
                     //do the swap
-                    int temp = project->outputObjects()[highindex]->ListOrder;
-                    project->outputObjects()[highindex]->ListOrder = project->outputObjects()[i]->ListOrder;
-                    project->outputObjects()[i]->ListOrder = temp;
+                    int temp = project->outputObjects()[highindex]->listOrder;
+                    project->outputObjects()[highindex]->listOrder = project->outputObjects()[i]->listOrder;
+                    project->outputObjects()[i]->listOrder = temp;
                 }
             }
         }
@@ -764,10 +764,10 @@ void OutputObjectsPanel::on_OutputObjectDown_clicked()
                 int lowestindex = -1;
                 for (int j = 0; j < outputObjectsCount; j++)
                 {
-                    if ((project->outputObjects()[j]->ListOrder) < lowestval && (project->outputObjects()[j]->ListOrder) > project->outputObjects()[i]->ListOrder
-                            && (project->outputObjects()[j]->Parent) == (project->outputObjects()[i]->Parent))
+                    if ((project->outputObjects()[j]->listOrder) < lowestval && (project->outputObjects()[j]->listOrder) > project->outputObjects()[i]->listOrder
+                            && (project->outputObjects()[j]->parent) == (project->outputObjects()[i]->parent))
                     {
-                        lowestval = project->outputObjects()[j]->ListOrder;
+                        lowestval = project->outputObjects()[j]->listOrder;
                         lowestindex = j;
                     }
                 }
@@ -775,9 +775,9 @@ void OutputObjectsPanel::on_OutputObjectDown_clicked()
                 if (lowestindex >= 0)
                 {
                     //do the swap
-                    int temp = project->outputObjects()[lowestindex]->ListOrder;
-                    project->outputObjects()[lowestindex]->ListOrder = project->outputObjects()[i]->ListOrder;
-                    project->outputObjects()[i]->ListOrder = temp;
+                    int temp = project->outputObjects()[lowestindex]->listOrder;
+                    project->outputObjects()[lowestindex]->listOrder = project->outputObjects()[i]->listOrder;
+                    project->outputObjects()[i]->listOrder = temp;
                 }
             }
         }
@@ -816,14 +816,14 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemSelectionChanged()
         int count = 0;
         for (int i = 0; i < project->outputObjectsCount(); i++)
         {
-            if (item(i)->isSelected() && project->outputObjects()[i]->IsGroup && !project->outputObjects()[i]->TempSelected)
+            if (item(i)->isSelected() && project->outputObjects()[i]->isGroup && !project->outputObjects()[i]->tempSelected)
             {
                 //move all to this group
                 for (int j = 0; j < project->outputObjectsCount(); j++)
                 {
-                    if  (project->outputObjects()[j]->TempSelected)
+                    if  (project->outputObjects()[j]->tempSelected)
                     {
-                        project->outputObjects()[j]->Parent = i;
+                        project->outputObjects()[j]->parent = i;
                         count++;
                     }
                 }
@@ -871,20 +871,20 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemSelectionChanged()
                 guiState().setNoSelectionUpdate(true); //stops selections changing the working mask
 
                 for (int j = 0; j <= maxUsedMask; j++) if (m_window->masksPanel->item(j)) m_window->masksPanel->item(j)->setSelected(false);
-                for (int j = 0; j < project->outputObjects()[i]->ComponentMasks.count(); j++)
-                    m_window->masksPanel->item(project->outputObjects()[i]->ComponentMasks[j])->setSelected(true);
+                for (int j = 0; j < project->outputObjects()[i]->componentMasks.count(); j++)
+                    m_window->masksPanel->item(project->outputObjects()[i]->componentMasks[j])->setSelected(true);
 
                 for (int j = 0; j < segmentCount; j++) if (m_window->segmentsPanel->item(j)) m_window->segmentsPanel->item(j)->setSelected(false);
-                for (int j = 0; j < project->outputObjects()[i]->ComponentSegments.count(); j++)
-                    m_window->segmentsPanel->item(project->outputObjects()[i]->ComponentSegments[j])->setSelected(true);
+                for (int j = 0; j < project->outputObjects()[i]->componentSegments.count(); j++)
+                    m_window->segmentsPanel->item(project->outputObjects()[i]->componentSegments[j])->setSelected(true);
 
 
                 for (int j = 0; j < curveCount; j++)
                 {
                     if (m_window->curvesPanel->item(j)) m_window->curvesPanel->item(j)->setSelected(false);
                 }
-                for (int j = 0; j < project->outputObjects()[i]->CurveComponents.count(); j++)
-                    m_window->curvesPanel->item(project->outputObjects()[i]->CurveComponents[j])->setSelected(true);
+                for (int j = 0; j < project->outputObjects()[i]->curveComponents.count(); j++)
+                    m_window->curvesPanel->item(project->outputObjects()[i]->curveComponents[j])->setSelected(true);
 
                 guiState().setNoSelectionUpdate(false);
 

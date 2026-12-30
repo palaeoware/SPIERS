@@ -92,9 +92,9 @@ void applyXor(uchar *target, qsizetype size, const QByteArray &change)
 CurveAutomation automationOf(const Curve *curve)
 {
     CurveAutomation automation;
-    automation.automatic = curve->AutomaticallyInterpolated;
-    automation.startSlice = curve->AutomaticStartSlice;
-    automation.endSlice = curve->AutomaticEndSlice;
+    automation.automatic = curve->automaticallyInterpolated;
+    automation.startSlice = curve->automaticStartSlice;
+    automation.endSlice = curve->automaticEndSlice;
     return automation;
 }
 
@@ -102,12 +102,12 @@ CurveAutomation automationOf(const Curve *curve)
 CurveProperties propertiesOf(const Curve *curve)
 {
     CurveProperties properties;
-    properties.name = curve->Name;
-    for (int c = 0; c < 3; c++) properties.colour[c] = curve->Colour[c];
-    properties.closed = curve->Closed;
-    properties.filled = curve->Filled;
-    properties.segment = curve->Segment;
-    properties.listOrder = curve->ListOrder;
+    properties.name = curve->name;
+    for (int c = 0; c < 3; c++) properties.colour[c] = curve->colour[c];
+    properties.closed = curve->closed;
+    properties.filled = curve->filled;
+    properties.segment = curve->segment;
+    properties.listOrder = curve->listOrder;
     return properties;
 }
 
@@ -134,7 +134,7 @@ bool compareCurvesWithBaseline(Project &project, QList<UndoCurveChange> *changes
     const ProjectUndoHistory::CurveBaseline &baseline = project.undoHistory().curveBaseline();
     const QList<Curve *> curves = project.curves();
     static const PointList NO_POINTS;
-    QHash<int, int> baselineIndex; //Curve::Id to its place in the baseline
+    QHash<int, int> baselineIndex; //Curve::id to its place in the baseline
     for (int i = 0; i < baseline.ids.count() && i < baseline.points.count() && i < baseline.automation.count() && i < baseline.properties.count(); i++)
     {
         baselineIndex.insert(baseline.ids.at(i), i);
@@ -142,7 +142,7 @@ bool compareCurvesWithBaseline(Project &project, QList<UndoCurveChange> *changes
     bool differs = false;
     for (const Curve *item : curves)
     {
-        const int base = baselineIndex.value(item->Id, -1);
+        const int base = baselineIndex.value(item->id, -1);
         const bool known = base >= 0;
         const CurveAutomation automationBefore = known ? baseline.automation.at(base) : CurveAutomation();
         const CurveAutomation automationNow = automationOf(item);
@@ -154,22 +154,22 @@ bool compareCurvesWithBaseline(Project &project, QList<UndoCurveChange> *changes
             differs = true;
             if (!changes) return true;
             UndoCurveChange change;
-            change.CurveId = item->Id;
+            change.CurveId = item->id;
             change.AutomationBefore = automationBefore;
             change.AutomationAfter = automationNow;
             change.PropertiesBefore = propertiesBefore;
             change.PropertiesAfter = propertiesNow;
             changes->append(change);
         }
-        for (int slice = 0; slice < item->SplinePoints.count(); slice++)
+        for (int slice = 0; slice < item->splinePoints.count(); slice++)
         {
-            const PointList &now = *item->SplinePoints.at(slice);
+            const PointList &now = *item->splinePoints.at(slice);
             const PointList &before = known && slice < baseline.points.at(base).count() ? baseline.points.at(base).at(slice) : NO_POINTS;
             if (now == before) continue;
             differs = true;
             if (!changes) return true;
             UndoCurveChange change;
-            change.CurveId = item->Id;
+            change.CurveId = item->id;
             change.StoredSlice = slice;
             change.Before = before;
             change.After = now;
@@ -318,12 +318,12 @@ void captureCurveUndoBaseline(Project &project)
     baseline.points.clear();
     for (const Curve *curve : project.curves())
     {
-        baseline.ids.append(curve->Id);
+        baseline.ids.append(curve->id);
         baseline.automation.append(automationOf(curve));
         baseline.properties.append(propertiesOf(curve));
         QList<PointList> points;
-        points.reserve(curve->SplinePoints.count());
-        for (const PointList *slicePoints : curve->SplinePoints) points.append(*slicePoints);
+        points.reserve(curve->splinePoints.count());
+        for (const PointList *slicePoints : curve->splinePoints) points.append(*slicePoints);
         baseline.points.append(points);
     }
 }
@@ -337,7 +337,7 @@ bool curvesDifferFromUndoBaseline(Project &project)
 bool applyUndoCurveChanges(Project &project, const UndoEvent &event, bool after)
 {
     QHash<int, Curve *> curveWithId;
-    for (Curve *curve : project.curves()) curveWithId.insert(curve->Id, curve);
+    for (Curve *curve : project.curves()) curveWithId.insert(curve->id, curve);
     const ProjectSlices slices = project.slices();
     bool applied = false;
     bool propertiesChanged = false;
@@ -348,9 +348,9 @@ bool applyUndoCurveChanges(Project &project, const UndoEvent &event, bool after)
         if (change.StoredSlice < 0)
         {
             const CurveAutomation &automation = after ? change.AutomationAfter : change.AutomationBefore;
-            curve->AutomaticallyInterpolated = automation.automatic;
-            curve->AutomaticStartSlice = automation.startSlice;
-            curve->AutomaticEndSlice = automation.endSlice;
+            curve->automaticallyInterpolated = automation.automatic;
+            curve->automaticStartSlice = automation.startSlice;
+            curve->automaticEndSlice = automation.endSlice;
             const CurveProperties &properties = after ? change.PropertiesAfter : change.PropertiesBefore;
             const CurveProperties current = propertiesOf(curve);
             if (properties != current)
@@ -358,24 +358,24 @@ bool applyUndoCurveChanges(Project &project, const UndoEvent &event, bool after)
                 // A segment-linked curve's shape and segment decide that segment's pixels: its slices change, as the panel's edits mark them
                 const bool segmentPixels = (current.segment != 0 || properties.segment != 0)
                                            && (current.closed != properties.closed || current.filled != properties.filled || current.segment != properties.segment);
-                curve->Name = properties.name;
-                for (int c = 0; c < 3; c++) curve->Colour[c] = properties.colour[c];
-                curve->Closed = properties.closed;
-                curve->Filled = properties.filled;
-                curve->Segment = properties.segment;
-                curve->ListOrder = properties.listOrder;
+                curve->name = properties.name;
+                for (int c = 0; c < 3; c++) curve->colour[c] = properties.colour[c];
+                curve->closed = properties.closed;
+                curve->filled = properties.filled;
+                curve->segment = properties.segment;
+                curve->listOrder = properties.listOrder;
                 propertiesChanged = true;
                 for (int j = 0; segmentPixels && j < slices.files.count(); j++)
                 {
                     const int stored = j * slices.zsparsity;
-                    if (stored < curve->SplinePoints.count() && curve->SplinePoints[stored]->Count > 0) project.setFileDirty(j, true);
+                    if (stored < curve->splinePoints.count() && curve->splinePoints[stored]->Count > 0) project.setFileDirty(j, true);
                 }
             }
         }
         else
         {
-            if (change.StoredSlice >= curve->SplinePoints.count()) continue;
-            *curve->SplinePoints[change.StoredSlice] = after ? change.After : change.Before;
+            if (change.StoredSlice >= curve->splinePoints.count()) continue;
+            *curve->splinePoints[change.StoredSlice] = after ? change.After : change.Before;
         }
         applied = true;
     }
@@ -401,11 +401,11 @@ QList<UndoCurveRecord> currentCurveRecords(Project &project)
         const Curve *curve = curves.at(i);
         UndoCurveRecord record;
         record.Index = i;
-        record.Id = curve->Id;
+        record.Id = curve->id;
         record.Properties = propertiesOf(curve);
         record.Automation = automationOf(curve);
-        record.Points.reserve(curve->SplinePoints.count());
-        for (const PointList *points : curve->SplinePoints) record.Points.append(*points);
+        record.Points.reserve(curve->splinePoints.count());
+        for (const PointList *points : curve->splinePoints) record.Points.append(*points);
         records.append(record);
     }
     return records;
@@ -417,19 +417,19 @@ QList<UndoOutputObjectRecord> currentOutputObjectRecords(Project &project)
     for (const OutputObject *object : project.outputObjects())
     {
         UndoOutputObjectRecord record;
-        record.Name = object->Name;
-        record.Resample = object->Resample;
-        for (int c = 0; c < 3; c++) record.Colour[c] = object->Colour[c];
-        record.ComponentMasks = object->ComponentMasks;
-        record.ComponentSegments = object->ComponentSegments;
-        record.CurveComponents = object->CurveComponents;
-        record.ListOrder = object->ListOrder;
-        record.IsGroup = object->IsGroup;
-        record.Parent = object->Parent;
-        record.Key = object->Key;
-        record.Show = object->Show;
-        record.Merge = object->Merge;
-        record.Expanded = object->Expanded;
+        record.Name = object->name;
+        record.Resample = object->resample;
+        for (int c = 0; c < 3; c++) record.Colour[c] = object->colour[c];
+        record.ComponentMasks = object->componentMasks;
+        record.ComponentSegments = object->componentSegments;
+        record.CurveComponents = object->curveComponents;
+        record.ListOrder = object->listOrder;
+        record.IsGroup = object->isGroup;
+        record.Parent = object->parent;
+        record.Key = object->key;
+        record.Show = object->show;
+        record.Merge = object->merge;
+        record.Expanded = object->expanded;
         records.append(record);
     }
     return records;
@@ -438,35 +438,35 @@ QList<UndoOutputObjectRecord> currentOutputObjectRecords(Project &project)
 Curve *curveFromRecord(Project &project, const UndoCurveRecord &record)
 {
     Curve *curve = new Curve(project, record.Properties.name); //takes a new Id and colour: both replaced below
-    curve->Id = record.Id;
-    for (int c = 0; c < 3; c++) curve->Colour[c] = record.Properties.colour[c];
-    curve->Closed = record.Properties.closed;
-    curve->Filled = record.Properties.filled;
-    curve->Segment = record.Properties.segment;
-    curve->ListOrder = record.Properties.listOrder;
-    curve->AutomaticallyInterpolated = record.Automation.automatic;
-    curve->AutomaticStartSlice = record.Automation.startSlice;
-    curve->AutomaticEndSlice = record.Automation.endSlice;
-    for (int slice = 0; slice < curve->SplinePoints.count() && slice < record.Points.count(); slice++) *curve->SplinePoints[slice] = record.Points.at(slice);
+    curve->id = record.Id;
+    for (int c = 0; c < 3; c++) curve->colour[c] = record.Properties.colour[c];
+    curve->closed = record.Properties.closed;
+    curve->filled = record.Properties.filled;
+    curve->segment = record.Properties.segment;
+    curve->listOrder = record.Properties.listOrder;
+    curve->automaticallyInterpolated = record.Automation.automatic;
+    curve->automaticStartSlice = record.Automation.startSlice;
+    curve->automaticEndSlice = record.Automation.endSlice;
+    for (int slice = 0; slice < curve->splinePoints.count() && slice < record.Points.count(); slice++) *curve->splinePoints[slice] = record.Points.at(slice);
     return curve;
 }
 
 OutputObject *outputObjectFromRecord(Project &project, const UndoOutputObjectRecord &record)
 {
     OutputObject *object = new OutputObject(project, record.Name);
-    object->Resample = record.Resample;
-    for (int c = 0; c < 3; c++) object->Colour[c] = record.Colour[c];
-    object->ComponentMasks = record.ComponentMasks;
-    object->ComponentSegments = record.ComponentSegments;
-    object->CurveComponents = record.CurveComponents;
-    object->ListOrder = record.ListOrder;
-    object->IsGroup = record.IsGroup;
-    object->Parent = record.Parent;
-    object->Key = record.Key;
-    object->Show = record.Show;
-    object->Merge = record.Merge;
-    object->Expanded = record.Expanded;
-    object->TempSelected = false;
+    object->resample = record.Resample;
+    for (int c = 0; c < 3; c++) object->colour[c] = record.Colour[c];
+    object->componentMasks = record.ComponentMasks;
+    object->componentSegments = record.ComponentSegments;
+    object->curveComponents = record.CurveComponents;
+    object->listOrder = record.ListOrder;
+    object->isGroup = record.IsGroup;
+    object->parent = record.Parent;
+    object->key = record.Key;
+    object->show = record.Show;
+    object->merge = record.Merge;
+    object->expanded = record.Expanded;
+    object->tempSelected = false;
     return object;
 }
 
@@ -500,18 +500,18 @@ QList<UndoMaskProperties> currentMaskProperties(Project &project)
     for (const Mask *mask : project.maskSettings())
     {
         UndoMaskProperties properties;
-        properties.Id = mask->Id;
-        properties.Name = mask->Name;
+        properties.Id = mask->id;
+        properties.Name = mask->name;
         for (int c = 0; c < 3; c++)
         {
-            properties.ForeColour[c] = mask->ForeColour[c];
-            properties.BackColour[c] = mask->BackColour[c];
+            properties.ForeColour[c] = mask->foreColour[c];
+            properties.BackColour[c] = mask->backColour[c];
         }
-        properties.Show = mask->Show;
-        properties.Write = mask->Write;
-        properties.Contrast = mask->Contrast;
-        properties.Lock = mask->Lock;
-        properties.ListOrder = mask->ListOrder;
+        properties.Show = mask->show;
+        properties.Write = mask->write;
+        properties.Contrast = mask->contrast;
+        properties.Lock = mask->lock;
+        properties.ListOrder = mask->listOrder;
         list.append(properties);
     }
     return list;
@@ -523,12 +523,12 @@ QList<UndoSegmentProperties> currentSegmentProperties(Project &project)
     for (const Segment *segment : project.segments())
     {
         UndoSegmentProperties properties;
-        properties.Id = segment->Id;
-        properties.Name = segment->Name;
-        for (int c = 0; c < 3; c++) properties.Colour[c] = segment->Colour[c];
-        properties.Locked = segment->Locked;
-        properties.Activated = segment->Activated;
-        properties.ListOrder = segment->ListOrder;
+        properties.Id = segment->id;
+        properties.Name = segment->name;
+        for (int c = 0; c < 3; c++) properties.Colour[c] = segment->colour[c];
+        properties.Locked = segment->locked;
+        properties.Activated = segment->activated;
+        properties.ListOrder = segment->listOrder;
         list.append(properties);
     }
     return list;
@@ -557,12 +557,12 @@ UndoGenerationSettings currentGenerationSettings(Project &project)
     for (const Segment *segment : project.segments())
     {
         UndoSegmentGeneration generation;
-        generation.Id = segment->Id;
-        for (int c = 0; c < 3; c++) generation.LinPercent[c] = segment->LinPercent[c];
-        generation.LinGlobal = segment->LinGlobal;
-        generation.LinInvert = segment->LinInvert;
-        generation.RangeBase = segment->RangeBase;
-        generation.RangeTop = segment->RangeTop;
+        generation.Id = segment->id;
+        for (int c = 0; c < 3; c++) generation.LinPercent[c] = segment->linPercent[c];
+        generation.LinGlobal = segment->linGlobal;
+        generation.LinInvert = segment->linInvert;
+        generation.RangeBase = segment->rangeBase;
+        generation.RangeTop = segment->rangeTop;
         settings.Segments.append(generation);
     }
     settings.Project = project.generationSettings();
@@ -612,7 +612,7 @@ UndoEvent::UndoEvent(Project &project, int Dfrom, int Dto)
     FileNumber = Dfrom;
     FileTo = Dto;
     if (project.masksUndoDirty() || project.locksUndoDirty() || project.curvesUndoDirty()) OK = true;
-    else for (int i = 0; i < segmentCount; i++) if (segments[i]->UndoDirty) OK = true;
+    else for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) OK = true;
 
     // For the undo history panel: what changed since the last step (callers that know better replace it)
     Slice = project.currentFile();
@@ -623,7 +623,7 @@ UndoEvent::UndoEvent(Project &project, int Dfrom, int Dto)
     if (project.curvesUndoDirty()) changed << QStringLiteral("curves");
     for (int i = 0; i < segmentCount; i++)
     {
-        if (segments[i]->UndoDirty)
+        if (segments[i]->undoDirty)
         {
             changed << QStringLiteral("segments");
             break;
@@ -646,7 +646,7 @@ UndoEvent::UndoEvent(Project &project, int Dfrom, int Dto)
     }
     for (int i = 0; i < segmentCount; i++)
     {
-        segments[i]->UndoDirty = false;
+        segments[i]->undoDirty = false;
     }
 
     project.setMasksUndoDirty(false);
@@ -718,8 +718,8 @@ void UndoEvent::Undo(Project &project, const std::function<void(int)> &goToSlice
             project.setLocksUndoDirty(false);
             for (int i = 0; i < SegmentsStored && i < segments.count(); i++)
             {
-                segments[i]->Dirty = true;
-                segments[i]->UndoDirty = false;
+                segments[i]->dirty = true;
+                segments[i]->undoDirty = false;
             }
         }
     }
@@ -746,8 +746,8 @@ void UndoEvent::Redo(Project &project, const std::function<void(int)> &goToSlice
             project.setLocksUndoDirty(false);
             for (int i = 0; i < SegmentsStored && i < segments.count(); i++)
             {
-                segments[i]->Dirty = true;
-                segments[i]->UndoDirty = false;
+                segments[i]->dirty = true;
+                segments[i]->undoDirty = false;
             }
         }
     }

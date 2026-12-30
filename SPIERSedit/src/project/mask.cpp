@@ -24,24 +24,24 @@
 
 Mask::Mask(Project &project, QString name)
 {
-    Id = project.newMaskId();
-    Name = name;
+    id = project.newMaskId();
+    this->name = name;
 
     quint64 n = static_cast<quint64>(50.0 * static_cast<double>(QRandomGenerator::global()->generate()));
 
-    ForeColour[0] = 128 + static_cast<int>(static_cast<double>(126) * sin(static_cast<double>(n)));
-    ForeColour[1] = 128 + static_cast<int>(static_cast<double>(126) * cos(static_cast<double>(n)));
-    ForeColour[2] = 128 + static_cast<int>(static_cast<double>(127) * (static_cast<double>(QRandomGenerator::global()->generate()) / static_cast<double>(UINT_MAX)));
+    foreColour[0] = 128 + static_cast<int>(static_cast<double>(126) * sin(static_cast<double>(n)));
+    foreColour[1] = 128 + static_cast<int>(static_cast<double>(126) * cos(static_cast<double>(n)));
+    foreColour[2] = 128 + static_cast<int>(static_cast<double>(127) * (static_cast<double>(QRandomGenerator::global()->generate()) / static_cast<double>(UINT_MAX)));
 
-    Contrast = 2;
+    contrast = 2;
 
     for (int m = 0; m < 3; m++)
     {
-        BackColour[m] = ForeColour[m] / 3;
+        backColour[m] = foreColour[m] / 3;
     }
 
-    Show = true;
-    Write = true;
-    Lock = false;
-    ListOrder = project.maskSettings().count();
+    show = true;
+    write = true;
+    lock = false;
+    listOrder = project.maskSettings().count();
 }

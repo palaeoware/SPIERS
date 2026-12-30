@@ -184,17 +184,17 @@ void MainToolboxPanel::refreshMaskBoxes()
         int lowestindex = -1;
         for (int j = 0; j <= maxUsedMask; j++)
         {
-            if (maskSettings[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (maskSettings[j]->listOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = maskSettings[j]->ListOrder;
+                lowestval = maskSettings[j]->listOrder;
                 lowestindex = j;
             }
         }
         int i = lowestindex;
         usedflags[i] = true;
 
-        MaskBoxLeft->addItem(maskSettings[i]->Name, QVariant(i));
-        MaskBoxRight->addItem(maskSettings[i]->Name, QVariant(i));
+        MaskBoxLeft->addItem(maskSettings[i]->name, QVariant(i));
+        MaskBoxRight->addItem(maskSettings[i]->name, QVariant(i));
     }
 
 
@@ -228,17 +228,17 @@ void MainToolboxPanel::refreshSegmentBoxes()
         int lowestindex = -1;
         for (int j = 0; j < segmentCount; j++)
         {
-            if (segments[j]->ListOrder < lowestval && usedflags[j] == false)
+            if (segments[j]->listOrder < lowestval && usedflags[j] == false)
             {
-                lowestval = segments[j]->ListOrder;
+                lowestval = segments[j]->listOrder;
                 lowestindex = j;
             }
         }
         int i = lowestindex;
         usedflags[i] = true;
 
-        SegBoxLeft->addItem(segments[i]->Name, QVariant(i));
-        SegBoxRight->addItem(segments[i]->Name, QVariant(i));
+        SegBoxLeft->addItem(segments[i]->name, QVariant(i));
+        SegBoxRight->addItem(segments[i]->name, QVariant(i));
     }
 
     int found = SegBoxLeft->findData(project->currentSegment());

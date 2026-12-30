@@ -30,9 +30,9 @@ class UndoEvent;
 /// Whether a curve is automatically interpolated, and over which stored slices (Curve's Automatic... fields)
 struct CurveAutomation
 {
-    bool automatic = false; /// Curve::AutomaticallyInterpolated
-    int startSlice = -1;    /// Curve::AutomaticStartSlice
-    int endSlice = -1;      /// Curve::AutomaticEndSlice
+    bool automatic = false; /// Curve::automaticallyInterpolated
+    int startSlice = -1;    /// Curve::automaticStartSlice
+    int endSlice = -1;      /// Curve::automaticEndSlice
 
     bool operator==(const CurveAutomation &other) const
     {
@@ -47,12 +47,12 @@ struct CurveAutomation
 /// A curve's settings shown in the Curves panel (Curve's fields of the same names)
 struct CurveProperties
 {
-    QString name;               /// Curve::Name
-    int colour[3] = {0, 0, 0};  /// Curve::Colour
-    bool closed = false;        /// Curve::Closed
-    bool filled = false;        /// Curve::Filled
-    int segment = 0;            /// Curve::Segment
-    int listOrder = 0;          /// Curve::ListOrder
+    QString name;               /// Curve::name
+    int colour[3] = {0, 0, 0};  /// Curve::colour
+    bool closed = false;        /// Curve::closed
+    bool filled = false;        /// Curve::filled
+    int segment = 0;            /// Curve::segment
+    int listOrder = 0;          /// Curve::listOrder
 
     bool operator==(const CurveProperties &other) const
     {
@@ -151,14 +151,14 @@ public:
      * sampling). A step keeps only the points that differ from this
      * (UndoEvent::CurveChanges), on any slice. The copies share their data
      * with the curves until a curve is edited. Curves are matched by their
-     * Curve::Id, so deleting or adding curves does not shift them. clear()
+     * Curve::id, so deleting or adding curves does not shift them. clear()
      * empties it: the next step is a start.
      *
      **/
     struct CurveBaseline
     {
         bool valid = false;                 /// False until a step records it
-        QList<int> ids;                     /// Each curve's Curve::Id, in the curves' order
+        QList<int> ids;                     /// Each curve's Curve::id, in the curves' order
         QList<CurveAutomation> automation;  /// One for each curve
         QList<CurveProperties> properties;  /// One for each curve
         QList<QList<PointList>> points;     /// One list for each curve: its points on each stored slice

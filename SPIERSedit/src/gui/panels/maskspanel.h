@@ -32,7 +32,7 @@ class QTreeWidgetItem;
  * The Masks panel (the contents of the Masks dock): the list of the open
  * project's masks with their left and right brush marks, colours, show and
  * lock icons, and the New, Delete, Up and Down buttons. It keeps each mask's
- * row (by Mask::Id); refresh() rebuilds the rows from the project. The
+ * row (by Mask::id); refresh() rebuilds the rows from the project. The
  * commands that act on selected masks from the menus are MainWindow's; they
  * use selectedMasks() and refreshMask().
  *
@@ -78,7 +78,7 @@ private:
     void refreshItem(QTreeWidgetItem *item, int index);
 
     MainWindow *m_window = nullptr;            /// The main window (not owned)
-    QHash<int, QTreeWidgetItem *> m_items;     /// Each mask's row, by Mask::Id; rebuilt by refresh()
+    QHash<int, QTreeWidgetItem *> m_items;     /// Each mask's row, by Mask::id; rebuilt by refresh()
 };
 
 #endif // MASKSPANEL_H
