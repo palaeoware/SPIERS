@@ -42,4 +42,15 @@ SpeData speDataFromProject(Project &project);
  **/
 void applySpeData(Project &project, const SpeData &data, const QString &speFolder);
 
+/**
+ *
+ * Keeps masks 0 to MAX_MASKS - 1 of @p data: a project saved before Add mask
+ * stopped at MAX_MASKS can hold more, though a pixel's mask number is one
+ * byte (their pixels were saved as the mask MAX_MASKS lower). The selected
+ * mask and the output objects' components follow. Returns how many masks the
+ * file held (0 if none were dropped).
+ *
+ **/
+int dropMasksPastTheLimit(SpeData &data);
+
 #endif // SPEPROJECT_H

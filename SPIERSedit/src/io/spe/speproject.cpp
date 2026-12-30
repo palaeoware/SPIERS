@@ -369,3 +369,22 @@ void applySpeData(Project &project, const SpeData &data, const QString &speFolde
     project.setMlFeatureList(data.mlFeatureList);
     project.setKeptSpeChunks(data.keptChunks);
 }
+
+int dropMasksPastTheLimit(SpeData &data)
+{
+    const int held = data.masks.count();
+    if (held <= MAX_MASKS) return 0;
+    data.masks.resize(MAX_MASKS);
+    data.maxUsedMask = MAX_MASKS - 1;
+    if (data.selectedMask >= MAX_MASKS) data.selectedMask = 0;
+    for (SpeOutputObject &object : data.outputObjects)
+    {
+        for (int i = object.componentMasks.count() - 1; i >= 0; i--)
+        {
+            if (object.componentMasks.at(i) < MAX_MASKS) continue;
+            object.componentMasks.removeAt(i);
+            if (i < object.componentSegments.count()) object.componentSegments.removeAt(i);
+        }
+    }
+    return held;
+}

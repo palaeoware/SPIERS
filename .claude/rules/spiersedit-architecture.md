@@ -452,7 +452,8 @@ The current `.spe` format lives in `io/spe/`:
   not reach keeps its value, as it always did.
 - Fix-ups for what early versions wrote (zoom 0.1 up to version 2, colours over 255, curve interpolation data
   that does not fit) are in the reader; `applySpeData()` moves the slice paths beside the `.spe` and applies z
-  sampling.
+  sampling. A project with more than `MAX_MASKS` masks (saved before Add mask stopped there) keeps the first
+  `MAX_MASKS` (`dropMasksPastTheLimit()`; `readProjectFile()` tells the user).
 - `readProjectFile()` / `writeProjectFile()` in `io/fileio.cpp` keep the file handling, messages and backups.
 - The SPIERS 1.1 import (`getSettings()`, `legacySettingsEndEarly()`) is `io/spe/legacysettings`. It writes into
   `Project` directly, not through `SpeData`; other old versions are reported as not supported.

@@ -42,6 +42,7 @@
 #include "ml/mlinterface.h"
 #include "gui/dialogs/newprojectdialog.h"
 #include "gui/dialogs/resampledialog.h"
+#include "project/outputobject.h"
 #include "project/segment.h"
 #include "gui/dialogs/settingsdialog.h"
 #include "gui/dialogs/slicespacingdialog.h"
@@ -980,6 +981,54 @@ void TestProjectLifecycle::imageSetExportBlocksReplacingTheProject()
 
     QCOMPARE(during, QStringLiteral("off off off off off"));
     QCOMPARE(enabledStates(), before);
+}
+
+/**
+ *
+ * A project saved before Add mask stopped at MAX_MASKS (696ab2c) can hold
+ * more masks than a pixel's one-byte mask number can name. Opening it keeps
+ * masks 0 to MAX_MASKS - 1, drops the rest from the selection and the output
+ * objects, and says so once.
+ *
+ **/
+void TestProjectLifecycle::openingCapsTheMaskCount()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_mask_cap");
+    spec.slices = 3;
+    spec.seed = 71;
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const ProjectPtr project = requireProject();
+    while (project->maskSettings().count() < MAX_MASKS + 3)
+    {
+        project->addMaskSetting(new Mask(*project, QStringLiteral("Mask")));
+        project->adjustMaxUsedMask(1);
+    }
+    project->setSelectedMask(MAX_MASKS + 1);
+    OutputObject *object = new OutputObject(*project, QStringLiteral("Object"));
+    object->ComponentMasks = {1, MAX_MASKS + 1, 2};
+    object->ComponentSegments = {0, 0, 0};
+    project->addOutputObject(object);
+    project->adjustOutputObjectsCount(1);
+    Harness::saveProject();
+    const QString speFile = Harness::settingsFile();
+
+    DialogResponder::instance()->reset();
+    QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+    const ProjectPtr opened = requireProject();
+    QCOMPARE(opened->maskSettings().count(), MAX_MASKS);
+    QCOMPARE(opened->maxUsedMask(), MAX_MASKS - 1);
+    QVERIFY(opened->selectedMask() < MAX_MASKS);
+    QCOMPARE(opened->outputObjectsCount(), project->outputObjectsCount());
+    QCOMPARE(opened->outputObjects().last()->ComponentMasks, QList<int>({1, 2}));
+    QCOMPARE(opened->outputObjects().last()->ComponentSegments, QList<int>({0, 0}));
+    int told = 0;
+    for (const QString &message : DialogResponder::instance()->messages())
+    {
+        if (message.contains(QString::number(MAX_MASKS + 3)) && message.contains(QString::number(MAX_MASKS))) told++;
+    }
+    QCOMPARE(told, 1);
 }
 
 /**

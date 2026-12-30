@@ -562,6 +562,15 @@ void readProjectFile(Project &project)
     // At this point we assume the file is valid, so create a timestamped backup.
     createTieredSpeBackup(fullSettingsFileName, project.settingsFileName());
 
+    const int masksHeld = dropMasksPastTheLimit(data);
+    if (masksHeld > 0)
+    {
+        showMessageBox(QStringLiteral("This project has %1 masks, but a project can have at most %2 (a pixel's mask number is one byte).\n\n"
+                                      "Masks %2 to %3 have been removed. Their pixels were saved as the mask %2 lower (mask %2 as mask 0, "
+                                      "the background) and stay with that mask. Saving the project keeps masks 0 to %4 only.")
+                       .arg(masksHeld).arg(MAX_MASKS).arg(masksHeld - 1).arg(MAX_MASKS - 1));
+    }
+
     applySpeData(project, data, speFolder);
     guiState().setActive(true);
 }
