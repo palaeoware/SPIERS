@@ -500,7 +500,7 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
     lines << QStringLiteral("Changed: %1").arg(changed.join(QLatin1Char(' ')));
 
     // Remove feature files asks first; No keeps them
-    const int cacheFiles = static_cast<int>(QDir(MLFileIO::GetWorkingPath(*requireProject())).entryList({QStringLiteral("ml_*")}, QDir::Files).count());
+    const int cacheFiles = static_cast<int>(QDir(MLFileIO::getWorkingPath(*requireProject())).entryList({QStringLiteral("ml_*")}, QDir::Files).count());
     QString question;
     responder->pushHandler([&question](QWidget *widget) -> bool
     {
@@ -514,7 +514,7 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
     Harness::processEvents(100);
     QCOMPARE(responder->pendingHandlers(), 0);
     QCOMPARE(question, QStringLiteral("This will remove %1 feature cache files - proceed?").arg(cacheFiles));
-    QCOMPARE(static_cast<int>(QDir(MLFileIO::GetWorkingPath(*requireProject())).entryList({QStringLiteral("ml_*")}, QDir::Files).count()), cacheFiles);
+    QCOMPARE(static_cast<int>(QDir(MLFileIO::getWorkingPath(*requireProject())).entryList({QStringLiteral("ml_*")}, QDir::Files).count()), cacheFiles);
     lines << QStringLiteral("Feature cache files kept: %1").arg(cacheFiles > 0 ? QStringLiteral("some") : QStringLiteral("none"));
 
     QVERIFY2(responder->unexpectedDialogs().isEmpty(), qPrintable(responder->unexpectedDialogs().join(QStringLiteral(" | "))));
@@ -553,7 +553,7 @@ void TestGeneration::machineLearningPresetsActivateEveryFeature()
     };
     const auto describe = [](MLFeature *feature)
     {
-        return QStringList{feature->GetPrettyName(), feature->GetPrettyChannel(), feature->GetPretty3D(), feature->GetPrettyArgs()}.join(QStringLiteral(" | "));
+        return QStringList{feature->getPrettyName(), feature->getPrettyChannel(), feature->getPretty3D(), feature->getPrettyArgs()}.join(QStringLiteral(" | "));
     };
     // Chooses @p slot's preset from the menu, answering Yes, and returns the listed features that are not active
     const auto applyPreset = [&](const char *slot, MLFeaturePresets::Preset preset)
@@ -570,7 +570,7 @@ void TestGeneration::machineLearningPresetsActivateEveryFeature()
                 active.insert(QStringList{table->item(row, 1)->text(), table->item(row, 2)->text(), table->item(row, 3)->text(), table->item(row, 4)->text()}.join(QStringLiteral(" | ")));
             }
         }
-        const QList<MLFeature *> listed = MLFeaturePresets::GetPresetFeatureList(preset);
+        const QList<MLFeature *> listed = MLFeaturePresets::getPresetFeatureList(preset);
         QStringList missing;
         for (MLFeature *feature : listed)
         {
@@ -643,18 +643,18 @@ void TestGeneration::radialMeasureSamplesTheSelectedSlices()
 
     QStringList lines;
     lines << QStringLiteral("Label %1").arg(window->generationPanel->labelHardeningData->text());
-    lines << QStringLiteral("HasSample %1").arg(window->bh->HasSample() ? 1 : 0);
+    lines << QStringLiteral("HasSample %1").arg(window->bh->hasSample() ? 1 : 0);
     const ProjectGeometry geometry = requireProject()->geometry();
     QStringList row;
     for (int x = 0; x < geometry.fwidth; x += 2)
     {
-        row << QString::number(window->bh->GetCorrectionAtWorkingImageCoordinates(x, 37, geometry));
+        row << QString::number(window->bh->getCorrectionAtWorkingImageCoordinates(x, 37, geometry));
     }
     lines << QStringLiteral("Row 37: %1").arg(row.join(QLatin1Char(' ')));
     QStringList column;
     for (int y = 0; y < geometry.fheight; y += 2)
     {
-        column << QString::number(window->bh->GetCorrectionAtWorkingImageCoordinates(20, y, geometry));
+        column << QString::number(window->bh->getCorrectionAtWorkingImageCoordinates(20, y, geometry));
     }
     lines << QStringLiteral("Column 20: %1").arg(column.join(QLatin1Char(' ')));
     lines << QStringLiteral("Current slice unchanged %1").arg(Harness::currentSliceFingerprint() == before ? 1 : 0);
@@ -707,14 +707,14 @@ void TestGeneration::radialMeasureWithNoSlicesSelectedForgetsTheSample()
     lockPixelsOnSlice(3);
 
     measureRadialOn({3});
-    QVERIFY(window->bh->HasSample());
+    QVERIFY(window->bh->hasSample());
 
     measureRadialOn({});
     QCOMPARE(window->generationPanel->labelHardeningData->text(), QStringLiteral("No files with locked (selected) pixels are selected. No measurements made."));
-    QVERIFY(!window->bh->HasSample());
+    QVERIFY(!window->bh->hasSample());
 
     measureRadialOn({3});
-    QVERIFY(window->bh->HasSample());
+    QVERIFY(window->bh->hasSample());
     QVERIFY(window->generationPanel->labelHardeningData->text().startsWith(QStringLiteral("Measurement completed.")));
 }
 
@@ -739,7 +739,7 @@ void TestGeneration::radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice()
 
     measureRadialOn({3, 7});
     QCOMPARE(window->generationPanel->labelHardeningData->text(), QStringLiteral("No files with locked (selected) pixels are selected. No measurements made."));
-    QVERIFY(!window->bh->HasSample());
+    QVERIFY(!window->bh->hasSample());
     QCOMPARE(Harness::currentSliceFingerprint(), before);
     PixelBuffersLocker pixelsLocker(*requireProject());
     QCOMPARE(shortHash(QByteArray(reinterpret_cast<const char *>(requireProject()->colourArray().constBits()), requireProject()->colourArray().sizeInBytes())), colourBefore);
@@ -1323,7 +1323,7 @@ void TestGeneration::generationPausesTheTimers()
 QStringList machineLearningCacheFiles()
 {
     QStringList paths;
-    const QDir folder(MLFileIO::GetWorkingPath(*requireProject()));
+    const QDir folder(MLFileIO::getWorkingPath(*requireProject()));
     for (const QString &name : folder.entryList({QStringLiteral("ml_*.bin")}, QDir::Files, QDir::Name))
     {
         paths << folder.filePath(name);
@@ -1385,7 +1385,7 @@ void TestGeneration::machineLearningRebuildsADamagedCacheFile()
     QVERIFY(!cacheFiles.isEmpty());
     const auto generateSlice2 = [window]()
     {
-        window->mlInterface()->ResetCachedData(); // nothing kept in memory: the files are read
+        window->mlInterface()->resetCachedData(); // nothing kept in memory: the files are read
         window->SliceSelectorList->clearSelection();
         window->SliceSelectorList->item(2)->setSelected(true);
         window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
@@ -1396,7 +1396,7 @@ void TestGeneration::machineLearningRebuildsADamagedCacheFile()
 
     // Damaged, whole-slice and tiled: warned once (the responder answers Ok), computed again and rewritten
     damageFiles(cacheFiles);
-    const QDir folder(MLFileIO::GetWorkingPath(*requireProject()));
+    const QDir folder(MLFileIO::getWorkingPath(*requireProject()));
     QStringList tiledFiles;
     for (const QString &name : folder.entryList({QStringLiteral("ml_000002_*.tiles")}, QDir::Files, QDir::Name))
     {
@@ -1472,7 +1472,7 @@ void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
     Harness::processEvents(200);
 
     // Slice 4: no cache files, and a source image that is not an image
-    const QDir folder(MLFileIO::GetWorkingPath(*requireProject()));
+    const QDir folder(MLFileIO::getWorkingPath(*requireProject()));
     const QStringList slice4Pattern = {QStringLiteral("ml_000004_*")};
     for (const QString &name : folder.entryList(slice4Pattern, QDir::Files))
     {
@@ -1536,7 +1536,7 @@ void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
         Harness::invokeWindowSlot("on_GenerateButton_clicked");
         Harness::processEvents(200);
     };
-    window->mlInterface()->ResetCachedData();
+    window->mlInterface()->resetCachedData();
     const QStringList cacheBefore = cacheState();
     generateSlice4();
 
@@ -1584,12 +1584,12 @@ void TestGeneration::machineLearningStopsWhenItsCacheIsTooSmall()
     const auto restoreCache = qScopeGuard([window, oldCacheGB]()
     {
         appSettings().setMlCacheMemoryGB(oldCacheGB);
-        window->mlInterface()->ResetCachedData();
-        window->mlInterface()->ResizeCache();
+        window->mlInterface()->resetCachedData();
+        window->mlInterface()->resizeCache();
     });
     appSettings().setMlCacheMemoryGB(0); // one slice
-    window->mlInterface()->ResetCachedData();
-    window->mlInterface()->ResizeCache();
+    window->mlInterface()->resetCachedData();
+    window->mlInterface()->resizeCache();
 
     Harness::gotoSlice(5);
     const QString before = Harness::currentSliceFingerprint();

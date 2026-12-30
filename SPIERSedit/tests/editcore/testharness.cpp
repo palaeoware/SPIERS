@@ -362,7 +362,7 @@ MainWindow *Harness::window()
 
     // Mirrors main(): theme, ML start-up, then the window itself.
     QApplication::setStyle(new CustomStyleTheme(CustomStyleTheme::readThemeSetting()));
-    MLInterface::TestML();
+    MLInterface::testML();
     guiState().setLaunchFile(QString());
 
     // Deliberately never deleted: ~MainWindow() writes the settings file and
@@ -552,7 +552,7 @@ void Harness::gotoSlice(int slice)
 
 void Harness::endStroke()
 {
-    // The stroke buffer (global "dirty") is only zeroed in SliceScene::MouseUp(); after
+    // The stroke buffer (global "dirty") is only zeroed in SliceScene::mouseUp(); after
     // start() it holds whatever memory resize() left, so a test must end a stroke
     // before brightening, exactly as a user's earlier click would have.
     QGraphicsSceneMouseEvent release(QEvent::GraphicsSceneMouseRelease);

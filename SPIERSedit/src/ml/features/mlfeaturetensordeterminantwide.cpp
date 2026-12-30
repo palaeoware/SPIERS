@@ -27,7 +27,7 @@ MLFeatureTensorDeterminantWide::MLFeatureTensorDeterminantWide(Channel channel, 
 {
 }
 
-void MLFeatureTensorDeterminantWide::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureTensorDeterminantWide::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -38,30 +38,30 @@ void MLFeatureTensorDeterminantWide::CalculateFeature(cv::Mat &mat, int sliceID,
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XX));
-    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::YY));
-    int xyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XY));
+    int xxIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XX));
+    int yyIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::YY));
+    int xyIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XY));
 
-    cv::Mat xx = data->GetWholeSliceFeature(sliceID, xxIndex);
-    cv::Mat yy = data->GetWholeSliceFeature(sliceID, yyIndex);
-    cv::Mat xy = data->GetWholeSliceFeature(sliceID, xyIndex);
+    cv::Mat xx = data->getWholeSliceFeature(sliceID, xxIndex);
+    cv::Mat yy = data->getWholeSliceFeature(sliceID, yyIndex);
+    cv::Mat xy = data->getWholeSliceFeature(sliceID, xyIndex);
 
     cv::Mat zz, xz, yz;
     if (m_is3D)
     {
-        int zzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::ZZ));
-        int xzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XZ));
-        int yzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::YZ));
-        zz = data->GetWholeSliceFeature(sliceID, zzIndex);
-        xz = data->GetWholeSliceFeature(sliceID, xzIndex);
-        yz = data->GetWholeSliceFeature(sliceID, yzIndex);
+        int zzIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::ZZ));
+        int xzIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XZ));
+        int yzIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::YZ));
+        zz = data->getWholeSliceFeature(sliceID, zzIndex);
+        xz = data->getWholeSliceFeature(sliceID, xzIndex);
+        yz = data->getWholeSliceFeature(sliceID, yzIndex);
     }
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLProgress::setDetailText(
-                QString("Calculating %1 %2%").arg(GetPrettyFullName()).arg((y * 100) / geometry.fheight));
+                QString("Calculating %1 %2%").arg(getPrettyFullName()).arg((y * 100) / geometry.fheight));
 
         const float *xxRow = xx.ptr<float>(y);
         const float *yyRow = yy.ptr<float>(y);
@@ -91,13 +91,13 @@ void MLFeatureTensorDeterminantWide::CalculateFeature(cv::Mat &mat, int sliceID,
     }
 }
 
-bool MLFeatureTensorDeterminantWide::CalculateFeatureROI(
+bool MLFeatureTensorDeterminantWide::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    CalcTensorDeterminantROI(
+    calcTensorDeterminantROI(
         mat,
         sliceID,
         data,
@@ -106,7 +106,7 @@ bool MLFeatureTensorDeterminantWide::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureTensorDeterminantWide::GetDependencies()
+QList<MLFeature *> MLFeatureTensorDeterminantWide::getDependencies()
 {
     using TC = MLFeatureTensorComponentWide::TensorComponent;
     QList<MLFeature *> deps;
@@ -122,44 +122,44 @@ QList<MLFeature *> MLFeatureTensorDeterminantWide::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorDeterminantWide::GetPrettyName()
+QString MLFeatureTensorDeterminantWide::getPrettyName()
 {
     return "t-determinant wide";
 }
-QString MLFeatureTensorDeterminantWide::GetPrettyArgs()
+QString MLFeatureTensorDeterminantWide::getPrettyArgs()
 {
     return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(m_arg1)));
 }
-QString MLFeatureTensorDeterminantWide::GetPretty3D()
+QString MLFeatureTensorDeterminantWide::getPretty3D()
 {
     return m_is3D ? "3D" : "2D";
 }
-int MLFeatureTensorDeterminantWide::GetDependencyDepth()
+int MLFeatureTensorDeterminantWide::getDependencyDepth()
 {
     return 5;
 }
-int MLFeatureTensorDeterminantWide::GetMinMaxForArgs(int arg, bool max)
+int MLFeatureTensorDeterminantWide::getMinMaxForArgs(int arg, bool max)
 {
     if (arg == 1) return max ? 6 : 0;
     return 0;
 }
-QString MLFeatureTensorDeterminantWide::GetTypeCodeForFile()
+QString MLFeatureTensorDeterminantWide::getTypeCodeForFile()
 {
     return "tdw";
 }
-QString MLFeatureTensorDeterminantWide::GetArgsForFile()
+QString MLFeatureTensorDeterminantWide::getArgsForFile()
 {
     return QString("@%1").arg(m_arg1);
 }
-QString MLFeatureTensorDeterminantWide::Get3DForFile()
+QString MLFeatureTensorDeterminantWide::get3DForFile()
 {
     return m_is3D ? "3" : "2";
 }
-QString MLFeatureTensorDeterminantWide::GetArg1SetupString(int v)
+QString MLFeatureTensorDeterminantWide::getArg1SetupString(int v)
 {
     return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v)));
 }
-QString MLFeatureTensorDeterminantWide::GetArg2SetupString(int)
+QString MLFeatureTensorDeterminantWide::getArg2SetupString(int)
 {
     return "";
 }

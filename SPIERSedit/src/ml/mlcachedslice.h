@@ -43,29 +43,29 @@ public:
     QList<bool> featuresValid;
     QList<QByteArray> featureValidTiles;
     QList<bool> featureTileCacheLoaded;
-    void AddFeature();
-    void RemoveFeature(int index);
-    void Clear();
-    float GetFeatureData(int x, int y, int feature);
-    float GetIntensityGrey(int x, int y);
-    QColor GetColor(int x, int y);
-    void FetchSourceDataIfNeeded();
-    void FetchFeatureIfNeeded(int featureIndex);
-    void FetchFeatureTilesIfNeeded(
+    void addFeature();
+    void removeFeature(int index);
+    void clear();
+    float getFeatureData(int x, int y, int feature);
+    float getIntensityGrey(int x, int y);
+    QColor getColor(int x, int y);
+    void fetchSourceDataIfNeeded();
+    void fetchFeatureIfNeeded(int featureIndex);
+    void fetchFeatureTilesIfNeeded(
         int featureIndex,
         const MLROISlice &roi);
 
-    void RemoveAllFeatures();
+    void removeAllFeatures();
 private:
-    void FetchSourceData();
-    void FetchFeatureData(
+    void fetchSourceData();
+    void fetchFeatureData(
         int feature,
         const MLROISlice *roi = nullptr);
-    bool FeatureTilesAreValid(
+    bool featureTilesAreValid(
         int feature,
         const MLROISlice &roi) const;
-    void SetFeatureFullyValid(int feature);
-    void SetFeatureTilesValid(
+    void setFeatureFullyValid(int feature);
+    void setFeatureTilesValid(
         int feature,
         const MLROISlice &roi);
 

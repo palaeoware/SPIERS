@@ -28,17 +28,17 @@ class MLFeatureUIManager : public QObject
 public:
     MLFeatureUIManager(MLCachedAccess *data, QTableWidget *tableWidget);
     ~MLFeatureUIManager();
-    void Rebuild();
-    void RefreshImportance();
-    void ActivateSelectedFeatures(bool activate);
-    int DeleteSelectedFeatures();
+    void rebuild();
+    void refreshImportance();
+    void activateSelectedFeatures(bool activate);
+    int deleteSelectedFeatures();
 
 private slots:
-    void OnTableItemChanged(QTableWidgetItem *item);
+    void onTableItemChanged(QTableWidgetItem *item);
 private:
     MLCachedAccess *m_data;
     QTableWidget *m_tableWidget;
-    void SetUpTableWidget();
+    void setUpTableWidget();
 };
 
 #endif // MLFEATUREUIMANAGER_H

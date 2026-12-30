@@ -341,7 +341,7 @@ void SegmentsPanel::refresh()
     guiState().setRebuildingLists(false);
     on_SegmentsTreeWidget_itemSelectionChanged();
 
-    guiState().rangeScene()->Refresh();
+    guiState().rangeScene()->refresh();
     return;
 }
 
@@ -401,7 +401,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     cacheMutex.unlock();
     //no need to do a showimage - am creating these files empty
     project->resetFilesDirty();
-    m_window->mlInterface()->ResetRFAndSample();
+    m_window->mlInterface()->resetRFAndSample();
 }
 
 void SegmentsPanel::on_SegmentDelete_pressed()
@@ -438,7 +438,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
             loadSliceData(*project, project->currentFile());
             showImage(m_window->graphicsView);
             m_window->resetUndo();
-            m_window->mlInterface()->ResetRFAndSample();
+            m_window->mlInterface()->resetRFAndSample();
         }
     }
     project->resetFilesDirty();
@@ -511,7 +511,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
             {
                 segments[i]->activated = !(segments[i]->activated);
                 project->resetFilesDirty();
-                guiState().rangeScene()->Refresh();
+                guiState().rangeScene()->refresh();
             }
 
             if (column == 1)
@@ -574,7 +574,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemSelectionChanged()
                 m_window->mainToolboxPanel->refreshSegmentBoxes();
                 m_window->setUpGenerationToolbox(project->currentSegment());
                 showImage(m_window->graphicsView);
-                guiState().rangeScene()->Refresh();
+                guiState().rangeScene()->refresh();
             }
         }
     }

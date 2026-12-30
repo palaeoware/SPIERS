@@ -27,7 +27,7 @@ MLFeatureTensorDeterminantLocal::MLFeatureTensorDeterminantLocal(Channel channel
 {
 }
 
-void MLFeatureTensorDeterminantLocal::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureTensorDeterminantLocal::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -38,30 +38,30 @@ void MLFeatureTensorDeterminantLocal::CalculateFeature(cv::Mat &mat, int sliceID
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::XX));
-    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::YY));
-    int xyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::XY));
+    int xxIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::XX));
+    int yyIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::YY));
+    int xyIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::XY));
 
-    cv::Mat xx = data->GetWholeSliceFeature(sliceID, xxIndex);
-    cv::Mat yy = data->GetWholeSliceFeature(sliceID, yyIndex);
-    cv::Mat xy = data->GetWholeSliceFeature(sliceID, xyIndex);
+    cv::Mat xx = data->getWholeSliceFeature(sliceID, xxIndex);
+    cv::Mat yy = data->getWholeSliceFeature(sliceID, yyIndex);
+    cv::Mat xy = data->getWholeSliceFeature(sliceID, xyIndex);
 
     cv::Mat zz, xz, yz;
     if (m_is3D)
     {
-        int zzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::ZZ));
-        int xzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::XZ));
-        int yzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::YZ));
-        zz = data->GetWholeSliceFeature(sliceID, zzIndex);
-        xz = data->GetWholeSliceFeature(sliceID, xzIndex);
-        yz = data->GetWholeSliceFeature(sliceID, yzIndex);
+        int zzIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::ZZ));
+        int xzIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::XZ));
+        int yzIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1, static_cast<int>(TC::YZ));
+        zz = data->getWholeSliceFeature(sliceID, zzIndex);
+        xz = data->getWholeSliceFeature(sliceID, xzIndex);
+        yz = data->getWholeSliceFeature(sliceID, yzIndex);
     }
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLProgress::setDetailText(
-                QString("Calculating %1 %2%").arg(GetPrettyFullName()).arg((y * 100) / geometry.fheight));
+                QString("Calculating %1 %2%").arg(getPrettyFullName()).arg((y * 100) / geometry.fheight));
 
         const float *xxRow = xx.ptr<float>(y);
         const float *yyRow = yy.ptr<float>(y);
@@ -91,13 +91,13 @@ void MLFeatureTensorDeterminantLocal::CalculateFeature(cv::Mat &mat, int sliceID
     }
 }
 
-bool MLFeatureTensorDeterminantLocal::CalculateFeatureROI(
+bool MLFeatureTensorDeterminantLocal::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    CalcTensorDeterminantROI(
+    calcTensorDeterminantROI(
         mat,
         sliceID,
         data,
@@ -106,7 +106,7 @@ bool MLFeatureTensorDeterminantLocal::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureTensorDeterminantLocal::GetDependencies()
+QList<MLFeature *> MLFeatureTensorDeterminantLocal::getDependencies()
 {
     using TC = MLFeatureTensorComponentLocal::TensorComponent;
     QList<MLFeature *> deps;
@@ -122,44 +122,44 @@ QList<MLFeature *> MLFeatureTensorDeterminantLocal::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorDeterminantLocal::GetPrettyName()
+QString MLFeatureTensorDeterminantLocal::getPrettyName()
 {
     return "t-determinant local";
 }
-QString MLFeatureTensorDeterminantLocal::GetPrettyArgs()
+QString MLFeatureTensorDeterminantLocal::getPrettyArgs()
 {
     return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(m_arg1)));
 }
-QString MLFeatureTensorDeterminantLocal::GetPretty3D()
+QString MLFeatureTensorDeterminantLocal::getPretty3D()
 {
     return m_is3D ? "3D" : "2D";
 }
-int MLFeatureTensorDeterminantLocal::GetDependencyDepth()
+int MLFeatureTensorDeterminantLocal::getDependencyDepth()
 {
     return 5;
 }
-int MLFeatureTensorDeterminantLocal::GetMinMaxForArgs(int arg, bool max)
+int MLFeatureTensorDeterminantLocal::getMinMaxForArgs(int arg, bool max)
 {
     if (arg == 1) return max ? 6 : 0;
     return 0;
 }
-QString MLFeatureTensorDeterminantLocal::GetTypeCodeForFile()
+QString MLFeatureTensorDeterminantLocal::getTypeCodeForFile()
 {
     return "tdl";
 }
-QString MLFeatureTensorDeterminantLocal::GetArgsForFile()
+QString MLFeatureTensorDeterminantLocal::getArgsForFile()
 {
     return QString("@%1").arg(m_arg1);
 }
-QString MLFeatureTensorDeterminantLocal::Get3DForFile()
+QString MLFeatureTensorDeterminantLocal::get3DForFile()
 {
     return m_is3D ? "3" : "2";
 }
-QString MLFeatureTensorDeterminantLocal::GetArg1SetupString(int v)
+QString MLFeatureTensorDeterminantLocal::getArg1SetupString(int v)
 {
     return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v)));
 }
-QString MLFeatureTensorDeterminantLocal::GetArg2SetupString(int)
+QString MLFeatureTensorDeterminantLocal::getArg2SetupString(int)
 {
     return "";
 }

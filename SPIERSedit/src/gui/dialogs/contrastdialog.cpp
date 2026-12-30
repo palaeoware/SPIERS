@@ -31,17 +31,17 @@ ContrastDialog::ContrastDialog(int MaskNo, QWidget *parent, Qt::WindowFlags f)
     setupUi(this);
 
     ContrastSlider->setValue(maskSettings[MaskNo]->contrast);
-    RedrawColour();
+    redrawColour();
 }
 
 
 void ContrastDialog::on_ContrastSlider_valueChanged(int value)
 {
     Q_UNUSED(value);
-    RedrawColour();
+    redrawColour();
 }
 
-void ContrastDialog::RedrawColour()
+void ContrastDialog::redrawColour()
 {
     const ProjectPtr project = requireProject();
     const QList<Mask *> maskSettings = project->maskSettings();

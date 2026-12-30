@@ -996,7 +996,7 @@ void TestProjectLifecycle::newProjectDialogClosesWithFilesListed()
     for (int round = 0; round < 3; round++)
     {
         NewProjectDialog *dialog = new NewProjectDialog();
-        dialog->HideCopy(); // the New project form, which watches the file list
+        dialog->hideCopy(); // the New project form, which watches the file list
         dialog->listFiles->addItem(QStringLiteral("a.png"));
         dialog->listFiles->addItem(QStringLiteral("b.png"));
         dialog->lineEdit->setText(QStringLiteral("project"));
@@ -3577,15 +3577,15 @@ void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
     spec.seed = 59;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
-    const QByteArray noFeatures = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
+    const QByteArray noFeatures = Harness::window()->mlInterface()->dumpFeaturesToByteArray();
     Harness::window()->applyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
-    const QByteArray applied = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
+    const QByteArray applied = Harness::window()->mlInterface()->dumpFeaturesToByteArray();
     QVERIFY(applied != noFeatures);
 
     Harness::saveProject();
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
-    const QByteArray reopened = Harness::window()->mlInterface()->DumpFeaturesToByteArray();
+    const QByteArray reopened = Harness::window()->mlInterface()->dumpFeaturesToByteArray();
     QCOMPARE(reopened, applied);
 
     QStringList lines;
@@ -3602,7 +3602,7 @@ void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
     fresh.seed = 61;
     QVERIFY2(Harness::createProject(fresh, 1, &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_ml_features_fresh"),
-                  QStringList() << QStringLiteral("Features = %1").arg(shortHash(Harness::window()->mlInterface()->DumpFeaturesToByteArray())));
+                  QStringList() << QStringLiteral("Features = %1").arg(shortHash(Harness::window()->mlInterface()->dumpFeaturesToByteArray())));
 }
 
 /// The QSettings keys of the program-wide settings, as SPIERSedit stores them
@@ -3674,7 +3674,7 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
         Harness::applyDeterministicPreferences();
         if (Harness::window()->mlInterface() != nullptr)
         {
-            Harness::window()->mlInterface()->ResizeCache();
+            Harness::window()->mlInterface()->resizeCache();
         }
         clearSliceCache(*requireProject());
         Harness::window()->setUpGUIFromSettings();

@@ -47,7 +47,7 @@ public:
     void brighten(int x, int y, int segment, int effect);
     void lock(int x, int y, int effect); //effect is true or false in this case
     void mask(int x, int y, int mask);
-    void Brush_Flag_Restart();
+    void brushFlagRestart();
     void segment(int x, int y, int effect);
     void recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks);
     /// True if the 3D brush of @p shape, centred offset slices away (in stretch units), still paints a pixel of
@@ -76,7 +76,7 @@ private:
     int bottomLinesCount;
     bool restartFlag;
     QList <QGraphicsLineItem *> lineList;
-    void ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape);
+    void threeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape);
     /// The 3D brush's section offset slices away, in working pixels (the disc's radius or the square's
     /// half-width); 0 or less outside the shape
     double threeDBrushSection(double offset, Shape shape) const;

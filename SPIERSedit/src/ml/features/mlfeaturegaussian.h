@@ -27,32 +27,32 @@ public:
 
     // MLFeature interface
 public:
-    void CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data) override;
-    bool CalculateFeatureROI(
+    void calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data) override;
+    bool calculateFeatureROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
         const MLROISlice &roi) override;
-    QList<MLFeature *> GetDependencies() override;
-    QString GetPrettyName() override;
-    QString GetPrettyArgs() override;
-    QString GetPretty3D() override;
+    QList<MLFeature *> getDependencies() override;
+    QString getPrettyName() override;
+    QString getPrettyArgs() override;
+    QString getPretty3D() override;
 
 
-    int GetDependencyDepth() override;
+    int getDependencyDepth() override;
 protected:
-    QString GetTypeCodeForFile() override;
-    QString GetArgsForFile() override;
-    QString Get3DForFile() override;
+    QString getTypeCodeForFile() override;
+    QString getArgsForFile() override;
+    QString get3DForFile() override;
 private:
-    void CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCachedAccess *data);
-    void CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCachedAccess *data);
-    void CalcFeatureGaussian2DROI(
+    void calcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCachedAccess *data);
+    void calcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCachedAccess *data);
+    void calcFeatureGaussian2DROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
         const MLROISlice &roi);
-    void CalcFeatureGaussian3DROI(
+    void calcFeatureGaussian3DROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
@@ -60,8 +60,8 @@ private:
 
     // MLFeature interface
 public:
-    QString GetArg1SetupString(int v) override;
-    QString GetArg2SetupString(int v) override;
+    QString getArg1SetupString(int v) override;
+    QString getArg2SetupString(int v) override;
 };
 
 #endif // MLFEATUREGAUSSIAN_H

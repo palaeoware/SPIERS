@@ -372,7 +372,7 @@ void PaintBrush::resize(int size, Shape shape, double offset)
     else if (shape == Shape::Cube || shape == Shape::Ball)
     {
         //3d shapes
-        ThreeDBrushPixels(&xPos, &yPos, &pixelCount, offset, shape);
+        threeDBrushPixels(&xPos, &yPos, &pixelCount, offset, shape);
 
         const ProjectBrushSettings brushSettings = project->brushSettings();
         int max = qMax(qMax(brushSettings.size, brushSettings.sizeY), brushSettings.sizeZ);
@@ -573,7 +573,7 @@ bool PaintBrush::threeDBrushReaches(double offset, Shape shape) const
     return section > 0.0 && sectionCoverage(0, 0, section, shape) >= 0.5;
 }
 
-void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape)
+void PaintBrush::threeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape)
 {
     const ProjectPtr project = requireProject();
     //returns the pixels of the 3D brush's section on a slice offset slices away (in stretch units), about the
@@ -602,7 +602,7 @@ void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCou
 }
 
 
-void PaintBrush::Brush_Flag_Restart()
+void PaintBrush::brushFlagRestart()
 {
     restartFlag = true;
 }
@@ -898,7 +898,7 @@ void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
                         if (locks->at(pos) == 0)
                         {
                             //no model, failed prediction or visibility changed since training - leave pixel alone
-                            if (!g_mainWindow->mlInterface()->GetProbabilitiesAllSegments(ax, ay, currentFile, segBuffer, geometry, segments, segmentCount))
+                            if (!g_mainWindow->mlInterface()->getProbabilitiesAllSegments(ax, ay, currentFile, segBuffer, geometry, segments, segmentCount))
                                 continue;
                             for (int i = 0; i < segmentCount; i++)
                             {

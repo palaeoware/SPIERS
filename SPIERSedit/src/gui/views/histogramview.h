@@ -28,7 +28,7 @@ class HistogramView : public QGraphicsView
 {
 public:
     HistogramView();
-    void Refresh();
+    void refresh();
 
 protected:
     void resizeEvent ( QResizeEvent *event );

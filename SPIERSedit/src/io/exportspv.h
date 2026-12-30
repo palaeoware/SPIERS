@@ -29,11 +29,11 @@ class Project;
 /**
  * @brief Handles all SPIERSview export operations.
  *
- * Run() is the optimised single-pass export path. RunLegacy() preserves the
+ * run() is the optimised single-pass export path. runLegacy() preserves the
  * original object-per-pass path (accessible via the "Use Old Exporting Code"
- * menu option). MeasureVols() counts voxels without writing output.
+ * menu option). measureVols() counts voxels without writing output.
  *
- * Optimisations in Run() vs the original ExportSPV_2:
+ * Optimisations in run() vs the original ExportSPV_2:
  *  - Per-object pixel processing is parallelised with QtConcurrent::blockingMap
  *    after each slice load (the grey arrays and masks are read-only during that phase).
  *  - Per-object post-processing (resample, pad, grid, compress) is likewise
@@ -49,38 +49,38 @@ class ExportSPV
 public:
     explicit ExportSPV(ExportProgress &progress);
 
-    void Run(Project &project, int flag);        ///< Current optimised export path
-    void RunLegacy(Project &project, int flag);  ///< Original export path (kept for comparison)
-    void MeasureVols(Project &project);        ///< Count voxels without writing output
+    void run(Project &project, int flag);        ///< Current optimised export path
+    void runLegacy(Project &project, int flag);  ///< Original export path (kept for comparison)
+    void measureVols(Project &project);        ///< Count voxels without writing output
 
 private:
     ExportProgress &m_progress; /// Shows progress; asked whether the user wants the export stopped (which then deletes its file)
 
     // Object-tree helpers
-    bool AmIMerged(Project &project, int n);
-    void StupidBodgyFunction(Project &project, QList<int> *tt, int parent);
-    bool DoIHaveChildren(Project &project, int parent);
-    void MakeMergeObject(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray,
+    bool amIMerged(Project &project, int n);
+    void collectVisibleObjectsInListOrder(Project &project, QList<int> *tt, int parent);
+    bool doIHaveChildren(Project &project, int parent);
+    void makeMergeObject(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray,
                          QVector<double> *trigArray, int *trigCount,
                          int parent, long long int asize, int filesused,
                          int awidth, int aheight, QDataStream *out,
                          QList<double> *stretches);
-    void MakeMergeObject_2(Project &project, int parent, OutputObject *target);
-    void DoOutputRecursive(Project &project, QList<int> *translationtable, int *nexttransentry,
+    void makeMergeObject2(Project &project, int parent, OutputObject *target);
+    void doOutputRecursive(Project &project, QList<int> *translationtable, int *nexttransentry,
                            QList<int> *translationtable2, int *nexttransentry2,
                            int parent, long long int asize, int filesused,
                            int awidth, int aheight, QDataStream *out,
                            QList<double> *stretches);
-    void GetOutputList(Project &project, QList<OutputObject *> *outlist,
+    void getOutputList(Project &project, QList<OutputObject *> *outlist,
                        QList<int> *translationtable, int *nexttransentry,
                        QList<int> *translationtable2, int *nexttransentry2,
                        int parent);
 
     // Export helpers
-    void WriteSPVData(int count, QByteArray data, QVector<double> *trigArray,
+    void writeSPVData(int count, QByteArray data, QVector<double> *trigArray,
                       int trigCount, QDataStream *out);
-    QByteArray ExpandGrid(QByteArray *grid, int awidth, int aheight);
-    void ReverseStretches(QList<double> *stretches, int Sstart, int Sstop);
+    QByteArray expandGrid(QByteArray *grid, int awidth, int aheight);
+    void reverseStretches(QList<double> *stretches, int Sstart, int Sstop);
 
     QString countMessage;
     int count;

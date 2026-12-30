@@ -70,7 +70,7 @@ MainWindow *g_mainWindow = nullptr;
 MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     : QMainWindow(parent, f)
 {
-    // Made first, as it was before the window existed (main() runs MLInterface::TestML() beforehand)
+    // Made first, as it was before the window existed (main() runs MLInterface::testML() beforehand)
     if (MLInterface::enabled)
     {
         m_mlInterface = std::make_unique<MLInterface>();
@@ -82,7 +82,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     // An empty Project (no files) until the first New, Open or Import, each of
     // which replaces it with a fresh one (see replaceWithFreshProject()).
     m_projectManager->newProject(QStringList());
-    if (m_mlInterface) m_mlInterface->SetProject(requireProject());
+    if (m_mlInterface) m_mlInterface->setProject(requireProject());
     loadAppSettings();
     // A file that cannot be read: the user chooses to retry, or to go on without it
     setReadFailureHandler([this](const QString &message)
@@ -118,7 +118,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     {
         setMlFeaturesForSaving([this]()
         {
-            return m_mlInterface->DumpFeaturesToByteArray();
+            return m_mlInterface->dumpFeaturesToByteArray();
         });
     }
     // A segment image that cannot be read: the user may fix the file before it is read again
@@ -137,10 +137,10 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     if (m_mlInterface)
     {
         // The Generation panel shows the ML model: its feature table, status line and the slice it generates
-        m_mlInterface->SetListener(generationPanel);
+        m_mlInterface->setListener(generationPanel);
     }
     // The radial correction starts from its controls' values (the project's defaults); showRadialSettings() keeps it in step
-    bh->SetParams(generationPanel->CentreX->value(), generationPanel->CentreY->value(), generationPanel->HardeningRadiusSpinBox->value(), generationPanel->AdjustRadialSpinBox->value());
+    bh->setParams(generationPanel->CentreX->value(), generationPanel->CentreY->value(), generationPanel->HardeningRadiusSpinBox->value(), generationPanel->AdjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application
     qApp->setWindowIcon(windowIcon());
     setStatusBar(nullptr);
@@ -440,7 +440,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     rect->setBrush(QBrush(g));
     guiState().rangeScene()->addItem(rect);
     rangeGraphicsView->setScene(guiState().rangeScene());
-    guiState().rangeScene()->Refresh();
+    guiState().rangeScene()->refresh();
     rangeGraphicsView->fitInView(0, 0, 255, 255);
 
     // Makes sure you can see tab labels when docked with decent size font

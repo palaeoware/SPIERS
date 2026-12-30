@@ -29,15 +29,15 @@ MLFeatureVariance::MLFeatureVariance(Channel channel, bool is3D, int arg1)
     : MLFeature(FeatureType::Local_variance, channel, is3D, arg1, 0)
 {}
 
-void MLFeatureVariance::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureVariance::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     if (m_is3D)
-        CalcFeatureVariance3D(mat, sliceID, data);
+        calcFeatureVariance3D(mat, sliceID, data);
     else
-        CalcFeatureVariance2D(mat, sliceID, data);
+        calcFeatureVariance2D(mat, sliceID, data);
 }
 
-bool MLFeatureVariance::CalculateFeatureROI(
+bool MLFeatureVariance::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
@@ -54,13 +54,13 @@ bool MLFeatureVariance::CalculateFeatureROI(
         static_cast<int>(std::pow(2.0f, m_arg1));
     const MLROISlice sourceROI =
         roi.expandedByPixels(radius);
-    const int intensityIndex = data->GetIndexForFeature(
+    const int intensityIndex = data->getIndexForFeature(
                                    MLFeature::FeatureType::Intensity,
                                    m_channel,
                                    false,
                                    0,
                                    0);
-    const int squareIndex = data->GetIndexForFeature(
+    const int squareIndex = data->getIndexForFeature(
                                 MLFeature::FeatureType::Square,
                                 m_channel,
                                 false,
@@ -81,11 +81,11 @@ bool MLFeatureVariance::CalculateFeatureROI(
                           0,
                           sliceID + zOffset,
                           slices.fileCount - 1);
-        intensitySlices.append(data->GetROISliceFeature(
+        intensitySlices.append(data->getROISliceFeature(
                                    z,
                                    intensityIndex,
                                    sourceROI));
-        squareSlices.append(data->GetROISliceFeature(
+        squareSlices.append(data->getROISliceFeature(
                                 z,
                                 squareIndex,
                                 sourceROI));
@@ -167,7 +167,7 @@ bool MLFeatureVariance::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureVariance::GetDependencies()
+QList<MLFeature *> MLFeatureVariance::getDependencies()
 {
     QList<MLFeature *> deps;
     deps.append(new MLFeatureIntensity(m_channel));
@@ -175,17 +175,17 @@ QList<MLFeature *> MLFeatureVariance::GetDependencies()
     return deps;
 }
 
-QString MLFeatureVariance::GetPrettyName()
+QString MLFeatureVariance::getPrettyName()
 {
     return "variance";
 }
 
-QString MLFeatureVariance::GetPrettyArgs()
+QString MLFeatureVariance::getPrettyArgs()
 {
     return QString("Radius=%1").arg(pow(2.0f, m_arg1));
 }
 
-QString MLFeatureVariance::GetPretty3D()
+QString MLFeatureVariance::getPretty3D()
 {
     if (m_is3D)
         return "3D";
@@ -193,7 +193,7 @@ QString MLFeatureVariance::GetPretty3D()
         return "2D";
 }
 
-int MLFeatureVariance::GetDependencyDepth()
+int MLFeatureVariance::getDependencyDepth()
 {
     if (m_is3D)
         return 3;
@@ -201,17 +201,17 @@ int MLFeatureVariance::GetDependencyDepth()
         return 2;
 }
 
-QString MLFeatureVariance::GetTypeCodeForFile()
+QString MLFeatureVariance::getTypeCodeForFile()
 {
     return "var";
 }
 
-QString MLFeatureVariance::GetArgsForFile()
+QString MLFeatureVariance::getArgsForFile()
 {
     return QString("@%1").arg(m_arg1);
 }
 
-QString MLFeatureVariance::Get3DForFile()
+QString MLFeatureVariance::get3DForFile()
 {
     if (m_is3D)
         return "3";
@@ -219,7 +219,7 @@ QString MLFeatureVariance::Get3DForFile()
         return "2";
 }
 
-void MLFeatureVariance::CalcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureVariance::calcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -228,24 +228,24 @@ void MLFeatureVariance::CalcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idxIntensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
-    int idxSquare    = data->GetIndexForFeature(MLFeature::FeatureType::Square, m_channel, false, 0, 0);
+    int idxIntensity = data->getIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
+    int idxSquare    = data->getIndexForFeature(MLFeature::FeatureType::Square, m_channel, false, 0, 0);
 
-    cv::Mat intensity = data->GetWholeSliceFeature(sliceID, idxIntensity);
-    cv::Mat square    = data->GetWholeSliceFeature(sliceID, idxSquare);
+    cv::Mat intensity = data->getWholeSliceFeature(sliceID, idxIntensity);
+    cv::Mat square    = data->getWholeSliceFeature(sliceID, idxSquare);
 
     cv::Mat meanI(geometry.fheight, geometry.fwidth, CV_32F);
     cv::Mat meanI2(geometry.fheight, geometry.fwidth, CV_32F);
 
-    CalcLocalMean2D(data->project(), meanI, intensity, m_arg1);
-    CalcLocalMean2D(data->project(), meanI2, square, m_arg1);
+    calcLocalMean2D(data->project(), meanI, intensity, m_arg1);
+    calcLocalMean2D(data->project(), meanI2, square, m_arg1);
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
-                .arg(GetPrettyFullName())
+                .arg(getPrettyFullName())
                 .arg((y * 100) / geometry.fheight)
             );
 
@@ -267,7 +267,7 @@ void MLFeatureVariance::CalcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCache
     }
 }
 
-void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureVariance::calcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -276,8 +276,8 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idxIntensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
-    int idxSquare    = data->GetIndexForFeature(MLFeature::FeatureType::Square, m_channel, false, 0, 0);
+    int idxIntensity = data->getIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
+    int idxSquare    = data->getIndexForFeature(MLFeature::FeatureType::Square, m_channel, false, 0, 0);
 
     int r = static_cast<int>(pow(2.0f, m_arg1));
 
@@ -294,14 +294,14 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
         int z = sliceID + i;
         if (z < 0) z = 0;
         if (z > slices.fileCount - 1) z = slices.fileCount - 1;
-        cv::Mat intensity = data->GetWholeSliceFeature(z, idxIntensity);
-        cv::Mat square    = data->GetWholeSliceFeature(z, idxSquare);
+        cv::Mat intensity = data->getWholeSliceFeature(z, idxIntensity);
+        cv::Mat square    = data->getWholeSliceFeature(z, idxSquare);
 
         cv::Mat meanI2D(geometry.fheight, geometry.fwidth, CV_32F);
         cv::Mat meanI22D(geometry.fheight, geometry.fwidth, CV_32F);
 
-        CalcLocalMean2D(data->project(), meanI2D, intensity, m_arg1);
-        CalcLocalMean2D(data->project(), meanI22D, square, m_arg1);
+        calcLocalMean2D(data->project(), meanI2D, intensity, m_arg1);
+        calcLocalMean2D(data->project(), meanI22D, square, m_arg1);
 
         intensitySlices2DMean.append(meanI2D);
         squareSlices2DMean.append(meanI22D);
@@ -310,15 +310,15 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
     cv::Mat meanI3D(geometry.fheight, geometry.fwidth, CV_32F);
     cv::Mat meanI23D(geometry.fheight, geometry.fwidth, CV_32F);
 
-    CalcZMean(data->project(), meanI3D, intensitySlices2DMean, r, m_arg1);
-    CalcZMean(data->project(), meanI23D, squareSlices2DMean, r, m_arg1);
+    calcZMean(data->project(), meanI3D, intensitySlices2DMean, r, m_arg1);
+    calcZMean(data->project(), meanI23D, squareSlices2DMean, r, m_arg1);
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
-                .arg(GetPrettyFullName())
+                .arg(getPrettyFullName())
                 .arg((y * 100) / geometry.fheight)
             );
 
@@ -340,13 +340,13 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
     }
 }
 
-QString MLFeatureVariance::GetArg1SetupString(int v)
+QString MLFeatureVariance::getArg1SetupString(int v)
 {
     return QString("radius=%1")
            .arg(pow(2.0f, v));
 }
 
-QString MLFeatureVariance::GetArg2SetupString(int)
+QString MLFeatureVariance::getArg2SetupString(int)
 {
     return "";
 }

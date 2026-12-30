@@ -32,7 +32,7 @@ class RangeHistogramScene : public QGraphicsScene
 {
 public:
     RangeHistogramScene();
-    void Refresh();
+    void refresh();
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent *event);
     void mouseMoveEvent(QGraphicsSceneMouseEvent *event);
@@ -41,12 +41,12 @@ private:
     Qt::MouseButton button; /// The button down now (Qt::NoButton, Qt::LeftButton or Qt::RightButton)
     int selectedtop;
     int selectedbottom;
-    void MouseUp();
-    void DoMouse(int x, int y, Qt::MouseButton PressedButton);
+    void mouseUp();
+    void doMouse(int x, int y, Qt::MouseButton PressedButton);
     int closestbase(int x, int *dist);
     int closesttop(int x, int *dist);
-    int LimitTop(int x);
-    int LimitBase(int x);
+    int limitTop(int x);
+    int limitBase(int x);
     QList<QGraphicsRectItem *> m_segmentBars; /// One bar per segment (by index; hidden if not activated), owned by the scene
 };
 

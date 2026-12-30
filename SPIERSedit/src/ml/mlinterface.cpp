@@ -82,18 +82,18 @@ MLInterface::~MLInterface() = default;
 
 //This should be called after new dataset is loaded or created
 //Or after operations that break everything, e.g. change to resampling
-void MLInterface::SetListener(MLInterfaceListener *listener)
+void MLInterface::setListener(MLInterfaceListener *listener)
 {
     m_listener = listener;
 }
 
-void MLInterface::SetProject(ProjectPtr project)
+void MLInterface::setProject(ProjectPtr project)
 {
     m_project = std::move(project);
-    if (data != nullptr) data->setProject(m_project); //until Initialise() makes a cache for it: nothing keeps the old project
+    if (data != nullptr) data->setProject(m_project); //until initialise() makes a cache for it: nothing keeps the old project
 }
 
-void MLInterface::Initialise()
+void MLInterface::initialise()
 {
     if (data != nullptr)
         delete data;
@@ -105,18 +105,18 @@ void MLInterface::Initialise()
 
     //remake things - nullptr triggers this
     data = nullptr;
-    CreateSingletonsIfNeeded();
-    ResetRFAndSample();
-    UpdateStatusLabel();
-    data->ResizeCache();
-    InvalidateProbabilityCache();
+    createSingletonsIfNeeded();
+    resetRFAndSample();
+    updateStatusLabel();
+    data->resizeCache();
+    invalidateProbabilityCache();
 }
 
-void MLInterface::RemoveAllCacheFiles(bool override, const std::function<bool(int)> &confirm)
+void MLInterface::removeAllCacheFiles(bool override, const std::function<bool(int)> &confirm)
 {
-    QDir dir(MLFileIO::GetWorkingPath(*m_project));
+    QDir dir(MLFileIO::getWorkingPath(*m_project));
 
-    qCDebug(lcMl) << MLFileIO::GetWorkingPath(*m_project);
+    qCDebug(lcMl) << MLFileIO::getWorkingPath(*m_project);
     QStringList files = dir.entryList({"ml_*"}, QDir::Files);
 
     if (override)
@@ -143,28 +143,28 @@ void MLInterface::RemoveAllCacheFiles(bool override, const std::function<bool(in
     }
 }
 
-QByteArray MLInterface::DumpFeaturesToByteArray()
+QByteArray MLInterface::dumpFeaturesToByteArray()
 {
     QByteArray outArray;
     QDataStream out(&outArray, QIODevice::WriteOnly);
 
-    out << data->GetFeatureCount();
-    for (int i = 0; i < data->GetFeatureCount(); i++)
+    out << data->getFeatureCount();
+    for (int i = 0; i < data->getFeatureCount(); i++)
     {
-        MLFeature *feature = data->GetFeature(i);
-        out << static_cast<uchar>(feature->GetType());
-        out << static_cast<uchar>(feature->GetChannel());
+        MLFeature *feature = data->getFeature(i);
+        out << static_cast<uchar>(feature->getType());
+        out << static_cast<uchar>(feature->getChannel());
         out << feature->is3D();
-        out << feature->GetArg1();
-        out << feature->GetArg2();
-        out << feature->IsSelected();
+        out << feature->getArg1();
+        out << feature->getArg2();
+        out << feature->isSelected();
     }
     return outArray;
 }
 
-void MLInterface::RetrieveFeaturesFromByteArray(QByteArray &byteArray)
+void MLInterface::retrieveFeaturesFromByteArray(QByteArray &byteArray)
 {
-    data->ClearFeatures();
+    data->clearFeatures();
     QDataStream in(&byteArray, QIODevice::ReadOnly);
     QList<MLFeature *> newFeatures;
     int itemCount;
@@ -187,35 +187,35 @@ void MLInterface::RetrieveFeaturesFromByteArray(QByteArray &byteArray)
         in >> arg2;
         in >> isSelected;
 
-        MLFeature *feature = MLFeature::CreateFromData
+        MLFeature *feature = MLFeature::createFromData
                              (type, channel, is3D, arg1, arg2);
 
         if (feature != nullptr)
         {
-            feature->SetSelected(isSelected);
+            feature->setSelected(isSelected);
             newFeatures.append(feature);
         }
     }
 
-    data->SetFeatures(newFeatures);
+    data->setFeatures(newFeatures);
     if (m_listener)
     {
         m_listener->featuresChanged();
     }
-    ResetRFAndSample();
+    resetRFAndSample();
 }
 
-void MLInterface::SaveFeaturesToFile(const QString &filename)
+void MLInterface::saveFeaturesToFile(const QString &filename)
 {
     QFile file(filename);
     if (!file.open(QIODevice::WriteOnly)) return;
 
     QDataStream out(&file);
-    out << DumpFeaturesToByteArray();
+    out << dumpFeaturesToByteArray();
     file.close();
 }
 
-void MLInterface::LoadFeaturesFromFile(const QString &filename)
+void MLInterface::loadFeaturesFromFile(const QString &filename)
 {
     QFile file(filename);
     if (!file.open(QIODevice::ReadOnly)) return;
@@ -225,7 +225,7 @@ void MLInterface::LoadFeaturesFromFile(const QString &filename)
     in >> dummy;
     file.close();
 
-    RetrieveFeaturesFromByteArray(dummy);
+    retrieveFeaturesFromByteArray(dummy);
 
 }
 
@@ -236,28 +236,28 @@ static QString cacheTooSmallMessage()
                           "Raise the machine-learning cache size in Settings, or use features with smaller radii.");
 }
 
-void MLInterface::ResetRFAndSample()
+void MLInterface::resetRFAndSample()
 {
     m_probabilitiesTooBigFor = -1;
-    CreateSingletonsIfNeeded();
+    createSingletonsIfNeeded();
     //reset rf
-    rf->Clear();
+    rf->clear();
     labels.clear();
     m_trainedSegments.clear();
     m_trainedDescription.clear();
-    InvalidateProbabilityCache();
-    UpdateStatusLabel();
+    invalidateProbabilityCache();
+    updateStatusLabel();
 }
 
-void MLInterface::ResetCachedData()
+void MLInterface::resetCachedData()
 {
-    data->Reset();
-    InvalidateProbabilityCache();
+    data->reset();
+    invalidateProbabilityCache();
 }
 
 
 //static test method - run by main on startup.
-bool MLInterface::TestML()
+bool MLInterface::testML()
 {
     cv::Mat m = cv::Mat::eye(3, 3, CV_32F);
     auto rf = cv::ml::RTrees::create();
@@ -276,18 +276,18 @@ bool MLInterface::TestML()
     }
 }
 
-void MLInterface::Generate(const QList<int> &selectedSlices, const std::function<bool(const QStringList &)> &confirmZeroing)
+void MLInterface::generate(const QList<int> &selectedSlices, const std::function<bool(const QStringList &)> &confirmZeroing)
 {
     CacheFailureBatch cacheFailures; // one warning for the run
-    RunStoppingIfCacheTooSmall([&]()
+    runStoppingIfCacheTooSmall([&]()
     {
         const QList<Segment *> segments = m_project->segments();
         const int segmentCount = m_project->segmentCount();
         const ProjectSlices slices = m_project->slices();
-        CreateSingletonsIfNeeded();
+        createSingletonsIfNeeded();
         saveChangedSliceData(*m_project, m_project->currentFile());
 
-        if (!rf->IsValid())
+        if (!rf->isValid())
         {
             showMessageBox("ML model is not trained");
             return;
@@ -330,7 +330,7 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
                     loadSegmentImage(*m_project, i, s);
                 }
 
-                ComputeSliceProbabilitiesFromVotes(i);
+                computeSliceProbabilitiesFromVotes(i);
 
                 MLProgress::setDetailText(QString("Storing slice data"));
                 for (int s = 0; s < segmentCount; s++)
@@ -350,63 +350,63 @@ void MLInterface::Generate(const QList<int> &selectedSlices, const std::function
     }, true);
 }
 
-void MLInterface::AddFeatureInUse(MLFeature *feature)
+void MLInterface::addFeatureInUse(MLFeature *feature)
 {
-    data->SetFeatureInUse(data->AddFeature(feature), true);
-    ResetRFAndSample();
+    data->setFeatureInUse(data->addFeature(feature), true);
+    resetRFAndSample();
     if (m_listener)
     {
         m_listener->featuresChanged();
     }
 }
 
-void MLInterface::SetSamplePercent(int v)
+void MLInterface::setSamplePercent(int v)
 {
     samplePercent = v;
 }
 
-void MLInterface::SetMinSampleCount(int v)
+void MLInterface::setMinSampleCount(int v)
 {
     minSampleCount = v;
 }
 
-void MLInterface::SetTreeCount(int v)
+void MLInterface::setTreeCount(int v)
 {
     treeCount = v;
 }
 
-void MLInterface::SetTreeDepth(int v)
+void MLInterface::setTreeDepth(int v)
 {
     treeDepth = v;
 }
 
-int MLInterface::GetSamplePercent()
+int MLInterface::getSamplePercent()
 {
     return samplePercent;
 }
 
-int MLInterface::GetMinSampleCount()
+int MLInterface::getMinSampleCount()
 {
     return minSampleCount;
 }
 
-int MLInterface::GetTreeCount()
+int MLInterface::getTreeCount()
 {
     return treeCount;
 }
 
-int MLInterface::GetTreeDepth()
+int MLInterface::getTreeDepth()
 {
     return treeDepth;
 }
 
-void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
+void MLInterface::computeSliceProbabilitiesFromVotes(int sliceID)
 {
     PixelBuffersLocker pixelsLocker(*m_project);
     QList<QImage *> &greyArrays = m_project->greyArrays();
     const int segmentCount = m_project->segmentCount();
     const ProjectGeometry geometry = m_project->geometry();
-    if (!rf || !rf->IsValid())
+    if (!rf || !rf->isValid())
         return;
 
     MLProgress::setDetailText(QString("Running ML model"));
@@ -419,7 +419,7 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
     }
     const QByteArray &newLocks = roi.excludedPixels();
 
-    if (!EnsureSliceProbabilityCache(sliceID, &roi))
+    if (!ensureSliceProbabilityCache(sliceID, &roi))
         return;
 
     MLProgress::setDetailText(QString("Calculating segments from model outputs"));
@@ -461,7 +461,7 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
 }
 
 //Describes the labels actually used to train the model; absent (hidden) segments shown as '-'
-QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels, const QVector<bool> &trained) const
+QString MLInterface::describeSample(const QVector<LabelledPoint> &trainingLabels, const QVector<bool> &trained) const
 {
     const QList<Segment *> segments = m_project->segments();
     const int segmentCount = m_project->segmentCount();
@@ -521,20 +521,20 @@ QString MLInterface::DescribeSample(const QVector<LabelledPoint> &trainingLabels
     }
 }
 
-void MLInterface::UpdateStatusLabel()
+void MLInterface::updateStatusLabel()
 {
     if (!m_listener)
     {
         return;
     }
-    if (rf->IsValid())
+    if (rf->isValid())
         m_listener->statusChanged(QString("Trained on ") + m_trainedDescription);
     else
         m_listener->statusChanged("Not trained, no sample");
 }
 
 
-void MLInterface::CreateSingletonsIfNeeded()
+void MLInterface::createSingletonsIfNeeded()
 {
     PixelBuffersLocker pixelsLocker(*m_project);
     QImage &colourBuffer = m_project->colourArray();
@@ -553,9 +553,9 @@ void MLInterface::CreateSingletonsIfNeeded()
         }
 
         data = new MLCachedAccess(m_project, slices.fileCount, !isGrey, geometry.fwidth, geometry.fheight, geometry.colMonoScale, m_project->outputSettings().zDownsample);
-        data->SetFeaturesInUseChanged([this]()
+        data->setFeaturesInUseChanged([this]()
         {
-            ResetRFAndSample();
+            resetRFAndSample();
         });
 
         if (m_listener)
@@ -571,26 +571,26 @@ void MLInterface::CreateSingletonsIfNeeded()
 }
 
 
-void MLInterface::CalculateFeatureData(const QList<int> &selectedSlices)
+void MLInterface::calculateFeatureData(const QList<int> &selectedSlices)
 {
     CacheFailureBatch cacheFailures; // one warning for the run
-    RunStoppingIfCacheTooSmall([&]()
+    runStoppingIfCacheTooSmall([&]()
     {
         const ProjectSlices slices = m_project->slices();
-        CreateSingletonsIfNeeded();
+        createSingletonsIfNeeded();
         saveChangedSliceData(*m_project, m_project->currentFile());
 
         MLProgress::show("Initialising", "", "Calculating Feature Data");
-        int featureCount = data->GetFeatureCount();
+        int featureCount = data->getFeatureCount();
         for (int k = 0; k < slices.files.count(); k++)
         {
             if (selectedSlices.contains(k))
             {
                 for (int i = 0; i < featureCount; i++)
                 {
-                    MLProgress::setHighLevelText(QString("Slice %1 Feature: %2").arg(k).arg(data->GetFeature(i)->GetPrettyFullName()));
+                    MLProgress::setHighLevelText(QString("Slice %1 Feature: %2").arg(k).arg(data->getFeature(i)->getPrettyFullName()));
 
-                    float dummy = data->GetFeatureValueAt(0, 0, k, i);
+                    float dummy = data->getFeatureValueAt(0, 0, k, i);
                     Q_UNUSED(dummy);
                 }
             }
@@ -601,10 +601,10 @@ void MLInterface::CalculateFeatureData(const QList<int> &selectedSlices)
     }, true);
 }
 
-void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
+void MLInterface::autoSampleTrainAndGenerate(const QList<int> &selectedSlices)
 {
     CacheFailureBatch cacheFailures; // one warning for the run
-    RunStoppingIfCacheTooSmall([&]()
+    runStoppingIfCacheTooSmall([&]()
     {
         const QList<Segment *> segments = m_project->segments();
         const int segmentCount = m_project->segmentCount();
@@ -615,13 +615,13 @@ void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
             return;
 
 
-        if (!Sample(selectedSlices, true, false))
+        if (!sample(selectedSlices, true, false))
             return;
 
-        if (!Train(false))
+        if (!train(false))
             return;
 
-        ComputeSliceProbabilitiesFromVotes(m_project->currentFile());
+        computeSliceProbabilitiesFromVotes(m_project->currentFile());
 
         for (int i = 0; i < segmentCount; i++)
         {
@@ -633,33 +633,33 @@ void MLInterface::AutoSampleTrainAndGenerate(const QList<int> &selectedSlices)
         {
             m_listener->currentSliceGenerated();
         }
-        UpdateStatusLabel();
+        updateStatusLabel();
         MLProgress::hide();
     }, true);
 }
 
-void MLInterface::ResizeCache()
+void MLInterface::resizeCache()
 {
     m_probabilitiesTooBigFor = -1; // a larger cache may hold it now
     if (data != nullptr)
-        data->ResizeCache();
+        data->resizeCache();
 }
 
-void MLInterface::DropStandInsIfFilesReadAgain()
+void MLInterface::dropStandInsIfFilesReadAgain()
 {
     const QSet<QString> unreadableNow = m_project->unreadableFiles();
     QSet<QString> readAgain = m_unreadableFilesSeen;
     readAgain.subtract(unreadableNow);
     if (!readAgain.isEmpty())
     {
-        ResetCachedData(); // its black stand-in, and what was worked out from it, go
+        resetCachedData(); // its black stand-in, and what was worked out from it, go
     }
     m_unreadableFilesSeen = unreadableNow;
 }
 
-bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, bool reloadCurrentSlice)
+bool MLInterface::runStoppingIfCacheTooSmall(const std::function<void()> &work, bool reloadCurrentSlice)
 {
-    DropStandInsIfFilesReadAgain();
+    dropStandInsIfFilesReadAgain();
     const auto noteUnreadable = qScopeGuard([this]()
     {
         m_unreadableFilesSeen.unite(m_project->unreadableFiles());
@@ -672,7 +672,7 @@ bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, 
     catch (const MLCacheTooSmall &)
     {
         MLProgress::hide();
-        ResetCachedData(); // no slice left half worked out
+        resetCachedData(); // no slice left half worked out
         if (reloadCurrentSlice)
         {
             loadSliceData(*m_project, m_project->currentFile());
@@ -684,7 +684,7 @@ bool MLInterface::RunStoppingIfCacheTooSmall(const std::function<void()> &work, 
 
 
 
-bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, bool noMessages)
+bool MLInterface::sample(const QList<int> &selectedSlices, bool incremental, bool noMessages)
 {
     const int segmentCount = m_project->segmentCount();
     const ProjectSlices slices = m_project->slices();
@@ -694,8 +694,8 @@ bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, boo
         return false;
     }
 
-    qCDebug(lcMl) << "Feature count " << data->GetFeaturesInUse().count();
-    if (data->GetFeaturesInUse().count() == 0)
+    qCDebug(lcMl) << "Feature count " << data->getFeaturesInUse().count();
+    if (data->getFeaturesInUse().count() == 0)
     {
         if (!noMessages) showMessageBox("At least one active feature is required to perform training");
         return false;
@@ -733,7 +733,7 @@ bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, boo
 }
 
 
-bool MLInterface::Train(bool noMessages)
+bool MLInterface::train(bool noMessages)
 {
     const QList<Segment *> segments = m_project->segments();
     const int segmentCount = m_project->segmentCount();
@@ -779,7 +779,7 @@ bool MLInterface::Train(bool noMessages)
             trainingLabels.append(labels.at(row));
     }
 
-    QList<int> featureIDs = data->GetFeaturesInUse();
+    QList<int> featureIDs = data->getFeaturesInUse();
     int featureCount = featureIDs.count();
 
     cv::Mat trainingDataMat(trainingLabels.count(), featureCount, CV_32F);
@@ -805,12 +805,12 @@ bool MLInterface::Train(bool noMessages)
 
     {
         const bool oldPartialTileLogging =
-            data->IsPartialFeatureTileLoggingEnabled();
-        data->SetPartialFeatureTileLoggingEnabled(false);
+            data->isPartialFeatureTileLoggingEnabled();
+        data->setPartialFeatureTileLoggingEnabled(false);
         const auto restorePartialTileLogging = qScopeGuard(
                                                    [&]()
         {
-            data->SetPartialFeatureTileLoggingEnabled(
+            data->setPartialFeatureTileLoggingEnabled(
                 oldPartialTileLogging);
         });
 
@@ -876,7 +876,7 @@ bool MLInterface::Train(bool noMessages)
             for (int featureID : featureIDs)
             {
                 featureSlices.append(
-                    data->GetROISliceFeature(
+                    data->getROISliceFeature(
                         sliceID,
                         featureID,
                         roi));
@@ -913,36 +913,36 @@ bool MLInterface::Train(bool noMessages)
     MLProgress::setHighLevelText(QString("Training..."));
     MLProgress::setDetailText(QString(""));
 
-    InvalidateProbabilityCache();
+    invalidateProbabilityCache();
 
     rf.reset(new MLParallelForest());
-    rf->SetShardCount(qMax(1, QThread::idealThreadCount() / 2));
-    rf->SetTreeCount(treeCount);
-    rf->SetMinSampleCount(minSampleCount);
-    rf->SetMaxDepth(treeDepth);
+    rf->setShardCount(qMax(1, QThread::idealThreadCount() / 2));
+    rf->setTreeCount(treeCount);
+    rf->setMinSampleCount(minSampleCount);
+    rf->setMaxDepth(treeDepth);
 
-    if (!rf->Train(*m_project, trainingDataMat, labelsMat, segmentCount))
+    if (!rf->train(*m_project, trainingDataMat, labelsMat, segmentCount))
     {
         m_trainedSegments.clear();
         m_trainedDescription.clear();
-        UpdateStatusLabel();
+        updateStatusLabel();
         if (!noMessages) MLProgress::hide();
         if (!noMessages) showMessageBox("Training failed");
         return false;
     }
 
     m_trainedSegments = active;
-    m_trainedDescription = DescribeSample(trainingLabels, active);
-    InvalidateProbabilityCache();
+    m_trainedDescription = describeSample(trainingLabels, active);
+    invalidateProbabilityCache();
     return true;
 }
 
-void MLInterface::DoImportances()
+void MLInterface::doImportances()
 {
-    for (int i = 0; i < data->GetFeatureCount(); i++)
-        data->GetFeature(i)->SetImportance(-1);
+    for (int i = 0; i < data->getFeatureCount(); i++)
+        data->getFeature(i)->setImportance(-1);
 
-    if (!rf || !rf->IsValid())
+    if (!rf || !rf->isValid())
     {
         if (m_listener)
         {
@@ -951,7 +951,7 @@ void MLInterface::DoImportances()
         return;
     }
 
-    cv::Mat importances = rf->GetVarImportance();
+    cv::Mat importances = rf->getVarImportance();
     if (importances.empty())
     {
         if (m_listener)
@@ -971,13 +971,13 @@ void MLInterface::DoImportances()
         return;
     }
 
-    auto featureIDs = data->GetFeaturesInUse();
+    auto featureIDs = data->getFeaturesInUse();
 
     for (int i = 0; i < importances.rows; ++i)
     {
         float score = importances.at<float>(i, 0);
         float pct = 100.0f * score / static_cast<float>(total);
-        data->GetFeature(featureIDs[i])->SetImportance(static_cast<int>(pct));
+        data->getFeature(featureIDs[i])->setImportance(static_cast<int>(pct));
     }
 
     if (m_listener)
@@ -986,70 +986,70 @@ void MLInterface::DoImportances()
     }
 }
 
-void MLInterface::SampleAndTrain(const QList<int> &selectedSlices, bool incremental, bool autoGen)
+void MLInterface::sampleAndTrain(const QList<int> &selectedSlices, bool incremental, bool autoGen)
 {
     CacheFailureBatch cacheFailures; // one warning for the run
-    RunStoppingIfCacheTooSmall([&]()
+    runStoppingIfCacheTooSmall([&]()
     {
-        CreateSingletonsIfNeeded();
+        createSingletonsIfNeeded();
         saveChangedSliceData(*m_project, m_project->currentFile());
 
         if (autoGen)
         {
-            AutoSampleTrainAndGenerate(selectedSlices);
+            autoSampleTrainAndGenerate(selectedSlices);
         }
         else
         {
-            if (!Sample(selectedSlices, incremental, false))
+            if (!sample(selectedSlices, incremental, false))
                 return;
 
-            if (!Train(false))
+            if (!train(false))
                 return;
 
-            UpdateStatusLabel();
+            updateStatusLabel();
 
             //zero all old importances
-            DoImportances();
+            doImportances();
             MLProgress::hide();
         }
     }, true);
 }
 
-void MLInterface::DoPreset(int presetCode, const std::function<bool()> &confirmReplace)
+void MLInterface::doPreset(int presetCode, const std::function<bool()> &confirmReplace)
 {
     MLFeaturePresets::Preset preset = (MLFeaturePresets::Preset)presetCode;
 
     if (data == nullptr) return;
 
-    if (data->GetFeatureCount() != 0)
+    if (data->getFeatureCount() != 0)
     {
         if (!confirmReplace())
             return;
     }
 
-    data->ClearFeatures();
+    data->clearFeatures();
 
     //Use a loop and add features to include them all along with their prereqs
-    QList<MLFeature *> newList = MLFeaturePresets::GetPresetFeatureList(preset);
+    QList<MLFeature *> newList = MLFeaturePresets::getPresetFeatureList(preset);
 
-    // AddFeature() deletes a feature already present (one added earlier as another's dependency) and
+    // addFeature() deletes a feature already present (one added earlier as another's dependency) and
     // returns the index of the one kept: use that index, never the listed object, which may be gone
     QList<int> featureIndexes;
     for (int i = 0; i < newList.count(); i++)
     {
-        featureIndexes.append(data->AddFeature(newList[i]));
+        featureIndexes.append(data->addFeature(newList[i]));
     }
 
     for (int featureIndex : featureIndexes)
     {
-        data->SetFeatureInUse(featureIndex, true);
+        data->setFeatureInUse(featureIndex, true);
     }
     if (m_listener)
     {
         m_listener->featuresChanged();
     }
 
-    ResetRFAndSample();
+    resetRFAndSample();
 }
 
 
@@ -1057,7 +1057,7 @@ void MLInterface::DoPreset(int presetCode, const std::function<bool()> &confirmR
 //Recalc brush stuff
 
 
-void MLInterface::InvalidateProbabilityCache()
+void MLInterface::invalidateProbabilityCache()
 {
     cachedSliceProbabilities.release();
     cachedProbabilityExcludedPixels.clear();
@@ -1066,7 +1066,7 @@ void MLInterface::InvalidateProbabilityCache()
     cachedProbabilityRestricted = false;
 }
 
-bool MLInterface::BuildSliceSampleMatrix(
+bool MLInterface::buildSliceSampleMatrix(
     int sliceID,
     cv::Mat &samples,
     const MLROISlice *roi)
@@ -1075,7 +1075,7 @@ bool MLInterface::BuildSliceSampleMatrix(
     if (data == nullptr)
         return false;
 
-    QList<int> featureIndices = data->GetFeaturesInUse();
+    QList<int> featureIndices = data->getFeaturesInUse();
     const int numFeatures = featureIndices.count();
     const int numPixels = geometry.fwidth * geometry.fheight;
 
@@ -1103,7 +1103,7 @@ bool MLInterface::BuildSliceSampleMatrix(
         if (roi != nullptr)
         {
             featureSlices.append(
-                data->GetROISliceFeature(
+                data->getROISliceFeature(
                     sliceID,
                     featureIndices[f],
                     *roi));
@@ -1111,7 +1111,7 @@ bool MLInterface::BuildSliceSampleMatrix(
         else
         {
             featureSlices.append(
-                data->GetWholeSliceFeature(sliceID, featureIndices[f]));
+                data->getWholeSliceFeature(sliceID, featureIndices[f]));
         }
     }
 
@@ -1141,14 +1141,14 @@ bool MLInterface::BuildSliceSampleMatrix(
     return true;
 }
 
-bool MLInterface::EnsureSliceProbabilityCache(
+bool MLInterface::ensureSliceProbabilityCache(
     int sliceID,
     const MLROISlice *roi)
 {
     if (data == nullptr)
         return false;
 
-    if (!rf || !rf->IsValid())
+    if (!rf || !rf->isValid())
         return false;
 
     const bool restricted = roi != nullptr;
@@ -1173,12 +1173,12 @@ bool MLInterface::EnsureSliceProbabilityCache(
     cv::Mat samples;
     try
     {
-        if (!BuildSliceSampleMatrix(sliceID, samples, roi))
+        if (!buildSliceSampleMatrix(sliceID, samples, roi))
             return false;
     }
     catch (const MLCacheTooSmall &)
     {
-        ResetCachedData();
+        resetCachedData();
         m_probabilitiesTooBigFor = sliceID;
         showMessageBox(cacheTooSmallMessage());
         return false;
@@ -1187,7 +1187,7 @@ bool MLInterface::EnsureSliceProbabilityCache(
     if (restricted)
     {
         MLROISlice featureROI = *roi;
-        const int xyHalo = data->GetRequiredXYHalo();
+        const int xyHalo = data->getRequiredXYHalo();
         featureROI.addHaloPixels(xyHalo);
 
         qCDebug(lcMl) << "ML prediction pixels:" << samples.rows
@@ -1209,7 +1209,7 @@ bool MLInterface::EnsureSliceProbabilityCache(
             .arg(samples.rows)
             .arg(geometry.fwidth * geometry.fheight));
 
-        if (!rf->PredictProbabilities(samples, probabilities))
+        if (!rf->predictProbabilities(samples, probabilities))
             return false;
     }
     else
@@ -1229,7 +1229,7 @@ bool MLInterface::EnsureSliceProbabilityCache(
 
 //Returns false if no values could be computed - the caller must then write nothing
 //Called per pixel: the caller passes its own copies of the project values
-bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer, const ProjectGeometry &geometry,
+bool MLInterface::getProbabilitiesAllSegments(int x, int y, int z, int *segBuffer, const ProjectGeometry &geometry,
                                               const QList<Segment *> &segments, int segmentCount)
 {
     if (segBuffer == nullptr)
@@ -1238,7 +1238,7 @@ bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffe
     for (int i = 0; i < segmentCount; i++)
         segBuffer[i] = 0;
 
-    if (data == nullptr || !rf || !rf->IsValid())
+    if (data == nullptr || !rf || !rf->isValid())
         return false;
 
     if (x < 0 || x >= geometry.fwidth || y < 0 || y >= geometry.fheight)
@@ -1247,7 +1247,7 @@ bool MLInterface::GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffe
     if (!visibilityMatchesTrainedSegments(segments, segmentCount))
         return false;
 
-    if (!EnsureSliceProbabilityCache(z))
+    if (!ensureSliceProbabilityCache(z))
         return false;
 
     const int row = y * geometry.fwidth + x;
@@ -1306,7 +1306,7 @@ QVector<bool> MLInterface::writableSegments() const
     return writable;
 }
 
-bool MLInterface::FloodFillMask(
+bool MLInterface::floodFillMask(
     int x,
     int y,
     int maskId,
@@ -1572,7 +1572,7 @@ bool MLInterface::FloodFillMask(
     }
     catch (const MLCacheTooSmall &)
     {
-        ResetCachedData();
+        resetCachedData();
         if (errorMessage != nullptr)
         {
             *errorMessage = cacheTooSmallMessage();

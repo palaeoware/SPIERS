@@ -293,7 +293,7 @@ static bool anySourceUnreadable(Project &project)
     return false;
 }
 
-void MLFileIO::SaveMatBinary(Project &project, const QString& featurename, const cv::Mat& mat, int fileIndex)
+void MLFileIO::saveMatBinary(Project &project, const QString& featurename, const cv::Mat& mat, int fileIndex)
 {
     if (anySourceUnreadable(project))
     {
@@ -303,7 +303,7 @@ void MLFileIO::SaveMatBinary(Project &project, const QString& featurename, const
         QString("Writing cache file for feature %1 for slice %2").arg(featurename)
         .arg(fileIndex));
 
-    QString filename = GetFileName(project, featurename, fileIndex);
+    QString filename = getFileName(project, featurename, fileIndex);
 
     QFile file(filename);
     if (!file.open(QIODevice::WriteOnly))
@@ -371,7 +371,7 @@ void MLFileIO::SaveMatBinary(Project &project, const QString& featurename, const
 
 }
 
-bool MLFileIO::LoadMatTiles(Project &project,
+bool MLFileIO::loadMatTiles(Project &project,
     const QString &featureName,
     int x,
     int y,
@@ -381,7 +381,7 @@ bool MLFileIO::LoadMatTiles(Project &project,
     QByteArray &validTiles)
 {
     const QString filename =
-        GetTiledFileName(project, featureName, fileIndex);
+        getTiledFileName(project, featureName, fileIndex);
     QFile file(filename);
     if (!file.exists())
         return false;
@@ -467,19 +467,19 @@ bool MLFileIO::LoadMatTiles(Project &project,
     return true;
 }
 
-void MLFileIO::RemoveMatTiles(Project &project,
+void MLFileIO::removeMatTiles(Project &project,
     const QString &featureName,
     int fileIndex)
 {
     if (anySourceUnreadable(project))
     {
-        return; // its whole-slice file was not written either (SaveMatBinary(project))
+        return; // its whole-slice file was not written either (saveMatBinary(project))
     }
     QFile::remove(
-        GetTiledFileName(project, featureName, fileIndex));
+        getTiledFileName(project, featureName, fileIndex));
 }
 
-void MLFileIO::SaveMatTiles(Project &project,
+void MLFileIO::saveMatTiles(Project &project,
     const QString &featureName,
     const cv::Mat &mat,
     int fileIndex,
@@ -495,7 +495,7 @@ void MLFileIO::SaveMatTiles(Project &project,
     }
 
     const QString filename =
-        GetTiledFileName(project, featureName, fileIndex);
+        getTiledFileName(project, featureName, fileIndex);
     QFile file(filename);
     MatTileFileHeader header;
     header.rows = mat.rows;
@@ -647,7 +647,7 @@ void MLFileIO::SaveMatTiles(Project &project,
     }
 }
 
-void MLFileIO::SaveSignedVisualisation(Project &project,
+void MLFileIO::saveSignedVisualisation(Project &project,
     const QString &featureName,
     const cv::Mat &mat,
     int fileIndex,
@@ -669,7 +669,7 @@ void MLFileIO::SaveSignedVisualisation(Project &project,
         visualisation = cv::Mat(mat.size(), CV_8U, cv::Scalar(128));
     }
 
-    QString filename = GetFileName(project, featureName, fileIndex);
+    QString filename = getFileName(project, featureName, fileIndex);
     filename.chop(4);
     filename.append(QStringLiteral(".png"));
     if (!cv::imwrite(filename.toStdString(), visualisation))
@@ -678,7 +678,7 @@ void MLFileIO::SaveSignedVisualisation(Project &project,
     }
 }
 
-QString MLFileIO::GetFileName(Project &project, const QString &fname, int index)
+QString MLFileIO::getFileName(Project &project, const QString &fname, int index)
 {
     const ProjectSlices slices = project.slices();
     QString Fname = slices.files.at(index);
@@ -690,18 +690,18 @@ QString MLFileIO::GetFileName(Project &project, const QString &fname, int index)
 
 }
 
-QString MLFileIO::GetTiledFileName(Project &project,
+QString MLFileIO::getTiledFileName(Project &project,
     const QString &featureName,
     int fileIndex)
 {
     QString filename =
-        GetFileName(project, featureName, fileIndex);
+        getFileName(project, featureName, fileIndex);
     filename.chop(4);
     filename.append(QStringLiteral(".tiles"));
     return filename;
 }
 
-QString MLFileIO::GetWorkingPath(Project &project)
+QString MLFileIO::getWorkingPath(Project &project)
 {
     const ProjectSlices slices = project.slices();
     QFileInfo fi(slices.files.at(0));
@@ -709,13 +709,13 @@ QString MLFileIO::GetWorkingPath(Project &project)
 }
 
 
-cv::Mat MLFileIO::LoadMatBinary(Project &project, const QString& featureName, int x, int y, int fileIndex,  bool &ok)
+cv::Mat MLFileIO::loadMatBinary(Project &project, const QString& featureName, int x, int y, int fileIndex,  bool &ok)
 {
     MLProgress::setDetailText(
         QString("Loading cache file for feature %1 for slice %2").arg(featureName)
         .arg(fileIndex));
 
-    QString filename = GetFileName(project, featureName, fileIndex);
+    QString filename = getFileName(project, featureName, fileIndex);
 
     QFile file(filename);
     ok = false;
@@ -802,7 +802,7 @@ cv::Mat MLFileIO::LoadMatBinary(Project &project, const QString& featureName, in
     return mat;
 }
 
-cv::Mat MLFileIO::LoadMatFromImageFile(Project &project, int sliceIndex, bool expectColour)
+cv::Mat MLFileIO::loadMatFromImageFile(Project &project, int sliceIndex, bool expectColour)
 {
     const ProjectSlices slices = project.slices();
     MLProgress::setDetailText(

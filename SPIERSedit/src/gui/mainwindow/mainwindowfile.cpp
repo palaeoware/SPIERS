@@ -85,7 +85,7 @@ void MainWindow::fileOpen()
     if (guiState().active())
     {
         guiState().setActive(false);
-        guiState().brush().Brush_Flag_Restart();
+        guiState().brush().brushFlagRestart();
         clearImages();
     }
 
@@ -117,7 +117,7 @@ void MainWindow::openRecentFile()
         if (guiState().active())
         {
             guiState().setActive(false);
-            guiState().brush().Brush_Flag_Restart();
+            guiState().brush().brushFlagRestart();
             clearImages();
         }
 
@@ -152,7 +152,7 @@ void MainWindow::openMore()
     if (guiState().active())
     {
         guiState().setActive(false);
-        guiState().brush().Brush_Flag_Restart();
+        guiState().brush().brushFlagRestart();
         clearImages();
     }
 
@@ -202,7 +202,7 @@ void MainWindow::replaceWithFreshProject()
     resolveHeldWrites();
     outputObjectsPanel->endRegroupMode(); //it would move the new project's objects
     m_projectManager->newProject(QStringList());
-    if (m_mlInterface) m_mlInterface->SetProject(requireProject()); //machine learning works on the fresh project
+    if (m_mlInterface) m_mlInterface->setProject(requireProject()); //machine learning works on the fresh project
     masksPanel->forgetRows();
     segmentsPanel->forgetRows();
     curvesPanel->forgetRows();
@@ -301,20 +301,20 @@ void MainWindow::start()
     UndoEvent *start = new UndoEvent(*project, -1, -1);
     start->description = QStringLiteral("Start");
     storeUndoEvent(*project, start);
-    guiState().rangeScene()->Refresh();
+    guiState().rangeScene()->refresh();
 
     project->resetFilesDirty();
 
     //ML stuff
     if (m_mlInterface)
     {
-        m_mlInterface->Initialise();
-        m_mlInterface->SetMinSampleCount(generationPanel->spinBoxMinSampleCount->value());
-        m_mlInterface->SetSamplePercent(generationPanel->spinBoxMLSampling->value());
-        m_mlInterface->SetTreeCount(generationPanel->spinBoxMLTrees->value());
-        m_mlInterface->SetTreeDepth(generationPanel->spinBoxMLDepth->value());
+        m_mlInterface->initialise();
+        m_mlInterface->setMinSampleCount(generationPanel->spinBoxMinSampleCount->value());
+        m_mlInterface->setSamplePercent(generationPanel->spinBoxMLSampling->value());
+        m_mlInterface->setTreeCount(generationPanel->spinBoxMLTrees->value());
+        m_mlInterface->setTreeDepth(generationPanel->spinBoxMLDepth->value());
         QByteArray features = project->mlFeatureList();
-        m_mlInterface->RetrieveFeaturesFromByteArray(features);
+        m_mlInterface->retrieveFeaturesFromByteArray(features);
     }
 
     dockWidget_Generate->setEnabled(true);
@@ -582,7 +582,7 @@ void MainWindow::fileImport()
     if (guiState().active())
     {
         guiState().setActive(false);
-        guiState().brush().Brush_Flag_Restart();
+        guiState().brush().brushFlagRestart();
         clearImages();
     }
     replaceWithFreshProject();
@@ -631,7 +631,7 @@ void MainWindow::fileNew()  //create from scratch
 
     // Show the dialog - file selection is now done within it
     NewProjectDialog impdialog;
-    impdialog.HideCopy();
+    impdialog.hideCopy();
     impdialog.exec();
 
     // Do some error checking and ways out!
@@ -706,7 +706,7 @@ void MainWindow::fileNew()  //create from scratch
     if (guiState().active())
     {
         guiState().setActive(false);
-        guiState().brush().Brush_Flag_Restart();
+        guiState().brush().brushFlagRestart();
         clearImages();
     }
     replaceWithFreshProject();

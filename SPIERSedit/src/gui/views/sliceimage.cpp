@@ -88,7 +88,7 @@ void showImage(QGraphicsView *gv)
     }
 
 
-    guiState().histogram()->Refresh();
+    guiState().histogram()->refresh();
 
     //Do curve markers
 

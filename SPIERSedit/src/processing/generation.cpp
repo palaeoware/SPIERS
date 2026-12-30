@@ -116,7 +116,7 @@ void generateLCE(Project &project, WorkProgress &progress, const QList<int> &sel
 void generateRadial(Project &project, WorkProgress &progress, const QList<int> &selectedSlices, BeamHardening *bh)
 {
     const ProjectSlices slices = project.slices();
-    if (!bh->HasSample())
+    if (!bh->hasSample())
         return;
 
     int c = selectedSlices.count();

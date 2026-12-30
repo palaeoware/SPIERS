@@ -27,15 +27,15 @@ MLFeatureLoG::MLFeatureLoG(Channel channel, bool is3D, int arg1)
 {
 }
 
-void MLFeatureLoG::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureLoG::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     if (m_is3D)
-        CalcFeatureLoG3D(mat, sliceID, data);
+        calcFeatureLoG3D(mat, sliceID, data);
     else
-        CalcFeatureLoG2D(mat, sliceID, data);
+        calcFeatureLoG2D(mat, sliceID, data);
 }
 
-bool MLFeatureLoG::CalculateFeatureROI(
+bool MLFeatureLoG::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
@@ -46,14 +46,14 @@ bool MLFeatureLoG::CalculateFeatureROI(
     const float sigma = std::pow(2.0f, m_arg1);
     const float scaleFactor = sigma * sigma;
     const MLROISlice sourceROI = roi.expandedByPixels(1);
-    const int gaussianIndex = data->GetIndexForFeature(
+    const int gaussianIndex = data->getIndexForFeature(
                                   MLFeature::FeatureType::Gaussian,
                                   m_channel,
                                   m_is3D,
                                   m_arg1,
                                   0);
 
-    const cv::Mat current = data->GetROISliceFeature(
+    const cv::Mat current = data->getROISliceFeature(
                                 sliceID,
                                 gaussianIndex,
                                 sourceROI);
@@ -61,11 +61,11 @@ bool MLFeatureLoG::CalculateFeatureROI(
     cv::Mat next;
     if (m_is3D)
     {
-        previous = data->GetROISliceFeature(
+        previous = data->getROISliceFeature(
                        qMax(0, sliceID - 1),
                        gaussianIndex,
                        sourceROI);
-        next = data->GetROISliceFeature(
+        next = data->getROISliceFeature(
                    qMin(slices.fileCount - 1, sliceID + 1),
                    gaussianIndex,
                    sourceROI);
@@ -123,24 +123,24 @@ bool MLFeatureLoG::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureLoG::GetDependencies()
+QList<MLFeature *> MLFeatureLoG::getDependencies()
 {
     QList<MLFeature *> deps;
     deps.append(new MLFeatureGaussian(m_channel, m_is3D, m_arg1));
     return deps;
 }
 
-QString MLFeatureLoG::GetPrettyName()
+QString MLFeatureLoG::getPrettyName()
 {
     return "lapl. gauss.";
 }
 
-QString MLFeatureLoG::GetPrettyArgs()
+QString MLFeatureLoG::getPrettyArgs()
 {
     return QString("sigma=%1").arg(std::pow(2.0f, m_arg1));
 }
 
-QString MLFeatureLoG::GetPretty3D()
+QString MLFeatureLoG::getPretty3D()
 {
     if (m_is3D)
         return "3D";
@@ -148,17 +148,17 @@ QString MLFeatureLoG::GetPretty3D()
         return "2D";
 }
 
-QString MLFeatureLoG::GetTypeCodeForFile()
+QString MLFeatureLoG::getTypeCodeForFile()
 {
     return "log";
 }
 
-QString MLFeatureLoG::GetArgsForFile()
+QString MLFeatureLoG::getArgsForFile()
 {
     return QString("@%1").arg(m_arg1);
 }
 
-QString MLFeatureLoG::Get3DForFile()
+QString MLFeatureLoG::get3DForFile()
 {
     if (m_is3D)
         return "3";
@@ -166,7 +166,7 @@ QString MLFeatureLoG::Get3DForFile()
         return "2";
 }
 
-void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureLoG::calcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -178,18 +178,18 @@ void MLFeatureLoG::CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *d
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, 0);
-    cv::Mat slice = data->GetWholeSliceFeature(sliceID, gauIndex);
+    int gauIndex = data->getIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, 0);
+    cv::Mat slice = data->getWholeSliceFeature(sliceID, gauIndex);
 
     MLProgress::setDetailText(
         QString("Calculating %1")
-        .arg(GetPrettyFullName())
+        .arg(getPrettyFullName())
     );
 
-    CalcLaplacian2D(data->project(), mat, slice, scaleFactor);
+    calcLaplacian2D(data->project(), mat, slice, scaleFactor);
 }
 
-void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureLoG::calcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices sliceList = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -201,32 +201,32 @@ void MLFeatureLoG::CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *d
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < sliceList.fileCount);
 
-    int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, true, m_arg1, 0);
+    int gauIndex = data->getIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, true, m_arg1, 0);
 
     int z0 = std::max(0, sliceID - 1);
     int z1 = std::min(sliceList.fileCount - 1, sliceID + 1);
 
     QVector<cv::Mat> slices;
     for (int z = z0; z <= z1; ++z)
-        slices.append(data->GetWholeSliceFeature(z, gauIndex));
+        slices.append(data->getWholeSliceFeature(z, gauIndex));
 
     int centralSliceIndex = sliceID - z0;
 
     cv::Mat xyTerm(geometry.fheight, geometry.fwidth, CV_32F);
     cv::Mat zTerm(geometry.fheight, geometry.fwidth, CV_32F);
 
-    CalcLaplacian2D(data->project(), xyTerm, slices[centralSliceIndex], scaleFactor);
-    CalcSecondDerivativeZZ(data->project(), zTerm, slices, centralSliceIndex, scaleFactor);
+    calcLaplacian2D(data->project(), xyTerm, slices[centralSliceIndex], scaleFactor);
+    calcSecondDerivativeZZ(data->project(), zTerm, slices, centralSliceIndex, scaleFactor);
 
     MLProgress::setDetailText(
         QString("Combining %1")
-        .arg(GetPrettyFullName())
+        .arg(getPrettyFullName())
     );
 
     cv::add(xyTerm, zTerm, mat);
 }
 
-int MLFeatureLoG::GetDependencyDepth()
+int MLFeatureLoG::getDependencyDepth()
 {
     if (m_is3D)
         return 3;
@@ -234,13 +234,13 @@ int MLFeatureLoG::GetDependencyDepth()
         return 2;
 }
 
-QString MLFeatureLoG::GetArg1SetupString(int v)
+QString MLFeatureLoG::getArg1SetupString(int v)
 {
     return QString("sigma=%1")
            .arg(std::pow(2.0f, v));
 }
 
-QString MLFeatureLoG::GetArg2SetupString(int)
+QString MLFeatureLoG::getArg2SetupString(int)
 {
     return "";
 }

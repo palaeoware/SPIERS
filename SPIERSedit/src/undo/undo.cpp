@@ -698,7 +698,7 @@ void storeUndoEvent(Project &project, UndoEvent *event)
 }
 
 //Copy undo information back whence it came - assumes currentfile is correct
-void UndoEvent::Undo(Project &project, const std::function<void(int)> &goToSlice)
+void UndoEvent::undo(Project &project, const std::function<void(int)> &goToSlice)
 {
     const QList<Segment *> segments = project.segments();
     if (fileNumber != -1) //move event
@@ -726,7 +726,7 @@ void UndoEvent::Undo(Project &project, const std::function<void(int)> &goToSlice
 }
 
 //Similar to undo - but moves work in opposite direction
-void UndoEvent::Redo(Project &project, const std::function<void(int)> &goToSlice)
+void UndoEvent::redo(Project &project, const std::function<void(int)> &goToSlice)
 {
     const QList<Segment *> segments = project.segments();
     if (fileNumber != -1) //move event

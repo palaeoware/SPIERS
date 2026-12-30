@@ -81,7 +81,7 @@ int RangeHistogramScene::closestbase(int x, int *dist)
 }
 
 
-int RangeHistogramScene::LimitTop(int x)
+int RangeHistogramScene::limitTop(int x)
 {
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
@@ -96,7 +96,7 @@ int RangeHistogramScene::LimitTop(int x)
     return x;
 }
 
-int RangeHistogramScene::LimitBase(int x)
+int RangeHistogramScene::limitBase(int x)
 {
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
@@ -111,7 +111,7 @@ int RangeHistogramScene::LimitBase(int x)
     return x;
 }
 
-void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
+void RangeHistogramScene::doMouse(int x, int y, Qt::MouseButton PressedButton)
 {
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
@@ -207,14 +207,14 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
 
         if (selectedtop >= 0)
         {
-            x = LimitTop(x);
-            if (selectedbottom >= 0) x = LimitBase(x);
+            x = limitTop(x);
+            if (selectedbottom >= 0) x = limitBase(x);
             segments[selectedtop]->rangeTop = x;
             flag = true;
         }
         if (selectedbottom >= 0)
         {
-            x = LimitBase(x);
+            x = limitBase(x);
             segments[selectedbottom]->rangeBase = x;
             flag = true;
         }
@@ -235,10 +235,10 @@ void RangeHistogramScene::DoMouse(int x, int y, Qt::MouseButton PressedButton)
 
 
         const int questionsShown = guiState().largeUndoQuestionsShown();
-        Refresh();
+        refresh();
         if (g_mainWindow->generationPanel->GenerateAuto->checkState()) g_mainWindow->genButton();
         // A question box (large undo) took the mouse: if the button was let go meanwhile, the release never came here
-        if (guiState().largeUndoQuestionsShown() != questionsShown && QApplication::mouseButtons() == Qt::NoButton) MouseUp();
+        if (guiState().largeUndoQuestionsShown() != questionsShown && QApplication::mouseButtons() == Qt::NoButton) mouseUp();
     }
 }
 
@@ -250,7 +250,7 @@ void RangeHistogramScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 
     x = static_cast<int>(position.x());
     y = static_cast<int>(position.y());
-    DoMouse(x, y, button); //pass existing button value
+    doMouse(x, y, button); //pass existing button value
 }
 
 
@@ -266,11 +266,11 @@ void RangeHistogramScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
     Qt::MouseButton but = Qt::NoButton;
     if (event->button() == Qt::LeftButton || event->button() == Qt::RightButton) but = event->button();
 
-    DoMouse(x, y, but);
+    doMouse(x, y, but);
     return;
 }
 
-void RangeHistogramScene::MouseUp()
+void RangeHistogramScene::mouseUp()
 //Handle mouse release - release any grabs
 {
     selectedtop = -1;
@@ -287,11 +287,11 @@ void RangeHistogramScene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
 
     x = static_cast<int>(position.x());
     y = static_cast<int>(position.y());
-    MouseUp();
+    mouseUp();
 
 }
 
-void RangeHistogramScene::Refresh()
+void RangeHistogramScene::refresh()
 {
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();

@@ -34,14 +34,14 @@ MLFeatureTensorComponentLocal::MLFeatureTensorComponentLocal(Channel channel, in
 {
 }
 
-MLFeatureTensorComponentLocal::TensorComponent MLFeatureTensorComponentLocal::GetComponent() const
+MLFeatureTensorComponentLocal::TensorComponent MLFeatureTensorComponentLocal::getComponent() const
 {
     return static_cast<TensorComponent>(m_arg2);
 }
 
-QString MLFeatureTensorComponentLocal::GetComponentString() const
+QString MLFeatureTensorComponentLocal::getComponentString() const
 {
-    switch (GetComponent())
+    switch (getComponent())
     {
     case TensorComponent::XX:
         return "xx";
@@ -60,12 +60,12 @@ QString MLFeatureTensorComponentLocal::GetComponentString() const
     }
 }
 
-int MLFeatureTensorComponentLocal::GetIntegrationRadiusLog2() const
+int MLFeatureTensorComponentLocal::getIntegrationRadiusLog2() const
 {
     return m_arg1;   // local flavour: rho = sigma
 }
 
-void MLFeatureTensorComponentLocal::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureTensorComponentLocal::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -76,82 +76,82 @@ void MLFeatureTensorComponentLocal::CalculateFeature(cv::Mat &mat, int sliceID, 
 
     MLProgress::setDetailText(
         QString("Calculating %1")
-        .arg(GetPrettyFullName())
+        .arg(getPrettyFullName())
     );
 
     using GD = MLFeatureGradientComponent::GradientDirection;
 
-    switch (GetComponent())
+    switch (getComponent())
     {
     case TensorComponent::XX:
     {
-        int gxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
+        int gxIndex = data->getIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
                                                static_cast<int>(GD::X));
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
-        CalcFeatureProductOfFeatures(prod, sliceID, data, gxIndex, gxIndex);
-        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
+        calcFeatureProductOfFeatures(prod, sliceID, data, gxIndex, gxIndex);
+        calcLocalMean2D(data->project(), mat, prod, getIntegrationRadiusLog2());
         break;
     }
 
     case TensorComponent::YY:
     {
-        int gyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
+        int gyIndex = data->getIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
                                                static_cast<int>(GD::Y));
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
-        CalcFeatureProductOfFeatures(prod, sliceID, data, gyIndex, gyIndex);
-        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
+        calcFeatureProductOfFeatures(prod, sliceID, data, gyIndex, gyIndex);
+        calcLocalMean2D(data->project(), mat, prod, getIntegrationRadiusLog2());
         break;
     }
 
     case TensorComponent::ZZ:
     {
-        int gzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
+        int gzIndex = data->getIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
                                                static_cast<int>(GD::Z));
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
-        CalcFeatureProductOfFeatures(prod, sliceID, data, gzIndex, gzIndex);
-        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
+        calcFeatureProductOfFeatures(prod, sliceID, data, gzIndex, gzIndex);
+        calcLocalMean2D(data->project(), mat, prod, getIntegrationRadiusLog2());
         break;
     }
 
     case TensorComponent::XY:
     {
-        int gxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
+        int gxIndex = data->getIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
                                                static_cast<int>(GD::X));
-        int gyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
+        int gyIndex = data->getIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
                                                static_cast<int>(GD::Y));
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
-        CalcFeatureProductOfFeatures(prod, sliceID, data, gxIndex, gyIndex);
-        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
+        calcFeatureProductOfFeatures(prod, sliceID, data, gxIndex, gyIndex);
+        calcLocalMean2D(data->project(), mat, prod, getIntegrationRadiusLog2());
         break;
     }
 
     case TensorComponent::XZ:
     {
-        int gxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
+        int gxIndex = data->getIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
                                                static_cast<int>(GD::X));
-        int gzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
+        int gzIndex = data->getIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
                                                static_cast<int>(GD::Z));
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
-        CalcFeatureProductOfFeatures(prod, sliceID, data, gxIndex, gzIndex);
-        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
+        calcFeatureProductOfFeatures(prod, sliceID, data, gxIndex, gzIndex);
+        calcLocalMean2D(data->project(), mat, prod, getIntegrationRadiusLog2());
         break;
     }
 
     case TensorComponent::YZ:
     {
-        int gyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
+        int gyIndex = data->getIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
                                                static_cast<int>(GD::Y));
-        int gzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
+        int gzIndex = data->getIndexForFeature(MLFeature::FeatureType::Gradient_component, m_channel, false, m_arg1,
                                                static_cast<int>(GD::Z));
 
         cv::Mat prod(geometry.fheight, geometry.fwidth, CV_32F);
-        CalcFeatureProductOfFeatures(prod, sliceID, data, gyIndex, gzIndex);
-        CalcLocalMean2D(data->project(), mat, prod, GetIntegrationRadiusLog2());
+        calcFeatureProductOfFeatures(prod, sliceID, data, gyIndex, gzIndex);
+        calcLocalMean2D(data->project(), mat, prod, getIntegrationRadiusLog2());
         break;
     }
 
@@ -161,29 +161,29 @@ void MLFeatureTensorComponentLocal::CalculateFeature(cv::Mat &mat, int sliceID, 
     }
 }
 
-bool MLFeatureTensorComponentLocal::CalculateFeatureROI(
+bool MLFeatureTensorComponentLocal::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    CalcTensorComponentROI(
+    calcTensorComponentROI(
         mat,
         sliceID,
         data,
-        static_cast<int>(GetComponent()),
-        GetIntegrationRadiusLog2(),
+        static_cast<int>(getComponent()),
+        getIntegrationRadiusLog2(),
         roi);
     return false;
 }
 
-QList<MLFeature *> MLFeatureTensorComponentLocal::GetDependencies()
+QList<MLFeature *> MLFeatureTensorComponentLocal::getDependencies()
 {
     QList<MLFeature *> deps;
 
     using GD = MLFeatureGradientComponent::GradientDirection;
 
-    switch (GetComponent())
+    switch (getComponent())
     {
     case TensorComponent::XX:
         deps.append(new MLFeatureGradientComponent(m_channel, m_arg1, GD::X));
@@ -220,44 +220,44 @@ QList<MLFeature *> MLFeatureTensorComponentLocal::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorComponentLocal::GetPrettyName()
+QString MLFeatureTensorComponentLocal::getPrettyName()
 {
     return "tensor local";
 }
 
-QString MLFeatureTensorComponentLocal::GetPrettyArgs()
+QString MLFeatureTensorComponentLocal::getPrettyArgs()
 {
     return QString("sigma=%1, %2")
            .arg(std::pow(2.0f, static_cast<float>(m_arg1)))
-           .arg(GetComponentString());
+           .arg(getComponentString());
 }
 
-QString MLFeatureTensorComponentLocal::GetPretty3D()
+QString MLFeatureTensorComponentLocal::getPretty3D()
 {
     return "";
 }
 
-QString MLFeatureTensorComponentLocal::GetTypeCodeForFile()
+QString MLFeatureTensorComponentLocal::getTypeCodeForFile()
 {
     return "tcl";
 }
 
-QString MLFeatureTensorComponentLocal::GetArgsForFile()
+QString MLFeatureTensorComponentLocal::getArgsForFile()
 {
     return QString("@%1@%2").arg(m_arg1).arg(m_arg2);
 }
 
-QString MLFeatureTensorComponentLocal::Get3DForFile()
+QString MLFeatureTensorComponentLocal::get3DForFile()
 {
     return "";
 }
 
-int MLFeatureTensorComponentLocal::GetDependencyDepth()
+int MLFeatureTensorComponentLocal::getDependencyDepth()
 {
     return 4;
 }
 
-int MLFeatureTensorComponentLocal::GetMinMaxForArgs(int arg, bool max)
+int MLFeatureTensorComponentLocal::getMinMaxForArgs(int arg, bool max)
 {
     if (arg == 1)
         return max ? 6 : 0;
@@ -268,13 +268,13 @@ int MLFeatureTensorComponentLocal::GetMinMaxForArgs(int arg, bool max)
     return 0;
 }
 
-QString MLFeatureTensorComponentLocal::GetArg1SetupString(int v)
+QString MLFeatureTensorComponentLocal::getArg1SetupString(int v)
 {
     return QString("sigma=%1")
            .arg(std::pow(2.0f, static_cast<float>(v)));
 }
 
-QString MLFeatureTensorComponentLocal::GetArg2SetupString(int v)
+QString MLFeatureTensorComponentLocal::getArg2SetupString(int v)
 {
     TensorComponent component = static_cast<TensorComponent>(v);
 

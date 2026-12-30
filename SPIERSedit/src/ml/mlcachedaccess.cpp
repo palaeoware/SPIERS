@@ -60,11 +60,11 @@ MLCachedAccess::MLCachedAccess(ProjectPtr project, int sliceCount, bool colourIm
 
     sourceImageRGB = colourImages;
 
-    ResizeCache();
+    resizeCache();
     timeStamp = 0;
 }
 
-void MLCachedAccess::SetFeaturesInUseChanged(const std::function<void()> &featuresInUseChanged)
+void MLCachedAccess::setFeaturesInUseChanged(const std::function<void()> &featuresInUseChanged)
 {
     m_featuresInUseChanged = featuresInUseChanged;
 }
@@ -85,31 +85,31 @@ MLCachedAccess::~MLCachedAccess()
     qDeleteAll(features);
 }
 
-int MLCachedAccess::GetIndexForFeature(MLFeature::FeatureType type, MLFeature::Channel channel, bool is3D, int arg1, int arg2)
+int MLCachedAccess::getIndexForFeature(MLFeature::FeatureType type, MLFeature::Channel channel, bool is3D, int arg1, int arg2)
 {
     int feature = -1;
     for (int i = 0; i < features.count(); i++)
     {
-        if (features[i]->Compare(type, channel, is3D, arg1, arg2))
+        if (features[i]->compare(type, channel, is3D, arg1, arg2))
             return i;
     }
 
     return feature;
 }
 
-int MLCachedAccess::GetIndexForFeature(MLFeature *feature)
+int MLCachedAccess::getIndexForFeature(MLFeature *feature)
 {
-    return GetIndexForFeature(feature->GetType(), feature->GetChannel(), feature->is3D(), feature->GetArg1(), feature->GetArg2());
+    return getIndexForFeature(feature->getType(), feature->getChannel(), feature->is3D(), feature->getArg1(), feature->getArg2());
 }
 
 
-void MLCachedAccess::ClearFeatures()
+void MLCachedAccess::clearFeatures()
 {
     for (int i = 0; i < cachedSlices.count(); i++)
     {
         if (cachedSlices[i] != nullptr)
         {
-            cachedSlices[i]->RemoveAllFeatures();
+            cachedSlices[i]->removeAllFeatures();
         }
     }
     qDeleteAll(features);
@@ -118,9 +118,9 @@ void MLCachedAccess::ClearFeatures()
 
 }
 
-void MLCachedAccess::SetFeatures(QList<MLFeature *> newFeatures)
+void MLCachedAccess::setFeatures(QList<MLFeature *> newFeatures)
 {
-    ClearFeatures();
+    clearFeatures();
     for (int i = 0; i < newFeatures.count(); i++)
     {
         features.append(newFeatures[i]);
@@ -129,23 +129,23 @@ void MLCachedAccess::SetFeatures(QList<MLFeature *> newFeatures)
         {
             if (cachedSlices[j] != nullptr)
             {
-                cachedSlices[j]->AddFeature();
+                cachedSlices[j]->addFeature();
             }
         }
-        ResizeCache();
+        resizeCache();
     }
-    RebuildFeatureIDsInUse();
+    rebuildFeatureIDsInUse();
     qCDebug(lcMl) << "Done Set Features " << features.count();
 }
 
-void MLCachedAccess::Reset()
+void MLCachedAccess::reset()
 {
     qCDebug(lcMl) << "RESET";
     //Called after a resample change
-    ReleaseCacheMemoryForExclusiveOperation();
+    releaseCacheMemoryForExclusiveOperation();
 }
 
-void MLCachedAccess::ReleaseCacheMemoryForExclusiveOperation()
+void MLCachedAccess::releaseCacheMemoryForExclusiveOperation()
 {
     /**
      *
@@ -163,46 +163,46 @@ void MLCachedAccess::ReleaseCacheMemoryForExclusiveOperation()
     cachedSlices.clear();
     slicesByCacheIndex.clear();
     cacheIndicesBySlice.fill(-1, zSize);
-    ResizeCache();
+    resizeCache();
     timeStamp = 0;
 }
 
-void MLCachedAccess::IncrementTimestamp()
+void MLCachedAccess::incrementTimestamp()
 {
     timeStamp++;
 }
 
-void MLCachedAccess::SetFeatureInUse(int featureID, bool inUse)
+void MLCachedAccess::setFeatureInUse(int featureID, bool inUse)
 {
-    bool oldSelected =  features[featureID]->IsSelected();
+    bool oldSelected =  features[featureID]->isSelected();
     if (oldSelected == inUse)
         return;
 
-    features[featureID]->SetSelected(inUse);
-    RebuildFeatureIDsInUse();
+    features[featureID]->setSelected(inUse);
+    rebuildFeatureIDsInUse();
     if (m_featuresInUseChanged)
     {
         m_featuresInUseChanged();
     }
 }
 
-QList<int> MLCachedAccess::GetFeaturesInUse()
+QList<int> MLCachedAccess::getFeaturesInUse()
 {
     return featureIDsInUse;
 }
 
-bool MLCachedAccess::IsPartialFeatureTileLoggingEnabled() const
+bool MLCachedAccess::isPartialFeatureTileLoggingEnabled() const
 {
     return partialFeatureTileLoggingEnabled;
 }
 
-void MLCachedAccess::SetPartialFeatureTileLoggingEnabled(
+void MLCachedAccess::setPartialFeatureTileLoggingEnabled(
     bool enabled)
 {
     partialFeatureTileLoggingEnabled = enabled;
 }
 
-int MLCachedAccess::GetRequiredXYHalo()
+int MLCachedAccess::getRequiredXYHalo()
 {
     QHash<int, int> cachedRadii;
     QSet<int> visiting;
@@ -220,7 +220,7 @@ int MLCachedAccess::GetRequiredXYHalo()
 
         visiting.insert(featureID);
         MLFeature *feature = features.at(featureID);
-        const int localRadius = feature->GetXYSupportRadius();
+        const int localRadius = feature->getXYSupportRadius();
         if (localRadius < 0)
         {
             visiting.remove(featureID);
@@ -229,10 +229,10 @@ int MLCachedAccess::GetRequiredXYHalo()
         }
 
         int dependencyRadius = 0;
-        QList<MLFeature *> dependencies = feature->GetDependencies();
+        QList<MLFeature *> dependencies = feature->getDependencies();
         for (MLFeature *dependency : dependencies)
         {
-            const int dependencyID = GetIndexForFeature(dependency);
+            const int dependencyID = getIndexForFeature(dependency);
             const int radius = calculateRadius(dependencyID);
             if (radius < 0)
             {
@@ -266,39 +266,39 @@ int MLCachedAccess::GetRequiredXYHalo()
     return requiredRadius;
 }
 
-void MLCachedAccess::DumpFeatures()
+void MLCachedAccess::dumpFeatures()
 {
     for (int i = 0; i < features.count(); i++)
     {
-        qCDebug(lcMl) << "Feature " << i << ":" << features[i]->Dump();
+        qCDebug(lcMl) << "Feature " << i << ":" << features[i]->dump();
     }
 }
-QString MLCachedAccess::GetSourceImageFeatureName()
+QString MLCachedAccess::getSourceImageFeatureName()
 {
     return "src";
 }
 
-MLFeature *MLCachedAccess::GetFeature(int featureID)
+MLFeature *MLCachedAccess::getFeature(int featureID)
 {
     return features[featureID];
 }
 
-int MLCachedAccess::GetFeatureCount()
+int MLCachedAccess::getFeatureCount()
 {
     return features.count();
 }
 
-int MLCachedAccess::GetXSize()
+int MLCachedAccess::getXSize()
 {
     return xSize;
 }
 
-int MLCachedAccess::GetYSize()
+int MLCachedAccess::getYSize()
 {
     return ySize;
 }
 
-int MLCachedAccess::GetFeatureTileCount()
+int MLCachedAccess::getFeatureTileCount()
 {
     const int tileSize = MLROISlice::adaptiveTileSize(
                              xSize,
@@ -312,61 +312,61 @@ int MLCachedAccess::GetFeatureTileCount()
     return tileColumns * tileRows;
 }
 
-bool MLCachedAccess::GetSourceColour()
+bool MLCachedAccess::getSourceColour()
 {
     return sourceImageRGB;
 }
 
-cv::Mat MLCachedAccess::GetWholeSliceFeature(int z, int featureIndex)
+cv::Mat MLCachedAccess::getWholeSliceFeature(int z, int featureIndex)
 {
-    MLCachedSlice *slice = GetSlice(z);
-    slice->FetchFeatureIfNeeded(featureIndex);
+    MLCachedSlice *slice = getSlice(z);
+    slice->fetchFeatureIfNeeded(featureIndex);
     return slice->featureData[featureIndex];
 }
 
-cv::Mat MLCachedAccess::GetROISliceFeature(
+cv::Mat MLCachedAccess::getROISliceFeature(
     int z,
     int featureIndex,
     const MLROISlice &roi)
 {
-    MLCachedSlice *slice = GetSlice(z);
-    slice->FetchFeatureTilesIfNeeded(featureIndex, roi);
+    MLCachedSlice *slice = getSlice(z);
+    slice->fetchFeatureTilesIfNeeded(featureIndex, roi);
     return slice->featureData[featureIndex];
 }
 
-void MLCachedAccess::CalculateFeature(cv::Mat &mat, int sliceIndex, int featureID)
+void MLCachedAccess::calculateFeature(cv::Mat &mat, int sliceIndex, int featureID)
 {
-    features[featureID]->CalculateFeature(mat, sliceIndex, this);
+    features[featureID]->calculateFeature(mat, sliceIndex, this);
 }
 
-bool MLCachedAccess::CalculateFeatureROI(
+bool MLCachedAccess::calculateFeatureROI(
     cv::Mat &mat,
     int sliceIndex,
     int featureID,
     const MLROISlice &roi)
 {
-    return features[featureID]->CalculateFeatureROI(
+    return features[featureID]->calculateFeatureROI(
                mat,
                sliceIndex,
                this,
                roi);
 }
 
-int MLCachedAccess::AddFeature(MLFeature *feature)
+int MLCachedAccess::addFeature(MLFeature *feature)
 {
     //Already exist? If so just return the index
     for (int i = 0; i < features.count(); i++)
-        if (features[i]->Compare(feature))
+        if (features[i]->compare(feature))
         {
             delete feature; //will not be using it
             return i;
         }
-    qCDebug(lcMl) << "Adding feature " << feature->GetPrettyFullName();
+    qCDebug(lcMl) << "Adding feature " << feature->getPrettyFullName();
 
-    auto dependencies = feature->GetDependencies();
+    auto dependencies = feature->getDependencies();
     for (int i = 0; i < dependencies.count(); i++)
     {
-        AddFeature(dependencies[i]);
+        addFeature(dependencies[i]);
     }
 
     //No, I have to add it
@@ -377,26 +377,26 @@ int MLCachedAccess::AddFeature(MLFeature *feature)
     {
         if (cachedSlices[i] != nullptr)
         {
-            cachedSlices[i]->AddFeature();
+            cachedSlices[i]->addFeature();
         }
     }
 
-    RebuildFeatureIDsInUse();
-    ResizeCache();
+    rebuildFeatureIDsInUse();
+    resizeCache();
     return nextFeatureIndex;
 }
 
-bool MLCachedAccess::IsFeatureADependency(MLFeature *feature)
+bool MLCachedAccess::isFeatureADependency(MLFeature *feature)
 {
     for (int i = 0; i < features.count(); i++)
     {
         if (features[i] == feature)
             continue;
 
-        auto depList = features[i]->GetDependencies();
+        auto depList = features[i]->getDependencies();
         for (int j = 0; j < depList.count(); j++)
         {
-            if (feature->Compare(depList[j]))
+            if (feature->compare(depList[j]))
             {
                 qDeleteAll(depList);
                 return true;
@@ -408,13 +408,13 @@ bool MLCachedAccess::IsFeatureADependency(MLFeature *feature)
 }
 
 
-bool MLCachedAccess::RemoveFeature(int featureIndex)
+bool MLCachedAccess::removeFeature(int featureIndex)
 {
     if (featureIndex == -1)
         //it doesn't exist - return false (error)
         return false;
 
-    if (IsFeatureADependency(features[featureIndex]))
+    if (isFeatureADependency(features[featureIndex]))
         return false;
 
     features.removeAt(featureIndex);
@@ -423,16 +423,16 @@ bool MLCachedAccess::RemoveFeature(int featureIndex)
     {
         if (cachedSlices[i] != nullptr)
         {
-            cachedSlices[i]->RemoveFeature(featureIndex);
+            cachedSlices[i]->removeFeature(featureIndex);
         }
     }
 
-    RebuildFeatureIDsInUse();
-    ResizeCache();
+    rebuildFeatureIDsInUse();
+    resizeCache();
     return true;
 }
 
-MLCachedSlice *MLCachedAccess::GetSlice(int sliceIndex)
+MLCachedSlice *MLCachedAccess::getSlice(int sliceIndex)
 {
     int cacheIndex = cacheIndicesBySlice[sliceIndex];
     if (cacheIndex != -1)
@@ -442,47 +442,47 @@ MLCachedSlice *MLCachedAccess::GetSlice(int sliceIndex)
     else
     {
         //Assign one
-        return cachedSlices[AssignCacheSlot(sliceIndex)];
+        return cachedSlices[assignCacheSlot(sliceIndex)];
     }
 }
 
-void MLCachedAccess::RebuildFeatureIDsInUse()
+void MLCachedAccess::rebuildFeatureIDsInUse()
 {
     featureIDsInUse.clear();
     for (int i = 0; i < features.count(); i++)
-        if (features[i]->IsSelected()) featureIDsInUse.append(i);
+        if (features[i]->isSelected()) featureIDsInUse.append(i);
 }
 
-float MLCachedAccess::GetFeatureValueAt(int x, int y, int z, int featureID)
+float MLCachedAccess::getFeatureValueAt(int x, int y, int z, int featureID)
 {
-    MLCachedSlice *slice = GetSlice(z);
-    return slice->GetFeatureData(x, y, featureID);
+    MLCachedSlice *slice = getSlice(z);
+    return slice->getFeatureData(x, y, featureID);
 }
 
-float MLCachedAccess::GetIntensityAsFloat(int x, int y, int z)
+float MLCachedAccess::getIntensityAsFloat(int x, int y, int z)
 {
-    MLCachedSlice *slice = GetSlice(z);
-    return slice->GetIntensityGrey(x, y);
+    MLCachedSlice *slice = getSlice(z);
+    return slice->getIntensityGrey(x, y);
 }
 
-QColor MLCachedAccess::GetRGBFloat(int x, int y, int z)
+QColor MLCachedAccess::getRGBFloat(int x, int y, int z)
 {
-    MLCachedSlice *slice = GetSlice(z);
-    return slice->GetColor(x, y);
+    MLCachedSlice *slice = getSlice(z);
+    return slice->getColor(x, y);
 }
 
 
 //Private
-uint64_t MLCachedAccess::GetMemorySizeOfSlice()
+uint64_t MLCachedAccess::getMemorySizeOfSlice()
 {
     ulong size = (ulong) sourceImageSize;
     size += (ulong) features.count() * (ulong)featureSize;
     return size;
 }
 
-void MLCachedAccess::ResizeCache()
+void MLCachedAccess::resizeCache()
 {
-    int newCacheLength = static_cast<int>((static_cast<uint64_t>(appSettings().mlCacheMemoryGB()) * 1024ull * 1024ull * 1024ull) / GetMemorySizeOfSlice());
+    int newCacheLength = static_cast<int>((static_cast<uint64_t>(appSettings().mlCacheMemoryGB()) * 1024ull * 1024ull * 1024ull) / getMemorySizeOfSlice());
 
     if (newCacheLength > zSize) newCacheLength = zSize; //no need for more!
     if (newCacheLength < 1 && zSize > 0) newCacheLength = 1;
@@ -513,7 +513,7 @@ void MLCachedAccess::ResizeCache()
         int entriesToRemove = oldCacheLength - newCacheLength;
         for (int i = 0; i < entriesToRemove; i++)
         {
-            int removeIndex = FindReusableCacheSlot();
+            int removeIndex = findReusableCacheSlot();
 
             if (slicesByCacheIndex[removeIndex] != -1)
             {
@@ -546,7 +546,7 @@ void MLCachedAccess::ResizeCache()
 
 }
 
-int MLCachedAccess::FindReusableCacheSlot()
+int MLCachedAccess::findReusableCacheSlot()
 {
     uint64 oldest;
     int useCacheIndex = -1;
@@ -592,18 +592,18 @@ int MLCachedAccess::FindReusableCacheSlot()
         qCDebug(lcMl) << "Resuing cache index " << useCacheIndex;
         cacheIndicesBySlice[cachedSlices[useCacheIndex]->sliceIndex] = -1;
         slicesByCacheIndex[useCacheIndex] = -1;
-        cachedSlices[useCacheIndex]->Clear();
+        cachedSlices[useCacheIndex]->clear();
     }
 
 
     return useCacheIndex;
 }
 
-int MLCachedAccess::AssignCacheSlot(int sliceIndex)
+int MLCachedAccess::assignCacheSlot(int sliceIndex)
 {
     //find first available slot
 
-    int useCacheIndex = FindReusableCacheSlot();
+    int useCacheIndex = findReusableCacheSlot();
 
     //And assign
     cachedSlices[useCacheIndex]->sliceIndex = sliceIndex;

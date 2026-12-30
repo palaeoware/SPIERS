@@ -27,13 +27,13 @@ MLAddFeature::MLAddFeature(QWidget *parent)
 {
     ui->setupUi(this);
 
-    PopulateCombos();
+    populateCombos();
     connect(ui->cmbType,
             &QComboBox::currentIndexChanged,
             this,
-            &MLAddFeature::Refresh);
+            &MLAddFeature::refresh);
 
-    Refresh();
+    refresh();
 }
 
 MLAddFeature::~MLAddFeature()
@@ -48,7 +48,7 @@ void MLAddFeature::on_buttonBox_accepted()
     hide();
 }
 
-MLFeature *MLAddFeature::CreateNewFeature()
+MLFeature *MLAddFeature::createNewFeature()
 {
     int dummyIndex = ui->cmbType->currentData().toInt();
     MLFeature *dummy = dummyFeatures[dummyIndex];
@@ -57,14 +57,14 @@ MLFeature *MLAddFeature::CreateNewFeature()
     int arg1 = ui->cmbArg1->currentData().toInt();
     int arg2 = ui->cmbArg2->currentData().toInt();
     bool is3D = ui->chk3D->isChecked();
-    MLFeature::FeatureType type = dummy->GetType();
+    MLFeature::FeatureType type = dummy->getType();
 
-    return MLFeature::CreateFromData(
+    return MLFeature::createFromData(
                type, channel, is3D, arg1, arg2);
 
 }
 
-void MLAddFeature::PopulateCombos()
+void MLAddFeature::populateCombos()
 {
     //Make dummy features, to get at their methods
     dummyFeatures.append(new MLFeatureIntensity(MLFeature::Channel::Intensity));
@@ -87,12 +87,12 @@ void MLAddFeature::PopulateCombos()
 
     for (int i = 0; i < dummyFeatures.count(); i++)
     {
-        ui->cmbType->addItem(dummyFeatures[i]->GetPrettyName(), i);
+        ui->cmbType->addItem(dummyFeatures[i]->getPrettyName(), i);
     }
 
     for (int i = 0; i < 6; i++)
     {
-        ui->cmbChannel->addItem(MLFeature::GetPrettyChannel((MLFeature::Channel)i), i);
+        ui->cmbChannel->addItem(MLFeature::getPrettyChannel((MLFeature::Channel)i), i);
     }
 
 
@@ -100,31 +100,31 @@ void MLAddFeature::PopulateCombos()
 
 
 
-void MLAddFeature::Refresh() //changed type
+void MLAddFeature::refresh() //changed type
 {
     int dummyIndex = ui->cmbType->currentData().toInt();
     MLFeature *feature = dummyFeatures[dummyIndex];
 
-    if (feature->GetPretty3D() == "") //means no 2D/3D
+    if (feature->getPretty3D() == "") //means no 2D/3D
         ui->chk3D->hide();
     else
         ui->chk3D->show();
 
-    int arg1min = feature->GetMinMaxForArgs(1, false);
-    int arg2min = feature->GetMinMaxForArgs(2, false);
-    int arg1max = feature->GetMinMaxForArgs(1, true);
-    int arg2max = feature->GetMinMaxForArgs(2, true);
+    int arg1min = feature->getMinMaxForArgs(1, false);
+    int arg2min = feature->getMinMaxForArgs(2, false);
+    int arg1max = feature->getMinMaxForArgs(1, true);
+    int arg2max = feature->getMinMaxForArgs(2, true);
 
     ui->cmbArg1->clear();
     for (int i = arg1min; i <= arg1max; i++)
     {
-        ui->cmbArg1->addItem(feature->GetArg1SetupString(i), i);
+        ui->cmbArg1->addItem(feature->getArg1SetupString(i), i);
     }
 
     ui->cmbArg2->clear();
     for (int i = arg2min; i <= arg2max; i++)
     {
-        ui->cmbArg2->addItem(feature->GetArg2SetupString(i), i);
+        ui->cmbArg2->addItem(feature->getArg2SetupString(i), i);
     }
 
     if (arg1max == arg1min)
@@ -140,17 +140,17 @@ void MLAddFeature::Refresh() //changed type
 }
 
 
-void MLAddFeature::Show()
+void MLAddFeature::runDialog()
 {
     resultValid = false;
-    Refresh();
+    refresh();
     exec();
 }
 
-MLFeature *MLAddFeature::GetResult()
+MLFeature *MLAddFeature::getResult()
 {
     if (resultValid)
-        return CreateNewFeature();
+        return createNewFeature();
     else
         return nullptr;
 }

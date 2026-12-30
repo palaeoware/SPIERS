@@ -25,8 +25,8 @@ class BeamHardeningCenterIcon
 public:
     BeamHardeningCenterIcon();
 
-    void ShowCenter(bool show);
-    void PlaceCenter(int x, int y, int radius);
+    void showCenter(bool show);
+    void placeCenter(int x, int y, int radius);
 private:
     QGraphicsLineItem *center1, *center2;
     QGraphicsEllipseItem *radiusItem;

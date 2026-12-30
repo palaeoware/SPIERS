@@ -335,7 +335,7 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("RadialAdjust"), requireProject()->generationSettings().radialAdjust);
     if (g_mainWindow != nullptr && g_mainWindow->mlInterface() != nullptr)
     {
-        dump.add(QStringLiteral("MLFeatures"), shortHash(g_mainWindow->mlInterface()->DumpFeaturesToByteArray()));
+        dump.add(QStringLiteral("MLFeatures"), shortHash(g_mainWindow->mlInterface()->dumpFeaturesToByteArray()));
     }
 }
 

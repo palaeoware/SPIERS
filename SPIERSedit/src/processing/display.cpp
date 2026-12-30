@@ -1300,7 +1300,7 @@ uchar radialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, Bea
 
     int val = static_cast<int>(original_data[w + geometry.fwidth4 * h]);
 
-    val += bh->GetCorrectionAtWorkingImageCoordinates(w, h, geometry);
+    val += bh->getCorrectionAtWorkingImageCoordinates(w, h, geometry);
 
     if (val > 255) val = 255;
     if (val < 0) val = 0;

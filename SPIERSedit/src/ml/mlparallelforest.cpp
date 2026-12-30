@@ -27,16 +27,16 @@ MLParallelForest::MLParallelForest()
 
 MLParallelForest::~MLParallelForest()
 {
-    Clear();
+    clear();
 }
 
-void MLParallelForest::Clear()
+void MLParallelForest::clear()
 {
     m_shards.clear();
     m_classCount = 0;
 }
 
-bool MLParallelForest::IsValid() const
+bool MLParallelForest::isValid() const
 {
     if (m_shards.isEmpty())
         return false;
@@ -50,7 +50,7 @@ bool MLParallelForest::IsValid() const
     return true;
 }
 
-void MLParallelForest::SetShardCount(int shardCount)
+void MLParallelForest::setShardCount(int shardCount)
 {
     if (shardCount < 1)
         shardCount = 1;
@@ -60,12 +60,12 @@ void MLParallelForest::SetShardCount(int shardCount)
     qCDebug(lcMl) << "Shard count now " << shardCount;
 }
 
-int MLParallelForest::GetShardCount() const
+int MLParallelForest::getShardCount() const
 {
     return m_shardCount;
 }
 
-void MLParallelForest::SetTreeCount(int treeCount)
+void MLParallelForest::setTreeCount(int treeCount)
 {
     if (treeCount < 1)
         treeCount = 1;
@@ -73,12 +73,12 @@ void MLParallelForest::SetTreeCount(int treeCount)
     m_treeCount = treeCount;
 }
 
-int MLParallelForest::GetTreeCount() const
+int MLParallelForest::getTreeCount() const
 {
     return m_treeCount;
 }
 
-void MLParallelForest::SetMinSampleCount(int minSampleCount)
+void MLParallelForest::setMinSampleCount(int minSampleCount)
 {
     if (minSampleCount < 1)
         minSampleCount = 1;
@@ -86,12 +86,12 @@ void MLParallelForest::SetMinSampleCount(int minSampleCount)
     m_minSampleCount = minSampleCount;
 }
 
-int MLParallelForest::GetMinSampleCount() const
+int MLParallelForest::getMinSampleCount() const
 {
     return m_minSampleCount;
 }
 
-void MLParallelForest::SetMaxDepth(int maxDepth)
+void MLParallelForest::setMaxDepth(int maxDepth)
 {
     if (maxDepth < 1)
         maxDepth = 1;
@@ -99,17 +99,17 @@ void MLParallelForest::SetMaxDepth(int maxDepth)
     m_maxDepth = maxDepth;
 }
 
-int MLParallelForest::GetMaxDepth() const
+int MLParallelForest::getMaxDepth() const
 {
     return m_maxDepth;
 }
 
-int MLParallelForest::GetClassCount() const
+int MLParallelForest::getClassCount() const
 {
     return m_classCount;
 }
 
-int MLParallelForest::GetTotalTreeCount() const
+int MLParallelForest::getTotalTreeCount() const
 {
     int total = 0;
     for (const Shard &shard : m_shards)
@@ -117,7 +117,7 @@ int MLParallelForest::GetTotalTreeCount() const
     return total;
 }
 
-QList<int> MLParallelForest::SplitTreeCounts(int totalTreeCount, int shardCount)
+QList<int> MLParallelForest::splitTreeCounts(int totalTreeCount, int shardCount)
 {
     QList<int> counts;
 
@@ -146,7 +146,7 @@ QList<int> MLParallelForest::SplitTreeCounts(int totalTreeCount, int shardCount)
     return counts;
 }
 
-MLParallelForest::Shard MLParallelForest::TrainOneShard(Project &project, const cv::Mat &trainData,
+MLParallelForest::Shard MLParallelForest::trainOneShard(Project &project, const cv::Mat &trainData,
                                                         const cv::Mat &labels,
                                                         int treeCount,
                                                         int minSampleCount,
@@ -176,11 +176,11 @@ MLParallelForest::Shard MLParallelForest::TrainOneShard(Project &project, const 
     return shard;
 }
 
-bool MLParallelForest::Train(Project &project, const cv::Mat &trainData,
+bool MLParallelForest::train(Project &project, const cv::Mat &trainData,
                              const cv::Mat &labels,
                              int classCount)
 {
-    Clear();
+    clear();
 
     if (trainData.empty())
         return false;
@@ -193,7 +193,7 @@ bool MLParallelForest::Train(Project &project, const cv::Mat &trainData,
     if (classCount < 1)
         return false;
 
-    QList<int> treeCounts = SplitTreeCounts(m_treeCount, m_shardCount);
+    QList<int> treeCounts = splitTreeCounts(m_treeCount, m_shardCount);
 
     QVector<QFuture<Shard>> futures;
     futures.reserve(treeCounts.count());
@@ -205,7 +205,7 @@ bool MLParallelForest::Train(Project &project, const cv::Mat &trainData,
         futures.append(QtConcurrent::run(
                            [trainData, labels, shardTreeCount, &project, this]() -> Shard
         {
-            return TrainOneShard(project,
+            return trainOneShard(project,
                        trainData,
                        labels,
                        shardTreeCount,
@@ -224,7 +224,7 @@ bool MLParallelForest::Train(Project &project, const cv::Mat &trainData,
 
         if (shard.model.empty())
         {
-            Clear();
+            clear();
             return false;
         }
 
@@ -235,7 +235,7 @@ bool MLParallelForest::Train(Project &project, const cv::Mat &trainData,
     return true;
 }
 
-bool MLParallelForest::ConvertRawVotesToSampleClassVotes(const cv::Mat &rawVotes,
+bool MLParallelForest::convertRawVotesToSampleClassVotes(const cv::Mat &rawVotes,
                                                          int classCount,
                                                          cv::Mat &sampleVotes)
 {
@@ -272,12 +272,12 @@ bool MLParallelForest::ConvertRawVotesToSampleClassVotes(const cv::Mat &rawVotes
     return true;
 }
 
-bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
+bool MLParallelForest::predictProbabilities(const cv::Mat &samples,
                                             cv::Mat &probabilities) const
 {
     probabilities.release();
 
-    if (!IsValid())
+    if (!isValid())
         return false;
     if (samples.empty())
         return false;
@@ -308,7 +308,7 @@ bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
         cv::Mat rawVotes = futures[i].result();
 
         cv::Mat shardVotes;
-        if (!ConvertRawVotesToSampleClassVotes(rawVotes, m_classCount, shardVotes))
+        if (!convertRawVotesToSampleClassVotes(rawVotes, m_classCount, shardVotes))
         {
             probabilities.release();
             return false;
@@ -317,7 +317,7 @@ bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
         totalVotes += shardVotes;
     }
 
-    const int totalTreeCount = GetTotalTreeCount();
+    const int totalTreeCount = getTotalTreeCount();
     if (totalTreeCount < 1)
     {
         probabilities.release();
@@ -340,9 +340,9 @@ bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
     return true;
 }
 
-cv::Mat MLParallelForest::GetVarImportance() const
+cv::Mat MLParallelForest::getVarImportance() const
 {
-    if (!IsValid())
+    if (!isValid())
         return cv::Mat();
 
     cv::Mat accum;

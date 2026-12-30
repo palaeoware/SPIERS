@@ -85,7 +85,7 @@ public:
 
     QTimer *timer2; /// Secondary timer used for autosave and deferred UI updates
 
-    /// Machine-learning generation (features, training, flood fill); null only if OpenCV failed MLInterface::TestML()
+    /// Machine-learning generation (features, training, flood fill); null only if OpenCV failed MLInterface::testML()
     /**
      *
      * Empties the undo and redo history, keeping the slice as it is now as

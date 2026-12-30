@@ -40,7 +40,7 @@ HistogramView::HistogramView()
     setHorizontalScrollBarPolicy ( Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy ( Qt::ScrollBarAlwaysOff);
     setScene(histscene);
-    Refresh();
+    refresh();
 }
 
 /**
@@ -57,7 +57,7 @@ void HistogramView::resizeEvent ( QResizeEvent *event )
 /**
  * @brief HistogramView::Refresh
  */
-void HistogramView::Refresh()
+void HistogramView::refresh()
 {
     const ProjectPtr project = requireProject();
     PixelBuffersLocker pixelsLocker(*project);

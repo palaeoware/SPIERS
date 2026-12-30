@@ -27,7 +27,7 @@ MLFeatureTensorCoherenceWide::MLFeatureTensorCoherenceWide(Channel channel, int 
 {
 }
 
-void MLFeatureTensorCoherenceWide::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureTensorCoherenceWide::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -38,19 +38,19 @@ void MLFeatureTensorCoherenceWide::CalculateFeature(cv::Mat &mat, int sliceID, M
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XX));
-    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::YY));
-    int xyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XY));
+    int xxIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XX));
+    int yyIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::YY));
+    int xyIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XY));
 
-    cv::Mat xx = data->GetWholeSliceFeature(sliceID, xxIndex);
-    cv::Mat yy = data->GetWholeSliceFeature(sliceID, yyIndex);
-    cv::Mat xy = data->GetWholeSliceFeature(sliceID, xyIndex);
+    cv::Mat xx = data->getWholeSliceFeature(sliceID, xxIndex);
+    cv::Mat yy = data->getWholeSliceFeature(sliceID, yyIndex);
+    cv::Mat xy = data->getWholeSliceFeature(sliceID, xyIndex);
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLProgress::setDetailText(
-                QString("Calculating %1 %2%").arg(GetPrettyFullName()).arg((y * 100) / geometry.fheight));
+                QString("Calculating %1 %2%").arg(getPrettyFullName()).arg((y * 100) / geometry.fheight));
 
         const float *xxRow = xx.ptr<float>(y);
         const float *yyRow = yy.ptr<float>(y);
@@ -77,13 +77,13 @@ void MLFeatureTensorCoherenceWide::CalculateFeature(cv::Mat &mat, int sliceID, M
     }
 }
 
-bool MLFeatureTensorCoherenceWide::CalculateFeatureROI(
+bool MLFeatureTensorCoherenceWide::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    CalcTensorCoherenceROI(
+    calcTensorCoherenceROI(
         mat,
         sliceID,
         data,
@@ -92,7 +92,7 @@ bool MLFeatureTensorCoherenceWide::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureTensorCoherenceWide::GetDependencies()
+QList<MLFeature *> MLFeatureTensorCoherenceWide::getDependencies()
 {
     using TC = MLFeatureTensorComponentWide::TensorComponent;
     QList<MLFeature *> deps;
@@ -102,44 +102,44 @@ QList<MLFeature *> MLFeatureTensorCoherenceWide::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorCoherenceWide::GetPrettyName()
+QString MLFeatureTensorCoherenceWide::getPrettyName()
 {
     return "t-coherence wide";
 }
-QString MLFeatureTensorCoherenceWide::GetPrettyArgs()
+QString MLFeatureTensorCoherenceWide::getPrettyArgs()
 {
     return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(m_arg1)));
 }
-QString MLFeatureTensorCoherenceWide::GetPretty3D()
+QString MLFeatureTensorCoherenceWide::getPretty3D()
 {
     return "";
 }
-int MLFeatureTensorCoherenceWide::GetDependencyDepth()
+int MLFeatureTensorCoherenceWide::getDependencyDepth()
 {
     return 5;
 }
-int MLFeatureTensorCoherenceWide::GetMinMaxForArgs(int arg, bool max)
+int MLFeatureTensorCoherenceWide::getMinMaxForArgs(int arg, bool max)
 {
     if (arg == 1) return max ? 6 : 0;
     return 0;
 }
-QString MLFeatureTensorCoherenceWide::GetTypeCodeForFile()
+QString MLFeatureTensorCoherenceWide::getTypeCodeForFile()
 {
     return "tow";
 }
-QString MLFeatureTensorCoherenceWide::GetArgsForFile()
+QString MLFeatureTensorCoherenceWide::getArgsForFile()
 {
     return QString("@%1").arg(m_arg1);
 }
-QString MLFeatureTensorCoherenceWide::Get3DForFile()
+QString MLFeatureTensorCoherenceWide::get3DForFile()
 {
     return "2";
 }
-QString MLFeatureTensorCoherenceWide::GetArg1SetupString(int v)
+QString MLFeatureTensorCoherenceWide::getArg1SetupString(int v)
 {
     return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v)));
 }
-QString MLFeatureTensorCoherenceWide::GetArg2SetupString(int)
+QString MLFeatureTensorCoherenceWide::getArg2SetupString(int)
 {
     return "";
 }

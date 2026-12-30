@@ -25,34 +25,34 @@ MLFeatureDifferenceOfGaussians::MLFeatureDifferenceOfGaussians(Channel channel, 
 
 }
 
-void MLFeatureDifferenceOfGaussians::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureDifferenceOfGaussians::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    int feature1 = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian,
+    int feature1 = data->getIndexForFeature(MLFeature::FeatureType::Gaussian,
                                             m_channel, m_is3D, m_arg1, 0);
-    int feature2 = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian,
+    int feature2 = data->getIndexForFeature(MLFeature::FeatureType::Gaussian,
                                             m_channel, m_is3D, m_arg2, 0);
-    CalcFeatureDifferenceOfFeatures(mat, sliceID, data, feature1, feature2);
+    calcFeatureDifferenceOfFeatures(mat, sliceID, data, feature1, feature2);
 }
 
-bool MLFeatureDifferenceOfGaussians::CalculateFeatureROI(
+bool MLFeatureDifferenceOfGaussians::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    const int feature1 = data->GetIndexForFeature(
+    const int feature1 = data->getIndexForFeature(
                              MLFeature::FeatureType::Gaussian,
                              m_channel,
                              m_is3D,
                              m_arg1,
                              0);
-    const int feature2 = data->GetIndexForFeature(
+    const int feature2 = data->getIndexForFeature(
                              MLFeature::FeatureType::Gaussian,
                              m_channel,
                              m_is3D,
                              m_arg2,
                              0);
-    CalcFeatureDifferenceOfFeaturesROI(
+    calcFeatureDifferenceOfFeaturesROI(
         mat,
         sliceID,
         data,
@@ -62,7 +62,7 @@ bool MLFeatureDifferenceOfGaussians::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureDifferenceOfGaussians::GetDependencies()
+QList<MLFeature *> MLFeatureDifferenceOfGaussians::getDependencies()
 {
     QList<MLFeature *> deps;
 
@@ -71,12 +71,12 @@ QList<MLFeature *> MLFeatureDifferenceOfGaussians::GetDependencies()
     return deps;
 }
 
-QString MLFeatureDifferenceOfGaussians::GetPrettyName()
+QString MLFeatureDifferenceOfGaussians::getPrettyName()
 {
     return "diff gaussian";
 }
 
-QString MLFeatureDifferenceOfGaussians::GetPrettyArgs()
+QString MLFeatureDifferenceOfGaussians::getPrettyArgs()
 {
     return QString("(%1-%2)")
            .arg(pow(2.0f, m_arg1))
@@ -84,7 +84,7 @@ QString MLFeatureDifferenceOfGaussians::GetPrettyArgs()
 
 }
 
-QString MLFeatureDifferenceOfGaussians::GetPretty3D()
+QString MLFeatureDifferenceOfGaussians::getPretty3D()
 {
     if (m_is3D)
         return "3D";
@@ -92,17 +92,17 @@ QString MLFeatureDifferenceOfGaussians::GetPretty3D()
         return "2D";
 }
 
-QString MLFeatureDifferenceOfGaussians::GetTypeCodeForFile()
+QString MLFeatureDifferenceOfGaussians::getTypeCodeForFile()
 {
     return "dog";
 }
 
-QString MLFeatureDifferenceOfGaussians::GetArgsForFile()
+QString MLFeatureDifferenceOfGaussians::getArgsForFile()
 {
     return QString("@%1@%2").arg(m_arg1).arg(m_arg2);
 }
 
-QString MLFeatureDifferenceOfGaussians::Get3DForFile()
+QString MLFeatureDifferenceOfGaussians::get3DForFile()
 {
     if (m_is3D)
         return "3";
@@ -111,7 +111,7 @@ QString MLFeatureDifferenceOfGaussians::Get3DForFile()
 }
 
 
-int MLFeatureDifferenceOfGaussians::GetDependencyDepth()
+int MLFeatureDifferenceOfGaussians::getDependencyDepth()
 {
     if (m_is3D)
         return 3;  //=>gau3=>gau2>=int
@@ -120,20 +120,20 @@ int MLFeatureDifferenceOfGaussians::GetDependencyDepth()
 }
 
 
-QString MLFeatureDifferenceOfGaussians::GetArg1SetupString(int v)
+QString MLFeatureDifferenceOfGaussians::getArg1SetupString(int v)
 {
     return QString("sigma=%1")
            .arg(pow(2.0f, v));
 }
 
-QString MLFeatureDifferenceOfGaussians::GetArg2SetupString(int v)
+QString MLFeatureDifferenceOfGaussians::getArg2SetupString(int v)
 {
     return QString("sigma=%1")
            .arg(pow(2.0f, v));
 }
 
 
-int MLFeatureDifferenceOfGaussians::GetMinMaxForArgs(int arg, bool max)
+int MLFeatureDifferenceOfGaussians::getMinMaxForArgs(int arg, bool max)
 {
     if (arg == 1 && !max) return 0;
     if (arg == 1 && max) return 6;

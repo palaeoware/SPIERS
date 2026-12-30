@@ -26,15 +26,15 @@ MLFeatureGradient::MLFeatureGradient(Channel channel, bool is3D, int arg1)
     : MLFeature(FeatureType::Gradient_magnitude, channel, is3D, arg1, 0)
 {}
 
-void MLFeatureGradient::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureGradient::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     if (m_is3D)
-        CalcFeatureGradient3D(mat, sliceID, data);
+        calcFeatureGradient3D(mat, sliceID, data);
     else
-        CalcFeatureGradient2D(mat, sliceID, data);
+        calcFeatureGradient2D(mat, sliceID, data);
 }
 
-bool MLFeatureGradient::CalculateFeatureROI(
+bool MLFeatureGradient::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
@@ -43,7 +43,7 @@ bool MLFeatureGradient::CalculateFeatureROI(
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
     const MLROISlice sourceROI = roi.expandedByPixels(1);
-    const int gaussianIndex = data->GetIndexForFeature(
+    const int gaussianIndex = data->getIndexForFeature(
                                   MLFeature::FeatureType::Gaussian,
                                   m_channel,
                                   m_is3D,
@@ -52,7 +52,7 @@ bool MLFeatureGradient::CalculateFeatureROI(
 
     const int previousSlice = qMax(0, sliceID - 1);
     const int nextSlice = qMin(slices.fileCount - 1, sliceID + 1);
-    const cv::Mat current = data->GetROISliceFeature(
+    const cv::Mat current = data->getROISliceFeature(
                                 sliceID,
                                 gaussianIndex,
                                 sourceROI);
@@ -60,11 +60,11 @@ bool MLFeatureGradient::CalculateFeatureROI(
     cv::Mat next;
     if (m_is3D)
     {
-        previous = data->GetROISliceFeature(
+        previous = data->getROISliceFeature(
                        previousSlice,
                        gaussianIndex,
                        sourceROI);
-        next = data->GetROISliceFeature(
+        next = data->getROISliceFeature(
                    nextSlice,
                    gaussianIndex,
                    sourceROI);
@@ -126,24 +126,24 @@ bool MLFeatureGradient::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureGradient::GetDependencies()
+QList<MLFeature *> MLFeatureGradient::getDependencies()
 {
     QList<MLFeature *> deps;
     deps.append(new MLFeatureGaussian(m_channel, m_is3D, m_arg1));
     return deps;
 }
 
-QString MLFeatureGradient::GetPrettyName()
+QString MLFeatureGradient::getPrettyName()
 {
     return "gradient";
 }
 
-QString MLFeatureGradient::GetPrettyArgs()
+QString MLFeatureGradient::getPrettyArgs()
 {
     return QString("sigma=%1").arg(pow(2.0f, m_arg1));
 }
 
-QString MLFeatureGradient::GetPretty3D()
+QString MLFeatureGradient::getPretty3D()
 {
     if (m_is3D)
         return "3D";
@@ -151,17 +151,17 @@ QString MLFeatureGradient::GetPretty3D()
         return "2D";
 }
 
-QString MLFeatureGradient::GetTypeCodeForFile()
+QString MLFeatureGradient::getTypeCodeForFile()
 {
     return "grd";
 }
 
-QString MLFeatureGradient::GetArgsForFile()
+QString MLFeatureGradient::getArgsForFile()
 {
     return QString("@%1").arg(m_arg1);
 }
 
-QString MLFeatureGradient::Get3DForFile()
+QString MLFeatureGradient::get3DForFile()
 {
     if (m_is3D)
         return "3";
@@ -169,7 +169,7 @@ QString MLFeatureGradient::Get3DForFile()
         return "2";
 }
 
-void MLFeatureGradient::CalcFeatureGradient2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureGradient::calcFeatureGradient2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -178,15 +178,15 @@ void MLFeatureGradient::CalcFeatureGradient2D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, m_arg2);
-    cv::Mat slice = data->GetWholeSliceFeature(sliceID, idx);
+    int idx = data->getIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, m_arg2);
+    cv::Mat slice = data->getWholeSliceFeature(sliceID, idx);
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
-                .arg(GetPrettyFullName())
+                .arg(getPrettyFullName())
                 .arg((y * 100) / geometry.fheight)
             );
 
@@ -208,7 +208,7 @@ void MLFeatureGradient::CalcFeatureGradient2D(cv::Mat &mat, int sliceID, MLCache
     }
 }
 
-void MLFeatureGradient::CalcFeatureGradient3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureGradient::calcFeatureGradient3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -217,21 +217,21 @@ void MLFeatureGradient::CalcFeatureGradient3D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, true, m_arg1, m_arg2);
+    int idx = data->getIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, true, m_arg1, m_arg2);
 
     int z0 = std::max(0, sliceID - 1);
     int z1 = std::min(slices.fileCount - 1, sliceID + 1);
 
-    cv::Mat slice0 = data->GetWholeSliceFeature(z0, idx);
-    cv::Mat slice  = data->GetWholeSliceFeature(sliceID, idx);
-    cv::Mat slice1 = data->GetWholeSliceFeature(z1, idx);
+    cv::Mat slice0 = data->getWholeSliceFeature(z0, idx);
+    cv::Mat slice  = data->getWholeSliceFeature(sliceID, idx);
+    cv::Mat slice1 = data->getWholeSliceFeature(z1, idx);
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
-                .arg(GetPrettyFullName())
+                .arg(getPrettyFullName())
                 .arg((y * 100) / geometry.fheight)
             );
 
@@ -254,7 +254,7 @@ void MLFeatureGradient::CalcFeatureGradient3D(cv::Mat &mat, int sliceID, MLCache
     }
 }
 
-int MLFeatureGradient::GetDependencyDepth()
+int MLFeatureGradient::getDependencyDepth()
 {
     if (m_is3D)
         return 4;
@@ -262,13 +262,13 @@ int MLFeatureGradient::GetDependencyDepth()
         return 2;
 }
 
-QString MLFeatureGradient::GetArg1SetupString(int v)
+QString MLFeatureGradient::getArg1SetupString(int v)
 {
     return QString("sigma=%1")
            .arg(pow(2.0f, v));
 }
 
-QString MLFeatureGradient::GetArg2SetupString(int)
+QString MLFeatureGradient::getArg2SetupString(int)
 {
     return "";
 }

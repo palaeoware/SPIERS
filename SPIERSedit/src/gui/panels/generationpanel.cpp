@@ -115,46 +115,46 @@ void GenerationPanel::on_tabWidget_currentChanged(int index)
 
 void GenerationPanel::on_trainML_clicked()
 {
-    m_window->mlInterface()->SampleAndTrain(m_window->selectedSlices(), m_window->actionIncremental_sampling->isChecked());
+    m_window->mlInterface()->sampleAndTrain(m_window->selectedSlices(), m_window->actionIncremental_sampling->isChecked());
 }
 
 void GenerationPanel::on_btnMLActivateFeature_clicked()
 {
-    m_window->mlInterface()->CreateSingletonsIfNeeded();
-    m_featureTable->ActivateSelectedFeatures(true);
-    m_window->mlInterface()->ResetRFAndSample();
+    m_window->mlInterface()->createSingletonsIfNeeded();
+    m_featureTable->activateSelectedFeatures(true);
+    m_window->mlInterface()->resetRFAndSample();
 }
 
 void GenerationPanel::on_btnMLDeactivateFeature_clicked()
 {
-    m_window->mlInterface()->CreateSingletonsIfNeeded();
-    m_featureTable->ActivateSelectedFeatures(false);
-    m_window->mlInterface()->ResetRFAndSample();
+    m_window->mlInterface()->createSingletonsIfNeeded();
+    m_featureTable->activateSelectedFeatures(false);
+    m_window->mlInterface()->resetRFAndSample();
 }
 
 void GenerationPanel::on_btnMLAddFeature_clicked()
 {
-    m_window->mlInterface()->CreateSingletonsIfNeeded();
+    m_window->mlInterface()->createSingletonsIfNeeded();
     if (m_addFeatureDialog == nullptr)
     {
         m_addFeatureDialog = new MLAddFeature(m_window);
     }
 
-    m_addFeatureDialog->Show();
-    MLFeature *feature = m_addFeatureDialog->GetResult();
+    m_addFeatureDialog->runDialog();
+    MLFeature *feature = m_addFeatureDialog->getResult();
 
     if (feature != nullptr)
     {
-        m_window->mlInterface()->AddFeatureInUse(feature);
+        m_window->mlInterface()->addFeatureInUse(feature);
     }
 }
 
 void GenerationPanel::on_btnMLRemoveFeature_clicked()
 {
-    m_window->mlInterface()->CreateSingletonsIfNeeded();
-    if (m_featureTable->DeleteSelectedFeatures() > 0)
+    m_window->mlInterface()->createSingletonsIfNeeded();
+    if (m_featureTable->deleteSelectedFeatures() > 0)
     {
-        m_window->mlInterface()->ResetRFAndSample();
+        m_window->mlInterface()->resetRFAndSample();
     }
 }
 
@@ -170,18 +170,18 @@ void GenerationPanel::featureTableNeeded(MLCachedAccess *data)
     if (m_featureTable == nullptr)
     {
         m_featureTable = std::make_unique<MLFeatureUIManager>(data, tblMLFeatureList);
-        m_featureTable->Rebuild();
+        m_featureTable->rebuild();
     }
 }
 
 void GenerationPanel::featuresChanged()
 {
-    m_featureTable->Rebuild();
+    m_featureTable->rebuild();
 }
 
 void GenerationPanel::importancesChanged()
 {
-    m_featureTable->RefreshImportance();
+    m_featureTable->refreshImportance();
 }
 
 void GenerationPanel::statusChanged(const QString &status)
@@ -196,22 +196,22 @@ void GenerationPanel::currentSliceGenerated()
 
 void GenerationPanel::on_spinBoxMinSampleCount_valueChanged(int arg1)
 {
-    m_window->mlInterface()->SetMinSampleCount(arg1);
+    m_window->mlInterface()->setMinSampleCount(arg1);
 }
 
 void GenerationPanel::on_spinBoxMLTrees_valueChanged(int arg1)
 {
-    m_window->mlInterface()->SetTreeCount(arg1);
+    m_window->mlInterface()->setTreeCount(arg1);
 }
 
 void GenerationPanel::on_spinBoxMLDepth_valueChanged(int arg1)
 {
-    m_window->mlInterface()->SetTreeDepth(arg1);
+    m_window->mlInterface()->setTreeDepth(arg1);
 }
 
 void GenerationPanel::on_spinBoxMLSampling_valueChanged(int arg1)
 {
-    m_window->mlInterface()->SetSamplePercent(arg1);
+    m_window->mlInterface()->setSamplePercent(arg1);
 }
 
 void GenerationPanel::on_GenInvert_toggled(bool checked)
@@ -246,7 +246,7 @@ void GenerationPanel::on_GenerateButton_clicked()
     //save all my data
     ProgressDialog dialog;
     if (method() == GenerationMethod::Linear) generateLinear(*project, dialog, m_window->selectedSlices());
-    if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->Generate(m_window->selectedSlices(), [this](const QStringList &zeroedNames)
+    if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->generate(m_window->selectedSlices(), [this](const QStringList &zeroedNames)
     {
         return QMessageBox::question(m_window,
                                      "Hidden segments",
@@ -325,7 +325,7 @@ void GenerationPanel::on_SpinBoxRangeBase_valueChanged(int v )
         if (v >= segments[project->currentSegment()]->rangeTop)
             SpinBoxRangeBase->setValue(segments[project->currentSegment()]->rangeTop - 1);
         else
-            guiState().rangeScene()->Refresh();
+            guiState().rangeScene()->refresh();
         if (GenerateAuto->checkState()) m_window->genButton();
     }
 }
@@ -341,7 +341,7 @@ void GenerationPanel::on_SpinBoxRangeTop_valueChanged(int v)
         if (v <= segments[project->currentSegment()]->rangeBase)
             SpinBoxRangeTop->setValue(segments[project->currentSegment()]->rangeBase + 1);
         else
-            guiState().rangeScene()->Refresh();
+            guiState().rangeScene()->refresh();
         if (GenerateAuto->checkState()) m_window->genButton();
     }
 }
@@ -364,7 +364,7 @@ void GenerationPanel::on_Measure_clicked()
     const ProjectSlices slices = project->slices();
     if (slices.fileCount == 0) return;
     const ProjectGenerationSettings generation = project->generationSettings();
-    m_window->bh->SetParams(generation.radialCentreX, generation.radialCentreY, generation.radialRadius, generation.radialAdjust); //just in case
+    m_window->bh->setParams(generation.radialCentreX, generation.radialCentreY, generation.radialRadius, generation.radialAdjust); //just in case
     QList<int> selectedSlices;
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -373,7 +373,7 @@ void GenerationPanel::on_Measure_clicked()
             selectedSlices.append(i);
         }
     }
-    m_window->bh->Measure(*project, selectedSlices, generation.radialCentreX, generation.radialCentreY, [this](const QString &text)
+    m_window->bh->measure(*project, selectedSlices, generation.radialCentreX, generation.radialCentreY, [this](const QString &text)
     {
         labelHardeningData->setText(text);
     }, generation.radialRadius);
@@ -382,9 +382,9 @@ void GenerationPanel::on_Measure_clicked()
 void GenerationPanel::on_ShowCenter_stateChanged(int arg1)
 {
     if (arg1 == 0)
-        m_window->centerIcon->ShowCenter(false);
+        m_window->centerIcon->showCenter(false);
     else
-        m_window->centerIcon->ShowCenter(true);
+        m_window->centerIcon->showCenter(true);
 
 }
 

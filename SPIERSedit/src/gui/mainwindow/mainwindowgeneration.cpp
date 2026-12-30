@@ -42,7 +42,7 @@
  **/
 void MainWindow::applyMLPreset(MLFeaturePresets::Preset preset)
 {
-    m_mlInterface->DoPreset(static_cast<int>(preset), [this]()
+    m_mlInterface->doPreset(static_cast<int>(preset), [this]()
     {
         return QMessageBox::question(this, "Confirm", "This will remove all features and replace them with a predefined set. Are you sure?",
                                      QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
@@ -149,7 +149,7 @@ void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
         setGradientMaxDist(settings.project.gradientMaxDist);
         setGradientMinDistValue(settings.project.gradientMinDistValue);
         setGradientMaxDistValue(settings.project.gradientMaxDistValue);
-        guiState().rangeScene()->Refresh(); //sets the range boxes too
+        guiState().rangeScene()->refresh(); //sets the range boxes too
     }
     showRadialSettings(); //the radial values came back with the project's generation settings; moves the sliders too
     doGradientsUpdate();
@@ -157,34 +157,34 @@ void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
 
 void MainWindow::on_actionCalculate_Features_triggered()
 {
-    m_mlInterface->CalculateFeatureData(selectedSlices());
+    m_mlInterface->calculateFeatureData(selectedSlices());
 }
 
 void MainWindow::on_actionSave_feature_set_triggered()
 {
     const ProjectPtr project = requireProject();
-    const QString filename = QFileDialog::getSaveFileName(this, "Save feature-set", MLFileIO::GetWorkingPath(*project), "FEAT files (*.feat)");
+    const QString filename = QFileDialog::getSaveFileName(this, "Save feature-set", MLFileIO::getWorkingPath(*project), "FEAT files (*.feat)");
     if (filename.isEmpty())
     {
         return;
     }
-    m_mlInterface->SaveFeaturesToFile(filename);
+    m_mlInterface->saveFeaturesToFile(filename);
 }
 
 void MainWindow::on_actionLoad_feature_set_triggered()
 {
     const ProjectPtr project = requireProject();
-    const QString filename = QFileDialog::getOpenFileName(this, "Load feature-set", MLFileIO::GetWorkingPath(*project), "FEAT files (*.feat)");
+    const QString filename = QFileDialog::getOpenFileName(this, "Load feature-set", MLFileIO::getWorkingPath(*project), "FEAT files (*.feat)");
     if (filename.isEmpty())
     {
         return;
     }
-    m_mlInterface->LoadFeaturesFromFile(filename);
+    m_mlInterface->loadFeaturesFromFile(filename);
 }
 
 void MainWindow::on_actionRemove_feature_files_triggered()
 {
-    m_mlInterface->RemoveAllCacheFiles(false, [this](int fileCount)
+    m_mlInterface->removeAllCacheFiles(false, [this](int fileCount)
     {
         return QMessageBox::question(this,
                                      "Confirm",
@@ -198,7 +198,7 @@ void MainWindow::on_actionRemove_feature_files_triggered()
 
 void MainWindow::on_actionClear_sample_triggered()
 {
-    m_mlInterface->ResetRFAndSample();
+    m_mlInterface->resetRFAndSample();
 }
 
 void MainWindow::on_actionCT_simpl_triggered()
@@ -223,7 +223,7 @@ void MainWindow::on_actionColour_complex_triggered()
 
 void MainWindow::on_actionMLAuto_Update_triggered()
 {
-    m_mlInterface->SampleAndTrain(selectedSlices(), actionIncremental_sampling->isChecked(), true);
+    m_mlInterface->sampleAndTrain(selectedSlices(), actionIncremental_sampling->isChecked(), true);
 }
 
 void MainWindow::setUpGenerationToolbox(int s)
@@ -262,7 +262,7 @@ void MainWindow::on_actionDistribute_over_range_triggered()
     {
         DistributeSegmentsDialog dialog;
         dialog.exec();
-        guiState().rangeScene()->Refresh();
+        guiState().rangeScene()->refresh();
     }
 }
 
@@ -281,8 +281,8 @@ void MainWindow::showRadialSettings()
         generationPanel->AdjustRadialSpinBox->setValue(generation.radialAdjust);
     }
     generationPanel->showSpinBoxValuesOnSliders(); //blocked, the spin boxes did not move them
-    centerIcon->PlaceCenter(generation.radialCentreX, generation.radialCentreY, generation.radialRadius);
-    bh->SetParams(generation.radialCentreX, generation.radialCentreY, generation.radialRadius, generation.radialAdjust);
+    centerIcon->placeCenter(generation.radialCentreX, generation.radialCentreY, generation.radialRadius);
+    bh->setParams(generation.radialCentreX, generation.radialCentreY, generation.radialRadius, generation.radialAdjust);
 }
 
 void MainWindow::setGradientDensity(int v)

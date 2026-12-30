@@ -241,7 +241,7 @@ void MainWindow::undo()
         {
             applyUndoPixelChanges(*project, *undone);
         }
-        restoring->Undo(*project, goToSliceWithSlider); //its flags, or the slice change
+        restoring->undo(*project, goToSliceWithSlider); //its flags, or the slice change
         applyUndoCurveListChanges(*undone, false); //curves it added or deleted, and the output objects
         applyUndoOutputSettings(*undone, false);
         applyUndoMaskSegmentChanges(*undone, false);
@@ -303,7 +303,7 @@ void MainWindow::redo()
         {
             applyUndoPixelChanges(*project, *restoring);
         }
-        restoring->Redo(*project, goToSliceWithSlider);
+        restoring->redo(*project, goToSliceWithSlider);
         applyUndoCurveListChanges(*restoring, true); //curves it added or deleted, and the output objects
         applyUndoOutputSettings(*restoring, true);
         applyUndoMaskSegmentChanges(*restoring, true);
@@ -316,7 +316,7 @@ void MainWindow::redo()
         {
             restoring = history.redoSteps()[0];
             if (!restoring->pixelChanges.isEmpty() && resetToUndoBaseline(*project)) applyUndoPixelChanges(*project, *restoring); //the step after a slice change: normally none
-            restoring->Redo(*project, goToSliceWithSlider);
+            restoring->redo(*project, goToSliceWithSlider);
             applyUndoCurveListChanges(*restoring, true);
             applyUndoOutputSettings(*restoring, true);
             applyUndoMaskSegmentChanges(*restoring, true);

@@ -29,8 +29,8 @@ class MLFileIO
 public:
     MLFileIO();
 
-    static cv::Mat LoadMatBinary(Project &project, const QString &featureName, int x, int y, int fileIndex, bool &ok);
-    static bool LoadMatTiles(Project &project,
+    static cv::Mat loadMatBinary(Project &project, const QString &featureName, int x, int y, int fileIndex, bool &ok);
+    static bool loadMatTiles(Project &project,
         const QString &featureName,
         int x,
         int y,
@@ -38,21 +38,21 @@ public:
         int tileSize,
         cv::Mat &mat,
         QByteArray &validTiles);
-    static void RemoveMatTiles(Project &project,
+    static void removeMatTiles(Project &project,
         const QString &featureName,
         int fileIndex);
-    static void SaveMatBinary(Project &project, const QString &featurename, const cv::Mat &mat, int fileIndex);
-    static void SaveMatTiles(Project &project,
+    static void saveMatBinary(Project &project, const QString &featurename, const cv::Mat &mat, int fileIndex);
+    static void saveMatTiles(Project &project,
         const QString &featureName,
         const cv::Mat &mat,
         int fileIndex,
         const MLROISlice &roi);
-    static void SaveSignedVisualisation(Project &project, const QString &featureName, const cv::Mat &mat, int fileIndex, float maximumAbsoluteValue);
-    static cv::Mat LoadMatFromImageFile(Project &project, int sliceIndex, bool expectColour);
-    static QString GetWorkingPath(Project &project);
+    static void saveSignedVisualisation(Project &project, const QString &featureName, const cv::Mat &mat, int fileIndex, float maximumAbsoluteValue);
+    static cv::Mat loadMatFromImageFile(Project &project, int sliceIndex, bool expectColour);
+    static QString getWorkingPath(Project &project);
 private:
-    static QString GetFileName(Project &project, const QString &fname, int index);
-    static QString GetTiledFileName(Project &project,
+    static QString getFileName(Project &project, const QString &fname, int index);
+    static QString getTiledFileName(Project &project,
         const QString &featureName,
         int fileIndex);
 

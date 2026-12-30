@@ -38,47 +38,47 @@ public:
     MLInterface();
     ~MLInterface(); /// Defined in mlinterface.cpp, where MLParallelForest is a complete type
     /// The open project; MainWindow sets it at start and whenever the project is replaced
-    void SetProject(ProjectPtr project);
-    static bool TestML();
+    void setProject(ProjectPtr project);
+    static bool testML();
     static bool enabled;
-    /// Samples the labels of @p selectedSlices (ascending; with @p incremental, keeping other slices' labels) and trains; with @p autoGen, see AutoSampleTrainAndGenerate()
-    void SampleAndTrain(const QList<int> &selectedSlices, bool incremental, bool autoGen = false);
+    /// Samples the labels of @p selectedSlices (ascending; with @p incremental, keeping other slices' labels) and trains; with @p autoGen, see autoSampleTrainAndGenerate()
+    void sampleAndTrain(const QList<int> &selectedSlices, bool incremental, bool autoGen = false);
     /// Works out every active feature on @p selectedSlices (ascending), so later work finds them cached
-    void CalculateFeatureData(const QList<int> &selectedSlices);
-    bool GetProbabilitiesAllSegments(int x, int y, int z, int *segBuffer, const ProjectGeometry &geometry,
+    void calculateFeatureData(const QList<int> &selectedSlices);
+    bool getProbabilitiesAllSegments(int x, int y, int z, int *segBuffer, const ProjectGeometry &geometry,
                                      const QList<Segment *> &segments, int segmentCount);
     /// Generates @p selectedSlices (ascending) from the trained model; hidden segments it would set to 0 are named to @p confirmZeroing first, which must agree
-    void Generate(const QList<int> &selectedSlices, const std::function<bool(const QStringList &)> &confirmZeroing);
+    void generate(const QList<int> &selectedSlices, const std::function<bool(const QStringList &)> &confirmZeroing);
     /// Adds @p feature (owned from now on) and sets it in use
-    void AddFeatureInUse(MLFeature *feature);
+    void addFeatureInUse(MLFeature *feature);
     /// Makes the feature data and the feature table if there are none yet
-    void CreateSingletonsIfNeeded();
-    void SetSamplePercent(int v);
-    void SetMinSampleCount(int v);
-    void SetTreeCount(int v);
-    void SetTreeDepth(int v);
-    int GetSamplePercent();
-    int GetMinSampleCount();
-    int GetTreeCount();
-    int GetTreeDepth();
+    void createSingletonsIfNeeded();
+    void setSamplePercent(int v);
+    void setMinSampleCount(int v);
+    void setTreeCount(int v);
+    void setTreeDepth(int v);
+    int getSamplePercent();
+    int getMinSampleCount();
+    int getTreeCount();
+    int getTreeDepth();
 
-    /// Who shows the model to the user (not owned); set once, before Initialise()
-    void SetListener(MLInterfaceListener *listener);
-    void Initialise();
+    /// Who shows the model to the user (not owned); set once, before initialise()
+    void setListener(MLInterfaceListener *listener);
+    void initialise();
     /// Removes the feature cache files; unless @p override, only if @p confirm (given their number) agrees
-    void RemoveAllCacheFiles(bool override, const std::function<bool(int)> &confirm = nullptr);
-    QByteArray DumpFeaturesToByteArray();
-    void RetrieveFeaturesFromByteArray(QByteArray &byteArray);
-    void SaveFeaturesToFile(const QString &filename);
-    void LoadFeaturesFromFile(const QString &filename);
-    void ResetRFAndSample();
-    void ResetCachedData();
+    void removeAllCacheFiles(bool override, const std::function<bool(int)> &confirm = nullptr);
+    QByteArray dumpFeaturesToByteArray();
+    void retrieveFeaturesFromByteArray(QByteArray &byteArray);
+    void saveFeaturesToFile(const QString &filename);
+    void loadFeaturesFromFile(const QString &filename);
+    void resetRFAndSample();
+    void resetCachedData();
     /// With only the current slice selected (@p selectedSlices), samples it, trains and generates it
-    void AutoSampleTrainAndGenerate(const QList<int> &selectedSlices);
-    void ResizeCache();
+    void autoSampleTrainAndGenerate(const QList<int> &selectedSlices);
+    void resizeCache();
     /// Replaces the features with a preset's; over existing features, only if @p confirmReplace agrees
-    void DoPreset(int presetCode, const std::function<bool()> &confirmReplace);
-    bool FloodFillMask(
+    void doPreset(int presetCode, const std::function<bool()> &confirmReplace);
+    bool floodFillMask(
         int x,
         int y,
         int maskId,
@@ -88,15 +88,15 @@ public:
         bool fillHoles,
         QString *errorMessage);
 private:
-    ProjectPtr m_project; /// The open project (see SetProject()); the cache it makes holds it too
+    ProjectPtr m_project; /// The open project (see setProject()); the cache it makes holds it too
     bool dataComputed;
     int currentSlice;
     std::unique_ptr<MLParallelForest> rf;
     MLCachedAccess *data;
-    void ComputeSliceProbabilitiesFromVotes(int sliceID);
+    void computeSliceProbabilitiesFromVotes(int sliceID);
     MLInterfaceListener *m_listener = nullptr; /// Shows the model to the user (not owned)
     int samplePercent, minSampleCount, treeCount, treeDepth;
-    void UpdateStatusLabel();
+    void updateStatusLabel();
 
     QVector<bool> m_trainedSegments; /// Segments that were visible (active) when the current model was trained
     QString m_trainedDescription; /// Status text describing the sample the current model was trained on
@@ -106,11 +106,11 @@ private:
     bool visibilityMatchesTrainedSegments() const;
     bool visibilityMatchesTrainedSegments(const QList<Segment *> &segments, int segmentCount) const;
 
-    QString DescribeSample(const QVector<LabelledPoint> &trainingLabels, const QVector<bool> &trained) const;
+    QString describeSample(const QVector<LabelledPoint> &trainingLabels, const QVector<bool> &trained) const;
     QVector<LabelledPoint> labels;
-    bool Sample(const QList<int> &selectedSlices, bool incremental, bool noMessages);
-    bool Train(bool noMessages);
-    void DoImportances();
+    bool sample(const QList<int> &selectedSlices, bool incremental, bool noMessages);
+    bool train(bool noMessages);
+    void doImportances();
 
 
     //Probabity cache system for recalc brush
@@ -120,12 +120,12 @@ private:
     bool cachedProbabilitySliceValid = false;
     bool cachedProbabilityRestricted = false;
 
-    void InvalidateProbabilityCache();
-    bool BuildSliceSampleMatrix(
+    void invalidateProbabilityCache();
+    bool buildSliceSampleMatrix(
         int sliceID,
         cv::Mat &samples,
         const MLROISlice *roi = nullptr);
-    bool EnsureSliceProbabilityCache(
+    bool ensureSliceProbabilityCache(
         int sliceID,
         const MLROISlice *roi = nullptr);
     int m_probabilitiesTooBigFor = -1; /// The slice the recalc brush could not work out (cache too small); -1 none
@@ -139,10 +139,10 @@ private:
      * then.
      *
      **/
-    bool RunStoppingIfCacheTooSmall(const std::function<void()> &work, bool reloadCurrentSlice);
+    bool runStoppingIfCacheTooSmall(const std::function<void()> &work, bool reloadCurrentSlice);
     QSet<QString> m_unreadableFilesSeen; /// Files unreadable during a run: what was worked out then may use a black stand-in
     /// Before a run: if a file unreadable in an earlier run reads again, forgets everything worked out meanwhile
-    void DropStandInsIfFilesReadAgain();
+    void dropStandInsIfFilesReadAgain();
 };
 
 #endif // MLINTERFACE_H

@@ -32,7 +32,7 @@ public:
     QString fname;
     QString notes;
     bool cancelled;
-    void HideCopy();
+    void hideCopy();
     QStringList getFiles() const;
     double pixPerMM() const;
     double slicePerMM() const;
@@ -42,8 +42,8 @@ private:
     static double unitToMM(int unitIndex);
 
 private slots:
-    void OK_Click();
-    void Cancel_Click();
+    void okClick();
+    void cancelClick();
     void on_ButtonAddFiles_clicked();
     void on_ButtonAddDir_clicked();
     void on_ButtonRemove_clicked();

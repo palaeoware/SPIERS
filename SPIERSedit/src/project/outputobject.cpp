@@ -46,7 +46,7 @@ OutputObject::~OutputObject()
     qDeleteAll(gridArrays.begin(), gridArrays.end());
 }
 
-void OutputObject::SetUpForRender(Project &project)
+void OutputObject::setUpForRender(Project &project)
 {
     const int maxUsedMask = project.maxUsedMask();
     const int segmentCount = project.segmentCount();

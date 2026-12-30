@@ -31,13 +31,13 @@ BeamHardeningCenterIcon::BeamHardeningCenterIcon()
     lastY = 0;
 }
 
-void BeamHardeningCenterIcon::ShowCenter(bool show)
+void BeamHardeningCenterIcon::showCenter(bool show)
 {
     centerVisible = show;
-    PlaceCenter(lastX, lastY, lastRadius);
+    placeCenter(lastX, lastY, lastRadius);
 }
 
-void BeamHardeningCenterIcon::PlaceCenter(int x, int y, int radius)
+void BeamHardeningCenterIcon::placeCenter(int x, int y, int radius)
 {
 
     lastX = x;

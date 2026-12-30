@@ -27,8 +27,8 @@ NewProjectDialog::NewProjectDialog(QWidget *parent, Qt::WindowFlags f)
 {
     setupUi(this);
 
-    connect(buttonBox, &QDialogButtonBox::accepted, this, &NewProjectDialog::OK_Click);
-    connect(buttonBox, &QDialogButtonBox::rejected, this, &NewProjectDialog::Cancel_Click);
+    connect(buttonBox, &QDialogButtonBox::accepted, this, &NewProjectDialog::okClick);
+    connect(buttonBox, &QDialogButtonBox::rejected, this, &NewProjectDialog::cancelClick);
 
     // Set default units to mm (index 2)
     ComboVoxelUnit->setCurrentIndex(2);
@@ -58,7 +58,7 @@ NewProjectDialog::~NewProjectDialog()
     disconnect(listFiles->model(), nullptr, this, nullptr);
 }
 
-void NewProjectDialog::HideCopy()
+void NewProjectDialog::hideCopy()
 {
     isNewProject = true;
     setWindowTitle("New Project");
@@ -86,7 +86,7 @@ void NewProjectDialog::updateOkButton()
     buttonBox->button(QDialogButtonBox::Ok)->setEnabled(ok);
 }
 
-void NewProjectDialog::OK_Click()
+void NewProjectDialog::okClick()
 {
     fname = lineEdit->text();
     notes = textEdit->toPlainText();
@@ -94,7 +94,7 @@ void NewProjectDialog::OK_Click()
     close();
 }
 
-void NewProjectDialog::Cancel_Click()
+void NewProjectDialog::cancelClick()
 {
     cancelled = true;
     close();

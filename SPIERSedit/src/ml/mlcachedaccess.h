@@ -48,61 +48,61 @@ class MLCachedAccess
 {
 public:
     MLCachedAccess(ProjectPtr project, int sliceCount, bool colourImages, int fwidth, int fheight, int _xyBin, int _zBin);
-    /// The project whose slices this caches: the open one (MLInterface::SetProject() passes a new one on)
+    /// The project whose slices this caches: the open one (MLInterface::setProject() passes a new one on)
     Project &project() const;
     /// Follows the open project when another replaces it, so the replaced one is freed at once (as before the
-    /// cache held its project). Initialise() then makes a new cache for it
+    /// cache held its project). initialise() then makes a new cache for it
     void setProject(ProjectPtr project);
     ~MLCachedAccess();
-    /// Called whenever SetFeatureInUse() changes which features are in use (MLInterface resets its model then)
-    void SetFeaturesInUseChanged(const std::function<void()> &featuresInUseChanged);
-    int GetIndexForFeature(MLFeature::FeatureType type, MLFeature::Channel channel, bool is3D, int arg1, int arg2);
-    int AddFeature(MLFeature *feature);
-    bool RemoveFeature(int featureIndex);  //should take an index
-    float GetFeatureValueAt(int x, int y, int z, int featureID);
-    float GetIntensityAsFloat(int x, int y, int z);
-    QColor GetRGBFloat(int x, int y, int z);
-    QString GetSourceImageFeatureName();
-    MLFeature *GetFeature(int featureID);  //replace with either pretty or filename calls. Do need a
+    /// Called whenever setFeatureInUse() changes which features are in use (MLInterface resets its model then)
+    void setFeaturesInUseChanged(const std::function<void()> &featuresInUseChanged);
+    int getIndexForFeature(MLFeature::FeatureType type, MLFeature::Channel channel, bool is3D, int arg1, int arg2);
+    int addFeature(MLFeature *feature);
+    bool removeFeature(int featureIndex);  //should take an index
+    float getFeatureValueAt(int x, int y, int z, int featureID);
+    float getIntensityAsFloat(int x, int y, int z);
+    QColor getRGBFloat(int x, int y, int z);
+    QString getSourceImageFeatureName();
+    MLFeature *getFeature(int featureID);  //replace with either pretty or filename calls. Do need a
     //fn that returns the MLFeature itself though
-    int GetFeatureCount();
-    int GetXSize();
-    int GetYSize();
-    int GetFeatureTileCount();
-    bool GetSourceColour();
-    void CalculateFeature(cv::Mat &mat, int sliceIndex, int featureID);
-    bool CalculateFeatureROI(
+    int getFeatureCount();
+    int getXSize();
+    int getYSize();
+    int getFeatureTileCount();
+    bool getSourceColour();
+    void calculateFeature(cv::Mat &mat, int sliceIndex, int featureID);
+    bool calculateFeatureROI(
         cv::Mat &mat,
         int sliceIndex,
         int featureID,
         const MLROISlice &roi);
 
-    cv::Mat GetWholeSliceFeature(int z, int featureIndex);
-    cv::Mat GetROISliceFeature(
+    cv::Mat getWholeSliceFeature(int z, int featureIndex);
+    cv::Mat getROISliceFeature(
         int z,
         int featureIndex,
         const MLROISlice &roi);
-    void SetFeatureInUse(int featureID, bool inUse);
-    QList<int> GetFeaturesInUse();
-    int GetRequiredXYHalo();
-    bool IsPartialFeatureTileLoggingEnabled() const;
-    void SetPartialFeatureTileLoggingEnabled(bool enabled);
+    void setFeatureInUse(int featureID, bool inUse);
+    QList<int> getFeaturesInUse();
+    int getRequiredXYHalo();
+    bool isPartialFeatureTileLoggingEnabled() const;
+    void setPartialFeatureTileLoggingEnabled(bool enabled);
     uint64 timeStamp;
-    void DumpFeatures();
-    int GetIndexForFeature(MLFeature *feature);
-    void ClearFeatures();
-    void SetFeatures(QList<MLFeature *> newFeatures);
-    void Reset();
-    void ReleaseCacheMemoryForExclusiveOperation();
-    void IncrementTimestamp();
-    void ResizeCache();
+    void dumpFeatures();
+    int getIndexForFeature(MLFeature *feature);
+    void clearFeatures();
+    void setFeatures(QList<MLFeature *> newFeatures);
+    void reset();
+    void releaseCacheMemoryForExclusiveOperation();
+    void incrementTimestamp();
+    void resizeCache();
 private:
     ProjectPtr m_project; /// The project whose slices this caches (the open one)
-    std::function<void()> m_featuresInUseChanged; /// See SetFeaturesInUseChanged()
-    uint64_t GetMemorySizeOfSlice();
+    std::function<void()> m_featuresInUseChanged; /// See setFeaturesInUseChanged()
+    uint64_t getMemorySizeOfSlice();
 
-    int AssignCacheSlot(int sliceIndex);
-    MLCachedSlice *GetSlice(int sliceIndex);
+    int assignCacheSlot(int sliceIndex);
+    MLCachedSlice *getSlice(int sliceIndex);
 
     bool sourceImageRGB;
     QList<MLCachedSlice *> cachedSlices;
@@ -111,14 +111,14 @@ private:
     QList<MLFeature *> features;
     QList<int> featureIDsInUse;
     bool partialFeatureTileLoggingEnabled = true;
-    void RebuildFeatureIDsInUse();
+    void rebuildFeatureIDsInUse();
 
     int xyBin, zBin, xSize, ySize, zSize;
     int featureSize, sourceImageSize;
 
 
-    int FindReusableCacheSlot();
-    bool IsFeatureADependency(MLFeature *feature);
+    int findReusableCacheSlot();
+    bool isFeatureADependency(MLFeature *feature);
 
 };
 

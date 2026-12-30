@@ -17,18 +17,18 @@ public:
     explicit MLAddFeature(QWidget *parent = nullptr);
     ~MLAddFeature();
 
-    void Show();
-    MLFeature *GetResult();
+    void runDialog();
+    MLFeature *getResult();
 private slots:
     void on_buttonBox_accepted();
 
-    void Refresh();
+    void refresh();
 private:
     Ui::MLAddFeature *ui;
     bool resultValid;
-    void PopulateCombos();
+    void populateCombos();
     QList<MLFeature *> dummyFeatures;
-    MLFeature *CreateNewFeature();
+    MLFeature *createNewFeature();
 };
 
 #endif // MLADDFEATURE_H

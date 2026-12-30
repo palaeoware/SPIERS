@@ -125,7 +125,7 @@ int main(int argc, char **argv)
     app.processEvents();
     QTimer::singleShot(3000, splash, &QSplashScreen::close);
 
-    MLInterface::TestML();
+    MLInterface::testML();
 
     qCDebug(lcApp) << "OpenCV enabled? " << MLInterface::enabled;
 
@@ -334,7 +334,7 @@ int main(int argc, char *argv[])
 
     qCDebug(lcApp) << "Moving to start application mainwindow...";
 
-    MLInterface::TestML();
+    MLInterface::testML();
 
     qCDebug(lcApp) << "OpenCV enabled? " << MLInterface::enabled;
 

@@ -24,34 +24,34 @@ MLFeatureContrast::MLFeatureContrast(Channel channel, bool is3D, int arg1)
     : MLFeature(FeatureType::Contrast, channel, is3D, arg1, 0)
 {}
 
-void MLFeatureContrast::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureContrast::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    int intensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity,
+    int intensity = data->getIndexForFeature(MLFeature::FeatureType::Intensity,
                                              m_channel, false, 0, 0);
-    int gaussian = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian,
+    int gaussian = data->getIndexForFeature(MLFeature::FeatureType::Gaussian,
                                             m_channel, m_is3D, m_arg1, 0);
-    CalcFeatureDifferenceOfFeatures(mat, sliceID, data, intensity, gaussian);
+    calcFeatureDifferenceOfFeatures(mat, sliceID, data, intensity, gaussian);
 }
 
-bool MLFeatureContrast::CalculateFeatureROI(
+bool MLFeatureContrast::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    const int intensity = data->GetIndexForFeature(
+    const int intensity = data->getIndexForFeature(
                               MLFeature::FeatureType::Intensity,
                               m_channel,
                               false,
                               0,
                               0);
-    const int gaussian = data->GetIndexForFeature(
+    const int gaussian = data->getIndexForFeature(
                              MLFeature::FeatureType::Gaussian,
                              m_channel,
                              m_is3D,
                              m_arg1,
                              0);
-    CalcFeatureDifferenceOfFeaturesROI(
+    calcFeatureDifferenceOfFeaturesROI(
         mat,
         sliceID,
         data,
@@ -61,7 +61,7 @@ bool MLFeatureContrast::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureContrast::GetDependencies()
+QList<MLFeature *> MLFeatureContrast::getDependencies()
 {
     QList<MLFeature *> deps;
     deps.append(new MLFeatureIntensity(m_channel));
@@ -70,17 +70,17 @@ QList<MLFeature *> MLFeatureContrast::GetDependencies()
     return deps;
 }
 
-QString MLFeatureContrast::GetPrettyName()
+QString MLFeatureContrast::getPrettyName()
 {
     return "contrast";
 }
 
-QString MLFeatureContrast::GetPrettyArgs()
+QString MLFeatureContrast::getPrettyArgs()
 {
     return QString("sigma=%1").arg(pow(2.0f, m_arg1));
 }
 
-QString MLFeatureContrast::GetPretty3D()
+QString MLFeatureContrast::getPretty3D()
 {
     if (m_is3D)
         return "3D";
@@ -88,17 +88,17 @@ QString MLFeatureContrast::GetPretty3D()
         return "2D";
 }
 
-QString MLFeatureContrast::GetTypeCodeForFile()
+QString MLFeatureContrast::getTypeCodeForFile()
 {
     return "cnt";
 }
 
-QString MLFeatureContrast::GetArgsForFile()
+QString MLFeatureContrast::getArgsForFile()
 {
     return QString("@%1").arg(m_arg1);
 }
 
-QString MLFeatureContrast::Get3DForFile()
+QString MLFeatureContrast::get3DForFile()
 {
     if (m_is3D)
         return "3";
@@ -107,7 +107,7 @@ QString MLFeatureContrast::Get3DForFile()
 }
 
 
-int MLFeatureContrast::GetDependencyDepth()
+int MLFeatureContrast::getDependencyDepth()
 {
     if (m_is3D)
         return 3;  //=>gau3=>gau2>=int
@@ -116,13 +116,13 @@ int MLFeatureContrast::GetDependencyDepth()
 }
 
 
-QString MLFeatureContrast::GetArg1SetupString(int v)
+QString MLFeatureContrast::getArg1SetupString(int v)
 {
     return QString("sigma=%1")
            .arg(pow(2.0f, v));
 }
 
-QString MLFeatureContrast::GetArg2SetupString(int)
+QString MLFeatureContrast::getArg2SetupString(int)
 {
     return "";
 }

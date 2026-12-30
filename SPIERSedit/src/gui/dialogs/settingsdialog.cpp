@@ -70,7 +70,7 @@ void SettingsDialog::on_buttonBox_accepted()
     const ProjectPtr project = requireProject();
     appSettings().setCacheMemoryMB(SpinBoxCache->value());
     appSettings().setMlCacheMemoryGB(spinBoxCacheMemMLGb->value());
-    g_mainWindow->mlInterface()->ResizeCache();
+    g_mainWindow->mlInterface()->resizeCache();
     appSettings().setUndoMemoryMB(SpinBoxUndo->value());
     appSettings().setUndoTimerSeconds(SpinBoxUndoTimer->value());
     appSettings().setAutoSaveMinutes(AutoSave->value());

@@ -30,7 +30,7 @@ BeamHardening::BeamHardening()
     sampleBufferSize = -1;  //this is an internal code for 'no data'
 }
 
-void BeamHardening::SetParams(int x, int y, int radius, int adjust)
+void BeamHardening::setParams(int x, int y, int radius, int adjust)
 {
     cx = x;
     cy = y;
@@ -39,7 +39,7 @@ void BeamHardening::SetParams(int x, int y, int radius, int adjust)
 }
 
 //Get the sample, and compute the correction buffer
-void BeamHardening::Measure(Project &project, const QList<int> &selectedSlices, int cX, int cY, const std::function<void(const QString &)> &showText, int radius)
+void BeamHardening::measure(Project &project, const QList<int> &selectedSlices, int cX, int cY, const std::function<void(const QString &)> &showText, int radius)
 {
     const ProjectGeometry geometry = project.geometry();
 
@@ -76,7 +76,7 @@ void BeamHardening::Measure(Project &project, const QList<int> &selectedSlices, 
         //for each file
         showText(QString("Measuring file %1 of %2").arg(++thisFcount).arg(fileCount));
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
-        pixelCount += Sample(project, i, cX, cY);
+        pixelCount += sample(project, i, cX, cY);
     }
 
     if (pixelCount == 0)
@@ -85,7 +85,7 @@ void BeamHardening::Measure(Project &project, const QList<int> &selectedSlices, 
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
-        loadSliceData(project, project.currentFile()); //Sample(project) loaded other slices: the current one back
+        loadSliceData(project, project.currentFile()); //sample(project) loaded other slices: the current one back
         return;
     }
 
@@ -114,7 +114,7 @@ void BeamHardening::Measure(Project &project, const QList<int> &selectedSlices, 
         free(sampleBuffer); //free the memory
         free(sampleCountBuffer);
         sampleBufferSize = -1; //and reset to 'no data'
-        loadSliceData(project, project.currentFile()); //Sample(project) loaded other slices: the current one back
+        loadSliceData(project, project.currentFile()); //sample(project) loaded other slices: the current one back
         return;
     }
 
@@ -136,7 +136,7 @@ void BeamHardening::Measure(Project &project, const QList<int> &selectedSlices, 
 
 }
 
-bool BeamHardening::HasSample()
+bool BeamHardening::hasSample()
 {
     if (sampleBufferSize == -1)
         return false;
@@ -144,7 +144,7 @@ bool BeamHardening::HasSample()
         return true;
 }
 
-int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y, const ProjectGeometry &geometry)
+int BeamHardening::getCorrectionAtWorkingImageCoordinates(int x, int y, const ProjectGeometry &geometry)
 {
     x *= geometry.colMonoScale;
     y *= geometry.colMonoScale;
@@ -163,7 +163,7 @@ int BeamHardening::GetCorrectionAtWorkingImageCoordinates(int x, int y, const Pr
 }
 
 
-long BeamHardening::Sample(Project &project, int slice, int centerX, int centerY)
+long BeamHardening::sample(Project &project, int slice, int centerX, int centerY)
 {
     PixelBuffersLocker pixelsLocker(project);
     QImage &colourBuffer = project.colourArray();
@@ -176,7 +176,7 @@ long BeamHardening::Sample(Project &project, int slice, int centerX, int centerY
     for (int x = 0; x < geometry.cwidth; x++)
         for (int y = 0; y < geometry.cheight; y++)
         {
-            if (IsLocked(x, y, geometry, lockBuffer))
+            if (isLocked(x, y, geometry, lockBuffer))
             {
                 //work out distance
                 int dx = x - centerX;
@@ -197,7 +197,7 @@ long BeamHardening::Sample(Project &project, int slice, int centerX, int centerY
 
 //check for pixel lock
 //Called per pixel: the caller passes its geometry copy and the lock buffer
-bool BeamHardening::IsLocked(int x, int y, const ProjectGeometry &geometry, const QByteArray &lockBuffer)
+bool BeamHardening::isLocked(int x, int y, const ProjectGeometry &geometry, const QByteArray &lockBuffer)
 {
     int xWk = x / geometry.colMonoScale;
     int yWk = y / geometry.colMonoScale;

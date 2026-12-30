@@ -29,23 +29,23 @@ MLFeatureIntensity::MLFeatureIntensity(Channel channel)
 
 }
 
-void MLFeatureIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureIntensity::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     if (m_channel == MLFeature::Channel::Intensity)
-        CalcFeatureIntensity(mat, sliceID, data);
+        calcFeatureIntensity(mat, sliceID, data);
     else
-        CalcFeatureColor(mat, sliceID, data);
+        calcFeatureColor(mat, sliceID, data);
 }
 
-bool MLFeatureIntensity::CalculateFeatureROI(
+bool MLFeatureIntensity::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
     Q_ASSERT(mat.type() == CV_32F);
-    Q_ASSERT(mat.cols == data->GetXSize());
-    Q_ASSERT(mat.rows == data->GetYSize());
+    Q_ASSERT(mat.cols == data->getXSize());
+    Q_ASSERT(mat.rows == data->getYSize());
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
     {
@@ -66,12 +66,12 @@ bool MLFeatureIntensity::CalculateFeatureROI(
                     if (m_channel == MLFeature::Channel::Intensity)
                     {
                         outRow[x] =
-                            data->GetIntensityAsFloat(x, y, sliceID);
+                            data->getIntensityAsFloat(x, y, sliceID);
                         continue;
                     }
 
                     const QColor colour =
-                        data->GetRGBFloat(x, y, sliceID);
+                        data->getRGBFloat(x, y, sliceID);
                     switch (m_channel)
                     {
                     case MLFeature::Channel::Red:
@@ -101,10 +101,10 @@ bool MLFeatureIntensity::CalculateFeatureROI(
     return false;
 }
 
-void MLFeatureIntensity::CalcFeatureIntensity(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureIntensity::calcFeatureIntensity(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    int xSize = data->GetXSize();
-    int ySize = data->GetYSize();
+    int xSize = data->getXSize();
+    int ySize = data->getYSize();
 
     for (int y = 0; y < ySize; y++)
     {
@@ -115,15 +115,15 @@ void MLFeatureIntensity::CalcFeatureIntensity(cv::Mat &mat, int sliceID, MLCache
             );
         for (int x = 0; x < xSize; x++)
         {
-            mat.at<float>(y, x) = data->GetIntensityAsFloat(x, y, sliceID);
+            mat.at<float>(y, x) = data->getIntensityAsFloat(x, y, sliceID);
         }
     }
 }
 
-void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureIntensity::calcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    int xSize = data->GetXSize();
-    int ySize = data->GetYSize();
+    int xSize = data->getXSize();
+    int ySize = data->getYSize();
 
     switch (m_channel)
     {
@@ -142,7 +142,7 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
                 );
             for (int x = 0; x < xSize; x++)
             {
-                mat.at<float>(y, x) = data->GetRGBFloat(x, y, sliceID).redF();
+                mat.at<float>(y, x) = data->getRGBFloat(x, y, sliceID).redF();
             }
         }
         break;
@@ -157,7 +157,7 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
                 );
             for (int x = 0; x < xSize; x++)
             {
-                mat.at<float>(y, x) = data->GetRGBFloat(x, y, sliceID).greenF();
+                mat.at<float>(y, x) = data->getRGBFloat(x, y, sliceID).greenF();
             }
         }
         break;
@@ -172,7 +172,7 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
                 );
             for (int x = 0; x < xSize; x++)
             {
-                mat.at<float>(y, x) = data->GetRGBFloat(x, y, sliceID).blueF();
+                mat.at<float>(y, x) = data->getRGBFloat(x, y, sliceID).blueF();
             }
         }
         break;
@@ -187,7 +187,7 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
                 );
             for (int x = 0; x < xSize; x++)
             {
-                QColor c = data->GetRGBFloat(x, y, sliceID);
+                QColor c = data->getRGBFloat(x, y, sliceID);
                 mat.at<float>(y, x) = c.redF() - c.greenF();
             }
         }
@@ -203,7 +203,7 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
                 );
             for (int x = 0; x < xSize; x++)
             {
-                QColor c = data->GetRGBFloat(x, y, sliceID);
+                QColor c = data->getRGBFloat(x, y, sliceID);
                 mat.at<float>(y, x) = c.greenF() - c.blueF();
             }
         }
@@ -214,61 +214,61 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
 }
 
 
-QString MLFeatureIntensity::GetPrettyName()
+QString MLFeatureIntensity::getPrettyName()
 {
     return "intensity";
 }
 
-QString MLFeatureIntensity::GetPrettyArgs()
+QString MLFeatureIntensity::getPrettyArgs()
 {
     return "";
 }
 
-QString MLFeatureIntensity::GetPretty3D()
+QString MLFeatureIntensity::getPretty3D()
 {
     return "";
 }
 
 
-QString MLFeatureIntensity::Get3DForFile()
+QString MLFeatureIntensity::get3DForFile()
 {
     return "";
 }
 
-QString MLFeatureIntensity::GetTypeCodeForFile()
+QString MLFeatureIntensity::getTypeCodeForFile()
 {
     return "int";
 }
 
-QString MLFeatureIntensity::GetArgsForFile()
+QString MLFeatureIntensity::getArgsForFile()
 {
     return "";
 }
 
-QList<MLFeature *> MLFeatureIntensity::GetDependencies()
+QList<MLFeature *> MLFeatureIntensity::getDependencies()
 {
     return QList<MLFeature *>();  //no dependecies
 }
 
 
-int MLFeatureIntensity::GetDependencyDepth()
+int MLFeatureIntensity::getDependencyDepth()
 {
     return 0; //intensity never has dependencies
 }
 
 
-QString MLFeatureIntensity::GetArg1SetupString(int)
+QString MLFeatureIntensity::getArg1SetupString(int)
 {
     return "";
 }
 
-QString MLFeatureIntensity::GetArg2SetupString(int)
+QString MLFeatureIntensity::getArg2SetupString(int)
 {
     return "";
 }
 
 
-int MLFeatureIntensity::GetMinMaxForArgs(int, bool)
+int MLFeatureIntensity::getMinMaxForArgs(int, bool)
 {
     return 0;
 }

@@ -24,8 +24,8 @@ MoreDialog::MoreDialog(QWidget *parent, Qt::WindowFlags f)
 {
     setupUi(this);
 
-    connect(buttonBox, &QDialogButtonBox::accepted, this, &MoreDialog::OK_Click);
-    connect(buttonBox, &QDialogButtonBox::rejected, this, &MoreDialog::Cancel_Click);
+    connect(buttonBox, &QDialogButtonBox::accepted, this, &MoreDialog::okClick);
+    connect(buttonBox, &QDialogButtonBox::rejected, this, &MoreDialog::cancelClick);
 
     //now set up the list
     const QList<RecentFiles> recentFiles = appSettings().recentFiles();
@@ -33,7 +33,7 @@ MoreDialog::MoreDialog(QWidget *parent, Qt::WindowFlags f)
         listWidget->addItem(rf.file);
 }
 
-void MoreDialog::OK_Click()
+void MoreDialog::okClick()
 {
     QListWidgetItem *retitem;
     retitem = listWidget->currentItem();
@@ -43,7 +43,7 @@ void MoreDialog::OK_Click()
 }
 
 
-void MoreDialog::Cancel_Click()
+void MoreDialog::cancelClick()
 {
     cancelled = true;
     close();

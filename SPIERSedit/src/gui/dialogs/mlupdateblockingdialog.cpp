@@ -68,7 +68,7 @@ MLUpdateBlockingDialog::MLUpdateBlockingDialog(QWidget *parent)
     QPushButton *cancelBtn = new QPushButton("Cancel", this);
 
     connect(cancelBtn, &QPushButton::clicked,
-            this, &MLUpdateBlockingDialog::Cancelled);
+            this, &MLUpdateBlockingDialog::markCancelled);
 
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->addWidget(m_highLevelLabel);
@@ -120,7 +120,7 @@ QString MLUpdateBlockingDialog::animatedText(const QString &baseText)
     return baseText + dots;
 }
 
-void MLUpdateBlockingDialog::Cancelled()
+void MLUpdateBlockingDialog::markCancelled()
 {
     cancelled = true;
 }

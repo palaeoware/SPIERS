@@ -63,7 +63,7 @@ private:
     static QString animatedText(const QString &baseText);
 
 private slots:
-    void Cancelled();
+    void markCancelled();
 };
 
 #endif // MLUPDATEBLOCKINGDIALOG_H

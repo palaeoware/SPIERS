@@ -51,7 +51,7 @@ bool MainWindow::applyMaskFloodFill(int x, int y, int maskId)
     makeUndo(QString());
 
     QString errorMessage;
-    const bool changed = m_mlInterface->FloodFillMask(
+    const bool changed = m_mlInterface->floodFillMask(
                              x,
                              y,
                              maskId,
@@ -217,7 +217,7 @@ void MainWindow::applyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
     if (activationChanged)
     {
         project->resetFilesDirty();
-        guiState().rangeScene()->Refresh();
+        guiState().rangeScene()->refresh();
     }
     outputObjectsPanel->refresh(); //output object names come from masks and segments
     showImage(graphicsView);

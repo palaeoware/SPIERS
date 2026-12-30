@@ -56,7 +56,7 @@ SliceScene::SliceScene() : QGraphicsScene()
     maskFloodFillStroke = false;
 }
 
-void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
+void SliceScene::doMouse(int x, int y, StrokeButton PressedButton)
 {
     const ProjectPtr project = requireProject();
     PixelBuffersLocker pixelsLocker(*project);
@@ -97,7 +97,7 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
         if (button != StrokeButton::None)
         {
             m_dragMoves++;
-            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
+            doAction(guiState().lastMouseX(), guiState().lastMouseY());
         }
     }
     else
@@ -108,7 +108,7 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
 
         if (PressedButton == StrokeButton::None && button != StrokeButton::None)
         {
-            MouseUp();    //no button
+            mouseUp();    //no button
             return;
         }
         //catch new button presses
@@ -116,7 +116,7 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
         {
             m_dragMoves = 0;
             button = StrokeButton::Left;
-            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
+            doAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
 
@@ -124,7 +124,7 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
         {
             m_dragMoves = 0;
             button = StrokeButton::Right;
-            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
+            doAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
 
@@ -135,23 +135,23 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
             m_panLastX = guiState().lastMouseX();
             m_panLastY = guiState().lastMouseY();
 
-            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
+            doAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
 
         //catch button swaps
         if (PressedButton == StrokeButton::Left  && button == StrokeButton::Right)
         {
-            MouseUp();
+            mouseUp();
             button = StrokeButton::Left;
-            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
+            doAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
         if (PressedButton == StrokeButton::Right  && button == StrokeButton::Left)
         {
-            MouseUp();
+            mouseUp();
             button = StrokeButton::Right;
-            DoAction(guiState().lastMouseX(), guiState().lastMouseY());
+            doAction(guiState().lastMouseX(), guiState().lastMouseY());
             return;
         }
     }
@@ -166,7 +166,7 @@ void SliceScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 
     x = static_cast<int>(position.x());
     y = static_cast<int>(position.y());
-    DoMouse(x, y, button); //pass existing button value
+    doMouse(x, y, button); //pass existing button value
 
     //do info stuff
     if (project->panelSettings().showInfo)
@@ -176,7 +176,7 @@ void SliceScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 }
 
 
-void SliceScene::DoAction(int x, int y)
+void SliceScene::doAction(int x, int y)
 //Brushing action required - work it out, call appropriate brush
 {
     const ProjectPtr project = requireProject();
@@ -194,7 +194,7 @@ void SliceScene::DoAction(int x, int y)
             if (project->currentMode() == EditMode::Recalc && g_mainWindow->generationPanel->method() == GenerationMethod::MachineLearning)
             {
                 showMessageBox("The 3D recalc brush is not currently supported for ML generation - use the 2D brush.");
-                MouseUp();
+                mouseUp();
                 return;
             }
             g_mainWindow->makeUndo(QString()); //edits made before the stroke are their own step
@@ -342,7 +342,7 @@ void SliceScene::mousePressEvent(QGraphicsSceneMouseEvent *event )
         && (event->modifiers().testFlag(Qt::ControlModifier)
             || g_mainWindow->maskFloodFillForAllClicks());
 
-    DoMouse(x, y, but);
+    doMouse(x, y, but);
     return;
 }
 
@@ -402,7 +402,7 @@ void SliceScene::finishThreeDStroke()
     guiState().setRedrawNeeded(true);
 }
 
-void SliceScene::MouseUp()
+void SliceScene::mouseUp()
 //Handle mouse release - mainly resetting of dirty array
 {
     const ProjectPtr project = requireProject();
@@ -449,6 +449,6 @@ void SliceScene::mouseReleaseEvent ( QGraphicsSceneMouseEvent *event )
 
     x = static_cast<int>(position.x());
     y = static_cast<int>(position.y());
-    MouseUp();
+    mouseUp();
 
 }

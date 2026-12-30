@@ -63,7 +63,7 @@ ResampleDialog::ResampleDialog(QWidget *parent, Qt::WindowFlags f)
     SpinBoxZ->setValue(slices.zsparsity);
 }
 
-int ResampleDialog::ClosestTo(QString NewFileString)
+int ResampleDialog::closestTo(QString NewFileString)
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
@@ -215,7 +215,7 @@ void ResampleDialog::on_buttonBox_accepted()
 
             if (project->slices().files.indexOf(NewFiles[i]) == -1)
             {
-                int c = ClosestTo(NewFiles[i]); //c is index of correct file in FullFiles
+                int c = closestTo(NewFiles[i]); //c is index of correct file in FullFiles
 
                 if (CheckBoxInterpolateCurves->isChecked())
                 {
@@ -585,16 +585,16 @@ void ResampleDialog::on_buttonBox_accepted()
         close();
         readProjectFile(*project);
         guiState().setActive(false);
-        guiState().brush().Brush_Flag_Restart();
+        guiState().brush().brushFlagRestart();
         clearImages();
         g_mainWindow->setUpGUIFromSettings();
         g_mainWindow->start();
     }
 
     reportBlankedSlices(blankedSlices, QStringLiteral("masks or locks"));
-    g_mainWindow->mlInterface()->ResetRFAndSample();
-    g_mainWindow->mlInterface()->RemoveAllCacheFiles(true);
-    g_mainWindow->mlInterface()->ResetCachedData();
+    g_mainWindow->mlInterface()->resetRFAndSample();
+    g_mainWindow->mlInterface()->removeAllCacheFiles(true);
+    g_mainWindow->mlInterface()->resetCachedData();
     guiState().setTimersPaused(false);
 }
 

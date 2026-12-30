@@ -32,9 +32,9 @@ Rules:
     project cannot change under it. A new such loop does the same (or shows an application-modal dialog).
   - A lambda that runs later (`connect`, `QTimer::singleShot`, a stored handler) looks the project up when it runs,
     never captures the local.
-  - Objects that live through a run hold a `ProjectPtr`: `MLInterface` (given the open project by `SetProject()`,
+  - Objects that live through a run hold a `ProjectPtr`: `MLInterface` (given the open project by `setProject()`,
     which `MainWindow` calls at start and in `replaceWithFreshProject()`), the ML cache `MLCachedAccess` (the open
-    project, passed on by `SetProject()` so a replaced project is freed at once; features use `data->project()`), the generation undo recorder, and the workers (below).
+    project, passed on by `setProject()` so a replaced project is freed at once; features use `data->project()`), the generation undo recorder, and the workers (below).
   The full check (`spiersedit-testing.md`) searches for a lookup outside `gui/`.
 - A new saved preference goes in `AppSettings` with its getter, setter and its key in `load()`/`save()`.
   Keep the original `QSettings` key and default when moving an existing value.
@@ -57,7 +57,7 @@ Rules:
   deleted while another project is open. A command that removes a segment-linked curve calls
   `Curve::markSegmentSlicesChanged()` itself.
   Nor do they hold scene items: the range histogram keeps one bar per segment (`RangeHistogramScene::m_segmentBars`,
-  matched to the segments by index in `Refresh()`).
+  matched to the segments by index in `refresh()`).
 - A thread that holds a `ProjectPtr` keeps that project alive after it is replaced. A worker must check
   `ProjectManager::current() != m_project` and stop when its project is no longer current.
 
@@ -211,7 +211,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   slice's record with the step's (changes XOR; old value from the first where it changed the byte, else the second),
   also within one step (a range drag generates twice). The large undo answer is asked once a step and reused by a
   change that continues the run (`GuiState::largeUndoRunAnswer()`: label and history revision, as merging checks).
-  A question box during a range drag swallows the mouse release: `RangeHistogramScene::DoMouse()` ends the drag if a
+  A question box during a range drag swallows the mouse release: `RangeHistogramScene::doMouse()` ends the drag if a
   question was shown (`largeUndoQuestionsShown()`) and no button is held.
 - "Move item to group" waits for a group to be picked (`OutputObjectsPanel::beginRegroupMode()`, objects marked
   `tempSelected`). `outputObjectsPanel->endRegroupMode()` ends the wait in Undo, Redo, `start()` and `replaceWithFreshProject()`: anything that can
@@ -321,7 +321,7 @@ file is removed and the feature computed again. Inside a `CacheFailureBatch` (ea
 failures are collected and the user warned once at its end, unless they ticked "Don't warn me again" (this session).
 A new machine-learning run that reads or writes cache files opens a batch too.
 `MLCachedAccess` throws `MLCacheTooSmall` when the features in use reach more slices than the cache holds; every
-`MLInterface` run catches it (`RunStoppingIfCacheTooSmall()`, the flood fill, the recalc brush's probability cache)
+`MLInterface` run catches it (`runStoppingIfCacheTooSmall()`, the flood fill, the recalc brush's probability cache)
 and stops with a message. A new run must catch it too: nothing else does, and an uncaught one ends the program.
 Tests reach them with `DialogResponder` (the `Failures` suite; machine learning in `Generation`).
 
@@ -333,9 +333,9 @@ already open) gives the stand-in once. A new writer of slice files checks `fileU
 Resample is the exception: the old files no longer fit the new size, so an unreadable slice gets blank files at the
 new size (`WorkingFileRead::Unreadable` from the direct loads; blank segments for an unreadable source) and the user
 is told which slices. A whole file written directly (`writeMasksFileDirect()`, `writeLocksFileDirect()`) clears the mark. Machine
-learning asks the same question for a source image it cannot read (`MLFileIO::LoadMatFromImageFile()`). While any
+learning asks the same question for a source image it cannot read (`MLFileIO::loadMatFromImageFile()`). While any
 source image is unreadable it writes and removes no cache file (3D features of other slices may use the black one);
-once one reads again, the next run forgets everything it worked out meanwhile (`DropStandInsIfFilesReadAgain()`).
+once one reads again, the next run forgets everything it worked out meanwhile (`dropStandInsIfFilesReadAgain()`).
 
 ## Source folders
 
@@ -361,11 +361,11 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 Put a new file in the folder of its area and list it in `spierseditsources.pri` with its folder.
 Aim: nothing outside `gui/` includes a `gui/` header. `processing/display` and `processing/curves` now compute only
 (their drawing is in `gui/views/sliceimage` and `gui/views/curvemarkers`; questions and progress come in as callbacks,
-as in `killNode()`, `generateLabels()` and `BeamHardening::Measure()`). `app/globals.h` includes no widget or window header:
+as in `killNode()`, `generateLabels()` and `BeamHardening::measure()`). `app/globals.h` includes no widget or window header:
 include what a file uses (`project/projectmanager.h` for `requireProject()`, `mainwindow.h` for `g_mainWindow`).
 ML work reports progress through `MLProgress` (`ml/mlprogress.h`); `MainWindow` sets its listener, the ML dialog, at
 start, as it sets `SliceWriter`'s failure handler. `MLInterface` takes the selected slices and options as values, asks
-its questions through callbacks (`DoPreset()`, `Generate()`, `RemoveAllCacheFiles()`) and tells an `MLInterfaceListener`
+its questions through callbacks (`doPreset()`, `generate()`, `removeAllCacheFiles()`) and tells an `MLInterfaceListener`
 (the `GenerationPanel`, set by `MainWindow`) when the feature table, the status line or the slice image need redrawing.
 `io/fileio.cpp` reads the `.spe` into `Project` only (notes, `windowLayout()`, `mlSettings()`, `mlFeatureList()`);
 `MainWindow::setUpGUIFromSettings()` shows them (`showSavedLayoutAndMLSettings()`: an empty layout or an unset ML value,

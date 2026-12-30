@@ -26,8 +26,8 @@ class MLFeature
 {
 public:
     virtual ~MLFeature() = default;
-    virtual void CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data) = 0; //makes class abstract
-    virtual bool CalculateFeatureROI(
+    virtual void calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data) = 0; //makes class abstract
+    virtual bool calculateFeatureROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
@@ -66,33 +66,33 @@ public:
     };
 
     MLFeature(FeatureType type, Channel channel, bool is3D, int arg1 = 0, int arg2 = 0);
-    virtual QList<MLFeature *>GetDependencies() = 0;
-    virtual QString GetPrettyName() = 0;
-    virtual QString GetPrettyArgs() = 0;
-    QString GetPrettyChannel();
-    static QString GetPrettyChannel(Channel i);
-    virtual QString GetPretty3D() = 0;
-    virtual int GetDependencyDepth() = 0;
-    virtual QString GetArg1SetupString(int v) = 0;
-    virtual QString GetArg2SetupString(int v) = 0;
-    bool IsSelected();
-    void SetSelected(bool selected);
-    FeatureType GetType();
-    Channel GetChannel();
-    int GetArg1();
-    int GetArg2();
+    virtual QList<MLFeature *> getDependencies() = 0;
+    virtual QString getPrettyName() = 0;
+    virtual QString getPrettyArgs() = 0;
+    QString getPrettyChannel();
+    static QString getPrettyChannel(Channel i);
+    virtual QString getPretty3D() = 0;
+    virtual int getDependencyDepth() = 0;
+    virtual QString getArg1SetupString(int v) = 0;
+    virtual QString getArg2SetupString(int v) = 0;
+    bool isSelected();
+    void setSelected(bool selected);
+    FeatureType getType();
+    Channel getChannel();
+    int getArg1();
+    int getArg2();
     bool is3D();
-    QString GetEncodedNameForFile();
+    QString getEncodedNameForFile();
 
-    QString GetPrettyFullName();
-    bool Compare(FeatureType type, Channel channel, bool is3D, int arg1, int arg2);
-    bool Compare(MLFeature *other);
-    QString Dump();
-    void SetImportance(int percent);
-    int GetImportance();
-    int GetXYSupportRadius() const;
-    static MLFeature *CreateFromData(FeatureType type, Channel channel, bool is3D, int arg1, int arg2);
-    virtual int GetMinMaxForArgs(int arg, bool max);
+    QString getPrettyFullName();
+    bool compare(FeatureType type, Channel channel, bool is3D, int arg1, int arg2);
+    bool compare(MLFeature *other);
+    QString dump();
+    void setImportance(int percent);
+    int getImportance();
+    int getXYSupportRadius() const;
+    static MLFeature *createFromData(FeatureType type, Channel channel, bool is3D, int arg1, int arg2);
+    virtual int getMinMaxForArgs(int arg, bool max);
 protected:
     FeatureType m_type;
     Channel m_channel;
@@ -102,77 +102,77 @@ protected:
     int m_arg2;
     int m_importancePercent;
 
-    virtual QString GetTypeCodeForFile() = 0;
-    QString GetChannelCodeForFile();
-    virtual QString GetArgsForFile() = 0;
-    virtual QString Get3DForFile() = 0;
+    virtual QString getTypeCodeForFile() = 0;
+    QString getChannelCodeForFile();
+    virtual QString getArgsForFile() = 0;
+    virtual QString get3DForFile() = 0;
 
-    void CalcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
+    void calcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
                                          MLCachedAccess *data, int featureIndex1, int featureIndex2);
-    void CalcFeatureDifferenceOfFeaturesROI(
+    void calcFeatureDifferenceOfFeaturesROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
         int featureIndex1,
         int featureIndex2,
         const MLROISlice &roi);
-    void CalcLocalMean2D(Project &project, cv::Mat &out, const cv::Mat &in, int radiusLog2);
-    void CalcZMean(Project &project, cv::Mat &out, const QVector<cv::Mat> &slicesIn, int centralSliceIndex, int radiusLog2);
+    void calcLocalMean2D(Project &project, cv::Mat &out, const cv::Mat &in, int radiusLog2);
+    void calcZMean(Project &project, cv::Mat &out, const QVector<cv::Mat> &slicesIn, int centralSliceIndex, int radiusLog2);
 
-    void CalcLaplacian2D(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void calcLaplacian2D(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
 
-    void CalcSecondDerivativeXX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
-    void CalcSecondDerivativeYY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
-    void CalcSecondDerivativeXY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void calcSecondDerivativeXX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void calcSecondDerivativeYY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void calcSecondDerivativeXY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
 
-    void CalcSecondDerivativeZZ(Project &project, cv::Mat &out,
+    void calcSecondDerivativeZZ(Project &project, cv::Mat &out,
                                 const QVector<cv::Mat> &slicesIn,
                                 int centralSliceIndex,
                                 float scaleFactor = 1.0f);
 
-    void CalcSecondDerivativeXZ(Project &project, cv::Mat &out,
+    void calcSecondDerivativeXZ(Project &project, cv::Mat &out,
                                 const QVector<cv::Mat> &slicesIn,
                                 int centralSliceIndex,
                                 float scaleFactor = 1.0f);
 
-    void CalcSecondDerivativeYZ(Project &project, cv::Mat &out,
+    void calcSecondDerivativeYZ(Project &project, cv::Mat &out,
                                 const QVector<cv::Mat> &slicesIn,
                                 int centralSliceIndex,
                                 float scaleFactor = 1.0f);
 
-    void CalcGaussian1DKernel(QVector<float> &kernel, float sigma);
-    void CalcGaussian2D(Project &project, cv::Mat &out, const cv::Mat &in, float sigma);
-    void CalcFirstDerivativeX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
-    void CalcFirstDerivativeY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
-    void CalcFirstDerivativeZ(Project &project, cv::Mat &out, const QVector<cv::Mat> &slicesIn, int centralSliceIndex, float scaleFactor = 1.0f);
-    void CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
+    void calcGaussian1DKernel(QVector<float> &kernel, float sigma);
+    void calcGaussian2D(Project &project, cv::Mat &out, const cv::Mat &in, float sigma);
+    void calcFirstDerivativeX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void calcFirstDerivativeY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor = 1.0f);
+    void calcFirstDerivativeZ(Project &project, cv::Mat &out, const QVector<cv::Mat> &slicesIn, int centralSliceIndex, float scaleFactor = 1.0f);
+    void calcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
                                       MLCachedAccess *data, int featureIndex1, int featureIndex2);
-    void CalcTensorComponentROI(
+    void calcTensorComponentROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
         int component,
         int radiusLog2,
         const MLROISlice &roi);
-    void CalcTensorTraceROI(
+    void calcTensorTraceROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
         FeatureType componentType,
         const MLROISlice &roi);
-    void CalcTensorDeterminantROI(
+    void calcTensorDeterminantROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
         FeatureType componentType,
         const MLROISlice &roi);
-    void CalcTensorCoherenceROI(
+    void calcTensorCoherenceROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
         FeatureType componentType,
         const MLROISlice &roi);
 
-    void CalcMatrixProduct(Project &project, cv::Mat &out, const cv::Mat &in1, const cv::Mat &in2);
+    void calcMatrixProduct(Project &project, cv::Mat &out, const cv::Mat &in1, const cv::Mat &in2);
 
 };

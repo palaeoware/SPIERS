@@ -31,7 +31,7 @@ public:
     QString fname;
     bool cancelled;
 private slots:
-    void OK_Click();
-    void Cancel_Click();
+    void okClick();
+    void cancelClick();
 };
 #endif // MOREDIALOG_H

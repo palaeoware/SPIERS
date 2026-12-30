@@ -65,7 +65,7 @@ public:
     QList<bool> useSegs;                    /// Per-segment usage flag
     QList<OutputObject *> mergeObjects;     /// Objects to merge with
 
-    void SetUpForRender(Project &project);
+    void setUpForRender(Project &project);
 };
 
 #endif // OUTPUTOBJECT_H

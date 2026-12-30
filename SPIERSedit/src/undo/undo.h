@@ -252,9 +252,9 @@ public:
     /// Bytes of data stored by this step (the undo history counts them)
     qint64 dataSize() const;
     /// Marks this step's state changed, or, for a slice change, goes back to its slice through @p goToSlice (the slice index)
-    void Undo(Project &project, const std::function<void(int)> &goToSlice);
-    /// As Undo(), forward: a slice change goes to the slice it moved to
-    void Redo(Project &project, const std::function<void(int)> &goToSlice);
+    void undo(Project &project, const std::function<void(int)> &goToSlice);
+    /// As undo(), forward: a slice change goes to the slice it moved to
+    void redo(Project &project, const std::function<void(int)> &goToSlice);
     int fileNumber; //if this ISN'T -1 then it's index of file moved to - a move event in fact
     int fileTo; //move To this (for redo)
     QList<UndoCurveChange> curveChanges;    /// How the curves changed since the step before (on any slice)

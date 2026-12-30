@@ -56,32 +56,32 @@ MLFeature::MLFeature(FeatureType type, Channel channel, bool is3D, int arg1, int
 }
 
 
-bool MLFeature::IsSelected()
+bool MLFeature::isSelected()
 {
     return m_isSelected;
 }
 
-void MLFeature::SetSelected(bool selected)
+void MLFeature::setSelected(bool selected)
 {
     m_isSelected = selected;
 }
 
-MLFeature::FeatureType MLFeature::GetType()
+MLFeature::FeatureType MLFeature::getType()
 {
     return m_type;
 }
 
-MLFeature::Channel MLFeature::GetChannel()
+MLFeature::Channel MLFeature::getChannel()
 {
     return m_channel;
 }
 
-int MLFeature::GetArg1()
+int MLFeature::getArg1()
 {
     return m_arg1;
 }
 
-int MLFeature::GetArg2()
+int MLFeature::getArg2()
 {
     return m_arg2;
 }
@@ -92,26 +92,26 @@ bool MLFeature::is3D()
 }
 
 
-QString MLFeature::GetEncodedNameForFile()
+QString MLFeature::getEncodedNameForFile()
 {
     return QString("%1%2@%3%4")
-           .arg(GetTypeCodeForFile())
-           .arg(Get3DForFile())
-           .arg(GetChannelCodeForFile())
-           .arg(GetArgsForFile());
+           .arg(getTypeCodeForFile())
+           .arg(get3DForFile())
+           .arg(getChannelCodeForFile())
+           .arg(getArgsForFile());
 }
 
-QString MLFeature::GetPrettyFullName()
+QString MLFeature::getPrettyFullName()
 {
     return QString("%1 %2 (%3) %4")
-           .arg(GetPrettyName())
-           .arg(GetPretty3D())
-           .arg(GetPrettyChannel())
-           .arg(GetPrettyArgs());
+           .arg(getPrettyName())
+           .arg(getPretty3D())
+           .arg(getPrettyChannel())
+           .arg(getPrettyArgs());
 }
 
 //returns true if they are the same
-bool MLFeature::Compare(FeatureType type, Channel channel, bool is3D, int arg1, int arg2)
+bool MLFeature::compare(FeatureType type, Channel channel, bool is3D, int arg1, int arg2)
 {
     if (type != m_type) return false;
     if (channel != m_channel) return false;
@@ -121,12 +121,12 @@ bool MLFeature::Compare(FeatureType type, Channel channel, bool is3D, int arg1, 
     return true;
 }
 
-bool MLFeature::Compare(MLFeature *other)
+bool MLFeature::compare(MLFeature *other)
 {
-    return Compare(other->GetType(), other->GetChannel(), other->is3D(), other->GetArg1(), other->GetArg2());
+    return compare(other->getType(), other->getChannel(), other->is3D(), other->getArg1(), other->getArg2());
 }
 
-QString MLFeature::Dump()
+QString MLFeature::dump()
 {
     return QString("type:%1 channel:%2  3d:%3  arg1:%4")
            .arg(static_cast<int>(m_type))
@@ -135,28 +135,28 @@ QString MLFeature::Dump()
            .arg(m_arg1);
 }
 
-void MLFeature::SetImportance(int percent)
+void MLFeature::setImportance(int percent)
 {
     m_importancePercent = percent;
 }
 
 
-int MLFeature::GetImportance()
+int MLFeature::getImportance()
 {
     return m_importancePercent;
 }
 
-bool MLFeature::CalculateFeatureROI(
+bool MLFeature::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &)
 {
-    CalculateFeature(mat, sliceID, data);
+    calculateFeature(mat, sliceID, data);
     return true;
 }
 
-int MLFeature::GetXYSupportRadius() const
+int MLFeature::getXYSupportRadius() const
 {
     switch (m_type)
     {
@@ -191,7 +191,7 @@ int MLFeature::GetXYSupportRadius() const
     }
 }
 
-MLFeature *MLFeature::CreateFromData(FeatureType type, Channel channel, bool is3D, int arg1, int arg2)
+MLFeature *MLFeature::createFromData(FeatureType type, Channel channel, bool is3D, int arg1, int arg2)
 {
     switch (type)
     {
@@ -254,7 +254,7 @@ MLFeature *MLFeature::CreateFromData(FeatureType type, Channel channel, bool is3
 }
 
 //Default - works for one sigma-like argument
-int MLFeature::GetMinMaxForArgs(int arg, bool max)
+int MLFeature::getMinMaxForArgs(int arg, bool max)
 {
     if (arg == 1 && !max) return 0;
     if (arg == 1 && max) return 6;
@@ -262,7 +262,7 @@ int MLFeature::GetMinMaxForArgs(int arg, bool max)
     return 0;
 }
 
-QString MLFeature::GetChannelCodeForFile()
+QString MLFeature::getChannelCodeForFile()
 {
     switch (m_channel)
     {
@@ -284,12 +284,12 @@ QString MLFeature::GetChannelCodeForFile()
     }
 }
 
-QString MLFeature::GetPrettyChannel()
+QString MLFeature::getPrettyChannel()
 {
-    return GetPrettyChannel(m_channel);
+    return getPrettyChannel(m_channel);
 }
 
-QString MLFeature::GetPrettyChannel(Channel ch)
+QString MLFeature::getPrettyChannel(Channel ch)
 {
     switch (ch)
     {
@@ -311,7 +311,7 @@ QString MLFeature::GetPrettyChannel(Channel ch)
     }
 }
 
-void MLFeature::CalcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
+void MLFeature::calcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
                                                 MLCachedAccess *data, int featureIndex1, int featureIndex2)
 {
     const ProjectSlices slices = data->project().slices();
@@ -324,18 +324,18 @@ void MLFeature::CalcFeatureDifferenceOfFeatures(cv::Mat &mat, int sliceID,
 
     MLProgress::setDetailText(
         QString("Calculating %1")
-        .arg(GetPrettyFullName())
+        .arg(getPrettyFullName())
     );
 
     cv::Mat data1, data2;
 
-    data1 = data->GetWholeSliceFeature(sliceID, featureIndex1);
-    data2 = data->GetWholeSliceFeature(sliceID, featureIndex2);
+    data1 = data->getWholeSliceFeature(sliceID, featureIndex1);
+    data2 = data->getWholeSliceFeature(sliceID, featureIndex2);
 
     cv::subtract(data1, data2, mat);
 }
 
-void MLFeature::CalcFeatureDifferenceOfFeaturesROI(
+void MLFeature::calcFeatureDifferenceOfFeaturesROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
@@ -344,9 +344,9 @@ void MLFeature::CalcFeatureDifferenceOfFeaturesROI(
     const MLROISlice &roi)
 {
     const cv::Mat data1 =
-        data->GetROISliceFeature(sliceID, featureIndex1, roi);
+        data->getROISliceFeature(sliceID, featureIndex1, roi);
     const cv::Mat data2 =
-        data->GetROISliceFeature(sliceID, featureIndex2, roi);
+        data->getROISliceFeature(sliceID, featureIndex2, roi);
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
     {
@@ -371,7 +371,7 @@ void MLFeature::CalcFeatureDifferenceOfFeaturesROI(
     }
 }
 
-void MLFeature::CalcTensorComponentROI(
+void MLFeature::calcTensorComponentROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
@@ -416,13 +416,13 @@ void MLFeature::CalcTensorComponentROI(
         break;
     }
 
-    const int featureIndex1 = data->GetIndexForFeature(
+    const int featureIndex1 = data->getIndexForFeature(
                                   FeatureType::Gradient_component,
                                   m_channel,
                                   false,
                                   m_arg1,
                                   direction1);
-    const int featureIndex2 = data->GetIndexForFeature(
+    const int featureIndex2 = data->getIndexForFeature(
                                   FeatureType::Gradient_component,
                                   m_channel,
                                   false,
@@ -432,11 +432,11 @@ void MLFeature::CalcTensorComponentROI(
         static_cast<int>(std::pow(2.0f, radiusLog2));
     const MLROISlice sourceROI =
         roi.expandedByPixels(radius);
-    const cv::Mat feature1 = data->GetROISliceFeature(
+    const cv::Mat feature1 = data->getROISliceFeature(
                                  sliceID,
                                  featureIndex1,
                                  sourceROI);
-    const cv::Mat feature2 = data->GetROISliceFeature(
+    const cv::Mat feature2 = data->getROISliceFeature(
                                  sliceID,
                                  featureIndex2,
                                  sourceROI);
@@ -494,27 +494,27 @@ void MLFeature::CalcTensorComponentROI(
     }
 }
 
-void MLFeature::CalcTensorTraceROI(
+void MLFeature::calcTensorTraceROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     FeatureType componentType,
     const MLROISlice &roi)
 {
-    const int xxIndex = data->GetIndexForFeature(
+    const int xxIndex = data->getIndexForFeature(
                             componentType, m_channel, false, m_arg1, 0);
-    const int yyIndex = data->GetIndexForFeature(
+    const int yyIndex = data->getIndexForFeature(
                             componentType, m_channel, false, m_arg1, 1);
-    const cv::Mat xx = data->GetROISliceFeature(
+    const cv::Mat xx = data->getROISliceFeature(
                            sliceID, xxIndex, roi);
-    const cv::Mat yy = data->GetROISliceFeature(
+    const cv::Mat yy = data->getROISliceFeature(
                            sliceID, yyIndex, roi);
     cv::Mat zz;
     if (m_is3D)
     {
-        const int zzIndex = data->GetIndexForFeature(
+        const int zzIndex = data->getIndexForFeature(
                                 componentType, m_channel, false, m_arg1, 2);
-        zz = data->GetROISliceFeature(
+        zz = data->getROISliceFeature(
                  sliceID, zzIndex, roi);
     }
 
@@ -548,7 +548,7 @@ void MLFeature::CalcTensorTraceROI(
     }
 }
 
-void MLFeature::CalcTensorDeterminantROI(
+void MLFeature::calcTensorDeterminantROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
@@ -558,7 +558,7 @@ void MLFeature::CalcTensorDeterminantROI(
     const auto componentIndex =
         [&](int component)
     {
-        return data->GetIndexForFeature(
+        return data->getIndexForFeature(
                    componentType,
                    m_channel,
                    false,
@@ -566,22 +566,22 @@ void MLFeature::CalcTensorDeterminantROI(
                    component);
     };
 
-    const cv::Mat xx = data->GetROISliceFeature(
+    const cv::Mat xx = data->getROISliceFeature(
                            sliceID, componentIndex(0), roi);
-    const cv::Mat yy = data->GetROISliceFeature(
+    const cv::Mat yy = data->getROISliceFeature(
                            sliceID, componentIndex(1), roi);
-    const cv::Mat xy = data->GetROISliceFeature(
+    const cv::Mat xy = data->getROISliceFeature(
                            sliceID, componentIndex(3), roi);
     cv::Mat zz;
     cv::Mat xz;
     cv::Mat yz;
     if (m_is3D)
     {
-        zz = data->GetROISliceFeature(
+        zz = data->getROISliceFeature(
                  sliceID, componentIndex(2), roi);
-        xz = data->GetROISliceFeature(
+        xz = data->getROISliceFeature(
                  sliceID, componentIndex(4), roi);
-        yz = data->GetROISliceFeature(
+        yz = data->getROISliceFeature(
                  sliceID, componentIndex(5), roi);
     }
 
@@ -637,26 +637,26 @@ void MLFeature::CalcTensorDeterminantROI(
     }
 }
 
-void MLFeature::CalcTensorCoherenceROI(
+void MLFeature::calcTensorCoherenceROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     FeatureType componentType,
     const MLROISlice &roi)
 {
-    const cv::Mat xx = data->GetROISliceFeature(
+    const cv::Mat xx = data->getROISliceFeature(
                            sliceID,
-                           data->GetIndexForFeature(
+                           data->getIndexForFeature(
                                componentType, m_channel, false, m_arg1, 0),
                            roi);
-    const cv::Mat yy = data->GetROISliceFeature(
+    const cv::Mat yy = data->getROISliceFeature(
                            sliceID,
-                           data->GetIndexForFeature(
+                           data->getIndexForFeature(
                                componentType, m_channel, false, m_arg1, 1),
                            roi);
-    const cv::Mat xy = data->GetROISliceFeature(
+    const cv::Mat xy = data->getROISliceFeature(
                            sliceID,
-                           data->GetIndexForFeature(
+                           data->getIndexForFeature(
                                componentType, m_channel, false, m_arg1, 3),
                            roi);
 
@@ -705,7 +705,7 @@ void MLFeature::CalcTensorCoherenceROI(
     }
 }
 
-void MLFeature::CalcLocalMean2D(Project &project, cv::Mat &out, const cv::Mat &in, int radiusLog2)
+void MLFeature::calcLocalMean2D(Project &project, cv::Mat &out, const cv::Mat &in, int radiusLog2)
 {
     const ProjectGeometry geometry = project.geometry();
     int r = pow(2.0f, radiusLog2);
@@ -750,7 +750,7 @@ void MLFeature::CalcLocalMean2D(Project &project, cv::Mat &out, const cv::Mat &i
 
 //assumed slicesIn contains slice data in z order, but not necessarily the full volume
 //centralSliceIndex is index of slicesIn for the central slice
-void MLFeature::CalcZMean(Project &project, cv::Mat &out,
+void MLFeature::calcZMean(Project &project, cv::Mat &out,
                           const QVector<cv::Mat> &slicesIn,
                           int centralSliceIndex,
                           int radiusLog2)
@@ -798,7 +798,7 @@ void MLFeature::CalcZMean(Project &project, cv::Mat &out,
 }
 
 
-void MLFeature::CalcLaplacian2D(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::calcLaplacian2D(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
@@ -813,7 +813,7 @@ void MLFeature::CalcLaplacian2D(Project &project, cv::Mat &out, const cv::Mat &i
 }
 
 
-void MLFeature::CalcSecondDerivativeXX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::calcSecondDerivativeXX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
@@ -844,7 +844,7 @@ void MLFeature::CalcSecondDerivativeXX(Project &project, cv::Mat &out, const cv:
 }
 
 
-void MLFeature::CalcSecondDerivativeYY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::calcSecondDerivativeYY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
@@ -875,7 +875,7 @@ void MLFeature::CalcSecondDerivativeYY(Project &project, cv::Mat &out, const cv:
 }
 
 
-void MLFeature::CalcSecondDerivativeXY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::calcSecondDerivativeXY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
@@ -918,7 +918,7 @@ void MLFeature::CalcSecondDerivativeXY(Project &project, cv::Mat &out, const cv:
 
 // assumed slicesIn contains slice data in z order
 // centralSliceIndex is the index of the central slice within slicesIn
-void MLFeature::CalcSecondDerivativeZZ(Project &project, cv::Mat &out,
+void MLFeature::calcSecondDerivativeZZ(Project &project, cv::Mat &out,
                                        const QVector<cv::Mat> &slicesIn,
                                        int centralSliceIndex,
                                        float scaleFactor)
@@ -964,7 +964,7 @@ void MLFeature::CalcSecondDerivativeZZ(Project &project, cv::Mat &out,
 }
 
 
-void MLFeature::CalcSecondDerivativeXZ(Project &project, cv::Mat &out,
+void MLFeature::calcSecondDerivativeXZ(Project &project, cv::Mat &out,
                                        const QVector<cv::Mat> &slicesIn,
                                        int centralSliceIndex,
                                        float scaleFactor)
@@ -1016,7 +1016,7 @@ void MLFeature::CalcSecondDerivativeXZ(Project &project, cv::Mat &out,
 }
 
 
-void MLFeature::CalcSecondDerivativeYZ(Project &project, cv::Mat &out,
+void MLFeature::calcSecondDerivativeYZ(Project &project, cv::Mat &out,
                                        const QVector<cv::Mat> &slicesIn,
                                        int centralSliceIndex,
                                        float scaleFactor)
@@ -1071,7 +1071,7 @@ void MLFeature::CalcSecondDerivativeYZ(Project &project, cv::Mat &out,
 }
 
 
-void MLFeature::CalcGaussian1DKernel(QVector<float> &kernel, float sigma)
+void MLFeature::calcGaussian1DKernel(QVector<float> &kernel, float sigma)
 {
     Q_ASSERT(sigma > 0.0f);
 
@@ -1095,7 +1095,7 @@ void MLFeature::CalcGaussian1DKernel(QVector<float> &kernel, float sigma)
     }
 }
 
-void MLFeature::CalcGaussian2D(Project &project, cv::Mat &out, const cv::Mat &in, float sigma)
+void MLFeature::calcGaussian2D(Project &project, cv::Mat &out, const cv::Mat &in, float sigma)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
@@ -1104,7 +1104,7 @@ void MLFeature::CalcGaussian2D(Project &project, cv::Mat &out, const cv::Mat &in
     Q_ASSERT(sigma > 0.0f);
 
     QVector<float> kernel;
-    CalcGaussian1DKernel(kernel, sigma);
+    calcGaussian1DKernel(kernel, sigma);
 
     int r = (kernel.size() - 1) / 2;
 
@@ -1165,7 +1165,7 @@ void MLFeature::CalcGaussian2D(Project &project, cv::Mat &out, const cv::Mat &in
     }
 }
 
-void MLFeature::CalcFirstDerivativeX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::calcFirstDerivativeX(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
@@ -1195,7 +1195,7 @@ void MLFeature::CalcFirstDerivativeX(Project &project, cv::Mat &out, const cv::M
     }
 }
 
-void MLFeature::CalcFirstDerivativeY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
+void MLFeature::calcFirstDerivativeY(Project &project, cv::Mat &out, const cv::Mat &in, float scaleFactor)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in.type() == CV_32F);
@@ -1224,7 +1224,7 @@ void MLFeature::CalcFirstDerivativeY(Project &project, cv::Mat &out, const cv::M
     }
 }
 
-void MLFeature::CalcFirstDerivativeZ(Project &project, cv::Mat &out,
+void MLFeature::calcFirstDerivativeZ(Project &project, cv::Mat &out,
                                      const QVector<cv::Mat> &slicesIn,
                                      int centralSliceIndex,
                                      float scaleFactor)
@@ -1264,7 +1264,7 @@ void MLFeature::CalcFirstDerivativeZ(Project &project, cv::Mat &out,
     }
 }
 
-void MLFeature::CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
+void MLFeature::calcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
                                              MLCachedAccess *data, int featureIndex1, int featureIndex2)
 {
     const ProjectSlices slices = data->project().slices();
@@ -1276,16 +1276,16 @@ void MLFeature::CalcFeatureProductOfFeatures(cv::Mat &mat, int sliceID,
 
     MLProgress::setDetailText(
         QString("Calculating %1")
-        .arg(GetPrettyFullName())
+        .arg(getPrettyFullName())
     );
 
-    cv::Mat data1 = data->GetWholeSliceFeature(sliceID, featureIndex1);
-    cv::Mat data2 = data->GetWholeSliceFeature(sliceID, featureIndex2);
+    cv::Mat data1 = data->getWholeSliceFeature(sliceID, featureIndex1);
+    cv::Mat data2 = data->getWholeSliceFeature(sliceID, featureIndex2);
 
     cv::multiply(data1, data2, mat);
 }
 
-void MLFeature::CalcMatrixProduct(Project &project, cv::Mat &out, const cv::Mat &in1, const cv::Mat &in2)
+void MLFeature::calcMatrixProduct(Project &project, cv::Mat &out, const cv::Mat &in1, const cv::Mat &in2)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_ASSERT(in1.type() == CV_32F);

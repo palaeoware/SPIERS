@@ -34,24 +34,24 @@
 #include "ml/features/mlfeaturetensorcoherencelocal.h"
 #include "ml/features/mlfeaturetensorcoherencewide.h"
 
-QList<MLFeature *> MLFeaturePresets::GetPresetFeatureList(Preset preset)
+QList<MLFeature *> MLFeaturePresets::getPresetFeatureList(Preset preset)
 {
     switch (preset)
     {
     case Preset::CT_Simple:
-        return CT_Simple();
+        return ctSimple();
     case Preset::CT_Complex:
-        return CT_Complex();
+        return ctComplex();
     case Preset::Colour_Simple:
-        return Colour_Simple();
+        return colourSimple();
     case Preset::Colour_Complex:
-        return Colour_Complex();
+        return colourComplex();
     default:
         return QList<MLFeature *>();
     }
 }
 
-QList<MLFeature *> MLFeaturePresets::CT_Simple()
+QList<MLFeature *> MLFeaturePresets::ctSimple()
 {
     using C = MLFeature::Channel;
 
@@ -81,7 +81,7 @@ QList<MLFeature *> MLFeaturePresets::CT_Simple()
     return f;
 }
 
-QList<MLFeature *> MLFeaturePresets::CT_Complex()
+QList<MLFeature *> MLFeaturePresets::ctComplex()
 {
     using C = MLFeature::Channel;
 
@@ -133,7 +133,7 @@ QList<MLFeature *> MLFeaturePresets::CT_Complex()
     return f;
 }
 
-QList<MLFeature *> MLFeaturePresets::Colour_Simple()
+QList<MLFeature *> MLFeaturePresets::colourSimple()
 {
     using C = MLFeature::Channel;
 
@@ -169,7 +169,7 @@ QList<MLFeature *> MLFeaturePresets::Colour_Simple()
     return f;
 }
 
-QList<MLFeature *> MLFeaturePresets::Colour_Complex()
+QList<MLFeature *> MLFeaturePresets::colourComplex()
 {
     using C = MLFeature::Channel;
 

@@ -26,29 +26,29 @@ MLFeatureGaussian::MLFeatureGaussian(Channel channel, bool is3D, int arg1)
     : MLFeature(FeatureType::Gaussian, channel, is3D, arg1, 0)
 {}
 
-void MLFeatureGaussian::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureGaussian::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     if (m_is3D)
-        CalcFeatureGaussian3D(mat, sliceID, data);
+        calcFeatureGaussian3D(mat, sliceID, data);
     else
-        CalcFeatureGaussian2D(mat, sliceID, data);
+        calcFeatureGaussian2D(mat, sliceID, data);
 }
 
-bool MLFeatureGaussian::CalculateFeatureROI(
+bool MLFeatureGaussian::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
     if (m_is3D)
-        CalcFeatureGaussian3DROI(mat, sliceID, data, roi);
+        calcFeatureGaussian3DROI(mat, sliceID, data, roi);
     else
-        CalcFeatureGaussian2DROI(mat, sliceID, data, roi);
+        calcFeatureGaussian2DROI(mat, sliceID, data, roi);
 
     return false;
 }
 
-QList<MLFeature *> MLFeatureGaussian::GetDependencies()
+QList<MLFeature *> MLFeatureGaussian::getDependencies()
 {
     QList<MLFeature *> deps;
     if (m_is3D)
@@ -59,17 +59,17 @@ QList<MLFeature *> MLFeatureGaussian::GetDependencies()
     return deps;
 }
 
-QString MLFeatureGaussian::GetPrettyName()
+QString MLFeatureGaussian::getPrettyName()
 {
     return "gaussian";
 }
 
-QString MLFeatureGaussian::GetPrettyArgs()
+QString MLFeatureGaussian::getPrettyArgs()
 {
     return QString("Sigma=%1").arg(pow(2.0f, m_arg1));
 }
 
-QString MLFeatureGaussian::GetPretty3D()
+QString MLFeatureGaussian::getPretty3D()
 {
     if (m_is3D)
         return "3D";
@@ -77,17 +77,17 @@ QString MLFeatureGaussian::GetPretty3D()
         return "2D";
 }
 
-QString MLFeatureGaussian::GetTypeCodeForFile()
+QString MLFeatureGaussian::getTypeCodeForFile()
 {
     return "gau";
 }
 
-QString MLFeatureGaussian::GetArgsForFile()
+QString MLFeatureGaussian::getArgsForFile()
 {
     return QString("@%1").arg(m_arg1);
 }
 
-QString MLFeatureGaussian::Get3DForFile()
+QString MLFeatureGaussian::get3DForFile()
 {
     if (m_is3D)
         return "3";
@@ -95,7 +95,7 @@ QString MLFeatureGaussian::Get3DForFile()
         return "2";
 }
 
-void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureGaussian::calcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -107,8 +107,8 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
-    cv::Mat slice = data->GetWholeSliceFeature(sliceID, idx);
+    int idx = data->getIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
+    cv::Mat slice = data->getWholeSliceFeature(sliceID, idx);
 
     int r = static_cast<int>(ceil(3.0 * sigma));
     int ksize = 2 * r + 1;
@@ -138,7 +138,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
         if (y % 150 == 0)
             MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
-                .arg(GetPrettyFullName())
+                .arg(getPrettyFullName())
                 .arg((y * 50) / geometry.fheight)
             );
 
@@ -164,7 +164,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
         if (y % 150 == 0)
             MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
-                .arg(GetPrettyFullName())
+                .arg(getPrettyFullName())
                 .arg((y * 50) / geometry.fheight)
             );
 
@@ -188,7 +188,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2D(cv::Mat &mat, int sliceID, MLCache
 }
 
 
-void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureGaussian::calcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices sliceList = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -200,7 +200,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < sliceList.fileCount);
 
-    int gau2index = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, m_arg2);
+    int gau2index = data->getIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, m_arg2);
 
     int r = static_cast<int>(ceil(3.0 * sigma));
     int ksize = 2 * r + 1;
@@ -226,7 +226,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
 
     for (int i = z0; i <= z1; i++)
     {
-        slices.append(data->GetWholeSliceFeature(i, gau2index));
+        slices.append(data->getWholeSliceFeature(i, gau2index));
 
         int dz = i - sliceID;
         zweights.append(kernel[dz + r]);
@@ -241,7 +241,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
         if (y % 150 == 0)
             MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
-                .arg(GetPrettyFullName())
+                .arg(getPrettyFullName())
                 .arg((y * 100) / geometry.fheight)
             );
 
@@ -262,7 +262,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3D(cv::Mat &mat, int sliceID, MLCache
     }
 }
 
-void MLFeatureGaussian::CalcFeatureGaussian2DROI(
+void MLFeatureGaussian::calcFeatureGaussian2DROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
@@ -285,17 +285,17 @@ void MLFeatureGaussian::CalcFeatureGaussian2DROI(
         value /= kernelSum;
 
     const MLROISlice sourceROI = roi.expandedByPixels(radius);
-    const int intensityIndex = data->GetIndexForFeature(
+    const int intensityIndex = data->getIndexForFeature(
                                    MLFeature::FeatureType::Intensity,
                                    m_channel,
                                    false,
                                    0,
                                    0);
     const cv::Mat source =
-        data->GetROISliceFeature(sliceID, intensityIndex, sourceROI);
+        data->getROISliceFeature(sliceID, intensityIndex, sourceROI);
     cv::Mat horizontal = cv::Mat::zeros(
-                             data->GetYSize(),
-                             data->GetXSize(),
+                             data->getYSize(),
+                             data->getXSize(),
                              CV_32F);
 
     for (int tileY = 0; tileY < sourceROI.tileRows(); tileY++)
@@ -319,7 +319,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2DROI(
                     for (int k = -radius; k <= radius; k++)
                     {
                         const int sourceX =
-                            qBound(0, x + k, data->GetXSize() - 1);
+                            qBound(0, x + k, data->getXSize() - 1);
                         value +=
                             kernel[k + radius] * sourceRow[sourceX];
                     }
@@ -349,7 +349,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2DROI(
                     for (int k = -radius; k <= radius; k++)
                     {
                         const int sourceY =
-                            qBound(0, y + k, data->GetYSize() - 1);
+                            qBound(0, y + k, data->getYSize() - 1);
                         value += kernel[k + radius]
                                  * horizontal.at<float>(sourceY, x);
                     }
@@ -360,7 +360,7 @@ void MLFeatureGaussian::CalcFeatureGaussian2DROI(
     }
 }
 
-void MLFeatureGaussian::CalcFeatureGaussian3DROI(
+void MLFeatureGaussian::calcFeatureGaussian3DROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
@@ -383,7 +383,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
     for (float &value : kernel)
         value /= kernelSum;
 
-    const int gaussian2DIndex = data->GetIndexForFeature(
+    const int gaussian2DIndex = data->getIndexForFeature(
                                     MLFeature::FeatureType::Gaussian,
                                     m_channel,
                                     false,
@@ -400,7 +400,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
             sourceSlice++)
     {
         slices.append(
-            data->GetROISliceFeature(
+            data->getROISliceFeature(
                 sourceSlice,
                 gaussian2DIndex,
                 roi));
@@ -442,7 +442,7 @@ void MLFeatureGaussian::CalcFeatureGaussian3DROI(
     }
 }
 
-int MLFeatureGaussian::GetDependencyDepth()
+int MLFeatureGaussian::getDependencyDepth()
 {
     if (m_is3D)
         return 2;
@@ -451,13 +451,13 @@ int MLFeatureGaussian::GetDependencyDepth()
 }
 
 
-QString MLFeatureGaussian::GetArg1SetupString(int v)
+QString MLFeatureGaussian::getArg1SetupString(int v)
 {
     return QString("sigma=%1")
            .arg(pow(2.0f, v));
 }
 
-QString MLFeatureGaussian::GetArg2SetupString(int)
+QString MLFeatureGaussian::getArg2SetupString(int)
 {
     return "";
 }

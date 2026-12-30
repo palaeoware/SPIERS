@@ -27,7 +27,7 @@ MLFeatureTensorTraceLocal::MLFeatureTensorTraceLocal(Channel channel, bool is3D,
 {
 }
 
-void MLFeatureTensorTraceLocal::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureTensorTraceLocal::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -38,27 +38,27 @@ void MLFeatureTensorTraceLocal::CalculateFeature(cv::Mat &mat, int sliceID, MLCa
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1,
+    int xxIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1,
                                            static_cast<int>(TC::XX));
-    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1,
+    int yyIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1,
                                            static_cast<int>(TC::YY));
 
-    cv::Mat xx = data->GetWholeSliceFeature(sliceID, xxIndex);
-    cv::Mat yy = data->GetWholeSliceFeature(sliceID, yyIndex);
+    cv::Mat xx = data->getWholeSliceFeature(sliceID, xxIndex);
+    cv::Mat yy = data->getWholeSliceFeature(sliceID, yyIndex);
 
     cv::Mat zz;
     if (m_is3D)
     {
-        int zzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1,
+        int zzIndex = data->getIndexForFeature(MLFeature::FeatureType::Tensor_component_local, m_channel, false, m_arg1,
                                                static_cast<int>(TC::ZZ));
-        zz = data->GetWholeSliceFeature(sliceID, zzIndex);
+        zz = data->getWholeSliceFeature(sliceID, zzIndex);
     }
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLProgress::setDetailText(
-                QString("Calculating %1 %2%").arg(GetPrettyFullName()).arg((y * 100) / geometry.fheight));
+                QString("Calculating %1 %2%").arg(getPrettyFullName()).arg((y * 100) / geometry.fheight));
 
         const float *xxRow = xx.ptr<float>(y);
         const float *yyRow = yy.ptr<float>(y);
@@ -70,13 +70,13 @@ void MLFeatureTensorTraceLocal::CalculateFeature(cv::Mat &mat, int sliceID, MLCa
     }
 }
 
-bool MLFeatureTensorTraceLocal::CalculateFeatureROI(
+bool MLFeatureTensorTraceLocal::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
     const MLROISlice &roi)
 {
-    CalcTensorTraceROI(
+    calcTensorTraceROI(
         mat,
         sliceID,
         data,
@@ -85,7 +85,7 @@ bool MLFeatureTensorTraceLocal::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureTensorTraceLocal::GetDependencies()
+QList<MLFeature *> MLFeatureTensorTraceLocal::getDependencies()
 {
     using TC = MLFeatureTensorComponentLocal::TensorComponent;
     QList<MLFeature *> deps;
@@ -96,44 +96,44 @@ QList<MLFeature *> MLFeatureTensorTraceLocal::GetDependencies()
     return deps;
 }
 
-QString MLFeatureTensorTraceLocal::GetPrettyName()
+QString MLFeatureTensorTraceLocal::getPrettyName()
 {
     return "t-trace local";
 }
-QString MLFeatureTensorTraceLocal::GetPrettyArgs()
+QString MLFeatureTensorTraceLocal::getPrettyArgs()
 {
     return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(m_arg1)));
 }
-QString MLFeatureTensorTraceLocal::GetPretty3D()
+QString MLFeatureTensorTraceLocal::getPretty3D()
 {
     return m_is3D ? "3D" : "2D";
 }
-int MLFeatureTensorTraceLocal::GetDependencyDepth()
+int MLFeatureTensorTraceLocal::getDependencyDepth()
 {
     return 5;
 }
-int MLFeatureTensorTraceLocal::GetMinMaxForArgs(int arg, bool max)
+int MLFeatureTensorTraceLocal::getMinMaxForArgs(int arg, bool max)
 {
     if (arg == 1) return max ? 6 : 0;
     return 0;
 }
-QString MLFeatureTensorTraceLocal::GetTypeCodeForFile()
+QString MLFeatureTensorTraceLocal::getTypeCodeForFile()
 {
     return "ttl";
 }
-QString MLFeatureTensorTraceLocal::GetArgsForFile()
+QString MLFeatureTensorTraceLocal::getArgsForFile()
 {
     return QString("@%1").arg(m_arg1);
 }
-QString MLFeatureTensorTraceLocal::Get3DForFile()
+QString MLFeatureTensorTraceLocal::get3DForFile()
 {
     return m_is3D ? "3" : "2";
 }
-QString MLFeatureTensorTraceLocal::GetArg1SetupString(int v)
+QString MLFeatureTensorTraceLocal::getArg1SetupString(int v)
 {
     return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(v)));
 }
-QString MLFeatureTensorTraceLocal::GetArg2SetupString(int)
+QString MLFeatureTensorTraceLocal::getArg2SetupString(int)
 {
     return "";
 }

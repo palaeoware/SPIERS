@@ -26,7 +26,7 @@ MLFeatureSquareIntensity::MLFeatureSquareIntensity(Channel channel)
     : MLFeature(FeatureType::Square, channel, false, 0, 0)
 {}
 
-void MLFeatureSquareIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
+void MLFeatureSquareIntensity::calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
@@ -35,15 +35,15 @@ void MLFeatureSquareIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCac
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
-    cv::Mat slice = data->GetWholeSliceFeature(sliceID, idx);
+    int idx = data->getIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
+    cv::Mat slice = data->getWholeSliceFeature(sliceID, idx);
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
         if (y % 50 == 0)
             MLProgress::setDetailText(
                 QString("Calculating %1: %2%")
-                .arg(GetPrettyFullName())
+                .arg(getPrettyFullName())
                 .arg((y * 100) / geometry.fheight)
             );
 
@@ -58,7 +58,7 @@ void MLFeatureSquareIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCac
     }
 }
 
-bool MLFeatureSquareIntensity::CalculateFeatureROI(
+bool MLFeatureSquareIntensity::calculateFeatureROI(
     cv::Mat &mat,
     int sliceID,
     MLCachedAccess *data,
@@ -69,14 +69,14 @@ bool MLFeatureSquareIntensity::CalculateFeatureROI(
     Q_ASSERT(mat.cols == geometry.fwidth);
     Q_ASSERT(mat.rows == geometry.fheight);
 
-    const int intensityIndex = data->GetIndexForFeature(
+    const int intensityIndex = data->getIndexForFeature(
                                    MLFeature::FeatureType::Intensity,
                                    m_channel,
                                    false,
                                    0,
                                    0);
     const cv::Mat intensity =
-        data->GetROISliceFeature(sliceID, intensityIndex, roi);
+        data->getROISliceFeature(sliceID, intensityIndex, roi);
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)
     {
@@ -105,60 +105,60 @@ bool MLFeatureSquareIntensity::CalculateFeatureROI(
     return false;
 }
 
-QList<MLFeature *> MLFeatureSquareIntensity::GetDependencies()
+QList<MLFeature *> MLFeatureSquareIntensity::getDependencies()
 {
     QList<MLFeature *> deps;
     deps.append(new MLFeatureIntensity(m_channel));
     return deps;
 }
 
-QString MLFeatureSquareIntensity::GetPrettyName()
+QString MLFeatureSquareIntensity::getPrettyName()
 {
     return "square";
 }
 
-QString MLFeatureSquareIntensity::GetPrettyArgs()
+QString MLFeatureSquareIntensity::getPrettyArgs()
 {
     return "";
 }
 
-QString MLFeatureSquareIntensity::GetPretty3D()
+QString MLFeatureSquareIntensity::getPretty3D()
 {
     return "";
 }
 
-int MLFeatureSquareIntensity::GetDependencyDepth()
+int MLFeatureSquareIntensity::getDependencyDepth()
 {
     return 1;
 }
 
-QString MLFeatureSquareIntensity::GetTypeCodeForFile()
+QString MLFeatureSquareIntensity::getTypeCodeForFile()
 {
     return "sqr";
 }
 
-QString MLFeatureSquareIntensity::GetArgsForFile()
+QString MLFeatureSquareIntensity::getArgsForFile()
 {
     return "";
 }
 
-QString MLFeatureSquareIntensity::Get3DForFile()
+QString MLFeatureSquareIntensity::get3DForFile()
 {
     return "";
 }
 
-QString MLFeatureSquareIntensity::GetArg1SetupString(int)
+QString MLFeatureSquareIntensity::getArg1SetupString(int)
 {
     return "";
 }
 
-QString MLFeatureSquareIntensity::GetArg2SetupString(int)
+QString MLFeatureSquareIntensity::getArg2SetupString(int)
 {
     return "";
 }
 
 
-int MLFeatureSquareIntensity::GetMinMaxForArgs(int, bool)
+int MLFeatureSquareIntensity::getMinMaxForArgs(int, bool)
 {
     return 0;
 }

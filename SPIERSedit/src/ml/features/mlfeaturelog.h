@@ -26,31 +26,31 @@ public:
     MLFeatureLoG(Channel channel, bool is3D, int arg1);
 
 public:
-    void CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data) override;
-    bool CalculateFeatureROI(
+    void calculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data) override;
+    bool calculateFeatureROI(
         cv::Mat &mat,
         int sliceID,
         MLCachedAccess *data,
         const MLROISlice &roi) override;
-    QList<MLFeature *> GetDependencies() override;
-    QString GetPrettyName() override;
-    QString GetPrettyArgs() override;
-    QString GetPretty3D() override;
+    QList<MLFeature *> getDependencies() override;
+    QString getPrettyName() override;
+    QString getPrettyArgs() override;
+    QString getPretty3D() override;
 
-    int GetDependencyDepth() override;
+    int getDependencyDepth() override;
 
 protected:
-    QString GetTypeCodeForFile() override;
-    QString GetArgsForFile() override;
-    QString Get3DForFile() override;
+    QString getTypeCodeForFile() override;
+    QString getArgsForFile() override;
+    QString get3DForFile() override;
 
 private:
-    void CalcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *data);
-    void CalcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *data);
+    void calcFeatureLoG2D(cv::Mat &mat, int sliceID, MLCachedAccess *data);
+    void calcFeatureLoG3D(cv::Mat &mat, int sliceID, MLCachedAccess *data);
 
 public:
-    QString GetArg1SetupString(int v) override;
-    QString GetArg2SetupString(int v) override;
+    QString getArg1SetupString(int v) override;
+    QString getArg2SetupString(int v) override;
 };
 
 #endif // MLFEATURELOG_H

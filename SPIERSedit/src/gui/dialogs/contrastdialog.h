@@ -35,7 +35,7 @@ private slots:
     void on_ContrastSlider_valueChanged(int value);
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
-    void RedrawColour();
+    void redrawColour();
 };
 
 #endif // CONTRASTDIALOG_H

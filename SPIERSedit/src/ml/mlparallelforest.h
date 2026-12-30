@@ -31,32 +31,32 @@ public:
     MLParallelForest();
     ~MLParallelForest();
 
-    void Clear();
-    bool IsValid() const;
+    void clear();
+    bool isValid() const;
 
-    void SetShardCount(int shardCount);
-    int GetShardCount() const;
+    void setShardCount(int shardCount);
+    int getShardCount() const;
 
-    void SetTreeCount(int treeCount);
-    int GetTreeCount() const;
+    void setTreeCount(int treeCount);
+    int getTreeCount() const;
 
-    void SetMinSampleCount(int minSampleCount);
-    int GetMinSampleCount() const;
+    void setMinSampleCount(int minSampleCount);
+    int getMinSampleCount() const;
 
-    void SetMaxDepth(int maxDepth);
-    int GetMaxDepth() const;
+    void setMaxDepth(int maxDepth);
+    int getMaxDepth() const;
 
-    int GetClassCount() const;
-    int GetTotalTreeCount() const;
+    int getClassCount() const;
+    int getTotalTreeCount() const;
 
-    bool Train(Project &project, const cv::Mat &trainData,
+    bool train(Project &project, const cv::Mat &trainData,
                const cv::Mat &labels,
                int classCount);
 
-    bool PredictProbabilities(const cv::Mat &samples,
+    bool predictProbabilities(const cv::Mat &samples,
                               cv::Mat &probabilities) const;
 
-    cv::Mat GetVarImportance() const;
+    cv::Mat getVarImportance() const;
 
 private:
     struct Shard
@@ -65,15 +65,15 @@ private:
         int treeCount = 0;
     };
 
-    static Shard TrainOneShard(Project &project, const cv::Mat &trainData,
+    static Shard trainOneShard(Project &project, const cv::Mat &trainData,
                                const cv::Mat &labels,
                                int treeCount,
                                int minSampleCount,
                                int maxDepth);
 
-    static QList<int> SplitTreeCounts(int totalTreeCount, int shardCount);
+    static QList<int> splitTreeCounts(int totalTreeCount, int shardCount);
 
-    static bool ConvertRawVotesToSampleClassVotes(const cv::Mat &rawVotes,
+    static bool convertRawVotesToSampleClassVotes(const cv::Mat &rawVotes,
                                                   int classCount,
                                                   cv::Mat &sampleVotes);
 

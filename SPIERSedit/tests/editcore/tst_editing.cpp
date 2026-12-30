@@ -1224,7 +1224,7 @@ void TestEditing::rangeHistogramShowsOneBarPerActivatedSegment()
             segments[i]->rangeTop = ranges[i][1];
         }
     });
-    guiState().rangeScene()->Refresh();
+    guiState().rangeScene()->refresh();
     QCOMPARE(requireProject()->segmentCount(), 4);
     QCOMPARE(rangeHistogramBars().count(), 4);
     QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
@@ -1242,25 +1242,25 @@ void TestEditing::rangeHistogramShowsOneBarPerActivatedSegment()
     QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
     QVERIFY(!requireProject()->filesDirty().contains(false));
     invokeSlot("on_actionDeactivate_selected_segments_triggered");
-    guiState().rangeScene()->Refresh(); //for the colours (the harness changed them after the slot)
+    guiState().rangeScene()->refresh(); //for the colours (the harness changed them after the slot)
     QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
 
     selectOnly(requireProject()->segments(), {2});
     invokeSlot("on_SegmentDelete_pressed");
     QCOMPARE(requireProject()->segmentCount(), 3);
     QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
-    guiState().rangeScene()->Refresh();
+    guiState().rangeScene()->refresh();
     QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
 
     invokeSlot("on_SegmentAdd_pressed");
-    guiState().rangeScene()->Refresh();
+    guiState().rangeScene()->refresh();
     QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
 
     QVERIFY2(freshProject(QStringLiteral("editing_range_bars_next"), &error), qPrintable(error));
     window->generationPanel->tabWidget->setCurrentIndex(2);
     Harness::processEvents();
     QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
-    guiState().rangeScene()->Refresh();
+    guiState().rangeScene()->refresh();
     QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
 }
 
