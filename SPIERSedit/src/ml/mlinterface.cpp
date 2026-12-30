@@ -380,11 +380,6 @@ void MLInterface::setTreeDepth(int v)
     treeDepth = v;
 }
 
-int MLInterface::getSamplePercent()
-{
-    return samplePercent;
-}
-
 int MLInterface::getMinSampleCount()
 {
     return minSampleCount;
@@ -393,11 +388,6 @@ int MLInterface::getMinSampleCount()
 int MLInterface::getTreeCount()
 {
     return treeCount;
-}
-
-int MLInterface::getTreeDepth()
-{
-    return treeDepth;
 }
 
 void MLInterface::computeSliceProbabilitiesFromVotes(int sliceID)

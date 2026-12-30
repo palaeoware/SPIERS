@@ -57,10 +57,8 @@ public:
     void setMinSampleCount(int v);
     void setTreeCount(int v);
     void setTreeDepth(int v);
-    int getSamplePercent();
     int getMinSampleCount();
     int getTreeCount();
-    int getTreeDepth();
 
     /// Who shows the model to the user (not owned); set once, before initialise()
     void setListener(MLInterfaceListener *listener);

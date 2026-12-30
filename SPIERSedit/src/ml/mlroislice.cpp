@@ -220,16 +220,6 @@ int MLROISlice::height() const
     return m_height;
 }
 
-bool MLROISlice::isPixelActive(int x, int y) const
-{
-    if (!m_valid || x < 0 || x >= m_width || y < 0 || y >= m_height)
-        return false;
-
-    return m_excludedPixels.at(
-               static_cast<qsizetype>(y) * m_width + x)
-           == 0;
-}
-
 bool MLROISlice::isValid() const
 {
     return m_valid;

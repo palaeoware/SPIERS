@@ -47,7 +47,6 @@ public:
         const cv::Mat &mat,
         int fileIndex,
         const MLROISlice &roi);
-    static void saveSignedVisualisation(Project &project, const QString &featureName, const cv::Mat &mat, int fileIndex, float maximumAbsoluteValue);
     static cv::Mat loadMatFromImageFile(Project &project, int sliceIndex, bool expectColour);
     static QString getWorkingPath(Project &project);
 private:

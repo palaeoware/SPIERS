@@ -28,8 +28,6 @@ public:
     uint8_t &at(int x, int y);
     uint8_t at(int x, int y) const;
 
-    int getWidth() const;
-    int getHeight() const;
 
 private:
     int m_width;

@@ -88,7 +88,6 @@ public:
     bool isPartialFeatureTileLoggingEnabled() const;
     void setPartialFeatureTileLoggingEnabled(bool enabled);
     uint64 timeStamp;
-    void dumpFeatures();
     int getIndexForFeature(MLFeature *feature);
     void clearFeatures();
     void setFeatures(QList<MLFeature *> newFeatures);

@@ -60,11 +60,6 @@ void MLParallelForest::setShardCount(int shardCount)
     qCDebug(lcMl) << "Shard count now " << shardCount;
 }
 
-int MLParallelForest::getShardCount() const
-{
-    return m_shardCount;
-}
-
 void MLParallelForest::setTreeCount(int treeCount)
 {
     if (treeCount < 1)
@@ -97,16 +92,6 @@ void MLParallelForest::setMaxDepth(int maxDepth)
         maxDepth = 1;
 
     m_maxDepth = maxDepth;
-}
-
-int MLParallelForest::getMaxDepth() const
-{
-    return m_maxDepth;
-}
-
-int MLParallelForest::getClassCount() const
-{
-    return m_classCount;
 }
 
 int MLParallelForest::getTotalTreeCount() const

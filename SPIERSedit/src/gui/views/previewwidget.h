@@ -207,7 +207,6 @@ public:
     void applyBuildPriority();
 
     /** Debounce delay in milliseconds (default 150). */
-    void setDebounceDelay(int ms);
 
     /** Switch between segment and output render modes. */
     void setRenderMode(RenderMode mode);

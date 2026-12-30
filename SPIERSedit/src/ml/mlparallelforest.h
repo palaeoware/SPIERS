@@ -35,7 +35,6 @@ public:
     bool isValid() const;
 
     void setShardCount(int shardCount);
-    int getShardCount() const;
 
     void setTreeCount(int treeCount);
     int getTreeCount() const;
@@ -44,9 +43,7 @@ public:
     int getMinSampleCount() const;
 
     void setMaxDepth(int maxDepth);
-    int getMaxDepth() const;
 
-    int getClassCount() const;
     int getTotalTreeCount() const;
 
     bool train(Project &project, const cv::Mat &trainData,

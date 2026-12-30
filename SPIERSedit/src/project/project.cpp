@@ -244,12 +244,6 @@ void Project::removeOutputObject(OutputObject *obj)
     m_outputObjects.removeAll(obj);
 }
 
-void Project::withOutputObjects(const std::function<void(QList<OutputObject *> &)> &function)
-{
-    QWriteLocker locker(&m_objectsLock);
-    function(m_outputObjects);
-}
-
 // ---- File List Accessors (files group) ----
 
 const ProjectSlices Project::slices() const
@@ -301,12 +295,6 @@ void Project::setFileDirty(int fileIndex, bool dirty)
     {
         m_filesDirty[fileIndex] = dirty;
     }
-}
-
-void Project::markAllFilesDirty()
-{
-    QWriteLocker locker(&m_filesLock);
-    m_filesDirty.fill(true);
 }
 
 void Project::clearAllDirtyFlags()

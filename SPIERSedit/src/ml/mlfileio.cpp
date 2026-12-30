@@ -647,37 +647,6 @@ void MLFileIO::saveMatTiles(Project &project,
     }
 }
 
-void MLFileIO::saveSignedVisualisation(Project &project,
-    const QString &featureName,
-    const cv::Mat &mat,
-    int fileIndex,
-    float maximumAbsoluteValue)
-{
-    Q_ASSERT(mat.type() == CV_32F);
-
-    cv::Mat visualisation;
-    if (maximumAbsoluteValue > 0.0f)
-    {
-        mat.convertTo(
-            visualisation,
-            CV_8U,
-            127.5 / static_cast<double>(maximumAbsoluteValue),
-            127.5);
-    }
-    else
-    {
-        visualisation = cv::Mat(mat.size(), CV_8U, cv::Scalar(128));
-    }
-
-    QString filename = getFileName(project, featureName, fileIndex);
-    filename.chop(4);
-    filename.append(QStringLiteral(".png"));
-    if (!cv::imwrite(filename.toStdString(), visualisation))
-    {
-        reportCacheFailure(filename, QStringLiteral("feature picture not written"));
-    }
-}
-
 QString MLFileIO::getFileName(Project &project, const QString &fname, int index)
 {
     const ProjectSlices slices = project.slices();

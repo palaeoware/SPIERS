@@ -266,13 +266,6 @@ int MLCachedAccess::getRequiredXYHalo()
     return requiredRadius;
 }
 
-void MLCachedAccess::dumpFeatures()
-{
-    for (int i = 0; i < features.count(); i++)
-    {
-        qCDebug(lcMl) << "Feature " << i << ":" << features[i]->dump();
-    }
-}
 QString MLCachedAccess::getSourceImageFeatureName()
 {
     return "src";

@@ -49,7 +49,6 @@ public:
     MLROISlice expandedByPixels(int radius) const;
     int haloTileCount() const;
     int height() const;
-    bool isPixelActive(int x, int y) const;
     bool isValid() const;
     int requiredTileCount() const;
     MLROISlice requiringInvalidTiles(

@@ -426,8 +426,6 @@ public:
     void addOutputObject(OutputObject *obj);
     /// Remove output object from list (does not delete: the caller owns it again)
     void removeOutputObject(OutputObject *obj);
-    /// Run @p function with the output objects list under the objects write lock (see the class lock rules)
-    void withOutputObjects(const std::function<void(QList<OutputObject *> &)> &function);
 
     // ---- File List Accessors (files group) ----
 
@@ -450,8 +448,6 @@ public:
     bool fileDirty(int fileIndex) const;
     /// Set dirty flag for single file (out-of-range indexes are ignored)
     void setFileDirty(int fileIndex, bool dirty);
-    /// Mark all files dirty
-    void markAllFilesDirty();
     /// Clear all dirty flags
     void clearAllDirtyFlags();
     /// One dirty flag per working slice file, all set: every slice is redrawn
@@ -755,12 +751,6 @@ public:
 signals:
     /// Emitted when project data changes
     void projectChanged();
-    /// Emitted when segment is added
-    void segmentAdded(int index);
-    /// Emitted when segment is removed
-    void segmentRemoved(int index);
-    /// Emitted when segment is modified
-    void segmentModified(int index);
 
 private:
     /// clear() under every lock, handing over the objects (deleted by clear() once the locks are let go of)

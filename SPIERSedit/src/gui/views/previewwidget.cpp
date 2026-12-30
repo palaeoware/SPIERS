@@ -592,11 +592,6 @@ void PreviewWidget::applyBuildPriority()
     }
 }
 
-void PreviewWidget::setDebounceDelay(int ms)
-{
-    m_debounceTimer.setInterval(ms);
-}
-
 void PreviewWidget::setRenderMode(RenderMode mode)
 {
     if (m_renderMode == mode) return;
