@@ -98,16 +98,16 @@ void deleteSegments(Project &project, WorkProgress &progress, QList <int> list)
     progress.begin(QStringLiteral("Deleting Segment Files..."), false);
 
     //First - work out a mask conversion table.
-    QList <int> ToSegs;
-    int ToSegPos = 0;
+    QList <int> toSegs;
+    int toSegPos = 0;
 
     //get conversion table
     for (int i = 0; i < project.segmentCount(); i++)
     {
         if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
-            ToSegs.append(ToSegPos++);
+            toSegs.append(toSegPos++);
         else
-            ToSegs.append(-1);//means delete
+            toSegs.append(-1);//means delete
     }
 
 
@@ -119,7 +119,7 @@ void deleteSegments(Project &project, WorkProgress &progress, QList <int> list)
         for (int seg = 0; seg < project.segmentCount(); seg++)
         {
             //this is inneficient but won't matter
-            if (ToSegs[seg] != seg)
+            if (toSegs[seg] != seg)
             {
                 // sfname is now from name WITHOUT extension
                 QString sfname = segmentFileStem(slices.fullFiles.at(i), project.settingsFileName(), seg);
@@ -134,14 +134,14 @@ void deleteSegments(Project &project, WorkProgress &progress, QList <int> list)
 
                 if ((oldfile.exists())) //if it doesn't exist then can't delete or copy - just ignore (will be for z-downsampling reasons I hope)
                 {
-                    if (ToSegs[seg] == -1)
+                    if (toSegs[seg] == -1)
                     {
                         oldfile.remove(); //delete
                     }
                     else
                     {
                         // Rename
-                        QString sfname2 = segmentFileStem(slices.fullFiles.at(i), project.settingsFileName(), ToSegs[seg]);
+                        QString sfname2 = segmentFileStem(slices.fullFiles.at(i), project.settingsFileName(), toSegs[seg]);
 
                         if (png)
                             sfname2.append(".png");
@@ -172,20 +172,20 @@ void deleteSegments(Project &project, WorkProgress &progress, QList <int> list)
         int oldseg = curves[i]->segment;
         if (oldseg > 0)
         {
-            if (ToSegs[oldseg - 1] == -1) curves[i]->segment = 0;
-            else curves[i]->segment = ToSegs[oldseg - 1] + 1;
+            if (toSegs[oldseg - 1] == -1) curves[i]->segment = 0;
+            else curves[i]->segment = toSegs[oldseg - 1] + 1;
         }
     }
 
-    if (project.currentSegment() >= 0) if (ToSegs[project.currentSegment()] == -1) project.setCurrentSegment(0);
-    if (project.currentRightSegment() >= 0) if (ToSegs[project.currentRightSegment()] == -1) project.setCurrentRightSegment(0);
+    if (project.currentSegment() >= 0) if (toSegs[project.currentSegment()] == -1) project.setCurrentSegment(0);
+    if (project.currentRightSegment() >= 0) if (toSegs[project.currentRightSegment()] == -1) project.setCurrentRightSegment(0);
     //Now hack apart the actual masksdetails list - move pointers as above
 
     //Shuffle the list back and drop the dead ones in one step, then delete them
     //(outside the Project lock, once no list holds them)
     const int oldSegmentCount = project.segmentCount();
     QList<Segment *> deadSegments;
-    project.withSegments([&list, &ToSegs, &deadSegments, oldSegmentCount](QList<Segment *> &segments)
+    project.withSegments([&list, &toSegs, &deadSegments, oldSegmentCount](QList<Segment *> &segments)
     {
         for (int i = 0; i < list.count(); i++) deadSegments.append(segments[list[i]]);
 
@@ -193,7 +193,7 @@ void deleteSegments(Project &project, WorkProgress &progress, QList <int> list)
         for (int i = 0; i < oldSegmentCount; i++)
         {
             if (list.indexOf(i) < 0) //this is NOT one of the deleting ones
-                segments[ToSegs[i]] = segments[i];
+                segments[toSegs[i]] = segments[i];
         }
 
         for (int i = 0; i < list.count(); i++) segments.removeLast();
@@ -209,7 +209,7 @@ void deleteSegments(Project &project, WorkProgress &progress, QList <int> list)
     //sort out output objects
     for (int i = 0; i < outputObjectsCount; i++)
         for (int j = 0; j < outputObjects[i]->componentSegments.count(); j++)
-            outputObjects[i]->componentSegments[j] = ToSegs[outputObjects[i]->componentSegments[j]];
+            outputObjects[i]->componentSegments[j] = toSegs[outputObjects[i]->componentSegments[j]];
 
     progress.end();
 }

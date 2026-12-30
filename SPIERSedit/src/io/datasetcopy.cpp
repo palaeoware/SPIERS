@@ -32,7 +32,7 @@ bool copyDataset(Project &project, WorkProgress &progress, QDir source, QDir des
 
 bool copyDatasetFiles(WorkProgress &progress, QDir source, QDir dest, bool cancellable)
 {
-    const QStringList FilesToCopy = source.entryList(QDir::Files);
+    const QStringList filesToCopy = source.entryList(QDir::Files);
     const QString n1 = source.canonicalPath();
     const QString n2 = dest.canonicalPath();
 
@@ -40,8 +40,8 @@ bool copyDatasetFiles(WorkProgress &progress, QDir source, QDir dest, bool cance
     const auto timersPaused = pauseTimersForWork();
     bool stopped = false;
     int n = 0;
-    progress.setSteps(FilesToCopy.count());
-    for (const QString &str : FilesToCopy)
+    progress.setSteps(filesToCopy.count());
+    for (const QString &str : filesToCopy)
     {
         if (str.left(6) != "curves" && !QFile::copy(n1 + "/" + str, n2 + "/" + str))
         {

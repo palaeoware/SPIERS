@@ -76,13 +76,13 @@ void recompressSourceFiles(Project &project, WorkProgress &progress, int level)
 
     //do GS check
 
-    bool GSflag = false;
+    bool sourceIsGrey = false;
     image.load(project.slices().fullFiles[0]);
 
     if (image.allGray() && image.format() != QImage::Format_Indexed8)
         if (progress.ask(QStringLiteral("Convert to Greyscale?"),
                 QStringLiteral("The first image at least appears to be a greyscale image saved as colour.\nDo you want to convert all images to greyscale? This slow the conversion process, but will save space and increase performance.\nClick 'Yes' if you want to convert all images to greyscale, or 'No' to proceed as normal.\n"),
-                WorkQuestion::YesNo)) GSflag = true;
+                WorkQuestion::YesNo)) sourceIsGrey = true;
 
     QVector <QRgb> clut(256);
 
@@ -110,7 +110,7 @@ void recompressSourceFiles(Project &project, WorkProgress &progress, int level)
         {
             QImage converted = image;
             //convert to GS if necessary
-            if (GSflag)
+            if (sourceIsGrey)
             {
                 //Converting RGB to grey
                 const QImage colour = image.convertToFormat(QImage::Format_RGB32);
@@ -163,14 +163,14 @@ void recompressSourceFiles(Project &project, WorkProgress &progress, int level)
     });
 
     // Stopped part-way, the dataset holds grey and colour images: each slice's own format is used as it loads
-    if (GSflag && failures == 0 && done == project.slices().fullFiles.count())
+    if (sourceIsGrey && failures == 0 && done == project.slices().fullFiles.count())
     {
         project.updateGeometry([](ProjectGeometry &geometry)
         {
             geometry.greyImage = true;
         });
     }
-    if (GSflag) clearSliceCache(project);
+    if (sourceIsGrey) clearSliceCache(project);
     progress.end();
     writeProjectFile(project);
     if (failures > 0)

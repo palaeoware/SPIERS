@@ -85,10 +85,10 @@ bool loadSourceImageFile(Project &project, QString fname)
     QImage &colourBuffer = project.colourArray();
     const ProjectGeometry geometry = project.geometry();
 
-    QImage Data;
-    const bool read = readSourceImage(project, fname, geometry, Data);
-    normalizeIndexedSourceImage(Data);
-    colourBuffer = Data;
+    QImage data;
+    const bool read = readSourceImage(project, fname, geometry, data);
+    normalizeIndexedSourceImage(data);
+    colourBuffer = data;
     return read;
 }
 
@@ -96,7 +96,7 @@ void loadSourceImage(Project &project, int fnum)
 //Get info from colour file
 {
     PixelBuffersLocker pixelsLocker(project);
-    QList<Cache *> &Caches = project.sliceCache().entries;
+    QList<Cache *> &caches = project.sliceCache().entries;
     QImage &colourBuffer = project.colourArray();
     QRecursiveMutex &cacheMutex = project.sliceCache().mutex();
     cacheMutex.lock();
@@ -112,17 +112,17 @@ void loadSourceImage(Project &project, int fnum)
         //Use cache copy
         if (appSettings().cacheCompressionLevel() > 0)
         {
-            if (Caches[i]->colDataCompressed != nullptr)
+            if (caches[i]->colDataCompressed != nullptr)
             {
-                colourBuffer.loadFromData(*(Caches[i]->colDataCompressed));
+                colourBuffer.loadFromData(*(caches[i]->colDataCompressed));
             }
             else goto past;
         }
         else
         {
-            if (Caches[i]->colData != nullptr)
+            if (caches[i]->colData != nullptr)
             {
-                colourBuffer = *(Caches[i]->colData);
+                colourBuffer = *(caches[i]->colData);
             }
             else goto past;
         }
@@ -131,10 +131,10 @@ void loadSourceImage(Project &project, int fnum)
     {
 past:  //so can get here with a valid cache entry but no colour file
 
-        QImage Data;
-        const bool read = readSourceImage(project, slices.files.at(fnum), geometry, Data);
-        normalizeIndexedSourceImage(Data);
-        colourBuffer = Data;
+        QImage data;
+        const bool read = readSourceImage(project, slices.files.at(fnum), geometry, data);
+        normalizeIndexedSourceImage(data);
+        colourBuffer = data;
 
         if (read && !appSettings().renderCache()) // a black stand-in is not cached: the next visit reads the file again
         {
@@ -144,16 +144,16 @@ past:  //so can get here with a valid cache entry but no colour file
             //store data
             if (appSettings().cacheCompressionLevel() == 0) //no compression -stash data
             {
-                if (Caches[newcache]->colData == nullptr) Caches[newcache]->colData = new QImage(Data); //if existing will be correct!
-                if (Caches[newcache]->colDataCompressed) delete Caches[newcache]->colDataCompressed;
+                if (caches[newcache]->colData == nullptr) caches[newcache]->colData = new QImage(data); //if existing will be correct!
+                if (caches[newcache]->colDataCompressed) delete caches[newcache]->colDataCompressed;
             }
             else
             {
-                if (Caches[newcache]->colData) delete Caches[newcache]->colData; //delete any full sized version
-                if (Caches[newcache]->colDataCompressed == nullptr)
+                if (caches[newcache]->colData) delete caches[newcache]->colData; //delete any full sized version
+                if (caches[newcache]->colDataCompressed == nullptr)
                 {
-                    Caches[newcache]->colDataCompressed = new QByteArray;
-                    QBuffer buffer(Caches[newcache]->colDataCompressed);
+                    caches[newcache]->colDataCompressed = new QByteArray;
+                    QBuffer buffer(caches[newcache]->colDataCompressed);
                     buffer.open(QIODevice::WriteOnly);
                     if (appSettings().cacheCompressionLevel() == 1)
                         colourBuffer.save(&buffer, "PNG", 99); // writes image into ba in PNG format
@@ -161,7 +161,7 @@ past:  //so can get here with a valid cache entry but no colour file
                         colourBuffer.save(&buffer, "JPG", 100); //store as jpeg if on high compression!
                 }
             }
-            Caches[newcache]->CalcMySize();
+            caches[newcache]->CalcMySize();
         }
     }
 

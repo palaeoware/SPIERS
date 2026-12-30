@@ -323,49 +323,49 @@ static void getSettingsMinus6(Project &project, QDataStream *in)
 
 
     // Each value read from the file; where the file ends early, empty: the new mask's own
-    std::optional<QString> MaskNames[LEGACY_MASKS];
-    std::optional<int> MaskForeColours[LEGACY_MASKS][3];
-    std::optional<int> MaskBackColours[LEGACY_MASKS][3];
-    std::optional<bool> MaskShow[LEGACY_MASKS];
-    std::optional<bool> MaskWrite[LEGACY_MASKS];
-    std::optional<int> MaskContrasts[LEGACY_MASKS];
-    std::optional<bool> MaskLock[LEGACY_MASKS];
+    std::optional<QString> maskNames[LEGACY_MASKS];
+    std::optional<int> maskForeColours[LEGACY_MASKS][3];
+    std::optional<int> maskBackColours[LEGACY_MASKS][3];
+    std::optional<bool> maskShow[LEGACY_MASKS];
+    std::optional<bool> maskWrite[LEGACY_MASKS];
+    std::optional<int> maskContrasts[LEGACY_MASKS];
+    std::optional<bool> maskLock[LEGACY_MASKS];
 
     for (n = 0; n < LEGACY_MASKS - 1; n++) //Does only seem to want 255 - no idea why, but it works
     {
         stemp = getString(in, readErrors);
-        if (reached()) MaskNames[n] = stemp;
+        if (reached()) maskNames[n] = stemp;
     }
 
     for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_MASKS; n++)
         {
             itemp = getInt(in, readErrors);
-            if (reached()) MaskForeColours[n][m] = itemp;
+            if (reached()) maskForeColours[n][m] = itemp;
         }
     for (m = 0; m < 3; m++) for (n = 0; n < LEGACY_MASKS; n++)
         {
             itemp = getInt(in, readErrors);
-            if (reached()) MaskBackColours[n][m] = itemp;
+            if (reached()) maskBackColours[n][m] = itemp;
         }
     for (n = 0; n < LEGACY_MASKS; n++)
     {
         temp = getBool(in, readErrors);
-        if (reached()) MaskShow[n] = temp;
+        if (reached()) maskShow[n] = temp;
     }
     for (n = 0; n < LEGACY_MASKS; n++)
     {
         temp = getBool(in, readErrors);
-        if (reached()) MaskWrite[n] = temp;
+        if (reached()) maskWrite[n] = temp;
     }
     for (n = 0; n < LEGACY_MASKS; n++)
     {
         itemp = getShort(in, readErrors);
-        if (reached()) MaskContrasts[n] = itemp;
+        if (reached()) maskContrasts[n] = itemp;
     }
     for (n = 0; n < LEGACY_MASKS; n++)
     {
         temp = getBool(in, readErrors);
-        if (reached()) MaskLock[n] = temp;
+        if (reached()) maskLock[n] = temp;
     }
 
     project.setMaxUsedMask(shortOr(project.maxUsedMask()));
@@ -378,13 +378,13 @@ static void getSettingsMinus6(Project &project, QDataStream *in)
     {
         project.addMaskSetting(new Mask(project, QString::asprintf("Mask %d", n + 1)));
         Mask *mask = project.maskSettings()[n];
-        if (MaskNames[n]) mask->name = *MaskNames[n];
-        for (m = 0; m < 3; m++) if (MaskForeColours[n][m]) mask->foreColour[m] = *MaskForeColours[n][m]; //r,g,b
-        for (m = 0; m < 3; m++) if (MaskBackColours[n][m]) mask->backColour[m] = *MaskBackColours[n][m]; //r,g,b
-        if (MaskShow[n]) mask->show = *MaskShow[n];
-        if (MaskWrite[n]) mask->write = *MaskWrite[n];
-        if (MaskContrasts[n]) mask->contrast = *MaskContrasts[n];
-        if (MaskLock[n]) mask->lock = *MaskLock[n];
+        if (maskNames[n]) mask->name = *maskNames[n];
+        for (m = 0; m < 3; m++) if (maskForeColours[n][m]) mask->foreColour[m] = *maskForeColours[n][m]; //r,g,b
+        for (m = 0; m < 3; m++) if (maskBackColours[n][m]) mask->backColour[m] = *maskBackColours[n][m]; //r,g,b
+        if (maskShow[n]) mask->show = *maskShow[n];
+        if (maskWrite[n]) mask->write = *maskWrite[n];
+        if (maskContrasts[n]) mask->contrast = *maskContrasts[n];
+        if (maskLock[n]) mask->lock = *maskLock[n];
     }
 
     //Next up is polynomial generation settings for segments.
@@ -487,16 +487,16 @@ static void getSettingsMinus6(Project &project, QDataStream *in)
 
     //Now Output Objects. Again, need to buffer to local arrays.
     //Currently DON'T store any of these - not importing output objects
-    int OutKeys[LEGACY_OUTPUT_OBJECTS];
-    int OutResamples[LEGACY_OUTPUT_OBJECTS];
-    Q_UNUSED(OutKeys);
-    Q_UNUSED(OutResamples);
+    int outKeys[LEGACY_OUTPUT_OBJECTS];
+    int outResamples[LEGACY_OUTPUT_OBJECTS];
+    Q_UNUSED(outKeys);
+    Q_UNUSED(outResamples);
 
 
     for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
-        OutKeys[n] = getShort(in, readErrors);
+        outKeys[n] = getShort(in, readErrors);
     for (n = 0; n < LEGACY_OUTPUT_OBJECTS; n++)
-        OutResamples[n] = getShort(in, readErrors);
+        outResamples[n] = getShort(in, readErrors);
 
 
     itemp = getShort(in, readErrors);
@@ -636,8 +636,8 @@ static void getSettingsMinus6(Project &project, QDataStream *in)
 
     if (readErrors > 0)
     {
-        QString Mess = QString::asprintf("Warning - %d read errors encountered in settings file", readErrors);
-        showMessageBox(Mess);
+        QString message = QString::asprintf("Warning - %d read errors encountered in settings file", readErrors);
+        showMessageBox(message);
         dumpSettings(project);
     }
 
@@ -652,10 +652,10 @@ bool getSettings(Project &project, QDir srcdir)
 
     applyDefaultSettings(project); //will be overridden by anything we can read in
 
-    QString Fname = srcdir.canonicalPath() + "/" +  "settings.dat";
+    QString fname = srcdir.canonicalPath() + "/" +  "settings.dat";
 
 
-    QFile file(Fname);
+    QFile file(fname);
     if (!file.open(QIODevice::ReadOnly))
     {
         showMessageBox("No settings file - using defaults");
@@ -782,11 +782,11 @@ bool legacySettingsEndEarly(const QString &fileName)
 void importLegacyCurves(Project &project, WorkProgress &progress, QDir source)
 {
     const int curveCount = project.curveCount();
-    const QStringList FilesToCopy = source.entryList();
+    const QStringList filesToCopy = source.entryList();
     const QString n1 = source.canonicalPath();
     int counter = 0; //for curves
     int readErrors = 0; /// Curve file reads that went past the end of the file
-    for (const QString &str : FilesToCopy)
+    for (const QString &str : filesToCopy)
     {
         if (str.left(6) != "curves") continue;
         QFile f(n1 + "/" + str);
@@ -800,25 +800,25 @@ void importLegacyCurves(Project &project, WorkProgress &progress, QDir source)
             in >> dummy; //should be -100000 - don't bother to check!
             //now read splinex (0 to 254, 0 to 99)
             //temp arrays first
-            double SplineX[LEGACY_CURVES][LEGACY_CURVE_POINTS];
-            double SplineY[LEGACY_CURVES][LEGACY_CURVE_POINTS];
-            int SplineCount[LEGACY_CURVES];
+            double splineX[LEGACY_CURVES][LEGACY_CURVE_POINTS];
+            double splineY[LEGACY_CURVES][LEGACY_CURVE_POINTS];
+            int splineCount[LEGACY_CURVES];
 
 
             for (int j = 0; j < LEGACY_CURVE_POINTS; j++)
                 for (int i = 0; i < LEGACY_CURVES; i++)
                 {
-                    in >> SplineX[i][j];
+                    in >> splineX[i][j];
                 }
 
             for (int j = 0; j < LEGACY_CURVE_POINTS; j++)
                 for (int i = 0; i < LEGACY_CURVES; i++)
                 {
-                    in >> SplineY[i][j];
+                    in >> splineY[i][j];
                 }
 
             for (int i = 0; i < LEGACY_CURVES; i++)
-                SplineCount[i] = getShort(&in, readErrors);
+                splineCount[i] = getShort(&in, readErrors);
 
 
             //OK, now we can try filling
@@ -827,12 +827,12 @@ void importLegacyCurves(Project &project, WorkProgress &progress, QDir source)
             {
 
 
-                project.curves()[i]->splinePoints[counter]->count = SplineCount[i];
+                project.curves()[i]->splinePoints[counter]->count = splineCount[i];
 
-                for (int j = 0; j < SplineCount[i]; j++)
+                for (int j = 0; j < splineCount[i]; j++)
                 {
-                    project.curves()[i]->splinePoints[counter]->x.append(SplineX[i][j]);
-                    project.curves()[i]->splinePoints[counter]->y.append(SplineY[i][j]);
+                    project.curves()[i]->splinePoints[counter]->x.append(splineX[i][j]);
+                    project.curves()[i]->splinePoints[counter]->y.append(splineY[i][j]);
                 }
             }
             counter++;

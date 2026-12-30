@@ -447,9 +447,9 @@ void writeProjectFile(Project &project)
     project.sliceWriter().flush();
     const ProjectSlices slices = project.slices();
 
-    QString Fname = slices.files.at(0);
-    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    QString sfname = Fname.left(lastsep);
+    QString fname = slices.files.at(0);
+    int lastsep = qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")); //this is last separator in path
+    QString sfname = fname.left(lastsep);
     sfname.append("/" + project.settingsFileName() + ".spe");
 
     if (QFile::exists(sfname))

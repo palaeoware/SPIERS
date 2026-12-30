@@ -29,18 +29,18 @@
 #include <QCoreApplication>
 #include <QEventLoop>
 
-uchar resampleForLoRes(int X, int Y, QByteArray *a, const ProjectGeometry &geometry, const ProjectOutputSettings &output)
+uchar resampleForLoRes(int x, int y, QByteArray *a, const ProjectGeometry &geometry, const ProjectOutputSettings &output)
 {
     int n, m, o, c = 0, max;
 
-    int lrx = X + output.xyDownsample;
-    int lry = Y + output.xyDownsample;
+    int lrx = x + output.xyDownsample;
+    int lry = y + output.xyDownsample;
     int zr = output.zDownsample;
 
     max = geometry.fheight * geometry.fwidth;
 
-    for (n = X; n < lrx; n++)
-        for (m = Y; m < lry; m++)
+    for (n = x; n < lrx; n++)
+        for (m = y; m < lry; m++)
             for (o = 0; o < zr; o++)
                 if (a->at(o * max + m * geometry.fwidth + n))
                     if (++c >= output.pixelSensitivity) return static_cast<uchar>(255);
@@ -68,7 +68,7 @@ bool freached(int f, int to, int from)
 }
 
 
-void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *FullOutArray, int *Count, int FirstOutputFile, int LastOutputFile, int Object, int awidth, int aheight, ExportProgress *progress)
+void PopulateOutputArray (Project &project, int *fullOutArrayCount, QByteArray *fullOutArray, int *count, int firstOutputFile, int lastOutputFile, int object, int awidth, int aheight, ExportProgress *progress)
 {
     PixelBuffersLocker pixelsLocker(project);
     const ProjectOutputSettings output = project.outputSettings();
@@ -88,8 +88,8 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
     Q_UNUSED(bigposfirst);
     int mi, loopfrom, loopto, loopstep, edgestart, fmax, tpos = 0;
     QByteArray temparray; //used for pre-resampling
-    QByteArray OutputArray; //my actual target array
-    OutputArray.resize(awidth * aheight);
+    QByteArray outputArray; //my actual target array
+    outputArray.resize(awidth * aheight);
     max = (awidth * aheight) - 1; //downsampled
 
     fmax = geometry.fwidth * geometry.fheight - 1;   //not downsampled
@@ -99,35 +99,35 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
     //do mirroring by setting loop parameters
     if (output.mirroring)
     {
-        loopto = FirstOutputFile;
+        loopto = firstOutputFile;
         loopfrom = loopto;
         loopstep = 0 - output.zDownsample;
-        while ((loopfrom - loopstep) <= (LastOutputFile + loopstep + 1))
+        while ((loopfrom - loopstep) <= (lastOutputFile + loopstep + 1))
         {
             loopfrom -= loopstep;
         }
     }
     else
     {
-        loopfrom = FirstOutputFile;
-        loopto = LastOutputFile;
+        loopfrom = firstOutputFile;
+        loopto = lastOutputFile;
         loopstep = output.zDownsample;
         loopto = loopto - (((loopto - loopfrom) + 1) % loopstep); //avoid extras at end
 
     }
 
-    QList <bool> UseMasks;
-    QList <bool> UseSegs;
+    QList <bool> useMasks;
+    QList <bool> useSegs;
 
     for (i = 0; i <= maxUsedMask; i++)
-        if ((outputObjects[Object]->componentMasks.indexOf(i)) >= 0)
-            UseMasks.append(true);
-        else UseMasks.append(false);
+        if ((outputObjects[object]->componentMasks.indexOf(i)) >= 0)
+            useMasks.append(true);
+        else useMasks.append(false);
 
     for (i = 0; i < segmentCount; i++)
-        if ((outputObjects[Object]->componentSegments.indexOf(i)) >= 0)
-            UseSegs.append(true);
-        else UseSegs.append(false);
+        if ((outputObjects[object]->componentSegments.indexOf(i)) >= 0)
+            useSegs.append(true);
+        else useSegs.append(false);
 
     for (f = loopfrom; freached(f, loopto, loopfrom); f += loopstep) //loop through all files
     {
@@ -146,7 +146,7 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
             temparray.fill(0, (fmax + 1) * output.zDownsample);
             tpos = 0; //position in temp array
         }
-        OutputArray.fill(0);
+        outputArray.fill(0);
 
         for (i = 0; i < output.zDownsample; i++)
         {
@@ -166,7 +166,7 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                         for (int x = 0; x < geometry.fwidth; x++)
                         {
                             //work out segment - not in a function for speed
-                            if ((UseMasks[static_cast<quint8>(maskBuffer[y * geometry.fwidth + x])]))
+                            if ((useMasks[static_cast<quint8>(maskBuffer[y * geometry.fwidth + x])]))
                             {
                                 int high = 128;
                                 seg = -1;
@@ -184,8 +184,8 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                                 }
 
                                 if (seg != -1)
-                                    if (UseSegs[seg]) //seg in list... is mask?
-                                        OutputArray[bigpos] = static_cast<char>(255);
+                                    if (useSegs[seg]) //seg in list... is mask?
+                                        outputArray[bigpos] = static_cast<char>(255);
 
                                 //no need to enter a 0 - array is initialised to 0
                             }
@@ -198,11 +198,11 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                         if (curves[sn]->segment != 0) //0 means not in any seg
                         {
                             int segcv = curves[sn]->segment - 1;
-                            if (segments[segcv]->activated && UseSegs[segcv])
-                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, false, maskBuffer);
+                            if (segments[segcv]->activated && useSegs[segcv])
+                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(outputArray.data()), &useMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(OutputArray.data()), &UseMasks, true, maskBuffer);
+                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(outputArray.data()), &useMasks, true, maskBuffer);
                         }
                     }
                 }
@@ -216,7 +216,7 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                         for (int x = 0; x < geometry.fwidth; x++)
                             //work out segment - not in a function for speed
                         {
-                            if ((UseMasks[static_cast<quint8>(maskBuffer[y * geometry.fwidth + x])]))
+                            if ((useMasks[static_cast<quint8>(maskBuffer[y * geometry.fwidth + x])]))
                             {
                                 int high = 128;
                                 seg = -1;
@@ -235,7 +235,7 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                                 }
 
                                 if (seg != -1)
-                                    if (UseSegs[seg]) //seg in list... is mask?
+                                    if (useSegs[seg]) //seg in list... is mask?
                                         temparray[tpos] = static_cast<char>(255);
 
                                 //no need to enter a 0 - array is initialised to 0
@@ -249,11 +249,11 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                         if (curves[sn]->segment != 0) //0 means not in any seg
                         {
                             int segcv = curves[sn]->segment - 1;
-                            if (segments[segcv]->activated && UseSegs[segcv])
-                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &UseMasks, false, maskBuffer);
+                            if (segments[segcv]->activated && useSegs[segcv])
+                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &useMasks, false, maskBuffer);
                             else
                                 //If curve is in a segment that makes it invisible - should REMOVE all the points!
-                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &UseMasks, true, maskBuffer);
+                                drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(temparray.data()) + mi, &useMasks, true, maskBuffer);
                         }
                     }
 
@@ -265,10 +265,10 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
         if (output.xyDownsample * output.zDownsample > 1)
         {
             for (n = 0; n < awidth; n++) for (m = 0; m < aheight; m++)
-                    if (resampleForLoRes(n * output.xyDownsample, m * output.xyDownsample, &temparray, geometry, output)) OutputArray[m * awidth + n] = static_cast<char>(255);
+                    if (resampleForLoRes(n * output.xyDownsample, m * output.xyDownsample, &temparray, geometry, output)) outputArray[m * awidth + n] = static_cast<char>(255);
         }
 
-        if (*Count == -1)
+        if (*count == -1)
         {
             //NOT doing a count - so write a border of 0's round the edge to cap anything
             //top
@@ -276,24 +276,24 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
 
             //PADDING
 
-            for (n = 0; n < awidth; n++)   OutputArray[edgestart++] = 0;
+            for (n = 0; n < awidth; n++)   outputArray[edgestart++] = 0;
 
             //sides
             for (n = 1; n < (aheight - 2); n++)
             {
-                OutputArray[edgestart] = 0;
+                outputArray[edgestart] = 0;
                 edgestart += awidth;
-                OutputArray[edgestart - 1] = 0;
+                outputArray[edgestart - 1] = 0;
             }
 
             //bottom
-            for (n = 0; n < awidth; n++)   OutputArray[edgestart++] = 0;
+            for (n = 0; n < awidth; n++)   outputArray[edgestart++] = 0;
 
             int gxsize = (awidth / GRID_SCALE) + 1;
             int gysize = (aheight / GRID_SCALE) + 1;
-            QByteArray GridArray(gxsize * gysize, '\0'); //create 0 filled gridding array
+            QByteArray gridArray(gxsize * gysize, '\0'); //create 0 filled gridding array
 
-            int Gpos = 0; //index into GridArray
+            int gridPos = 0; //index into gridArray
             for (m = 0; m < gysize; m++) //for each row of grid
             {
                 int ymax = gysize + GRID_SCALE;
@@ -308,27 +308,27 @@ void PopulateOutputArray (Project &project, int *FullOutArrayCount, QByteArray *
                     {
                         bigpos = m * GRID_SCALE * awidth + n * GRID_SCALE; //work out index into big array
                         for (int nn = gxsize * GRID_SCALE; nn < xmax; nn++) //row each column
-                            if (OutputArray[bigpos++])
+                            if (outputArray[bigpos++])
                             {
-                                GridArray[Gpos] = static_cast<char>(255);    //if I hit an on pixel turn grid cell on and stop
+                                gridArray[gridPos] = static_cast<char>(255);    //if I hit an on pixel turn grid cell on and stop
                                 goto break2;
                             }
                     }
 break2:
-                    Gpos++;
+                    gridPos++;
                 }
             }
 
             //Is whole grid array still 0?
             bool zflag = true;
             Q_UNUSED(zflag);
-            Gpos = 0;
-            for (m = 0; m < gysize; m++) for (n = 0; n < gxsize; n++) if (GridArray[Gpos++]) zflag = false;
+            gridPos = 0;
+            for (m = 0; m < gysize; m++) for (n = 0; n < gxsize; n++) if (gridArray[gridPos++]) zflag = false;
 
             //Compression
             QByteArray comp1;
             //if (!zflag)
-            comp1 = qCompress(OutputArray, 9);
+            comp1 = qCompress(outputArray, 9);
 
             //TO DO
             //OUTPUT -1 only if zflag is -1
@@ -339,29 +339,29 @@ break2:
 
             int outsize = comp1.size() - 4;
             QByteArray size(4, '\0');
-            int FAS = FullOutArray->size();
-            FullOutArray->append(size);
-            uchar *data = reinterpret_cast<uchar *>(FullOutArray->data());
-            data[FAS] = static_cast<uchar>(outsize % 256);
+            int fullOutArraySize = fullOutArray->size();
+            fullOutArray->append(size);
+            uchar *data = reinterpret_cast<uchar *>(fullOutArray->data());
+            data[fullOutArraySize] = static_cast<uchar>(outsize % 256);
             outsize /= 256;
-            data[FAS + 1] = static_cast<uchar> (outsize % 256);
+            data[fullOutArraySize + 1] = static_cast<uchar> (outsize % 256);
             outsize /= 256;
-            data[FAS + 2] = static_cast<uchar> (outsize % 256);
+            data[fullOutArraySize + 2] = static_cast<uchar> (outsize % 256);
             outsize /= 256;
-            data[FAS + 3] = static_cast<uchar>(outsize);
+            data[fullOutArraySize + 3] = static_cast<uchar>(outsize);
 
 
 
-            FullOutArray->append(comp1.right(comp1.size() - 4));
+            fullOutArray->append(comp1.right(comp1.size() - 4));
 
-            (*FullOutArrayCount)++;
+            (*fullOutArrayCount)++;
         }
         else //doing a count not an output - no capping, no compressing
         {
-            int lsize = OutputArray.size();
-            uchar *d = reinterpret_cast<uchar *>(OutputArray.data());
+            int lsize = outputArray.size();
+            uchar *d = reinterpret_cast<uchar *>(outputArray.data());
             for (int li = 0; li < lsize; li++)
-                if  (d[li]) (*Count)++;
+                if  (d[li]) (*count)++;
         }
     }
 

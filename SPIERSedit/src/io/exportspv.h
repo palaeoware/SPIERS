@@ -80,7 +80,7 @@ private:
     void writeSPVData(int count, QByteArray data, QVector<double> *trigArray,
                       int trigCount, QDataStream *out);
     QByteArray expandGrid(QByteArray *grid, int awidth, int aheight);
-    void reverseStretches(QList<double> *stretches, int Sstart, int Sstop);
+    void reverseStretches(QList<double> *stretches, int firstSlice, int lastSlice);
 
     QString countMessage;
     int count;
