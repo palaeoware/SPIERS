@@ -63,12 +63,12 @@ ResampleDialog::ResampleDialog(QWidget *parent, Qt::WindowFlags f)
     spinBoxZ->setValue(slices.zsparsity);
 }
 
-int ResampleDialog::closestTo(QString NewFileString)
+int ResampleDialog::closestTo(QString newFileString)
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     //find the closest entry in Files to this
-    int i = slices.fullFiles.indexOf(NewFileString);
+    int i = slices.fullFiles.indexOf(newFileString);
 
     if (i == -1)
     {
@@ -186,14 +186,14 @@ void ResampleDialog::on_buttonBox_accepted()
         project->setCurrentFile((project->currentFile() * oldzsparsity) / project->slices().zsparsity);
         restartflag = true;
 
-        QStringList NewFiles;
-        if (project->slices().zsparsity == 1) NewFiles = project->slices().fullFiles;
+        QStringList newFiles;
+        if (project->slices().zsparsity == 1) newFiles = project->slices().fullFiles;
         else if (project->slices().zsparsity > 1)
         {
-            NewFiles.clear();
+            newFiles.clear();
             for (int i = 0; i < project->slices().fullFiles.count(); i += project->slices().zsparsity)
             {
-                NewFiles.append(project->slices().fullFiles[i]);
+                newFiles.append(project->slices().fullFiles[i]);
             }
             project->updateSlices([](ProjectSlices &slices)
             {
@@ -201,21 +201,21 @@ void ResampleDialog::on_buttonBox_accepted()
             });
         }
 
-        progressBar->setMaximum(NewFiles.count());
+        progressBar->setMaximum(newFiles.count());
         //Blank masks and locks - this is so generation works properly
         for (int i = 0; i < geometry.fheight * geometry.fwidth; i++)
             maskBuffer[i] = 0;
         for (int i = 0; i < geometry.fheight * geometry.fwidth * 2; i++)
             lockBuffer[i] = 0;
 
-        for (int i = 0; i < NewFiles.count(); i++)
+        for (int i = 0; i < newFiles.count(); i++)
         {
             progressBar->setValue(i);
             qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
 
-            if (project->slices().files.indexOf(NewFiles[i]) == -1)
+            if (project->slices().files.indexOf(newFiles[i]) == -1)
             {
-                int c = closestTo(NewFiles[i]); //c is index of correct file in FullFiles
+                int c = closestTo(newFiles[i]); //c is index of correct file in FullFiles
 
                 if (checkBoxInterpolateCurves->isChecked())
                 {
@@ -237,8 +237,8 @@ void ResampleDialog::on_buttonBox_accepted()
                     // Copy the locks and the masks files of the closest working slice to this new one
                     const QString workingFolder = project->settingsFileName();
                     const QString fromSource = project->slices().fullFiles.at(c);
-                    const QList<QPair<QString, QString>> copies = {{locksFilePath(fromSource, workingFolder), locksFilePath(NewFiles[i], workingFolder)},
-                                                                   {masksFilePath(fromSource, workingFolder), masksFilePath(NewFiles[i], workingFolder)}};
+                    const QList<QPair<QString, QString>> copies = {{locksFilePath(fromSource, workingFolder), locksFilePath(newFiles[i], workingFolder)},
+                                                                   {masksFilePath(fromSource, workingFolder), masksFilePath(newFiles[i], workingFolder)}};
                     for (const QPair<QString, QString> &copy : copies)
                     {
                         QFile from(copy.first);
@@ -251,7 +251,7 @@ void ResampleDialog::on_buttonBox_accepted()
                 }
                 for (int seg = 0; seg < segmentCount; seg++)
                 {
-                    QString sfname = segmentFileStem(NewFiles.at(i), project->settingsFileName(), seg);
+                    QString sfname = segmentFileStem(newFiles.at(i), project->settingsFileName(), seg);
                     if (QFile(sfname + ".bmp").exists()) sfname += ".bmp";
                     else if (QFile(sfname + ".png").exists()) sfname += ".png";
                     //Load it from disk
@@ -261,10 +261,10 @@ void ResampleDialog::on_buttonBox_accepted()
                     if (!(f.exists()))
                     {
                         // bodging - make backups of the current grey array pointer, files list
-                        QStringList OldFiles = project->slices().files;
-                        project->updateSlices([&NewFiles](ProjectSlices &slices)
+                        QStringList oldFiles = project->slices().files;
+                        project->updateSlices([&newFiles](ProjectSlices &slices)
                         {
-                            slices.files = NewFiles;
+                            slices.files = newFiles;
                         });
                         QImage *backup = greyArrays[seg];
                         //create a new grey array...
@@ -273,7 +273,7 @@ void ResampleDialog::on_buttonBox_accepted()
                         for (int ic = 0; ic < 256; ic++)
                             clut[ic] = qRgb(ic, ic, ic);
                         greyArrays[seg]->setColorTable(clut);
-                        const bool OldRangeSelectedOnly = project->generationSettings().rangeSelectedOnly;
+                        const bool oldRangeSelectedOnly = project->generationSettings().rangeSelectedOnly;
                         project->updateGenerationSettings([](ProjectGenerationSettings &generation)
                         {
                             generation.rangeSelectedOnly = true;
@@ -283,7 +283,7 @@ void ResampleDialog::on_buttonBox_accepted()
                         {
                             // Unreadable (the user went on without it): blank, never generated from the black stand-in
                             greyArrays[seg]->fill(0);
-                            noteBlankedSlice(&blankedSlices, NewFiles[i]);
+                            noteBlankedSlice(&blankedSlices, newFiles[i]);
                         }
                         else if (g_mainWindow->generationPanel->method() == GenerationMethod::Linear) makeLinearGreyScale(*project, seg, i, true);
                         // Tab 1 was the old Polynomial tab and is now Machine Learning,
@@ -297,18 +297,18 @@ void ResampleDialog::on_buttonBox_accepted()
                         }
                         else if (g_mainWindow->generationPanel->method() == GenerationMethod::Range) makeRangeGreyScale(*project, seg, i, true);
 
-                        writeSegmentFileDirect(*project, project->slices().fullFiles.indexOf(NewFiles[i]), seg, *greyArrays[seg]);
+                        writeSegmentFileDirect(*project, project->slices().fullFiles.indexOf(newFiles[i]), seg, *greyArrays[seg]);
 
                         //debodge!
                         delete greyArrays[seg];
                         greyArrays[seg] = backup;
-                        project->updateSlices([&OldFiles](ProjectSlices &slices)
+                        project->updateSlices([&oldFiles](ProjectSlices &slices)
                         {
-                            slices.files = OldFiles;
+                            slices.files = oldFiles;
                         });
-                        project->updateGenerationSettings([OldRangeSelectedOnly](ProjectGenerationSettings &generation)
+                        project->updateGenerationSettings([oldRangeSelectedOnly](ProjectGenerationSettings &generation)
                         {
-                            generation.rangeSelectedOnly = OldRangeSelectedOnly;
+                            generation.rangeSelectedOnly = oldRangeSelectedOnly;
                         });
                     }
                 }
@@ -316,7 +316,7 @@ void ResampleDialog::on_buttonBox_accepted()
         }
         reportBlankedSlices(blankedSlices, QStringLiteral("segments"));
         //The slice indices have changed, so the old output range no longer means anything: output the whole new stack
-        const int lastOutputFile = static_cast<int>(NewFiles.count()) - 1;
+        const int lastOutputFile = static_cast<int>(newFiles.count()) - 1;
         project->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
         {
             output.firstOutputFile = 0;
@@ -336,7 +336,7 @@ void ResampleDialog::on_buttonBox_accepted()
         if (QMessageBox::question(this, "Resample files", mess, QMessageBox::Yes | QMessageBox::Cancel)
                 == QMessageBox::Yes)
         {
-            int OldColMonoScale = geometry.colMonoScale;
+            int oldColMonoScale = geometry.colMonoScale;
             int oldfwidth = geometry.fwidth;
             int oldfwidth4 = geometry.fwidth4;
             int oldfheight = geometry.fheight;
@@ -377,7 +377,7 @@ void ResampleDialog::on_buttonBox_accepted()
                 if (locksRead == WorkingFileRead::Read)
                 {
                     //set up biglocks
-                    if (OldColMonoScale == 1) biglocks = locks;
+                    if (oldColMonoScale == 1) biglocks = locks;
                     else
                     {
                         //upsampling needed
@@ -386,10 +386,10 @@ void ResampleDialog::on_buttonBox_accepted()
                         for (int x = 0; x < oldfwidth; x++)
                             for (int y = 0; y < oldfheight; y++)
                             {
-                                for (int a = 0; a < OldColMonoScale; a++)
-                                    for (int b = 0; b < OldColMonoScale; b++)
+                                for (int a = 0; a < oldColMonoScale; a++)
+                                    for (int b = 0; b < oldColMonoScale; b++)
                                     {
-                                        data1[2 * (x * OldColMonoScale + a + (y * OldColMonoScale + b)*geometry.cwidth)] = data2[2 * (y * oldfwidth + x)];
+                                        data1[2 * (x * oldColMonoScale + a + (y * oldColMonoScale + b)*geometry.cwidth)] = data2[2 * (y * oldfwidth + x)];
                                     }
                             }
                     }
@@ -435,7 +435,7 @@ void ResampleDialog::on_buttonBox_accepted()
                 if (masksRead == WorkingFileRead::Read)
                 {
                     //set up biglocks
-                    if (OldColMonoScale == 1) bigmasks = masks;
+                    if (oldColMonoScale == 1) bigmasks = masks;
                     else
                     {
                         //upsampling needed
@@ -444,10 +444,10 @@ void ResampleDialog::on_buttonBox_accepted()
                         for (int x = 0; x < oldfwidth; x++)
                             for (int y = 0; y < oldfheight; y++)
                             {
-                                for (int a = 0; a < OldColMonoScale; a++)
-                                    for (int b = 0; b < OldColMonoScale; b++)
+                                for (int a = 0; a < oldColMonoScale; a++)
+                                    for (int b = 0; b < oldColMonoScale; b++)
                                     {
-                                        data1[(x * OldColMonoScale + a + (y * OldColMonoScale + b)*geometry.cwidth)] = data2[(y * oldfwidth + x)];
+                                        data1[(x * oldColMonoScale + a + (y * oldColMonoScale + b)*geometry.cwidth)] = data2[(y * oldfwidth + x)];
                                     }
                             }
                     }
@@ -501,11 +501,11 @@ void ResampleDialog::on_buttonBox_accepted()
                     for (int ic = 0; ic < 256; ic++)
                         clut[ic] = qRgb(ic, ic, ic);
 
-                    int bigwidth = oldfwidth * OldColMonoScale;
+                    int bigwidth = oldfwidth * oldColMonoScale;
                     int bigwidth4;
                     if ((bigwidth % 4) == 0) bigwidth4 = bigwidth;
                     else bigwidth4 = (bigwidth / 4) * 4 + 4;
-                    int bigheight = oldfheight * OldColMonoScale;
+                    int bigheight = oldfheight * oldColMonoScale;
 
 
                     QImage greydataold(oldfwidth, oldfheight, QImage::Format_Indexed8);
@@ -513,15 +513,15 @@ void ResampleDialog::on_buttonBox_accepted()
                     {
                         //Resample up to full size - this should be fine
                         //Actually seems that rescale is subtly bugged, so am writing my own
-                        QImage greydata(oldfwidth * OldColMonoScale, oldfheight * OldColMonoScale, QImage::Format_Indexed8);
+                        QImage greydata(oldfwidth * oldColMonoScale, oldfheight * oldColMonoScale, QImage::Format_Indexed8);
                         greydata.setColorTable(clut);
 
                         data1 = static_cast<uchar *>(greydataold.bits());
                         data2 = static_cast<uchar *>(greydata.bits());
-                        for (int x = 0; x < oldfwidth * OldColMonoScale; x++)
-                            for (int y = 0; y < oldfheight * OldColMonoScale; y++)
+                        for (int x = 0; x < oldfwidth * oldColMonoScale; x++)
+                            for (int y = 0; y < oldfheight * oldColMonoScale; y++)
                             {
-                                data2[x + y * bigwidth4] = data1[x / OldColMonoScale + (y / OldColMonoScale) * oldfwidth4];
+                                data2[x + y * bigwidth4] = data1[x / oldColMonoScale + (y / oldColMonoScale) * oldfwidth4];
                             }
 
 
@@ -558,7 +558,7 @@ void ResampleDialog::on_buttonBox_accepted()
             }
 
             //2b. Do I need to redo curves? Yes!
-            double factor = static_cast<double>(OldColMonoScale) / static_cast<double>(geometry.colMonoScale);
+            double factor = static_cast<double>(oldColMonoScale) / static_cast<double>(geometry.colMonoScale);
             for (int i = 0; i < project->slices().fullFiles.count(); i++)
                 for (int j = 0; j < curveCount; j++)
                 {

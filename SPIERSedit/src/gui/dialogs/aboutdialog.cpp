@@ -57,12 +57,12 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags f)
     textBrowser->setOpenLinks(true);
     textBrowser->setOpenExternalLinks(true);
 
-    QPixmap picture_2(":/license/gplV3Logo");
-    footer1->setPixmap(picture_2);
+    QPixmap picture2(":/license/gplV3Logo");
+    footer1->setPixmap(picture2);
     footer1->setAlignment(Qt::AlignCenter);
 
-    QPixmap picture_3(":/license/builtWithQTLogo");
-    footer2->setPixmap(picture_3);
+    QPixmap picture3(":/license/builtWithQTLogo");
+    footer2->setPixmap(picture3);
     footer2->setAlignment(Qt::AlignCenter);
 
     buttonBox->setStandardButtons(QDialogButtonBox::Close);

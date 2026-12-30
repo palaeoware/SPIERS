@@ -22,7 +22,7 @@
 #include "project/outputobject.h"
 #include "project/projectmanager.h"
 
-DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Qt::WindowFlags f)
+DeleteMaskDialog::DeleteMaskDialog(QList <int> masksToDelete, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     const ProjectPtr project = requireProject();
@@ -31,9 +31,9 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
     setupUi(this);
 
     //Populate masks list
-    maskToDeleteIndex = MasksToDelete[0];
-    masksToDeleteList = MasksToDelete;
-    if (MasksToDelete.count() == 1) this->setWindowTitle("Delete Mask '" + maskSettings[maskToDeleteIndex]->name + "'");
+    maskToDeleteIndex = masksToDelete[0];
+    masksToDeleteList = masksToDelete;
+    if (masksToDelete.count() == 1) this->setWindowTitle("Delete Mask '" + maskSettings[maskToDeleteIndex]->name + "'");
     else
         this->setWindowTitle("Delete Multiple Masks");
     //first find lowest listorder...
@@ -56,7 +56,7 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
         int i = lowestindex;
         usedflags[i] = true;
 
-        if (MasksToDelete.indexOf(i) < 0) //can't merge with self
+        if (masksToDelete.indexOf(i) < 0) //can't merge with self
         {
             QListWidgetItem *item = new QListWidgetItem;
             item->setText(maskSettings[i]->name);
@@ -93,29 +93,29 @@ void DeleteMaskDialog::on_buttonBox_accepted()
     const int outputObjectsCount = project->outputObjectsCount();
     const ProjectSlices slices = project->slices();
     //This may get hairy!
-    int TargetMask = (listTargetMasks->currentItem()->data(Qt::UserRole)).toInt();
+    int targetMask = (listTargetMasks->currentItem()->data(Qt::UserRole)).toInt();
 
 
     //First - work out a mask conversion table.
-    int ToMasks[MAX_MASKS];
-    int ToMaskPos = 0;
+    int toMasks[MAX_MASKS];
+    int toMaskPos = 0;
 
     //get conversion table for normal masks (not being deleted)
     for (int i = 0; i <= project->maxUsedMask(); i++)
     {
         if (masksToDeleteList.indexOf(i) < 0) //this is NOT one of the deleting ones
-            ToMasks[i] = ToMaskPos++;
+            toMasks[i] = toMaskPos++;
     }
 
     //repoint ones being deleted to correct target mask AFTER conversion
-    for (int i = 0; i < masksToDeleteList.count(); i++) ToMasks[masksToDeleteList[i]] = ToMasks[TargetMask];
+    for (int i = 0; i < masksToDeleteList.count(); i++) toMasks[masksToDeleteList[i]] = toMasks[targetMask];
 
 
     //OK, should now have correct conversion list - first handle selections
 
-    project->setSelectedMask(ToMasks[project->selectedMask()]);
+    project->setSelectedMask(toMasks[project->selectedMask()]);
 
-    project->setSelectedRightMask(ToMasks[project->selectedRightMask()]);
+    project->setSelectedRightMask(toMasks[project->selectedRightMask()]);
 
     //now do main loop - apply to ALL mask bytes in all files
 
@@ -125,7 +125,7 @@ void DeleteMaskDialog::on_buttonBox_accepted()
     for (int i = 0; i < slices.files.count(); i++)
     {
         loadMasks(*project, i);
-        for (int j = 0; j < maskBuffer.size(); j++) maskBuffer[j] = ToMasks[static_cast<quint8>(maskBuffer[j])]; // new mask from table
+        for (int j = 0; j < maskBuffer.size(); j++) maskBuffer[j] = toMasks[static_cast<quint8>(maskBuffer[j])]; // new mask from table
         saveMasks(*project, i);
         progressBar->setValue(i + 1);
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
@@ -159,7 +159,7 @@ void DeleteMaskDialog::on_buttonBox_accepted()
 
     for (int i = 0; i < outputObjectsCount; i++)
         for (int j = 0; j < outputObjects[i]->componentMasks.count(); j++)
-            outputObjects[i]->componentMasks[j] = ToMasks[outputObjects[i]->componentMasks[j]];
+            outputObjects[i]->componentMasks[j] = toMasks[outputObjects[i]->componentMasks[j]];
 
     close();
 }

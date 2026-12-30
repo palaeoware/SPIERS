@@ -22,15 +22,15 @@
 #include <QPainter>
 #include <QPicture>
 
-ContrastDialog::ContrastDialog(int MaskNo, QWidget *parent, Qt::WindowFlags f)
+ContrastDialog::ContrastDialog(int maskNo, QWidget *parent, Qt::WindowFlags f)
     : QDialog(parent, f)
 {
     const ProjectPtr project = requireProject();
     const QList<Mask *> maskSettings = project->maskSettings();
-    maskNumber = MaskNo;
+    maskNumber = maskNo;
     setupUi(this);
 
-    contrastSlider->setValue(maskSettings[MaskNo]->contrast);
+    contrastSlider->setValue(maskSettings[maskNo]->contrast);
     redrawColour();
 }
 

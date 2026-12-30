@@ -31,7 +31,7 @@ class ResampleDialog : public QDialog, public Ui::resample
 public:
     ResampleDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
 private:
-    int closestTo(QString NewFileString);
+    int closestTo(QString newFileString);
 private slots:
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
