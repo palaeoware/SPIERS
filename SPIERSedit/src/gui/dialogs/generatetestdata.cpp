@@ -132,7 +132,7 @@ GenerateTestData::GenerateTestData(QWidget *parent)
     // Generate button
     generateButton = new QPushButton(QStringLiteral("Generate Dataset"), this);
     generateButton->setStyleSheet(QStringLiteral("QPushButton { padding: 8px; font-weight: bold; }"));
-    connect(generateButton, &QPushButton::clicked, this, &GenerateTestData::on_GenerateButton_clicked);
+    connect(generateButton, &QPushButton::clicked, this, &GenerateTestData::on_generateButton_clicked);
     mainLayout->addWidget(generateButton);
 
     mainLayout->addStretch();
@@ -144,7 +144,7 @@ GenerateTestData::~GenerateTestData()
 {
 }
 
-void GenerateTestData::on_GenerateButton_clicked()
+void GenerateTestData::on_generateButton_clicked()
 {
     QString outputPath = QFileDialog::getExistingDirectory(
                              this,

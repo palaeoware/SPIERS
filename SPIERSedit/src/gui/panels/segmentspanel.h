@@ -63,15 +63,15 @@ public:
     QList<int> selectedSegments() const;
 
 public slots:
-    void on_SegmentAdd_pressed();
-    void on_SegmentDelete_pressed();
+    void on_segmentAdd_pressed();
+    void on_segmentDelete_pressed();
 
 private slots:
-    void on_SegmentMoveUp_pressed();
-    void on_SegmentMoveDown_pressed();
-    void on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column);
-    void on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column);
-    void on_SegmentsTreeWidget_itemSelectionChanged();
+    void on_segmentMoveUp_pressed();
+    void on_segmentMoveDown_pressed();
+    void on_segmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column);
+    void on_segmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column);
+    void on_segmentsTreeWidget_itemSelectionChanged();
 
 private:
     /// Draws @p item as the row of segment @p index

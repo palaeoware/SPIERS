@@ -81,7 +81,7 @@ void setUpMachineLearningLabels()
 {
     // Segment 0: bright material (linear); segment 1: everything darker (range).
     Harness::pressGenerate(0);
-    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+    Harness::invokeWindowSlot("on_segmentAdd_pressed");
     Harness::fixRandomColours();
     QCOMPARE(requireProject()->segmentCount(), 2);
     requireProject()->setCurrentSegment(1);
@@ -256,7 +256,7 @@ void TestGeneration::displayComposite()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_display"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
@@ -482,7 +482,7 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
     window->sliceSelectorList->item(6)->setSelected(true);
     window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
     Harness::processEvents();
-    Harness::invokeWindowSlot("on_GenerateButton_clicked");
+    Harness::invokeWindowSlot("on_generateButton_clicked");
     Harness::processEvents(200);
     const QStringList after = dumpWorkingFiles(Harness::projectRoot());
     QCOMPARE(after.count(), before.count());
@@ -635,10 +635,10 @@ void TestGeneration::radialMeasureSamplesTheSelectedSlices()
     window->sliceSelectorList->item(3)->setSelected(true);
     window->sliceSelectorList->item(7)->setSelected(true);
     Harness::processEvents();
-    window->generationPanel->CentreX->setValue(49);
-    window->generationPanel->CentreY->setValue(37);
-    window->generationPanel->HardeningRadiusSpinBox->setValue(5);
-    Harness::invokeWindowSlot("on_Measure_clicked");
+    window->generationPanel->centreX->setValue(49);
+    window->generationPanel->centreY->setValue(37);
+    window->generationPanel->hardeningRadiusSpinBox->setValue(5);
+    Harness::invokeWindowSlot("on_measure_clicked");
     Harness::processEvents();
 
     QStringList lines;
@@ -684,10 +684,10 @@ void measureRadialOn(const QList<int> &slices)
     }
     Harness::processEvents();
     // The centre on the locked square, so the middle region is sampled
-    window->generationPanel->CentreX->setValue(60);
-    window->generationPanel->CentreY->setValue(37);
-    window->generationPanel->HardeningRadiusSpinBox->setValue(5);
-    Harness::invokeWindowSlot("on_Measure_clicked");
+    window->generationPanel->centreX->setValue(60);
+    window->generationPanel->centreY->setValue(37);
+    window->generationPanel->hardeningRadiusSpinBox->setValue(5);
+    Harness::invokeWindowSlot("on_measure_clicked");
     Harness::processEvents();
 }
 }
@@ -803,7 +803,7 @@ void TestGeneration::resampleChangesBinning()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_resample"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
@@ -834,7 +834,7 @@ void TestGeneration::resampleKeepsTheLastMask()
 {
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_resample_last_mask"), &error), qPrintable(error));
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     while (requireProject()->maskSettings().count() < MAX_MASKS)
     {
         requireProject()->addMaskSetting(new Mask(*requireProject(), QStringLiteral("Mask")));
@@ -873,7 +873,7 @@ void TestGeneration::gradientSkipsSlicesWithoutTheCurve()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_gradient"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    Harness::invokeWindowSlot("on_Curve_Add_pressed");
+    Harness::invokeWindowSlot("on_curveAdd_pressed");
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
@@ -940,7 +940,7 @@ void TestGeneration::gradientUsesTheCurveOnAZSampledSlice()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     QCOMPARE(requireProject()->slices().fileCount, 4);
     Harness::pressGenerate(0);
-    Harness::invokeWindowSlot("on_Curve_Add_pressed");
+    Harness::invokeWindowSlot("on_curveAdd_pressed");
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
@@ -1000,9 +1000,9 @@ void TestGeneration::gradientAppliesOnceWhateverSegmentsAreActive()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_gradient_once"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+    Harness::invokeWindowSlot("on_segmentAdd_pressed");
     QCOMPARE(requireProject()->segmentCount(), 2);
-    Harness::invokeWindowSlot("on_Curve_Add_pressed");
+    Harness::invokeWindowSlot("on_curveAdd_pressed");
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
     for (int slice : {4, 5})
@@ -1059,11 +1059,11 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     QVERIFY2(generationProject(QStringLiteral("generation_settings"), &error), qPrintable(error));
     MainWindow *window = Harness::window();
 
-    window->generationPanel->BoostRadiusSpinBox->setValue(3);
-    window->generationPanel->BoostSpinBox->setValue(14);
-    window->generationPanel->BoostAdjustSpinBox->setValue(2);
-    window->generationPanel->CheckBoxRangeHardFill->setChecked(true);
-    window->generationPanel->CheckBoxRangeSelectedOnly->setChecked(true);
+    window->generationPanel->boostRadiusSpinBox->setValue(3);
+    window->generationPanel->boostSpinBox->setValue(14);
+    window->generationPanel->boostAdjustSpinBox->setValue(2);
+    window->generationPanel->checkBoxRangeHardFill->setChecked(true);
+    window->generationPanel->checkBoxRangeSelectedOnly->setChecked(true);
     window->actionHiddenMasksLockedForGeneration->trigger();
     window->generationPanel->spinGradientsDistMinEffect->setValue(3);
     window->generationPanel->spinGradientsDistMaxEffect->setValue(20);
@@ -1085,7 +1085,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     VERIFY_GOLDEN(QStringLiteral("generation_settings_range_files"), dumpWorkingFiles(Harness::projectRoot()));
 
     // Gradient from a closed curve on two slices
-    Harness::invokeWindowSlot("on_Curve_Add_pressed");
+    Harness::invokeWindowSlot("on_curveAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
@@ -1114,11 +1114,11 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
     Harness::fixRandomColours();
     VERIFY_GOLDEN(QStringLiteral("generation_settings_reopened_state"), dumpProjectState(Harness::projectRoot()));
-    QCOMPARE(window->generationPanel->BoostRadiusSpinBox->value(), 3);
-    QCOMPARE(window->generationPanel->BoostSpinBox->value(), 14);
-    QCOMPARE(window->generationPanel->BoostAdjustSpinBox->value(), 2);
-    QVERIFY(window->generationPanel->CheckBoxRangeHardFill->isChecked());
-    QVERIFY(window->generationPanel->CheckBoxRangeSelectedOnly->isChecked());
+    QCOMPARE(window->generationPanel->boostRadiusSpinBox->value(), 3);
+    QCOMPARE(window->generationPanel->boostSpinBox->value(), 14);
+    QCOMPARE(window->generationPanel->boostAdjustSpinBox->value(), 2);
+    QVERIFY(window->generationPanel->checkBoxRangeHardFill->isChecked());
+    QVERIFY(window->generationPanel->checkBoxRangeSelectedOnly->isChecked());
     QVERIFY(window->actionHiddenMasksLockedForGeneration->isChecked());
     QStringList gradientBoxes;
     gradientBoxes << QStringLiteral("Gradient boxes = %1 %2 %3 %4 %5")
@@ -1128,8 +1128,8 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     VERIFY_GOLDEN(QStringLiteral("generation_settings_reopened_boxes"), gradientBoxes);
 
     // Back to the defaults for the tests that follow
-    window->generationPanel->CheckBoxRangeHardFill->setChecked(false);
-    window->generationPanel->CheckBoxRangeSelectedOnly->setChecked(false);
+    window->generationPanel->checkBoxRangeHardFill->setChecked(false);
+    window->generationPanel->checkBoxRangeSelectedOnly->setChecked(false);
     window->actionHiddenMasksLockedForGeneration->trigger();
 }
 
@@ -1164,7 +1164,7 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
             generation.gradientMaxDist = 40;
             generation.gradientDensity = 2;
         });
-        Harness::invokeWindowSlot("on_Curve_Add_pressed");
+        Harness::invokeWindowSlot("on_curveAdd_pressed");
         Harness::fixRandomColours();
         requireProject()->setSelectedCurve(0);
         requireProject()->setCurrentMode(EditMode::Curve);
@@ -1390,7 +1390,7 @@ void TestGeneration::machineLearningRebuildsADamagedCacheFile()
         window->sliceSelectorList->item(2)->setSelected(true);
         window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
         Harness::processEvents();
-        Harness::invokeWindowSlot("on_GenerateButton_clicked");
+        Harness::invokeWindowSlot("on_generateButton_clicked");
         Harness::processEvents(200);
     };
 
@@ -1533,7 +1533,7 @@ void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
         window->sliceSelectorList->item(4)->setSelected(true);
         window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
         Harness::processEvents();
-        Harness::invokeWindowSlot("on_GenerateButton_clicked");
+        Harness::invokeWindowSlot("on_generateButton_clicked");
         Harness::processEvents(200);
     };
     window->mlInterface()->resetCachedData();
@@ -1674,7 +1674,7 @@ void TestGeneration::resampleBlanksAnUnreadableMasksFile()
     QString error;
     QVERIFY2(generationProject(QStringLiteral("generation_resample_blank"), &error), qPrintable(error));
     Harness::pressGenerate(0);
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     Harness::gotoSlice(1);
@@ -1753,7 +1753,7 @@ void TestGeneration::resampleBlanksSlicesWithAnUnreadableSource()
     continueWithoutNextReads(damaged.size());
     {
         ResampleDialog dialog;
-        dialog.SpinBoxZ->setValue(1);
+        dialog.spinBoxZ->setValue(1);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
     Harness::processEvents();

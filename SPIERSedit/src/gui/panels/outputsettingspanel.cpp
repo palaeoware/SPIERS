@@ -39,47 +39,47 @@ void OutputSettingsPanel::setMainWindow(MainWindow *window)
 void OutputSettingsPanel::showProjectSettings()
 {
     const ProjectPtr project = requireProject();
-    Slices_Per_MM->setValue(project->slicePerMM());
-    Pixels_Per_MM->setValue(project->pixPerMM());
-    Edge_Down_MM->setValue(project->displaySettings().skewDown);
-    Edge_Left_MM->setValue(project->displaySettings().skewLeft);
+    slicesPerMM->setValue(project->slicePerMM());
+    pixelsPerMM->setValue(project->pixPerMM());
+    edgeDownMM->setValue(project->displaySettings().skewDown);
+    edgeLeftMM->setValue(project->displaySettings().skewLeft);
     const int fileCount = project->slices().fileCount;
-    FirstFile->setMaximum(fileCount);
-    LastFile->setMaximum(fileCount);
+    firstFile->setMaximum(fileCount);
+    lastFile->setMaximum(fileCount);
     // Setting a spin box can change the settings (its slot), so each value is read just before
-    FirstFile->setValue(project->outputSettings().firstOutputFile + 1);
-    LastFile->setValue(project->outputSettings().lastOutputFile + 1);
-    PixelSensitivity->setValue(project->outputSettings().pixelSensitivity);
-    DownsampleZ->setValue(project->outputSettings().zDownsample);
-    DownsampleXY->setValue(project->outputSettings().xyDownsample);
-    CheckMirror->setChecked(project->outputSettings().mirroring);
+    firstFile->setValue(project->outputSettings().firstOutputFile + 1);
+    lastFile->setValue(project->outputSettings().lastOutputFile + 1);
+    pixelSensitivity->setValue(project->outputSettings().pixelSensitivity);
+    downsampleZ->setValue(project->outputSettings().zDownsample);
+    downsampleXY->setValue(project->outputSettings().xyDownsample);
+    checkMirror->setChecked(project->outputSettings().mirroring);
 }
 
 void OutputSettingsPanel::showSettings(const UndoOutputSettings &settings)
 {
-    const QSignalBlocker slicesBlocker(Slices_Per_MM);
-    const QSignalBlocker pixelsBlocker(Pixels_Per_MM);
-    const QSignalBlocker downBlocker(Edge_Down_MM);
-    const QSignalBlocker leftBlocker(Edge_Left_MM);
-    const QSignalBlocker mirrorBlocker(CheckMirror);
-    const QSignalBlocker firstBlocker(FirstFile);
-    const QSignalBlocker lastBlocker(LastFile);
-    const QSignalBlocker xyBlocker(DownsampleXY);
-    const QSignalBlocker zBlocker(DownsampleZ);
-    const QSignalBlocker sensitivityBlocker(PixelSensitivity);
-    Slices_Per_MM->setValue(settings.slicePerMM);
-    Pixels_Per_MM->setValue(settings.pixPerMM);
-    Edge_Down_MM->setValue(settings.skewDown);
-    Edge_Left_MM->setValue(settings.skewLeft);
-    CheckMirror->setChecked(settings.mirroring);
-    FirstFile->setValue(settings.firstOutputFile + 1);
-    LastFile->setValue(settings.lastOutputFile + 1);
-    DownsampleXY->setValue(settings.xyDownsample);
-    DownsampleZ->setValue(settings.zDownsample);
-    PixelSensitivity->setValue(settings.pixelSensitivity);
+    const QSignalBlocker slicesBlocker(slicesPerMM);
+    const QSignalBlocker pixelsBlocker(pixelsPerMM);
+    const QSignalBlocker downBlocker(edgeDownMM);
+    const QSignalBlocker leftBlocker(edgeLeftMM);
+    const QSignalBlocker mirrorBlocker(checkMirror);
+    const QSignalBlocker firstBlocker(firstFile);
+    const QSignalBlocker lastBlocker(lastFile);
+    const QSignalBlocker xyBlocker(downsampleXY);
+    const QSignalBlocker zBlocker(downsampleZ);
+    const QSignalBlocker sensitivityBlocker(pixelSensitivity);
+    slicesPerMM->setValue(settings.slicePerMM);
+    pixelsPerMM->setValue(settings.pixPerMM);
+    edgeDownMM->setValue(settings.skewDown);
+    edgeLeftMM->setValue(settings.skewLeft);
+    checkMirror->setChecked(settings.mirroring);
+    firstFile->setValue(settings.firstOutputFile + 1);
+    lastFile->setValue(settings.lastOutputFile + 1);
+    downsampleXY->setValue(settings.xyDownsample);
+    downsampleZ->setValue(settings.zDownsample);
+    pixelSensitivity->setValue(settings.pixelSensitivity);
 }
 
-void OutputSettingsPanel::on_Slices_Per_MM_valueChanged(double value)
+void OutputSettingsPanel::on_slicesPerMM_valueChanged(double value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set slices per mm"), true);
@@ -87,14 +87,14 @@ void OutputSettingsPanel::on_Slices_Per_MM_valueChanged(double value)
     if (guiState().active()) m_window->refreshSliceSelectorLabels();
 }
 
-void OutputSettingsPanel::on_Pixels_Per_MM_valueChanged(double value)
+void OutputSettingsPanel::on_pixelsPerMM_valueChanged(double value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set pixels per mm"), true);
     project->setPixPerMM(value);
 }
 
-void OutputSettingsPanel::on_Edge_Down_MM_valueChanged(double value)
+void OutputSettingsPanel::on_edgeDownMM_valueChanged(double value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set edge down"), true);
@@ -104,7 +104,7 @@ void OutputSettingsPanel::on_Edge_Down_MM_valueChanged(double value)
     });
 }
 
-void OutputSettingsPanel::on_Edge_Left_MM_valueChanged(double value)
+void OutputSettingsPanel::on_edgeLeftMM_valueChanged(double value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set edge left"), true);
@@ -114,7 +114,7 @@ void OutputSettingsPanel::on_Edge_Left_MM_valueChanged(double value)
     });
 }
 
-void OutputSettingsPanel::on_CheckMirror_toggled(bool checked)
+void OutputSettingsPanel::on_checkMirror_toggled(bool checked)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Mirror output"));
@@ -125,7 +125,7 @@ void OutputSettingsPanel::on_CheckMirror_toggled(bool checked)
     });
 }
 
-void OutputSettingsPanel::on_FirstFile_valueChanged(int value)
+void OutputSettingsPanel::on_firstFile_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set first output slice"), true);
@@ -134,10 +134,10 @@ void OutputSettingsPanel::on_FirstFile_valueChanged(int value)
         output.firstOutputFile = value - 1;
     });
     const ProjectOutputSettings output = project->outputSettings();
-    if (output.firstOutputFile > output.lastOutputFile) LastFile->setValue(output.firstOutputFile + 1);
+    if (output.firstOutputFile > output.lastOutputFile) lastFile->setValue(output.firstOutputFile + 1);
 }
 
-void OutputSettingsPanel::on_LastFile_valueChanged(int value)
+void OutputSettingsPanel::on_lastFile_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set last output slice"), true);
@@ -146,10 +146,10 @@ void OutputSettingsPanel::on_LastFile_valueChanged(int value)
         output.lastOutputFile = value - 1;
     });
     const ProjectOutputSettings output = project->outputSettings();
-    if (output.lastOutputFile < output.firstOutputFile) FirstFile->setValue(output.lastOutputFile + 1);
+    if (output.lastOutputFile < output.firstOutputFile) firstFile->setValue(output.lastOutputFile + 1);
 }
 
-void OutputSettingsPanel::on_DownsampleXY_valueChanged(int value)
+void OutputSettingsPanel::on_downsampleXY_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set XY downsampling"), true);
@@ -160,7 +160,7 @@ void OutputSettingsPanel::on_DownsampleXY_valueChanged(int value)
     });
 }
 
-void OutputSettingsPanel::on_DownsampleZ_valueChanged(int value)
+void OutputSettingsPanel::on_downsampleZ_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set Z downsampling"), true);
@@ -171,7 +171,7 @@ void OutputSettingsPanel::on_DownsampleZ_valueChanged(int value)
     });
 }
 
-void OutputSettingsPanel::on_PixelSensitivity_valueChanged(int value)
+void OutputSettingsPanel::on_pixelSensitivity_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set pixel sensitivity"), true);

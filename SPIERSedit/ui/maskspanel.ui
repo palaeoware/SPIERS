@@ -4,7 +4,7 @@
  <widget class="QWidget" name="MasksPanel">
   <layout class="QVBoxLayout">
    <item>
-    <widget class="QTreeWidget" name="MasksTreeWidget">
+    <widget class="QTreeWidget" name="masksTreeWidget">
      <property name="editTriggers">
       <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
      </property>
@@ -67,7 +67,7 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QPushButton" name="MaskAdd">
+      <widget class="QPushButton" name="maskAdd">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -80,7 +80,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="MaskDelete">
+      <widget class="QPushButton" name="maskDelete">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -93,7 +93,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="MaskMoveUp">
+      <widget class="QPushButton" name="maskMoveUp">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -106,7 +106,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="MaskMoveDown">
+      <widget class="QPushButton" name="maskMoveDown">
        <property name="minimumSize">
         <size>
          <width>50</width>

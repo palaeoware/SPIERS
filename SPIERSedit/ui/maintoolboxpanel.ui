@@ -33,7 +33,7 @@
       <number>2</number>
      </property>
      <item>
-      <widget class="QGroupBox" name="groupBox_7">
+      <widget class="QGroupBox" name="groupBox7">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Minimum">
          <horstretch>0</horstretch>
@@ -72,7 +72,7 @@
          <number>2</number>
         </property>
         <item row="0" column="0">
-         <widget class="QLabel" name="label_6">
+         <widget class="QLabel" name="label6">
           <property name="text">
            <string>Up</string>
           </property>
@@ -82,7 +82,7 @@
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLabel" name="label_7">
+         <widget class="QLabel" name="label7">
           <property name="text">
            <string>Down</string>
           </property>
@@ -92,7 +92,7 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="label_8">
+         <widget class="QLabel" name="label8">
           <property name="text">
            <string>Soft</string>
           </property>
@@ -133,7 +133,7 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QSlider" name="verticalSlider_2">
+         <widget class="QSlider" name="verticalSlider2">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Minimum" vsizetype="Expanding">
             <horstretch>0</horstretch>
@@ -164,7 +164,7 @@
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QSlider" name="verticalSlider_3">
+         <widget class="QSlider" name="verticalSlider3">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Minimum" vsizetype="Expanding">
             <horstretch>0</horstretch>
@@ -201,7 +201,7 @@
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="KeysafeSpinBox" name="SpinUp">
+         <widget class="KeysafeSpinBox" name="spinUp">
           <property name="enabled">
            <bool>true</bool>
           </property>
@@ -226,7 +226,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="KeysafeSpinBox" name="SpinDown">
+         <widget class="KeysafeSpinBox" name="spinDown">
           <property name="enabled">
            <bool>true</bool>
           </property>
@@ -245,7 +245,7 @@
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="KeysafeSpinBox" name="SpinSoft">
+         <widget class="KeysafeSpinBox" name="spinSoft">
           <property name="enabled">
            <bool>true</bool>
           </property>
@@ -270,7 +270,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="groupBox_5">
+      <widget class="QGroupBox" name="groupBox5">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -315,7 +315,7 @@
            </widget>
           </item>
           <item row="0" column="1">
-           <widget class="QComboBox" name="MaskBoxLeft">
+           <widget class="QComboBox" name="maskBoxLeft">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
               <horstretch>0</horstretch>
@@ -325,14 +325,14 @@
            </widget>
           </item>
           <item row="1" column="0">
-           <widget class="QLabel" name="label_2">
+           <widget class="QLabel" name="label2">
             <property name="text">
              <string>R</string>
             </property>
            </widget>
           </item>
           <item row="1" column="1">
-           <widget class="QComboBox" name="MaskBoxRight"/>
+           <widget class="QComboBox" name="maskBoxRight"/>
           </item>
          </layout>
         </item>
@@ -340,7 +340,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="groupBox_6">
+      <widget class="QGroupBox" name="groupBox6">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -378,14 +378,14 @@
         <item>
          <layout class="QGridLayout">
           <item row="0" column="0">
-           <widget class="QLabel" name="label_4">
+           <widget class="QLabel" name="label4">
             <property name="text">
              <string>L</string>
             </property>
            </widget>
           </item>
           <item row="1" column="0">
-           <widget class="QLabel" name="label_5">
+           <widget class="QLabel" name="label5">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Maximum" vsizetype="Preferred">
               <horstretch>0</horstretch>
@@ -402,10 +402,10 @@
         <item>
          <layout class="QGridLayout">
           <item row="0" column="0">
-           <widget class="QComboBox" name="SegBoxLeft"/>
+           <widget class="QComboBox" name="segBoxLeft"/>
           </item>
           <item row="1" column="0">
-           <widget class="QComboBox" name="SegBoxRight"/>
+           <widget class="QComboBox" name="segBoxRight"/>
           </item>
          </layout>
         </item>
@@ -413,7 +413,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="groupBox_2">
+      <widget class="QGroupBox" name="groupBox2">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -449,7 +449,7 @@
          <number>2</number>
         </property>
         <item>
-         <widget class="QScrollBar" name="MinSlider">
+         <widget class="QScrollBar" name="minSlider">
           <property name="maximum">
            <number>255</number>
           </property>
@@ -465,7 +465,7 @@
          </widget>
         </item>
         <item>
-         <widget class="QScrollBar" name="MaxSlider">
+         <widget class="QScrollBar" name="maxSlider">
           <property name="maximum">
            <number>255</number>
           </property>
@@ -484,7 +484,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="groupBox_3">
+      <widget class="QGroupBox" name="groupBox3">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -520,7 +520,7 @@
          <number>2</number>
         </property>
         <item>
-         <widget class="QSlider" name="TransSlider">
+         <widget class="QSlider" name="transSlider">
           <property name="minimum">
            <number>0</number>
           </property>
@@ -560,7 +560,7 @@
   <connection>
    <sender>verticalSlider</sender>
    <signal>valueChanged(int)</signal>
-   <receiver>SpinUp</receiver>
+   <receiver>spinUp</receiver>
    <slot>setValue(int)</slot>
    <hints>
     <hint type="sourcelabel">
@@ -574,7 +574,7 @@
    </hints>
   </connection>
   <connection>
-   <sender>SpinUp</sender>
+   <sender>spinUp</sender>
    <signal>valueChanged(int)</signal>
    <receiver>verticalSlider</receiver>
    <slot>setValue(int)</slot>
@@ -590,9 +590,9 @@
    </hints>
   </connection>
   <connection>
-   <sender>SpinDown</sender>
+   <sender>spinDown</sender>
    <signal>valueChanged(int)</signal>
-   <receiver>verticalSlider_2</receiver>
+   <receiver>verticalSlider2</receiver>
    <slot>setValue(int)</slot>
    <hints>
     <hint type="sourcelabel">
@@ -606,9 +606,9 @@
    </hints>
   </connection>
   <connection>
-   <sender>verticalSlider_2</sender>
+   <sender>verticalSlider2</sender>
    <signal>valueChanged(int)</signal>
-   <receiver>SpinDown</receiver>
+   <receiver>spinDown</receiver>
    <slot>setValue(int)</slot>
    <hints>
     <hint type="sourcelabel">
@@ -622,9 +622,9 @@
    </hints>
   </connection>
   <connection>
-   <sender>verticalSlider_3</sender>
+   <sender>verticalSlider3</sender>
    <signal>valueChanged(int)</signal>
-   <receiver>SpinSoft</receiver>
+   <receiver>spinSoft</receiver>
    <slot>setValue(int)</slot>
    <hints>
     <hint type="sourcelabel">
@@ -638,9 +638,9 @@
    </hints>
   </connection>
   <connection>
-   <sender>SpinSoft</sender>
+   <sender>spinSoft</sender>
    <signal>valueChanged(int)</signal>
-   <receiver>verticalSlider_3</receiver>
+   <receiver>verticalSlider3</receiver>
    <slot>setValue(int)</slot>
    <hints>
     <hint type="sourcelabel">

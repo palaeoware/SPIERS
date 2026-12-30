@@ -408,13 +408,13 @@ their slots (merging `CommandStep`s). `showProjectSettings()` fills them when a 
 A slices per mm change relabels the slice list through `MainWindow::refreshSliceSelectorLabels()`.
 `GenerationPanel` (`generationpanel.h/.cpp`, `ui/generationpanel.ui`, `window->generationPanel`) is the Generate
 dock's contents: the method tabs and every `on_<control>_<signal>` slot of them (they write the model as merging
-`CommandStep(m_window, ..., true)` steps and generate when Generate auto is on; `on_GenerateButton_clicked()` is
+`CommandStep(m_window, ..., true)` steps and generate when Generate auto is on; `on_generateButton_clicked()` is
 public, `MainWindow::genButton()` calls it). Staying in `MainWindow`, reaching the controls through
 `generationPanel->`: filling them (`setUpGenerationToolbox()`, `showRadialSettings()`, the gradient setters),
 `applyUndoGenerationSettings()`, the LCE boxes' handlers (connected in the constructor), and the menu commands.
 Other files reach the controls as `g_mainWindow->generationPanel->tabWidget` and so on. When moving a panel, rewrite
-only prefixed uses (`g_mainWindow->X`, `mw->X`) and bare names inside `MainWindow` bodies: `Measure` and
-`ShowCenter` are also member names of other classes, and layouts (`verticalLayoutRange`) are used by name too.
+only prefixed uses (`g_mainWindow->X`, `mw->X`) and bare names inside `MainWindow` bodies: `measure` and
+`showCenter` are also member names of other classes, and layouts (`verticalLayoutRange`) are used by name too.
 Move the form's `<connection>`s between the panel's widgets into the panel's form too: uic drops one whose widgets
 are not in its form, with only a build warning ("Invalid signal/slot connection"), and the controls stop following each other.
 Check that no `on_*` slot name is in both `mainwindow.h` and a panel's header (`connectSlotsByName` on the window
@@ -422,7 +422,7 @@ also finds the panels' children, so a slot on both runs twice). Each panel's
 `forgetRows()` runs in `replaceWithFreshProject()`: a fresh project reuses the Ids, and the old rows would carry
 their selection into it. A panel's constructor runs inside `MainWindow::setupUi()`: it must not reach the project or `g_mainWindow`;
 `setMainWindow()` gives it the window afterwards. `MainWindow` must not keep a slot named for a panel's widget
-(`on_MaskAdd_pressed`): `connectSlotsByName` would connect it as well. The lists' shared click and rebuild state
+(`on_maskAdd_pressed`): `connectSlotsByName` would connect it as well. The lists' shared click and rebuild state
 is in `GuiState` (`rebuildingLists()`, `noSelectionUpdate()`, `listPressIsDoubleClick()`). Tests call slots with
 `Harness::invokeWindowSlot()`, which finds them on the window or a panel.
 

@@ -116,18 +116,18 @@ void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
     });
     {
         // The controls show the values; blocked, so they make no step and generate nothing
-        const QSignalBlocker redBlocker(generationPanel->LinearRedSpinBox);
-        const QSignalBlocker greenBlocker(generationPanel->LinearGreenSpinBox);
-        const QSignalBlocker blueBlocker(generationPanel->LinearBlueSpinBox);
-        const QSignalBlocker globalBlocker(generationPanel->LinearGlobalSpinBox);
-        const QSignalBlocker invertBlocker(generationPanel->GenInvert);
-        const QSignalBlocker baseBlocker(generationPanel->SpinBoxRangeBase);
-        const QSignalBlocker topBlocker(generationPanel->SpinBoxRangeTop);
-        const QSignalBlocker boostBlocker(generationPanel->BoostSpinBox);
-        const QSignalBlocker boostRadiusBlocker(generationPanel->BoostRadiusSpinBox);
-        const QSignalBlocker boostAdjustBlocker(generationPanel->BoostAdjustSpinBox);
-        const QSignalBlocker selectedOnlyBlocker(generationPanel->CheckBoxRangeSelectedOnly);
-        const QSignalBlocker hardFillBlocker(generationPanel->CheckBoxRangeHardFill);
+        const QSignalBlocker redBlocker(generationPanel->linearRedSpinBox);
+        const QSignalBlocker greenBlocker(generationPanel->linearGreenSpinBox);
+        const QSignalBlocker blueBlocker(generationPanel->linearBlueSpinBox);
+        const QSignalBlocker globalBlocker(generationPanel->linearGlobalSpinBox);
+        const QSignalBlocker invertBlocker(generationPanel->genInvert);
+        const QSignalBlocker baseBlocker(generationPanel->spinBoxRangeBase);
+        const QSignalBlocker topBlocker(generationPanel->spinBoxRangeTop);
+        const QSignalBlocker boostBlocker(generationPanel->boostSpinBox);
+        const QSignalBlocker boostRadiusBlocker(generationPanel->boostRadiusSpinBox);
+        const QSignalBlocker boostAdjustBlocker(generationPanel->boostAdjustSpinBox);
+        const QSignalBlocker selectedOnlyBlocker(generationPanel->checkBoxRangeSelectedOnly);
+        const QSignalBlocker hardFillBlocker(generationPanel->checkBoxRangeHardFill);
         const QSignalBlocker hiddenMasksBlocker(actionHiddenMasksLockedForGeneration);
         const QSignalBlocker densityBlocker(generationPanel->spinGradientsPointDensity);
         const QSignalBlocker minDistBlocker(generationPanel->spinGradientsDistMin);
@@ -138,11 +138,11 @@ void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
         {
             setUpGenerationToolbox(project->currentSegment());
         }
-        generationPanel->BoostSpinBox->setValue(settings.project.lceBoost);
-        generationPanel->BoostRadiusSpinBox->setValue(settings.project.lceRadius);
-        generationPanel->BoostAdjustSpinBox->setValue(settings.project.lceAdjust);
-        generationPanel->CheckBoxRangeSelectedOnly->setChecked(settings.project.rangeSelectedOnly);
-        generationPanel->CheckBoxRangeHardFill->setChecked(settings.project.rangeHardFill);
+        generationPanel->boostSpinBox->setValue(settings.project.lceBoost);
+        generationPanel->boostRadiusSpinBox->setValue(settings.project.lceRadius);
+        generationPanel->boostAdjustSpinBox->setValue(settings.project.lceAdjust);
+        generationPanel->checkBoxRangeSelectedOnly->setChecked(settings.project.rangeSelectedOnly);
+        generationPanel->checkBoxRangeHardFill->setChecked(settings.project.rangeHardFill);
         actionHiddenMasksLockedForGeneration->setChecked(settings.project.hiddenMasksLocked);
         setGradientDensity(settings.project.gradientDensity);
         setGradientMinDist(settings.project.gradientMinDist);
@@ -231,18 +231,18 @@ void MainWindow::setUpGenerationToolbox(int s)
 {
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
-    generationPanel->LinearRedSpinBox->setValue(segments[s]->linPercent[0]);
-    generationPanel->LinearGreenSpinBox->setValue(segments[s]->linPercent[1]);
-    generationPanel->LinearBlueSpinBox->setValue(segments[s]->linPercent[2]);
-    generationPanel->LinearGlobalSpinBox->setValue(segments[s]->linGlobal);
-    generationPanel->GenInvert->setChecked(segments[s]->linInvert);
+    generationPanel->linearRedSpinBox->setValue(segments[s]->linPercent[0]);
+    generationPanel->linearGreenSpinBox->setValue(segments[s]->linPercent[1]);
+    generationPanel->linearBlueSpinBox->setValue(segments[s]->linPercent[2]);
+    generationPanel->linearGlobalSpinBox->setValue(segments[s]->linGlobal);
+    generationPanel->genInvert->setChecked(segments[s]->linInvert);
 
 }
 
 void MainWindow::genButton()
 {
     //public interface to the panel's slot
-    generationPanel->on_GenerateButton_clicked();
+    generationPanel->on_generateButton_clicked();
 }
 
 void MainWindow::on_actionDistributeOverRange_triggered()
@@ -271,14 +271,14 @@ void MainWindow::showRadialSettings()
     const ProjectPtr project = requireProject();
     const ProjectGenerationSettings generation = project->generationSettings();
     {
-        const QSignalBlocker centreXBlocker(generationPanel->CentreX);
-        const QSignalBlocker centreYBlocker(generationPanel->CentreY);
-        const QSignalBlocker radiusBlocker(generationPanel->HardeningRadiusSpinBox);
-        const QSignalBlocker adjustBlocker(generationPanel->AdjustRadialSpinBox);
-        generationPanel->CentreX->setValue(generation.radialCentreX);
-        generationPanel->CentreY->setValue(generation.radialCentreY);
-        generationPanel->HardeningRadiusSpinBox->setValue(generation.radialRadius);
-        generationPanel->AdjustRadialSpinBox->setValue(generation.radialAdjust);
+        const QSignalBlocker centreXBlocker(generationPanel->centreX);
+        const QSignalBlocker centreYBlocker(generationPanel->centreY);
+        const QSignalBlocker radiusBlocker(generationPanel->hardeningRadiusSpinBox);
+        const QSignalBlocker adjustBlocker(generationPanel->adjustRadialSpinBox);
+        generationPanel->centreX->setValue(generation.radialCentreX);
+        generationPanel->centreY->setValue(generation.radialCentreY);
+        generationPanel->hardeningRadiusSpinBox->setValue(generation.radialRadius);
+        generationPanel->adjustRadialSpinBox->setValue(generation.radialAdjust);
     }
     generationPanel->showSpinBoxValuesOnSliders(); //blocked, the spin boxes did not move them
     centerIcon->placeCenter(generation.radialCentreX, generation.radialCentreY, generation.radialRadius);

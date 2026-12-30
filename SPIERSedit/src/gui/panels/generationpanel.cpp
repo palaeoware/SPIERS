@@ -60,10 +60,10 @@ void GenerationPanel::showSpinBoxValuesOnSliders()
 {
     const QList<QPair<QSlider *, QSpinBox *>> pairs =
     {
-        {LinearGlobalSlider, LinearGlobalSpinBox}, {SliderBoost, BoostSpinBox}, {SliderBoostRadius, BoostRadiusSpinBox},
-        {SliderBoostAdjust, BoostAdjustSpinBox}, {SliderHardeningRadius, HardeningRadiusSpinBox}, {SliderBoostAdjust_2, AdjustRadialSpinBox},
-        {SliderBoost_4, spinGradientsDistMinEffect}, {SliderBoost_5, spinGradientsDistMaxEffect}, {SliderBoost_6, spinGradientsDistMin},
-        {SliderBoost_7, spinGradientsDistMax}, {SliderBoost_8, spinGradientsPointDensity}
+        {linearGlobalSlider, linearGlobalSpinBox}, {sliderBoost, boostSpinBox}, {sliderBoostRadius, boostRadiusSpinBox},
+        {sliderBoostAdjust, boostAdjustSpinBox}, {sliderHardeningRadius, hardeningRadiusSpinBox}, {sliderBoostAdjust2, adjustRadialSpinBox},
+        {sliderBoost4, spinGradientsDistMinEffect}, {sliderBoost5, spinGradientsDistMaxEffect}, {sliderBoost6, spinGradientsDistMin},
+        {sliderBoost7, spinGradientsDistMax}, {sliderBoost8, spinGradientsPointDensity}
     };
     for (const QPair<QSlider *, QSpinBox *> &pair : pairs)
     {
@@ -72,7 +72,7 @@ void GenerationPanel::showSpinBoxValuesOnSliders()
     }
 }
 
-void GenerationPanel::on_CheckBoxRangeSelectedOnly_toggled(bool checked)
+void GenerationPanel::on_checkBoxRangeSelectedOnly_toggled(bool checked)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set range selected only"));
@@ -82,7 +82,7 @@ void GenerationPanel::on_CheckBoxRangeSelectedOnly_toggled(bool checked)
     });
 }
 
-void GenerationPanel::on_CheckBoxRangeHardFill_toggled(bool checked)
+void GenerationPanel::on_checkBoxRangeHardFill_toggled(bool checked)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set range hard fill"));
@@ -94,14 +94,14 @@ void GenerationPanel::on_CheckBoxRangeHardFill_toggled(bool checked)
 
 void GenerationPanel::on_tabWidget_currentChanged(int index)
 {
-    GenInvert->setVisible(true);
-    GenerateAuto->setVisible(true);
+    genInvert->setVisible(true);
+    generateAuto->setVisible(true);
 
-    if (index == 1 || index == 2 || index == 3 || index == 4 || index == 5) GenInvert->setVisible(false);
+    if (index == 1 || index == 2 || index == 3 || index == 4 || index == 5) genInvert->setVisible(false);
     if (index == 1 || index == 3 || index == 4 || index == 5)
     {
-        GenerateAuto->setCheckState(Qt::CheckState::Unchecked);
-        GenerateAuto->setVisible(false);
+        generateAuto->setCheckState(Qt::CheckState::Unchecked);
+        generateAuto->setVisible(false);
     }
     if (index != 5)
     {
@@ -214,22 +214,22 @@ void GenerationPanel::on_spinBoxMLSampling_valueChanged(int arg1)
     m_window->mlInterface()->setSamplePercent(arg1);
 }
 
-void GenerationPanel::on_GenInvert_toggled(bool checked)
+void GenerationPanel::on_genInvert_toggled(bool checked)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Invert linear generation"));
     const QList<Segment *> segments = project->segments();
     segments[project->currentSegment()]->linInvert = checked;
-    if (GenerateAuto->checkState()) on_GenerateButton_clicked();
+    if (generateAuto->checkState()) on_generateButton_clicked();
 }
 
-void GenerationPanel::on_GenerateAuto_toggled(bool checked)
+void GenerationPanel::on_generateAuto_toggled(bool checked)
 {
     Q_UNUSED(checked);
     //don't actually need to do anything here!
 }
 
-void GenerationPanel::on_GenerateButton_clicked()
+void GenerationPanel::on_generateButton_clicked()
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
@@ -274,47 +274,47 @@ void GenerationPanel::on_GenerateButton_clicked()
     showImage(m_window->graphicsView);
 }
 
-void GenerationPanel::on_LinearRedSpinBox_valueChanged(int value)
+void GenerationPanel::on_linearRedSpinBox_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set linear red"), true);
     const QList<Segment *> segments = project->segments();
     segments[project->currentSegment()]->linPercent[0] = value;
-    if (GenerateAuto->checkState()) on_GenerateButton_clicked();
+    if (generateAuto->checkState()) on_generateButton_clicked();
 }
 
-void GenerationPanel::on_LinearGreenSpinBox_valueChanged(int value)
+void GenerationPanel::on_linearGreenSpinBox_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set linear green"), true);
     const QList<Segment *> segments = project->segments();
     segments[project->currentSegment()]->linPercent[1] = value;
-    if (GenerateAuto->checkState()) on_GenerateButton_clicked();
+    if (generateAuto->checkState()) on_generateButton_clicked();
 }
 
-void GenerationPanel::on_LinearGreenSpinBox_editingFinished()
+void GenerationPanel::on_linearGreenSpinBox_editingFinished()
 {
 }
 
-void GenerationPanel::on_LinearBlueSpinBox_valueChanged(int value)
+void GenerationPanel::on_linearBlueSpinBox_valueChanged(int value)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set linear blue"), true);
     const QList<Segment *> segments = project->segments();
     segments[project->currentSegment()]->linPercent[2] = value;
-    if (GenerateAuto->checkState()) on_GenerateButton_clicked();
+    if (generateAuto->checkState()) on_generateButton_clicked();
 }
 
-void GenerationPanel::on_LinearGlobalSpinBox_valueChanged(int value )
+void GenerationPanel::on_linearGlobalSpinBox_valueChanged(int value )
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set linear global"), true);
     const QList<Segment *> segments = project->segments();
     segments[project->currentSegment()]->linGlobal = value;
-    if (GenerateAuto->checkState()) on_GenerateButton_clicked();
+    if (generateAuto->checkState()) on_generateButton_clicked();
 }
 
-void GenerationPanel::on_SpinBoxRangeBase_valueChanged(int v )
+void GenerationPanel::on_spinBoxRangeBase_valueChanged(int v )
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set range base"), true);
@@ -323,14 +323,14 @@ void GenerationPanel::on_SpinBoxRangeBase_valueChanged(int v )
     {
         segments[project->currentSegment()]->rangeBase = v;
         if (v >= segments[project->currentSegment()]->rangeTop)
-            SpinBoxRangeBase->setValue(segments[project->currentSegment()]->rangeTop - 1);
+            spinBoxRangeBase->setValue(segments[project->currentSegment()]->rangeTop - 1);
         else
             guiState().rangeScene()->refresh();
-        if (GenerateAuto->checkState()) m_window->genButton();
+        if (generateAuto->checkState()) m_window->genButton();
     }
 }
 
-void GenerationPanel::on_SpinBoxRangeTop_valueChanged(int v)
+void GenerationPanel::on_spinBoxRangeTop_valueChanged(int v)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set range top"), true);
@@ -339,14 +339,14 @@ void GenerationPanel::on_SpinBoxRangeTop_valueChanged(int v)
     {
         segments[project->currentSegment()]->rangeTop = v;
         if (v <= segments[project->currentSegment()]->rangeBase)
-            SpinBoxRangeTop->setValue(segments[project->currentSegment()]->rangeBase + 1);
+            spinBoxRangeTop->setValue(segments[project->currentSegment()]->rangeBase + 1);
         else
             guiState().rangeScene()->refresh();
-        if (GenerateAuto->checkState()) m_window->genButton();
+        if (generateAuto->checkState()) m_window->genButton();
     }
 }
 
-void GenerationPanel::on_SetCentre_clicked()
+void GenerationPanel::on_setCentre_clicked()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set radial centre"));
@@ -354,11 +354,11 @@ void GenerationPanel::on_SetCentre_clicked()
     QImage &colourBuffer = project->colourArray();
     const ProjectSlices slices = project->slices();
     if (slices.fileCount == 0) return;
-    CentreX->setValue(colourBuffer.width() / 2);
-    CentreY->setValue(colourBuffer.height() / 2);
+    centreX->setValue(colourBuffer.width() / 2);
+    centreY->setValue(colourBuffer.height() / 2);
 }
 
-void GenerationPanel::on_Measure_clicked()
+void GenerationPanel::on_measure_clicked()
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
@@ -379,7 +379,7 @@ void GenerationPanel::on_Measure_clicked()
     }, generation.radialRadius);
 }
 
-void GenerationPanel::on_ShowCenter_stateChanged(int arg1)
+void GenerationPanel::on_showCenter_stateChanged(int arg1)
 {
     if (arg1 == 0)
         m_window->centerIcon->showCenter(false);
@@ -388,7 +388,7 @@ void GenerationPanel::on_ShowCenter_stateChanged(int arg1)
 
 }
 
-void GenerationPanel::on_CentreX_valueChanged(int arg1)
+void GenerationPanel::on_centreX_valueChanged(int arg1)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set radial centre X"), true);
@@ -399,7 +399,7 @@ void GenerationPanel::on_CentreX_valueChanged(int arg1)
     m_window->showRadialSettings();
 }
 
-void GenerationPanel::on_CentreY_valueChanged(int arg1)
+void GenerationPanel::on_centreY_valueChanged(int arg1)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set radial centre Y"), true);
@@ -410,7 +410,7 @@ void GenerationPanel::on_CentreY_valueChanged(int arg1)
     m_window->showRadialSettings();
 }
 
-void GenerationPanel::on_HardeningRadiusSpinBox_valueChanged(int arg1)
+void GenerationPanel::on_hardeningRadiusSpinBox_valueChanged(int arg1)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set radial radius"), true);
@@ -421,7 +421,7 @@ void GenerationPanel::on_HardeningRadiusSpinBox_valueChanged(int arg1)
     m_window->showRadialSettings();
 }
 
-void GenerationPanel::on_AdjustRadialSpinBox_valueChanged(int arg1)
+void GenerationPanel::on_adjustRadialSpinBox_valueChanged(int arg1)
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Set radial adjustment"), true);

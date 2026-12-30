@@ -28,14 +28,14 @@ DistributeSegmentsDialog::DistributeSegmentsDialog( QWidget *parent, Qt::WindowF
 }
 
 
-void DistributeSegmentsDialog::on_SpinBoxFrom_valueChanged(int v)
+void DistributeSegmentsDialog::on_spinBoxFrom_valueChanged(int v)
 {
-    SpinBoxTo->setMinimum(v + 1);
+    spinBoxTo->setMinimum(v + 1);
 }
 
-void DistributeSegmentsDialog::on_SpinBoxTo_valueChanged(int v)
+void DistributeSegmentsDialog::on_spinBoxTo_valueChanged(int v)
 {
-    SpinBoxFrom->setMaximum(v - 1);
+    spinBoxFrom->setMaximum(v - 1);
 }
 
 void DistributeSegmentsDialog::on_buttonBox_accepted()
@@ -43,7 +43,7 @@ void DistributeSegmentsDialog::on_buttonBox_accepted()
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
     const int segmentCount = project->segmentCount();
-    double range = static_cast<double>(SpinBoxTo->value() - SpinBoxFrom->value());
+    double range = static_cast<double>(spinBoxTo->value() - spinBoxFrom->value());
 
     int count = 0;
     for (int i = 0; i < segmentCount; i++)
@@ -53,7 +53,7 @@ void DistributeSegmentsDialog::on_buttonBox_accepted()
     }
 
     range /= static_cast<double>(count);
-    double pos = static_cast<double>(SpinBoxFrom->value());
+    double pos = static_cast<double>(spinBoxFrom->value());
     QList <bool> usedflags;
     for (int i = 0; i < segmentCount; i++) usedflags.append(false);
     for (int kloop = 0; kloop < segmentCount; kloop++)

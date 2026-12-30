@@ -63,15 +63,15 @@ public:
     QList<int> selectedMasks() const;
 
 public slots:
-    void on_MaskAdd_pressed();
-    void on_MaskDelete_pressed();
+    void on_maskAdd_pressed();
+    void on_maskDelete_pressed();
 
 private slots:
-    void on_MaskMoveUp_pressed();
-    void on_MaskMoveDown_pressed();
-    void on_MasksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column);
-    void on_MasksTreeWidget_itemPressed(QTreeWidgetItem *item, int column);
-    void on_MasksTreeWidget_itemSelectionChanged();
+    void on_maskMoveUp_pressed();
+    void on_maskMoveDown_pressed();
+    void on_masksTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column);
+    void on_masksTreeWidget_itemPressed(QTreeWidgetItem *item, int column);
+    void on_masksTreeWidget_itemSelectionChanged();
 
 private:
     /// Draws @p item as the row of mask @p index

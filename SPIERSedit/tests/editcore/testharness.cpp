@@ -628,7 +628,7 @@ void Harness::pressGenerate(int tab)
     mainWindow->generationPanel->tabWidget->setCurrentIndex(tab);
     processEvents();
     selectAllSlices();
-    Harness::invokeWindowSlot("on_GenerateButton_clicked");
+    Harness::invokeWindowSlot("on_generateButton_clicked");
     processEvents();
 }
 

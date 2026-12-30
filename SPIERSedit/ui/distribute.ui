@@ -23,7 +23,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QSpinBox" name="SpinBoxFrom" >
+      <widget class="QSpinBox" name="spinBoxFrom" >
        <property name="prefix" >
         <string>From: </string>
        </property>
@@ -33,7 +33,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QSpinBox" name="SpinBoxTo" >
+      <widget class="QSpinBox" name="spinBoxTo" >
        <property name="prefix" >
         <string>To: </string>
        </property>

@@ -4,7 +4,7 @@
  <widget class="QWidget" name="CurvesPanel">
   <layout class="QVBoxLayout">
    <item>
-    <widget class="QTreeWidget" name="CurvesTreeWidget">
+    <widget class="QTreeWidget" name="curvesTreeWidget">
      <property name="selectionMode">
       <enum>QAbstractItemView::SelectionMode::ExtendedSelection</enum>
      </property>
@@ -57,7 +57,7 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QPushButton" name="Curve_Add">
+      <widget class="QPushButton" name="curveAdd">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -70,7 +70,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="CurveDelete">
+      <widget class="QPushButton" name="curveDelete">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -83,7 +83,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="CurveMoveUp">
+      <widget class="QPushButton" name="curveMoveUp">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -96,7 +96,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="CurveMoveDown">
+      <widget class="QPushButton" name="curveMoveDown">
        <property name="minimumSize">
         <size>
          <width>50</width>

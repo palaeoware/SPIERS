@@ -67,17 +67,17 @@ public:
     void endRegroupMode();
 
 public slots:
-    void on_OutputObjectNew_clicked();
-    void on_OutputObjectGroup_clicked();
-    void on_OutputObjectDelete_clicked();
+    void on_outputObjectNew_clicked();
+    void on_outputObjectGroup_clicked();
+    void on_outputObjectDelete_clicked();
 
 private slots:
-    void on_OutputObjectUp_clicked();
-    void on_OutputObjectDown_clicked();
-    void on_OutputObjectsTreeWidget_itemPressed(QTreeWidgetItem *item, int column);
-    void on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column);
-    void on_OutputObjectsTreeWidget_expanded(QModelIndex index);
-    void on_OutputObjectsTreeWidget_itemSelectionChanged();
+    void on_outputObjectUp_clicked();
+    void on_outputObjectDown_clicked();
+    void on_outputObjectsTreeWidget_itemPressed(QTreeWidgetItem *item, int column);
+    void on_outputObjectsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column);
+    void on_outputObjectsTreeWidget_expanded(QModelIndex index);
+    void on_outputObjectsTreeWidget_itemSelectionChanged();
 
 private:
     /// Draws @p item as the row of output object @p index

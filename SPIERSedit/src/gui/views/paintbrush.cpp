@@ -762,7 +762,7 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
     const int segmentCount = project->segmentCount();
     const ProjectGeometry geometry = project->geometry();
     int n;
-    int soft_effect = 10 - g_mainWindow->mainToolboxPanel->SpinSoft->value();
+    int soft_effect = 10 - g_mainWindow->mainToolboxPanel->spinSoft->value();
     //work out real values for this
     int soft_start = static_cast<int>((static_cast<double>(soft_effect)   * static_cast<double>(radius) / 10.0));
     //soft_start is distance out if pixels for softing to start

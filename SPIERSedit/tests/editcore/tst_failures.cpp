@@ -317,7 +317,7 @@ void TestFailures::directMaskWriteFailureCanBeRetriedOrStopped()
     const ProjectGeometry geometry = requireProject()->geometry();
     if (requireProject()->maskSettings().size() < 2)
     {
-        Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1 must exist, or reading treats it as mask 0
+        Harness::invokeWindowSlot("on_maskAdd_pressed"); // mask 1 must exist, or reading treats it as mask 0
     }
     const QByteArray masks(geometry.fwidth * geometry.fheight, 1);
 
@@ -359,7 +359,7 @@ void TestFailures::segmentFileRenameFailureCanBeRetried()
 {
     while (requireProject()->segmentCount() < 3)
     {
-        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+        Harness::invokeWindowSlot("on_segmentAdd_pressed");
     }
     saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     requireProject()->sliceWriter().flush();
@@ -393,7 +393,7 @@ void TestFailures::segmentFileRenameFailureCanBeRetried()
     {
         holder.close();
     });
-    Harness::invokeWindowSlot("on_SegmentDelete_pressed");
+    Harness::invokeWindowSlot("on_segmentDelete_pressed");
     QCOMPARE(seen.size(), 1);
     QVERIFY2(seen[0].contains(QStringLiteral("Could not rename the segment file")), qPrintable(seen[0]));
     QCOMPARE(requireProject()->segmentCount(), 2);
@@ -492,7 +492,7 @@ void TestFailures::workingFileReadFailureProtectsTheFile()
     const ProjectGeometry geometry = requireProject()->geometry();
     if (requireProject()->maskSettings().size() < 2)
     {
-        Harness::invokeWindowSlot("on_MaskAdd_pressed"); // stored masks name mask 1: it must exist to be drawn
+        Harness::invokeWindowSlot("on_maskAdd_pressed"); // stored masks name mask 1: it must exist to be drawn
     }
     const QByteArray stored(geometry.fwidth * geometry.fheight * (locks ? 2 : 1), 1);
     const QString path = workingFile(locks ? QStringLiteral("l_") : QStringLiteral("m_"), 1, QStringLiteral(".bmp"));

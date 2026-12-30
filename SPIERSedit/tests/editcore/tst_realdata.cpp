@@ -177,7 +177,7 @@ void addCurveNode(const QPoint &point)
  **/
 void selectCurve(int curve)
 {
-    QTreeWidget *tree = Harness::window()->curvesPanel->CurvesTreeWidget;
+    QTreeWidget *tree = Harness::window()->curvesPanel->curvesTreeWidget;
     tree->clearSelection();
     Harness::window()->curvesPanel->item(curve)->setSelected(true);
     Harness::processEvents();
@@ -468,7 +468,7 @@ void TestRealData::brushModesUndoRedo()
     QVERIFY2(openMain(&error), qPrintable(error));
     MainWindow *window = Harness::window();
     const int count = requireProject()->slices().fileCount;
-    invoke("on_MaskAdd_pressed");
+    invoke("on_maskAdd_pressed");
     requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     requireProject()->setCurrentSegment(0);
     invoke("undoTimer");
@@ -580,9 +580,9 @@ void TestRealData::objectsAndCurves()
     const int segmentsBefore = requireProject()->segmentCount();
     const int curvesBefore = requireProject()->curveCount();
 
-    invoke("on_MaskAdd_pressed");
-    invoke("on_SegmentAdd_pressed");
-    invoke("on_Curve_Add_pressed");
+    invoke("on_maskAdd_pressed");
+    invoke("on_segmentAdd_pressed");
+    invoke("on_curveAdd_pressed");
     QCOMPARE(requireProject()->maxUsedMask(), masksBefore + 1);
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore + 1);
     QCOMPARE(requireProject()->curveCount(), curvesBefore + 1);
@@ -592,38 +592,38 @@ void TestRealData::objectsAndCurves()
 
     // Rename and recolour through the tree widgets' double-click handlers
     answerTextDialog(QStringLiteral("Test mask"));
-    doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 1);
+    doubleClick(window->masksPanel->masksTreeWidget, window->masksPanel->item(mask), 1);
     QCOMPARE(requireProject()->maskSettings()[mask]->name, QStringLiteral("Test mask"));
     answerColourDialog(QColor(10, 200, 30));
-    doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 3);
+    doubleClick(window->masksPanel->masksTreeWidget, window->masksPanel->item(mask), 3);
     QCOMPARE(requireProject()->maskSettings()[mask]->foreColour[1], 200);
     answerTextDialog(QStringLiteral("Test segment"));
-    doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 1);
+    doubleClick(window->segmentsPanel->segmentsTreeWidget, window->segmentsPanel->item(segment), 1);
     QCOMPARE(requireProject()->segments()[segment]->name, QStringLiteral("Test segment"));
     answerColourDialog(QColor(220, 40, 50));
-    doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 2);
+    doubleClick(window->segmentsPanel->segmentsTreeWidget, window->segmentsPanel->item(segment), 2);
     QCOMPARE(requireProject()->segments()[segment]->colour[0], 220);
     answerTextDialog(QStringLiteral("Test curve"));
-    doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 0);
+    doubleClick(window->curvesPanel->curvesTreeWidget, Harness::window()->curvesPanel->item(curve), 0);
     QCOMPARE(requireProject()->curves()[curve]->name, QStringLiteral("Test curve"));
     answerColourDialog(QColor(30, 60, 250));
-    doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 1);
+    doubleClick(window->curvesPanel->curvesTreeWidget, Harness::window()->curvesPanel->item(curve), 1);
     QCOMPARE(requireProject()->curves()[curve]->colour[2], 250);
 
     // Hide and lock, then back
     for (int toggle = 0; toggle < 2; toggle++)
     {
         const bool show = requireProject()->maskSettings()[mask]->show;
-        doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 4);
+        doubleClick(window->masksPanel->masksTreeWidget, window->masksPanel->item(mask), 4);
         QCOMPARE(requireProject()->maskSettings()[mask]->show, !show);
         const bool lock = requireProject()->maskSettings()[mask]->lock;
-        doubleClick(window->masksPanel->MasksTreeWidget, window->masksPanel->item(mask), 5);
+        doubleClick(window->masksPanel->masksTreeWidget, window->masksPanel->item(mask), 5);
         QCOMPARE(requireProject()->maskSettings()[mask]->lock, !lock);
         const bool active = requireProject()->segments()[segment]->activated;
-        doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 3);
+        doubleClick(window->segmentsPanel->segmentsTreeWidget, window->segmentsPanel->item(segment), 3);
         QCOMPARE(requireProject()->segments()[segment]->activated, !active);
         const bool segmentLocked = requireProject()->segments()[segment]->locked;
-        doubleClick(window->segmentsPanel->SegmentsTreeWidget, window->segmentsPanel->item(segment), 4);
+        doubleClick(window->segmentsPanel->segmentsTreeWidget, window->segmentsPanel->item(segment), 4);
         QCOMPARE(requireProject()->segments()[segment]->locked, !segmentLocked);
     }
 
@@ -643,8 +643,8 @@ void TestRealData::objectsAndCurves()
         QVERIFY2(requireProject()->curves()[curve]->splinePoints[slice * requireProject()->slices().zsparsity]->count > 0,
                  qPrintable(QStringLiteral("no curve nodes on slice %1").arg(slice)));
     }
-    doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // closed
-    doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // filled
+    doubleClick(window->curvesPanel->curvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // closed
+    doubleClick(window->curvesPanel->curvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // filled
     QVERIFY(requireProject()->curves()[curve]->closed);
     QVERIFY(requireProject()->curves()[curve]->filled);
 
@@ -673,24 +673,24 @@ void TestRealData::objectsAndCurves()
         {
             return false;
         }
-        dialog->ListTargetMasks->setCurrentRow(0);  // reassign its pixels to the first mask
+        dialog->listTargetMasks->setCurrentRow(0);  // reassign its pixels to the first mask
         dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
         return true;
     });
-    invoke("on_MaskDelete_pressed");
+    invoke("on_maskDelete_pressed");
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QCOMPARE(requireProject()->maxUsedMask(), masksBefore);
     for (int i = 0; i < requireProject()->segmentCount(); i++)
     {
         window->segmentsPanel->item(i)->setSelected(i == segment);
     }
-    invoke("on_SegmentDelete_pressed");
+    invoke("on_segmentDelete_pressed");
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore);
     for (int i = 0; i < requireProject()->curveCount(); i++)
     {
         Harness::window()->curvesPanel->item(i)->setSelected(i == curve);
     }
-    invoke("on_CurveDelete_pressed");
+    invoke("on_curveDelete_pressed");
     QCOMPARE(requireProject()->curveCount(), curvesBefore);
 }
 
@@ -709,7 +709,7 @@ void TestRealData::generationEveryTab()
     const int count = requireProject()->slices().fileCount;
 
     // The gradient tab works from the selected curve: add a closed one.
-    invoke("on_Curve_Add_pressed");
+    invoke("on_curveAdd_pressed");
     const int curve = requireProject()->curveCount() - 1;
     selectCurve(curve);
     QCOMPARE(requireProject()->selectedCurve(), curve);
@@ -744,13 +744,13 @@ void TestRealData::generationEveryTab()
         selectSlices(count / 2, count / 2);
         QElapsedTimer timer;
         timer.start();
-        invoke("on_GenerateButton_clicked");
+        invoke("on_generateButton_clicked");
         const QString single = seconds(timer);
 
         // A selection of 21 slices
         selectSlices(count / 2 - 10, count / 2 + 10);
         timer.restart();
-        invoke("on_GenerateButton_clicked");
+        invoke("on_generateButton_clicked");
         qInfo().noquote() << QStringLiteral("%1: one slice %2, 21 slices %3").arg(tab.second, single, seconds(timer));
         QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
                  qPrintable(tab.second + QStringLiteral(" reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
@@ -777,7 +777,7 @@ void TestRealData::machineLearning()
     const int count = requireProject()->slices().fileCount;
     if (requireProject()->segmentCount() < 2)
     {
-        invoke("on_SegmentAdd_pressed");
+        invoke("on_segmentAdd_pressed");
     }
 
     // Labels: on three slices, a patch for each visible segment, painted to
@@ -831,7 +831,7 @@ void TestRealData::machineLearning()
     // stops generation: answer Yes, as a user who wants to generate does
     answerYesTo(QStringLiteral("The following hidden segments will be set to 0"));
     timer.restart();
-    invoke("on_GenerateButton_clicked");
+    invoke("on_generateButton_clicked");
     qInfo().noquote() << QStringLiteral("ML generation of %1 slices took %2").arg(labelled.last() - labelled.first() + 1).arg(seconds(timer));
     QStringList afterGeneration = DialogResponder::instance()->messages();
     afterGeneration.removeIf([](const QString &message)
@@ -845,7 +845,7 @@ void TestRealData::machineLearning()
     window->generationPanel->tabWidget->setCurrentIndex(0);
 
     // Mask flood fill: Ctrl+click in mask mode
-    invoke("on_MaskAdd_pressed");
+    invoke("on_maskAdd_pressed");
     requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     setAction(window->actionMask, true);
     Harness::gotoSlice(count / 2);
@@ -881,7 +881,7 @@ void TestRealData::threeDBrushOnCalibratedData()
     QVERIFY2(Harness::openProject(calibrated, &error), qPrintable(error));
     MainWindow *window = Harness::window();
     const int count = requireProject()->slices().fileCount;
-    invoke("on_MaskAdd_pressed");
+    invoke("on_maskAdd_pressed");
     requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     setAction(window->actionMask, true);
     setAction(window->action3DBrush, true);
@@ -944,7 +944,7 @@ void TestRealData::longThreeDDragOnLargeData()
     const int brushSize = 15;
     if (mode == QStringLiteral("mask"))
     {
-        invoke("on_MaskAdd_pressed");
+        invoke("on_maskAdd_pressed");
         requireProject()->setSelectedMask(requireProject()->maxUsedMask());
         setAction(window->actionMask, true);
     }
@@ -1120,7 +1120,7 @@ void TestRealData::previewWhilePainting()
 
         // Paint while rebuilding, with the 2D brush (a project can be saved with the 3D brush on)
         setAction(window->action3DBrush, false);
-        invoke("on_MaskAdd_pressed");
+        invoke("on_maskAdd_pressed");
         requireProject()->setSelectedMask(requireProject()->maxUsedMask());
         setAction(window->actionMask, true);
         QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 11));
@@ -1181,7 +1181,7 @@ void TestRealData::exportEverything()
     MainWindow *window = Harness::window();
     const int count = requireProject()->slices().fileCount;
 
-    invoke("on_Curve_Add_pressed");
+    invoke("on_curveAdd_pressed");
     const int curve = requireProject()->curveCount() - 1;
     selectCurve(curve);
     QCOMPARE(requireProject()->selectedCurve(), curve);

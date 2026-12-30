@@ -75,11 +75,11 @@ public:
     void showSpinBoxValuesOnSliders();
 
 public slots:
-    void on_GenerateButton_clicked();
+    void on_generateButton_clicked();
 
 private slots:
-    void on_CheckBoxRangeSelectedOnly_toggled(bool checked);
-    void on_CheckBoxRangeHardFill_toggled(bool checked);
+    void on_checkBoxRangeSelectedOnly_toggled(bool checked);
+    void on_checkBoxRangeHardFill_toggled(bool checked);
     void on_tabWidget_currentChanged(int index);
     void on_trainML_clicked();
     void on_btnMLActivateFeature_clicked();
@@ -90,22 +90,22 @@ private slots:
     void on_spinBoxMLTrees_valueChanged(int arg1);
     void on_spinBoxMLDepth_valueChanged(int arg1);
     void on_spinBoxMLSampling_valueChanged(int arg1);
-    void on_GenInvert_toggled(bool checked);
-    void on_GenerateAuto_toggled(bool checked);
-    void on_LinearRedSpinBox_valueChanged(int value);
-    void on_LinearGreenSpinBox_valueChanged(int value);
-    void on_LinearGreenSpinBox_editingFinished();
-    void on_LinearBlueSpinBox_valueChanged(int value);
-    void on_LinearGlobalSpinBox_valueChanged(int value );
-    void on_SpinBoxRangeBase_valueChanged(int v );
-    void on_SpinBoxRangeTop_valueChanged(int v);
-    void on_SetCentre_clicked();
-    void on_Measure_clicked();
-    void on_ShowCenter_stateChanged(int arg1);
-    void on_CentreX_valueChanged(int arg1);
-    void on_CentreY_valueChanged(int arg1);
-    void on_HardeningRadiusSpinBox_valueChanged(int arg1);
-    void on_AdjustRadialSpinBox_valueChanged(int arg1);
+    void on_genInvert_toggled(bool checked);
+    void on_generateAuto_toggled(bool checked);
+    void on_linearRedSpinBox_valueChanged(int value);
+    void on_linearGreenSpinBox_valueChanged(int value);
+    void on_linearGreenSpinBox_editingFinished();
+    void on_linearBlueSpinBox_valueChanged(int value);
+    void on_linearGlobalSpinBox_valueChanged(int value );
+    void on_spinBoxRangeBase_valueChanged(int v );
+    void on_spinBoxRangeTop_valueChanged(int v);
+    void on_setCentre_clicked();
+    void on_measure_clicked();
+    void on_showCenter_stateChanged(int arg1);
+    void on_centreX_valueChanged(int arg1);
+    void on_centreY_valueChanged(int arg1);
+    void on_hardeningRadiusSpinBox_valueChanged(int arg1);
+    void on_adjustRadialSpinBox_valueChanged(int arg1);
     void on_spinGradientsDistMinEffect_valueChanged(int arg1);
     void on_spinGradientsDistMaxEffect_valueChanged(int arg1);
     void on_spinGradientsDistMin_valueChanged(int arg1);

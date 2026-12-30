@@ -31,8 +31,8 @@ class DistributeSegmentsDialog : public QDialog, public Ui::DistributeDialog
 public:
     DistributeSegmentsDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
 private slots:
-    void on_SpinBoxFrom_valueChanged(int );
-    void on_SpinBoxTo_valueChanged(int );
+    void on_spinBoxFrom_valueChanged(int );
+    void on_spinBoxTo_valueChanged(int );
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
 };

@@ -30,12 +30,12 @@ ContrastDialog::ContrastDialog(int MaskNo, QWidget *parent, Qt::WindowFlags f)
     maskNumber = MaskNo;
     setupUi(this);
 
-    ContrastSlider->setValue(maskSettings[MaskNo]->contrast);
+    contrastSlider->setValue(maskSettings[MaskNo]->contrast);
     redrawColour();
 }
 
 
-void ContrastDialog::on_ContrastSlider_valueChanged(int value)
+void ContrastDialog::on_contrastSlider_valueChanged(int value)
 {
     Q_UNUSED(value);
     redrawColour();
@@ -47,7 +47,7 @@ void ContrastDialog::redrawColour()
     const QList<Mask *> maskSettings = project->maskSettings();
     QPicture picture;
     QPainter painter;
-    int c = ContrastSlider->value() + 1;
+    int c = contrastSlider->value() + 1;
     if (c == 6) c = 20000; //big value, want 0's!
     painter.begin(&picture);           // paint in picture
     painter.setPen(QPen(Qt::NoPen));
@@ -56,19 +56,19 @@ void ContrastDialog::redrawColour()
     painter.setBrush(QBrush(QColor(maskSettings[maskNumber]->foreColour[0], maskSettings[maskNumber]->foreColour[1], maskSettings[maskNumber]->foreColour[2])));
     painter.drawRect(30, 6, 60, 12);    // draw a rect
     painter.end();                     // painting done
-    SampleLabel->setPicture(picture);
+    sampleLabel->setPicture(picture);
 }
 
 void ContrastDialog::on_buttonBox_accepted()
 {
     const ProjectPtr project = requireProject();
     const QList<Mask *> maskSettings = project->maskSettings();
-    int c = ContrastSlider->value() + 1;
+    int c = contrastSlider->value() + 1;
     if (c == 6) c = 20000; //big value, want 0's!
     maskSettings[maskNumber]->backColour[0] = maskSettings[maskNumber]->foreColour[0] / c;
     maskSettings[maskNumber]->backColour[1] = maskSettings[maskNumber]->foreColour[1] / c;
     maskSettings[maskNumber]->backColour[2] = maskSettings[maskNumber]->foreColour[2] / c;
-    maskSettings[maskNumber]->contrast = ContrastSlider->value();
+    maskSettings[maskNumber]->contrast = contrastSlider->value();
     cancelled = false;
     close();
     // TODO

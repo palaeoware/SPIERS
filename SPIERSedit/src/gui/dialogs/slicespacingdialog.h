@@ -32,8 +32,8 @@ public:
     SliceSpacingDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     double relative;
 private slots:
-    void on_Relative_valueChanged(double );
-    void on_Absolute_valueChanged(double );
+    void on_relativeSpinBox_valueChanged(double );
+    void on_absoluteSpinBox_valueChanged(double );
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
 private:

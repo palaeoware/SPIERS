@@ -98,7 +98,7 @@ void MainWindow::on_actionAutomateCurveOverSelectedSlices_triggered()
     const QList<Curve *> curves = project->curves();
     const ProjectSlices slices = project->slices();
     const QList<QTreeWidgetItem *> selectedCurves =
-        curvesPanel->CurvesTreeWidget->selectedItems();
+        curvesPanel->curvesTreeWidget->selectedItems();
     if (selectedCurves.size() != 1)
     {
         showMessageBox("Select a single curve to automate");
@@ -195,7 +195,7 @@ void MainWindow::on_actionStopAutomaticCurveInterpolation_triggered()
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
     const QList<QTreeWidgetItem *> selectedItems =
-        curvesPanel->CurvesTreeWidget->selectedItems();
+        curvesPanel->curvesTreeWidget->selectedItems();
     QList<int> curveIndices;
     for (int curve = 0; curve < curves.size(); curve++)
     {
@@ -376,7 +376,7 @@ void MainWindow::curveCopy(int fromfile)
     const QList<Curve *> curves = project->curves();
     const int curveCount = project->curveCount();
     const ProjectSlices slices = project->slices();
-    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->curvesTreeWidget->selectedItems();
     if (selitems.count() == 0) showMessageBox("No curves selected to copy");
     else
     {
@@ -492,7 +492,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
     const QList<Curve *> curves = project->curves();
     const int curveCount = project->curveCount();
     const ProjectSlices slices = project->slices();
-    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->curvesTreeWidget->selectedItems();
     QList <QListWidgetItem *> selslices = sliceSelectorList->selectedItems();
     if (selslices.count() != 1) showMessageBox("Select a single slice to copy curves from");
     else
@@ -595,7 +595,7 @@ void MainWindow::on_actionRemoveSelectedCurvesFromSelectedSlices_triggered()
     const QList<Curve *> curves = project->curves();
     const int curveCount = project->curveCount();
     const ProjectSlices slices = project->slices();
-    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->curvesTreeWidget->selectedItems();
     for (Curve *curve : curves)
     {
         if (selitems.contains(curvesPanel->itemFor(curve))
@@ -639,7 +639,7 @@ void MainWindow::on_actionResizeKeepingCurveShape_triggered()
     const int curveCount = project->curveCount();
     const ProjectSlices slices = project->slices();
     //this works on all selected slices
-    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->curvesTreeWidget->selectedItems();
     if (selitems.count() == 0) showMessageBox ("No curves selected");
     else
     {
@@ -710,7 +710,7 @@ void MainWindow::on_actionInterpolateOverSelectedSlices_triggered()
     const ProjectSlices slices = project->slices();
 
     //Interpolate selected curve(s) from first to last selected slice
-    QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = curvesPanel->curvesTreeWidget->selectedItems();
 
     if (selitems.count() != 1) showMessageBox ("Select a single curve");
     else

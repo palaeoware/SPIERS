@@ -47,7 +47,7 @@ void TestExport::initTestCase()
     requireProject()->segments()[0]->linPercent[1] = 30;
     requireProject()->segments()[0]->linPercent[2] = 10;
     Harness::pressGenerate(0);
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(10, PaintBrush::Shape::Square, 0);
@@ -131,7 +131,7 @@ void TestExport::measureVolumes()
  **/
 void TestExport::spvExportWithSegmentCurve()
 {
-    Harness::invokeWindowSlot("on_Curve_Add_pressed");
+    Harness::invokeWindowSlot("on_curveAdd_pressed");
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
@@ -171,13 +171,13 @@ void TestExport::spvExportWithSegmentCurve()
 void TestExport::outputSettingsReachExportAndFile()
 {
     MainWindow *window = Harness::window();
-    const bool mirrored = window->outputSettingsPanel->CheckMirror->isChecked();
-    window->outputSettingsPanel->FirstFile->setValue(3);
-    window->outputSettingsPanel->LastFile->setValue(10);
-    window->outputSettingsPanel->DownsampleXY->setValue(2);
-    window->outputSettingsPanel->DownsampleZ->setValue(2);
-    window->outputSettingsPanel->PixelSensitivity->setValue(2);
-    window->outputSettingsPanel->CheckMirror->setChecked(!mirrored);
+    const bool mirrored = window->outputSettingsPanel->checkMirror->isChecked();
+    window->outputSettingsPanel->firstFile->setValue(3);
+    window->outputSettingsPanel->lastFile->setValue(10);
+    window->outputSettingsPanel->downsampleXY->setValue(2);
+    window->outputSettingsPanel->downsampleZ->setValue(2);
+    window->outputSettingsPanel->pixelSensitivity->setValue(2);
+    window->outputSettingsPanel->checkMirror->setChecked(!mirrored);
 
     QStringList exported;
     for (bool legacy : {false, true})
@@ -194,19 +194,19 @@ void TestExport::outputSettingsReachExportAndFile()
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
     Harness::fixRandomColours(); // the curve added by spvExportWithSegmentCurve has a random colour
     VERIFY_GOLDEN(QStringLiteral("export_output_settings_reopened_state"), dumpProjectState(Harness::projectRoot()));
-    QCOMPARE(window->outputSettingsPanel->FirstFile->value(), 3);
-    QCOMPARE(window->outputSettingsPanel->LastFile->value(), 10);
-    QCOMPARE(window->outputSettingsPanel->DownsampleXY->value(), 2);
-    QCOMPARE(window->outputSettingsPanel->DownsampleZ->value(), 2);
-    QCOMPARE(window->outputSettingsPanel->PixelSensitivity->value(), 2);
-    QCOMPARE(window->outputSettingsPanel->CheckMirror->isChecked(), !mirrored);
+    QCOMPARE(window->outputSettingsPanel->firstFile->value(), 3);
+    QCOMPARE(window->outputSettingsPanel->lastFile->value(), 10);
+    QCOMPARE(window->outputSettingsPanel->downsampleXY->value(), 2);
+    QCOMPARE(window->outputSettingsPanel->downsampleZ->value(), 2);
+    QCOMPARE(window->outputSettingsPanel->pixelSensitivity->value(), 2);
+    QCOMPARE(window->outputSettingsPanel->checkMirror->isChecked(), !mirrored);
 
-    window->outputSettingsPanel->FirstFile->setValue(1);
-    window->outputSettingsPanel->LastFile->setValue(requireProject()->slices().fileCount);
-    window->outputSettingsPanel->DownsampleXY->setValue(1);
-    window->outputSettingsPanel->DownsampleZ->setValue(1);
-    window->outputSettingsPanel->PixelSensitivity->setValue(1);
-    window->outputSettingsPanel->CheckMirror->setChecked(mirrored);
+    window->outputSettingsPanel->firstFile->setValue(1);
+    window->outputSettingsPanel->lastFile->setValue(requireProject()->slices().fileCount);
+    window->outputSettingsPanel->downsampleXY->setValue(1);
+    window->outputSettingsPanel->downsampleZ->setValue(1);
+    window->outputSettingsPanel->pixelSensitivity->setValue(1);
+    window->outputSettingsPanel->checkMirror->setChecked(mirrored);
 }
 
 /**

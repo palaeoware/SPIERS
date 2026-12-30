@@ -25,34 +25,34 @@ SliceSpacingDialog::SliceSpacingDialog( QWidget *parent, Qt::WindowFlags f)
     const ProjectPtr project = requireProject();
     setupUi(this);
 
-    Absolute->setValue(1.0 / project->slicePerMM());
+    absoluteSpinBox->setValue(1.0 / project->slicePerMM());
 }
 
-void SliceSpacingDialog::on_Relative_valueChanged(double )
+void SliceSpacingDialog::on_relativeSpinBox_valueChanged(double )
 {
     const ProjectPtr project = requireProject();
     if (!m_updatingBoxes)
     {
         m_updatingBoxes = true;
-        Absolute->setValue((Relative->value() / 100) / project->slicePerMM());
+        absoluteSpinBox->setValue((relativeSpinBox->value() / 100) / project->slicePerMM());
         m_updatingBoxes = false;
     }
 }
 
-void SliceSpacingDialog::on_Absolute_valueChanged(double )
+void SliceSpacingDialog::on_absoluteSpinBox_valueChanged(double )
 {
     const ProjectPtr project = requireProject();
     if (!m_updatingBoxes)
     {
         m_updatingBoxes = true;
-        Relative->setValue(100 * (Absolute->value()*project->slicePerMM()));
+        relativeSpinBox->setValue(100 * (absoluteSpinBox->value()*project->slicePerMM()));
         m_updatingBoxes = false;
     }
 }
 
 void SliceSpacingDialog::on_buttonBox_accepted()
 {
-    relative = Relative->value() / 100;
+    relative = relativeSpinBox->value() / 100;
     close();
 }
 

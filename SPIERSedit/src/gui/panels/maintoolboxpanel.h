@@ -50,16 +50,16 @@ public:
     void refreshSegmentBoxes();
 
 private slots:
-    void on_TransSlider_valueChanged(int trans);
-    void on_MinSlider_valueChanged(int val);
-    void on_MaxSlider_valueChanged(int val);
-    void on_SpinUp_valueChanged(int trans);
-    void on_SpinDown_valueChanged(int trans);
-    void on_SpinSoft_valueChanged(int trans);
-    void on_MaskBoxLeft_currentIndexChanged(int index);
-    void on_MaskBoxRight_currentIndexChanged(int index);
-    void on_SegBoxLeft_currentIndexChanged(int index);
-    void on_SegBoxRight_currentIndexChanged(int index);
+    void on_transSlider_valueChanged(int trans);
+    void on_minSlider_valueChanged(int val);
+    void on_maxSlider_valueChanged(int val);
+    void on_spinUp_valueChanged(int trans);
+    void on_spinDown_valueChanged(int trans);
+    void on_spinSoft_valueChanged(int trans);
+    void on_maskBoxLeft_currentIndexChanged(int index);
+    void on_maskBoxRight_currentIndexChanged(int index);
+    void on_segBoxLeft_currentIndexChanged(int index);
+    void on_segBoxRight_currentIndexChanged(int index);
 
 private:
     MainWindow *m_window = nullptr; /// The main window (not owned)

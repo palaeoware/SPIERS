@@ -32,7 +32,7 @@ public:
     bool cancelled;
     int maskNumber;
 private slots:
-    void on_ContrastSlider_valueChanged(int value);
+    void on_contrastSlider_valueChanged(int value);
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
     void redrawColour();

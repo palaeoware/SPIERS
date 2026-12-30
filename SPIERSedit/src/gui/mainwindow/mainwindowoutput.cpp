@@ -78,17 +78,17 @@ void MainWindow::applyUndoOutputSettings(const UndoEvent &event, bool after)
 
 void MainWindow::on_actionNewOutputObject_triggered()
 {
-    outputObjectsPanel->on_OutputObjectNew_clicked();
+    outputObjectsPanel->on_outputObjectNew_clicked();
 }
 
 void MainWindow::on_actionNewOutputObjectGroup_triggered()
 {
-    outputObjectsPanel->on_OutputObjectGroup_clicked();
+    outputObjectsPanel->on_outputObjectGroup_clicked();
 }
 
 void MainWindow::on_actionDeleteOutputObject_triggered()
 {
-    outputObjectsPanel->on_OutputObjectDelete_clicked();
+    outputObjectsPanel->on_outputObjectDelete_clicked();
 }
 
 void MainWindow::on_actionUngroup_triggered()

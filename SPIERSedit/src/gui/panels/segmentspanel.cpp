@@ -46,15 +46,15 @@ SegmentsPanel::SegmentsPanel(QWidget *parent)
 {
     setupUi(this);
 
-    SegmentsTreeWidget->headerItem()->setText(0, "");
-    SegmentsTreeWidget->headerItem()->setText(1, "Segment Name");
-    SegmentsTreeWidget->headerItem()->setText(2, "Col");
-    SegmentsTreeWidget->headerItem()->setText(3, "");
-    SegmentsTreeWidget->headerItem()->setText(4, "");
-    SegmentsTreeWidget->header()->setSectionsMovable(false);
-    SegmentsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
-    SegmentsTreeWidget->setColumnHidden(5, true); // an empty column that only took the spare width
-    NameColumnFitter::install(SegmentsTreeWidget, 1); // the names take the spare width
+    segmentsTreeWidget->headerItem()->setText(0, "");
+    segmentsTreeWidget->headerItem()->setText(1, "Segment Name");
+    segmentsTreeWidget->headerItem()->setText(2, "Col");
+    segmentsTreeWidget->headerItem()->setText(3, "");
+    segmentsTreeWidget->headerItem()->setText(4, "");
+    segmentsTreeWidget->header()->setSectionsMovable(false);
+    segmentsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
+    segmentsTreeWidget->setColumnHidden(5, true); // an empty column that only took the spare width
+    NameColumnFitter::install(segmentsTreeWidget, 1); // the names take the spare width
 }
 
 void SegmentsPanel::setMainWindow(MainWindow *window)
@@ -95,23 +95,23 @@ void SegmentsPanel::refreshSegment(int index)
 
 void SegmentsPanel::applyColumnWidths()
 {
-    SegmentsTreeWidget->setColumnWidth(0, 14);
-    SegmentsTreeWidget->setColumnWidth(2, 28);
-    SegmentsTreeWidget->setColumnWidth(3, 20);
-    SegmentsTreeWidget->setColumnWidth(4, 20);
-    SegmentsTreeWidget->setUniformRowHeights(true);
+    segmentsTreeWidget->setColumnWidth(0, 14);
+    segmentsTreeWidget->setColumnWidth(2, 28);
+    segmentsTreeWidget->setColumnWidth(3, 20);
+    segmentsTreeWidget->setColumnWidth(4, 20);
+    segmentsTreeWidget->setUniformRowHeights(true);
 }
 
-void SegmentsPanel::on_SegmentMoveUp_pressed()
+void SegmentsPanel::on_segmentMoveUp_pressed()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Move segment up"));
     const QList<Segment *> segments = project->segments();
     const int segmentCount = project->segmentCount();
     //Move selected segment up list - code from masks equivalent
-    SegmentsTreeWidget->setUpdatesEnabled(false);
+    segmentsTreeWidget->setUpdatesEnabled(false);
 
-    if ((SegmentsTreeWidget->selectedItems()).count() != 1)
+    if ((segmentsTreeWidget->selectedItems()).count() != 1)
         showMessageBox("Select a SINGLE segment");
     else
     {
@@ -122,7 +122,7 @@ void SegmentsPanel::on_SegmentMoveUp_pressed()
                 {
                     //found selected
                     //swap with one above in list
-                    QTreeWidgetItem *search = SegmentsTreeWidget->itemAbove(item(i));
+                    QTreeWidgetItem *search = segmentsTreeWidget->itemAbove(item(i));
                     if (search)
                         for (int j = 0;  j < segmentCount; j++)
                             if (item(j) == search)
@@ -137,32 +137,32 @@ void SegmentsPanel::on_SegmentMoveUp_pressed()
                                 m_items[segments[j]->id] = temp2;
 
                                 //now do it in the widget
-                                SegmentsTreeWidget->setFocus(Qt::OtherFocusReason);
+                                segmentsTreeWidget->setFocus(Qt::OtherFocusReason);
                                 item(i)->setSelected(true);
                                 item(j)->setSelected(false);
-                                SegmentsTreeWidget->scrollToItem(item(j));
+                                segmentsTreeWidget->scrollToItem(item(j));
                                 refreshSegment(i);
                                 refreshSegment(j);
-                                SegmentsTreeWidget->setUpdatesEnabled(true);
+                                segmentsTreeWidget->setUpdatesEnabled(true);
                                 m_window->mainToolboxPanel->refreshSegmentBoxes();
                                 return;
                             }
                 }
         }
     }
-    SegmentsTreeWidget->setUpdatesEnabled(true);
+    segmentsTreeWidget->setUpdatesEnabled(true);
 }
 
-void SegmentsPanel::on_SegmentMoveDown_pressed()
+void SegmentsPanel::on_segmentMoveDown_pressed()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Move segment down"));
     const QList<Segment *> segments = project->segments();
     const int segmentCount = project->segmentCount();
     //Move selected segment down list - code from masks equivalent
-    SegmentsTreeWidget->setUpdatesEnabled(false);
+    segmentsTreeWidget->setUpdatesEnabled(false);
 
-    if ((SegmentsTreeWidget->selectedItems()).count() != 1)
+    if ((segmentsTreeWidget->selectedItems()).count() != 1)
         showMessageBox("Select a SINGLE segment");
     else
     {
@@ -173,7 +173,7 @@ void SegmentsPanel::on_SegmentMoveDown_pressed()
                 {
                     //found selected
                     //swap with one above in list
-                    QTreeWidgetItem *search = SegmentsTreeWidget->itemBelow(item(i));
+                    QTreeWidgetItem *search = segmentsTreeWidget->itemBelow(item(i));
                     if (search)
                         for (int j = 0;  j < segmentCount; j++)
                             if (item(j) == search)
@@ -188,20 +188,20 @@ void SegmentsPanel::on_SegmentMoveDown_pressed()
                                 m_items[segments[j]->id] = temp2;
 
                                 //now do it in the widget
-                                SegmentsTreeWidget->setFocus(Qt::OtherFocusReason);
+                                segmentsTreeWidget->setFocus(Qt::OtherFocusReason);
                                 item(i)->setSelected(true);
                                 item(j)->setSelected(false);
-                                SegmentsTreeWidget->scrollToItem(item(j));
+                                segmentsTreeWidget->scrollToItem(item(j));
                                 refreshSegment(i);
                                 refreshSegment(j);
-                                SegmentsTreeWidget->setUpdatesEnabled(true);
+                                segmentsTreeWidget->setUpdatesEnabled(true);
                                 m_window->mainToolboxPanel->refreshSegmentBoxes();
                                 return;
                             }
                 }
         }
     }
-    SegmentsTreeWidget->setUpdatesEnabled(true);
+    segmentsTreeWidget->setUpdatesEnabled(true);
 }
 
 /**
@@ -225,7 +225,7 @@ void SegmentsPanel::refreshItem(QTreeWidgetItem *item, int i)
     if (project->currentRightSegment() == i && project->currentSegment() != i) item->setText(0, "R");
     if (project->currentRightSegment() == i && project->currentSegment() == i) item->setText(0, "B");
 
-    SegmentsTreeWidget->setItemWidget (item, 2, test);
+    segmentsTreeWidget->setItemWidget (item, 2, test);
 
     item->setText(1, segments[i]->name);
 
@@ -240,14 +240,14 @@ void SegmentsPanel::refreshItem(QTreeWidgetItem *item, int i)
         write->setPixmap(themedPixmap(QStringLiteral("icon_eye_open.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     else
         write->setPixmap(themedPixmap(QStringLiteral("icon_eye_closed.svg")).scaled(18, 18, Qt::KeepAspectRatio));
-    SegmentsTreeWidget->setItemWidget (item, 3, write);
+    segmentsTreeWidget->setItemWidget (item, 3, write);
 
     QLabel *lock = new QLabel();
     if (segments[i]->locked)
         lock->setPixmap(themedPixmap(QStringLiteral("icon_padlock_closed.svg")).scaled(14, 14, Qt::KeepAspectRatio));
     else
         lock->setPixmap(themedPixmap(QStringLiteral("icon_padlock_open.svg")).scaled(14, 14, Qt::KeepAspectRatio));
-    SegmentsTreeWidget->setItemWidget (item, 4, lock);
+    segmentsTreeWidget->setItemWidget (item, 4, lock);
 }
 
 /**
@@ -268,7 +268,7 @@ void SegmentsPanel::refresh()
     guiState().setRebuildingLists(true);
 
     /// Disable updates to prevent selection chaining event cascades
-    SegmentsTreeWidget->setUpdatesEnabled(false);
+    segmentsTreeWidget->setUpdatesEnabled(false);
     /// Record which items are currently selected
     for (int i = 0; i < segmentCount; i++)
     {
@@ -283,7 +283,7 @@ void SegmentsPanel::refresh()
         selflags.append(sf);
     }
 
-    SegmentsTreeWidget->clear();
+    segmentsTreeWidget->clear();
     m_items.clear(); //the rows are gone; a fresh project reuses the Ids
     QTreeWidgetItem *row;
 
@@ -320,7 +320,7 @@ void SegmentsPanel::refresh()
 
         row = new QTreeWidgetItem(strings);
         row->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEnabled);
-        SegmentsTreeWidget->addTopLevelItem(row);
+        segmentsTreeWidget->addTopLevelItem(row);
 
         refreshItem(row, i);
         //create colours, BG first
@@ -335,17 +335,17 @@ void SegmentsPanel::refresh()
 
     }
 
-    SegmentsTreeWidget->resizeColumnToContents(1);
-    SegmentsTreeWidget->setUpdatesEnabled(true);
+    segmentsTreeWidget->resizeColumnToContents(1);
+    segmentsTreeWidget->setUpdatesEnabled(true);
 
     guiState().setRebuildingLists(false);
-    on_SegmentsTreeWidget_itemSelectionChanged();
+    on_segmentsTreeWidget_itemSelectionChanged();
 
     guiState().rangeScene()->refresh();
     return;
 }
 
-void SegmentsPanel::on_SegmentAdd_pressed()
+void SegmentsPanel::on_segmentAdd_pressed()
 {
     const ProjectPtr project = requireProject();
     PixelBuffersLocker pixelsLocker(*project);
@@ -381,7 +381,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
 
     QTreeWidgetItem *item = new QTreeWidgetItem(strings);
     item->setFlags(Qt::ItemIsSelectable |  Qt::ItemIsEnabled);
-    SegmentsTreeWidget->addTopLevelItem(item);
+    segmentsTreeWidget->addTopLevelItem(item);
 
     greyArrays.append(nullptr);
 
@@ -404,7 +404,7 @@ void SegmentsPanel::on_SegmentAdd_pressed()
     m_window->mlInterface()->resetRFAndSample();
 }
 
-void SegmentsPanel::on_SegmentDelete_pressed()
+void SegmentsPanel::on_segmentDelete_pressed()
 {
     const ProjectPtr project = requireProject();
     const int segmentCount = project->segmentCount();
@@ -444,7 +444,7 @@ void SegmentsPanel::on_SegmentDelete_pressed()
     project->resetFilesDirty();
 }
 
-void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
+void SegmentsPanel::on_segmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
     const ProjectPtr project = requireProject();
     const int segmentCount = project->segmentCount();
@@ -452,7 +452,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int
     //Double click bodge - not always being picked up for some reason, so manually look for close clicks
     if (guiState().listPressIsDoubleClick(item, column))
     {
-        on_SegmentsTreeWidget_itemDoubleClicked(item, column);
+        on_segmentsTreeWidget_itemDoubleClicked(item, column);
         return;
     }
 
@@ -491,7 +491,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemPressed(QTreeWidgetItem *item, int
     }
 }
 
-void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
+void SegmentsPanel::on_segmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
@@ -536,7 +536,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
             }
 
             refreshSegment(i);
-            SegmentsTreeWidget->resizeColumnToContents(1);
+            segmentsTreeWidget->resizeColumnToContents(1);
 
             showImage(m_window->graphicsView);
             m_window->previewWidget3D->rebuildAll(); // colour is baked into texture
@@ -544,15 +544,15 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemDoubleClicked(QTreeWidgetItem *ite
     guiState().listDoubleClickTimer().restart();
 }
 
-void SegmentsPanel::on_SegmentsTreeWidget_itemSelectionChanged()
+void SegmentsPanel::on_segmentsTreeWidget_itemSelectionChanged()
 {
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
     const int segmentCount = project->segmentCount();
     if (guiState().rebuildingLists()) return; //do the underlining trick
-    for (int i = 0; i < SegmentsTreeWidget->topLevelItemCount(); i++)
+    for (int i = 0; i < segmentsTreeWidget->topLevelItemCount(); i++)
     {
-        QTreeWidgetItem *t = SegmentsTreeWidget->topLevelItem(i);
+        QTreeWidgetItem *t = segmentsTreeWidget->topLevelItem(i);
         QFont f = t->font(1);
         if (t->isSelected()) f.setUnderline(true);
         else     f.setUnderline(false);
@@ -561,7 +561,7 @@ void SegmentsPanel::on_SegmentsTreeWidget_itemSelectionChanged()
 
     //if only one item selected, change the primary selection!
 
-    if (SegmentsTreeWidget->selectedItems().count() == 1 && guiState().noSelectionUpdate() == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
+    if (segmentsTreeWidget->selectedItems().count() == 1 && guiState().noSelectionUpdate() == false && (QApplication::mouseButtons().testFlag(Qt::RightButton)) == false)
     {
         for (int i = 0;  i < segmentCount; i++)
         {

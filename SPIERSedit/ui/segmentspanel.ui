@@ -4,7 +4,7 @@
  <widget class="QWidget" name="SegmentsPanel">
   <layout class="QVBoxLayout">
    <item>
-    <widget class="QTreeWidget" name="SegmentsTreeWidget">
+    <widget class="QTreeWidget" name="segmentsTreeWidget">
      <property name="editTriggers">
       <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
      </property>
@@ -55,7 +55,7 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QPushButton" name="SegmentAdd">
+      <widget class="QPushButton" name="segmentAdd">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -68,7 +68,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="SegmentDelete">
+      <widget class="QPushButton" name="segmentDelete">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -81,7 +81,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="SegmentMoveUp">
+      <widget class="QPushButton" name="segmentMoveUp">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -94,7 +94,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="SegmentMoveDown">
+      <widget class="QPushButton" name="segmentMoveDown">
        <property name="minimumSize">
         <size>
          <width>50</width>

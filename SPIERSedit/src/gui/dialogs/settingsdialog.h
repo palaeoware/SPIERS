@@ -33,10 +33,10 @@ class SettingsDialog : public QDialog, public Ui::Settings
 public:
     SettingsDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
 private slots:
-    void on_RecompressSourceFiles_pressed();
-    void on_RecompressFiles_pressed();
-    void on_SliderFileCompression_valueChanged(int value);
-    void on_SliderCacheCompression_valueChanged(int value);
+    void on_recompressSourceFilesButton_pressed();
+    void on_recompressFilesButton_pressed();
+    void on_sliderFileCompression_valueChanged(int value);
+    void on_sliderCacheCompression_valueChanged(int value);
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
     void on_pushButton_clicked();

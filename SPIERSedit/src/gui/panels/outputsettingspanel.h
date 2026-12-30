@@ -51,16 +51,16 @@ public:
     void showSettings(const UndoOutputSettings &settings);
 
 private slots:
-    void on_Slices_Per_MM_valueChanged(double value);
-    void on_Pixels_Per_MM_valueChanged(double value);
-    void on_Edge_Down_MM_valueChanged(double value);
-    void on_Edge_Left_MM_valueChanged(double value);
-    void on_CheckMirror_toggled(bool checked);
-    void on_FirstFile_valueChanged(int value);
-    void on_LastFile_valueChanged(int value);
-    void on_DownsampleXY_valueChanged(int value);
-    void on_DownsampleZ_valueChanged(int value);
-    void on_PixelSensitivity_valueChanged(int value);
+    void on_slicesPerMM_valueChanged(double value);
+    void on_pixelsPerMM_valueChanged(double value);
+    void on_edgeDownMM_valueChanged(double value);
+    void on_edgeLeftMM_valueChanged(double value);
+    void on_checkMirror_toggled(bool checked);
+    void on_firstFile_valueChanged(int value);
+    void on_lastFile_valueChanged(int value);
+    void on_downsampleXY_valueChanged(int value);
+    void on_downsampleZ_valueChanged(int value);
+    void on_pixelSensitivity_valueChanged(int value);
 
 private:
     MainWindow *m_window = nullptr;  /// The main window (not owned)

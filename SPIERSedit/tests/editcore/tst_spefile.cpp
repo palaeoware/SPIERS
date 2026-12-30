@@ -191,10 +191,10 @@ void TestSpeFile::initTestCase()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     MainWindow *window = Harness::window();
 
-    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
-    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::invokeWindowSlot("on_segmentAdd_pressed");
+    Harness::invokeWindowSlot("on_segmentAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     const QList<Segment *> segments = requireProject()->segments();
     QCOMPARE(segments.count(), 3);

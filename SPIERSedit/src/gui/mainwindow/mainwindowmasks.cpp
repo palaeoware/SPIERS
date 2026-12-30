@@ -150,12 +150,12 @@ void MainWindow::on_actionUnWriteSelectedMasks_triggered()
 //These are menu equivs to my buttons in mask/seg toolboxes - passthrough slots
 void MainWindow::on_actionNewMask_triggered()
 {
-    masksPanel->on_MaskAdd_pressed();
+    masksPanel->on_maskAdd_pressed();
 }
 
 void MainWindow::on_actionDeleteSelectedMaskS_triggered()
 {
-    masksPanel->on_MaskDelete_pressed();
+    masksPanel->on_maskDelete_pressed();
 }
 
 void MainWindow::applyUndoMaskSegmentChanges(const UndoEvent &event, bool after)

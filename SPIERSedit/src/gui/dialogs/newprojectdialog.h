@@ -44,11 +44,11 @@ private:
 private slots:
     void okClick();
     void cancelClick();
-    void on_ButtonAddFiles_clicked();
-    void on_ButtonAddDir_clicked();
-    void on_ButtonRemove_clicked();
-    void on_ButtonClear_clicked();
-    void on_RadioIsotropic_toggled(bool checked);
+    void on_buttonAddFiles_clicked();
+    void on_buttonAddDir_clicked();
+    void on_buttonRemove_clicked();
+    void on_buttonClear_clicked();
+    void on_radioIsotropic_toggled(bool checked);
     void updateOkButton();
 };
 

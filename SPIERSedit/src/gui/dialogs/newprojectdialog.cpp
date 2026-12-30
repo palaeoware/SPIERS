@@ -31,18 +31,18 @@ NewProjectDialog::NewProjectDialog(QWidget *parent, Qt::WindowFlags f)
     connect(buttonBox, &QDialogButtonBox::rejected, this, &NewProjectDialog::cancelClick);
 
     // Set default units to mm (index 2)
-    ComboVoxelUnit->setCurrentIndex(2);
-    ComboXYUnit->setCurrentIndex(2);
-    ComboZUnit->setCurrentIndex(2);
+    comboVoxelUnit->setCurrentIndex(2);
+    comboXYUnit->setCurrentIndex(2);
+    comboZUnit->setCurrentIndex(2);
 
     // Hide new-project-only controls
-    GroupFiles->setVisible(false);
-    LabelDownsample->setVisible(false);
+    groupFiles->setVisible(false);
+    labelDownsample->setVisible(false);
     spinBox->setVisible(false);
     spinBoxZ->setVisible(false);
-    CheckMirrored->setVisible(false);
-    CheckMirrored->setChecked(true);
-    GroupSpacing->setVisible(false);
+    checkMirrored->setVisible(false);
+    checkMirrored->setChecked(true);
+    groupSpacing->setVisible(false);
 
     cancelled = true;
 }
@@ -62,12 +62,12 @@ void NewProjectDialog::hideCopy()
 {
     isNewProject = true;
     setWindowTitle("New Project");
-    GroupFiles->setVisible(true);
-    LabelDownsample->setVisible(true);
+    groupFiles->setVisible(true);
+    labelDownsample->setVisible(true);
     spinBox->setVisible(true);
     spinBoxZ->setVisible(true);
-    CheckMirrored->setVisible(true);
-    GroupSpacing->setVisible(true);
+    checkMirrored->setVisible(true);
+    groupSpacing->setVisible(true);
 
     // Disable OK until filename is filled and ≥2 images are listed
     QAbstractItemModel *model = listFiles->model();
@@ -100,7 +100,7 @@ void NewProjectDialog::cancelClick()
     close();
 }
 
-void NewProjectDialog::on_ButtonAddFiles_clicked()
+void NewProjectDialog::on_buttonAddFiles_clicked()
 {
     QStringList newFiles = QFileDialog::getOpenFileNames(
                                this,
@@ -118,7 +118,7 @@ void NewProjectDialog::on_ButtonAddFiles_clicked()
     listFiles->sortItems();
 }
 
-void NewProjectDialog::on_ButtonAddDir_clicked()
+void NewProjectDialog::on_buttonAddDir_clicked()
 {
     QString dir = QFileDialog::getExistingDirectory(
                       this,
@@ -143,19 +143,19 @@ void NewProjectDialog::on_ButtonAddDir_clicked()
     listFiles->sortItems();
 }
 
-void NewProjectDialog::on_ButtonRemove_clicked()
+void NewProjectDialog::on_buttonRemove_clicked()
 {
     qDeleteAll(listFiles->selectedItems());
 }
 
-void NewProjectDialog::on_ButtonClear_clicked()
+void NewProjectDialog::on_buttonClear_clicked()
 {
     listFiles->clear();
 }
 
-void NewProjectDialog::on_RadioIsotropic_toggled(bool checked)
+void NewProjectDialog::on_radioIsotropic_toggled(bool checked)
 {
-    StackedSpacing->setCurrentIndex(checked ? 0 : 1);
+    stackedSpacing->setCurrentIndex(checked ? 0 : 1);
 }
 
 QStringList NewProjectDialog::getFiles() const
@@ -177,28 +177,28 @@ double NewProjectDialog::unitToMM(int unitIndex)
 
 double NewProjectDialog::pixPerMM() const
 {
-    if (RadioIsotropic->isChecked())
+    if (radioIsotropic->isChecked())
     {
-        double sizeInMM = SpinVoxelSize->value() * unitToMM(ComboVoxelUnit->currentIndex());
+        double sizeInMM = spinVoxelSize->value() * unitToMM(comboVoxelUnit->currentIndex());
         return (sizeInMM > 0.0) ? (1.0 / sizeInMM) : 1.0;
     }
     else
     {
-        double xyInMM = SpinXYSize->value() * unitToMM(ComboXYUnit->currentIndex());
+        double xyInMM = spinXYSize->value() * unitToMM(comboXYUnit->currentIndex());
         return (xyInMM > 0.0) ? (1.0 / xyInMM) : 1.0;
     }
 }
 
 double NewProjectDialog::slicePerMM() const
 {
-    if (RadioIsotropic->isChecked())
+    if (radioIsotropic->isChecked())
     {
-        double sizeInMM = SpinVoxelSize->value() * unitToMM(ComboVoxelUnit->currentIndex());
+        double sizeInMM = spinVoxelSize->value() * unitToMM(comboVoxelUnit->currentIndex());
         return (sizeInMM > 0.0) ? (1.0 / sizeInMM) : 1.0;
     }
     else
     {
-        double zInMM = SpinZSize->value() * unitToMM(ComboZUnit->currentIndex());
+        double zInMM = spinZSize->value() * unitToMM(comboZUnit->currentIndex());
         return (zInMM > 0.0) ? (1.0 / zInMM) : 1.0;
     }
 }

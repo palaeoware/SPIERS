@@ -193,10 +193,10 @@ void TestProjectLifecycle::testMenuOnlyInDebugBuilds()
 void TestProjectLifecycle::settingsMemoryBoxesHaveSafeRanges()
 {
     SettingsDialog dialog;
-    QCOMPARE(dialog.SpinBoxUndo->minimum(), 16);
-    QCOMPARE(dialog.SpinBoxUndo->maximum(), 65536);
-    QCOMPARE(dialog.SpinBoxCache->minimum(), 64);
-    QCOMPARE(dialog.SpinBoxCache->maximum(), 65536);
+    QCOMPARE(dialog.spinBoxUndo->minimum(), 16);
+    QCOMPARE(dialog.spinBoxUndo->maximum(), 65536);
+    QCOMPARE(dialog.spinBoxCache->minimum(), 64);
+    QCOMPARE(dialog.spinBoxCache->maximum(), 65536);
 }
 
 /**
@@ -573,8 +573,8 @@ void TestProjectLifecycle::panelTreeNameColumnsFillTheTree()
         }
     };
     settle();
-    const QList<QPair<QTreeWidget *, int>> trees = {{window->masksPanel->MasksTreeWidget, 1}, {window->segmentsPanel->SegmentsTreeWidget, 1},
-        {window->curvesPanel->CurvesTreeWidget, 0}, {window->outputObjectsPanel->OutputObjectsTreeWidget, 0}
+    const QList<QPair<QTreeWidget *, int>> trees = {{window->masksPanel->masksTreeWidget, 1}, {window->segmentsPanel->segmentsTreeWidget, 1},
+        {window->curvesPanel->curvesTreeWidget, 0}, {window->outputObjectsPanel->outputObjectsTreeWidget, 0}
     };
     QStringList problems;
     auto check = [&trees, &problems](const QString &when)
@@ -627,7 +627,7 @@ void TestProjectLifecycle::panelTreeNameColumnsFillTheTree()
             }
         }
     }
-    window->masksPanel->MasksTreeWidget->topLevelItem(0)->setText(1, QString(80, QLatin1Char('W')));
+    window->masksPanel->masksTreeWidget->topLevelItem(0)->setText(1, QString(80, QLatin1Char('W')));
     settle();
     check(QStringLiteral("long name:"));
     QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
@@ -885,8 +885,8 @@ void TestProjectLifecycle::switchingProjectsResetsState()
     first.seed = 53;
     QString error;
     QVERIFY2(Harness::createProject(first, 1, &error), qPrintable(error));
-    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::invokeWindowSlot("on_segmentAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::processEvents();
     Harness::fixRandomColours();
     QCOMPARE(requireProject()->segmentCount(), 2);
@@ -1412,7 +1412,7 @@ void TestProjectLifecycle::zSamplingFollowsTheProject()
 
     {
         ResampleDialog dialog;
-        dialog.SpinBoxZ->setValue(2);
+        dialog.spinBoxZ->setValue(2);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
     Harness::processEvents();
@@ -1962,7 +1962,7 @@ void TestProjectLifecycle::sliceFilesUnderEveryStorageSetting()
         appSettings().setRenderCache(false);
         clearSliceCache(*requireProject());
     });
-    Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1, to paint with
+    Harness::invokeWindowSlot("on_maskAdd_pressed"); // mask 1, to paint with
     requireProject()->setCurrentSegment(0);
     const QString workingFolder = requireProject()->settingsFileName();
     const ProjectGeometry geometry = requireProject()->geometry();
@@ -2070,7 +2070,7 @@ void TestProjectLifecycle::directSliceFileAccessUsesTheFullSliceList()
     QVERIFY(readLocksFileDirect(*requireProject(), 1, pixels * 2, &directLocks) == WorkingFileRead::Missing);
 
     // Written directly as source slice 4, shown on working slice 2
-    Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1, so it is not read as mask 0
+    Harness::invokeWindowSlot("on_maskAdd_pressed"); // mask 1, so it is not read as mask 0
     QByteArray masks(pixels, 0);
     masks[5] = 1;
     writeMasksFileDirect(*requireProject(), 4, masks);
@@ -2105,7 +2105,7 @@ void TestProjectLifecycle::zResampleInterpolationCopiesMasksAndLocks()
     spec.zSparsity = 2;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     QCOMPARE(requireProject()->slices().fileCount, 3);
-    Harness::invokeWindowSlot("on_MaskAdd_pressed"); // mask 1, to paint with
+    Harness::invokeWindowSlot("on_maskAdd_pressed"); // mask 1, to paint with
     for (int slice = 0; slice < 3; slice++)
     {
         Harness::gotoSlice(slice);
@@ -2137,8 +2137,8 @@ void TestProjectLifecycle::zResampleInterpolationCopiesMasksAndLocks()
 
     {
         ResampleDialog dialog;
-        dialog.SpinBoxZ->setValue(1);
-        dialog.CheckBoxInterpolate->setChecked(true);
+        dialog.spinBoxZ->setValue(1);
+        dialog.checkBoxInterpolate->setChecked(true);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
     Harness::processEvents();
@@ -2303,13 +2303,13 @@ void TestProjectLifecycle::addSegmentStopsOnEscape()
 
     {
         ProgressInterrupter interrupter;
-        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+        Harness::invokeWindowSlot("on_segmentAdd_pressed");
         QVERIFY(interrupter.sent());
     }
     Harness::processEvents();
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore);
     QCOMPARE(requireProject()->segments().count(), segmentsBefore);
-    QCOMPARE(window->segmentsPanel->SegmentsTreeWidget->topLevelItemCount(), segmentsBefore);
+    QCOMPARE(window->segmentsPanel->segmentsTreeWidget->topLevelItemCount(), segmentsBefore);
     {
         PixelBuffersLocker pixelsLocker(*requireProject());
         QCOMPARE(requireProject()->greyArrays().count(), segmentsBefore);
@@ -2319,7 +2319,7 @@ void TestProjectLifecycle::addSegmentStopsOnEscape()
     QVERIFY(!guiState().timersPaused());
     QCOMPARE(everySliceFingerprint(), before);
 
-    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+    Harness::invokeWindowSlot("on_segmentAdd_pressed");
     Harness::processEvents();
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore + 1);
     QCOMPARE(folder.entryList({QStringLiteral("s%1_*").arg(segmentsBefore + 1)}, QDir::Files).count(), spec.slices);
@@ -3033,7 +3033,7 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
         {
             return false;
         }
-        dialog->Relative->setValue(250.0);
+        dialog->relativeSpinBox->setValue(250.0);
         dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
         return true;
     });
@@ -3089,16 +3089,16 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     Harness::gotoSlice(2);
 
     window->zoomSpinBox->setValue(250);
-    window->mainToolboxPanel->TransSlider->setValue(7);
+    window->mainToolboxPanel->transSlider->setValue(7);
     window->actionToggleSource->trigger();   // remembers 7, shows the source fully
-    window->mainToolboxPanel->MinSlider->setValue(20);
-    window->mainToolboxPanel->MaxSlider->setValue(200);
+    window->mainToolboxPanel->minSlider->setValue(20);
+    window->mainToolboxPanel->maxSlider->setValue(200);
     window->actionThreshold->trigger();
     window->actionShowMasks->trigger();
     window->actionShowSegs->trigger();
     window->actionShowPositionSliceSelector->trigger();
-    window->outputSettingsPanel->Edge_Down_MM->setValue(1.5);
-    window->outputSettingsPanel->Edge_Left_MM->setValue(-2.25);
+    window->outputSettingsPanel->edgeDownMM->setValue(1.5);
+    window->outputSettingsPanel->edgeLeftMM->setValue(-2.25);
     requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
     {
         display.yaw = 12.5;
@@ -3117,11 +3117,11 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_display_reopened_state"), dumpProjectState(Harness::projectRoot()));
     QCOMPARE(window->zoomSpinBox->value(), 250);
-    QCOMPARE(window->mainToolboxPanel->TransSlider->value(), 15);
-    QCOMPARE(window->mainToolboxPanel->MinSlider->value(), 20);
-    QCOMPARE(window->mainToolboxPanel->MaxSlider->value(), 200);
-    QCOMPARE(window->outputSettingsPanel->Edge_Down_MM->value(), 1.5);
-    QCOMPARE(window->outputSettingsPanel->Edge_Left_MM->value(), -2.25);
+    QCOMPARE(window->mainToolboxPanel->transSlider->value(), 15);
+    QCOMPARE(window->mainToolboxPanel->minSlider->value(), 20);
+    QCOMPARE(window->mainToolboxPanel->maxSlider->value(), 200);
+    QCOMPARE(window->outputSettingsPanel->edgeDownMM->value(), 1.5);
+    QCOMPARE(window->outputSettingsPanel->edgeLeftMM->value(), -2.25);
 }
 
 /**
@@ -3251,18 +3251,18 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
     MainWindow *window = Harness::window();
     for (int i = 0; i < 2; i++)
     {
-        Harness::invokeWindowSlot("on_MaskAdd_pressed");
-        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
-        Harness::invokeWindowSlot("on_Curve_Add_pressed");
+        Harness::invokeWindowSlot("on_maskAdd_pressed");
+        Harness::invokeWindowSlot("on_segmentAdd_pressed");
+        Harness::invokeWindowSlot("on_curveAdd_pressed");
     }
     Harness::fixRandomColours();
 
     window->actionLock->trigger();
-    window->mainToolboxPanel->MaskBoxLeft->setCurrentIndex(window->mainToolboxPanel->MaskBoxLeft->findData(1));
-    window->mainToolboxPanel->MaskBoxRight->setCurrentIndex(window->mainToolboxPanel->MaskBoxRight->findData(2));
-    window->mainToolboxPanel->SegBoxLeft->setCurrentIndex(window->mainToolboxPanel->SegBoxLeft->findData(1));
-    window->mainToolboxPanel->SegBoxRight->setCurrentIndex(window->mainToolboxPanel->SegBoxRight->findData(2));
-    window->curvesPanel->CurvesTreeWidget->setCurrentItem(Harness::window()->curvesPanel->item(1));
+    window->mainToolboxPanel->maskBoxLeft->setCurrentIndex(window->mainToolboxPanel->maskBoxLeft->findData(1));
+    window->mainToolboxPanel->maskBoxRight->setCurrentIndex(window->mainToolboxPanel->maskBoxRight->findData(2));
+    window->mainToolboxPanel->segBoxLeft->setCurrentIndex(window->mainToolboxPanel->segBoxLeft->findData(1));
+    window->mainToolboxPanel->segBoxRight->setCurrentIndex(window->mainToolboxPanel->segBoxRight->findData(2));
+    window->curvesPanel->curvesTreeWidget->setCurrentItem(Harness::window()->curvesPanel->item(1));
     Harness::processEvents();
 
     auto marks = [window]()
@@ -3279,10 +3279,10 @@ void TestProjectLifecycle::selectionSurvivesSaveAndReopen()
             lines << QStringLiteral("Segment %1 = %2").arg(i).arg(window->segmentsPanel->item(i)->text(0));
         }
         lines << QStringLiteral("Boxes = %1 %2 %3 %4")
-              .arg(window->mainToolboxPanel->MaskBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->MaskBoxRight->currentData().toInt())
-              .arg(window->mainToolboxPanel->SegBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->SegBoxRight->currentData().toInt());
+              .arg(window->mainToolboxPanel->maskBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->maskBoxRight->currentData().toInt())
+              .arg(window->mainToolboxPanel->segBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->segBoxRight->currentData().toInt());
         lines << QStringLiteral("Lock mode = %1").arg(window->actionLock->isChecked());
-        const QList<QTreeWidgetItem *> selectedCurves = window->curvesPanel->CurvesTreeWidget->selectedItems();
+        const QList<QTreeWidgetItem *> selectedCurves = window->curvesPanel->curvesTreeWidget->selectedItems();
         const QList<Curve *> curves = requireProject()->curves();
         int selectedCurve = -1;
         for (int i = 0; i < curves.size(); i++)
@@ -3336,9 +3336,9 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
     QVERIFY(brushSize != nullptr);
 
     brushSize->setValue(9);
-    window->mainToolboxPanel->SpinUp->setValue(23);
-    window->mainToolboxPanel->SpinDown->setValue(17);
-    window->mainToolboxPanel->SpinSoft->setValue(4);
+    window->mainToolboxPanel->spinUp->setValue(23);
+    window->mainToolboxPanel->spinDown->setValue(17);
+    window->mainToolboxPanel->spinSoft->setValue(4);
     window->actionSquare->trigger();                      // round brush
     window->action3DBrush->trigger();                    // 3D brush on
     window->actionSegmentBrushAppliesMasks->trigger();
@@ -3357,7 +3357,7 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
     {
         QStringList lines;
         lines << QStringLiteral("Size box = %1").arg(brushSize->value());
-        lines << QStringLiteral("Bright boxes = %1 %2 %3").arg(window->mainToolboxPanel->SpinUp->value()).arg(window->mainToolboxPanel->SpinDown->value()).arg(window->mainToolboxPanel->SpinSoft->value());
+        lines << QStringLiteral("Bright boxes = %1 %2 %3").arg(window->mainToolboxPanel->spinUp->value()).arg(window->mainToolboxPanel->spinDown->value()).arg(window->mainToolboxPanel->spinSoft->value());
         lines << QStringLiteral("Square ticked = %1").arg(window->actionSquare->isChecked());
         lines << QStringLiteral("3D brush ticked = %1").arg(window->action3DBrush->isChecked());
         lines << QStringLiteral("Applies masks ticked = %1").arg(window->actionSegmentBrushAppliesMasks->isChecked());
@@ -3406,15 +3406,15 @@ void TestProjectLifecycle::radialCorrectionFollowsTheProject()
     MainWindow *window = Harness::window();
     auto shown = [window]()
     {
-        return QStringLiteral("%1 %2 %3 %4").arg(window->generationPanel->CentreX->value()).arg(window->generationPanel->CentreY->value())
-               .arg(window->generationPanel->HardeningRadiusSpinBox->value()).arg(window->generationPanel->AdjustRadialSpinBox->value());
+        return QStringLiteral("%1 %2 %3 %4").arg(window->generationPanel->centreX->value()).arg(window->generationPanel->centreY->value())
+               .arg(window->generationPanel->hardeningRadiusSpinBox->value()).arg(window->generationPanel->adjustRadialSpinBox->value());
     };
     auto restore = qScopeGuard([window]()
     {
-        window->generationPanel->CentreX->setValue(0);
-        window->generationPanel->CentreY->setValue(0);
-        window->generationPanel->HardeningRadiusSpinBox->setValue(5);
-        window->generationPanel->AdjustRadialSpinBox->setValue(0);
+        window->generationPanel->centreX->setValue(0);
+        window->generationPanel->centreY->setValue(0);
+        window->generationPanel->hardeningRadiusSpinBox->setValue(5);
+        window->generationPanel->adjustRadialSpinBox->setValue(0);
     });
     DatasetSpec spec;
     spec.name = QStringLiteral("lifecycle_radial");
@@ -3422,10 +3422,10 @@ void TestProjectLifecycle::radialCorrectionFollowsTheProject()
     spec.seed = 53;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     QCOMPARE(shown(), QStringLiteral("0 0 5 0"));
-    window->generationPanel->CentreX->setValue(40);
-    window->generationPanel->CentreY->setValue(30);
-    window->generationPanel->HardeningRadiusSpinBox->setValue(12);
-    window->generationPanel->AdjustRadialSpinBox->setValue(7);
+    window->generationPanel->centreX->setValue(40);
+    window->generationPanel->centreY->setValue(30);
+    window->generationPanel->hardeningRadiusSpinBox->setValue(12);
+    window->generationPanel->adjustRadialSpinBox->setValue(7);
     Harness::processEvents();
     Harness::saveProject();
     const QString saved = Harness::settingsFile();
@@ -3706,21 +3706,21 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
         lines << QStringLiteral("[dialog shows]");
         lines << QStringLiteral("Cache %1, ML cache %2, Undo %3, Undo timer %4, Background %5, Render cache %6, Autosave %7, "
                                 "Cache compression %8, File compression %9, Preview %10")
-                 .arg(dialog.SpinBoxCache->value()).arg(dialog.spinBoxCacheMemMLGb->value()).arg(dialog.SpinBoxUndo->value())
-                 .arg(dialog.SpinBoxUndoTimer->value()).arg(dialog.BoxBackCache->isChecked()).arg(dialog.BoxRenderCache->isChecked())
-                 .arg(dialog.AutoSave->value()).arg(dialog.SliderCacheCompression->value()).arg(dialog.SliderFileCompression->value())
-                 .arg(dialog.PreviewPriorityCombo->currentIndex());
+                 .arg(dialog.spinBoxCache->value()).arg(dialog.spinBoxCacheMemMLGb->value()).arg(dialog.spinBoxUndo->value())
+                 .arg(dialog.spinBoxUndoTimer->value()).arg(dialog.boxBackCache->isChecked()).arg(dialog.boxRenderCache->isChecked())
+                 .arg(dialog.autoSave->value()).arg(dialog.sliderCacheCompression->value()).arg(dialog.sliderFileCompression->value())
+                 .arg(dialog.previewPriorityCombo->currentIndex());
 
-        dialog.SpinBoxCache->setValue(300);
+        dialog.spinBoxCache->setValue(300);
         dialog.spinBoxCacheMemMLGb->setValue(3);
-        dialog.SpinBoxUndo->setValue(200);
-        dialog.SpinBoxUndoTimer->setValue(7);
-        dialog.BoxBackCache->setChecked(false);
-        dialog.BoxRenderCache->setChecked(true);
-        dialog.AutoSave->setValue(9);
-        dialog.SliderCacheCompression->setValue(2);
-        dialog.SliderFileCompression->setValue(1);
-        dialog.PreviewPriorityCombo->setCurrentIndex(1);
+        dialog.spinBoxUndo->setValue(200);
+        dialog.spinBoxUndoTimer->setValue(7);
+        dialog.boxBackCache->setChecked(false);
+        dialog.boxRenderCache->setChecked(true);
+        dialog.autoSave->setValue(9);
+        dialog.sliderCacheCompression->setValue(2);
+        dialog.sliderFileCompression->setValue(1);
+        dialog.previewPriorityCombo->setCurrentIndex(1);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
     lines << appSettingsLines(QStringLiteral("after OK"));

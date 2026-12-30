@@ -61,7 +61,7 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
             QListWidgetItem *item = new QListWidgetItem;
             item->setText(maskSettings[i]->name);
             item->setData(Qt::UserRole, i);
-            ListTargetMasks->addItem(item);
+            listTargetMasks->addItem(item);
             if (flag == false) item->setSelected(true); //do the first one
             flag = true;
         }
@@ -93,7 +93,7 @@ void DeleteMaskDialog::on_buttonBox_accepted()
     const int outputObjectsCount = project->outputObjectsCount();
     const ProjectSlices slices = project->slices();
     //This may get hairy!
-    int TargetMask = (ListTargetMasks->currentItem()->data(Qt::UserRole)).toInt();
+    int TargetMask = (listTargetMasks->currentItem()->data(Qt::UserRole)).toInt();
 
 
     //First - work out a mask conversion table.
@@ -171,7 +171,7 @@ void DeleteMaskDialog::on_buttonBox_rejected()
 }
 
 
-void DeleteMaskDialog::on_ListTargetMasks_itemSelectionChanged()
+void DeleteMaskDialog::on_listTargetMasks_itemSelectionChanged()
 {
     //By definition there must now be a selected item
     //no longer used

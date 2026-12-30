@@ -97,15 +97,15 @@ void showImage(QGraphicsView *gv)
     MainWindow *mw = static_cast<MainWindow *>(gv->parent()->parent());
     if (geometry.greyImage)
     {
-        mw->generationPanel->LinearRedSpinBox->setVisible(false);
-        mw->generationPanel->LinearGreenSpinBox->setVisible(false);
-        mw->generationPanel->LinearBlueSpinBox->setVisible(false);
+        mw->generationPanel->linearRedSpinBox->setVisible(false);
+        mw->generationPanel->linearGreenSpinBox->setVisible(false);
+        mw->generationPanel->linearBlueSpinBox->setVisible(false);
     }
     else
     {
-        mw->generationPanel->LinearRedSpinBox->setVisible(true);
-        mw->generationPanel->LinearGreenSpinBox->setVisible(true);
-        mw->generationPanel->LinearBlueSpinBox->setVisible(true);
+        mw->generationPanel->linearRedSpinBox->setVisible(true);
+        mw->generationPanel->linearGreenSpinBox->setVisible(true);
+        mw->generationPanel->linearBlueSpinBox->setVisible(true);
     }
 
 }

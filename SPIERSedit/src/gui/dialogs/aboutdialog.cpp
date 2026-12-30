@@ -35,23 +35,23 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags f)
 
     header->setVisible(false);
 
-    textLabel_1->setText(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION));
-    textLabel_1->setObjectName("aboutTextLabel1");
-    textLabel_1->setAlignment(Qt::AlignCenter);
+    textLabel1->setText(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION));
+    textLabel1->setObjectName("aboutTextLabel1");
+    textLabel1->setAlignment(Qt::AlignCenter);
 
-    textLabel_2->setWordWrap(true);
-    textLabel_2->setText("This  software is " + QString(PRODUCTNAME) +
+    textLabel2->setWordWrap(true);
+    textLabel2->setText("This  software is " + QString(PRODUCTNAME) +
                          ". It was coded by"
                          " Mark Sutton (m.sutton@imperial.ac.uk). With additional code by Alan R.T. Spencer (alan.spencer@imperial.ac.uk) and Russell Garwood (russell.garwood@gmail.com)"
                          "<br><br>Reports are appreciated, and comments, suggestions, and feature requests are welcome.");
-    textLabel_2->setAlignment(Qt::AlignCenter);
+    textLabel2->setAlignment(Qt::AlignCenter);
 
 
-    textLabel_3->setWordWrap(true);
-    textLabel_3->setText("<b>Copyright and License:</b>"
+    textLabel3->setWordWrap(true);
+    textLabel3->setText("<b>Copyright and License:</b>"
                          "<br><br>" + QString(COPYRIGHT) +
                          "<br><br>" + QString(LICENCE) + " (see below).");
-    textLabel_3->setAlignment(Qt::AlignCenter);
+    textLabel3->setAlignment(Qt::AlignCenter);
 
     textBrowser->setHtml(returnLicense());
     textBrowser->setOpenLinks(true);

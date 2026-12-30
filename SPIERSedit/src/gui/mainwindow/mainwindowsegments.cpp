@@ -95,11 +95,11 @@ void MainWindow::on_actionDeactivateSelectedSegments_triggered()
 
 void MainWindow::on_actionCreateNewSegment_triggered()
 {
-    segmentsPanel->on_SegmentAdd_pressed();
+    segmentsPanel->on_segmentAdd_pressed();
 }
 
 void MainWindow::on_actionDeleteSelectedSegments_triggered()
 {
-    segmentsPanel->on_SegmentDelete_pressed();
+    segmentsPanel->on_segmentDelete_pressed();
 }
 

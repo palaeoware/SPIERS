@@ -734,7 +734,7 @@ void MainWindow::fileNew()  //create from scratch
         geometry.colMonoScale = colMonoScale;
     });
     const int zsparsity = impdialog.spinBoxZ->value();
-    const bool mirrored = impdialog.CheckMirrored->isChecked();
+    const bool mirrored = impdialog.checkMirrored->isChecked();
     project->updateOutputSettings([mirrored](ProjectOutputSettings &output)
     {
         output.mirroring = mirrored;

@@ -61,7 +61,7 @@ private slots:
      * dialog and initiates dataset generation.
      *
      **/
-    void on_GenerateButton_clicked();
+    void on_generateButton_clicked();
 
     /**
      *

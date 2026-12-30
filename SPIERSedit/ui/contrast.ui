@@ -49,7 +49,7 @@
     </widget>
    </item>
    <item>
-    <widget class="QSlider" name="ContrastSlider">
+    <widget class="QSlider" name="contrastSlider">
      <property name="minimum">
       <number>1</number>
      </property>
@@ -71,7 +71,7 @@
     </widget>
    </item>
    <item>
-    <widget class="QLabel" name="SampleLabel">
+    <widget class="QLabel" name="sampleLabel">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
        <horstretch>0</horstretch>

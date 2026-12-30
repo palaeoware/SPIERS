@@ -68,20 +68,20 @@ OutputObjectsPanel::OutputObjectsPanel(QWidget *parent)
     setupUi(this);
 
     //set up key combo for outputitems
-    NextKey->clear();
-    NextKey->addItems(keyChoices(QStringLiteral("[-]")));
-    NextKey->setCurrentIndex(1);
+    nextKey->clear();
+    nextKey->addItems(keyChoices(QStringLiteral("[-]")));
+    nextKey->setCurrentIndex(1);
 
-    OutputObjectsTreeWidget->headerItem()->setText(0, "Object Name");
-    OutputObjectsTreeWidget->headerItem()->setText(1, "Col");
-    OutputObjectsTreeWidget->headerItem()->setText(2, "Key");
-    OutputObjectsTreeWidget->headerItem()->setText(3, "Fidelity");
-    OutputObjectsTreeWidget->headerItem()->setText(4, "");
-    OutputObjectsTreeWidget->headerItem()->setText(5, "Merge");
-    OutputObjectsTreeWidget->header()->setSectionsMovable(false);
-    OutputObjectsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
-    NameColumnFitter::install(OutputObjectsTreeWidget, 0); // the names take the spare width
-    DirectCurves->setVisible(false);
+    outputObjectsTreeWidget->headerItem()->setText(0, "Object Name");
+    outputObjectsTreeWidget->headerItem()->setText(1, "Col");
+    outputObjectsTreeWidget->headerItem()->setText(2, "Key");
+    outputObjectsTreeWidget->headerItem()->setText(3, "Fidelity");
+    outputObjectsTreeWidget->headerItem()->setText(4, "");
+    outputObjectsTreeWidget->headerItem()->setText(5, "Merge");
+    outputObjectsTreeWidget->header()->setSectionsMovable(false);
+    outputObjectsTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
+    NameColumnFitter::install(outputObjectsTreeWidget, 0); // the names take the spare width
+    directCurves->setVisible(false);
 }
 
 void OutputObjectsPanel::setMainWindow(MainWindow *window)
@@ -109,19 +109,19 @@ void OutputObjectsPanel::refreshObject(int index)
 
 void OutputObjectsPanel::applyColumnWidths()
 {
-    OutputObjectsTreeWidget->setColumnWidth(1, 28);
-    OutputObjectsTreeWidget->resizeColumnToContents(0);
-    OutputObjectsTreeWidget->setColumnWidth(2, 32);
-    OutputObjectsTreeWidget->setColumnWidth(3, 56);
-    OutputObjectsTreeWidget->setColumnWidth(4, 20);
-    OutputObjectsTreeWidget->setColumnWidth(5, 64);
-    OutputObjectsTreeWidget->setUniformRowHeights(true);
+    outputObjectsTreeWidget->setColumnWidth(1, 28);
+    outputObjectsTreeWidget->resizeColumnToContents(0);
+    outputObjectsTreeWidget->setColumnWidth(2, 32);
+    outputObjectsTreeWidget->setColumnWidth(3, 56);
+    outputObjectsTreeWidget->setColumnWidth(4, 20);
+    outputObjectsTreeWidget->setColumnWidth(5, 64);
+    outputObjectsTreeWidget->setUniformRowHeights(true);
 }
 
 void OutputObjectsPanel::beginRegroupMode()
 {
     m_regroupMode = true;
-    OutputObjectsTreeWidget->setCursor(Qt::PointingHandCursor);
+    outputObjectsTreeWidget->setCursor(Qt::PointingHandCursor);
 }
 
 /**
@@ -156,7 +156,7 @@ void OutputObjectsPanel::refreshItem(QTreeWidgetItem *item, int i)
     if (i < 0) return;
     QLabel *test = new ColourSwatchLabel(QColor(project->outputObjects()[i]->colour[0], project->outputObjects()[i]->colour[1], project->outputObjects()[i]->colour[2]));
 
-    OutputObjectsTreeWidget->setItemWidget (item, 1, test);
+    outputObjectsTreeWidget->setItemWidget (item, 1, test);
 
     QString KeySt(QChar(project->outputObjects()[i]->key));
     if (project->outputObjects()[i]->key == OutputObject::NO_KEY) KeySt = "[-]";
@@ -180,12 +180,12 @@ void OutputObjectsPanel::refreshItem(QTreeWidgetItem *item, int i)
         show->setPixmap(themedPixmap(QStringLiteral("icon_eye_open.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     else
         show->setPixmap(themedPixmap(QStringLiteral("icon_eye_closed.svg")).scaled(18, 18, Qt::KeepAspectRatio));
-    OutputObjectsTreeWidget->setItemWidget (item, 4, show);
+    outputObjectsTreeWidget->setItemWidget (item, 4, show);
 
     show = new QLabel();
     if (isMerged(i)) show->setPixmap(QPixmap(":/icons/merged.bmp"));
     else show->setPixmap(QPixmap(":/icons/not_merged.bmp"));
-    OutputObjectsTreeWidget->setItemWidget (item, 5, show);
+    outputObjectsTreeWidget->setItemWidget (item, 5, show);
 
     QString text = project->outputObjects()[i]->name + " components:";
     for (int j = 0; j < project->outputObjects()[i]->componentMasks.count(); j++)
@@ -241,7 +241,7 @@ void OutputObjectsPanel::drawChildren( QList <bool> selflags, int parent)
             strings.append("");
             item = new QTreeWidgetItem(strings);
             item->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEnabled);
-            if (parent == -1) OutputObjectsTreeWidget->addTopLevelItem(item);
+            if (parent == -1) outputObjectsTreeWidget->addTopLevelItem(item);
             else this->item(parent)->addChild(item);
 
             refreshItem(item, i);
@@ -263,7 +263,7 @@ void OutputObjectsPanel::refresh()
     /// Guard against calls with no active dataset
     if (project->outputObjectsCount() <= 0 || project->outputObjects().empty())
     {
-        OutputObjectsTreeWidget->clear();
+        outputObjectsTreeWidget->clear();
         m_items.clear(); //the rows are gone
         return;
     }
@@ -312,7 +312,7 @@ void OutputObjectsPanel::refresh()
     guiState().setRebuildingLists(true);
     QList <bool> selflags;
 
-    OutputObjectsTreeWidget->setUpdatesEnabled(false);
+    outputObjectsTreeWidget->setUpdatesEnabled(false);
     //first record selected
     for (int i = 0; i < project->outputObjectsCount(); i++)
     {
@@ -328,7 +328,7 @@ void OutputObjectsPanel::refresh()
         }
         selflags.append(sf);
     }
-    OutputObjectsTreeWidget->clear();
+    outputObjectsTreeWidget->clear();
     m_items.clear(); //the rows are gone
     drawChildren(selflags, -1); //start by drawing root children
 
@@ -341,25 +341,25 @@ void OutputObjectsPanel::refresh()
         }
     }
 
-    OutputObjectsTreeWidget->resizeColumnToContents(0);
-    OutputObjectsTreeWidget->setUpdatesEnabled(true);
+    outputObjectsTreeWidget->resizeColumnToContents(0);
+    outputObjectsTreeWidget->setUpdatesEnabled(true);
     guiState().setRebuildingLists(false);
-    on_OutputObjectsTreeWidget_itemSelectionChanged();
+    on_outputObjectsTreeWidget_itemSelectionChanged();
 
     return;
 }
 
-void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
+void OutputObjectsPanel::on_outputObjectsTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
     if (guiState().listPressIsDoubleClick(item, column))
     {
-        on_OutputObjectsTreeWidget_itemDoubleClicked(item, column);
+        on_outputObjectsTreeWidget_itemDoubleClicked(item, column);
         return;
     }
 
 }
 
-void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
+void OutputObjectsPanel::on_outputObjectsTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
     const ProjectPtr project = requireProject();
     const int outputObjectsCount = project->outputObjectsCount();
@@ -381,7 +381,7 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
 
                 if (temp != "") project->outputObjects()[i]->name = temp;
                 refreshObject(i);
-                OutputObjectsTreeWidget->resizeColumnToContents(0);
+                outputObjectsTreeWidget->resizeColumnToContents(0);
             }
 
             if (column == 1)   //Colour
@@ -465,13 +465,13 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
     guiState().listDoubleClickTimer().restart();
 }
 
-void OutputObjectsPanel::on_OutputObjectsTreeWidget_expanded(QModelIndex index)
+void OutputObjectsPanel::on_outputObjectsTreeWidget_expanded(QModelIndex index)
 {
     Q_UNUSED(index);
-    OutputObjectsTreeWidget->resizeColumnToContents(0);
+    outputObjectsTreeWidget->resizeColumnToContents(0);
 }
 
-void OutputObjectsPanel::on_OutputObjectNew_clicked()
+void OutputObjectsPanel::on_outputObjectNew_clicked()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("New output object"));
@@ -486,7 +486,7 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
     //first - is this going in a group
     int parent = -1;
 
-    QList <QTreeWidgetItem *> selitems = OutputObjectsTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selitems = outputObjectsTreeWidget->selectedItems();
     if (selitems.count() == 1)
         for (int i = 0; i < project->outputObjectsCount(); i++)
             if (item(i) == selitems[0])
@@ -498,7 +498,7 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
     QString name;
     int cflag = false;
     // do the curves
-    if (DirectCurves->isChecked())
+    if (directCurves->isChecked())
     {
         for (int i = 0; i < curveCount; i++)
         {
@@ -557,8 +557,8 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
         t << project->outputObjects().count();
     }
     o->name = qname + name;
-    o->key = keyFromChoice(NextKey->currentText());
-    o->resample = OutputObjectResample->value();
+    o->key = keyFromChoice(nextKey->currentText());
+    o->resample = outputObjectResample->value();
     o->parent = parent;
 
     //work out a colour
@@ -609,15 +609,15 @@ void OutputObjectsPanel::on_OutputObjectNew_clicked()
     project->resetFilesDirty();
 
     refresh();
-    if (NextKey->currentIndex() != 0) NextKey->setCurrentIndex(NextKey->currentIndex() + 1);
+    if (nextKey->currentIndex() != 0) nextKey->setCurrentIndex(nextKey->currentIndex() + 1);
 
 }
 
-void OutputObjectsPanel::on_OutputObjectGroup_clicked()
+void OutputObjectsPanel::on_outputObjectGroup_clicked()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Group output objects"));
-    QList <QTreeWidgetItem *> selected = OutputObjectsTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selected = outputObjectsTreeWidget->selectedItems();
     int oldparent = -2;
     bool flag = false;
     if (selected.count() == 0) showMessageBox("Select objects to group");
@@ -634,8 +634,8 @@ void OutputObjectsPanel::on_OutputObjectGroup_clicked()
                 }
 
         OutputObject *o = new OutputObject(*project, "Group");
-        o->key = keyFromChoice(NextKey->currentText());
-        o->resample = OutputObjectResample->value();
+        o->key = keyFromChoice(nextKey->currentText());
+        o->resample = outputObjectResample->value();
         o->isGroup = true;
         if (flag) o->parent = -1;
         else o->parent = oldparent;
@@ -653,7 +653,7 @@ void OutputObjectsPanel::on_OutputObjectGroup_clicked()
 
 }
 
-void OutputObjectsPanel::on_OutputObjectDelete_clicked()
+void OutputObjectsPanel::on_outputObjectDelete_clicked()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Delete output objects"));
@@ -705,12 +705,12 @@ restart:
     refresh();
 }
 
-void OutputObjectsPanel::on_OutputObjectUp_clicked()
+void OutputObjectsPanel::on_outputObjectUp_clicked()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Move output object up"));
     const int outputObjectsCount = project->outputObjectsCount();
-    QList <QTreeWidgetItem *> selected = OutputObjectsTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selected = outputObjectsTreeWidget->selectedItems();
     if (selected.count() != 1) showMessageBox("Select a single item to move up");
     else
     {
@@ -745,12 +745,12 @@ void OutputObjectsPanel::on_OutputObjectUp_clicked()
     refresh();
 }
 
-void OutputObjectsPanel::on_OutputObjectDown_clicked()
+void OutputObjectsPanel::on_outputObjectDown_clicked()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(m_window, QStringLiteral("Move output object down"));
     const int outputObjectsCount = project->outputObjectsCount();
-    QList <QTreeWidgetItem *> selected = OutputObjectsTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> selected = outputObjectsTreeWidget->selectedItems();
     if (selected.count() != 1) showMessageBox("Select a single item to move down");
     else
     {
@@ -799,7 +799,7 @@ void OutputObjectsPanel::underlineChildren(QTreeWidgetItem *par)
     }
 }
 
-void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemSelectionChanged()
+void OutputObjectsPanel::on_outputObjectsTreeWidget_itemSelectionChanged()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -833,7 +833,7 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemSelectionChanged()
         if (count > 0)
         {
             m_regroupMode = false;
-            OutputObjectsTreeWidget->setCursor(Qt::ArrowCursor);
+            outputObjectsTreeWidget->setCursor(Qt::ArrowCursor);
             // Not now: rebuilding the tree inside its own selection change deletes the items (and their cell widgets)
             // Qt is still working on, which crashed now and then
             QTimer::singleShot(0, this, &OutputObjectsPanel::refresh);
@@ -844,15 +844,15 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemSelectionChanged()
                     == QMessageBox::Cancel)
             {
                 m_regroupMode = false;
-                OutputObjectsTreeWidget->setCursor(Qt::ArrowCursor);
+                outputObjectsTreeWidget->setCursor(Qt::ArrowCursor);
             }
         }
     }
 
     //do the underlining trick
-    for (int i = 0; i < OutputObjectsTreeWidget->topLevelItemCount(); i++)
+    for (int i = 0; i < outputObjectsTreeWidget->topLevelItemCount(); i++)
     {
-        QTreeWidgetItem *t =    OutputObjectsTreeWidget->topLevelItem(i);
+        QTreeWidgetItem *t =    outputObjectsTreeWidget->topLevelItem(i);
         QFont f = t->font(0);
         if (t->isSelected())    f.setUnderline(true);
         else  f.setUnderline(false);
@@ -861,7 +861,7 @@ void OutputObjectsPanel::on_OutputObjectsTreeWidget_itemSelectionChanged()
     }
 
     //and the selection stuff
-    QList <QTreeWidgetItem *> t = OutputObjectsTreeWidget->selectedItems();
+    QList <QTreeWidgetItem *> t = outputObjectsTreeWidget->selectedItems();
     if (t.count() == 1)
     {
         for (int i = 0; i < project->outputObjectsCount(); i++)
@@ -896,5 +896,5 @@ void OutputObjectsPanel::endRegroupMode()
 {
     if (!m_regroupMode) return;
     m_regroupMode = false;
-    OutputObjectsTreeWidget->setCursor(Qt::ArrowCursor);
+    outputObjectsTreeWidget->setCursor(Qt::ArrowCursor);
 }

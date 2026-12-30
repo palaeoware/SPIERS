@@ -4,7 +4,7 @@
  <widget class="QWidget" name="OutputObjectsPanel">
   <layout class="QVBoxLayout">
    <item>
-    <widget class="QTreeWidget" name="OutputObjectsTreeWidget">
+    <widget class="QTreeWidget" name="outputObjectsTreeWidget">
      <property name="mouseTracking">
       <bool>true</bool>
      </property>
@@ -58,7 +58,7 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QLabel" name="label_18">
+      <widget class="QLabel" name="label18">
        <property name="text">
         <string>Fidelity</string>
        </property>
@@ -68,7 +68,7 @@
       </widget>
      </item>
      <item>
-      <widget class="KeysafeSpinBox" name="OutputObjectResample">
+      <widget class="KeysafeSpinBox" name="outputObjectResample">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -109,7 +109,7 @@
       </spacer>
      </item>
      <item>
-      <widget class="QCheckBox" name="DirectCurves">
+      <widget class="QCheckBox" name="directCurves">
        <property name="text">
         <string>Direct Curves</string>
        </property>
@@ -129,7 +129,7 @@
       </spacer>
      </item>
      <item>
-      <widget class="QLabel" name="label_19">
+      <widget class="QLabel" name="label19">
        <property name="text">
         <string>Next Key</string>
        </property>
@@ -139,7 +139,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="NextKey">
+      <widget class="QComboBox" name="nextKey">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -165,7 +165,7 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QPushButton" name="OutputObjectNew">
+      <widget class="QPushButton" name="outputObjectNew">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -178,14 +178,14 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="OutputObjectGroup">
+      <widget class="QPushButton" name="outputObjectGroup">
        <property name="text">
         <string>Group</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="OutputObjectDelete">
+      <widget class="QPushButton" name="outputObjectDelete">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -198,7 +198,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="OutputObjectUp">
+      <widget class="QPushButton" name="outputObjectUp">
        <property name="minimumSize">
         <size>
          <width>50</width>
@@ -211,7 +211,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="OutputObjectDown">
+      <widget class="QPushButton" name="outputObjectDown">
        <property name="minimumSize">
         <size>
          <width>50</width>

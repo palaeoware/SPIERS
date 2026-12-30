@@ -136,7 +136,7 @@ void MainWindow::transToggled()
         }
         else display.transparency = display.lastTransparency;
     });
-    mainToolboxPanel->TransSlider->setValue(project->displaySettings().transparency);
+    mainToolboxPanel->transSlider->setValue(project->displaySettings().transparency);
 }
 
 void MainWindow::thresholdFlag()

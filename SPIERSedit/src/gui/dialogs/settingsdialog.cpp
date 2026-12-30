@@ -34,20 +34,20 @@ SettingsDialog::SettingsDialog(QWidget *parent, Qt::WindowFlags f)
 {
     setupUi(this);
 
-    SpinBoxCache->setRange(AppSettings::CACHE_MEMORY_MIN_MB, AppSettings::CACHE_MEMORY_MAX_MB);
-    SpinBoxUndo->setRange(AppSettings::UNDO_MEMORY_MIN_MB, AppSettings::UNDO_MEMORY_MAX_MB);
-    SpinBoxCache->setValue(appSettings().cacheMemoryMB());
+    spinBoxCache->setRange(AppSettings::CACHE_MEMORY_MIN_MB, AppSettings::CACHE_MEMORY_MAX_MB);
+    spinBoxUndo->setRange(AppSettings::UNDO_MEMORY_MIN_MB, AppSettings::UNDO_MEMORY_MAX_MB);
+    spinBoxCache->setValue(appSettings().cacheMemoryMB());
     spinBoxCacheMemMLGb->setValue(appSettings().mlCacheMemoryGB());
-    SpinBoxUndo->setValue(appSettings().undoMemoryMB());
-    SpinBoxUndoTimer->setValue(appSettings().undoTimerSeconds());
-    BoxBackCache->setChecked(appSettings().backgroundCacheFilling());
-    BoxRenderCache->setChecked(appSettings().renderCache());
-    AutoSave->setValue(appSettings().autoSaveMinutes());
-    SliderCacheCompression->setValue(appSettings().cacheCompressionLevel());
-    SliderFileCompression->setValue(appSettings().fileCompressionLevel());
-    PreviewPriorityCombo->setCurrentIndex(qBound(0, appSettings().previewPriority(), 2));
+    spinBoxUndo->setValue(appSettings().undoMemoryMB());
+    spinBoxUndoTimer->setValue(appSettings().undoTimerSeconds());
+    boxBackCache->setChecked(appSettings().backgroundCacheFilling());
+    boxRenderCache->setChecked(appSettings().renderCache());
+    autoSave->setValue(appSettings().autoSaveMinutes());
+    sliderCacheCompression->setValue(appSettings().cacheCompressionLevel());
+    sliderFileCompression->setValue(appSettings().fileCompressionLevel());
+    previewPriorityCombo->setCurrentIndex(qBound(0, appSettings().previewPriority(), 2));
 
-    BoxBackCache->setVisible(false);
+    boxBackCache->setVisible(false);
 
     // Embed the shared theme selector into the placeholder widget from the .ui
     m_themeSelector = new ThemeSelectorWidget(this);
@@ -68,27 +68,27 @@ void SettingsDialog::on_pushButton_clicked()
 void SettingsDialog::on_buttonBox_accepted()
 {
     const ProjectPtr project = requireProject();
-    appSettings().setCacheMemoryMB(SpinBoxCache->value());
+    appSettings().setCacheMemoryMB(spinBoxCache->value());
     appSettings().setMlCacheMemoryGB(spinBoxCacheMemMLGb->value());
     g_mainWindow->mlInterface()->resizeCache();
-    appSettings().setUndoMemoryMB(SpinBoxUndo->value());
-    appSettings().setUndoTimerSeconds(SpinBoxUndoTimer->value());
-    appSettings().setAutoSaveMinutes(AutoSave->value());
-    appSettings().setPreviewPriority(PreviewPriorityCombo->currentIndex());
-    appSettings().setBackgroundCacheFilling(BoxBackCache->isChecked());
+    appSettings().setUndoMemoryMB(spinBoxUndo->value());
+    appSettings().setUndoTimerSeconds(spinBoxUndoTimer->value());
+    appSettings().setAutoSaveMinutes(autoSave->value());
+    appSettings().setPreviewPriority(previewPriorityCombo->currentIndex());
+    appSettings().setBackgroundCacheFilling(boxBackCache->isChecked());
 
     const bool rc = appSettings().renderCache();
-    appSettings().setRenderCache(BoxRenderCache->isChecked());
+    appSettings().setRenderCache(boxRenderCache->isChecked());
     if (rc != appSettings().renderCache()) clearSliceCache(*project);
 
-    if (SliderFileCompression->value() == 0) appSettings().setFileCompressionLevel(0);
-    if (SliderFileCompression->value() == 1) appSettings().setFileCompressionLevel(1);
-    if (SliderFileCompression->value() == 2) appSettings().setFileCompressionLevel(9);
+    if (sliderFileCompression->value() == 0) appSettings().setFileCompressionLevel(0);
+    if (sliderFileCompression->value() == 1) appSettings().setFileCompressionLevel(1);
+    if (sliderFileCompression->value() == 2) appSettings().setFileCompressionLevel(9);
 
     const int ccl = appSettings().cacheCompressionLevel();
-    if (SliderCacheCompression->value() == 0) appSettings().setCacheCompressionLevel(0);
-    if (SliderCacheCompression->value() == 1) appSettings().setCacheCompressionLevel(1);
-    if (SliderCacheCompression->value() == 2) appSettings().setCacheCompressionLevel(9);
+    if (sliderCacheCompression->value() == 0) appSettings().setCacheCompressionLevel(0);
+    if (sliderCacheCompression->value() == 1) appSettings().setCacheCompressionLevel(1);
+    if (sliderCacheCompression->value() == 2) appSettings().setCacheCompressionLevel(9);
     if (ccl != appSettings().cacheCompressionLevel()) clearSliceCache(*project);
 
     // Save once every value is set
@@ -105,54 +105,54 @@ void SettingsDialog::on_buttonBox_rejected()
     close();
 }
 
-void SettingsDialog::on_SliderFileCompression_valueChanged(int value)
+void SettingsDialog::on_sliderFileCompression_valueChanged(int value)
 {
-    if (value == 0) LabelFileCompression->setText("Off");
-    if (value == 1) LabelFileCompression->setText("Low");
-    if (value == 2) LabelFileCompression->setText("High");
+    if (value == 0) labelFileCompression->setText("Off");
+    if (value == 1) labelFileCompression->setText("Low");
+    if (value == 2) labelFileCompression->setText("High");
 }
 
-void SettingsDialog::on_SliderCacheCompression_valueChanged(int value)
+void SettingsDialog::on_sliderCacheCompression_valueChanged(int value)
 {
-    if (value == 0) LabelCacheCompression->setText("Off");;
-    if (value == 1) LabelCacheCompression->setText("Low");
-    if (value == 2) LabelCacheCompression->setText("High");
+    if (value == 0) labelCacheCompression->setText("Off");;
+    if (value == 1) labelCacheCompression->setText("Low");
+    if (value == 2) labelCacheCompression->setText("High");
 }
 
-void SettingsDialog::on_RecompressFiles_pressed()
+void SettingsDialog::on_recompressFilesButton_pressed()
 {
     const ProjectPtr project = requireProject();
     if (!guiState().active()) return;
     QString mess;
-    if (SliderFileCompression->value() == 0)
+    if (sliderFileCompression->value() == 0)
         mess = "This will decompress ALL working files, increasing the disk space used. Are you sure?";
-    if (SliderFileCompression->value() == 1)
+    if (sliderFileCompression->value() == 1)
         mess = "This will compress/decompress ALL working files to 'low' level. Are you sure?";
-    if (SliderFileCompression->value() == 2)
+    if (sliderFileCompression->value() == 2)
         mess = "This will compress ALL working files to maximum level. Are you sure?";
     if (QMessageBox::question(this, "Recompress Files", mess, QMessageBox::Ok | QMessageBox::Cancel)
             == QMessageBox::Ok)
     {
         ProgressDialog cop;
-        recompressWorkingFiles(*project, cop, SliderFileCompression->value());
+        recompressWorkingFiles(*project, cop, sliderFileCompression->value());
     }//Do it!
 }
 
-void SettingsDialog::on_RecompressSourceFiles_pressed()
+void SettingsDialog::on_recompressSourceFilesButton_pressed()
 {
     const ProjectPtr project = requireProject();
     if (!guiState().active()) return;
     QString mess;
-    if (SliderFileCompression->value() == 0)
+    if (sliderFileCompression->value() == 0)
         mess = "This will convert ALL source files to uncompressed 'bmp' format. Are you sure?";
-    if (SliderFileCompression->value() == 1)
+    if (sliderFileCompression->value() == 1)
         mess = "This will convert ALL source files to compressed 'png' format. Are you sure?";
-    if (SliderFileCompression->value() == 2)
+    if (sliderFileCompression->value() == 2)
         mess = "This will compress ALL source files to 'jpg' format. Although this is done at maximum fidelity, some slight image degradation is possible. Are you sure?";
     if (QMessageBox::question(this, "Recompress Files", mess, QMessageBox::Ok | QMessageBox::Cancel)
             == QMessageBox::Ok)
     {
         ProgressDialog cop;
-        recompressSourceFiles(*project, cop, SliderFileCompression->value());
+        recompressSourceFiles(*project, cop, sliderFileCompression->value());
     }
 }

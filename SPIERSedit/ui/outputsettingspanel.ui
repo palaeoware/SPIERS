@@ -4,9 +4,9 @@
  <widget class="QWidget" name="OutputSettingsPanel">
   <layout class="QHBoxLayout">
    <item>
-    <layout class="QGridLayout" name="gridLayout_3" columnstretch="0,1">
+    <layout class="QGridLayout" name="gridLayout3" columnstretch="0,1">
      <item row="4" column="0">
-      <widget class="QLabel" name="label_12">
+      <widget class="QLabel" name="label12">
        <property name="layoutDirection">
         <enum>Qt::LayoutDirection::LeftToRight</enum>
        </property>
@@ -19,7 +19,7 @@
       </widget>
      </item>
      <item row="4" column="1">
-      <widget class="QCheckBox" name="CheckMirror">
+      <widget class="QCheckBox" name="checkMirror">
        <property name="layoutDirection">
         <enum>Qt::LayoutDirection::LeftToRight</enum>
        </property>
@@ -29,7 +29,7 @@
       </widget>
      </item>
      <item row="2" column="0">
-      <widget class="QLabel" name="label_11">
+      <widget class="QLabel" name="label11">
        <property name="text">
         <string>mm/slice Left:</string>
        </property>
@@ -39,7 +39,7 @@
       </widget>
      </item>
      <item row="6" column="0">
-      <widget class="QLabel" name="label_16">
+      <widget class="QLabel" name="label16">
        <property name="text">
         <string>Files: First</string>
        </property>
@@ -49,7 +49,7 @@
       </widget>
      </item>
      <item row="1" column="0">
-      <widget class="QLabel" name="label_9">
+      <widget class="QLabel" name="label9">
        <property name="text">
         <string>Slices/mm:</string>
        </property>
@@ -59,7 +59,7 @@
       </widget>
      </item>
      <item row="3" column="0">
-      <widget class="QLabel" name="label_10">
+      <widget class="QLabel" name="label10">
        <property name="text">
         <string>mm/slice Down:</string>
        </property>
@@ -69,7 +69,7 @@
       </widget>
      </item>
      <item row="8" column="1">
-      <widget class="KeysafeSpinBox" name="DownsampleXY">
+      <widget class="KeysafeSpinBox" name="downsampleXY">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -88,7 +88,7 @@
       </widget>
      </item>
      <item row="5" column="0">
-      <widget class="QLabel" name="label_17">
+      <widget class="QLabel" name="label17">
        <property name="text">
         <string>Files: Last</string>
        </property>
@@ -98,7 +98,7 @@
       </widget>
      </item>
      <item row="9" column="0">
-      <widget class="QLabel" name="label_14">
+      <widget class="QLabel" name="label14">
        <property name="text">
         <string>Bin: Z</string>
        </property>
@@ -108,7 +108,7 @@
       </widget>
      </item>
      <item row="9" column="1">
-      <widget class="KeysafeSpinBox" name="DownsampleZ">
+      <widget class="KeysafeSpinBox" name="downsampleZ">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -127,7 +127,7 @@
       </widget>
      </item>
      <item row="7" column="0">
-      <widget class="QLabel" name="label_15">
+      <widget class="QLabel" name="label15">
        <property name="text">
         <string>Pixel Sens.:</string>
        </property>
@@ -137,7 +137,7 @@
       </widget>
      </item>
      <item row="8" column="0">
-      <widget class="QLabel" name="label_13">
+      <widget class="QLabel" name="label13">
        <property name="text">
         <string>Bin: XY</string>
        </property>
@@ -147,7 +147,7 @@
       </widget>
      </item>
      <item row="0" column="1">
-      <widget class="QDoubleSpinBox" name="Pixels_Per_MM">
+      <widget class="QDoubleSpinBox" name="pixelsPerMM">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -166,7 +166,7 @@
       </widget>
      </item>
      <item row="1" column="1">
-      <widget class="QDoubleSpinBox" name="Slices_Per_MM">
+      <widget class="QDoubleSpinBox" name="slicesPerMM">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -188,7 +188,7 @@
       </widget>
      </item>
      <item row="2" column="1">
-      <widget class="QDoubleSpinBox" name="Edge_Left_MM">
+      <widget class="QDoubleSpinBox" name="edgeLeftMM">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -210,7 +210,7 @@
       </widget>
      </item>
      <item row="3" column="1">
-      <widget class="QDoubleSpinBox" name="Edge_Down_MM">
+      <widget class="QDoubleSpinBox" name="edgeDownMM">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -232,7 +232,7 @@
       </widget>
      </item>
      <item row="7" column="1">
-      <widget class="KeysafeSpinBox" name="PixelSensitivity">
+      <widget class="KeysafeSpinBox" name="pixelSensitivity">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -251,7 +251,7 @@
       </widget>
      </item>
      <item row="0" column="0">
-      <widget class="QLabel" name="label_3">
+      <widget class="QLabel" name="label3">
        <property name="text">
         <string>Pixels/mm:</string>
        </property>
@@ -261,7 +261,7 @@
       </widget>
      </item>
      <item row="5" column="1">
-      <widget class="KeysafeSpinBox" name="FirstFile">
+      <widget class="KeysafeSpinBox" name="firstFile">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -277,7 +277,7 @@
       </widget>
      </item>
      <item row="6" column="1">
-      <widget class="KeysafeSpinBox" name="LastFile">
+      <widget class="KeysafeSpinBox" name="lastFile">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>

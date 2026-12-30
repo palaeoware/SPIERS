@@ -33,7 +33,7 @@
       <widget class="QLineEdit" name="lineEdit"/>
      </item>
      <item>
-      <widget class="QLabel" name="label_2">
+      <widget class="QLabel" name="label2">
        <property name="text">
         <string>.spe</string>
        </property>
@@ -42,7 +42,7 @@
     </layout>
    </item>
    <item>
-    <widget class="QLabel" name="label_3">
+    <widget class="QLabel" name="label3">
      <property name="text">
       <string>Description:</string>
      </property>
@@ -65,7 +65,7 @@
     </widget>
    </item>
    <item>
-    <widget class="QGroupBox" name="GroupFiles">
+    <widget class="QGroupBox" name="groupFiles">
      <property name="title">
       <string>Source Images</string>
      </property>
@@ -83,28 +83,28 @@
       <item>
        <layout class="QHBoxLayout" name="fileButtonsLayout">
         <item>
-         <widget class="QPushButton" name="ButtonAddFiles">
+         <widget class="QPushButton" name="buttonAddFiles">
           <property name="text">
            <string>Add File(s)...</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="ButtonAddDir">
+         <widget class="QPushButton" name="buttonAddDir">
           <property name="text">
            <string>Add Directory...</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="ButtonRemove">
+         <widget class="QPushButton" name="buttonRemove">
           <property name="text">
            <string>Remove Selected</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="ButtonClear">
+         <widget class="QPushButton" name="buttonClear">
           <property name="text">
            <string>Remove All</string>
           </property>
@@ -131,7 +131,7 @@
    <item>
     <layout class="QHBoxLayout" name="downsampleLayout">
      <item>
-      <widget class="QLabel" name="LabelDownsample">
+      <widget class="QLabel" name="labelDownsample">
        <property name="text">
         <string>Downsamples:</string>
        </property>
@@ -170,7 +170,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QCheckBox" name="CheckMirrored">
+      <widget class="QCheckBox" name="checkMirrored">
        <property name="layoutDirection">
         <enum>Qt::RightToLeft</enum>
        </property>
@@ -195,7 +195,7 @@
     </layout>
    </item>
    <item>
-    <widget class="QGroupBox" name="GroupSpacing">
+    <widget class="QGroupBox" name="groupSpacing">
      <property name="title">
       <string>Pixel Spacing</string>
      </property>
@@ -203,7 +203,7 @@
       <item>
        <layout class="QHBoxLayout" name="radioLayout">
         <item>
-         <widget class="QRadioButton" name="RadioIsotropic">
+         <widget class="QRadioButton" name="radioIsotropic">
           <property name="text">
            <string>Isotropic (e.g. CT data)</string>
           </property>
@@ -213,7 +213,7 @@
          </widget>
         </item>
         <item>
-         <widget class="QRadioButton" name="RadioNonIsotropic">
+         <widget class="QRadioButton" name="radioNonIsotropic">
           <property name="text">
            <string>Non-isotropic (e.g. serial sections)</string>
           </property>
@@ -235,7 +235,7 @@
        </layout>
       </item>
       <item>
-       <widget class="QStackedWidget" name="StackedSpacing">
+       <widget class="QStackedWidget" name="stackedSpacing">
         <property name="currentIndex">
          <number>0</number>
         </property>
@@ -254,14 +254,14 @@
            <number>0</number>
           </property>
           <item>
-           <widget class="QLabel" name="LabelVoxelSize">
+           <widget class="QLabel" name="labelVoxelSize">
             <property name="text">
              <string>Voxel size:</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QDoubleSpinBox" name="SpinVoxelSize">
+           <widget class="QDoubleSpinBox" name="spinVoxelSize">
             <property name="decimals">
              <number>6</number>
             </property>
@@ -277,7 +277,7 @@
            </widget>
           </item>
           <item>
-           <widget class="QComboBox" name="ComboVoxelUnit">
+           <widget class="QComboBox" name="comboVoxelUnit">
             <item>
              <property name="text">
               <string>m</string>
@@ -337,14 +337,14 @@
           <item>
            <layout class="QHBoxLayout" name="xyLayout">
             <item>
-             <widget class="QLabel" name="LabelXYSize">
+             <widget class="QLabel" name="labelXYSize">
               <property name="text">
                <string>XY pixel size:</string>
               </property>
              </widget>
             </item>
             <item>
-             <widget class="QDoubleSpinBox" name="SpinXYSize">
+             <widget class="QDoubleSpinBox" name="spinXYSize">
               <property name="decimals">
                <number>6</number>
               </property>
@@ -360,7 +360,7 @@
              </widget>
             </item>
             <item>
-             <widget class="QComboBox" name="ComboXYUnit">
+             <widget class="QComboBox" name="comboXYUnit">
               <item>
                <property name="text">
                 <string>m</string>
@@ -406,14 +406,14 @@
           <item>
            <layout class="QHBoxLayout" name="zLayout">
             <item>
-             <widget class="QLabel" name="LabelZSize">
+             <widget class="QLabel" name="labelZSize">
               <property name="text">
                <string>Z spacing:</string>
               </property>
              </widget>
             </item>
             <item>
-             <widget class="QDoubleSpinBox" name="SpinZSize">
+             <widget class="QDoubleSpinBox" name="spinZSize">
               <property name="decimals">
                <number>6</number>
               </property>
@@ -429,7 +429,7 @@
              </widget>
             </item>
             <item>
-             <widget class="QComboBox" name="ComboZUnit">
+             <widget class="QComboBox" name="comboZUnit">
               <item>
                <property name="text">
                 <string>m</string>

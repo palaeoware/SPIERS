@@ -60,7 +60,7 @@ ResampleDialog::ResampleDialog(QWidget *parent, Qt::WindowFlags f)
     label2->setText(t);
 
     spinBox->setValue(geometry.colMonoScale);
-    SpinBoxZ->setValue(slices.zsparsity);
+    spinBoxZ->setValue(slices.zsparsity);
 }
 
 int ResampleDialog::closestTo(QString NewFileString)
@@ -148,7 +148,7 @@ void ResampleDialog::on_buttonBox_accepted()
     QList<QImage *> &greyArrays = project->greyArrays();
     QByteArray &lockBuffer = project->locks();
     QByteArray &maskBuffer = project->masks();
-    if (project->slices().zsparsity != SpinBoxZ->value())
+    if (project->slices().zsparsity != spinBoxZ->value())
     {
         for (const Curve *curve : project->curves())
         {
@@ -174,11 +174,11 @@ void ResampleDialog::on_buttonBox_accepted()
     QString mess;
     bool restartflag = false;
     //sort out zsparsity
-    if (project->slices().zsparsity != SpinBoxZ->value())
+    if (project->slices().zsparsity != spinBoxZ->value())
     {
         saveChangedSliceData(*project, project->currentFile());
         int oldzsparsity = project->slices().zsparsity;
-        const int newZsparsity = SpinBoxZ->value();
+        const int newZsparsity = spinBoxZ->value();
         project->updateSlices([newZsparsity](ProjectSlices &slices)
         {
             slices.zsparsity = newZsparsity;
@@ -217,7 +217,7 @@ void ResampleDialog::on_buttonBox_accepted()
             {
                 int c = closestTo(NewFiles[i]); //c is index of correct file in FullFiles
 
-                if (CheckBoxInterpolateCurves->isChecked())
+                if (checkBoxInterpolateCurves->isChecked())
                 {
 
                     //OK, curves first. ONly task here is interpolation
@@ -229,7 +229,7 @@ void ResampleDialog::on_buttonBox_accepted()
                     }
                 }
                 //This NewFile is NOT currently in use
-                if (CheckBoxInterpolate->isChecked())
+                if (checkBoxInterpolate->isChecked())
                     //can do nothing otherwise - keep existing, or if no existing a blank will be created
                 {
                     //Need  to copy both locks, masks and curves from the closest entry in Files

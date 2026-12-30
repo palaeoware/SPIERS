@@ -67,15 +67,15 @@ public:
     QList<int> selectedCurves() const;
 
 public slots:
-    void on_Curve_Add_pressed();
-    void on_CurveDelete_pressed();
+    void on_curveAdd_pressed();
+    void on_curveDelete_pressed();
 
 private slots:
-    void on_CurveMoveUp_pressed();
-    void on_CurveMoveDown_pressed();
-    void on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column);
-    void on_CurvesTreeWidget_itemPressed(QTreeWidgetItem *item, int column);
-    void on_CurvesTreeWidget_itemSelectionChanged();
+    void on_curveMoveUp_pressed();
+    void on_curveMoveDown_pressed();
+    void on_curvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column);
+    void on_curvesTreeWidget_itemPressed(QTreeWidgetItem *item, int column);
+    void on_curvesTreeWidget_itemSelectionChanged();
 
 private:
     /// Draws @p item as the row of curve @p index

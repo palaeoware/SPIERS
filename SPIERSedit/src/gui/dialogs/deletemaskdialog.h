@@ -38,7 +38,7 @@ public:
     QTimer *timer;
 
 private slots:
-    void on_ListTargetMasks_itemSelectionChanged();
+    void on_listTargetMasks_itemSelectionChanged();
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
     void closeIfNothingToDelete();

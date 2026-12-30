@@ -40,16 +40,16 @@ CurvesPanel::CurvesPanel(QWidget *parent)
 {
     setupUi(this);
 
-    CurvesTreeWidget->headerItem()->setText(0, "Curve Name");
-    CurvesTreeWidget->headerItem()->setText(1, "Col.");
-    CurvesTreeWidget->headerItem()->setText(2, "Mode");
-    CurvesTreeWidget->headerItem()->setText(3, "Segment");
-    CurvesTreeWidget->headerItem()->setText(4, "Start");
-    CurvesTreeWidget->headerItem()->setText(5, "End");
-    CurvesTreeWidget->headerItem()->setText(6, "Auto");
-    CurvesTreeWidget->header()->setSectionsMovable(false);
-    CurvesTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
-    NameColumnFitter::install(CurvesTreeWidget, 0); // the names take the spare width
+    curvesTreeWidget->headerItem()->setText(0, "Curve Name");
+    curvesTreeWidget->headerItem()->setText(1, "Col.");
+    curvesTreeWidget->headerItem()->setText(2, "Mode");
+    curvesTreeWidget->headerItem()->setText(3, "Segment");
+    curvesTreeWidget->headerItem()->setText(4, "Start");
+    curvesTreeWidget->headerItem()->setText(5, "End");
+    curvesTreeWidget->headerItem()->setText(6, "Auto");
+    curvesTreeWidget->header()->setSectionsMovable(false);
+    curvesTreeWidget->header()->setSectionResizeMode(QHeaderView::Fixed);
+    NameColumnFitter::install(curvesTreeWidget, 0); // the names take the spare width
 }
 
 void CurvesPanel::setMainWindow(MainWindow *window)
@@ -95,12 +95,12 @@ void CurvesPanel::refreshCurve(int index)
 
 void CurvesPanel::applyColumnWidths()
 {
-    CurvesTreeWidget->setColumnWidth(1, 28);
-    CurvesTreeWidget->setColumnWidth(2, 20);
-    CurvesTreeWidget->setUniformRowHeights(true);
-    CurvesTreeWidget->setColumnWidth(4, 30);
-    CurvesTreeWidget->setColumnWidth(5, 30);
-    CurvesTreeWidget->setColumnWidth(6, CurvesTreeWidget->header()->sectionSizeHint(6)); // a tick: as wide as its heading
+    curvesTreeWidget->setColumnWidth(1, 28);
+    curvesTreeWidget->setColumnWidth(2, 20);
+    curvesTreeWidget->setUniformRowHeights(true);
+    curvesTreeWidget->setColumnWidth(4, 30);
+    curvesTreeWidget->setColumnWidth(5, 30);
+    curvesTreeWidget->setColumnWidth(6, curvesTreeWidget->header()->sectionSizeHint(6)); // a tick: as wide as its heading
 }
 
 /**
@@ -121,7 +121,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     /// Create color swatch for curve color
     QLabel *test = new ColourSwatchLabel(QColor(curves[i]->colour[0], curves[i]->colour[1], curves[i]->colour[2]));
 
-    CurvesTreeWidget->setItemWidget (item, 1, test);
+    curvesTreeWidget->setItemWidget (item, 1, test);
 
     item->setText(0, curves[i]->name);
 
@@ -142,7 +142,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     if (curves[i]->closed == false) write->setPixmap(QPixmap(":/icons/curve_open.bmp"));
     else if (curves[i]->closed && curves[i]->filled == false) write->setPixmap(QPixmap(":/icons/curve_closed.bmp"));
     else write->setPixmap(QPixmap(":/icons/curve_filled.bmp"));
-    CurvesTreeWidget->setItemWidget (item, 2, write);
+    curvesTreeWidget->setItemWidget (item, 2, write);
 
     if (curves[i]->segment != 0)
     {
@@ -205,7 +205,7 @@ void CurvesPanel::refresh()
     if (curveCount <= 0 || curves.empty())
     {
         guiState().setRebuildingLists(true);
-        CurvesTreeWidget->clear();
+        curvesTreeWidget->clear();
         m_items.clear(); //the rows are gone; a fresh project reuses the Ids
         project->setSelectedCurve(-1);
         guiState().setRebuildingLists(false);
@@ -217,7 +217,7 @@ void CurvesPanel::refresh()
     QList <bool> selflags;
 
     /// Disable updates to prevent unnecessary redraws during rebuild
-    CurvesTreeWidget->setUpdatesEnabled(false);
+    curvesTreeWidget->setUpdatesEnabled(false);
 
     /// Record which items are currently selected
     for (int i = 0; i < curveCount; i++)
@@ -233,7 +233,7 @@ void CurvesPanel::refresh()
         selflags.append(sf);
     }
 
-    CurvesTreeWidget->clear();
+    curvesTreeWidget->clear();
     m_items.clear(); //the rows are gone; a fresh project reuses the Ids
     QTreeWidgetItem *row;
 
@@ -264,7 +264,7 @@ void CurvesPanel::refresh()
         row = new QTreeWidgetItem(strings);
 
         row->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEnabled);
-        CurvesTreeWidget->addTopLevelItem(row);
+        curvesTreeWidget->addTopLevelItem(row);
 
         refreshItem(row, i);
         //create colours, BG first
@@ -273,17 +273,17 @@ void CurvesPanel::refresh()
         m_items[curves[i]->id] = row; //store pointer
 
     }
-    CurvesTreeWidget->resizeColumnToContents(0);
-    CurvesTreeWidget->resizeColumnToContents(3);
-    CurvesTreeWidget->setUpdatesEnabled(true);
+    curvesTreeWidget->resizeColumnToContents(0);
+    curvesTreeWidget->resizeColumnToContents(3);
+    curvesTreeWidget->setUpdatesEnabled(true);
 
     guiState().setRebuildingLists(false);
-    on_CurvesTreeWidget_itemSelectionChanged();
+    on_curvesTreeWidget_itemSelectionChanged();
 
     return;
 }
 
-void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
+void CurvesPanel::on_curvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -352,19 +352,19 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
             }
 
             refreshCurve(i);
-            CurvesTreeWidget->resizeColumnToContents(0);
+            curvesTreeWidget->resizeColumnToContents(0);
             showImage(m_window->graphicsView);
         }
     guiState().listDoubleClickTimer().restart();
 }
 
-void CurvesPanel::on_CurvesTreeWidget_itemSelectionChanged()
+void CurvesPanel::on_curvesTreeWidget_itemSelectionChanged()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
     const int curveCount = project->curveCount();
     if (guiState().rebuildingLists()) return;
-    QList <QTreeWidgetItem *> selitems = CurvesTreeWidget->selectedItems ();
+    QList <QTreeWidgetItem *> selitems = curvesTreeWidget->selectedItems ();
     if (selitems.count() != 1) project->setSelectedCurve(-1);
     else
     {
@@ -377,9 +377,9 @@ void CurvesPanel::on_CurvesTreeWidget_itemSelectionChanged()
 
 
     //do the underlining trick
-    for (int i = 0; i < CurvesTreeWidget->topLevelItemCount(); i++)
+    for (int i = 0; i < curvesTreeWidget->topLevelItemCount(); i++)
     {
-        QTreeWidgetItem *t =    CurvesTreeWidget->topLevelItem(i);
+        QTreeWidgetItem *t =    curvesTreeWidget->topLevelItem(i);
         QFont f = t->font(0);
         if (t->isSelected())    f.setUnderline(true);
         else  f.setUnderline(false);
@@ -388,7 +388,7 @@ void CurvesPanel::on_CurvesTreeWidget_itemSelectionChanged()
     showImage(m_window->graphicsView);
 }
 
-void CurvesPanel::on_Curve_Add_pressed()
+void CurvesPanel::on_curveAdd_pressed()
 {
     const ProjectPtr project = requireProject();
     //New Curve
@@ -409,7 +409,7 @@ void CurvesPanel::on_Curve_Add_pressed()
 
     QTreeWidgetItem *item = new QTreeWidgetItem(strings);
     item->setFlags(Qt::ItemIsSelectable |  Qt::ItemIsEnabled);
-    CurvesTreeWidget->addTopLevelItem(item);
+    curvesTreeWidget->addTopLevelItem(item);
 
     project->adjustCurveCount(1);
 
@@ -419,7 +419,7 @@ void CurvesPanel::on_Curve_Add_pressed()
     showImage(m_window->graphicsView);
 }
 
-void CurvesPanel::on_CurveDelete_pressed()
+void CurvesPanel::on_curveDelete_pressed()
 {
     const ProjectPtr project = requireProject();
     const QList<OutputObject *> outputObjects = project->outputObjects();
@@ -495,15 +495,15 @@ void CurvesPanel::on_CurveDelete_pressed()
     }
 }
 
-void CurvesPanel::on_CurveMoveUp_pressed()
+void CurvesPanel::on_curveMoveUp_pressed()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
     const int curveCount = project->curveCount();
     CommandStep undoStep(m_window, QStringLiteral("Move curve up"));
     //Move selected curve up
-    CurvesTreeWidget->setUpdatesEnabled(false);
-    if ((CurvesTreeWidget->selectedItems()).count() != 1)
+    curvesTreeWidget->setUpdatesEnabled(false);
+    if ((curvesTreeWidget->selectedItems()).count() != 1)
         showMessageBox("Select a SINGLE curve");
     else
     {
@@ -514,7 +514,7 @@ void CurvesPanel::on_CurveMoveUp_pressed()
                 {
                     //found selected
                     //swap with one above in list
-                    QTreeWidgetItem *search = CurvesTreeWidget->itemAbove(item(i));
+                    QTreeWidgetItem *search = curvesTreeWidget->itemAbove(item(i));
                     if (search)
                         for (int j = 0;  j < curveCount; j++)
                             if (item(j) == search)
@@ -528,32 +528,32 @@ void CurvesPanel::on_CurveMoveUp_pressed()
                                 curves[j]->listOrder = temp;
                                 m_items[curves[j]->id] = temp2;
 
-                                CurvesTreeWidget->setFocus(Qt::OtherFocusReason);
+                                curvesTreeWidget->setFocus(Qt::OtherFocusReason);
                                 item(i)->setSelected(true);
                                 item(j)->setSelected(false);
-                                CurvesTreeWidget->scrollToItem(item(j));
+                                curvesTreeWidget->scrollToItem(item(j));
                                 refreshCurve(i);
                                 refreshCurve(j);
-                                CurvesTreeWidget->setUpdatesEnabled(true);
+                                curvesTreeWidget->setUpdatesEnabled(true);
                                 return;
 
                             }
                 }
         }
     }
-    CurvesTreeWidget->setUpdatesEnabled(true);
+    curvesTreeWidget->setUpdatesEnabled(true);
     refresh(); //added later to get graying to work - possibly some of the above now not needed?
 }
 
-void CurvesPanel::on_CurveMoveDown_pressed()
+void CurvesPanel::on_curveMoveDown_pressed()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
     const int curveCount = project->curveCount();
     CommandStep undoStep(m_window, QStringLiteral("Move curve down"));
-    CurvesTreeWidget->setUpdatesEnabled(false);
+    curvesTreeWidget->setUpdatesEnabled(false);
 
-    if ((CurvesTreeWidget->selectedItems()).count() != 1)
+    if ((curvesTreeWidget->selectedItems()).count() != 1)
         showMessageBox("Select a SINGLE curve");
     else
     {
@@ -564,7 +564,7 @@ void CurvesPanel::on_CurveMoveDown_pressed()
                 {
                     //found selected
                     //swap with one above in list
-                    QTreeWidgetItem *search = CurvesTreeWidget->itemBelow(item(i));
+                    QTreeWidgetItem *search = curvesTreeWidget->itemBelow(item(i));
                     if (search)
                         for (int j = 0;  j < curveCount; j++)
                             if (item(j) == search)
@@ -579,26 +579,26 @@ void CurvesPanel::on_CurveMoveDown_pressed()
                                 m_items[curves[j]->id] = temp2;
 
                                 //now do it in the widget
-                                CurvesTreeWidget->setFocus(Qt::OtherFocusReason);
+                                curvesTreeWidget->setFocus(Qt::OtherFocusReason);
                                 item(i)->setSelected(true);
                                 item(j)->setSelected(false);
-                                CurvesTreeWidget->scrollToItem(item(j));
+                                curvesTreeWidget->scrollToItem(item(j));
                                 refreshCurve(i);
                                 refreshCurve(j);
-                                CurvesTreeWidget->setUpdatesEnabled(true);
+                                curvesTreeWidget->setUpdatesEnabled(true);
                                 return;
                             }
                 }
         }
     }
-    CurvesTreeWidget->setUpdatesEnabled(true);
+    curvesTreeWidget->setUpdatesEnabled(true);
 }
 
-void CurvesPanel::on_CurvesTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
+void CurvesPanel::on_curvesTreeWidget_itemPressed(QTreeWidgetItem *item, int column)
 {
     if (guiState().listPressIsDoubleClick(item, column))
     {
-        on_CurvesTreeWidget_itemDoubleClicked(item, column);
+        on_curvesTreeWidget_itemDoubleClicked(item, column);
         return;
     }
 

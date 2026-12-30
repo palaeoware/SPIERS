@@ -140,7 +140,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
         m_mlInterface->setListener(generationPanel);
     }
     // The radial correction starts from its controls' values (the project's defaults); showRadialSettings() keeps it in step
-    bh->setParams(generationPanel->CentreX->value(), generationPanel->CentreY->value(), generationPanel->HardeningRadiusSpinBox->value(), generationPanel->AdjustRadialSpinBox->value());
+    bh->setParams(generationPanel->centreX->value(), generationPanel->centreY->value(), generationPanel->hardeningRadiusSpinBox->value(), generationPanel->adjustRadialSpinBox->value());
     // Every dialog, message box and progress box takes its title bar icon from the application
     qApp->setWindowIcon(windowIcon());
     setStatusBar(nullptr);
@@ -240,9 +240,9 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     connect(sliderPos, &QSlider::valueChanged, this, &MainWindow::moveImage);
     connect(brushSize, &QSpinBox::valueChanged, this, &MainWindow::brushChanged);
 
-    connect(generationPanel->BoostSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostSpinBoxChanged);
-    connect(generationPanel->BoostRadiusSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostRadiusSpinBoxChanged);
-    connect(generationPanel->BoostAdjustSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostAdjustSpinBoxChanged);
+    connect(generationPanel->boostSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostSpinBoxChanged);
+    connect(generationPanel->boostRadiusSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostRadiusSpinBoxChanged);
+    connect(generationPanel->boostAdjustSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostAdjustSpinBoxChanged);
 
 
     QActionGroup *myActionGroup = new QActionGroup(this);
@@ -1122,8 +1122,8 @@ void MainWindow::setUpGUIFromSettings()
     dontRedoZoom = false;
 
     // Setting a control can change the settings (its slot), so each value is read just before
-    mainToolboxPanel->MinSlider->setValue(project->displaySettings().contrastMin);
-    mainToolboxPanel->MaxSlider->setValue(project->displaySettings().contrastMax);
+    mainToolboxPanel->minSlider->setValue(project->displaySettings().contrastMin);
+    mainToolboxPanel->maxSlider->setValue(project->displaySettings().contrastMax);
 
     if (timer2) timer2->start(appSettings().undoTimerSeconds() * 1000);
 
@@ -1139,14 +1139,14 @@ void MainWindow::setUpGUIFromSettings()
 
     brushSize->setValue(project->brushSettings().size);
 
-    mainToolboxPanel->SpinUp->setValue(project->brushSettings().brightenUp);
-    mainToolboxPanel->SpinDown->setValue(project->brushSettings().brightenDown);
-    mainToolboxPanel->SpinSoft->setValue(project->brushSettings().brightenSoft);
+    mainToolboxPanel->spinUp->setValue(project->brushSettings().brightenUp);
+    mainToolboxPanel->spinDown->setValue(project->brushSettings().brightenDown);
+    mainToolboxPanel->spinSoft->setValue(project->brushSettings().brightenSoft);
 
-    generationPanel->BoostRadiusSpinBox->setValue(project->generationSettings().lceRadius);
-    generationPanel->BoostSpinBox->setValue(project->generationSettings().lceBoost);
-    generationPanel->BoostAdjustSpinBox->setValue(project->generationSettings().lceAdjust);
-    mainToolboxPanel->TransSlider->setValue(project->displaySettings().transparency);
+    generationPanel->boostRadiusSpinBox->setValue(project->generationSettings().lceRadius);
+    generationPanel->boostSpinBox->setValue(project->generationSettings().lceBoost);
+    generationPanel->boostAdjustSpinBox->setValue(project->generationSettings().lceAdjust);
+    mainToolboxPanel->transSlider->setValue(project->displaySettings().transparency);
 
     actionThreshold->setChecked(project->displaySettings().showThreshold);
     actionShowMasks->setChecked(project->displaySettings().showMasks);
@@ -1275,8 +1275,8 @@ void MainWindow::setUpGUIFromSettings()
     //set the selected curve (if there is one)
     if (savedCurve >= 0 && savedCurve < curves.count() && curvesPanel->item(savedCurve) != nullptr)
     {
-        // Selecting the row records the selection (on_CurvesTreeWidget_itemSelectionChanged)
-        curvesPanel->CurvesTreeWidget->clearSelection();
+        // Selecting the row records the selection (on_curvesTreeWidget_itemSelectionChanged)
+        curvesPanel->curvesTreeWidget->clearSelection();
         curvesPanel->item(savedCurve)->setSelected(true);
     }
 
@@ -1307,8 +1307,8 @@ void MainWindow::setUpGUIFromSettings()
 
     actionShowPositionSliceSelector->setChecked(project->displaySettings().showSlicePosition);
 
-    generationPanel->CheckBoxRangeSelectedOnly->setChecked(project->generationSettings().rangeSelectedOnly);
-    generationPanel->CheckBoxRangeHardFill->setChecked(project->generationSettings().rangeHardFill);
+    generationPanel->checkBoxRangeSelectedOnly->setChecked(project->generationSettings().rangeSelectedOnly);
+    generationPanel->checkBoxRangeHardFill->setChecked(project->generationSettings().rangeHardFill);
     setUpBrushEnabling();
 
 }

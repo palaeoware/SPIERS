@@ -71,7 +71,7 @@ bool concurrencyProject(const QString &name, QString *error)
  **/
 void runEditScript(bool withPreviewBuilds)
 {
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
@@ -308,9 +308,9 @@ void TestConcurrency::previewPrioritySetting()
     appSettings().setPreviewPriority(0);
     {
         SettingsDialog dialog;
-        QCOMPARE(dialog.PreviewPriorityCombo->count(), 3);
-        QCOMPARE(dialog.PreviewPriorityCombo->currentIndex(), 0);
-        dialog.PreviewPriorityCombo->setCurrentIndex(1);
+        QCOMPARE(dialog.previewPriorityCombo->count(), 3);
+        QCOMPARE(dialog.previewPriorityCombo->currentIndex(), 0);
+        dialog.previewPriorityCombo->setCurrentIndex(1);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
     QCOMPARE(appSettings().previewPriority(), 1);
@@ -446,8 +446,8 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
     for (int round = 0; round < rounds; round++)
     {
         QVERIFY2(concurrencyProject(QStringLiteral("concurrency_segment_delete_%1").arg(round), &error), qPrintable(error));
-        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
-        Harness::invokeWindowSlot("on_SegmentAdd_pressed");
+        Harness::invokeWindowSlot("on_segmentAdd_pressed");
+        Harness::invokeWindowSlot("on_segmentAdd_pressed");
         Harness::fixRandomColours();
         QCOMPARE(requireProject()->segmentCount(), 3);
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
@@ -462,7 +462,7 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
         {
             Harness::window()->segmentsPanel->item(i)->setSelected(i == 2);
         }
-        Harness::invokeWindowSlot("on_SegmentDelete_pressed");
+        Harness::invokeWindowSlot("on_segmentDelete_pressed");
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
         QCOMPARE(requireProject()->segmentCount(), 2);
         QCOMPARE(requireProject()->segments().count(), 2);
@@ -515,8 +515,8 @@ void TestConcurrency::previewWorkerSlices()
 {
     QString error;
     QVERIFY2(concurrencyProject(QStringLiteral("concurrency_worker_slices"), &error), qPrintable(error));
-    Harness::invokeWindowSlot("on_SegmentAdd_pressed");
-    Harness::invokeWindowSlot("on_MaskAdd_pressed");
+    Harness::invokeWindowSlot("on_segmentAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
