@@ -908,8 +908,8 @@ void MainWindow::setWindowMenuState(bool enabled)
 
 void MainWindow::on_actionSettings_triggered()
 {
-    SettingsDialog Dialog;
-    Dialog.exec();
+    SettingsDialog dialog;
+    dialog.exec();
     buildRecentFiles();
     previewWidget3D->applyBuildPriority();
 }
@@ -1247,12 +1247,12 @@ void MainWindow::setUpGUIFromSettings()
     for (int i = 0; i < slices.files.count(); i++)
     {
 
-        QString Fname = textForSliceSelectorBox(i);
+        QString fname = textForSliceSelectorBox(i);
 
         QListWidgetItem *item = new QListWidgetItem;
 
         QFont f;
-        item->setText(Fname);
+        item->setText(fname);
 
         f.setBold(true);
         if ((i + 1) % 10 == 0) item->setFont(f); // font.setBold(true);

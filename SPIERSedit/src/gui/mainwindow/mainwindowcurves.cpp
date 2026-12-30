@@ -737,24 +737,24 @@ void MainWindow::on_actionInterpolateOverSelectedSlices_triggered()
         {
             //work out first and last slices
 
-            int FirstFile = -1, LastFile = -1;
+            int firstFile = -1, lastFile = -1;
             for (int i = 0; i < slices.files.count(); i++)
             {
                 if (sliceSelectorList->item(i)->isSelected())
                 {
-                    if (FirstFile == -1) FirstFile = i;
-                    LastFile = i;
+                    if (firstFile == -1) firstFile = i;
+                    lastFile = i;
                 }
             }
-            FirstFile *= slices.zsparsity;
-            LastFile *= slices.zsparsity;
-            if (FirstFile + 1 >= LastFile)
+            firstFile *= slices.zsparsity;
+            lastFile *= slices.zsparsity;
+            if (firstFile + 1 >= lastFile)
             {
                 showMessageBox("Nothing to interpolate!");
                 return;
             }
             //loop through selected curves, check all
-            if (curves[c]->splinePoints[FirstFile]->count != curves[c]->splinePoints[LastFile]->count) showMessageBox("Curve must have same number of points on first and last slices");
+            if (curves[c]->splinePoints[firstFile]->count != curves[c]->splinePoints[lastFile]->count) showMessageBox("Curve must have same number of points on first and last slices");
             else
             {
                 if (QMessageBox::question(this, "Interpolate Curves",
@@ -768,21 +768,21 @@ void MainWindow::on_actionInterpolateOverSelectedSlices_triggered()
                     CommandStep undoStep(this, QStringLiteral("Interpolate curve"));
 
                     //remove all intervening curves
-                    for (int i = FirstFile + 1; i < LastFile; i++)
+                    for (int i = firstFile + 1; i < lastFile; i++)
                     {
-                        curves[c]->splinePoints[i]->count = curves[c]->splinePoints[FirstFile]->count;
+                        curves[c]->splinePoints[i]->count = curves[c]->splinePoints[firstFile]->count;
                         curves[c]->splinePoints[i]->x.clear();
                         curves[c]->splinePoints[i]->y.clear();
                         curves[c]->splinePoints[i]->fixed.clear();
                         if (curves[c]->segment != 0) project->setFileDirty(i / slices.zsparsity, true);
                     }
-                    for (int j = 0; j < curves[c]->splinePoints[FirstFile]->count; j++)
+                    for (int j = 0; j < curves[c]->splinePoints[firstFile]->count; j++)
                     {
-                        double x = curves[c]->splinePoints[FirstFile]->x[j];
-                        double y = curves[c]->splinePoints[FirstFile]->y[j];
-                        double xinc = (curves[c]->splinePoints[LastFile]->x[j] - x) / static_cast<double>(LastFile - FirstFile);
-                        double yinc = (curves[c]->splinePoints[LastFile]->y[j] - y) / static_cast<double>(LastFile - FirstFile);
-                        for (int i = FirstFile + 1; i < LastFile; i++)
+                        double x = curves[c]->splinePoints[firstFile]->x[j];
+                        double y = curves[c]->splinePoints[firstFile]->y[j];
+                        double xinc = (curves[c]->splinePoints[lastFile]->x[j] - x) / static_cast<double>(lastFile - firstFile);
+                        double yinc = (curves[c]->splinePoints[lastFile]->y[j] - y) / static_cast<double>(lastFile - firstFile);
+                        for (int i = firstFile + 1; i < lastFile; i++)
                         {
                             x += xinc;
                             y += yinc;

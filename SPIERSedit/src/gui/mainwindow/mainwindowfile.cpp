@@ -484,9 +484,9 @@ void MainWindow::fileImport()
         return;
 
     //check to see if dataset actually exists - look for settings.dat
-    QString Fname = files.at(0);
-    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    QString setname = Fname.left(lastsep);
+    QString fname = files.at(0);
+    int lastsep = qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")); //this is last separator in path
+    QString setname = fname.left(lastsep);
     setname.append("/imed/settings.dat");
     QFile settings(setname);
     if (!(settings.exists()))
@@ -495,7 +495,7 @@ void MainWindow::fileImport()
         return;
     }
 
-    setname = Fname.left(lastsep);
+    setname = fname.left(lastsep);
     setname.append("/");
     setname.append(impdialog.fname);
     setname.append(".spe");
@@ -528,7 +528,7 @@ void MainWindow::fileImport()
     settings2.remove(); //delete test version
 
     // A settings file of a version that cannot be imported: say so before changing anything
-    const QString unsupported = legacySettingsUnsupported(Fname.left(lastsep) + "/imed/settings.dat");
+    const QString unsupported = legacySettingsUnsupported(fname.left(lastsep) + "/imed/settings.dat");
     if (!unsupported.isEmpty())
     {
         showMessageBox(unsupported);
@@ -536,7 +536,7 @@ void MainWindow::fileImport()
     }
 
     // A damaged settings file (it ends early): stop, or import with defaults for what it does not reach
-    if (legacySettingsEndEarly(Fname.left(lastsep) + "/imed/settings.dat"))
+    if (legacySettingsEndEarly(fname.left(lastsep) + "/imed/settings.dat"))
     {
         QMessageBox question(QMessageBox::Warning, QStringLiteral("Damaged SPIERS 1.1 dataset"),
                              QStringLiteral("imed/settings.dat ends early: the file is damaged. The settings it does not reach "
@@ -550,14 +550,14 @@ void MainWindow::fileImport()
     }
 
     // The names are the open project's until the new project's folder exists
-    const QString newFullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
+    const QString newFullSettingsFileName = fname.left(lastsep) + "/" + impdialog.fname + ".spe";
     const QString newSettingsFileName = impdialog.fname;
 
-    setname = Fname.left(lastsep) + "/imed";
+    setname = fname.left(lastsep) + "/imed";
     QDir fromdir(setname);
-    setname = Fname.left(lastsep) + "/" + impdialog.fname;
+    setname = fname.left(lastsep) + "/" + impdialog.fname;
     QDir todir(setname);
-    QDir newdir(Fname.left(lastsep));
+    QDir newdir(fname.left(lastsep));
     if (newdir.mkdir(impdialog.fname) == false)
     {
         QString outstring = "ERROR - can't create SPIERS edit subdirectory ";
@@ -654,9 +654,9 @@ void MainWindow::fileNew()  //create from scratch
         }
     }
 
-    QString Fname = files.at(0);
-    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
-    QString setname = Fname.left(lastsep);
+    QString fname = files.at(0);
+    int lastsep = qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")); //this is last separator in path
+    QString setname = fname.left(lastsep);
     setname.append("\\");
     setname.append(impdialog.fname);
     setname.append(".spe");
@@ -689,14 +689,14 @@ void MainWindow::fileNew()  //create from scratch
     settings2.remove(); //delete test version
 
     // The names are the open project's until the new project's folder exists
-    const QString newFullSettingsFileName = Fname.left(lastsep) + "/" + impdialog.fname + ".spe";
+    const QString newFullSettingsFileName = fname.left(lastsep) + "/" + impdialog.fname + ".spe";
     const QString newSettingsFileName = impdialog.fname;
 
-    QDir temp(Fname.left(lastsep)); //root directory
+    QDir temp(fname.left(lastsep)); //root directory
     if (temp.mkdir(newSettingsFileName) == false)   //make my new subdirectory, check worked OK
     {
         QString outstring = "ERROR - can't create SPIERS edit data subdirectory ";
-        outstring.append(Fname.left(lastsep) + "/" + newSettingsFileName);
+        outstring.append(fname.left(lastsep) + "/" + newSettingsFileName);
         outstring.append(" - filename probably invalid");
         showMessageBox(outstring);
         return;
@@ -920,12 +920,12 @@ void MainWindow::on_actionSetSlicePosition_triggered()
     currentvalue = project->slices().fullStretches[firstsel * slices.zsparsity] * (1.0 / project->slicePerMM());
 
     bool ok;
-    double NewPos = QInputDialog::getDouble(this, tr("New position"),
+    double newPos = QInputDialog::getDouble(this, tr("New position"),
                                             tr("New position for first selected slice (others selected will be moved relative to the first slice):"),
                                             currentvalue, lowvalue + .001, 1000000, 3, &ok);
     if (ok)
     {
-        double offset = (NewPos - currentvalue) * project->slicePerMM();
+        double offset = (newPos - currentvalue) * project->slicePerMM();
         QList<bool> selected;
         for (int i = 0; i < slices.fileCount; i++)
         {

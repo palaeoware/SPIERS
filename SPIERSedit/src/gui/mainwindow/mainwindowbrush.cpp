@@ -62,16 +62,16 @@ void MainWindow::makeUndo(const QString &description, const std::function<void(U
     const ProjectPtr project = requireProject();
     const QList<Segment *> segments = project->segments();
     const int segmentCount = project->segmentCount();
-    bool OK = false;
+    bool ok = false;
     if (guiState().active())
     {
         //anything dirty?
-        if (project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty()) OK = true;
-        else for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) OK = true;
+        if (project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty()) ok = true;
+        else for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) ok = true;
 
         //if so, add a new undo event, and kill all the redo events
         ProjectUndoHistory &history = project->undoHistory();
-        if (OK)
+        if (ok)
         {
             history.clearRedo();
             UndoEvent *event = new UndoEvent(*project, -1, -1);
@@ -208,15 +208,15 @@ void MainWindow::undo()
     outputObjectsPanel->endRegroupMode(); //the objects it waits to move may change
     const QList<Segment *> segments = project->segments();
     const int segmentCount = project->segmentCount();
-    bool OK = false;
+    bool ok = false;
     if (guiState().active())
     {
         //Back to last or one before? Depends if any changes since last...
-        if (project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty()) OK = true;
-        else for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) OK = true;
+        if (project->masksUndoDirty() || project->locksUndoDirty() || project->curvesUndoDirty()) ok = true;
+        else for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) ok = true;
 
         ProjectUndoHistory &history = project->undoHistory();
-        if (OK) //Store changes as an undo event; like any edit, they end the steps that could be redone
+        if (ok) //Store changes as an undo event; like any edit, they end the steps that could be redone
         {
             history.clearRedo();
             storeUndoEvent(*project, new UndoEvent(*project, -1, -1));

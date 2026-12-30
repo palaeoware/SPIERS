@@ -221,11 +221,11 @@ QString MainWindow::textForSliceSelectorBox(int i)
     if (slices.files.count() > 99999) chars = 6;
 
 
-    QString Fname = slices.files.at(i);
+    QString fname = slices.files.at(i);
 
-    int lastsep = qMax(Fname.lastIndexOf("\\"), Fname.lastIndexOf("/")); //this is last separator in path
+    int lastsep = qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")); //this is last separator in path
 
-    QString sfname = Fname.mid(lastsep + 1);
+    QString sfname = fname.mid(lastsep + 1);
 
     QString s = QString ("%1").arg(i + 1, chars, 10, QChar('0'));
 

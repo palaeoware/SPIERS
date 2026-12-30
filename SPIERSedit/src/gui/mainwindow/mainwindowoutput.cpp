@@ -151,31 +151,31 @@ void MainWindow::cleanseOutputObjects()
     {
         if (!(project->outputObjects()[i]->isGroup))
         {
-            QList <int> NewList;
+            QList <int> newList;
 
-            NewList.clear();
+            newList.clear();
             foreach (int v, project->outputObjects()[i]->componentMasks)
             {
-                if (v != -1) if (NewList.indexOf(v) == -1) //if not already there
-                        NewList.append(v);
+                if (v != -1) if (newList.indexOf(v) == -1) //if not already there
+                        newList.append(v);
             }
-            project->outputObjects()[i]->componentMasks = NewList;
+            project->outputObjects()[i]->componentMasks = newList;
 
-            NewList.clear();
+            newList.clear();
             foreach (int v, project->outputObjects()[i]->componentSegments)
             {
-                if (v != -1) if (NewList.indexOf(v) == -1) //if not already there
-                        NewList.append(v);
+                if (v != -1) if (newList.indexOf(v) == -1) //if not already there
+                        newList.append(v);
             }
-            project->outputObjects()[i]->componentSegments = NewList;
+            project->outputObjects()[i]->componentSegments = newList;
 
-            NewList.clear();
+            newList.clear();
             foreach (int v, project->outputObjects()[i]->curveComponents)
             {
-                if (v != -1) if (NewList.indexOf(v) == -1) //if not already there
-                        NewList.append(v);
+                if (v != -1) if (newList.indexOf(v) == -1) //if not already there
+                        newList.append(v);
             }
-            project->outputObjects()[i]->curveComponents = NewList;
+            project->outputObjects()[i]->curveComponents = newList;
 
             if ((project->outputObjects()[i]->curveComponents.count() +  project->outputObjects()[i]->componentSegments.count() +  project->outputObjects()[i]->componentMasks.count())
                     == 0)
@@ -259,7 +259,7 @@ void MainWindow::on_actionOutputVisibleImageSet_triggered()
     project->sliceWriter().flush();
     const ProjectSlices slices = project->slices();
     project->setCurrentFile(sliderPos->value());
-    int SaveCurrentFile = project->currentFile();
+    int saveCurrentFile = project->currentFile();
     if (exportingImages == true)
     {
         exportingImages = false;
@@ -300,6 +300,6 @@ void MainWindow::on_actionOutputVisibleImageSet_triggered()
         if (exportingImages == false) break;
 
     }
-    sliderPos->setValue(SaveCurrentFile);
+    sliderPos->setValue(saveCurrentFile);
     statusBar()->showMessage("Done.");
 }
