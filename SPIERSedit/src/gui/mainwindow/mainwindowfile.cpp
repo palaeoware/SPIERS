@@ -455,7 +455,7 @@ void MainWindow::saveAs()
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->settingsFileName() + " - " + slices.files[project->currentFile()]);
 }
 
-void MainWindow::Menu_File_Import()
+void MainWindow::fileImport()
 {
     if (m_projectReplacementBlocked) return; //work in progress uses the open project
 
@@ -623,7 +623,7 @@ void MainWindow::Menu_File_Import()
     showMessageBox("SPIERS 1.1 dataset successfully converted to new format!");
 }
 
-void MainWindow::Menu_File_New()  //create from scratch
+void MainWindow::fileNew()  //create from scratch
 
 {
     if (m_projectReplacementBlocked) return; //work in progress uses the open project

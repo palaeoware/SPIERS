@@ -467,7 +467,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
     });
 
     const int messagesBefore = DialogResponder::instance()->messages().count();
-    Harness::invokeWindowSlot("Menu_File_New");
+    Harness::invokeWindowSlot("fileNew");
     stopBackgroundTimers();
     processEvents();
 

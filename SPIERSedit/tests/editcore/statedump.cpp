@@ -120,7 +120,7 @@ public:
         {
             normalised.replace(m_root, QStringLiteral("<root>"), Qt::CaseInsensitive);
         }
-        // Menu_File_New builds one path with a "\\" separator; keep that difference out of the dump.
+        // fileNew() builds one path with a "\\" separator; keep that difference out of the dump.
         return normalised;
     }
 

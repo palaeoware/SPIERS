@@ -166,45 +166,45 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     shortcuts.append(QKeySequence(Qt::Key_F1));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_1));
     actionMain_Toolbox->setShortcuts(shortcuts);
-    QObject::connect(actionMain_Toolbox, SIGNAL(triggered()), this, SLOT(Menu_Window_MainToolbox()));
+    connect(actionMain_Toolbox, &QAction::triggered, this, &MainWindow::toggleMainToolboxDock);
 
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F2));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_2));
     actionSlice_Selector->setShortcuts(shortcuts);
-    QObject::connect(actionSlice_Selector, SIGNAL(triggered()), this, SLOT(Menu_Window_SliceSelector()));
+    connect(actionSlice_Selector, &QAction::triggered, this, &MainWindow::toggleSliceSelectorDock);
 
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F3));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_3));
     actionGeneration->setShortcuts(shortcuts);
-    QObject::connect(actionGeneration, SIGNAL(triggered()), this, SLOT(Menu_Window_Generate()));
+    connect(actionGeneration, &QAction::triggered, this, &MainWindow::toggleGenerateDock);
 
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F4));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_4));
     actionMasks->setShortcuts(shortcuts);
-    QObject::connect(actionMasks, SIGNAL(triggered()), this, SLOT(Menu_Window_Masks()));
+    connect(actionMasks, &QAction::triggered, this, &MainWindow::toggleMasksDock);
 
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F5));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_5));
     actionSegments->setShortcuts(shortcuts);
-    QObject::connect(actionSegments, SIGNAL(triggered()), this, SLOT(Menu_Window_Segments()));
+    connect(actionSegments, &QAction::triggered, this, &MainWindow::toggleSegmentsDock);
 
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F6));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_6));
     actionCurves->setShortcuts(shortcuts);
-    QObject::connect(actionCurves, SIGNAL(triggered()), this, SLOT(Menu_Window_Curves()));
+    connect(actionCurves, &QAction::triggered, this, &MainWindow::toggleCurvesDock);
 
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F7));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_7));
     actionOutput->setShortcuts(shortcuts);
-    QObject::connect(actionOutput, SIGNAL(triggered()), this, SLOT(Menu_Window_Output()));
+    connect(actionOutput, &QAction::triggered, this, &MainWindow::toggleOutputDock);
 
-    QObject::connect(actionGenerateTestData, SIGNAL(triggered()), this, SLOT(Menu_Window_GenerateTestData()));
+    connect(actionGenerateTestData, &QAction::triggered, this, &MainWindow::toggleGenerateTestDataDock);
 
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F8));
@@ -221,7 +221,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R));
     actionView_in_SPIERSview->setShortcuts(shortcuts);
 
-    QObject::connect(actionImport, SIGNAL(triggered()), this, SLOT(Menu_File_Import())); //file/open
+    connect(actionImport, &QAction::triggered, this, &MainWindow::fileImport);
     QObject::connect(actionExit, SIGNAL(triggered()), qApp, SLOT(quit())); //quit
     QObject::connect(actionToggle_Source, SIGNAL(triggered()), this, SLOT(transToggled())); //quit
     QObject::connect(actionSquare, SIGNAL(triggered()), this, SLOT(squareToggled())); //quit
@@ -231,7 +231,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     QObject::connect(actionSave_Settings, SIGNAL(triggered()), this, SLOT(saveSettings())); //quit
     QObject::connect(actionSave_As, SIGNAL(triggered()), this, SLOT(saveAs())); //quit
     QObject::connect(actionOpen, SIGNAL(triggered()), this, SLOT(fileOpen())); //quit
-    QObject::connect(actionNew, SIGNAL(triggered()), this, SLOT(Menu_File_New())); //quit
+    connect(actionNew, &QAction::triggered, this, &MainWindow::fileNew);
     QObject::connect(actionUndo, SIGNAL(triggered()), this, SLOT(undo())); //quit
     QObject::connect(actionRedo, SIGNAL(triggered()), this, SLOT(redo())); //quit
 
@@ -776,7 +776,7 @@ void MainWindow::initStates()
     //Do other inits
 }
 
-void MainWindow::Menu_Window_MainToolbox()
+void MainWindow::toggleMainToolboxDock()
 {
     const ProjectPtr project = requireProject();
     if (actionMain_Toolbox->isChecked()) // show the toolbox
@@ -791,7 +791,7 @@ void MainWindow::Menu_Window_MainToolbox()
     });
 }
 
-void MainWindow::Menu_Window_Masks()
+void MainWindow::toggleMasksDock()
 {
     const ProjectPtr project = requireProject();
     if (actionMasks->isChecked()) // show the toolbox
@@ -807,7 +807,7 @@ void MainWindow::Menu_Window_Masks()
 
 }
 
-void MainWindow::Menu_Window_SliceSelector()
+void MainWindow::toggleSliceSelectorDock()
 {
     const ProjectPtr project = requireProject();
     if (actionSlice_Selector->isChecked()) // show the toolbox
@@ -822,7 +822,7 @@ void MainWindow::Menu_Window_SliceSelector()
     });
 }
 
-void MainWindow::Menu_Window_Segments()
+void MainWindow::toggleSegmentsDock()
 {
     const ProjectPtr project = requireProject();
     if (actionSegments->isChecked()) // show the toolbox
@@ -837,7 +837,7 @@ void MainWindow::Menu_Window_Segments()
     });
 }
 
-void MainWindow::Menu_Window_Output()
+void MainWindow::toggleOutputDock()
 {
     const ProjectPtr project = requireProject();
     if (actionOutput->isChecked()) // show the toolbox
@@ -851,7 +851,7 @@ void MainWindow::Menu_Window_Output()
     });
 }
 
-void MainWindow::Menu_Window_Curves()
+void MainWindow::toggleCurvesDock()
 {
     const ProjectPtr project = requireProject();
     if (actionCurves->isChecked()) // show the toolbox
@@ -866,7 +866,7 @@ void MainWindow::Menu_Window_Curves()
     });
 }
 
-void MainWindow::Menu_Window_Generate()
+void MainWindow::toggleGenerateDock()
 {
     const ProjectPtr project = requireProject();
     if (actionGeneration->isChecked()) // show the toolbox
@@ -880,7 +880,7 @@ void MainWindow::Menu_Window_Generate()
     });
 }
 
-void MainWindow::Menu_Window_GenerateTestData()
+void MainWindow::toggleGenerateTestDataDock()
 {
     if (actionGenerateTestData->isChecked()) // show the dock
         DockGenerateTestData->setVisible(true);

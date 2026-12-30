@@ -323,8 +323,8 @@ private slots:
     void updatePreview3DStepCombos();
 
     // ── File menu actions ─────────────────────────────────────────────────
-    void Menu_File_Import();                              /// Opens the import dialog for adding image files to the dataset.
-    void Menu_File_New();                                 /// Starts a new empty dataset, prompting to save if needed.
+    void fileImport();                              /// Opens the import dialog for adding image files to the dataset.
+    void fileNew();                                 /// Starts a new empty dataset, prompting to save if needed.
     void fileOpen();                                      /// Opens the file-chooser dialog and loads a dataset.
     void saveSettings();                                  /// Saves the current dataset settings to disk.
     void saveAs();                                        /// Saves the current dataset to a new location.
@@ -346,14 +346,14 @@ private slots:
     void autosave();                                      /// Autosave timer callback; writes the dataset if it has been modified.
 
     // ── View / window menu actions ────────────────────────────────────────
-    void Menu_Window_MainToolbox();                       /// Toggles visibility of the main toolbox dock.
-    void Menu_Window_Generate();                          /// Toggles visibility of the generation toolbox dock.
-    void Menu_Window_SliceSelector();                     /// Toggles visibility of the slice-selector dock.
-    void Menu_Window_Masks();                             /// Toggles visibility of the masks dock.
-    void Menu_Window_Curves();                            /// Toggles visibility of the curves dock.
-    void Menu_Window_Segments();                          /// Toggles visibility of the segments dock.
-    void Menu_Window_Output();                            /// Toggles visibility of the output objects dock.
-    void Menu_Window_GenerateTestData();                  /// Toggles visibility of the generate test data dock.
+    void toggleMainToolboxDock();                       /// Toggles visibility of the main toolbox dock.
+    void toggleGenerateDock();                          /// Toggles visibility of the generation toolbox dock.
+    void toggleSliceSelectorDock();                     /// Toggles visibility of the slice-selector dock.
+    void toggleMasksDock();                             /// Toggles visibility of the masks dock.
+    void toggleCurvesDock();                            /// Toggles visibility of the curves dock.
+    void toggleSegmentsDock();                          /// Toggles visibility of the segments dock.
+    void toggleOutputDock();                            /// Toggles visibility of the output objects dock.
+    void toggleGenerateTestDataDock();                  /// Toggles visibility of the generate test data dock.
     void screenUpdate();                                  /// Forces a full repaint of the current slice view.
     void initStates();                                    /// Resets all tool-state flags to their default values.
 

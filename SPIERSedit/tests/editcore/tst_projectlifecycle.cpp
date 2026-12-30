@@ -2571,7 +2571,7 @@ void TestProjectLifecycle::importLegacyDataset()
     const QStringList files = writeLegacyDataset(folder, 6);
     QCOMPARE(files.count(), 6);
     Harness::answerImportDialogs(files, QStringLiteral("imported"));
-    Harness::invokeWindowSlot("Menu_File_Import");
+    Harness::invokeWindowSlot("fileImport");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QVERIFY2(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty(),
@@ -2614,7 +2614,7 @@ void TestProjectLifecycle::importLegacyCurves()
         QVERIFY(damaged.resize(1000));
     }
     Harness::answerImportDialogs(files, QStringLiteral("imported"));
-    Harness::invokeWindowSlot("Menu_File_Import");
+    Harness::invokeWindowSlot("fileImport");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QVERIFY2(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty(),
@@ -2667,7 +2667,7 @@ void TestProjectLifecycle::importStopsOnEscape()
     Harness::answerImportDialogs(files, QStringLiteral("imported"));
     {
         ProgressInterrupter interrupter;
-        Harness::invokeWindowSlot("Menu_File_Import");
+        Harness::invokeWindowSlot("fileImport");
         QVERIFY(interrupter.sent());
     }
     Harness::processEvents();
@@ -2681,7 +2681,7 @@ void TestProjectLifecycle::importStopsOnEscape()
     QCOMPARE(everySliceFingerprint(), openSlices);
 
     Harness::answerImportDialogs(files, QStringLiteral("imported"));
-    Harness::invokeWindowSlot("Menu_File_Import");
+    Harness::invokeWindowSlot("fileImport");
     Harness::processEvents();
     QVERIFY(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty());
     QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
@@ -2723,7 +2723,7 @@ void TestProjectLifecycle::importOfAnUnsupportedVersionKeepsTheOpenProject()
 
         DialogResponder::instance()->reset();
         Harness::answerImportDialogs(files, QStringLiteral("imported"));
-        Harness::invokeWindowSlot("Menu_File_Import");
+        Harness::invokeWindowSlot("fileImport");
         Harness::processEvents();
         lines << QStringLiteral("version %1: ").arg(version) + DialogResponder::instance()->messages().join(QStringLiteral(" | "));
         QCOMPARE(requireProject()->fullSettingsFileName(), openSettings);
@@ -2801,7 +2801,7 @@ void TestProjectLifecycle::importAsksAboutADamagedSettingsFile()
         }
         return false;
     });
-    Harness::invokeWindowSlot("Menu_File_Import");
+    Harness::invokeWindowSlot("fileImport");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QVERIFY2(question.contains(QStringLiteral("settings.dat")), qPrintable(question));
@@ -3514,7 +3514,7 @@ void TestProjectLifecycle::refusedNewKeepsTheOpenProjectName()
         return true;
     });
     const int messagesBefore = DialogResponder::instance()->messages().count();
-    Harness::invokeWindowSlot("Menu_File_New");
+    Harness::invokeWindowSlot("fileNew");
     Harness::processEvents();
     const QStringList messages = DialogResponder::instance()->messages().mid(messagesBefore);
     QVERIFY2(messages.join(QLatin1Char(' ')).contains(QStringLiteral("ERROR")), qPrintable(messages.join(QStringLiteral(" | "))));

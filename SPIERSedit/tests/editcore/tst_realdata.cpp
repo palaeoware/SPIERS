@@ -1364,7 +1364,7 @@ void TestRealData::importLegacyDatasets()
         Harness::answerImportDialogs(files, QStringLiteral("imported"));
         QElapsedTimer timer;
         timer.start();
-        Harness::invokeWindowSlot("Menu_File_Import");
+        Harness::invokeWindowSlot("fileImport");
         Harness::processEvents();
         const QString messages = DialogResponder::instance()->messages().join(QStringLiteral(" | "));
         QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
