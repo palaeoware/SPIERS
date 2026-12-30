@@ -985,6 +985,36 @@ void TestProjectLifecycle::imageSetExportBlocksReplacingTheProject()
 
 /**
  *
+ * Deleting the New project dialog clears its file list while its children are
+ * being deleted; that list's signals must not reach the dialog then (its line
+ * edit is already gone). Caught by the AddressSanitizer build every time; an
+ * ordinary build crashed now and then.
+ *
+ **/
+void TestProjectLifecycle::newProjectDialogClosesWithFilesListed()
+{
+    for (int round = 0; round < 3; round++)
+    {
+        NewProjectDialog *dialog = new NewProjectDialog();
+        dialog->HideCopy(); // the New project form, which watches the file list
+        dialog->listFiles->addItem(QStringLiteral("a.png"));
+        dialog->listFiles->addItem(QStringLiteral("b.png"));
+        dialog->lineEdit->setText(QStringLiteral("project"));
+        QVERIFY(dialog->buttonBox->button(QDialogButtonBox::Ok)->isEnabled());
+        QAbstractItemModel *model = dialog->listFiles->model();
+        // When the line edit is gone the list has yet to clear its model: nothing of the dialog may still listen to it
+        bool listenedAfterLineEditGone = false;
+        connect(dialog->lineEdit, &QObject::destroyed, [&]()
+        {
+            listenedAfterLineEditGone = QObject::disconnect(model, nullptr, dialog, nullptr);
+        });
+        delete dialog;
+        QVERIFY(!listenedAfterLineEditGone);
+    }
+}
+
+/**
+ *
  * A project saved before Add mask stopped at MAX_MASKS (696ab2c) can hold
  * more masks than a pixel's one-byte mask number can name. Opening it keeps
  * masks 0 to MAX_MASKS - 1, drops the rest from the selection and the output

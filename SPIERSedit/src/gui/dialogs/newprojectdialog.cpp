@@ -27,8 +27,8 @@ NewProjectDialog::NewProjectDialog(QWidget *parent, Qt::WindowFlags f)
 {
     setupUi(this);
 
-    QObject::connect(buttonBox, SIGNAL(accepted()), this, SLOT(OK_Click()));
-    QObject::connect(buttonBox, SIGNAL(rejected()), this, SLOT(Cancel_Click()));
+    connect(buttonBox, &QDialogButtonBox::accepted, this, &NewProjectDialog::OK_Click);
+    connect(buttonBox, &QDialogButtonBox::rejected, this, &NewProjectDialog::Cancel_Click);
 
     // Set default units to mm (index 2)
     ComboVoxelUnit->setCurrentIndex(2);
@@ -47,6 +47,17 @@ NewProjectDialog::NewProjectDialog(QWidget *parent, Qt::WindowFlags f)
     Cancelled = true;
 }
 
+/**
+ *
+ * The file list clears its model while the dialog's children are deleted,
+ * after the line edit updateOkButton() reads is gone: stop listening first.
+ *
+ **/
+NewProjectDialog::~NewProjectDialog()
+{
+    disconnect(listFiles->model(), nullptr, this, nullptr);
+}
+
 void NewProjectDialog::HideCopy()
 {
     isNewProject = true;
@@ -60,10 +71,10 @@ void NewProjectDialog::HideCopy()
 
     // Disable OK until filename is filled and ≥2 images are listed
     QAbstractItemModel *model = listFiles->model();
-    QObject::connect(model, SIGNAL(rowsInserted(QModelIndex, int, int)), this, SLOT(updateOkButton()));
-    QObject::connect(model, SIGNAL(rowsRemoved(QModelIndex, int, int)),  this, SLOT(updateOkButton()));
-    QObject::connect(model, SIGNAL(modelReset()),                       this, SLOT(updateOkButton()));
-    QObject::connect(lineEdit, SIGNAL(textChanged(QString)),            this, SLOT(updateOkButton()));
+    connect(model, &QAbstractItemModel::rowsInserted, this, &NewProjectDialog::updateOkButton);
+    connect(model, &QAbstractItemModel::rowsRemoved, this, &NewProjectDialog::updateOkButton);
+    connect(model, &QAbstractItemModel::modelReset, this, &NewProjectDialog::updateOkButton);
+    connect(lineEdit, &QLineEdit::textChanged, this, &NewProjectDialog::updateOkButton);
     updateOkButton();
 
     adjustSize();

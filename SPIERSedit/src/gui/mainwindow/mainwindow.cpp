@@ -222,27 +222,27 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     actionView_in_SPIERSview->setShortcuts(shortcuts);
 
     connect(actionImport, &QAction::triggered, this, &MainWindow::fileImport);
-    QObject::connect(actionExit, SIGNAL(triggered()), qApp, SLOT(quit())); //quit
-    QObject::connect(actionToggle_Source, SIGNAL(triggered()), this, SLOT(transToggled())); //quit
-    QObject::connect(actionSquare, SIGNAL(triggered()), this, SLOT(squareToggled())); //quit
-    QObject::connect(actionThreshold, SIGNAL(triggered()), this, SLOT(thresholdFlag())); //quit
-    QObject::connect(actionShowMasks, SIGNAL(triggered()), this, SLOT(setMasksFlag())); //quit
-    QObject::connect(actionShowSegs, SIGNAL(triggered()), this, SLOT(setSegsFlag())); //quit
-    QObject::connect(actionSave_Settings, SIGNAL(triggered()), this, SLOT(saveSettings())); //quit
-    QObject::connect(actionSave_As, SIGNAL(triggered()), this, SLOT(saveAs())); //quit
-    QObject::connect(actionOpen, SIGNAL(triggered()), this, SLOT(fileOpen())); //quit
+    connect(actionExit, &QAction::triggered, qApp, &QCoreApplication::quit);
+    connect(actionToggle_Source, &QAction::triggered, this, &MainWindow::transToggled);
+    connect(actionSquare, &QAction::triggered, this, &MainWindow::squareToggled);
+    connect(actionThreshold, &QAction::triggered, this, &MainWindow::thresholdFlag);
+    connect(actionShowMasks, &QAction::triggered, this, &MainWindow::setMasksFlag);
+    connect(actionShowSegs, &QAction::triggered, this, &MainWindow::setSegsFlag);
+    connect(actionSave_Settings, &QAction::triggered, this, &MainWindow::saveSettings);
+    connect(actionSave_As, &QAction::triggered, this, &MainWindow::saveAs);
+    connect(actionOpen, &QAction::triggered, this, &MainWindow::fileOpen);
     connect(actionNew, &QAction::triggered, this, &MainWindow::fileNew);
-    QObject::connect(actionUndo, SIGNAL(triggered()), this, SLOT(undo())); //quit
-    QObject::connect(actionRedo, SIGNAL(triggered()), this, SLOT(redo())); //quit
+    connect(actionUndo, &QAction::triggered, this, &MainWindow::undo);
+    connect(actionRedo, &QAction::triggered, this, &MainWindow::redo);
 
     //connect other stuff
-    QObject::connect(ZoomSlider, SIGNAL(valueChanged(int)), this, SLOT(zoomSliderChanged(int)));
-    QObject::connect(SliderPos, SIGNAL(valueChanged(int)), this, SLOT(moveImage(int)));
-    QObject::connect(BrushSize, SIGNAL(valueChanged(int)), this, SLOT(brushChanged(int)));
+    connect(ZoomSlider, &QSlider::valueChanged, this, &MainWindow::zoomSliderChanged);
+    connect(SliderPos, &QSlider::valueChanged, this, &MainWindow::moveImage);
+    connect(BrushSize, &QSpinBox::valueChanged, this, &MainWindow::brushChanged);
 
-    QObject::connect(generationPanel->BoostSpinBox, SIGNAL(valueChanged(int)), this, SLOT(boostSpinBoxChanged(int)));
-    QObject::connect(generationPanel->BoostRadiusSpinBox, SIGNAL(valueChanged(int)), this, SLOT(boostRadiusSpinBoxChanged(int)));
-    QObject::connect(generationPanel->BoostAdjustSpinBox, SIGNAL(valueChanged(int)), this, SLOT(boostAdjustSpinBoxChanged(int)));
+    connect(generationPanel->BoostSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostSpinBoxChanged);
+    connect(generationPanel->BoostRadiusSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostRadiusSpinBoxChanged);
+    connect(generationPanel->BoostAdjustSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostAdjustSpinBoxChanged);
 
 
     QActionGroup *myActionGroup = new QActionGroup(this);
@@ -254,7 +254,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     myActionGroup->addAction(actionSegment);
     myActionGroup->addAction(actionRecalc);
 
-    QObject::connect(myActionGroup, SIGNAL(triggered(QAction *)), this, SLOT(modeChanged(QAction *)));
+    connect(myActionGroup, &QActionGroup::triggered, this, &MainWindow::modeChanged);
 
     QAction *shortcutq = new QAction("q_pressed", this);
     shortcutq->setShortcut(tr("q"));
@@ -271,13 +271,13 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     shortcutspace = new QAction("space_pressed", this);
     shortcutspace->setShortcut(tr("space"));
 
-    QObject::connect(shortcutq, SIGNAL(triggered()), this, SLOT(q_pressed()));
-    QObject::connect(shortcuta, SIGNAL(triggered()), this, SLOT(a_pressed()));
-    QObject::connect(shortcutright, SIGNAL(triggered()), this, SLOT(right_pressed()));
-    QObject::connect(shortcutleft, SIGNAL(triggered()), this, SLOT(left_pressed()));
-    QObject::connect(shortcutright2, SIGNAL(triggered()), this, SLOT(right_pressed()));
-    QObject::connect(shortcutleft2, SIGNAL(triggered()), this, SLOT(left_pressed()));
-    QObject::connect(shortcutspace, SIGNAL(triggered()), this, SLOT(transToggled()));
+    connect(shortcutq, &QAction::triggered, this, &MainWindow::q_pressed);
+    connect(shortcuta, &QAction::triggered, this, &MainWindow::a_pressed);
+    connect(shortcutright, &QAction::triggered, this, &MainWindow::right_pressed);
+    connect(shortcutleft, &QAction::triggered, this, &MainWindow::left_pressed);
+    connect(shortcutright2, &QAction::triggered, this, &MainWindow::right_pressed);
+    connect(shortcutleft2, &QAction::triggered, this, &MainWindow::left_pressed);
+    connect(shortcutspace, &QAction::triggered, this, &MainWindow::transToggled);
 
     addAction(shortcutq);
     addAction(shortcuta);
@@ -376,20 +376,20 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     });
 
 
-    QObject::connect(action1_x_1, SIGNAL(triggered()), this, SLOT(preset1()));
-    QObject::connect(action2_x_2, SIGNAL(triggered()), this, SLOT(preset2()));
-    QObject::connect(action3_x_3, SIGNAL(triggered()), this, SLOT(preset3()));
-    QObject::connect(action4_x_4, SIGNAL(triggered()), this, SLOT(preset4()));
-    QObject::connect(action5_x_5, SIGNAL(triggered()), this, SLOT(preset5()));
-    QObject::connect(action8_x_8, SIGNAL(triggered()), this, SLOT(preset6()));
-    QObject::connect(action15_x_15, SIGNAL(triggered()), this, SLOT(preset7()));
-    QObject::connect(action30_x_30, SIGNAL(triggered()), this, SLOT(preset8()));
-    QObject::connect(action50_x_50, SIGNAL(triggered()), this, SLOT(preset9()));
-    QObject::connect(action200_x_200, SIGNAL(triggered()), this, SLOT(preset0()));
-    QObject::connect(actionMore, SIGNAL(triggered()), this, SLOT(openMore()));
+    connect(action1_x_1, &QAction::triggered, this, &MainWindow::preset1);
+    connect(action2_x_2, &QAction::triggered, this, &MainWindow::preset2);
+    connect(action3_x_3, &QAction::triggered, this, &MainWindow::preset3);
+    connect(action4_x_4, &QAction::triggered, this, &MainWindow::preset4);
+    connect(action5_x_5, &QAction::triggered, this, &MainWindow::preset5);
+    connect(action8_x_8, &QAction::triggered, this, &MainWindow::preset6);
+    connect(action15_x_15, &QAction::triggered, this, &MainWindow::preset7);
+    connect(action30_x_30, &QAction::triggered, this, &MainWindow::preset8);
+    connect(action50_x_50, &QAction::triggered, this, &MainWindow::preset9);
+    connect(action200_x_200, &QAction::triggered, this, &MainWindow::preset0);
+    connect(actionMore, &QAction::triggered, this, &MainWindow::openMore);
 
     QTimer *timer = new QTimer(this); //Set up timer to do the screenupdates
-    connect(timer, SIGNAL(timeout()), this, SLOT(screenUpdate()));
+    connect(timer, &QTimer::timeout, this, &MainWindow::screenUpdate);
     guiState().setActive(false);
     timer->start(50); //whenever I get a chance!
 
@@ -411,12 +411,12 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     preview3DZStepCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
 
     timer2 = new QTimer(this);
-    connect(timer2, SIGNAL(timeout()), this, SLOT(undoTimer()));
+    connect(timer2, &QTimer::timeout, this, &MainWindow::undoTimer);
     timer2->start(appSettings().undoTimerSeconds() * 1000);
 
     //and the autosave timer
     QTimer *timer3 = new QTimer(this); //Set up timer to do the screenupdates
-    connect(timer3, SIGNAL(timeout()), this, SLOT(autosave()));
+    connect(timer3, &QTimer::timeout, this, &MainWindow::autosave);
     timer3->start(appSettings().autoSaveMinutes() * 1000 * 60); //convert mins to ms
 
     buildRecentFiles();  //do the menus

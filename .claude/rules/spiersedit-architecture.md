@@ -216,6 +216,10 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - "Move item to group" waits for a group to be picked (`OutputObjectsPanel::beginRegroupMode()`, objects marked
   `TempSelected`). `outputObjectsPanel->endRegroupMode()` ends the wait in Undo, Redo, `start()` and `replaceWithFreshProject()`: anything that can
   replace the output objects must end it, or the next selection moves the wrong objects.
+- Connections are new-style (`connect(sender, &Sender::signal, this, &Class::slot)`). Unlike the old `SLOT()` strings,
+  these still call a widget's slot while its children are being deleted: a slot connected to a child's model or
+  selection can then read a child already gone. Disconnect such connections in the destructor
+  (`NewProjectDialog::~NewProjectDialog()`; `TestProjectLifecycle::newProjectDialogClosesWithFilesListed`).
 - Never rebuild a tree or list (`OutputObjectsPanel::refresh()`, `CurvesPanel::refresh()`, ...) inside that widget's own selection-change
   signal: it deletes the items and cell widgets Qt is still handling (the move to group crash, about one run in three).
   Defer it with `QTimer::singleShot(0, this, ...)`.

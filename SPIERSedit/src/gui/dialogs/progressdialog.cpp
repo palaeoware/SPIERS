@@ -34,7 +34,8 @@ ProgressDialog::ProgressDialog(QWidget *parent, Qt::WindowFlags f)
     setupUi(this);
     copying = false;
 
-    new QShortcut(QKeySequence(Qt::Key_Escape), this, SLOT(escape()));
+    QShortcut *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    connect(escapeShortcut, &QShortcut::activated, this, &ProgressDialog::escape);
 
 }
 

@@ -39,6 +39,7 @@ private slots:
     void switchingProjectsResetsState();
     void replacingTheProjectFreesTheOldOne();
     void openingCapsTheMaskCount();
+    void newProjectDialogClosesWithFilesListed();
     void imageSetExportBlocksReplacingTheProject();
     void notesFollowTheProject();
     void machineLearningSettingsAndLayoutFollowTheProject();

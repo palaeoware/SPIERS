@@ -24,8 +24,8 @@ MoreDialog::MoreDialog(QWidget *parent, Qt::WindowFlags f)
 {
     setupUi(this);
 
-    QObject::connect(buttonBox, SIGNAL(accepted()), this, SLOT(OK_Click()));
-    QObject::connect(buttonBox, SIGNAL(rejected()), this, SLOT(Cancel_Click()));
+    connect(buttonBox, &QDialogButtonBox::accepted, this, &MoreDialog::OK_Click);
+    connect(buttonBox, &QDialogButtonBox::rejected, this, &MoreDialog::Cancel_Click);
 
     //now set up the list
     const QList<RecentFiles> recentFiles = appSettings().recentFiles();

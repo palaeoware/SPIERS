@@ -28,6 +28,7 @@ class NewProjectDialog : public QDialog, public Ui::NewProjectDialog
     Q_OBJECT
 public:
     NewProjectDialog(QWidget *parent = nullptr, Qt::WindowFlags f = {} );
+    ~NewProjectDialog() override;
     QString fname;
     QString notes;
     bool Cancelled;

@@ -73,7 +73,7 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
         showMessageBox("At least one mask must be left undeleted!");
         tflag = true;
         QTimer *timer = new QTimer(this);
-        connect(timer, SIGNAL(timeout()), this, SLOT(Timer()));
+        connect(timer, &QTimer::timeout, this, &DeleteMaskDialog::Timer);
         timer->start(50);
     }
 }
