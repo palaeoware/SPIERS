@@ -29,7 +29,7 @@ class MoreDialog : public QDialog, public Ui::Dialog
 public:
     MoreDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     QString fname;
-    bool Cancelled;
+    bool cancelled;
 private slots:
     void OK_Click();
     void Cancel_Click();

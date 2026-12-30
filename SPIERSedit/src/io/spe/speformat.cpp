@@ -217,11 +217,11 @@ void writeCurve(QDataStream &out, const SpeCurve &curve, int sliceCount)
     for (int slice = 0; slice < sliceCount; slice++)
     {
         const PointList &points = curve.points[slice];
-        out << points.Count;
-        for (int node = 0; node < points.Count; node++)
+        out << points.count;
+        for (int node = 0; node < points.count; node++)
         {
-            out << points.X[node];
-            out << points.Y[node];
+            out << points.x[node];
+            out << points.y[node];
         }
     }
 }
@@ -239,14 +239,14 @@ SpeCurve readCurve(QDataStream &in, int sliceCount)
     for (int slice = 0; slice < sliceCount; slice++)
     {
         PointList points;
-        in >> points.Count;
-        for (int node = 0; node < points.Count; node++)
+        in >> points.count;
+        for (int node = 0; node < points.count; node++)
         {
             double value = 0.0;
             in >> value;
-            points.X.append(value);
+            points.x.append(value);
             in >> value;
-            points.Y.append(value);
+            points.y.append(value);
         }
         curve.points.append(points);
     }
@@ -646,7 +646,7 @@ const TailField TAIL_FIELDS[] =
                 out << static_cast<quint32>(curve.points.size());
                 for (const PointList &points : curve.points)
                 {
-                    out << points.Fixed;
+                    out << points.fixed;
                 }
             }
         },
@@ -689,7 +689,7 @@ void clearCurveAutomation(SpeCurve &curve)
     curve.automaticEndSlice = -1;
     for (PointList &points : curve.points)
     {
-        points.Fixed.clear();
+        points.fixed.clear();
     }
 }
 
@@ -712,7 +712,7 @@ bool curveAutomationFits(const SpeCurve &curve)
     {
         return false;
     }
-    const int nodeCount = curve.points[curve.automaticStartSlice].Count;
+    const int nodeCount = curve.points[curve.automaticStartSlice].count;
     if (nodeCount <= 0)
     {
         return false;
@@ -720,12 +720,12 @@ bool curveAutomationFits(const SpeCurve &curve)
     for (int slice = curve.automaticStartSlice; slice <= curve.automaticEndSlice; slice++)
     {
         const PointList &points = curve.points[slice];
-        if (points.Count != nodeCount || points.Fixed.size() != nodeCount)
+        if (points.count != nodeCount || points.fixed.size() != nodeCount)
         {
             return false;
         }
     }
-    return !curve.points[curve.automaticStartSlice].Fixed.contains(char(0)) && !curve.points[curve.automaticEndSlice].Fixed.contains(char(0));
+    return !curve.points[curve.automaticStartSlice].fixed.contains(char(0)) && !curve.points[curve.automaticEndSlice].fixed.contains(char(0));
 }
 
 void readCurveAutomation(QDataStream &in, SpeData &data)
@@ -758,7 +758,7 @@ void readCurveAutomation(QDataStream &in, SpeData &data)
         }
         for (PointList &points : curve.points)
         {
-            in >> points.Fixed;
+            in >> points.fixed;
         }
         if (in.status() != QDataStream::Ok || !curveAutomationFits(curve))
         {

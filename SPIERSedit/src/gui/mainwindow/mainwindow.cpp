@@ -76,7 +76,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
         m_mlInterface = std::make_unique<MLInterface>();
     }
     bh = new BeamHardening();
-    DontRedoZoom = false;
+    dontRedoZoom = false;
     g_mainWindow = this;
     m_projectManager = new ProjectManager(this);  // Owns the project data
     // An empty Project (no files) until the first New, Open or Import, each of
@@ -238,7 +238,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     //connect other stuff
     connect(ZoomSlider, &QSlider::valueChanged, this, &MainWindow::zoomSliderChanged);
     connect(SliderPos, &QSlider::valueChanged, this, &MainWindow::moveImage);
-    connect(BrushSize, &QSpinBox::valueChanged, this, &MainWindow::brushChanged);
+    connect(brushSize, &QSpinBox::valueChanged, this, &MainWindow::brushChanged);
 
     connect(generationPanel->BoostSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostSpinBoxChanged);
     connect(generationPanel->BoostRadiusSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostRadiusSpinBoxChanged);
@@ -429,8 +429,8 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
 
     //now set up the range graphics scene
     RangeHistogramView *n = new RangeHistogramView;
-    RangeGraphicsView = (QGraphicsView *) n;
-    generationPanel->verticalLayoutRange->addWidget(RangeGraphicsView);
+    rangeGraphicsView = (QGraphicsView *) n;
+    generationPanel->verticalLayoutRange->addWidget(rangeGraphicsView);
     guiState().setRangeScene(new RangeHistogramScene);
     QGraphicsRectItem *rect = new QGraphicsRectItem(0, 0, 255, 255);
     rect->setPen(Qt::NoPen);
@@ -439,9 +439,9 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     g.setColorAt(1, Qt::white);
     rect->setBrush(QBrush(g));
     guiState().rangeScene()->addItem(rect);
-    RangeGraphicsView->setScene(guiState().rangeScene());
+    rangeGraphicsView->setScene(guiState().rangeScene());
     guiState().rangeScene()->Refresh();
-    RangeGraphicsView->fitInView(0, 0, 255, 255);
+    rangeGraphicsView->fitInView(0, 0, 255, 255);
 
     // Makes sure you can see tab labels when docked with decent size font
     g_mainWindow->setTabPosition(Qt::LeftDockWidgetArea, QTabWidget::West);
@@ -457,7 +457,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     //sends them to the graphics view
     qApp->installEventFilter(graphicsView);
 
-    ExportingImages = false;
+    exportingImages = false;
     guiState().listDoubleClickTimer().start();
 
     centerIcon = new BeamHardeningCenterIcon();
@@ -1113,13 +1113,13 @@ void MainWindow::setUpGUIFromSettings()
 
     //work out slider etc settings from currentzoom
 
-    DontRedoZoom = true; //avoid cascades on updating controls
+    dontRedoZoom = true; //avoid cascades on updating controls
     const double zoom = project->displaySettings().zoom;
     double t2 = log10(zoom * 100);
     int slider = static_cast<int>((t2 - 1.0) * 500.00);
     ZoomSpinBox->setValue(static_cast<int>(zoom * 100));
     ZoomSlider->setValue(slider);
-    DontRedoZoom = false;
+    dontRedoZoom = false;
 
     // Setting a control can change the settings (its slot), so each value is read just before
     mainToolboxPanel->MinSlider->setValue(project->displaySettings().contrastMin);
@@ -1137,7 +1137,7 @@ void MainWindow::setUpGUIFromSettings()
     if (project->currentMode() == EditMode::Recalc) actionRecalc->setChecked(true);
 
 
-    BrushSize->setValue(project->brushSettings().size);
+    brushSize->setValue(project->brushSettings().size);
 
     mainToolboxPanel->SpinUp->setValue(project->brushSettings().brightenUp);
     mainToolboxPanel->SpinDown->setValue(project->brushSettings().brightenDown);
@@ -1482,12 +1482,12 @@ void MainWindow::setUpDocks()
     l1->setMargin(5);
     toolBar->addWidget(l1);
 
-    BrushSize = new KeysafeSpinBox;
-    BrushSize->setKeyboardTracking(true);
-    BrushSize->setMinimum(1);
-    BrushSize->setMaximum(2000);
-    BrushSize->setValue(1);
-    toolBar->addWidget(BrushSize);
+    brushSize = new KeysafeSpinBox;
+    brushSize->setKeyboardTracking(true);
+    brushSize->setMinimum(1);
+    brushSize->setMaximum(2000);
+    brushSize->setValue(1);
+    toolBar->addWidget(brushSize);
 
     // A panel closed with its close button unticks its Window menu item (the flood fill panel's item is its toggleViewAction)
     m_panelMenuActions = {

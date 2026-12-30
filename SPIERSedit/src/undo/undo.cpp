@@ -114,7 +114,7 @@ CurveProperties propertiesOf(const Curve *curve)
 /// Bytes a stored point list holds
 qint64 pointsSize(const PointList &points)
 {
-    return static_cast<qint64>(points.X.size() + points.Y.size()) * static_cast<qint64>(sizeof(double)) + points.Fixed.size();
+    return static_cast<qint64>(points.x.size() + points.y.size()) * static_cast<qint64>(sizeof(double)) + points.fixed.size();
 }
 
 /// Bytes counted for each curve change on top of its points (the change and its lists)
@@ -368,7 +368,7 @@ bool applyUndoCurveChanges(Project &project, const UndoEvent &event, bool after)
                 for (int j = 0; segmentPixels && j < slices.files.count(); j++)
                 {
                     const int stored = j * slices.zsparsity;
-                    if (stored < curve->splinePoints.count() && curve->splinePoints[stored]->Count > 0) project.setFileDirty(j, true);
+                    if (stored < curve->splinePoints.count() && curve->splinePoints[stored]->count > 0) project.setFileDirty(j, true);
                 }
             }
         }

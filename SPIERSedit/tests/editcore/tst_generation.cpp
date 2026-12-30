@@ -956,7 +956,7 @@ void TestGeneration::gradientUsesTheCurveOnAZSampledSlice()
             addNode(*requireProject());
         }
     }
-    QVERIFY(requireProject()->curves()[0]->splinePoints[1 * 3]->Count > 0);
+    QVERIFY(requireProject()->curves()[0]->splinePoints[1 * 3]->count > 0);
     requireProject()->curves()[0]->closed = true;
     requireProject()->curves()[0]->filled = true;
     Harness::window()->curvesPanel->item(0)->setSelected(true);

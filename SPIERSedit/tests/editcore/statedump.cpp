@@ -268,15 +268,15 @@ void addPersistent(Dump &dump)
         for (int slice = 0; slice < curve->splinePoints.count(); slice++)
         {
             const PointList *points = curve->splinePoints.at(slice);
-            if (points->Count == 0)
+            if (points->count == 0)
             {
                 continue;
             }
             const QString slicePrefix = prefix + QStringLiteral("Slice[%1].").arg(slice);
-            dump.add(slicePrefix + QStringLiteral("Count"), points->Count);
-            dump.addDoubleList(slicePrefix + QStringLiteral("X"), points->X);
-            dump.addDoubleList(slicePrefix + QStringLiteral("Y"), points->Y);
-            dump.add(slicePrefix + QStringLiteral("Fixed"), shortHash(points->Fixed));
+            dump.add(slicePrefix + QStringLiteral("Count"), points->count);
+            dump.addDoubleList(slicePrefix + QStringLiteral("X"), points->x);
+            dump.addDoubleList(slicePrefix + QStringLiteral("Y"), points->y);
+            dump.add(slicePrefix + QStringLiteral("Fixed"), shortHash(points->fixed));
         }
     }
 

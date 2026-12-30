@@ -716,14 +716,14 @@ QStringList curveState()
         for (int slice = 0; slice < item->splinePoints.count(); slice++)
         {
             const PointList *points = item->splinePoints.at(slice);
-            if (points->Count == 0 && points->X.isEmpty() && points->Fixed.isEmpty()) continue;
+            if (points->count == 0 && points->x.isEmpty() && points->fixed.isEmpty()) continue;
             QStringList nodes;
-            for (int node = 0; node < points->X.count() && node < points->Y.count(); node++)
+            for (int node = 0; node < points->x.count() && node < points->y.count(); node++)
             {
-                nodes << QStringLiteral("%1,%2").arg(points->X.at(node), 0, 'f', 4).arg(points->Y.at(node), 0, 'f', 4);
+                nodes << QStringLiteral("%1,%2").arg(points->x.at(node), 0, 'f', 4).arg(points->y.at(node), 0, 'f', 4);
             }
-            state << QStringLiteral("  [%1] count=%2 fixed=%3 %4").arg(slice).arg(points->Count)
-                  .arg(QString::fromLatin1(points->Fixed.toHex())).arg(nodes.join(QLatin1Char(' ')));
+            state << QStringLiteral("  [%1] count=%2 fixed=%3 %4").arg(slice).arg(points->count)
+                  .arg(QString::fromLatin1(points->fixed.toHex())).arg(nodes.join(QLatin1Char(' ')));
         }
     }
     return state;
@@ -898,10 +898,10 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
     {
         requireProject()->setSelectedCurve(1);
         const PointList *points = requireProject()->curves()[1]->splinePoints[4 * zSparsity];
-        QVERIFY(points->Count > 0);
-        QVERIFY(points->Fixed.contains(char(1)));
-        guiState().setLastMouseX(qRound(points->X.at(0)));
-        guiState().setLastMouseY(qRound(points->Y.at(0)));
+        QVERIFY(points->count > 0);
+        QVERIFY(points->fixed.contains(char(1)));
+        guiState().setLastMouseX(qRound(points->x.at(0)));
+        guiState().setLastMouseY(qRound(points->y.at(0)));
         invokeSlot(command == QStringLiteral("release node") ? "on_actionMake_node_under_cursor_calculated_triggered"
                    : "on_actionMake_current_slice_nodes_calculated_triggered");
     }
@@ -941,7 +941,7 @@ void TestEditing::removeNodeAsksBeforeEmptyingASlice()
     drawNodes(0, {QPoint(20, 20), QPoint(70, 22)}); // the first click makes four nodes, the second a fifth
     const auto nodeCount = []()
     {
-        return requireProject()->curves()[0]->splinePoints[0]->Count;
+        return requireProject()->curves()[0]->splinePoints[0]->count;
     };
     QCOMPARE(nodeCount(), 5);
     const auto removeNodeAt = [](int x, int y)
@@ -1062,7 +1062,7 @@ void TestEditing::curveUndoKeepsToEachCurveAfterDeleteAndAdd()
     drawNodes(1, {QPoint(30, 30), QPoint(60, 32), QPoint(50, 60)});
     auto pointCount = [](int curve)
     {
-        return requireProject()->curves()[curve]->splinePoints[0]->Count;
+        return requireProject()->curves()[curve]->splinePoints[0]->count;
     };
 
     selectOnly(requireProject()->curves(), {0});

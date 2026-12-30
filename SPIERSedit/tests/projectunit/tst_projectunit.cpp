@@ -182,9 +182,9 @@ static SpeData sampleSpeData()
     SpeCurve curve;
     curve.name = QStringLiteral("Outline");
     PointList points;
-    points.Count = 1;
-    points.X.append(2.0);
-    points.Y.append(3.0);
+    points.count = 1;
+    points.x.append(2.0);
+    points.y.append(3.0);
     curve.points = {points, PointList()};
     data.curves.append(curve);
     return data;
@@ -1245,9 +1245,9 @@ void TestProjectUnit::appSettingsRecentFiles()
     settings.addRecentFile(QStringLiteral("a.spe"), QStringLiteral("new notes a"));
     QList<RecentFiles> recent = settings.recentFiles();
     QCOMPARE(recent.count(), 2);
-    QCOMPARE(recent[0].File, QStringLiteral("a.spe"));
-    QCOMPARE(recent[0].Notes, QStringLiteral("new notes a"));
-    QCOMPARE(recent[1].File, QStringLiteral("b.spe"));
+    QCOMPARE(recent[0].file, QStringLiteral("a.spe"));
+    QCOMPARE(recent[0].notes, QStringLiteral("new notes a"));
+    QCOMPARE(recent[1].file, QStringLiteral("b.spe"));
 
     QTemporaryDir folder;
     QVERIFY(folder.isValid());
@@ -1258,10 +1258,10 @@ void TestProjectUnit::appSettingsRecentFiles()
     reloaded.load(stored);
     recent = reloaded.recentFiles();
     QCOMPARE(recent.count(), 2);
-    QCOMPARE(recent[0].File, QStringLiteral("a.spe"));
-    QCOMPARE(recent[0].Notes, QStringLiteral("new notes a"));
-    QCOMPARE(recent[1].File, QStringLiteral("b.spe"));
-    QCOMPARE(recent[1].Notes, QStringLiteral("notes b"));
+    QCOMPARE(recent[0].file, QStringLiteral("a.spe"));
+    QCOMPARE(recent[0].notes, QStringLiteral("new notes a"));
+    QCOMPARE(recent[1].file, QStringLiteral("b.spe"));
+    QCOMPARE(recent[1].notes, QStringLiteral("notes b"));
 
     QVERIFY(reloaded.removeRecentFile(QStringLiteral("a.spe")));
     QVERIFY(!reloaded.removeRecentFile(QStringLiteral("a.spe")));
@@ -1758,7 +1758,7 @@ void TestProjectUnit::speChunksSafeToCopyAreKeptOthersSkipped()
     QVERIFY(sameChunks(read.keptChunks, {chunk(SPE_CHUNK_COPY_SAFE | 1, "kept"), chunk(SPE_CHUNK_COPY_SAFE | 3, "")}));
     QCOMPARE(read.notes, data.notes);
     QCOMPARE(read.curves.size(), 1);
-    QCOMPARE(read.curves[0].points[0].X, data.curves[0].points[0].X);
+    QCOMPARE(read.curves[0].points[0].x, data.curves[0].points[0].x);
 
     // Saved again, the kept chunks are written back unchanged
     QCOMPARE(readSpeBytes(speBytes(read)).keptChunks.size(), 2);

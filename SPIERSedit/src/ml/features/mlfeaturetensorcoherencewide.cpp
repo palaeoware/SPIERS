@@ -38,9 +38,9 @@ void MLFeatureTensorCoherenceWide::CalculateFeature(cv::Mat &mat, int sliceID, M
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, _channel, false, _arg1, static_cast<int>(TC::XX));
-    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, _channel, false, _arg1, static_cast<int>(TC::YY));
-    int xyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, _channel, false, _arg1, static_cast<int>(TC::XY));
+    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XX));
+    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::YY));
+    int xyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1, static_cast<int>(TC::XY));
 
     cv::Mat xx = data->GetWholeSliceFeature(sliceID, xxIndex);
     cv::Mat yy = data->GetWholeSliceFeature(sliceID, yyIndex);
@@ -96,9 +96,9 @@ QList<MLFeature *> MLFeatureTensorCoherenceWide::GetDependencies()
 {
     using TC = MLFeatureTensorComponentWide::TensorComponent;
     QList<MLFeature *> deps;
-    deps.append(new MLFeatureTensorComponentWide(_channel, _arg1, TC::XX));
-    deps.append(new MLFeatureTensorComponentWide(_channel, _arg1, TC::YY));
-    deps.append(new MLFeatureTensorComponentWide(_channel, _arg1, TC::XY));
+    deps.append(new MLFeatureTensorComponentWide(m_channel, m_arg1, TC::XX));
+    deps.append(new MLFeatureTensorComponentWide(m_channel, m_arg1, TC::YY));
+    deps.append(new MLFeatureTensorComponentWide(m_channel, m_arg1, TC::XY));
     return deps;
 }
 
@@ -108,7 +108,7 @@ QString MLFeatureTensorCoherenceWide::GetPrettyName()
 }
 QString MLFeatureTensorCoherenceWide::GetPrettyArgs()
 {
-    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1)));
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(m_arg1)));
 }
 QString MLFeatureTensorCoherenceWide::GetPretty3D()
 {
@@ -129,7 +129,7 @@ QString MLFeatureTensorCoherenceWide::GetTypeCodeForFile()
 }
 QString MLFeatureTensorCoherenceWide::GetArgsForFile()
 {
-    return QString("@%1").arg(_arg1);
+    return QString("@%1").arg(m_arg1);
 }
 QString MLFeatureTensorCoherenceWide::Get3DForFile()
 {

@@ -369,52 +369,52 @@ void MainWindow::modeChanged(QAction *temp2)
 
 void MainWindow::preset1()
 {
-    BrushSize->setValue(1);
+    brushSize->setValue(1);
 }
 
 void MainWindow::preset2()
 {
-    BrushSize->setValue(2);
+    brushSize->setValue(2);
 }
 
 void MainWindow::preset3()
 {
-    BrushSize->setValue(3);
+    brushSize->setValue(3);
 }
 
 void MainWindow::preset4()
 {
-    BrushSize->setValue(4);
+    brushSize->setValue(4);
 }
 
 void MainWindow::preset5()
 {
-    BrushSize->setValue(5);
+    brushSize->setValue(5);
 }
 
 void MainWindow::preset6()
 {
-    BrushSize->setValue(8);
+    brushSize->setValue(8);
 }
 
 void MainWindow::preset7()
 {
-    BrushSize->setValue(15);
+    brushSize->setValue(15);
 }
 
 void MainWindow::preset8()
 {
-    BrushSize->setValue(30);
+    brushSize->setValue(30);
 }
 
 void MainWindow::preset9()
 {
-    BrushSize->setValue(50);
+    brushSize->setValue(50);
 }
 
 void MainWindow::preset0()
 {
-    BrushSize->setValue(200);
+    brushSize->setValue(200);
 }
 
 void MainWindow::squareToggled()
@@ -443,12 +443,12 @@ void MainWindow::on_actionSegment_brush_applies_masks_triggered()
 
 void MainWindow::on_actionIncrease_Size_triggered()
 {
-    BrushSize->setValue(BrushSize->value() + 1);
+    brushSize->setValue(brushSize->value() + 1);
 }
 
 void MainWindow::on_actionDecrease_Size_triggered()
 {
-    BrushSize->setValue(BrushSize->value() - 1);
+    brushSize->setValue(brushSize->value() - 1);
 }
 
 void MainWindow::on_actionSegment_brush_applies_locks_triggered()

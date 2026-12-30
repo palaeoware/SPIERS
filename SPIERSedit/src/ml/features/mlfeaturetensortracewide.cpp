@@ -38,18 +38,18 @@ void MLFeatureTensorTraceWide::CalculateFeature(cv::Mat &mat, int sliceID, MLCac
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, _channel, false, _arg1,
+    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1,
                                            static_cast<int>(TC::XX));
-    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, _channel, false, _arg1,
+    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1,
                                            static_cast<int>(TC::YY));
 
     cv::Mat xx = data->GetWholeSliceFeature(sliceID, xxIndex);
     cv::Mat yy = data->GetWholeSliceFeature(sliceID, yyIndex);
 
     cv::Mat zz;
-    if (_is3D)
+    if (m_is3D)
     {
-        int zzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, _channel, false, _arg1,
+        int zzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Tensor_component_wide, m_channel, false, m_arg1,
                                                static_cast<int>(TC::ZZ));
         zz = data->GetWholeSliceFeature(sliceID, zzIndex);
     }
@@ -62,11 +62,11 @@ void MLFeatureTensorTraceWide::CalculateFeature(cv::Mat &mat, int sliceID, MLCac
 
         const float *xxRow = xx.ptr<float>(y);
         const float *yyRow = yy.ptr<float>(y);
-        const float *zzRow = _is3D ? zz.ptr<float>(y) : nullptr;
+        const float *zzRow = m_is3D ? zz.ptr<float>(y) : nullptr;
         float *outRow = mat.ptr<float>(y);
 
         for (int x = 0; x < geometry.fwidth; ++x)
-            outRow[x] = _is3D ? (xxRow[x] + yyRow[x] + zzRow[x]) : (xxRow[x] + yyRow[x]);
+            outRow[x] = m_is3D ? (xxRow[x] + yyRow[x] + zzRow[x]) : (xxRow[x] + yyRow[x]);
     }
 }
 
@@ -89,10 +89,10 @@ QList<MLFeature *> MLFeatureTensorTraceWide::GetDependencies()
 {
     using TC = MLFeatureTensorComponentWide::TensorComponent;
     QList<MLFeature *> deps;
-    deps.append(new MLFeatureTensorComponentWide(_channel, _arg1, TC::XX));
-    deps.append(new MLFeatureTensorComponentWide(_channel, _arg1, TC::YY));
-    if (_is3D)
-        deps.append(new MLFeatureTensorComponentWide(_channel, _arg1, TC::ZZ));
+    deps.append(new MLFeatureTensorComponentWide(m_channel, m_arg1, TC::XX));
+    deps.append(new MLFeatureTensorComponentWide(m_channel, m_arg1, TC::YY));
+    if (m_is3D)
+        deps.append(new MLFeatureTensorComponentWide(m_channel, m_arg1, TC::ZZ));
     return deps;
 }
 
@@ -102,11 +102,11 @@ QString MLFeatureTensorTraceWide::GetPrettyName()
 }
 QString MLFeatureTensorTraceWide::GetPrettyArgs()
 {
-    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(_arg1)));
+    return QString("sigma=%1").arg(std::pow(2.0f, static_cast<float>(m_arg1)));
 }
 QString MLFeatureTensorTraceWide::GetPretty3D()
 {
-    return _is3D ? "3D" : "2D";
+    return m_is3D ? "3D" : "2D";
 }
 int MLFeatureTensorTraceWide::GetDependencyDepth()
 {
@@ -123,11 +123,11 @@ QString MLFeatureTensorTraceWide::GetTypeCodeForFile()
 }
 QString MLFeatureTensorTraceWide::GetArgsForFile()
 {
-    return QString("@%1").arg(_arg1);
+    return QString("@%1").arg(m_arg1);
 }
 QString MLFeatureTensorTraceWide::Get3DForFile()
 {
-    return _is3D ? "3" : "2";
+    return m_is3D ? "3" : "2";
 }
 QString MLFeatureTensorTraceWide::GetArg1SetupString(int v)
 {

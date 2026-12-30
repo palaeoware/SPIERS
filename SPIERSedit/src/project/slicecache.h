@@ -35,8 +35,8 @@ class CacheGreyData
 public:
     CacheGreyData();
     ~CacheGreyData();
-    QImage *Data;                  /// Uncompressed copy, owned here; never one of the project's grey arrays
-    QByteArray *CompressedData;    /// PNG bytes when cache compression is on
+    QImage *data;                  /// Uncompressed copy, owned here; never one of the project's grey arrays
+    QByteArray *compressedData;    /// PNG bytes when cache compression is on
 };
 
 /**
@@ -52,14 +52,14 @@ public:
     void CalcMySize();
     void Blank(int fnum, int segmentCount);
 
-    QImage *ColData;
-    QByteArray *ColDataCompressed;
-    QByteArray *Locks;
-    QByteArray *Masks;
-    QList<CacheGreyData *> GreyData;
-    int Filenum;
-    QDateTime LastUsed;
-    int Size;
+    QImage *colData;
+    QByteArray *colDataCompressed;
+    QByteArray *locks;
+    QByteArray *masks;
+    QList<CacheGreyData *> greyData;
+    int fileNumber;
+    QDateTime lastUsed;
+    int size;
 };
 
 /**

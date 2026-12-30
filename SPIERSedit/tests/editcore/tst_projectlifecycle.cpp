@@ -1286,8 +1286,8 @@ void TestProjectLifecycle::fileNotesFollowTheProject()
     {
         QString stored = requireProject()->fileNotes();
         const QList<RecentFiles> recentFiles = appSettings().recentFiles();
-        QString recent = recentFiles.isEmpty() ? QStringLiteral("<none>") : recentFiles.first().Notes;
-        QString recentFile = recentFiles.isEmpty() ? QString() : QFileInfo(recentFiles.first().File).fileName();
+        QString recent = recentFiles.isEmpty() ? QStringLiteral("<none>") : recentFiles.first().notes;
+        QString recentFile = recentFiles.isEmpty() ? QString() : QFileInfo(recentFiles.first().file).fileName();
         return {
             when + QStringLiteral(" FileNotes = ") + stored.replace(QLatin1Char('\n'), QStringLiteral("\\n")),
             when + QStringLiteral(" recent[0] = ") + recentFile + QStringLiteral(" : ") + recent.replace(QLatin1Char('\n'), QStringLiteral("\\n"))};
@@ -1874,7 +1874,7 @@ QString sliceCacheContents(int slice)
     const Cache *entry = nullptr;
     for (const Cache *candidate : std::as_const(cache.entries))
     {
-        if (candidate->Filenum == slice)
+        if (candidate->fileNumber == slice)
         {
             entry = candidate;
         }
@@ -1886,22 +1886,22 @@ QString sliceCacheContents(int slice)
     const ProjectGeometry geometry = requireProject()->geometry();
     const qsizetype pixels = static_cast<qsizetype>(geometry.fwidth) * geometry.fheight;
     QString colour = QStringLiteral("none");
-    if (entry->ColData != nullptr)
+    if (entry->colData != nullptr)
     {
         colour = QStringLiteral("image");
     }
-    else if (entry->ColDataCompressed != nullptr)
+    else if (entry->colDataCompressed != nullptr)
     {
-        colour = entry->ColDataCompressed->startsWith("\x89PNG") ? QStringLiteral("png") : QStringLiteral("jpg");
+        colour = entry->colDataCompressed->startsWith("\x89PNG") ? QStringLiteral("png") : QStringLiteral("jpg");
     }
     QStringList segments;
-    for (const CacheGreyData *grey : entry->GreyData)
+    for (const CacheGreyData *grey : entry->greyData)
     {
-        segments << (grey->Data != nullptr ? QStringLiteral("image") : grey->CompressedData != nullptr ? QStringLiteral("png") : QStringLiteral("none"));
+        segments << (grey->data != nullptr ? QStringLiteral("image") : grey->compressedData != nullptr ? QStringLiteral("png") : QStringLiteral("none"));
     }
     return QStringLiteral("colour %1, masks %2, locks %3, segments %4")
-           .arg(colour, entry->Masks != nullptr ? storedForm(entry->Masks->size(), pixels) : QStringLiteral("none"),
-                entry->Locks != nullptr ? storedForm(entry->Locks->size(), pixels * 2) : QStringLiteral("none"), segments.join(QStringLiteral(", ")));
+           .arg(colour, entry->masks != nullptr ? storedForm(entry->masks->size(), pixels) : QStringLiteral("none"),
+                entry->locks != nullptr ? storedForm(entry->locks->size(), pixels * 2) : QStringLiteral("none"), segments.join(QStringLiteral(", ")));
 }
 
 /// Whether @p first and @p second have the same pixels (not the row padding)
@@ -2659,14 +2659,14 @@ void TestProjectLifecycle::importLegacyCurves()
         {
             const PointList *points = curves[curve]->splinePoints[slice];
             const int expected = slice == damagedSlice ? 0 : slice + curve + 1;
-            QCOMPARE(points->Count, expected);
-            QCOMPARE(points->X.count(), expected);
-            QCOMPARE(points->Y.count(), expected);
+            QCOMPARE(points->count, expected);
+            QCOMPARE(points->x.count(), expected);
+            QCOMPARE(points->y.count(), expected);
             for (int point = 0; point < expected; point++)
             {
                 const QPointF value = legacyCurvePoint(slice, curve, point);
-                QCOMPARE(points->X[point], value.x());
-                QCOMPARE(points->Y[point], value.y());
+                QCOMPARE(points->x[point], value.x());
+                QCOMPARE(points->y[point], value.y());
             }
         }
     }
@@ -3362,7 +3362,7 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
         lines << QStringLiteral("3D brush ticked = %1").arg(window->action3D_Brush->isChecked());
         lines << QStringLiteral("Applies masks ticked = %1").arg(window->actionSegment_brush_applies_masks->isChecked());
         lines << QStringLiteral("Applies locks ticked = %1").arg(window->actionSegment_brush_applies_locks->isChecked());
-        lines << QStringLiteral("Brush pixels = %1").arg(guiState().brush().PixelCount);
+        lines << QStringLiteral("Brush pixels = %1").arg(guiState().brush().pixelCount);
         return lines;
     };
     VERIFY_GOLDEN(QStringLiteral("lifecycle_brush_shown"), shown());
@@ -3783,7 +3783,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
         const QList<RecentFiles> recentFiles = appSettings().recentFiles();
         for (const RecentFiles &recent : recentFiles)
         {
-            entries << QFileInfo(recent.File).fileName() + QStringLiteral(" (") + recent.Notes + QLatin1Char(')');
+            entries << QFileInfo(recent.file).fileName() + QStringLiteral(" (") + recent.notes + QLatin1Char(')');
         }
         lines << label + QStringLiteral(": ") + entries.join(QStringLiteral(", "));
     };
@@ -3879,7 +3879,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     bool same = readBack.count() == written.count();
     for (int i = 0; same && i < written.count(); i++)
     {
-        same = readBack[i].File == written[i].File && readBack[i].Notes == written[i].Notes;
+        same = readBack[i].file == written[i].file && readBack[i].notes == written[i].notes;
     }
     lines << QStringLiteral("read back %1 files, same as written = %2").arg(readBack.count()).arg(same);
 
@@ -3957,7 +3957,7 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
 
     tick(QStringLiteral("good file with backslashes"), QDir::toNativeSeparators(speFile).replace(QLatin1Char('/'), QLatin1Char('\\')));
     lines << QStringLiteral("full settings file name = %1").arg(relative(requireProject()->fullSettingsFileName()));
-    lines << QStringLiteral("recent[0] = %1").arg(relative(appSettings().recentFiles().value(0).File));
+    lines << QStringLiteral("recent[0] = %1").arg(relative(appSettings().recentFiles().value(0).file));
 
     VERIFY_GOLDEN(QStringLiteral("lifecycle_launch_file"), lines);
     QVERIFY(guiState().active());

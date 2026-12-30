@@ -35,7 +35,7 @@ void MLFeatureSquareIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCac
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, _channel, false, 0, 0);
+    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
     cv::Mat slice = data->GetWholeSliceFeature(sliceID, idx);
 
     for (int y = 0; y < geometry.fheight; ++y)
@@ -71,7 +71,7 @@ bool MLFeatureSquareIntensity::CalculateFeatureROI(
 
     const int intensityIndex = data->GetIndexForFeature(
                                    MLFeature::FeatureType::Intensity,
-                                   _channel,
+                                   m_channel,
                                    false,
                                    0,
                                    0);
@@ -108,7 +108,7 @@ bool MLFeatureSquareIntensity::CalculateFeatureROI(
 QList<MLFeature *> MLFeatureSquareIntensity::GetDependencies()
 {
     QList<MLFeature *> deps;
-    deps.append(new MLFeatureIntensity(_channel));
+    deps.append(new MLFeatureIntensity(m_channel));
     return deps;
 }
 

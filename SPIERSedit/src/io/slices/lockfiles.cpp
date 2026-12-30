@@ -24,7 +24,7 @@
 
 #include <QMutexLocker>
 
-static const WorkingByteFile LOCKS_FILE = {QStringLiteral("locks"), 2, &locksFilePath, &Cache::Locks, false, false}; /// See WorkingByteFile
+static const WorkingByteFile LOCKS_FILE = {QStringLiteral("locks"), 2, &locksFilePath, &Cache::locks, false, false}; /// See WorkingByteFile
 
 void writeLocksFileDirect(Project &project, int fnum, QByteArray array)
 {

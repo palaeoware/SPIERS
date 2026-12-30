@@ -31,7 +31,7 @@ public:
     ~NewProjectDialog() override;
     QString fname;
     QString notes;
-    bool Cancelled;
+    bool cancelled;
     void HideCopy();
     QStringList getFiles() const;
     double pixPerMM() const;

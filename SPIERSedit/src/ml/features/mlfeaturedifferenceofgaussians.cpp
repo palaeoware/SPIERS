@@ -28,9 +28,9 @@ MLFeatureDifferenceOfGaussians::MLFeatureDifferenceOfGaussians(Channel channel, 
 void MLFeatureDifferenceOfGaussians::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
     int feature1 = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian,
-                                            _channel, _is3D, _arg1, 0);
+                                            m_channel, m_is3D, m_arg1, 0);
     int feature2 = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian,
-                                            _channel, _is3D, _arg2, 0);
+                                            m_channel, m_is3D, m_arg2, 0);
     CalcFeatureDifferenceOfFeatures(mat, sliceID, data, feature1, feature2);
 }
 
@@ -42,15 +42,15 @@ bool MLFeatureDifferenceOfGaussians::CalculateFeatureROI(
 {
     const int feature1 = data->GetIndexForFeature(
                              MLFeature::FeatureType::Gaussian,
-                             _channel,
-                             _is3D,
-                             _arg1,
+                             m_channel,
+                             m_is3D,
+                             m_arg1,
                              0);
     const int feature2 = data->GetIndexForFeature(
                              MLFeature::FeatureType::Gaussian,
-                             _channel,
-                             _is3D,
-                             _arg2,
+                             m_channel,
+                             m_is3D,
+                             m_arg2,
                              0);
     CalcFeatureDifferenceOfFeaturesROI(
         mat,
@@ -66,8 +66,8 @@ QList<MLFeature *> MLFeatureDifferenceOfGaussians::GetDependencies()
 {
     QList<MLFeature *> deps;
 
-    deps.append(new MLFeatureGaussian(_channel, _is3D, _arg1));
-    deps.append(new MLFeatureGaussian(_channel, _is3D, _arg2));
+    deps.append(new MLFeatureGaussian(m_channel, m_is3D, m_arg1));
+    deps.append(new MLFeatureGaussian(m_channel, m_is3D, m_arg2));
     return deps;
 }
 
@@ -79,14 +79,14 @@ QString MLFeatureDifferenceOfGaussians::GetPrettyName()
 QString MLFeatureDifferenceOfGaussians::GetPrettyArgs()
 {
     return QString("(%1-%2)")
-           .arg(pow(2.0f, _arg1))
-           .arg(pow(2.0f, _arg2));
+           .arg(pow(2.0f, m_arg1))
+           .arg(pow(2.0f, m_arg2));
 
 }
 
 QString MLFeatureDifferenceOfGaussians::GetPretty3D()
 {
-    if (_is3D)
+    if (m_is3D)
         return "3D";
     else
         return "2D";
@@ -99,12 +99,12 @@ QString MLFeatureDifferenceOfGaussians::GetTypeCodeForFile()
 
 QString MLFeatureDifferenceOfGaussians::GetArgsForFile()
 {
-    return QString("@%1@%2").arg(_arg1).arg(_arg2);
+    return QString("@%1@%2").arg(m_arg1).arg(m_arg2);
 }
 
 QString MLFeatureDifferenceOfGaussians::Get3DForFile()
 {
-    if (_is3D)
+    if (m_is3D)
         return "3";
     else
         return "2";
@@ -113,7 +113,7 @@ QString MLFeatureDifferenceOfGaussians::Get3DForFile()
 
 int MLFeatureDifferenceOfGaussians::GetDependencyDepth()
 {
-    if (_is3D)
+    if (m_is3D)
         return 3;  //=>gau3=>gau2>=int
     else
         return 2;

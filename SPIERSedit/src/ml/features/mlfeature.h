@@ -94,12 +94,13 @@ public:
     static MLFeature *CreateFromData(FeatureType type, Channel channel, bool is3D, int arg1, int arg2);
     virtual int GetMinMaxForArgs(int arg, bool max);
 protected:
-    FeatureType _type;
-    Channel _channel;
-    bool _isSelected = false;
-    bool _is3D;
-    int _arg1, _arg2;
-    int _importancePercent;
+    FeatureType m_type;
+    Channel m_channel;
+    bool m_isSelected = false;
+    bool m_is3D;
+    int m_arg1;
+    int m_arg2;
+    int m_importancePercent;
 
     virtual QString GetTypeCodeForFile() = 0;
     QString GetChannelCodeForFile();

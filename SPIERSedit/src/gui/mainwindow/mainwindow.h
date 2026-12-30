@@ -645,13 +645,13 @@ private:
     QSpinBox *maskFloodFillGrabCutIterationsSpinBox;
     QSpinBox *maskFloodFillSegmentationInfluenceSpinBox;
 
-    QSpinBox *ZoomBox;           /// Spin box embedded in the toolbar for direct zoom entry.
-    QSpinBox *BrushSize;         /// Spin box embedded in the toolbar for direct brush-size entry.
-    QList<double> OldStretches;  /// Saved dock stretch factors used by fixUpStretches().
-    QGraphicsView *RangeGraphicsView; /// Graphics view used to display the slice-range histogram.
+    QSpinBox *zoomBox;           /// Spin box embedded in the toolbar for direct zoom entry.
+    QSpinBox *brushSize;         /// Spin box embedded in the toolbar for direct brush-size entry.
+    QList<double> oldStretches;  /// Saved dock stretch factors used by fixUpStretches().
+    QGraphicsView *rangeGraphicsView; /// Graphics view used to display the slice-range histogram.
 
-    bool DontRedoZoom;           /// Guard flag that prevents recursive zoom-change handling.
-    bool ExportingImages;        /// True while an image-set export is in progress.
+    bool dontRedoZoom;           /// Guard flag that prevents recursive zoom-change handling.
+    bool exportingImages;        /// True while an image-set export is in progress.
     bool m_projectReplacementBlocked = false;              /// See blockProjectReplacement()
     QList<QPair<QAction *, bool>> m_enabledBeforeBlocking; /// The replacing commands' enabled states when blocked
 

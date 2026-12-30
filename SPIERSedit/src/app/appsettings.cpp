@@ -68,8 +68,8 @@ void AppSettings::load(QSettings &settings)
     {
         settings.setArrayIndex(i);
         RecentFiles recent;
-        recent.File = settings.value("FileName").toString();
-        recent.Notes = settings.value("FileNotes").toString();
+        recent.file = settings.value("FileName").toString();
+        recent.notes = settings.value("FileNotes").toString();
         m_recentFiles.append(recent);
     }
     settings.endArray();
@@ -94,8 +94,8 @@ void AppSettings::save(QSettings &settings) const
     for (int i = 0; i < m_recentFiles.size(); ++i)
     {
         settings.setArrayIndex(i);
-        settings.setValue("FileName", m_recentFiles.at(i).File);
-        settings.setValue("FileNotes", m_recentFiles.at(i).Notes);
+        settings.setValue("FileName", m_recentFiles.at(i).file);
+        settings.setValue("FileNotes", m_recentFiles.at(i).notes);
     }
     settings.endArray();
 
@@ -220,8 +220,8 @@ void AppSettings::addRecentFile(const QString &file, const QString &notes)
 {
     removeRecentFile(file);
     RecentFiles recent;
-    recent.File = file;
-    recent.Notes = notes;
+    recent.file = file;
+    recent.notes = notes;
     m_recentFiles.prepend(recent);
 }
 
@@ -229,7 +229,7 @@ bool AppSettings::removeRecentFile(const QString &file)
 {
     for (int i = 0; i < m_recentFiles.count(); i++)
     {
-        if (m_recentFiles[i].File == file)
+        if (m_recentFiles[i].file == file)
         {
             m_recentFiles.removeAt(i);
             return true;

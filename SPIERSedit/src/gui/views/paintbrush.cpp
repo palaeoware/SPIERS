@@ -73,7 +73,7 @@ void PaintBrush::resize(int size, Shape shape, double offset)
     if (shape == Shape::Ball && offset == 0.0 && size <= 3)
     {
         resize(size, Shape::Round, 0.0);
-        for (int i = 0; i < Dist.count(); i++) Dist[i] = 0; //no soft edge in 3D, as below
+        for (int i = 0; i < dist.count(); i++) dist[i] = 0; //no soft edge in 3D, as below
         return;
     }
 
@@ -81,24 +81,24 @@ void PaintBrush::resize(int size, Shape shape, double offset)
     int d = size * size;
     int d2;
     bool flag;
-    Radius = size;
+    radius = size;
     //clear everything
-    Xpos.clear();
-    Ypos.clear();
-    Soft.clear();
-    PixelCount = 0;
-    LeftLinesX.clear();
-    RightLinesX.clear();
-    TopLinesX.clear();
-    BottomLinesX.clear();
-    LeftLinesY.clear();
-    RightLinesY.clear();
-    TopLinesY.clear();
-    BottomLinesY.clear();
-    LeftLinesCount = 0;
-    RightLinesCount = 0;
-    TopLinesCount = 0;
-    BottomLinesCount = 0;
+    xPos.clear();
+    yPos.clear();
+    soft.clear();
+    pixelCount = 0;
+    leftLinesX.clear();
+    rightLinesX.clear();
+    topLinesX.clear();
+    bottomLinesX.clear();
+    leftLinesY.clear();
+    rightLinesY.clear();
+    topLinesY.clear();
+    bottomLinesY.clear();
+    leftLinesCount = 0;
+    rightLinesCount = 0;
+    topLinesCount = 0;
+    bottomLinesCount = 0;
 
     if (shape == Shape::Square)
     {
@@ -107,36 +107,36 @@ void PaintBrush::resize(int size, Shape shape, double offset)
             {
                 if (x == (0 - (size - 1)))
                 {
-                    LeftLinesX << x;
-                    LeftLinesY << y;
-                    LeftLinesCount++;
+                    leftLinesX << x;
+                    leftLinesY << y;
+                    leftLinesCount++;
                 }
                 if (x >= (size - 1))
                 {
-                    RightLinesX << x;
-                    RightLinesY << y;
-                    RightLinesCount++;
+                    rightLinesX << x;
+                    rightLinesY << y;
+                    rightLinesCount++;
                 }
-                Xpos << x;
-                Ypos << y;
-                PixelCount++;
+                xPos << x;
+                yPos << y;
+                pixelCount++;
             }
 
         //now put in tops and bottoms
         for (x = 0 - (size - 1); x < size; x++)
         {
-            TopLinesX << x;
-            TopLinesY << (0 - (size - 1));
-            TopLinesCount++;
-            BottomLinesX << x;
-            BottomLinesY << (size - 1);
-            BottomLinesCount++;
+            topLinesX << x;
+            topLinesY << (0 - (size - 1));
+            topLinesCount++;
+            bottomLinesX << x;
+            bottomLinesY << (size - 1);
+            bottomLinesCount++;
         }
 
         //soft edge dist array
-        Dist.clear();
-        for (int i = 0; i < PixelCount; i++)
-            Dist.append(qMax(qAbs(Xpos[i]), qAbs(Ypos[i])));
+        dist.clear();
+        for (int i = 0; i < pixelCount; i++)
+            dist.append(qMax(qAbs(xPos[i]), qAbs(yPos[i])));
 
     }
     else if (shape == Shape::Round)
@@ -145,143 +145,143 @@ void PaintBrush::resize(int size, Shape shape, double offset)
         if (size == 2)
         {
             //cross
-            LeftLinesX << -1;
-            LeftLinesY << 0;
-            LeftLinesCount++;
-            LeftLinesX << 0;
-            LeftLinesY << 1;
-            LeftLinesCount++;
-            LeftLinesX << 0;
-            LeftLinesY << -1;
-            LeftLinesCount++;
-            RightLinesX << 1;
-            RightLinesY << 0;
-            RightLinesCount++;
-            RightLinesX << 0;
-            RightLinesY << 1;
-            RightLinesCount++;
-            RightLinesX << 0;
-            RightLinesY << -1;
-            RightLinesCount++;
-            TopLinesX << 0;
-            TopLinesY << -1;
-            TopLinesCount++;
-            TopLinesX << -1;
-            TopLinesY << 0;
-            TopLinesCount++;
-            TopLinesX << 1;
-            TopLinesY << 0;
-            TopLinesCount++;
-            BottomLinesX << 0;
-            BottomLinesY << 1;
-            BottomLinesCount++;
-            BottomLinesX << -1;
-            BottomLinesY << 0;
-            BottomLinesCount++;
-            BottomLinesX << 1;
-            BottomLinesY << 0;
-            BottomLinesCount++;
-            Xpos << 0;
-            Ypos << -1;
-            Xpos << 0;
-            Ypos << 0;
-            Xpos << 0;
-            Ypos << 1;
-            Xpos << -1;
-            Ypos << 0;
-            Xpos << 1;
-            Ypos << 0;
-            PixelCount = 5;
+            leftLinesX << -1;
+            leftLinesY << 0;
+            leftLinesCount++;
+            leftLinesX << 0;
+            leftLinesY << 1;
+            leftLinesCount++;
+            leftLinesX << 0;
+            leftLinesY << -1;
+            leftLinesCount++;
+            rightLinesX << 1;
+            rightLinesY << 0;
+            rightLinesCount++;
+            rightLinesX << 0;
+            rightLinesY << 1;
+            rightLinesCount++;
+            rightLinesX << 0;
+            rightLinesY << -1;
+            rightLinesCount++;
+            topLinesX << 0;
+            topLinesY << -1;
+            topLinesCount++;
+            topLinesX << -1;
+            topLinesY << 0;
+            topLinesCount++;
+            topLinesX << 1;
+            topLinesY << 0;
+            topLinesCount++;
+            bottomLinesX << 0;
+            bottomLinesY << 1;
+            bottomLinesCount++;
+            bottomLinesX << -1;
+            bottomLinesY << 0;
+            bottomLinesCount++;
+            bottomLinesX << 1;
+            bottomLinesY << 0;
+            bottomLinesCount++;
+            xPos << 0;
+            yPos << -1;
+            xPos << 0;
+            yPos << 0;
+            xPos << 0;
+            yPos << 1;
+            xPos << -1;
+            yPos << 0;
+            xPos << 1;
+            yPos << 0;
+            pixelCount = 5;
         }
         else if (size == 3)
         {
             //cross
-            LeftLinesX << -1;
-            LeftLinesY << -2;
-            LeftLinesCount++;
-            LeftLinesX << -2;
-            LeftLinesY << -1;
-            LeftLinesCount++;
-            LeftLinesX << -2;
-            LeftLinesY << 0;
-            LeftLinesCount++;
-            LeftLinesX << -2;
-            LeftLinesY << 1;
-            LeftLinesCount++;
-            LeftLinesX << -1;
-            LeftLinesY << 2;
-            LeftLinesCount++;
+            leftLinesX << -1;
+            leftLinesY << -2;
+            leftLinesCount++;
+            leftLinesX << -2;
+            leftLinesY << -1;
+            leftLinesCount++;
+            leftLinesX << -2;
+            leftLinesY << 0;
+            leftLinesCount++;
+            leftLinesX << -2;
+            leftLinesY << 1;
+            leftLinesCount++;
+            leftLinesX << -1;
+            leftLinesY << 2;
+            leftLinesCount++;
 
-            RightLinesX << 1;
-            RightLinesY << -2;
-            RightLinesCount++;
-            RightLinesX << 2;
-            RightLinesY << -1;
-            RightLinesCount++;
-            RightLinesX << 2;
-            RightLinesY << 0;
-            RightLinesCount++;
-            RightLinesX << 2;
-            RightLinesY << 1;
-            RightLinesCount++;
-            RightLinesX << 1;
-            RightLinesY << 2;
-            RightLinesCount++;
+            rightLinesX << 1;
+            rightLinesY << -2;
+            rightLinesCount++;
+            rightLinesX << 2;
+            rightLinesY << -1;
+            rightLinesCount++;
+            rightLinesX << 2;
+            rightLinesY << 0;
+            rightLinesCount++;
+            rightLinesX << 2;
+            rightLinesY << 1;
+            rightLinesCount++;
+            rightLinesX << 1;
+            rightLinesY << 2;
+            rightLinesCount++;
 
-            TopLinesX << -2;
-            TopLinesY << -1;
-            TopLinesCount++;
-            TopLinesX << -1;
-            TopLinesY << -2;
-            TopLinesCount++;
-            TopLinesX << 0;
-            TopLinesY << -2;
-            TopLinesCount++;
-            TopLinesX << 1;
-            TopLinesY << -2;
-            TopLinesCount++;
-            TopLinesX << 2;
-            TopLinesY << -1;
-            TopLinesCount++;
+            topLinesX << -2;
+            topLinesY << -1;
+            topLinesCount++;
+            topLinesX << -1;
+            topLinesY << -2;
+            topLinesCount++;
+            topLinesX << 0;
+            topLinesY << -2;
+            topLinesCount++;
+            topLinesX << 1;
+            topLinesY << -2;
+            topLinesCount++;
+            topLinesX << 2;
+            topLinesY << -1;
+            topLinesCount++;
 
-            BottomLinesX << -2;
-            BottomLinesY << 1;
-            BottomLinesCount++;
-            BottomLinesX << -1;
-            BottomLinesY << 2;
-            BottomLinesCount++;
-            BottomLinesX << 0;
-            BottomLinesY << 2;
-            BottomLinesCount++;
-            BottomLinesX << 1;
-            BottomLinesY << 2;
-            BottomLinesCount++;
-            BottomLinesX << 2;
-            BottomLinesY << 1;
-            BottomLinesCount++;
+            bottomLinesX << -2;
+            bottomLinesY << 1;
+            bottomLinesCount++;
+            bottomLinesX << -1;
+            bottomLinesY << 2;
+            bottomLinesCount++;
+            bottomLinesX << 0;
+            bottomLinesY << 2;
+            bottomLinesCount++;
+            bottomLinesX << 1;
+            bottomLinesY << 2;
+            bottomLinesCount++;
+            bottomLinesX << 2;
+            bottomLinesY << 1;
+            bottomLinesCount++;
 
-            Xpos << -2;
-            Ypos << -1;
-            Xpos << -2;
-            Ypos << 0;
-            Xpos << -2;
-            Ypos << 1;
-            Xpos << 2;
-            Ypos << -1;
-            Xpos << 2;
-            Ypos << 0;
-            Xpos << 2;
-            Ypos << 1;
+            xPos << -2;
+            yPos << -1;
+            xPos << -2;
+            yPos << 0;
+            xPos << -2;
+            yPos << 1;
+            xPos << 2;
+            yPos << -1;
+            xPos << 2;
+            yPos << 0;
+            xPos << 2;
+            yPos << 1;
             for (int i = 0; i < 5; i++)
             {
-                Xpos << 1;
-                Ypos << i - 2;
-                Xpos << 0;
-                Ypos << i - 2;
-                Xpos << -1;
-                Ypos << i - 2;
+                xPos << 1;
+                yPos << i - 2;
+                xPos << 0;
+                yPos << i - 2;
+                xPos << -1;
+                yPos << i - 2;
             }
-            PixelCount = 21;
+            pixelCount = 21;
         }
 
         else
@@ -297,29 +297,29 @@ void PaintBrush::resize(int size, Shape shape, double offset)
                     {
                         if (!flag)   //first one
                         {
-                            LeftLinesX << x;
-                            LeftLinesY << y;
-                            LeftLinesCount++;
+                            leftLinesX << x;
+                            leftLinesY << y;
+                            leftLinesCount++;
                             flag = true;
                         }
-                        Xpos << x;
-                        Ypos << y;
-                        PixelCount++;
+                        xPos << x;
+                        yPos << y;
+                        pixelCount++;
                     }
                     else if (flag)     //run off end - LAST pixel should be edge
                     {
                         flag = false;
-                        RightLinesX << (x - 1);
-                        RightLinesY << y;
-                        RightLinesCount++;
+                        rightLinesX << (x - 1);
+                        rightLinesY << y;
+                        rightLinesCount++;
                     }
                 }
                 //if flag is still true need to set right still
                 if (flag)
                 {
-                    RightLinesX << (x - 1);
-                    RightLinesY << y;
-                    RightLinesCount++;
+                    rightLinesX << (x - 1);
+                    rightLinesY << y;
+                    rightLinesCount++;
                     flag = true;
                 }
 
@@ -337,26 +337,26 @@ void PaintBrush::resize(int size, Shape shape, double offset)
                     {
                         if (!flag)   //first one
                         {
-                            TopLinesX << x;
-                            TopLinesY << y;
-                            TopLinesCount++;
+                            topLinesX << x;
+                            topLinesY << y;
+                            topLinesCount++;
                             flag = true;
                         }
                     }
                     else if (flag)     //run off end - LAST pixel should be edge
                     {
                         flag = false;
-                        BottomLinesX << x;
-                        BottomLinesY << (y - 1);
-                        BottomLinesCount++;
+                        bottomLinesX << x;
+                        bottomLinesY << (y - 1);
+                        bottomLinesCount++;
                     }
                 }
                 //if flag is still true need to set right still
                 if (flag)
                 {
-                    BottomLinesX << x;
-                    BottomLinesY << (y - 1);
-                    BottomLinesCount++;
+                    bottomLinesX << x;
+                    bottomLinesY << (y - 1);
+                    bottomLinesCount++;
                     flag = true;
                 }
 
@@ -364,15 +364,15 @@ void PaintBrush::resize(int size, Shape shape, double offset)
         }
 
         //soft edge dist array
-        Dist.clear();
-        for (int i = 0; i < PixelCount; i++)
-            Dist.append(sqrt(static_cast<double>(Xpos[i]*Xpos[i] + Ypos[i]*Ypos[i])));
+        dist.clear();
+        for (int i = 0; i < pixelCount; i++)
+            dist.append(sqrt(static_cast<double>(xPos[i]*xPos[i] + yPos[i]*yPos[i])));
 
     }
     else if (shape == Shape::Cube || shape == Shape::Ball)
     {
         //3d shapes
-        ThreeDBrushPixels(&Xpos, &Ypos, &PixelCount, offset, shape);
+        ThreeDBrushPixels(&xPos, &yPos, &pixelCount, offset, shape);
 
         const ProjectBrushSettings brushSettings = project->brushSettings();
         int max = qMax(qMax(brushSettings.size, brushSettings.sizeY), brushSettings.sizeZ);
@@ -382,7 +382,7 @@ void PaintBrush::resize(int size, Shape shape, double offset)
         {
             QList <int> TY;
             int i = -1;
-            while ((i = Xpos.indexOf(x, i + 1)) != -1) TY.append(Ypos[i]);
+            while ((i = xPos.indexOf(x, i + 1)) != -1) TY.append(yPos[i]);
 
             if (TY.count())
             {
@@ -394,23 +394,23 @@ void PaintBrush::resize(int size, Shape shape, double offset)
                     if (y != last + 1)
                     {
                         //top line
-                        TopLinesX << x;
-                        TopLinesY << y;
-                        TopLinesCount++;
+                        topLinesX << x;
+                        topLinesY << y;
+                        topLinesCount++;
                         if (on)   //also need to close last one
                         {
-                            BottomLinesX << x;
-                            BottomLinesY << last;
-                            BottomLinesCount++;
+                            bottomLinesX << x;
+                            bottomLinesY << last;
+                            bottomLinesCount++;
                         }
                     }
                     last = y;
                     on = true;
                 }
                 //and closing line
-                BottomLinesX << x;
-                BottomLinesY << last;
-                BottomLinesCount++;
+                bottomLinesX << x;
+                bottomLinesY << last;
+                bottomLinesCount++;
             }
         }
 
@@ -419,7 +419,7 @@ void PaintBrush::resize(int size, Shape shape, double offset)
         {
             QList <int> TX;
             int i = -1;
-            while ((i = Ypos.indexOf(y, i + 1)) != -1) TX.append(Xpos[i]);
+            while ((i = yPos.indexOf(y, i + 1)) != -1) TX.append(xPos[i]);
 
             if (TX.count())
             {
@@ -432,30 +432,30 @@ void PaintBrush::resize(int size, Shape shape, double offset)
                     if (x != last + 1)
                     {
                         //left line
-                        LeftLinesX << x;
-                        LeftLinesY << y;
-                        LeftLinesCount++;
+                        leftLinesX << x;
+                        leftLinesY << y;
+                        leftLinesCount++;
                         if (on)   //also need to close last one
                         {
-                            RightLinesX << last;
-                            RightLinesY << y;
-                            RightLinesCount++;
+                            rightLinesX << last;
+                            rightLinesY << y;
+                            rightLinesCount++;
                         }
                     }
                     last = x;
                     on = true;
                 }
                 //and closing
-                RightLinesX << last;
-                RightLinesY << y;
-                RightLinesCount++;
+                rightLinesX << last;
+                rightLinesY << y;
+                rightLinesCount++;
             }
         }
 
         //soft edge dist array
-        Dist.clear();
-        for (int i = 0; i < PixelCount; i++)
-            Dist.append(0); //might have to be a high number - but essentially we want to disable soft brushing
+        dist.clear();
+        for (int i = 0; i < pixelCount; i++)
+            dist.append(0); //might have to be a high number - but essentially we want to disable soft brushing
 
     }
     else
@@ -552,12 +552,12 @@ double PaintBrush::threeDBrushSection(double offset, Shape shape) const
         // A slice exactly on the cube's face is inside (allow for rounding in the mm conversion)
         return distance <= half * mmPerWorkingPixel * (1.0 + 1e-9) ? half : 0.0;
     }
-    const double radius = static_cast<double>(size) * mmPerWorkingPixel;         // mm
-    if (distance >= radius)
+    const double radiusMm = static_cast<double>(size) * mmPerWorkingPixel;         // mm
+    if (distance >= radiusMm)
     {
         return 0.0;
     }
-    return sqrt(radius * radius - distance * distance) / mmPerWorkingPixel;
+    return sqrt(radiusMm * radiusMm - distance * distance) / mmPerWorkingPixel;
 }
 
 /// The fraction of the pixel (x, y) from the centre inside a 3D brush section of the given size
@@ -604,7 +604,7 @@ void PaintBrush::ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCou
 
 void PaintBrush::Brush_Flag_Restart()
 {
-    RestartFlag = true;
+    restartFlag = true;
 }
 
 
@@ -628,30 +628,30 @@ bool PaintBrush::draw(int x, int y)
     MyPen.setWidth(2);
 
     //first check to see if we need to recreate or just move lines
-    if (LineList.count() == TopLinesCount + BottomLinesCount + LeftLinesCount + RightLinesCount) NoRecreateFlag = true;
-    if (RestartFlag) NoRecreateFlag = false; //on a reload you need to redo it all - no lines left!
+    if (lineList.count() == topLinesCount + bottomLinesCount + leftLinesCount + rightLinesCount) NoRecreateFlag = true;
+    if (restartFlag) NoRecreateFlag = false; //on a reload you need to redo it all - no lines left!
 
-    if (NoRecreateFlag) for (n = 0; n < LineList.count(); n++) LineList[n]->setVisible(false);
+    if (NoRecreateFlag) for (n = 0; n < lineList.count(); n++) lineList[n]->setVisible(false);
 
 
     //remove list
     if (!NoRecreateFlag)
     {
-        if (!RestartFlag) qDeleteAll(LineList.begin(), LineList.end());
-        LineList.clear();
+        if (!restartFlag) qDeleteAll(lineList.begin(), lineList.end());
+        lineList.clear();
         //remove all line items from scene
-        if (!RestartFlag) foreach (temp, LineList)
+        if (!restartFlag) foreach (temp, lineList)
             {
                 guiState().scene()->removeItem(temp);
             }
     }
-    RestartFlag = false;
+    restartFlag = false;
 
     int counter = 0;
-    for (n = 0; n < LeftLinesCount; n++)
+    for (n = 0; n < leftLinesCount; n++)
     {
-        lx = LeftLinesX[n] + (x / geometry.colMonoScale);
-        ly = LeftLinesY[n] + (y / geometry.colMonoScale);
+        lx = leftLinesX[n] + (x / geometry.colMonoScale);
+        ly = leftLinesY[n] + (y / geometry.colMonoScale);
 
         if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
@@ -661,22 +661,22 @@ bool PaintBrush::draw(int x, int y)
             ry2 = (static_cast<qreal>(ly) + 1) * rcms;
             if (NoRecreateFlag)
             {
-                LineList[counter]->setLine (rx1, ry1, rx2, ry2);
-                LineList[counter++]->setVisible(true);
+                lineList[counter]->setLine (rx1, ry1, rx2, ry2);
+                lineList[counter++]->setVisible(true);
             }
             else
             {
                 temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
                 temp->setZValue(1);
-                LineList.append(temp);
+                lineList.append(temp);
             }
         }
     }
 
-    for (n = 0; n < RightLinesCount; n++)
+    for (n = 0; n < rightLinesCount; n++)
     {
-        lx = RightLinesX[n] + (x / geometry.colMonoScale);
-        ly = RightLinesY[n] + (y / geometry.colMonoScale);
+        lx = rightLinesX[n] + (x / geometry.colMonoScale);
+        ly = rightLinesY[n] + (y / geometry.colMonoScale);
 
         if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
@@ -686,22 +686,22 @@ bool PaintBrush::draw(int x, int y)
             ry2 = (static_cast<qreal>(ly) + 1) * rcms;
             if (NoRecreateFlag)
             {
-                LineList[counter]->setLine (rx1, ry1, rx2, ry2);
-                LineList[counter++]->setVisible(true);
+                lineList[counter]->setLine (rx1, ry1, rx2, ry2);
+                lineList[counter++]->setVisible(true);
             }
             else
             {
                 temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
                 temp->setZValue(1);
-                LineList.append(temp);
+                lineList.append(temp);
             }
         }
     }
 
-    for (n = 0; n < BottomLinesCount; n++)
+    for (n = 0; n < bottomLinesCount; n++)
     {
-        lx = BottomLinesX[n] + (x / geometry.colMonoScale);
-        ly = BottomLinesY[n] + (y / geometry.colMonoScale);
+        lx = bottomLinesX[n] + (x / geometry.colMonoScale);
+        ly = bottomLinesY[n] + (y / geometry.colMonoScale);
 
         if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
@@ -711,22 +711,22 @@ bool PaintBrush::draw(int x, int y)
             ry2 = ry1;
             if (NoRecreateFlag)
             {
-                LineList[counter]->setLine (rx1, ry1, rx2, ry2);
-                LineList[counter++]->setVisible(true);
+                lineList[counter]->setLine (rx1, ry1, rx2, ry2);
+                lineList[counter++]->setVisible(true);
             }
             else
             {
                 temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
                 temp->setZValue(1);
-                LineList.append(temp);
+                lineList.append(temp);
             }
         }
     }
 
-    for (n = 0; n < TopLinesCount; n++)
+    for (n = 0; n < topLinesCount; n++)
     {
-        lx = TopLinesX[n] + (x / geometry.colMonoScale);
-        ly = TopLinesY[n] + (y / geometry.colMonoScale);
+        lx = topLinesX[n] + (x / geometry.colMonoScale);
+        ly = topLinesY[n] + (y / geometry.colMonoScale);
 
         if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
         {
@@ -736,14 +736,14 @@ bool PaintBrush::draw(int x, int y)
             ry2 = ry1;
             if (NoRecreateFlag)
             {
-                LineList[counter]->setLine (rx1, ry1, rx2, ry2);
-                LineList[counter++]->setVisible(true);
+                lineList[counter]->setLine (rx1, ry1, rx2, ry2);
+                lineList[counter++]->setVisible(true);
             }
             else
             {
                 temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, MyPen);
                 temp->setZValue(1);
-                LineList.append(temp);
+                lineList.append(temp);
             }
         }
     }
@@ -764,7 +764,7 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
     int n;
     int soft_effect = 10 - g_mainWindow->mainToolboxPanel->SpinSoft->value();
     //work out real values for this
-    int soft_start = static_cast<int>((static_cast<double>(soft_effect)   * static_cast<double>(Radius) / 10.0));
+    int soft_start = static_cast<int>((static_cast<double>(soft_effect)   * static_cast<double>(radius) / 10.0));
     //soft_start is distance out if pixels for softing to start
     uchar *data;
     int pos;
@@ -772,7 +772,7 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
     int xoff, yoff;
     int ax, ay;
     int high, seg, temp;
-    double divisor = static_cast<double>(Radius) - static_cast<double>(soft_start);
+    double divisor = static_cast<double>(radius) - static_cast<double>(soft_start);
     int act_effect = effect; // won't get changed if no soft-brushing
 
     if (segments[segment]->locked) return;
@@ -781,13 +781,13 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
     data = greyArrays[segment]->bits();
     bool flag = false;
     for (n = 0; n < segmentCount; n++) if (segments[n]->locked)flag = true;
-    for (n = 0; n < PixelCount; n++)
+    for (n = 0; n < pixelCount; n++)
     {
-        ay = Ypos[n] + yoff;
+        ay = yPos[n] + yoff;
         if (ay >= 0)
             if (ay < geometry.fheight)
             {
-                ax = Xpos[n] + xoff;
+                ax = xPos[n] + xoff;
                 if (ax >= 0)
                     if (ax < geometry.fwidth)
                     {
@@ -797,8 +797,8 @@ void PaintBrush::brighten(int x, int y, int segment, int effect)
 
                         if (soft_effect != 10)
                         {
-                            if (Dist[n] > soft_start) //Will be a soft_effect
-                                act_effect = static_cast<int>(static_cast<double>(effect) * (static_cast<double>(divisor - (Dist[n] - soft_start))) / divisor);
+                            if (dist[n] > soft_start) //Will be a soft_effect
+                                act_effect = static_cast<int>(static_cast<double>(effect) * (static_cast<double>(divisor - (dist[n] - soft_start))) / divisor);
                             else
                                 act_effect = effect;
                         }
@@ -883,13 +883,13 @@ void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
 
-    for (n = 0; n < PixelCount; n++)
+    for (n = 0; n < pixelCount; n++)
     {
-        ay = Ypos[n] + yoff;
+        ay = yPos[n] + yoff;
         if (ay >= 0)
             if (ay < geometry.fheight)
             {
-                ax = Xpos[n] + xoff;
+                ax = xPos[n] + xoff;
                 if (ax >= 0)
                     if (ax < geometry.fwidth)
                     {
@@ -946,13 +946,13 @@ void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByte
     yoff = y / geometry.colMonoScale;
     data = greyArrays[segment]->bits();
     // Recalc does not skip locked segments
-    for (n = 0; n < PixelCount; n++)
+    for (n = 0; n < pixelCount; n++)
     {
-        ay = Ypos[n] + yoff;
+        ay = yPos[n] + yoff;
         if (ay >= 0)
             if (ay < geometry.fheight)
             {
-                ax = Xpos[n] + xoff;
+                ax = xPos[n] + xoff;
                 if (ax >= 0)
                     if (ax < geometry.fwidth)
                     {
@@ -990,13 +990,13 @@ void PaintBrush::mask(int x, int y, int mask)
     xoff = x / geometry.colMonoScale;
     yoff = y / geometry.colMonoScale;
     data = reinterpret_cast<uchar *>(maskBuffer.data());
-    for (n = 0; n < PixelCount; n++)
+    for (n = 0; n < pixelCount; n++)
     {
-        ay = Ypos[n] + yoff;
+        ay = yPos[n] + yoff;
         if (ay >= 0)
             if (ay < geometry.fheight)
             {
-                ax = Xpos[n] + xoff;
+                ax = xPos[n] + xoff;
                 if (ax >= 0)
                     if (ax < geometry.fwidth)
                     {
@@ -1027,13 +1027,13 @@ void PaintBrush::lock(int x, int y, int effect)
     yoff = y / geometry.colMonoScale;
     data = reinterpret_cast<uchar *>(lockBuffer.data());
 
-    for (n = 0; n < PixelCount; n++)
+    for (n = 0; n < pixelCount; n++)
     {
-        ay = Ypos[n] + yoff;
+        ay = yPos[n] + yoff;
         if (ay >= 0)
             if (ay < geometry.fheight)
             {
-                ax = Xpos[n] + xoff;
+                ax = xPos[n] + xoff;
                 if (ax >= 0)
                     if (ax < geometry.fwidth)
                     {
@@ -1082,13 +1082,13 @@ void PaintBrush::segment(int x, int y, int effect)
     if (effect) s = project->currentSegment();
     else s = project->currentRightSegment();
 
-    for (i = 0; i < PixelCount; i++)
+    for (i = 0; i < pixelCount; i++)
     {
-        ay = Ypos[i] + yoff;
+        ay = yPos[i] + yoff;
         if (ay >= 0)
             if (ay < geometry.fheight)
             {
-                ax = Xpos[i] + xoff;
+                ax = xPos[i] + xoff;
                 if (ax >= 0)
                     if (ax < geometry.fwidth)
                     {

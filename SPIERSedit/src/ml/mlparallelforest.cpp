@@ -32,16 +32,16 @@ MLParallelForest::~MLParallelForest()
 
 void MLParallelForest::Clear()
 {
-    _shards.clear();
-    _classCount = 0;
+    m_shards.clear();
+    m_classCount = 0;
 }
 
 bool MLParallelForest::IsValid() const
 {
-    if (_shards.isEmpty())
+    if (m_shards.isEmpty())
         return false;
 
-    for (const Shard &shard : _shards)
+    for (const Shard &shard : m_shards)
     {
         if (shard.model.empty())
             return false;
@@ -55,14 +55,14 @@ void MLParallelForest::SetShardCount(int shardCount)
     if (shardCount < 1)
         shardCount = 1;
 
-    _shardCount = shardCount;
+    m_shardCount = shardCount;
 
     qCDebug(lcMl) << "Shard count now " << shardCount;
 }
 
 int MLParallelForest::GetShardCount() const
 {
-    return _shardCount;
+    return m_shardCount;
 }
 
 void MLParallelForest::SetTreeCount(int treeCount)
@@ -70,12 +70,12 @@ void MLParallelForest::SetTreeCount(int treeCount)
     if (treeCount < 1)
         treeCount = 1;
 
-    _treeCount = treeCount;
+    m_treeCount = treeCount;
 }
 
 int MLParallelForest::GetTreeCount() const
 {
-    return _treeCount;
+    return m_treeCount;
 }
 
 void MLParallelForest::SetMinSampleCount(int minSampleCount)
@@ -83,12 +83,12 @@ void MLParallelForest::SetMinSampleCount(int minSampleCount)
     if (minSampleCount < 1)
         minSampleCount = 1;
 
-    _minSampleCount = minSampleCount;
+    m_minSampleCount = minSampleCount;
 }
 
 int MLParallelForest::GetMinSampleCount() const
 {
-    return _minSampleCount;
+    return m_minSampleCount;
 }
 
 void MLParallelForest::SetMaxDepth(int maxDepth)
@@ -96,23 +96,23 @@ void MLParallelForest::SetMaxDepth(int maxDepth)
     if (maxDepth < 1)
         maxDepth = 1;
 
-    _maxDepth = maxDepth;
+    m_maxDepth = maxDepth;
 }
 
 int MLParallelForest::GetMaxDepth() const
 {
-    return _maxDepth;
+    return m_maxDepth;
 }
 
 int MLParallelForest::GetClassCount() const
 {
-    return _classCount;
+    return m_classCount;
 }
 
 int MLParallelForest::GetTotalTreeCount() const
 {
     int total = 0;
-    for (const Shard &shard : _shards)
+    for (const Shard &shard : m_shards)
         total += shard.treeCount;
     return total;
 }
@@ -193,7 +193,7 @@ bool MLParallelForest::Train(Project &project, const cv::Mat &trainData,
     if (classCount < 1)
         return false;
 
-    QList<int> treeCounts = SplitTreeCounts(_treeCount, _shardCount);
+    QList<int> treeCounts = SplitTreeCounts(m_treeCount, m_shardCount);
 
     QVector<QFuture<Shard>> futures;
     futures.reserve(treeCounts.count());
@@ -209,13 +209,13 @@ bool MLParallelForest::Train(Project &project, const cv::Mat &trainData,
                        trainData,
                        labels,
                        shardTreeCount,
-                       _minSampleCount,
-                       _maxDepth
+                       m_minSampleCount,
+                       m_maxDepth
                    );
         }));
     }
 
-    _shards.reserve(treeCounts.count());
+    m_shards.reserve(treeCounts.count());
 
     for (int i = 0; i < futures.count(); ++i)
     {
@@ -228,10 +228,10 @@ bool MLParallelForest::Train(Project &project, const cv::Mat &trainData,
             return false;
         }
 
-        _shards.append(shard);
+        m_shards.append(shard);
     }
 
-    _classCount = classCount;
+    m_classCount = classCount;
     return true;
 }
 
@@ -281,15 +281,15 @@ bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
         return false;
     if (samples.empty())
         return false;
-    if (_classCount < 1)
+    if (m_classCount < 1)
         return false;
 
     QVector<QFuture<cv::Mat>> futures;
-    futures.reserve(_shards.count());
+    futures.reserve(m_shards.count());
 
-    for (int i = 0; i < _shards.count(); ++i)
+    for (int i = 0; i < m_shards.count(); ++i)
     {
-        const Shard shard = _shards[i];
+        const Shard shard = m_shards[i];
 
         futures.append(QtConcurrent::run(
                            [shard, samples]() -> cv::Mat
@@ -300,7 +300,7 @@ bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
         }));
     }
 
-    cv::Mat totalVotes = cv::Mat::zeros(samples.rows, _classCount, CV_32S);
+    cv::Mat totalVotes = cv::Mat::zeros(samples.rows, m_classCount, CV_32S);
 
     for (int i = 0; i < futures.count(); ++i)
     {
@@ -308,7 +308,7 @@ bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
         cv::Mat rawVotes = futures[i].result();
 
         cv::Mat shardVotes;
-        if (!ConvertRawVotesToSampleClassVotes(rawVotes, _classCount, shardVotes))
+        if (!ConvertRawVotesToSampleClassVotes(rawVotes, m_classCount, shardVotes))
         {
             probabilities.release();
             return false;
@@ -324,7 +324,7 @@ bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
         return false;
     }
 
-    probabilities.create(samples.rows, _classCount, CV_32F);
+    probabilities.create(samples.rows, m_classCount, CV_32F);
 
     const float denom = static_cast<float>(totalTreeCount);
 
@@ -333,7 +333,7 @@ bool MLParallelForest::PredictProbabilities(const cv::Mat &samples,
         const int *srcRow = totalVotes.ptr<int>(row);
         float *dstRow = probabilities.ptr<float>(row);
 
-        for (int c = 0; c < _classCount; ++c)
+        for (int c = 0; c < m_classCount; ++c)
             dstRow[c] = static_cast<float>(srcRow[c]) / denom;
     }
 
@@ -348,7 +348,7 @@ cv::Mat MLParallelForest::GetVarImportance() const
     cv::Mat accum;
     int totalTrees = 0;
 
-    for (const Shard &shard : _shards)
+    for (const Shard &shard : m_shards)
     {
         if (shard.model.empty())
             return cv::Mat();

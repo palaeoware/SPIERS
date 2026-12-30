@@ -31,7 +31,7 @@ class CurveResizeDialog : public QDialog, public Ui::ResizeDialog
     Q_OBJECT
 public:
     CurveResizeDialog( QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-    bool Cancelled;
+    bool cancelled;
 private slots:
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();

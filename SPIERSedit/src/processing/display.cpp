@@ -917,7 +917,7 @@ void applyGradient(Project &project, int seg, int fnum)
     if (segments[seg]->locked) return;
 
     // A slice where the selected curve has no nodes gets no gradient (indexed as getPointsOnSpline does)
-    if (project.curves()[project.selectedCurve()]->splinePoints[fnum * project.slices().zsparsity]->Count == 0) return;
+    if (project.curves()[project.selectedCurve()]->splinePoints[fnum * project.slices().zsparsity]->count == 0) return;
     uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data

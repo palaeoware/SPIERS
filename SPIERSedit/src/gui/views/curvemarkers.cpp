@@ -152,7 +152,7 @@ void drawCurveMarkers(QGraphicsScene *scene)
     if (selectedCurve->automaticallyInterpolated
             && storedSlice >= selectedCurve->automaticStartSlice
             && storedSlice <= selectedCurve->automaticEndSlice
-            && p->Fixed.size() == p->Count)
+            && p->fixed.size() == p->count)
     {
         const double automatedSize = AUTOMATED_MARKER_BASE_SIZE / (display.zoom);
         const double automatedHalf = automatedSize / 2.0;
@@ -163,11 +163,11 @@ void drawCurveMarkers(QGraphicsScene *scene)
             AUTOMATED_MARKER_PEN_WIDTH);
         calculatedPen.setCosmetic(true);
 
-        for (int i = 0; i < p->Count; i++)
+        for (int i = 0; i < p->count; i++)
         {
-            const bool fixed = p->Fixed.at(i) != 0;
+            const bool fixed = p->fixed.at(i) != 0;
             const QColor fixedColour =
-                i >= p->Count - 2
+                i >= p->count - 2
                 ? QColor(0, 100, 255)
                 : QColor(0, 255, 0);
             QPen fixedPen(QBrush(fixedColour), AUTOMATED_MARKER_PEN_WIDTH);
@@ -182,25 +182,25 @@ void drawCurveMarkers(QGraphicsScene *scene)
                 const QPen markerPen = fixed ? fixedPen : calculatedPen;
                 addMarkerLine(
                     scene,
-                    p->X[i] * geometry.colMonoScale - markerHalf,
-                    p->Y[i] * geometry.colMonoScale,
-                    p->X[i] * geometry.colMonoScale + markerHalf,
-                    p->Y[i] * geometry.colMonoScale,
+                    p->x[i] * geometry.colMonoScale - markerHalf,
+                    p->y[i] * geometry.colMonoScale,
+                    p->x[i] * geometry.colMonoScale + markerHalf,
+                    p->y[i] * geometry.colMonoScale,
                     markerPen);
                 addMarkerLine(
                     scene,
-                    p->X[i] * geometry.colMonoScale,
-                    p->Y[i] * geometry.colMonoScale - markerHalf,
-                    p->X[i] * geometry.colMonoScale,
-                    p->Y[i] * geometry.colMonoScale + markerHalf,
+                    p->x[i] * geometry.colMonoScale,
+                    p->y[i] * geometry.colMonoScale - markerHalf,
+                    p->x[i] * geometry.colMonoScale,
+                    p->y[i] * geometry.colMonoScale + markerHalf,
                     markerPen);
             }
             else
             {
                 addMarkerEllipse(
                     scene,
-                    p->X[i] * geometry.colMonoScale - markerHalf,
-                    p->Y[i] * geometry.colMonoScale - markerHalf,
+                    p->x[i] * geometry.colMonoScale - markerHalf,
+                    p->y[i] * geometry.colMonoScale - markerHalf,
                     markerSize,
                     markerSize,
                     fixed ? fixedPen : calculatedPen,
@@ -221,41 +221,41 @@ void drawCurveMarkers(QGraphicsScene *scene)
     guiState().curveMarkers().clear();
 
     //OK, plan is - cycle through all the markers
-    for (int i = 0; i < p->Count; i++)
+    for (int i = 0; i < p->count; i++)
     {
         if (project->editingOptions().curveMarkersAsCrosses)
         {
             if (i == 0)
             {
                 //first - green box AND cross
-                addMarkerRect(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, mypen);
+                addMarkerRect(scene, (p->x[i])*geometry.colMonoScale - size2, (p->y[i])*geometry.colMonoScale - size2, size, size, mypen);
             }
-            else if (i == p->Count - 1)
+            else if (i == p->count - 1)
             {
                 //last - red box
-                addMarkerRect(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, redpen);
+                addMarkerRect(scene, (p->x[i])*geometry.colMonoScale - size2, (p->y[i])*geometry.colMonoScale - size2, size, size, redpen);
             }
             //always do a cross
-            const QPen crosspen = (i >= p->Count - 2) ? redpen : mypen;
-            addMarkerLine(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale, (p->X[i])*geometry.colMonoScale + size2, (p->Y[i])*geometry.colMonoScale, crosspen);
-            addMarkerLine(scene, (p->X[i])*geometry.colMonoScale, (p->Y[i])*geometry.colMonoScale - size2, (p->X[i])*geometry.colMonoScale, (p->Y[i])*geometry.colMonoScale + size2, crosspen);
+            const QPen crosspen = (i >= p->count - 2) ? redpen : mypen;
+            addMarkerLine(scene, (p->x[i])*geometry.colMonoScale - size2, (p->y[i])*geometry.colMonoScale, (p->x[i])*geometry.colMonoScale + size2, (p->y[i])*geometry.colMonoScale, crosspen);
+            addMarkerLine(scene, (p->x[i])*geometry.colMonoScale, (p->y[i])*geometry.colMonoScale - size2, (p->x[i])*geometry.colMonoScale, (p->y[i])*geometry.colMonoScale + size2, crosspen);
         }
         else     //plain circle markers
         {
             if (i == 0)
             {
                 //first - green box
-                addMarkerRect(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, mypen);
+                addMarkerRect(scene, (p->x[i])*geometry.colMonoScale - size2, (p->y[i])*geometry.colMonoScale - size2, size, size, mypen);
             }
-            else if (i == p->Count - 1)
+            else if (i == p->count - 1)
             {
                 //last - red box
-                addMarkerRect(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, redpen);
+                addMarkerRect(scene, (p->x[i])*geometry.colMonoScale - size2, (p->y[i])*geometry.colMonoScale - size2, size, size, redpen);
             }
             else
             {
                 //otherwise - plain old marker
-                addMarkerEllipse(scene, (p->X[i])*geometry.colMonoScale - size2, (p->Y[i])*geometry.colMonoScale - size2, size, size, (i == p->Count - 2) ? redpen : mypen);
+                addMarkerEllipse(scene, (p->x[i])*geometry.colMonoScale - size2, (p->y[i])*geometry.colMonoScale - size2, size, size, (i == p->count - 2) ? redpen : mypen);
             }
         }
     }

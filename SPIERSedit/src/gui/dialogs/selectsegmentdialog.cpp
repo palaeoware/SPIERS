@@ -62,14 +62,14 @@ SelectSegmentDialog::SelectSegmentDialog( int seg, QWidget *parent, Qt::WindowFl
 
 void SelectSegmentDialog::on_buttonBox_accepted()
 {
-    Cancelled = false;
-    RetValue = comboBox->itemData(comboBox->currentIndex()).toInt();
+    cancelled = false;
+    retValue = comboBox->itemData(comboBox->currentIndex()).toInt();
     close();
 }
 
 void SelectSegmentDialog::on_buttonBox_rejected()
 {
-    Cancelled = true;
+    cancelled = true;
     close();
 }
 

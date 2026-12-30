@@ -53,7 +53,7 @@ static void clampMaskNumbers(QByteArray &masks, int maskCount)
     }
 }
 
-static const WorkingByteFile MASKS_FILE = {QStringLiteral("masks"), 1, &masksFilePath, &Cache::Masks, true, true}; /// See WorkingByteFile
+static const WorkingByteFile MASKS_FILE = {QStringLiteral("masks"), 1, &masksFilePath, &Cache::masks, true, true}; /// See WorkingByteFile
 
 void loadMasks(Project &project, int fnum)
 //Load the masks as a byte array

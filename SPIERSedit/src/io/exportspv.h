@@ -82,8 +82,8 @@ private:
     QByteArray ExpandGrid(QByteArray *grid, int awidth, int aheight);
     void ReverseStretches(QList<double> *stretches, int Sstart, int Sstop);
 
-    QString CountMessage;
-    int Count;
+    QString countMessage;
+    int count;
 };
 
 #endif // EXPORTSPV_H

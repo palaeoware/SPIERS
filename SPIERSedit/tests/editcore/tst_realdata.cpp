@@ -640,7 +640,7 @@ void TestRealData::objectsAndCurves()
         {
             addCurveNode(node);
         }
-        QVERIFY2(requireProject()->curves()[curve]->splinePoints[slice * requireProject()->slices().zsparsity]->Count > 0,
+        QVERIFY2(requireProject()->curves()[curve]->splinePoints[slice * requireProject()->slices().zsparsity]->count > 0,
                  qPrintable(QStringLiteral("no curve nodes on slice %1").arg(slice)));
     }
     doubleClick(window->curvesPanel->CurvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // closed

@@ -31,9 +31,9 @@ DeleteMaskDialog::DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent, Q
     setupUi(this);
 
     //Populate masks list
-    MaskToDeleteIndex = MasksToDelete[0];
-    MasksToDeleteList = MasksToDelete;
-    if (MasksToDelete.count() == 1) this->setWindowTitle("Delete Mask '" + maskSettings[MaskToDeleteIndex]->name + "'");
+    maskToDeleteIndex = MasksToDelete[0];
+    masksToDeleteList = MasksToDelete;
+    if (MasksToDelete.count() == 1) this->setWindowTitle("Delete Mask '" + maskSettings[maskToDeleteIndex]->name + "'");
     else
         this->setWindowTitle("Delete Multiple Masks");
     //first find lowest listorder...
@@ -103,12 +103,12 @@ void DeleteMaskDialog::on_buttonBox_accepted()
     //get conversion table for normal masks (not being deleted)
     for (int i = 0; i <= project->maxUsedMask(); i++)
     {
-        if (MasksToDeleteList.indexOf(i) < 0) //this is NOT one of the deleting ones
+        if (masksToDeleteList.indexOf(i) < 0) //this is NOT one of the deleting ones
             ToMasks[i] = ToMaskPos++;
     }
 
     //repoint ones being deleted to correct target mask AFTER conversion
-    for (int i = 0; i < MasksToDeleteList.count(); i++) ToMasks[MasksToDeleteList[i]] = ToMasks[TargetMask];
+    for (int i = 0; i < masksToDeleteList.count(); i++) ToMasks[masksToDeleteList[i]] = ToMasks[TargetMask];
 
 
     //OK, should now have correct conversion list - first handle selections
@@ -137,7 +137,7 @@ void DeleteMaskDialog::on_buttonBox_accepted()
     //Shuffle the list back and drop the dead ones in one step, then delete them
     //(outside the Project lock, once no list holds them)
     const int oldMaxUsedMask = project->maxUsedMask();
-    const QList<int> masksToDelete = MasksToDeleteList;
+    const QList<int> masksToDelete = masksToDeleteList;
     QList<Mask *> deadMasks;
     project->withMaskSettings([&masksToDelete, &deadMasks, oldMaxUsedMask](QList<Mask *> &maskSettings)
     {
@@ -153,9 +153,9 @@ void DeleteMaskDialog::on_buttonBox_accepted()
         for (int i = 0; i < masksToDelete.count(); i++) maskSettings.removeLast();
     });
     qDeleteAll(deadMasks);
-    project->adjustMaxUsedMask(-MasksToDeleteList.count());
+    project->adjustMaxUsedMask(-masksToDeleteList.count());
 
-    Cancelled = false;
+    cancelled = false;
 
     for (int i = 0; i < outputObjectsCount; i++)
         for (int j = 0; j < outputObjects[i]->componentMasks.count(); j++)
@@ -166,7 +166,7 @@ void DeleteMaskDialog::on_buttonBox_accepted()
 
 void DeleteMaskDialog::on_buttonBox_rejected()
 {
-    Cancelled = true;
+    cancelled = true;
     close();
 }
 

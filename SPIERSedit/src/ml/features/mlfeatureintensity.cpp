@@ -31,7 +31,7 @@ MLFeatureIntensity::MLFeatureIntensity(Channel channel)
 
 void MLFeatureIntensity::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    if (_channel == MLFeature::Channel::Intensity)
+    if (m_channel == MLFeature::Channel::Intensity)
         CalcFeatureIntensity(mat, sliceID, data);
     else
         CalcFeatureColor(mat, sliceID, data);
@@ -63,7 +63,7 @@ bool MLFeatureIntensity::CalculateFeatureROI(
                 float *outRow = mat.ptr<float>(y);
                 for (int x = tile.left(); x <= tile.right(); x++)
                 {
-                    if (_channel == MLFeature::Channel::Intensity)
+                    if (m_channel == MLFeature::Channel::Intensity)
                     {
                         outRow[x] =
                             data->GetIntensityAsFloat(x, y, sliceID);
@@ -72,7 +72,7 @@ bool MLFeatureIntensity::CalculateFeatureROI(
 
                     const QColor colour =
                         data->GetRGBFloat(x, y, sliceID);
-                    switch (_channel)
+                    switch (m_channel)
                     {
                     case MLFeature::Channel::Red:
                         outRow[x] = colour.redF();
@@ -125,7 +125,7 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
     int xSize = data->GetXSize();
     int ySize = data->GetYSize();
 
-    switch (_channel)
+    switch (m_channel)
     {
 
     case MLFeature::Channel::Intensity:

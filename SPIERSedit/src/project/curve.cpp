@@ -58,6 +58,6 @@ void Curve::markSegmentSlicesChanged(Project *project) const
     for (int slice = 0; slice < slices.files.count(); slice++)
     {
         const int stored = slice * slices.zsparsity;
-        if (stored < splinePoints.count() && splinePoints[stored]->Count > 0) project->setFileDirty(slice, true);
+        if (stored < splinePoints.count() && splinePoints[stored]->count > 0) project->setFileDirty(slice, true);
     }
 }

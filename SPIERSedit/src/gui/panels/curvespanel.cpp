@@ -128,7 +128,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     //Grey out name if appropriate
     if (m_window->actionGrey_out_curves_not_no_current_slice->isChecked())
     {
-        if (curves[i]->splinePoints[project->currentFile()]->Count == 0)
+        if (curves[i]->splinePoints[project->currentFile()]->count == 0)
         {
             item->setForeground(0, QBrush(QColor(Qt::gray)));
         }
@@ -165,7 +165,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     int temp = -1;
     for (int j = 0; j < slices.fileCount; j++)
     {
-        if (curves[i]->splinePoints[j]->Count > 0)
+        if (curves[i]->splinePoints[j]->count > 0)
         {
             s << j + 1;
             item->setText(4, str);
@@ -177,7 +177,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     str = "";
     for (int j = slices.fileCount - 1; j > 0; j--)
     {
-        if (curves[i]->splinePoints[j]->Count > 0)
+        if (curves[i]->splinePoints[j]->count > 0)
         {
             //if only one slice, just one number will do
             if (temp != j)
@@ -314,7 +314,7 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
                     curves[i]->closed = false;
                     curves[i]->filled = false;
                 }
-                if (curves[i]->segment != 0) for (int j = 0; j < slices.files.count(); j++) if (curves[i]->splinePoints[j * slices.zsparsity]->Count > 0) project->setFileDirty(j, true);
+                if (curves[i]->segment != 0) for (int j = 0; j < slices.files.count(); j++) if (curves[i]->splinePoints[j * slices.zsparsity]->count > 0) project->setFileDirty(j, true);
             }
 
             if (column == 0)
@@ -343,10 +343,10 @@ void CurvesPanel::on_CurvesTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, i
             {
                 SelectSegmentDialog dialog(curves[i]->segment);
                 dialog.exec();
-                if (dialog.Cancelled == false)
+                if (dialog.cancelled == false)
                 {
-                    curves[i]->segment = dialog.RetValue;
-                    for (int j = 0; j < slices.files.count(); j++) if (curves[i]->splinePoints[j * slices.zsparsity]->Count > 0) project->setFileDirty(j, true);
+                    curves[i]->segment = dialog.retValue;
+                    for (int j = 0; j < slices.files.count(); j++) if (curves[i]->splinePoints[j * slices.zsparsity]->count > 0) project->setFileDirty(j, true);
 
                 }
             }

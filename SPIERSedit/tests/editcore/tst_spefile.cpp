@@ -159,15 +159,15 @@ void restoreSpeFile(const QString &speFile, const QByteArray &bytes)
 /// Points for one curve slice: @p count nodes around (@p x, @p y)
 void setCurvePoints(PointList *points, int count, double x, double y, bool fixed)
 {
-    points->X.clear();
-    points->Y.clear();
+    points->x.clear();
+    points->y.clear();
     for (int node = 0; node < count; node++)
     {
-        points->X.append(x + 3.25 * node);
-        points->Y.append(y - 1.5 * node);
+        points->x.append(x + 3.25 * node);
+        points->y.append(y - 1.5 * node);
     }
-    points->Count = count;
-    points->Fixed = fixed ? QByteArray(count, char(1)) : QByteArray();
+    points->count = count;
+    points->fixed = fixed ? QByteArray(count, char(1)) : QByteArray();
 }
 
 }
@@ -466,7 +466,7 @@ void TestSpeFile::olderVersionNumbersReadTheSameBytes()
         const Curve *outline = requireProject()->curves().at(0);
         lines << QStringLiteral("version %1: zoom %2, automatic %3 %4-%5, fixed %6")
               .arg(version).arg(requireProject()->displaySettings().zoom).arg(outline->automaticallyInterpolated)
-              .arg(outline->automaticStartSlice).arg(outline->automaticEndSlice).arg(shortHash(outline->splinePoints[2]->Fixed));
+              .arg(outline->automaticStartSlice).arg(outline->automaticEndSlice).arg(shortHash(outline->splinePoints[2]->fixed));
     }
 
     restoreSpeFile(speFile, saved);

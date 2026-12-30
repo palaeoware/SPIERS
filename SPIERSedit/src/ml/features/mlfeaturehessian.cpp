@@ -37,14 +37,14 @@ MLFeatureHessian::MLFeatureHessian(Channel channel, bool is3D, int arg1, int arg
 
 MLFeatureHessian::HessianMode MLFeatureHessian::GetMode() const
 {
-    return static_cast<HessianMode>(_arg2);
+    return static_cast<HessianMode>(m_arg2);
 }
 
 bool MLFeatureHessian::IsValidMode() const
 {
     HessianMode mode = GetMode();
 
-    if (_is3D)
+    if (m_is3D)
     {
         switch (mode)
         {
@@ -109,14 +109,14 @@ void MLFeatureHessian::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAcces
 
     if (mode == HessianMode::Determinant)
     {
-        if (_is3D)
+        if (m_is3D)
             CalcFeatureDeterminant3D(mat, sliceID, data);
         else
             CalcFeatureDeterminant2D(mat, sliceID, data);
     }
     else
     {
-        if (_is3D)
+        if (m_is3D)
             CalcFeaturePrimitive3D(mat, sliceID, data);
         else
             CalcFeaturePrimitive2D(mat, sliceID, data);
@@ -147,25 +147,25 @@ QList<MLFeature *> MLFeatureHessian::GetDependencies()
 
     if (mode == HessianMode::Determinant)
     {
-        if (_is3D)
+        if (m_is3D)
         {
-            deps.append(new MLFeatureHessian(_channel, true, _arg1, HessianMode::XX));
-            deps.append(new MLFeatureHessian(_channel, true, _arg1, HessianMode::YY));
-            deps.append(new MLFeatureHessian(_channel, true, _arg1, HessianMode::ZZ));
-            deps.append(new MLFeatureHessian(_channel, true, _arg1, HessianMode::XY));
-            deps.append(new MLFeatureHessian(_channel, true, _arg1, HessianMode::XZ));
-            deps.append(new MLFeatureHessian(_channel, true, _arg1, HessianMode::YZ));
+            deps.append(new MLFeatureHessian(m_channel, true, m_arg1, HessianMode::XX));
+            deps.append(new MLFeatureHessian(m_channel, true, m_arg1, HessianMode::YY));
+            deps.append(new MLFeatureHessian(m_channel, true, m_arg1, HessianMode::ZZ));
+            deps.append(new MLFeatureHessian(m_channel, true, m_arg1, HessianMode::XY));
+            deps.append(new MLFeatureHessian(m_channel, true, m_arg1, HessianMode::XZ));
+            deps.append(new MLFeatureHessian(m_channel, true, m_arg1, HessianMode::YZ));
         }
         else
         {
-            deps.append(new MLFeatureHessian(_channel, false, _arg1, HessianMode::XX));
-            deps.append(new MLFeatureHessian(_channel, false, _arg1, HessianMode::YY));
-            deps.append(new MLFeatureHessian(_channel, false, _arg1, HessianMode::XY));
+            deps.append(new MLFeatureHessian(m_channel, false, m_arg1, HessianMode::XX));
+            deps.append(new MLFeatureHessian(m_channel, false, m_arg1, HessianMode::YY));
+            deps.append(new MLFeatureHessian(m_channel, false, m_arg1, HessianMode::XY));
         }
     }
     else
     {
-        deps.append(new MLFeatureGaussian(_channel, _is3D, _arg1));
+        deps.append(new MLFeatureGaussian(m_channel, m_is3D, m_arg1));
     }
 
     return deps;
@@ -179,13 +179,13 @@ QString MLFeatureHessian::GetPrettyName()
 QString MLFeatureHessian::GetPrettyArgs()
 {
     return QString("Sigma=%1, %2")
-           .arg(std::pow(2.0f, static_cast<float>(_arg1)))
+           .arg(std::pow(2.0f, static_cast<float>(m_arg1)))
            .arg(GetModeString());
 }
 
 QString MLFeatureHessian::GetPretty3D()
 {
-    if (_is3D)
+    if (m_is3D)
         return "3D";
     else
         return "2D";
@@ -198,12 +198,12 @@ QString MLFeatureHessian::GetTypeCodeForFile()
 
 QString MLFeatureHessian::GetArgsForFile()
 {
-    return QString("@%1@%2").arg(_arg1).arg(_arg2);
+    return QString("@%1@%2").arg(m_arg1).arg(m_arg2);
 }
 
 QString MLFeatureHessian::Get3DForFile()
 {
-    if (_is3D)
+    if (m_is3D)
         return "3";
     else
         return "2";
@@ -213,7 +213,7 @@ void MLFeatureHessian::CalcFeaturePrimitive2D(cv::Mat &mat, int sliceID, MLCache
 {
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
-    float sigma = std::pow(2.0f, static_cast<float>(_arg1));
+    float sigma = std::pow(2.0f, static_cast<float>(m_arg1));
     float scaleFactor = sigma * sigma;
 
     Q_ASSERT(mat.type() == CV_32F);
@@ -221,7 +221,7 @@ void MLFeatureHessian::CalcFeaturePrimitive2D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, 0);
+    int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, 0);
     cv::Mat slice = data->GetWholeSliceFeature(sliceID, gauIndex);
 
     MLProgress::setDetailText(
@@ -253,7 +253,7 @@ void MLFeatureHessian::CalcFeaturePrimitive3D(cv::Mat &mat, int sliceID, MLCache
 {
     const ProjectSlices sliceList = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
-    float sigma = std::pow(2.0f, static_cast<float>(_arg1));
+    float sigma = std::pow(2.0f, static_cast<float>(m_arg1));
     float scaleFactor = sigma * sigma;
 
     Q_ASSERT(mat.type() == CV_32F);
@@ -261,7 +261,7 @@ void MLFeatureHessian::CalcFeaturePrimitive3D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < sliceList.fileCount);
 
-    int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, true, _arg1, 0);
+    int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, true, m_arg1, 0);
 
     int prevSlice = std::max(0, sliceID - 1);
     int nextSlice = std::min(sliceList.fileCount - 1, sliceID + 1);
@@ -319,11 +319,11 @@ void MLFeatureHessian::CalcFeatureDeterminant2D(cv::Mat &mat, int sliceID, MLCac
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, _channel, false, _arg1,
+    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, m_channel, false, m_arg1,
                                            static_cast<int>(HessianMode::XX));
-    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, _channel, false, _arg1,
+    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, m_channel, false, m_arg1,
                                            static_cast<int>(HessianMode::YY));
-    int xyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, _channel, false, _arg1,
+    int xyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, m_channel, false, m_arg1,
                                            static_cast<int>(HessianMode::XY));
 
     cv::Mat xx = data->GetWholeSliceFeature(sliceID, xxIndex);
@@ -358,17 +358,17 @@ void MLFeatureHessian::CalcFeatureDeterminant3D(cv::Mat &mat, int sliceID, MLCac
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, _channel, true, _arg1,
+    int xxIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, m_channel, true, m_arg1,
                                            static_cast<int>(HessianMode::XX));
-    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, _channel, true, _arg1,
+    int yyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, m_channel, true, m_arg1,
                                            static_cast<int>(HessianMode::YY));
-    int zzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, _channel, true, _arg1,
+    int zzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, m_channel, true, m_arg1,
                                            static_cast<int>(HessianMode::ZZ));
-    int xyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, _channel, true, _arg1,
+    int xyIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, m_channel, true, m_arg1,
                                            static_cast<int>(HessianMode::XY));
-    int xzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, _channel, true, _arg1,
+    int xzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, m_channel, true, m_arg1,
                                            static_cast<int>(HessianMode::XZ));
-    int yzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, _channel, true, _arg1,
+    int yzIndex = data->GetIndexForFeature(MLFeature::FeatureType::Hessian, m_channel, true, m_arg1,
                                            static_cast<int>(HessianMode::YZ));
 
     cv::Mat xx = data->GetWholeSliceFeature(sliceID, xxIndex);
@@ -424,7 +424,7 @@ void MLFeatureHessian::CalcFeaturePrimitiveROI(
     const ProjectGeometry geometry = data->project().geometry();
     const HessianMode mode = GetMode();
     const float sigma =
-        std::pow(2.0f, static_cast<float>(_arg1));
+        std::pow(2.0f, static_cast<float>(m_arg1));
     const float scaleFactor = sigma * sigma;
     const bool usesZ =
         mode == HessianMode::ZZ
@@ -435,9 +435,9 @@ void MLFeatureHessian::CalcFeaturePrimitiveROI(
         usesXYNeighbour ? roi.expandedByPixels(1) : roi;
     const int gaussianIndex = data->GetIndexForFeature(
                                   MLFeature::FeatureType::Gaussian,
-                                  _channel,
-                                  _is3D,
-                                  _arg1,
+                                  m_channel,
+                                  m_is3D,
+                                  m_arg1,
                                   0);
 
     const cv::Mat current = data->GetROISliceFeature(
@@ -572,9 +572,9 @@ void MLFeatureHessian::CalcFeatureDeterminantROI(
     {
         return data->GetIndexForFeature(
                    MLFeature::FeatureType::Hessian,
-                   _channel,
-                   _is3D,
-                   _arg1,
+                   m_channel,
+                   m_is3D,
+                   m_arg1,
                    static_cast<int>(mode));
     };
 
@@ -593,7 +593,7 @@ void MLFeatureHessian::CalcFeatureDeterminantROI(
     cv::Mat zz;
     cv::Mat xz;
     cv::Mat yz;
-    if (_is3D)
+    if (m_is3D)
     {
         zz = data->GetROISliceFeature(
                  sliceID,
@@ -626,16 +626,16 @@ void MLFeatureHessian::CalcFeatureDeterminantROI(
                 const float *yyRow = yy.ptr<float>(y);
                 const float *xyRow = xy.ptr<float>(y);
                 const float *zzRow =
-                    _is3D ? zz.ptr<float>(y) : nullptr;
+                    m_is3D ? zz.ptr<float>(y) : nullptr;
                 const float *xzRow =
-                    _is3D ? xz.ptr<float>(y) : nullptr;
+                    m_is3D ? xz.ptr<float>(y) : nullptr;
                 const float *yzRow =
-                    _is3D ? yz.ptr<float>(y) : nullptr;
+                    m_is3D ? yz.ptr<float>(y) : nullptr;
                 float *outputRow = mat.ptr<float>(y);
 
                 for (int x = tile.left(); x <= tile.right(); x++)
                 {
-                    if (!_is3D)
+                    if (!m_is3D)
                     {
                         outputRow[x] =
                             xxRow[x] * yyRow[x]
@@ -667,14 +667,14 @@ int MLFeatureHessian::GetDependencyDepth()
 
     if (mode == HessianMode::Determinant)
     {
-        if (_is3D)
+        if (m_is3D)
             return 4;
         else
             return 3;
     }
     else
     {
-        if (_is3D)
+        if (m_is3D)
             return 3;
         else
             return 2;

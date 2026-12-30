@@ -827,12 +827,12 @@ void importLegacyCurves(Project &project, WorkProgress &progress, QDir source)
             {
 
 
-                project.curves()[i]->splinePoints[counter]->Count = SplineCount[i];
+                project.curves()[i]->splinePoints[counter]->count = SplineCount[i];
 
                 for (int j = 0; j < SplineCount[i]; j++)
                 {
-                    project.curves()[i]->splinePoints[counter]->X.append(SplineX[i][j]);
-                    project.curves()[i]->splinePoints[counter]->Y.append(SplineY[i][j]);
+                    project.curves()[i]->splinePoints[counter]->x.append(SplineX[i][j]);
+                    project.curves()[i]->splinePoints[counter]->y.append(SplineY[i][j]);
                 }
             }
             counter++;
@@ -846,9 +846,9 @@ void importLegacyCurves(Project &project, WorkProgress &progress, QDir source)
             {
                 if (counter < project.curves()[i]->splinePoints.count())
                 {
-                    project.curves()[i]->splinePoints[counter]->Count = 0;
-                    project.curves()[i]->splinePoints[counter]->X.clear();
-                    project.curves()[i]->splinePoints[counter]->Y.clear();
+                    project.curves()[i]->splinePoints[counter]->count = 0;
+                    project.curves()[i]->splinePoints[counter]->x.clear();
+                    project.curves()[i]->splinePoints[counter]->y.clear();
                 }
             }
             counter++;

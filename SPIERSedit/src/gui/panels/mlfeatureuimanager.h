@@ -36,8 +36,8 @@ public:
 private slots:
     void OnTableItemChanged(QTableWidgetItem *item);
 private:
-    MLCachedAccess *_data;
-    QTableWidget *_tableWidget;
+    MLCachedAccess *m_data;
+    QTableWidget *m_tableWidget;
     void SetUpTableWidget();
 };
 

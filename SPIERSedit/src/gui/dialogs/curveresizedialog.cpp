@@ -26,13 +26,13 @@ CurveResizeDialog::CurveResizeDialog( QWidget *parent, Qt::WindowFlags f)
 
 void CurveResizeDialog::on_buttonBox_accepted()
 {
-    Cancelled = false;
+    cancelled = false;
     close();
 }
 
 void CurveResizeDialog::on_buttonBox_rejected()
 {
-    Cancelled = true;
+    cancelled = true;
     close();
 }
 

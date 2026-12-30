@@ -27,7 +27,7 @@ ContrastDialog::ContrastDialog(int MaskNo, QWidget *parent, Qt::WindowFlags f)
 {
     const ProjectPtr project = requireProject();
     const QList<Mask *> maskSettings = project->maskSettings();
-    MaskNumber = MaskNo;
+    maskNumber = MaskNo;
     setupUi(this);
 
     ContrastSlider->setValue(maskSettings[MaskNo]->contrast);
@@ -51,9 +51,9 @@ void ContrastDialog::RedrawColour()
     if (c == 6) c = 20000; //big value, want 0's!
     painter.begin(&picture);           // paint in picture
     painter.setPen(QPen(Qt::NoPen));
-    painter.setBrush(QBrush(QColor(maskSettings[MaskNumber]->foreColour[0] / c, maskSettings[MaskNumber]->foreColour[1] / c, maskSettings[MaskNumber]->foreColour[2] / c)));
+    painter.setBrush(QBrush(QColor(maskSettings[maskNumber]->foreColour[0] / c, maskSettings[maskNumber]->foreColour[1] / c, maskSettings[maskNumber]->foreColour[2] / c)));
     painter.drawRect(0, 0, 120, 24);    // draw a rect
-    painter.setBrush(QBrush(QColor(maskSettings[MaskNumber]->foreColour[0], maskSettings[MaskNumber]->foreColour[1], maskSettings[MaskNumber]->foreColour[2])));
+    painter.setBrush(QBrush(QColor(maskSettings[maskNumber]->foreColour[0], maskSettings[maskNumber]->foreColour[1], maskSettings[maskNumber]->foreColour[2])));
     painter.drawRect(30, 6, 60, 12);    // draw a rect
     painter.end();                     // painting done
     SampleLabel->setPicture(picture);
@@ -65,18 +65,18 @@ void ContrastDialog::on_buttonBox_accepted()
     const QList<Mask *> maskSettings = project->maskSettings();
     int c = ContrastSlider->value() + 1;
     if (c == 6) c = 20000; //big value, want 0's!
-    maskSettings[MaskNumber]->backColour[0] = maskSettings[MaskNumber]->foreColour[0] / c;
-    maskSettings[MaskNumber]->backColour[1] = maskSettings[MaskNumber]->foreColour[1] / c;
-    maskSettings[MaskNumber]->backColour[2] = maskSettings[MaskNumber]->foreColour[2] / c;
-    maskSettings[MaskNumber]->contrast = ContrastSlider->value();
-    Cancelled = false;
+    maskSettings[maskNumber]->backColour[0] = maskSettings[maskNumber]->foreColour[0] / c;
+    maskSettings[maskNumber]->backColour[1] = maskSettings[maskNumber]->foreColour[1] / c;
+    maskSettings[maskNumber]->backColour[2] = maskSettings[maskNumber]->foreColour[2] / c;
+    maskSettings[maskNumber]->contrast = ContrastSlider->value();
+    cancelled = false;
     close();
     // TODO
 }
 
 void ContrastDialog::on_buttonBox_rejected()
 {
-    Cancelled = true;
+    cancelled = true;
     close();
 }
 

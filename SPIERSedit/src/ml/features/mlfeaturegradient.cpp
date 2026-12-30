@@ -28,7 +28,7 @@ MLFeatureGradient::MLFeatureGradient(Channel channel, bool is3D, int arg1)
 
 void MLFeatureGradient::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    if (_is3D)
+    if (m_is3D)
         CalcFeatureGradient3D(mat, sliceID, data);
     else
         CalcFeatureGradient2D(mat, sliceID, data);
@@ -45,9 +45,9 @@ bool MLFeatureGradient::CalculateFeatureROI(
     const MLROISlice sourceROI = roi.expandedByPixels(1);
     const int gaussianIndex = data->GetIndexForFeature(
                                   MLFeature::FeatureType::Gaussian,
-                                  _channel,
-                                  _is3D,
-                                  _arg1,
+                                  m_channel,
+                                  m_is3D,
+                                  m_arg1,
                                   0);
 
     const int previousSlice = qMax(0, sliceID - 1);
@@ -58,7 +58,7 @@ bool MLFeatureGradient::CalculateFeatureROI(
                                 sourceROI);
     cv::Mat previous;
     cv::Mat next;
-    if (_is3D)
+    if (m_is3D)
     {
         previous = data->GetROISliceFeature(
                        previousSlice,
@@ -90,9 +90,9 @@ bool MLFeatureGradient::CalculateFeatureROI(
                     current.ptr<float>(previousY);
                 const float *nextYRow = current.ptr<float>(nextY);
                 const float *previousZRow =
-                    _is3D ? previous.ptr<float>(y) : nullptr;
+                    m_is3D ? previous.ptr<float>(y) : nullptr;
                 const float *nextZRow =
-                    _is3D ? next.ptr<float>(y) : nullptr;
+                    m_is3D ? next.ptr<float>(y) : nullptr;
                 float *outputRow = mat.ptr<float>(y);
 
                 for (int x = tile.left(); x <= tile.right(); x++)
@@ -110,7 +110,7 @@ bool MLFeatureGradient::CalculateFeatureROI(
                     float magnitudeSquared =
                         gradientX * gradientX
                         + gradientY * gradientY;
-                    if (_is3D)
+                    if (m_is3D)
                     {
                         const float gradientZ =
                             0.5f
@@ -129,7 +129,7 @@ bool MLFeatureGradient::CalculateFeatureROI(
 QList<MLFeature *> MLFeatureGradient::GetDependencies()
 {
     QList<MLFeature *> deps;
-    deps.append(new MLFeatureGaussian(_channel, _is3D, _arg1));
+    deps.append(new MLFeatureGaussian(m_channel, m_is3D, m_arg1));
     return deps;
 }
 
@@ -140,12 +140,12 @@ QString MLFeatureGradient::GetPrettyName()
 
 QString MLFeatureGradient::GetPrettyArgs()
 {
-    return QString("sigma=%1").arg(pow(2.0f, _arg1));
+    return QString("sigma=%1").arg(pow(2.0f, m_arg1));
 }
 
 QString MLFeatureGradient::GetPretty3D()
 {
-    if (_is3D)
+    if (m_is3D)
         return "3D";
     else
         return "2D";
@@ -158,12 +158,12 @@ QString MLFeatureGradient::GetTypeCodeForFile()
 
 QString MLFeatureGradient::GetArgsForFile()
 {
-    return QString("@%1").arg(_arg1);
+    return QString("@%1").arg(m_arg1);
 }
 
 QString MLFeatureGradient::Get3DForFile()
 {
-    if (_is3D)
+    if (m_is3D)
         return "3";
     else
         return "2";
@@ -178,7 +178,7 @@ void MLFeatureGradient::CalcFeatureGradient2D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, _arg2);
+    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, m_arg2);
     cv::Mat slice = data->GetWholeSliceFeature(sliceID, idx);
 
     for (int y = 0; y < geometry.fheight; ++y)
@@ -217,7 +217,7 @@ void MLFeatureGradient::CalcFeatureGradient3D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, true, _arg1, _arg2);
+    int idx = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, true, m_arg1, m_arg2);
 
     int z0 = std::max(0, sliceID - 1);
     int z1 = std::min(slices.fileCount - 1, sliceID + 1);
@@ -256,7 +256,7 @@ void MLFeatureGradient::CalcFeatureGradient3D(cv::Mat &mat, int sliceID, MLCache
 
 int MLFeatureGradient::GetDependencyDepth()
 {
-    if (_is3D)
+    if (m_is3D)
         return 4;
     else
         return 2;

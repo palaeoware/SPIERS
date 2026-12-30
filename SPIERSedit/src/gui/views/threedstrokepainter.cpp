@@ -258,7 +258,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
     {
         guiState().brush().resize(project->brushSettings().size, PaintBrush::shapeFor(project->brushSettings().square, true),
                                   qAbs(slices.stretches[file] - BaseOffset));
-        return guiState().brush().PixelCount > 0;
+        return guiState().brush().pixelCount > 0;
     };
     progress.setSteps(qMax(1, sliceTotal));
     int wfile = project->currentFile();
@@ -303,7 +303,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
             goto past;
         }
         //attempt to load next file in sequence
-        if (guiState().brush().PixelCount == 0)
+        if (guiState().brush().pixelCount == 0)
         {
             if (forwards)
             {

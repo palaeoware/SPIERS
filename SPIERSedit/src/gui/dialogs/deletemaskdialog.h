@@ -31,9 +31,9 @@ class DeleteMaskDialog : public QDialog, public Ui::DeleteMaskDialog
     Q_OBJECT
 public:
     DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-    bool Cancelled;
-    int MaskToDeleteIndex;
-    QList <int> MasksToDeleteList;
+    bool cancelled;
+    int maskToDeleteIndex;
+    QList <int> masksToDeleteList;
     bool tflag;
     QTimer *timer;
 

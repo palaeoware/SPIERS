@@ -52,16 +52,16 @@ private:
     bool keepThreeDStrokeUndo(const QList<QPoint> &path);
     void DoMouse(int x, int y, StrokeButton PressedButton);
     QElapsedTimer mousetimer;
-    int CurrentClosestNode;
+    int currentClosestNode;
     bool automaticCurveDrag;
     int automaticCurveDragCurve;
     int automaticCurveDragNode;
     bool automaticCurveDragWholeCurve;
     bool maskFloodFillStroke;
-    bool mouse_down;
-    bool got_LCE_sample;
-    QVector<uchar> LCE_sample;
-    QByteArray gen_locks;
+    bool mouseDown;
+    bool gotLceSample;
+    QVector<uchar> lceSample;
+    QByteArray genLocks;
     int m_dragMoves = 0;   /// Moves with a button held since the last press: a mask flood fill runs only at the press (0)
     int m_panLastX = 0;    /// Cursor position of the last middle-button pan step, x
     int m_panLastY = 0;    /// Cursor position of the last middle-button pan step, y

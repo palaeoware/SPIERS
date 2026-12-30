@@ -76,7 +76,7 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
     int i = project.sliceCache().indexOf(fnum);
     // A segment added since this entry was made has no slot yet
     if (i >= 0)
-        while (Caches[i]->GreyData.count() <= seg) Caches[i]->GreyData.append(new CacheGreyData);
+        while (Caches[i]->greyData.count() <= seg) Caches[i]->greyData.append(new CacheGreyData);
 
     if (i >= 0)
     {
@@ -84,20 +84,20 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
         if (compression > 0)
         {
             //use PNG version
-            if (Caches[i]->GreyData[seg]->CompressedData)
+            if (Caches[i]->greyData[seg]->compressedData)
             {
                 if (slot == nullptr) slot = new QImage;
-                slot->loadFromData(*(Caches[i]->GreyData[seg]->CompressedData));
+                slot->loadFromData(*(Caches[i]->greyData[seg]->compressedData));
                 return;
             }
         }
         else //uncompressed
         {
-            if (Caches[i]->GreyData[seg]->Data) //there IS data
+            if (Caches[i]->greyData[seg]->data) //there IS data
             {
                 //A shallow copy: the first write to slot detaches it from the cache's image
                 if (slot == nullptr) slot = new QImage;
-                *slot = *(Caches[i]->GreyData[seg]->Data);
+                *slot = *(Caches[i]->greyData[seg]->data);
                 return;
             }
 
@@ -174,18 +174,18 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
 
     int newcache = project.sliceCache().obtainIndex(fnum, project.segmentCount(), cacheMemoryLimit()); //gets index (may be new) for this to be cached in
     //add new entries for segments
-    while (Caches[newcache]->GreyData.count() <= seg) Caches[newcache]->GreyData.append(new CacheGreyData);
+    while (Caches[newcache]->greyData.count() <= seg) Caches[newcache]->greyData.append(new CacheGreyData);
 
     if (compression == 0)
     {
-        delete Caches[newcache]->GreyData[seg]->Data;
-        Caches[newcache]->GreyData[seg]->Data = new QImage(*slot); //the cache's own (shallow) copy
+        delete Caches[newcache]->greyData[seg]->data;
+        Caches[newcache]->greyData[seg]->data = new QImage(*slot); //the cache's own (shallow) copy
     }
     else
     {
-        delete Caches[newcache]->GreyData[seg]->CompressedData;
-        Caches[newcache]->GreyData[seg]->CompressedData = new QByteArray;
-        QBuffer buffer(Caches[newcache]->GreyData[seg]->CompressedData);
+        delete Caches[newcache]->greyData[seg]->compressedData;
+        Caches[newcache]->greyData[seg]->compressedData = new QByteArray;
+        QBuffer buffer(Caches[newcache]->greyData[seg]->compressedData);
         buffer.open(QIODevice::WriteOnly);
         slot->save(&buffer, "PNG"); // writes image into ba in PNG format
     }
@@ -262,19 +262,19 @@ void saveSegmentImage(Project &project, int fnum, int seg)
     if (appSettings().cacheCompressionLevel() == 0)
     {
         //the cache keeps its own (shallow) copy of the project's grey array
-        while (Caches[newcache]->GreyData.count() <= seg) Caches[newcache]->GreyData.append(new CacheGreyData);
-        if (Caches[newcache]->GreyData[seg]->Data == nullptr) Caches[newcache]->GreyData[seg]->Data = new QImage;
-        *(Caches[newcache]->GreyData[seg]->Data) = *greyArrays[seg];
+        while (Caches[newcache]->greyData.count() <= seg) Caches[newcache]->greyData.append(new CacheGreyData);
+        if (Caches[newcache]->greyData[seg]->data == nullptr) Caches[newcache]->greyData[seg]->data = new QImage;
+        *(Caches[newcache]->greyData[seg]->data) = *greyArrays[seg];
     }
     else
     {
         //compressed storage - need to actually compress/store the data
-        while (Caches[newcache]->GreyData.count() <= seg) Caches[newcache]->GreyData.append(new CacheGreyData);
-        if (Caches[newcache]->GreyData[seg]->CompressedData)
-            delete Caches[newcache]->GreyData[seg]->CompressedData;
+        while (Caches[newcache]->greyData.count() <= seg) Caches[newcache]->greyData.append(new CacheGreyData);
+        if (Caches[newcache]->greyData[seg]->compressedData)
+            delete Caches[newcache]->greyData[seg]->compressedData;
 
-        Caches[newcache]->GreyData[seg]->CompressedData = new QByteArray;
-        QBuffer buffer(Caches[newcache]->GreyData[seg]->CompressedData);
+        Caches[newcache]->greyData[seg]->compressedData = new QByteArray;
+        QBuffer buffer(Caches[newcache]->greyData[seg]->compressedData);
         buffer.open(QIODevice::WriteOnly);
         greyArrays[seg]->save(&buffer, "PNG"); // writes image into ba in PNG format
     }

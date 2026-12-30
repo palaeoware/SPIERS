@@ -30,7 +30,7 @@ MoreDialog::MoreDialog(QWidget *parent, Qt::WindowFlags f)
     //now set up the list
     const QList<RecentFiles> recentFiles = appSettings().recentFiles();
     for (const RecentFiles &rf : recentFiles)
-        listWidget->addItem(rf.File);
+        listWidget->addItem(rf.file);
 }
 
 void MoreDialog::OK_Click()
@@ -38,14 +38,14 @@ void MoreDialog::OK_Click()
     QListWidgetItem *retitem;
     retitem = listWidget->currentItem();
     fname = retitem->text();
-    Cancelled = false;
+    cancelled = false;
     close();
 }
 
 
 void MoreDialog::Cancel_Click()
 {
-    Cancelled = true;
+    cancelled = true;
     close();
 }
 

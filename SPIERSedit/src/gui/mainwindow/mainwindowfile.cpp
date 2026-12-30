@@ -140,7 +140,7 @@ void MainWindow::openMore()
     mdialog.exec();
 
     //do some error checking and ways out!
-    if (mdialog.Cancelled == true) return;
+    if (mdialog.cancelled == true) return;
     if (!checkSettingsFile(mdialog.fname)) return; //refused: keep the open project as it is
 
     //Got filename - go as per file open (code copied!)
@@ -356,11 +356,11 @@ void MainWindow::buildRecentFiles()
             break;
         }
 
-        lastsep = qMax(rf.File.lastIndexOf("\\"), rf.File.lastIndexOf("/")); //this is last separator in path
-        name = rf.File.mid(lastsep + 1);
+        lastsep = qMax(rf.file.lastIndexOf("\\"), rf.file.lastIndexOf("/")); //this is last separator in path
+        name = rf.file.mid(lastsep + 1);
         name = name.left(name.length() - 4);
         QAction *recentFileAction = new QAction(name, this);
-        recentFileAction->setStatusTip(rf.File);
+        recentFileAction->setStatusTip(rf.file);
         connect(recentFileAction, &QAction::triggered, this, &MainWindow::openRecentFile);
         menuOpen_Recent->addAction(recentFileAction);
     }
@@ -480,7 +480,7 @@ void MainWindow::fileImport()
     impdialog.exec();
 
     // Do some error checking and ways out!
-    if (impdialog.Cancelled == true)
+    if (impdialog.cancelled == true)
         return;
 
     //check to see if dataset actually exists - look for settings.dat
@@ -635,7 +635,7 @@ void MainWindow::fileNew()  //create from scratch
     impdialog.exec();
 
     // Do some error checking and ways out!
-    if (impdialog.Cancelled == true)
+    if (impdialog.cancelled == true)
         return;
 
     QStringList files = impdialog.getFiles();
@@ -823,7 +823,7 @@ void MainWindow::fixUpStretches()
         {
             project->updateSlices([this](ProjectSlices &slices)
             {
-                slices.fullStretches = OldStretches;
+                slices.fullStretches = oldStretches;
             });
             return;
         }
@@ -863,7 +863,7 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
         return;
     }
 
-    OldStretches = project->slices().fullStretches; // backup copy
+    oldStretches = project->slices().fullStretches; // backup copy
     //TO DO - a warning if slice 0 is selected
     SliceSpacingDialog dialog;
     dialog.exec();
@@ -899,7 +899,7 @@ void MainWindow::on_actionSet_slice_position_triggered()
         return;
     }
 
-    OldStretches = project->slices().fullStretches; // backup copy
+    oldStretches = project->slices().fullStretches; // backup copy
 
     int firstsel = -1;
     for (int i = 0; i < slices.fileCount; i++)

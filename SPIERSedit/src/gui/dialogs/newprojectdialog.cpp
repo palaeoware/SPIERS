@@ -44,7 +44,7 @@ NewProjectDialog::NewProjectDialog(QWidget *parent, Qt::WindowFlags f)
     CheckMirrored->setChecked(true);
     GroupSpacing->setVisible(false);
 
-    Cancelled = true;
+    cancelled = true;
 }
 
 /**
@@ -90,13 +90,13 @@ void NewProjectDialog::OK_Click()
 {
     fname = lineEdit->text();
     notes = textEdit->toPlainText();
-    Cancelled = false;
+    cancelled = false;
     close();
 }
 
 void NewProjectDialog::Cancel_Click()
 {
-    Cancelled = true;
+    cancelled = true;
     close();
 }
 

@@ -140,7 +140,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
         lastSlice = slice;
         if (curves[curveIndex]
                 ->splinePoints[slice * slices.zsparsity]
-                ->Count > 0)
+                ->count > 0)
         {
             sourceSlice = slice;
             sourceCount++;
@@ -165,7 +165,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
             slice++)
     {
         if (slice != sourceStoredSlice
-                && curves[curveIndex]->splinePoints[slice]->Count > 0)
+                && curves[curveIndex]->splinePoints[slice]->count > 0)
         {
             showMessageBox(
                 "The curve already contains data outside its "
@@ -430,24 +430,24 @@ void MainWindow::curveCopy(int fromfile)
                         if (SliceSelectorList->item(k)->isSelected() && k != fromfile)
                         {
                             //k is slice, c is curve
-                            curves[j]->splinePoints[k * slices.zsparsity]->X.clear();
-                            curves[j]->splinePoints[k * slices.zsparsity]->Y.clear();
-                            curves[j]->splinePoints[k * slices.zsparsity]->Fixed.clear();
-                            for (int l = 0; l < curves[j]->splinePoints[fromfile * slices.zsparsity]->Count; l++)
+                            curves[j]->splinePoints[k * slices.zsparsity]->x.clear();
+                            curves[j]->splinePoints[k * slices.zsparsity]->y.clear();
+                            curves[j]->splinePoints[k * slices.zsparsity]->fixed.clear();
+                            for (int l = 0; l < curves[j]->splinePoints[fromfile * slices.zsparsity]->count; l++)
                             {
-                                curves[j]->splinePoints[k * slices.zsparsity]->X.append(curves[j]->splinePoints[fromfile * slices.zsparsity]->X[l]);
-                                curves[j]->splinePoints[k * slices.zsparsity]->Y.append(curves[j]->splinePoints[fromfile * slices.zsparsity]->Y[l]);
+                                curves[j]->splinePoints[k * slices.zsparsity]->x.append(curves[j]->splinePoints[fromfile * slices.zsparsity]->x[l]);
+                                curves[j]->splinePoints[k * slices.zsparsity]->y.append(curves[j]->splinePoints[fromfile * slices.zsparsity]->y[l]);
                             }
-                            curves[j]->splinePoints[k * slices.zsparsity]->Count = curves[j]->splinePoints[k * slices.zsparsity]->X.count();
+                            curves[j]->splinePoints[k * slices.zsparsity]->count = curves[j]->splinePoints[k * slices.zsparsity]->x.count();
                             if (curves[j]->automaticallyInterpolated)
                             {
                                 curves[j]
                                     ->splinePoints[k * slices.zsparsity]
-                                    ->Fixed.fill(
+                                    ->fixed.fill(
                                         char(1),
                                         curves[j]
                                         ->splinePoints[k * slices.zsparsity]
-                                        ->Count);
+                                        ->count);
                                 if (!recalculateAutomatedCurve(*project, j))
                                 {
                                     showMessageBox(
@@ -544,24 +544,24 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                         if (SliceSelectorList->item(k)->isSelected() && k != project->currentFile())
                         {
                             //k is slice, c is curve
-                            curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->X.clear();
-                            curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->Y.clear();
-                            curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->Fixed.clear();
-                            for (int l = 0; l < curves[j]->splinePoints[k * slices.zsparsity]->Count; l++)
+                            curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->x.clear();
+                            curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->y.clear();
+                            curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->fixed.clear();
+                            for (int l = 0; l < curves[j]->splinePoints[k * slices.zsparsity]->count; l++)
                             {
-                                curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->X.append(curves[j]->splinePoints[k * slices.zsparsity]->X[l]);
-                                curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->Y.append(curves[j]->splinePoints[k * slices.zsparsity]->Y[l]);
+                                curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->x.append(curves[j]->splinePoints[k * slices.zsparsity]->x[l]);
+                                curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->y.append(curves[j]->splinePoints[k * slices.zsparsity]->y[l]);
                             }
-                            curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->Count = curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->X.count();
+                            curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->count = curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->x.count();
                             if (curves[j]->automaticallyInterpolated)
                             {
                                 curves[j]
                                     ->splinePoints[project->currentFile() * slices.zsparsity]
-                                    ->Fixed.fill(
+                                    ->fixed.fill(
                                         char(1),
                                         curves[j]
                                         ->splinePoints[project->currentFile() * slices.zsparsity]
-                                        ->Count);
+                                        ->count);
                                 if (!recalculateAutomatedCurve(*project, j))
                                 {
                                     showMessageBox(
@@ -619,10 +619,10 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
                     if (SliceSelectorList->item(k)->isSelected())   //and a selected slice
                     {
                         //k is slice, j is curve
-                        curves[j]->splinePoints[k * slices.zsparsity]->X.clear();
-                        curves[j]->splinePoints[k * slices.zsparsity]->Y.clear();
-                        curves[j]->splinePoints[k * slices.zsparsity]->Fixed.clear();
-                        curves[j]->splinePoints[k * slices.zsparsity]->Count = 0;
+                        curves[j]->splinePoints[k * slices.zsparsity]->x.clear();
+                        curves[j]->splinePoints[k * slices.zsparsity]->y.clear();
+                        curves[j]->splinePoints[k * slices.zsparsity]->fixed.clear();
+                        curves[j]->splinePoints[k * slices.zsparsity]->count = 0;
                         if (curves[j]->segment != 0) project->setFileDirty(k, true);
                     }
             }
@@ -656,7 +656,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
         }
         CurveResizeDialog dialog;
         dialog.exec();
-        if (dialog.Cancelled == false)
+        if (dialog.cancelled == false)
         {
             double percentsize = dialog.doubleSpinBox->value();
             CommandStep undoStep(this, QStringLiteral("Resize curves"));
@@ -673,19 +673,19 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
                                 //find centroid
                                 double xpos = 0;
                                 double ypos = 0;
-                                for (int n = 0; n < curves[j]->splinePoints[k * slices.zsparsity]->Count; n++)
+                                for (int n = 0; n < curves[j]->splinePoints[k * slices.zsparsity]->count; n++)
                                 {
-                                    xpos += curves[j]->splinePoints[k * slices.zsparsity]->X[n];
-                                    ypos += curves[j]->splinePoints[k * slices.zsparsity]->Y[n];
+                                    xpos += curves[j]->splinePoints[k * slices.zsparsity]->x[n];
+                                    ypos += curves[j]->splinePoints[k * slices.zsparsity]->y[n];
                                 }
-                                xpos /= curves[j]->splinePoints[k * slices.zsparsity]->Count;
-                                ypos /= curves[j]->splinePoints[k * slices.zsparsity]->Count;
+                                xpos /= curves[j]->splinePoints[k * slices.zsparsity]->count;
+                                ypos /= curves[j]->splinePoints[k * slices.zsparsity]->count;
 
                                 //now redo all positions in terms of percent to here!
-                                for (int n = 0; n < curves[j]->splinePoints[k * slices.zsparsity]->Count; n++)
+                                for (int n = 0; n < curves[j]->splinePoints[k * slices.zsparsity]->count; n++)
                                 {
-                                    curves[j]->splinePoints[k * slices.zsparsity]->X[n] = xpos + (curves[j]->splinePoints[k * slices.zsparsity]->X[n] - xpos) * percentsize / 100;
-                                    curves[j]->splinePoints[k * slices.zsparsity]->Y[n] = ypos + (curves[j]->splinePoints[k * slices.zsparsity]->Y[n] - ypos) * percentsize / 100;
+                                    curves[j]->splinePoints[k * slices.zsparsity]->x[n] = xpos + (curves[j]->splinePoints[k * slices.zsparsity]->x[n] - xpos) * percentsize / 100;
+                                    curves[j]->splinePoints[k * slices.zsparsity]->y[n] = ypos + (curves[j]->splinePoints[k * slices.zsparsity]->y[n] - ypos) * percentsize / 100;
                                 }
                                 if (curves[j]->segment != 0) project->setFileDirty(k, true);
                             }
@@ -754,7 +754,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                 return;
             }
             //loop through selected curves, check all
-            if (curves[c]->splinePoints[FirstFile]->Count != curves[c]->splinePoints[LastFile]->Count) showMessageBox("Curve must have same number of points on first and last slices");
+            if (curves[c]->splinePoints[FirstFile]->count != curves[c]->splinePoints[LastFile]->count) showMessageBox("Curve must have same number of points on first and last slices");
             else
             {
                 if (QMessageBox::question(this, "Interpolate Curves",
@@ -770,24 +770,24 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                     //remove all intervening curves
                     for (int i = FirstFile + 1; i < LastFile; i++)
                     {
-                        curves[c]->splinePoints[i]->Count = curves[c]->splinePoints[FirstFile]->Count;
-                        curves[c]->splinePoints[i]->X.clear();
-                        curves[c]->splinePoints[i]->Y.clear();
-                        curves[c]->splinePoints[i]->Fixed.clear();
+                        curves[c]->splinePoints[i]->count = curves[c]->splinePoints[FirstFile]->count;
+                        curves[c]->splinePoints[i]->x.clear();
+                        curves[c]->splinePoints[i]->y.clear();
+                        curves[c]->splinePoints[i]->fixed.clear();
                         if (curves[c]->segment != 0) project->setFileDirty(i / slices.zsparsity, true);
                     }
-                    for (int j = 0; j < curves[c]->splinePoints[FirstFile]->Count; j++)
+                    for (int j = 0; j < curves[c]->splinePoints[FirstFile]->count; j++)
                     {
-                        double x = curves[c]->splinePoints[FirstFile]->X[j];
-                        double y = curves[c]->splinePoints[FirstFile]->Y[j];
-                        double xinc = (curves[c]->splinePoints[LastFile]->X[j] - x) / static_cast<double>(LastFile - FirstFile);
-                        double yinc = (curves[c]->splinePoints[LastFile]->Y[j] - y) / static_cast<double>(LastFile - FirstFile);
+                        double x = curves[c]->splinePoints[FirstFile]->x[j];
+                        double y = curves[c]->splinePoints[FirstFile]->y[j];
+                        double xinc = (curves[c]->splinePoints[LastFile]->x[j] - x) / static_cast<double>(LastFile - FirstFile);
+                        double yinc = (curves[c]->splinePoints[LastFile]->y[j] - y) / static_cast<double>(LastFile - FirstFile);
                         for (int i = FirstFile + 1; i < LastFile; i++)
                         {
                             x += xinc;
                             y += yinc;
-                            curves[c]->splinePoints[i]->X.append(x);
-                            curves[c]->splinePoints[i]->Y.append(y);
+                            curves[c]->splinePoints[i]->x.append(x);
+                            curves[c]->splinePoints[i]->y.append(y);
                         }
                     }
                 }
@@ -826,11 +826,11 @@ void MainWindow::on_actionExport_Curves_as_CSV_triggered()
     {
         for (int j = 0; j < curves[i]->splinePoints.count(); j++)
         {
-            out << curves[i]->splinePoints[j]->Count;
-            for (int k = 0; k < curves[i]->splinePoints[j]->X.count(); k++)
+            out << curves[i]->splinePoints[j]->count;
+            for (int k = 0; k < curves[i]->splinePoints[j]->x.count(); k++)
             {
-                out << "," << curves[i]->splinePoints[j]->X[k];
-                out << "," << curves[i]->splinePoints[j]->Y[k];
+                out << "," << curves[i]->splinePoints[j]->x[k];
+                out << "," << curves[i]->splinePoints[j]->y[k];
             }
             out << Qt::endl;
         }
@@ -878,16 +878,16 @@ void MainWindow::on_actionImport_Curves_as_CSV_triggered()
             QString temp;
             temp = file.readLine();
             QStringList items = temp.split(",");
-            curves[i]->splinePoints[j]->Count = items[0].toInt();
-            curves[i]->splinePoints[j]->X.clear();
-            curves[i]->splinePoints[j]->Y.clear();
-            curves[i]->splinePoints[j]->Fixed.clear();
+            curves[i]->splinePoints[j]->count = items[0].toInt();
+            curves[i]->splinePoints[j]->x.clear();
+            curves[i]->splinePoints[j]->y.clear();
+            curves[i]->splinePoints[j]->fixed.clear();
             int pos = 1;
 
-            for (int k = 0; k < curves[i]->splinePoints[j]->Count; k++)
+            for (int k = 0; k < curves[i]->splinePoints[j]->count; k++)
             {
-                curves[i]->splinePoints[j]->X.append((items[pos++]).toDouble());
-                curves[i]->splinePoints[j]->Y.append((items[pos++]).toDouble());
+                curves[i]->splinePoints[j]->x.append((items[pos++]).toDouble());
+                curves[i]->splinePoints[j]->y.append((items[pos++]).toDouble());
             }
         }
     }

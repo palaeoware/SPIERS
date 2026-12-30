@@ -223,9 +223,9 @@ void ResampleDialog::on_buttonBox_accepted()
                     //OK, curves first. ONly task here is interpolation
                     for (int cu = 0; cu < curveCount; cu++)
                     {
-                        curves[cu]->splinePoints[i]->X = curves[cu]->splinePoints[c]->X;
-                        curves[cu]->splinePoints[i]->Y = curves[cu]->splinePoints[c]->Y;
-                        curves[cu]->splinePoints[i]->Count = curves[cu]->splinePoints[c]->Count;
+                        curves[cu]->splinePoints[i]->x = curves[cu]->splinePoints[c]->x;
+                        curves[cu]->splinePoints[i]->y = curves[cu]->splinePoints[c]->y;
+                        curves[cu]->splinePoints[i]->count = curves[cu]->splinePoints[c]->count;
                     }
                 }
                 //This NewFile is NOT currently in use
@@ -564,10 +564,10 @@ void ResampleDialog::on_buttonBox_accepted()
                 {
                     PointList *p = curves[j]->splinePoints[i];
 
-                    for (int k = 0; k < p->Count; k++)
+                    for (int k = 0; k < p->count; k++)
                     {
-                        p->X[k] *= factor;
-                        p->Y[k] *= factor;
+                        p->x[k] *= factor;
+                        p->y[k] *= factor;
                     }
                 }
 

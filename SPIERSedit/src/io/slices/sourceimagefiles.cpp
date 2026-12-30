@@ -112,17 +112,17 @@ void loadSourceImage(Project &project, int fnum)
         //Use cache copy
         if (appSettings().cacheCompressionLevel() > 0)
         {
-            if (Caches[i]->ColDataCompressed != nullptr)
+            if (Caches[i]->colDataCompressed != nullptr)
             {
-                colourBuffer.loadFromData(*(Caches[i]->ColDataCompressed));
+                colourBuffer.loadFromData(*(Caches[i]->colDataCompressed));
             }
             else goto past;
         }
         else
         {
-            if (Caches[i]->ColData != nullptr)
+            if (Caches[i]->colData != nullptr)
             {
-                colourBuffer = *(Caches[i]->ColData);
+                colourBuffer = *(Caches[i]->colData);
             }
             else goto past;
         }
@@ -144,16 +144,16 @@ past:  //so can get here with a valid cache entry but no colour file
             //store data
             if (appSettings().cacheCompressionLevel() == 0) //no compression -stash data
             {
-                if (Caches[newcache]->ColData == nullptr) Caches[newcache]->ColData = new QImage(Data); //if existing will be correct!
-                if (Caches[newcache]->ColDataCompressed) delete Caches[newcache]->ColDataCompressed;
+                if (Caches[newcache]->colData == nullptr) Caches[newcache]->colData = new QImage(Data); //if existing will be correct!
+                if (Caches[newcache]->colDataCompressed) delete Caches[newcache]->colDataCompressed;
             }
             else
             {
-                if (Caches[newcache]->ColData) delete Caches[newcache]->ColData; //delete any full sized version
-                if (Caches[newcache]->ColDataCompressed == nullptr)
+                if (Caches[newcache]->colData) delete Caches[newcache]->colData; //delete any full sized version
+                if (Caches[newcache]->colDataCompressed == nullptr)
                 {
-                    Caches[newcache]->ColDataCompressed = new QByteArray;
-                    QBuffer buffer(Caches[newcache]->ColDataCompressed);
+                    Caches[newcache]->colDataCompressed = new QByteArray;
+                    QBuffer buffer(Caches[newcache]->colDataCompressed);
                     buffer.open(QIODevice::WriteOnly);
                     if (appSettings().cacheCompressionLevel() == 1)
                         colourBuffer.save(&buffer, "PNG", 99); // writes image into ba in PNG format

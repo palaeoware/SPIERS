@@ -31,7 +31,7 @@ MLFeatureVariance::MLFeatureVariance(Channel channel, bool is3D, int arg1)
 
 void MLFeatureVariance::CalculateFeature(cv::Mat &mat, int sliceID, MLCachedAccess *data)
 {
-    if (_is3D)
+    if (m_is3D)
         CalcFeatureVariance3D(mat, sliceID, data);
     else
         CalcFeatureVariance2D(mat, sliceID, data);
@@ -51,23 +51,23 @@ bool MLFeatureVariance::CalculateFeatureROI(
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
     const int radius =
-        static_cast<int>(std::pow(2.0f, _arg1));
+        static_cast<int>(std::pow(2.0f, m_arg1));
     const MLROISlice sourceROI =
         roi.expandedByPixels(radius);
     const int intensityIndex = data->GetIndexForFeature(
                                    MLFeature::FeatureType::Intensity,
-                                   _channel,
+                                   m_channel,
                                    false,
                                    0,
                                    0);
     const int squareIndex = data->GetIndexForFeature(
                                 MLFeature::FeatureType::Square,
-                                _channel,
+                                m_channel,
                                 false,
                                 0,
                                 0);
-    const int firstZOffset = _is3D ? -radius : 0;
-    const int lastZOffset = _is3D ? radius : 0;
+    const int firstZOffset = m_is3D ? -radius : 0;
+    const int lastZOffset = m_is3D ? radius : 0;
 
     QVector<cv::Mat> intensitySlices;
     QVector<cv::Mat> squareSlices;
@@ -170,8 +170,8 @@ bool MLFeatureVariance::CalculateFeatureROI(
 QList<MLFeature *> MLFeatureVariance::GetDependencies()
 {
     QList<MLFeature *> deps;
-    deps.append(new MLFeatureIntensity(_channel));
-    deps.append(new MLFeatureSquareIntensity(_channel));
+    deps.append(new MLFeatureIntensity(m_channel));
+    deps.append(new MLFeatureSquareIntensity(m_channel));
     return deps;
 }
 
@@ -182,12 +182,12 @@ QString MLFeatureVariance::GetPrettyName()
 
 QString MLFeatureVariance::GetPrettyArgs()
 {
-    return QString("Radius=%1").arg(pow(2.0f, _arg1));
+    return QString("Radius=%1").arg(pow(2.0f, m_arg1));
 }
 
 QString MLFeatureVariance::GetPretty3D()
 {
-    if (_is3D)
+    if (m_is3D)
         return "3D";
     else
         return "2D";
@@ -195,7 +195,7 @@ QString MLFeatureVariance::GetPretty3D()
 
 int MLFeatureVariance::GetDependencyDepth()
 {
-    if (_is3D)
+    if (m_is3D)
         return 3;
     else
         return 2;
@@ -208,12 +208,12 @@ QString MLFeatureVariance::GetTypeCodeForFile()
 
 QString MLFeatureVariance::GetArgsForFile()
 {
-    return QString("@%1").arg(_arg1);
+    return QString("@%1").arg(m_arg1);
 }
 
 QString MLFeatureVariance::Get3DForFile()
 {
-    if (_is3D)
+    if (m_is3D)
         return "3";
     else
         return "2";
@@ -228,8 +228,8 @@ void MLFeatureVariance::CalcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idxIntensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, _channel, false, 0, 0);
-    int idxSquare    = data->GetIndexForFeature(MLFeature::FeatureType::Square, _channel, false, 0, 0);
+    int idxIntensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
+    int idxSquare    = data->GetIndexForFeature(MLFeature::FeatureType::Square, m_channel, false, 0, 0);
 
     cv::Mat intensity = data->GetWholeSliceFeature(sliceID, idxIntensity);
     cv::Mat square    = data->GetWholeSliceFeature(sliceID, idxSquare);
@@ -237,8 +237,8 @@ void MLFeatureVariance::CalcFeatureVariance2D(cv::Mat &mat, int sliceID, MLCache
     cv::Mat meanI(geometry.fheight, geometry.fwidth, CV_32F);
     cv::Mat meanI2(geometry.fheight, geometry.fwidth, CV_32F);
 
-    CalcLocalMean2D(data->project(), meanI, intensity, _arg1);
-    CalcLocalMean2D(data->project(), meanI2, square, _arg1);
+    CalcLocalMean2D(data->project(), meanI, intensity, m_arg1);
+    CalcLocalMean2D(data->project(), meanI2, square, m_arg1);
 
     for (int y = 0; y < geometry.fheight; ++y)
     {
@@ -276,10 +276,10 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
     Q_ASSERT(mat.rows == geometry.fheight);
     Q_ASSERT(sliceID >= 0 && sliceID < slices.fileCount);
 
-    int idxIntensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, _channel, false, 0, 0);
-    int idxSquare    = data->GetIndexForFeature(MLFeature::FeatureType::Square, _channel, false, 0, 0);
+    int idxIntensity = data->GetIndexForFeature(MLFeature::FeatureType::Intensity, m_channel, false, 0, 0);
+    int idxSquare    = data->GetIndexForFeature(MLFeature::FeatureType::Square, m_channel, false, 0, 0);
 
-    int r = static_cast<int>(pow(2.0f, _arg1));
+    int r = static_cast<int>(pow(2.0f, m_arg1));
 
 
 
@@ -300,8 +300,8 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
         cv::Mat meanI2D(geometry.fheight, geometry.fwidth, CV_32F);
         cv::Mat meanI22D(geometry.fheight, geometry.fwidth, CV_32F);
 
-        CalcLocalMean2D(data->project(), meanI2D, intensity, _arg1);
-        CalcLocalMean2D(data->project(), meanI22D, square, _arg1);
+        CalcLocalMean2D(data->project(), meanI2D, intensity, m_arg1);
+        CalcLocalMean2D(data->project(), meanI22D, square, m_arg1);
 
         intensitySlices2DMean.append(meanI2D);
         squareSlices2DMean.append(meanI22D);
@@ -310,8 +310,8 @@ void MLFeatureVariance::CalcFeatureVariance3D(cv::Mat &mat, int sliceID, MLCache
     cv::Mat meanI3D(geometry.fheight, geometry.fwidth, CV_32F);
     cv::Mat meanI23D(geometry.fheight, geometry.fwidth, CV_32F);
 
-    CalcZMean(data->project(), meanI3D, intensitySlices2DMean, r, _arg1);
-    CalcZMean(data->project(), meanI23D, squareSlices2DMean, r, _arg1);
+    CalcZMean(data->project(), meanI3D, intensitySlices2DMean, r, m_arg1);
+    CalcZMean(data->project(), meanI23D, squareSlices2DMean, r, m_arg1);
 
     for (int y = 0; y < geometry.fheight; ++y)
     {

@@ -37,11 +37,11 @@ private:
     QGraphicsScene *histscene;
 
     //the line items for the scene
-    QGraphicsLineItem Hist_Grey[256];
-    QGraphicsLineItem Hist_Red[256];
-    QGraphicsLineItem Hist_Green[256];
-    QGraphicsLineItem Hist_Blue[256];
-    QGraphicsLineItem ThreshLine;
+    QGraphicsLineItem histGrey[256];
+    QGraphicsLineItem histRed[256];
+    QGraphicsLineItem histGreen[256];
+    QGraphicsLineItem histBlue[256];
+    QGraphicsLineItem threshLine;
 };
 
 

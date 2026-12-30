@@ -27,8 +27,8 @@ class SelectSegmentDialog : public QDialog, public Ui::SelectSegment
     Q_OBJECT
 public:
     SelectSegmentDialog(int seg,  QWidget *parent = nullptr, Qt::WindowFlags f = {} );
-    bool Cancelled;
-    int RetValue;
+    bool cancelled;
+    int retValue;
 
 private slots:
     void on_buttonBox_accepted();

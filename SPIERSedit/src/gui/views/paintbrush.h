@@ -54,25 +54,28 @@ public:
     /// that slice (half or more of the centre pixel inside its section)
     bool threeDBrushReaches(double offset, Shape shape) const;
     //more to follow!
-    int PixelCount; //applies to all three lists above
+    int pixelCount; //applies to all three lists above
 
 private:
-    QList <int> Xpos;
-    QList <int> Ypos;
-    QList <double> Dist;
-    QList <int> Soft;
-    int Radius;
-    QList <int> LeftLinesY;
-    QList <int> RightLinesY;
-    QList <int> TopLinesY;
-    QList <int> BottomLinesY;
-    QList <int> LeftLinesX;
-    QList <int> RightLinesX;
-    QList <int> TopLinesX;
-    QList <int> BottomLinesX;
-    int LeftLinesCount, RightLinesCount, TopLinesCount, BottomLinesCount;
-    bool RestartFlag;
-    QList <QGraphicsLineItem *> LineList;
+    QList <int> xPos;
+    QList <int> yPos;
+    QList <double> dist;
+    QList <int> soft;
+    int radius;
+    QList <int> leftLinesY;
+    QList <int> rightLinesY;
+    QList <int> topLinesY;
+    QList <int> bottomLinesY;
+    QList <int> leftLinesX;
+    QList <int> rightLinesX;
+    QList <int> topLinesX;
+    QList <int> bottomLinesX;
+    int leftLinesCount;
+    int rightLinesCount;
+    int topLinesCount;
+    int bottomLinesCount;
+    bool restartFlag;
+    QList <QGraphicsLineItem *> lineList;
     void ThreeDBrushPixels(QList <int> *X, QList <int> *Y, int *PointCount, double offset, Shape shape);
     /// The 3D brush's section offset slices away, in working pixels (the disc's radius or the square's
     /// half-width); 0 or less outside the shape

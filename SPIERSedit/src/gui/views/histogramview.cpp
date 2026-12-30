@@ -32,11 +32,11 @@ HistogramView::HistogramView()
 
     for (int i = 0; i < 256; i++)
     {
-        histscene->addItem(&(Hist_Grey[i]));
+        histscene->addItem(&(histGrey[i]));
     }
-    ThreshLine.setLine(128, 0, 128, 255);
-    ThreshLine.setPen(QPen(Qt::magenta));
-    histscene->addItem(&ThreshLine);
+    threshLine.setLine(128, 0, 128, 255);
+    threshLine.setPen(QPen(Qt::magenta));
+    histscene->addItem(&threshLine);
     setHorizontalScrollBarPolicy ( Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy ( Qt::ScrollBarAlwaysOff);
     setScene(histscene);
@@ -104,6 +104,6 @@ void HistogramView::Refresh()
     if (bmax == 0) bmax = 1;
     for (int i = 0; i < 256; i++)
     {
-        Hist_Grey[i].setLine(i, 256, i, 256 - (bins[i] / bmax));
+        histGrey[i].setLine(i, 256, i, 256 - (bins[i] / bmax));
     }
 }

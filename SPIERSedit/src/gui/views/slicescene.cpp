@@ -44,11 +44,11 @@
 SliceScene::SliceScene() : QGraphicsScene()
 {
     button = StrokeButton::None;
-    mouse_down = false;
-    got_LCE_sample = false;
+    mouseDown = false;
+    gotLceSample = false;
     mousetimer.start();
     setBackgroundBrush(QColor(35, 35, 35));
-    CurrentClosestNode = -1;
+    currentClosestNode = -1;
     automaticCurveDrag = false;
     automaticCurveDragCurve = -1;
     automaticCurveDragNode = -1;
@@ -63,26 +63,26 @@ void SliceScene::DoMouse(int x, int y, StrokeButton PressedButton)
     QList<QImage *> &greyArrays = project->greyArrays();
     const ProjectGeometry geometry = project->geometry();
 
-    if (PressedButton != StrokeButton::None) mouse_down = true;
+    if (PressedButton != StrokeButton::None) mouseDown = true;
 
     //if I'm in LCE mode and don't have a sample - grab one
     //MIGHT have swapped into this mode mid mouse-action - so not always on mousedown
-    if (!got_LCE_sample && g_mainWindow->generationPanel->method() == GenerationMethod::LCE && project->currentMode() == EditMode::Recalc && mouse_down)
+    if (!gotLceSample && g_mainWindow->generationPanel->method() == GenerationMethod::LCE && project->currentMode() == EditMode::Recalc && mouseDown)
     {
         //ensure correct size
-        if (LCE_sample.size() != geometry.fwidth4 * geometry.fheight) LCE_sample.resize(geometry.fwidth4 * geometry.fheight);
+        if (lceSample.size() != geometry.fwidth4 * geometry.fheight) lceSample.resize(geometry.fwidth4 * geometry.fheight);
 
         // get data from the grey array
-        memcpy(LCE_sample.data(), greyArrays[project->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
+        memcpy(lceSample.data(), greyArrays[project->currentSegment()]->bits(), geometry.fwidth4 * geometry.fheight);
         //get the per pixel locks - need to load current masks and locks file first
         loadMasks(*project, project->currentFile());
         loadLocks(*project, project->currentFile());
 
-        got_LCE_sample = true;
+        gotLceSample = true;
     }
 
     if (project->currentMode() == EditMode::Recalc && guiState().active()) //recalc
-        gen_locks = doMaskLocking(*project);
+        genLocks = doMaskLocking(*project);
 
     if (x != guiState().lastMouseX() || y != guiState().lastMouseY()) // an actual move
     {
@@ -248,8 +248,8 @@ void SliceScene::DoAction(int x, int y)
         case EditMode::Curve:
             if (button == StrokeButton::Left)
             {
-                if (CurrentClosestNode == -1) CurrentClosestNode = findClosestNode(*project, static_cast<double>(x), static_cast<double>(y));
-                if (CurrentClosestNode >= 0) //selected curve must be 0 or more for this
+                if (currentClosestNode == -1) currentClosestNode = findClosestNode(*project, static_cast<double>(x), static_cast<double>(y));
+                if (currentClosestNode >= 0) //selected curve must be 0 or more for this
                 {
                     if (!automaticCurveDrag
                             && curves[project->selectedCurve()]
@@ -270,7 +270,7 @@ void SliceScene::DoAction(int x, int y)
                         automaticCurveDragCurve =
                             project->selectedCurve();
                         automaticCurveDragNode =
-                            CurrentClosestNode;
+                            currentClosestNode;
                         automaticCurveDragWholeCurve =
                             project->editingOptions().curveShapeLocked;
                     }
@@ -279,18 +279,18 @@ void SliceScene::DoAction(int x, int y)
                     project->setCurvesUndoDirty(true);
                     if (project->editingOptions().curveShapeLocked)
                     {
-                        double offsetx = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode];
-                        double offsety = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode];
-                        for (int n = 0; n < curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->Count; n++)
+                        double offsetx = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->x[currentClosestNode];
+                        double offsety = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->y[currentClosestNode];
+                        for (int n = 0; n < curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->count; n++)
                         {
-                            curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->X[n] += offsetx;
-                            curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->Y[n] += offsety;
+                            curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->x[n] += offsetx;
+                            curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->y[n] += offsety;
                         }
                     }
                     else
                     {
-                        curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->X[CurrentClosestNode] = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale));
-                        curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->Y[CurrentClosestNode] = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale));
+                        curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->x[currentClosestNode] = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale));
+                        curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->y[currentClosestNode] = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale));
                     }
                 }
             }
@@ -305,10 +305,10 @@ void SliceScene::DoAction(int x, int y)
             break;
         case EditMode::Recalc:
             if (g_mainWindow->generationPanel->method() != GenerationMethod::LCE || project->generationSettings().rangeSelectedOnly)
-                guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), project->currentSegment(), &LCE_sample, &gen_locks);
+                guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), project->currentSegment(), &lceSample, &genLocks);
             else
                 //all segs
-                for (int i = 0; i < segmentCount; i++) if (segments[i]->activated) guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), i, &LCE_sample, &gen_locks);
+                for (int i = 0; i < segmentCount; i++) if (segments[i]->activated) guiState().brush().recalc(guiState().lastMouseX(), guiState().lastMouseY(), i, &lceSample, &genLocks);
             break;
         }
 
@@ -430,11 +430,11 @@ void SliceScene::MouseUp()
     automaticCurveDragCurve = -1;
     automaticCurveDragNode = -1;
     automaticCurveDragWholeCurve = false;
-    CurrentClosestNode = -1;
+    currentClosestNode = -1;
     button = StrokeButton::None;
-    mouse_down = false;
+    mouseDown = false;
     project->setMouseStrokeActive(false);
-    got_LCE_sample = false;
+    gotLceSample = false;
     maskFloodFillStroke = false;
     for (n = 0; n < geometry.fwidth * geometry.fheight; n++) dirtyBuffer[n] = 0;
     return;

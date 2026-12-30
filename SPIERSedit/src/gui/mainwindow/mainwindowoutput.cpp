@@ -260,9 +260,9 @@ void MainWindow::on_actionOutput_visible_image_set_triggered()
     const ProjectSlices slices = project->slices();
     project->setCurrentFile(SliderPos->value());
     int SaveCurrentFile = project->currentFile();
-    if (ExportingImages == true)
+    if (exportingImages == true)
     {
-        ExportingImages = false;
+        exportingImages = false;
         return;
     }
 
@@ -275,7 +275,7 @@ void MainWindow::on_actionOutput_visible_image_set_triggered()
 
     //loop through all files
 
-    ExportingImages = true;
+    exportingImages = true;
     // The window stays usable (choosing this again cancels), but replacing the project would leave this loop on the old one
     blockProjectReplacement(true);
     auto unblock = qScopeGuard([this]()
@@ -297,7 +297,7 @@ void MainWindow::on_actionOutput_visible_image_set_triggered()
         out << targetdir << "/" << formattedi << ".png";
         saveMainImage(outstring);
 
-        if (ExportingImages == false) break;
+        if (exportingImages == false) break;
 
     }
     SliderPos->setValue(SaveCurrentFile);

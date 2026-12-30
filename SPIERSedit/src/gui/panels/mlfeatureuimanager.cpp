@@ -24,10 +24,10 @@
 MLFeatureUIManager::MLFeatureUIManager(MLCachedAccess *data, QTableWidget *tableWidget)
 {
 
-    _data = data;
-    _tableWidget = tableWidget;
+    m_data = data;
+    m_tableWidget = tableWidget;
 
-    connect(_tableWidget,
+    connect(m_tableWidget,
             &QTableWidget::itemChanged,
             this,
             &MLFeatureUIManager::OnTableItemChanged);
@@ -38,9 +38,9 @@ MLFeatureUIManager::MLFeatureUIManager(MLCachedAccess *data, QTableWidget *table
 
 MLFeatureUIManager::~MLFeatureUIManager()
 {
-    _tableWidget->clear();
-    _tableWidget->setRowCount(0);
-    _tableWidget->setColumnCount(0);
+    m_tableWidget->clear();
+    m_tableWidget->setRowCount(0);
+    m_tableWidget->setColumnCount(0);
 }
 
 void MLFeatureUIManager::OnTableItemChanged(QTableWidgetItem *item)
@@ -50,24 +50,24 @@ void MLFeatureUIManager::OnTableItemChanged(QTableWidgetItem *item)
 
     bool checked = (item->checkState() == Qt::Checked);
     int featureID = item->data(Qt::UserRole).toInt();
-    _data->SetFeatureInUse(featureID, checked);
+    m_data->SetFeatureInUse(featureID, checked);
 }
 
 void MLFeatureUIManager::Rebuild()
 {
-    _tableWidget->blockSignals(true);
-    _tableWidget->setUpdatesEnabled(false);
-    _tableWidget->setSortingEnabled(false);
-    _tableWidget->setRowCount(_data->GetFeatureCount());
+    m_tableWidget->blockSignals(true);
+    m_tableWidget->setUpdatesEnabled(false);
+    m_tableWidget->setSortingEnabled(false);
+    m_tableWidget->setRowCount(m_data->GetFeatureCount());
 
-    for (int i = 0; i < _data->GetFeatureCount(); i++)
+    for (int i = 0; i < m_data->GetFeatureCount(); i++)
     {
-        MLFeature *feature = _data->GetFeature(i);
+        MLFeature *feature = m_data->GetFeature(i);
 
-        _tableWidget->setItem(i, 1, new QTableWidgetItem(feature->GetPrettyName()));
-        _tableWidget->setItem(i, 2, new QTableWidgetItem(feature->GetPrettyChannel()));
-        _tableWidget->setItem(i, 3, new QTableWidgetItem(feature->GetPretty3D()));
-        _tableWidget->setItem(i, 4, new QTableWidgetItem(feature->GetPrettyArgs()));
+        m_tableWidget->setItem(i, 1, new QTableWidgetItem(feature->GetPrettyName()));
+        m_tableWidget->setItem(i, 2, new QTableWidgetItem(feature->GetPrettyChannel()));
+        m_tableWidget->setItem(i, 3, new QTableWidgetItem(feature->GetPretty3D()));
+        m_tableWidget->setItem(i, 4, new QTableWidgetItem(feature->GetPrettyArgs()));
 
         auto newItem = new QTableWidgetItem;
         if (feature->GetImportance() < 0)
@@ -75,7 +75,7 @@ void MLFeatureUIManager::Rebuild()
         else
             newItem->setData(Qt::DisplayRole, feature->GetImportance());
 
-        _tableWidget->setItem(i, 5, newItem);
+        m_tableWidget->setItem(i, 5, newItem);
 
         QTableWidgetItem *item = new QTableWidgetItem;
         item->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled);
@@ -85,12 +85,12 @@ void MLFeatureUIManager::Rebuild()
             item->setCheckState(Qt::Unchecked);
 
         item->setData(Qt::UserRole, i);
-        _tableWidget->setItem(i, 0, item);
+        m_tableWidget->setItem(i, 0, item);
 
 
     }
 
-    auto *header = _tableWidget->horizontalHeader();
+    auto *header = m_tableWidget->horizontalHeader();
     header->setMinimumSectionSize(1);
     header->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     header->setSectionResizeMode(1, QHeaderView::ResizeToContents);          // this column expands
@@ -98,20 +98,20 @@ void MLFeatureUIManager::Rebuild()
     header->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     header->setSectionResizeMode(4, QHeaderView::ResizeToContents);
     header->setSectionResizeMode(5, QHeaderView::ResizeToContents);
-    _tableWidget->setUpdatesEnabled(true);
-    _tableWidget->setSortingEnabled(true);
-    _tableWidget->blockSignals(false);
-    _tableWidget->clearSelection();
-    _tableWidget->setCurrentItem(nullptr);
+    m_tableWidget->setUpdatesEnabled(true);
+    m_tableWidget->setSortingEnabled(true);
+    m_tableWidget->blockSignals(false);
+    m_tableWidget->clearSelection();
+    m_tableWidget->setCurrentItem(nullptr);
 }
 
 void MLFeatureUIManager::RefreshImportance()
 {
-    for (int i = 0; i < _data->GetFeatureCount(); i++)
+    for (int i = 0; i < m_data->GetFeatureCount(); i++)
     {
-        auto item = _tableWidget->item(i, 0);
+        auto item = m_tableWidget->item(i, 0);
         int featureID = item->data(Qt::UserRole).toInt();
-        auto feature = _data->GetFeature(featureID);
+        auto feature = m_data->GetFeature(featureID);
 
         auto newItem = new QTableWidgetItem;
         if (feature->GetImportance() < 0)
@@ -119,7 +119,7 @@ void MLFeatureUIManager::RefreshImportance()
         else
             newItem->setData(Qt::DisplayRole, feature->GetImportance());
 
-        _tableWidget->setItem(i, 5, newItem);
+        m_tableWidget->setItem(i, 5, newItem);
 
     }
 }
@@ -128,11 +128,11 @@ int MLFeatureUIManager::DeleteSelectedFeatures()
 {
     int maxDependencyDepth = -1;
     QList<MLFeature *> toDelete;
-    for (int i = 0; i < _tableWidget->rowCount(); i++)
+    for (int i = 0; i < m_tableWidget->rowCount(); i++)
     {
-        if (_tableWidget->selectionModel()->isRowSelected(i, QModelIndex()))
+        if (m_tableWidget->selectionModel()->isRowSelected(i, QModelIndex()))
         {
-            MLFeature *feature = _data->GetFeature(_tableWidget->item(i, 0)->data(Qt::UserRole).toInt());
+            MLFeature *feature = m_data->GetFeature(m_tableWidget->item(i, 0)->data(Qt::UserRole).toInt());
 
             toDelete.append(feature);
             int depDepth = feature->GetDependencyDepth();
@@ -162,7 +162,7 @@ int MLFeatureUIManager::DeleteSelectedFeatures()
             bool sel = false;
             if (feature->IsSelected())
                 sel = true;
-            if (!_data->RemoveFeature(_data->GetIndexForFeature(feature)))
+            if (!m_data->RemoveFeature(m_data->GetIndexForFeature(feature)))
                 failedList.append(feature);
             else if (sel)
                 deleteSelCount++;
@@ -185,33 +185,33 @@ int MLFeatureUIManager::DeleteSelectedFeatures()
 
 void MLFeatureUIManager::ActivateSelectedFeatures(bool activate)
 {
-    _tableWidget->setUpdatesEnabled(false);
-    for (int i = 0; i < _tableWidget->rowCount(); i++)
+    m_tableWidget->setUpdatesEnabled(false);
+    for (int i = 0; i < m_tableWidget->rowCount(); i++)
     {
-        if (_tableWidget->selectionModel()->isRowSelected(i, QModelIndex()))
+        if (m_tableWidget->selectionModel()->isRowSelected(i, QModelIndex()))
         {
             if (activate)
-                _tableWidget->item(i, 0)->setCheckState(Qt::Checked);
+                m_tableWidget->item(i, 0)->setCheckState(Qt::Checked);
             else
-                _tableWidget->item(i, 0)->setCheckState(Qt::Unchecked);
+                m_tableWidget->item(i, 0)->setCheckState(Qt::Unchecked);
 
-            int featureID = _tableWidget->item(i, 0)->data(Qt::UserRole).toInt();
-            _data->SetFeatureInUse(featureID, activate);
+            int featureID = m_tableWidget->item(i, 0)->data(Qt::UserRole).toInt();
+            m_data->SetFeatureInUse(featureID, activate);
         }
 
     }
-    _tableWidget->setUpdatesEnabled(true);
+    m_tableWidget->setUpdatesEnabled(true);
 }
 
 void MLFeatureUIManager::SetUpTableWidget()
 {
-    _tableWidget->clear();
-    _tableWidget->setRowCount(0);
-    _tableWidget->setColumnCount(0);
+    m_tableWidget->clear();
+    m_tableWidget->setRowCount(0);
+    m_tableWidget->setColumnCount(0);
 
-    _tableWidget->horizontalHeader()->setStyleSheet("QHeaderView::section { padding-left: 2px; padding-right: 2px; }");
-    _tableWidget->setColumnCount(6);
-    _tableWidget->setHorizontalHeaderLabels(
+    m_tableWidget->horizontalHeader()->setStyleSheet("QHeaderView::section { padding-left: 2px; padding-right: 2px; }");
+    m_tableWidget->setColumnCount(6);
+    m_tableWidget->setHorizontalHeaderLabels(
     {
         " ",
         "Feature",
@@ -222,27 +222,27 @@ void MLFeatureUIManager::SetUpTableWidget()
     });
 
     //left align them all
-    for (int i = 0; i < _tableWidget->columnCount(); ++i)
+    for (int i = 0; i < m_tableWidget->columnCount(); ++i)
     {
-        QTableWidgetItem *item = _tableWidget->horizontalHeaderItem(i);
+        QTableWidgetItem *item = m_tableWidget->horizontalHeaderItem(i);
         if (item)
             item->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     }
 
-    _tableWidget->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    _tableWidget->setSelectionBehavior(QAbstractItemView::SelectRows);
-    _tableWidget->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    _tableWidget->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    _tableWidget->verticalHeader()->setVisible(false);
-    _tableWidget->horizontalHeader()->setSectionResizeMode(
+    m_tableWidget->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_tableWidget->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_tableWidget->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_tableWidget->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_tableWidget->verticalHeader()->setVisible(false);
+    m_tableWidget->horizontalHeader()->setSectionResizeMode(
         QHeaderView::Stretch);
-    _tableWidget->horizontalHeader()->setSectionResizeMode(
+    m_tableWidget->horizontalHeader()->setSectionResizeMode(
         QHeaderView::ResizeToContents);
 
-    _tableWidget->setSortingEnabled(true);
-    _tableWidget->horizontalHeader()->setSortIndicatorShown(true);
+    m_tableWidget->setSortingEnabled(true);
+    m_tableWidget->horizontalHeader()->setSortIndicatorShown(true);
 
-    auto *vh = _tableWidget->verticalHeader();
+    auto *vh = m_tableWidget->verticalHeader();
     vh->setSectionResizeMode(QHeaderView::Fixed);
     vh->setDefaultSectionSize(18);
 

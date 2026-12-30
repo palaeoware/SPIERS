@@ -134,22 +134,22 @@ void addNode(Project &project)
     mx = static_cast<double>(guiState().lastMouseX()) / static_cast<double>(geometry.colMonoScale);
     my = static_cast<double>(guiState().lastMouseY()) / static_cast<double>(geometry.colMonoScale);
 
-    if (curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Count == 0)
+    if (curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->count == 0)
     {
         //initial create - have to have 4 nodes - create then get out
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Count = 4;
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->count = 4;
 
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->X.append(mx);
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Y.append(limity(project, my + 5));
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->x.append(mx);
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->y.append(limity(project, my + 5));
 
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->X.append(mx);
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Y.append(my);
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->x.append(mx);
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->y.append(my);
 
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->X.append(limitx(project, mx + 5));
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Y.append(my);
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->x.append(limitx(project, mx + 5));
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->y.append(my);
 
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->X.append(limitx(project, mx + 5));
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Y.append(limity(project, my + 5));
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->x.append(limitx(project, mx + 5));
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->y.append(limity(project, my + 5));
 
         project.setCurvesDirty(true);
         project.setCurvesUndoDirty(true);
@@ -163,14 +163,14 @@ void addNode(Project &project)
     PointList *p = curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity];
     if (curves[project.selectedCurve()]->closed)   //closed loop
     {
-        for (sn = 0; sn < p->Count; sn++)   //all the line segments
+        for (sn = 0; sn < p->count; sn++)   //all the line segments
         {
             for (sm = 1; sm < 10; sm++)
             {
                 sm2 = static_cast<double>(sm) / 10;
 
-                sx = catmullRomSpline(sm2, p->X[wrapSpline(sn - 1, p->Count)], p->X[wrapSpline(sn, p->Count)], p->X[wrapSpline(sn + 1, p->Count)], p->X[wrapSpline(sn + 2, p->Count)]);
-                sy = catmullRomSpline(sm2, p->Y[wrapSpline(sn - 1, p->Count)], p->Y[wrapSpline(sn, p->Count)], p->Y[wrapSpline(sn + 1, p->Count)], p->Y[wrapSpline(sn + 2, p->Count)]);
+                sx = catmullRomSpline(sm2, p->x[wrapSpline(sn - 1, p->count)], p->x[wrapSpline(sn, p->count)], p->x[wrapSpline(sn + 1, p->count)], p->x[wrapSpline(sn + 2, p->count)]);
+                sy = catmullRomSpline(sm2, p->y[wrapSpline(sn - 1, p->count)], p->y[wrapSpline(sn, p->count)], p->y[wrapSpline(sn + 1, p->count)], p->y[wrapSpline(sn + 2, p->count)]);
 
                 d = static_cast<int>((sx - mx) * (sx - mx) + (sy - my) * (sy - my));
                 if (d < mind)
@@ -183,14 +183,14 @@ void addNode(Project &project)
     }
     else     //open curve
     {
-        for (sn = 1; sn < (p->Count - 2); sn++)   //all the segments
+        for (sn = 1; sn < (p->count - 2); sn++)   //all the segments
         {
             for (sm = 1; sm < 10; sm++)
             {
                 sm2 = double(sm) / 10;
 
-                sx = catmullRomSpline(sm2, p->X[wrapSpline(sn - 1, p->Count)], p->X[wrapSpline(sn, p->Count)], p->X[wrapSpline(sn + 1, p->Count)], p->X[wrapSpline(sn + 2, p->Count)]);
-                sy = catmullRomSpline(sm2, p->Y[wrapSpline(sn - 1, p->Count)], p->Y[wrapSpline(sn, p->Count)], p->Y[wrapSpline(sn + 1, p->Count)], p->Y[wrapSpline(sn + 2, p->Count)]);
+                sx = catmullRomSpline(sm2, p->x[wrapSpline(sn - 1, p->count)], p->x[wrapSpline(sn, p->count)], p->x[wrapSpline(sn + 1, p->count)], p->x[wrapSpline(sn + 2, p->count)]);
+                sy = catmullRomSpline(sm2, p->y[wrapSpline(sn - 1, p->count)], p->y[wrapSpline(sn, p->count)], p->y[wrapSpline(sn + 1, p->count)], p->y[wrapSpline(sn + 2, p->count)]);
 
                 d = static_cast<int>((sx - mx) * (sx - mx) + (sy - my) * (sy - my));
                 if (d < mind)
@@ -201,9 +201,9 @@ void addNode(Project &project)
             }
         }
     }
-    p->X.insert(mindSegment + 1, mx);
-    p->Y.insert(mindSegment + 1, my);
-    p->Count++;
+    p->x.insert(mindSegment + 1, mx);
+    p->y.insert(mindSegment + 1, my);
+    p->count++;
     project.setCurvesDirty(true);
     project.setCurvesUndoDirty(true);
 }
@@ -228,21 +228,21 @@ void killNode(Project &project, const std::function<bool()> &confirmRemoveAllPoi
 
     if (node >= 0)   //selected curve must be 0 or more for this to be the case
     {
-        if (curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Count == 4)
+        if (curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->count == 4)
         {
             if (confirmRemoveAllPoints())
             {
-                curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Count = 0;
-                curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->X.clear();
-                curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Y.clear();
+                curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->count = 0;
+                curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->x.clear();
+                curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->y.clear();
             }
             return;
         }
 
         //remove the specified node then redraw
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Count--;
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->X.removeAt(node);
-        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->Y.removeAt(node);
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->count--;
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->x.removeAt(node);
+        curves[project.selectedCurve()]->splinePoints[project.currentFile() * slices.zsparsity]->y.removeAt(node);
         project.setCurvesDirty(true);
         project.setCurvesUndoDirty(true);
         return;
@@ -264,12 +264,12 @@ int findClosestNode(Project &project, double X, double Y)
     which = -1;
     min = 350;
 
-    for (n = 0; n < p->Count; n++)
+    for (n = 0; n < p->count; n++)
     {
         //get distance
-        d = p->X[n] * geometry.colMonoScale - X;
+        d = p->x[n] * geometry.colMonoScale - X;
         d *= d;
-        d2 = p->Y[n] * geometry.colMonoScale - Y;
+        d2 = p->y[n] * geometry.colMonoScale - Y;
         d2 *= d2;
         d += d2;
         if (d < min)
@@ -331,7 +331,7 @@ bool automatedCurveIsConsistent(
 
     const int nodeCount =
         curve->splinePoints[curve->automaticStartSlice]
-        ->Count;
+        ->count;
     if (nodeCount <= 0)
     {
         setCurveAutomationError(
@@ -346,10 +346,10 @@ bool automatedCurveIsConsistent(
             slice++)
     {
         const PointList *points = curve->splinePoints[slice];
-        if (points->Count != nodeCount
-                || points->X.size() != nodeCount
-                || points->Y.size() != nodeCount
-                || points->Fixed.size() != nodeCount)
+        if (points->count != nodeCount
+                || points->x.size() != nodeCount
+                || points->y.size() != nodeCount
+                || points->fixed.size() != nodeCount)
         {
             setCurveAutomationError(
                 errorMessage,
@@ -364,8 +364,8 @@ bool automatedCurveIsConsistent(
         curve->splinePoints[curve->automaticStartSlice];
     const PointList *last =
         curve->splinePoints[curve->automaticEndSlice];
-    if (first->Fixed.contains(char(0))
-            || last->Fixed.contains(char(0)))
+    if (first->fixed.contains(char(0))
+            || last->fixed.contains(char(0)))
     {
         setCurveAutomationError(
             errorMessage,
@@ -386,7 +386,7 @@ bool interpolateAutomatedCurveNode(
             || nodeIndex
             >= curve->splinePoints[
                 curve->automaticStartSlice]
-            ->Count)
+            ->count)
     {
         return false;
     }
@@ -397,7 +397,7 @@ bool interpolateAutomatedCurveNode(
             slice++)
     {
         PointList *points = curve->splinePoints[slice];
-        if (points->Fixed.at(nodeIndex) == 0)
+        if (points->fixed.at(nodeIndex) == 0)
             continue;
 
         const int nextFixed = slice;
@@ -414,13 +414,13 @@ bool interpolateAutomatedCurveNode(
                 (calculatedSlice - previousFixed) / span;
             PointList *calculated =
                 curve->splinePoints[calculatedSlice];
-            calculated->X[nodeIndex] =
-                first->X[nodeIndex]
-                + (last->X[nodeIndex] - first->X[nodeIndex])
+            calculated->x[nodeIndex] =
+                first->x[nodeIndex]
+                + (last->x[nodeIndex] - first->x[nodeIndex])
                 * ratio;
-            calculated->Y[nodeIndex] =
-                first->Y[nodeIndex]
-                + (last->Y[nodeIndex] - first->Y[nodeIndex])
+            calculated->y[nodeIndex] =
+                first->y[nodeIndex]
+                + (last->y[nodeIndex] - first->y[nodeIndex])
                 * ratio;
         }
         previousFixed = nextFixed;
@@ -486,9 +486,9 @@ bool automateCurve(Project &project,
 
     const PointList *source =
         curve->splinePoints[sourceStoredSlice];
-    if (source->Count <= 0
-            || source->X.size() != source->Count
-            || source->Y.size() != source->Count)
+    if (source->count <= 0
+            || source->x.size() != source->count
+            || source->y.size() != source->count)
     {
         setCurveAutomationError(
             errorMessage,
@@ -502,7 +502,7 @@ bool automateCurve(Project &project,
             slice++)
     {
         if (slice != sourceStoredSlice
-                && curve->splinePoints[slice]->Count > 0)
+                && curve->splinePoints[slice]->count > 0)
         {
             setCurveAutomationError(
                 errorMessage,
@@ -514,18 +514,18 @@ bool automateCurve(Project &project,
         }
     }
 
-    const QList<double> sourceX = source->X;
-    const QList<double> sourceY = source->Y;
-    const int nodeCount = source->Count;
+    const QList<double> sourceX = source->x;
+    const QList<double> sourceY = source->y;
+    const int nodeCount = source->count;
     for (int slice = firstStoredSlice;
             slice <= lastStoredSlice;
             slice++)
     {
         PointList *points = curve->splinePoints[slice];
-        points->X = sourceX;
-        points->Y = sourceY;
-        points->Count = nodeCount;
-        points->Fixed.fill(
+        points->x = sourceX;
+        points->y = sourceY;
+        points->count = nodeCount;
+        points->fixed.fill(
             slice == firstStoredSlice
             || slice == lastStoredSlice
             ? char(1)
@@ -551,7 +551,7 @@ void deautomateCurve(Project &project, int curveIndex)
 
     Curve *curve = curves[curveIndex];
     for (PointList *points : curve->splinePoints)
-        points->Fixed.clear();
+        points->fixed.clear();
     curve->automaticallyInterpolated = false;
     curve->automaticStartSlice = -1;
     curve->automaticEndSlice = -1;
@@ -570,7 +570,7 @@ bool recalculateAutomatedCurve(Project &project, int curveIndex)
 
     const int nodeCount =
         curve->splinePoints[curve->automaticStartSlice]
-        ->Count;
+        ->count;
     for (int node = 0; node < nodeCount; node++)
     {
         if (!interpolateAutomatedCurveNode(curve, node))
@@ -603,16 +603,16 @@ bool fixAndInterpolateCurveNode(Project &project,
     }
 
     PointList *points = curve->splinePoints[storedSlice];
-    if (nodeIndex < 0 || nodeIndex >= points->Count)
+    if (nodeIndex < 0 || nodeIndex >= points->count)
         return false;
 
     if (wholeCurve)
     {
-        points->Fixed.fill(char(1), points->Count);
+        points->fixed.fill(char(1), points->count);
         return recalculateAutomatedCurve(project, curveIndex);
     }
 
-    points->Fixed[nodeIndex] = 1;
+    points->fixed[nodeIndex] = 1;
     const bool result =
         interpolateAutomatedCurveNode(curve, nodeIndex);
     if (result)
@@ -658,7 +658,7 @@ bool releaseAutomatedCurveNode(Project &project,
 
     PointList *points = curve->splinePoints[storedSlice];
     if (!wholeSlice
-            && (nodeIndex < 0 || nodeIndex >= points->Count))
+            && (nodeIndex < 0 || nodeIndex >= points->count))
     {
         setCurveAutomationError(
             errorMessage,
@@ -669,11 +669,11 @@ bool releaseAutomatedCurveNode(Project &project,
 
     if (wholeSlice)
     {
-        points->Fixed.fill(char(0), points->Count);
+        points->fixed.fill(char(0), points->count);
         return recalculateAutomatedCurve(project, curveIndex);
     }
 
-    points->Fixed[nodeIndex] = 0;
+    points->fixed[nodeIndex] = 0;
     const bool result =
         interpolateAutomatedCurveNode(curve, nodeIndex);
     if (result)
@@ -722,7 +722,7 @@ void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh,
         b = static_cast<uchar>(segments[(cv->segment) - 1]->colour[2]);
     }
 
-    if (LPointList->Count == 0) return;
+    if (LPointList->count == 0) return;
     //This needs an explanation!
     //LpointList are the points plotted in the normal line mode
     // - forming a fairly closely packed set of straight lines defining the shape
@@ -733,9 +733,9 @@ void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh,
     //turning on/off plotting as we go
 
     //put wrap around point in
-    LPointList->X.append(LPointList->X[0]);
-    LPointList->Y.append(LPointList->Y[0]);
-    LPointList->Count++;
+    LPointList->x.append(LPointList->x[0]);
+    LPointList->y.append(LPointList->y[0]);
+    LPointList->count++;
 
     for (n = 0; n < geometry.fheight; n++)
     {
@@ -743,26 +743,26 @@ void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh,
         intersections.clear();
         acth = n + 0.499;  //this is line y: avoid hitting points exactly
         intercount = 0;
-        for (m = 0; m < ((LPointList->Count) - 1); m++)
+        for (m = 0; m < ((LPointList->count) - 1); m++)
         {
             //for each point
-            if (LPointList->Y[m] < acth)
+            if (LPointList->y[m] < acth)
             {
-                if (LPointList->Y[m + 1] > acth)
+                if (LPointList->y[m + 1] > acth)
                 {
                     //yep
-                    r = (acth - LPointList->Y[m]) / (LPointList->Y[m + 1] - LPointList->Y[m]);
-                    intersections.append(r * (LPointList->X[m + 1] - LPointList->X[m]) + LPointList->X[m]);
+                    r = (acth - LPointList->y[m]) / (LPointList->y[m + 1] - LPointList->y[m]);
+                    intersections.append(r * (LPointList->x[m + 1] - LPointList->x[m]) + LPointList->x[m]);
                     intercount++;
                 }
             }
-            else if (LPointList->Y[m] > acth)
+            else if (LPointList->y[m] > acth)
             {
-                if (LPointList->Y[m + 1] < acth)
+                if (LPointList->y[m + 1] < acth)
                 {
                     //yep again, same code
-                    r = (acth - LPointList->Y[m]) / (LPointList->Y[m + 1] - LPointList->Y[m]);
-                    intersections.append(r * (LPointList->X[m + 1] - LPointList->X[m]) + LPointList->X[m]);
+                    r = (acth - LPointList->y[m]) / (LPointList->y[m + 1] - LPointList->y[m]);
+                    intersections.append(r * (LPointList->x[m + 1] - LPointList->x[m]) + LPointList->x[m]);
                     intercount++;
                 }
             }
@@ -837,12 +837,12 @@ void scanlineFillOutput(Project &project, int c, uchar *data, class PointList *L
     bool fill;
     int nextiter;
 
-    if (LPointList->Count == 0) return;
+    if (LPointList->count == 0) return;
 
     //put wrap around point in
-    LPointList->X.append(LPointList->X[0]);
-    LPointList->Y.append(LPointList->Y[0]);
-    LPointList->Count++;
+    LPointList->x.append(LPointList->x[0]);
+    LPointList->y.append(LPointList->y[0]);
+    LPointList->count++;
 
 
     for (n = 0; n < geometry.fheight; n++)
@@ -851,26 +851,26 @@ void scanlineFillOutput(Project &project, int c, uchar *data, class PointList *L
         intersections.clear();
         acth = n + 0.499;  //this is line y: avoid hitting points exactly
         intercount = 0;
-        for (m = 0; m < ((LPointList->Count) - 1); m++)
+        for (m = 0; m < ((LPointList->count) - 1); m++)
         {
             //for each point
-            if (LPointList->Y[m] < acth)
+            if (LPointList->y[m] < acth)
             {
-                if (LPointList->Y[m + 1] > acth)
+                if (LPointList->y[m + 1] > acth)
                 {
                     //yep
-                    r = (acth - LPointList->Y[m]) / (LPointList->Y[m + 1] - LPointList->Y[m]);
-                    intersections.append(r * (LPointList->X[m + 1] - LPointList->X[m]) + LPointList->X[m]);
+                    r = (acth - LPointList->y[m]) / (LPointList->y[m + 1] - LPointList->y[m]);
+                    intersections.append(r * (LPointList->x[m + 1] - LPointList->x[m]) + LPointList->x[m]);
                     intercount++;
                 }
             }
-            else if (LPointList->Y[m] > acth)
+            else if (LPointList->y[m] > acth)
             {
-                if (LPointList->Y[m + 1] < acth)
+                if (LPointList->y[m + 1] < acth)
                 {
                     //yep again, same code
-                    r = (acth - LPointList->Y[m]) / (LPointList->Y[m + 1] - LPointList->Y[m]);
-                    intersections.append(r * (LPointList->X[m + 1] - LPointList->X[m]) + LPointList->X[m]);
+                    r = (acth - LPointList->y[m]) / (LPointList->y[m + 1] - LPointList->y[m]);
+                    intersections.append(r * (LPointList->x[m + 1] - LPointList->x[m]) + LPointList->x[m]);
                     intercount++;
                 }
             }
@@ -942,20 +942,20 @@ void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
 
     PointList *p;
 
-    if (cv->splinePoints[file]->Count == 0) return; //nothing to see here!
+    if (cv->splinePoints[file]->count == 0) return; //nothing to see here!
 
     p = cv->splinePoints[file];
     if (cv->closed)
     {
-        LPointList.X.clear();
-        LPointList.Y.clear();
-        LPointList.Count = 0;
-        for (sn = 0; sn < p->Count; sn++)
+        LPointList.x.clear();
+        LPointList.y.clear();
+        LPointList.count = 0;
+        for (sn = 0; sn < p->count; sn++)
         {
             //work out distance
-            d = p->X[wrapSpline(sn, p->Count)] - p->X[wrapSpline(sn + 1, p->Count)];
+            d = p->x[wrapSpline(sn, p->count)] - p->x[wrapSpline(sn + 1, p->count)];
 
-            d2 = p->Y[wrapSpline(sn, p->Count)] - p->Y[wrapSpline(sn + 1, p->Count)];
+            d2 = p->y[wrapSpline(sn, p->count)] - p->y[wrapSpline(sn + 1, p->count)];
             d = qAbs(d);
             d2 = qAbs(d2);
             if (d2 > d) d = d2;
@@ -967,31 +967,31 @@ void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
                 {
                     sm2 = double(sm) * dist;
 
-                    sx = catmullRomSpline(sm2, p->X[wrapSpline(sn - 1, p->Count)], p->X[wrapSpline(sn, p->Count)],
-                                          p->X[wrapSpline(sn + 1, p->Count)], p->X[wrapSpline(sn + 2, p->Count)]);
-                    sy = catmullRomSpline(sm2, p->Y[wrapSpline(sn - 1, p->Count)], p->Y[wrapSpline(sn, p->Count)],
-                                          p->Y[wrapSpline(sn + 1, p->Count)], p->Y[wrapSpline(sn + 2, p->Count)]);
+                    sx = catmullRomSpline(sm2, p->x[wrapSpline(sn - 1, p->count)], p->x[wrapSpline(sn, p->count)],
+                                          p->x[wrapSpline(sn + 1, p->count)], p->x[wrapSpline(sn + 2, p->count)]);
+                    sy = catmullRomSpline(sm2, p->y[wrapSpline(sn - 1, p->count)], p->y[wrapSpline(sn, p->count)],
+                                          p->y[wrapSpline(sn + 1, p->count)], p->y[wrapSpline(sn + 2, p->count)]);
 
                     if (cv->filled)   //store them for scanline stuff even if off edge
                     {
-                        LPointList.X.append(sx);
-                        LPointList.Y.append(sy);
+                        LPointList.x.append(sx);
+                        LPointList.y.append(sy);
                     }
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                         if ((*UseMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy) * geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
                 }
             }
         }
-        LPointList.Count = LPointList.X.count();
+        LPointList.count = LPointList.x.count();
         if (cv->filled) scanlineFillOutput(project, c, data, &LPointList, UseMasks, setval, maskBuffer);
     }
     else     //open
     {
-        for (sn = 1; sn <= (p->Count - 3); sn++)   //all the segments
+        for (sn = 1; sn <= (p->count - 3); sn++)   //all the segments
         {
             //work out distance
-            d = p->X[sn] - p->X[sn + 1];
-            d2 = p->Y[sn] - p->Y[sn + 1];
+            d = p->x[sn] - p->x[sn + 1];
+            d2 = p->y[sn] - p->y[sn + 1];
             d = qAbs(d);
             d2 = qAbs(d2);
             if (d2 > d) d = d2;
@@ -1003,8 +1003,8 @@ void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
                 {
                     sm2 = static_cast<double>(sm * dist);
 
-                    sx = catmullRomSpline(sm2, p->X[sn - 1], p->X[sn], p->X[sn + 1], p->X[sn + 2]);
-                    sy = catmullRomSpline(sm2, p->Y[sn - 1], p->Y[sn], p->Y[sn + 1], p->Y[sn + 2]);
+                    sx = catmullRomSpline(sm2, p->x[sn - 1], p->x[sn], p->x[sn + 1], p->x[sn + 2]);
+                    sy = catmullRomSpline(sm2, p->y[sn - 1], p->y[sn], p->y[sn + 1], p->y[sn + 2]);
 
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                         if ((*UseMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy) * geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
@@ -1055,7 +1055,7 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
 
     PointList *p;
 
-    if (cv->splinePoints[file]->Count == 0)
+    if (cv->splinePoints[file]->count == 0)
     {
         return;   //nothing to see here!
     }
@@ -1068,15 +1068,15 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
     if (cv->closed)
     {
 
-        LPointList.X.clear();
-        LPointList.Y.clear();
-        LPointList.Count = 0;
-        for (sn = 0; sn < p->Count; sn++)
+        LPointList.x.clear();
+        LPointList.y.clear();
+        LPointList.count = 0;
+        for (sn = 0; sn < p->count; sn++)
         {
             //work out distance
-            d = p->X[wrapSpline(sn, p->Count)] - p->X[wrapSpline(sn + 1, p->Count)];
+            d = p->x[wrapSpline(sn, p->count)] - p->x[wrapSpline(sn + 1, p->count)];
 
-            d2 = p->Y[wrapSpline(sn, p->Count)] - p->Y[wrapSpline(sn + 1, p->Count)];
+            d2 = p->y[wrapSpline(sn, p->count)] - p->y[wrapSpline(sn + 1, p->count)];
             d = qAbs(d);
             d2 = qAbs(d2);
             if (d2 > d) d = d2;
@@ -1088,15 +1088,15 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
                 {
                     sm2 = double(sm) * dist;
 
-                    sx = catmullRomSpline(sm2, p->X[wrapSpline(sn - 1, p->Count)], p->X[wrapSpline(sn, p->Count)],
-                                          p->X[wrapSpline(sn + 1, p->Count)], p->X[wrapSpline(sn + 2, p->Count)]);
-                    sy = catmullRomSpline(sm2, p->Y[wrapSpline(sn - 1, p->Count)], p->Y[wrapSpline(sn, p->Count)],
-                                          p->Y[wrapSpline(sn + 1, p->Count)], p->Y[wrapSpline(sn + 2, p->Count)]);
+                    sx = catmullRomSpline(sm2, p->x[wrapSpline(sn - 1, p->count)], p->x[wrapSpline(sn, p->count)],
+                                          p->x[wrapSpline(sn + 1, p->count)], p->x[wrapSpline(sn + 2, p->count)]);
+                    sy = catmullRomSpline(sm2, p->y[wrapSpline(sn - 1, p->count)], p->y[wrapSpline(sn, p->count)],
+                                          p->y[wrapSpline(sn + 1, p->count)], p->y[wrapSpline(sn + 2, p->count)]);
 
                     if (cv->filled)   //store them for scanline stuff even if off edge
                     {
-                        LPointList.X.append(sx);
-                        LPointList.Y.append(sy);
+                        LPointList.x.append(sx);
+                        LPointList.y.append(sy);
                     }
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                     {
@@ -1121,17 +1121,17 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
                 }
             }
         }
-        LPointList.Count = LPointList.X.count();
+        LPointList.count = LPointList.x.count();
         if (cv->filled) scanlineFill(project, c, colours, Thresh, &LPointList);
     }
     else     //open
     {
 
-        for (sn = 1; sn <= (p->Count - 3); sn++)   //all the segments
+        for (sn = 1; sn <= (p->count - 3); sn++)   //all the segments
         {
             //work out distance
-            d = p->X[sn] - p->X[sn + 1];
-            d2 = p->Y[sn] - p->Y[sn + 1];
+            d = p->x[sn] - p->x[sn + 1];
+            d2 = p->y[sn] - p->y[sn + 1];
             d = qAbs(d);
             d2 = qAbs(d2);
             if (d2 > d) d = d2;
@@ -1143,8 +1143,8 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
                 {
                     sm2 = static_cast<double>(sm) * dist;
 
-                    sx = catmullRomSpline(sm2, p->X[sn - 1], p->X[sn], p->X[sn + 1], p->X[sn + 2]);
-                    sy = catmullRomSpline(sm2, p->Y[sn - 1], p->Y[sn], p->Y[sn + 1], p->Y[sn + 2]);
+                    sx = catmullRomSpline(sm2, p->x[sn - 1], p->x[sn], p->x[sn + 1], p->x[sn + 2]);
+                    sy = catmullRomSpline(sm2, p->y[sn - 1], p->y[sn], p->y[sn + 1], p->y[sn + 2]);
 
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                     {
@@ -1187,23 +1187,23 @@ double getLinearSplineLength(Project &project, int scurve, int filenum, QList <d
     double getLinearSplineLength = 0;
     if (curves[scurve]->closed)
     {
-        for (i = 1; i < curves[scurve]->splinePoints[filenum * slices.zsparsity]->Count; i++)
+        for (i = 1; i < curves[scurve]->splinePoints[filenum * slices.zsparsity]->count; i++)
         {
-            s1 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->X[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->X[i - 1];
-            s2 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->Y[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->Y[i - 1];
+            s1 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i - 1];
+            s2 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i - 1];
             getLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
         }
         //and the 'wrapround' one
-        s1 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->X[i - 1] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->X[0];
-        s2 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->Y[i - 1] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->Y[0];
+        s1 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i - 1] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[0];
+        s2 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i - 1] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[0];
         getLinearSplineLength += (*NodeSpacings)[0] = sqrt(s1 * s1 + s2 * s2);
     }
     else
     {
-        for (i = 2; i < curves[scurve]->splinePoints[filenum * slices.zsparsity]->Count - 1; i++)
+        for (i = 2; i < curves[scurve]->splinePoints[filenum * slices.zsparsity]->count - 1; i++)
         {
-            s1 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->X[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->X[i - 1];
-            s2 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->Y[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->Y[i - 1];
+            s1 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i - 1];
+            s2 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i - 1];
             getLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
         }
     }
@@ -1238,23 +1238,23 @@ void workOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
             {
                 if (currentpoint == 0)
                 {
-                    v1 = p->Count - 1;
+                    v1 = p->count - 1;
                     v2 = 0;
                     v3 = 1;
                     v4 = 2;
                 }
-                else if ( currentpoint == (p->Count - 1))
+                else if ( currentpoint == (p->count - 1))
                 {
-                    v1 = p->Count - 2;
-                    v2 = p->Count - 1;
+                    v1 = p->count - 2;
+                    v2 = p->count - 1;
                     v3 = 0;
                     v4 = 1;
                 }
-                else if (currentpoint == (p->Count - 2))
+                else if (currentpoint == (p->count - 2))
                 {
-                    v1 = p->Count - 3;
-                    v2 = p->Count - 2;
-                    v3 = p->Count - 1;
+                    v1 = p->count - 3;
+                    v2 = p->count - 2;
+                    v3 = p->count - 1;
                     v4 = 0;
                 }
                 else
@@ -1266,17 +1266,17 @@ void workOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
                 }
 
                 ratiopos = currentpos / (*NodeSpacings)[nextpoint];
-                (*NodeX)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
-                (*NodeY)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
+                (*NodeX)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
+                (*NodeY)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
 
                 //and the gradient - store x increase and y increase in NodeNormX, NodeNormY
                 ratiopos2 = ratiopos + 0.01;
                 if (ratiopos2 > 1) ratiopos2 = 1;
                 ratiopos1 = ratiopos2 - 0.02;
-                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown
-                                              - dCatmullRomSpline(ratiopos1, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
-                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown
-                                              - dCatmullRomSpline(ratiopos1, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
+                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown
+                                              - dCatmullRomSpline(ratiopos1, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
+                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown
+                                              - dCatmullRomSpline(ratiopos1, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
 
                 if (i != NodesToUse - 1)   //skip for last iteration
                 {
@@ -1286,7 +1286,7 @@ void workOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
                         currentpos -= (*NodeSpacings)[nextpoint];
                         currentpoint++;
                         nextpoint = currentpoint + 1;
-                        if (nextpoint > (p->Count - 1)) nextpoint = 0;
+                        if (nextpoint > (p->count - 1)) nextpoint = 0;
                     }
                 }
             }
@@ -1304,17 +1304,17 @@ void workOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
                 v3 = currentpoint + 1;
                 v4 = currentpoint + 2;
                 ratiopos = currentpos / (*NodeSpacings)[currentpoint + 1];
-                (*NodeX)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
-                (*NodeY)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
+                (*NodeX)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
+                (*NodeY)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
 
                 //and the gradient - store x increase and y increase in NodeNormX, NodeNormY
                 ratiopos2 = ratiopos + 0.01;
                 if (ratiopos2 > 1) ratiopos2 = 1;
                 ratiopos1 = ratiopos2 - 0.02;
-                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown
-                                              - dCatmullRomSpline(ratiopos1, p->X[v1], p->X[v2], p->X[v3], p->X[v4]) / scaledown;
-                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown
-                                              - dCatmullRomSpline(ratiopos1, p->Y[v1], p->Y[v2], p->Y[v3], p->Y[v4]) / scaledown;
+                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown
+                                              - dCatmullRomSpline(ratiopos1, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
+                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown
+                                              - dCatmullRomSpline(ratiopos1, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
 
 
                 if (i != NodesToUse - 1)   //skip for last iteration
@@ -1358,7 +1358,7 @@ void surfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
 
     //find the biggest spline count
     int max = 0;
-    for (i = firstfile; i <= lastfile; i++) if (max < curves[scurve]->splinePoints[i * slices.zsparsity]->Count) max = curves[scurve]->splinePoints[i * slices.zsparsity]->Count;
+    for (i = firstfile; i <= lastfile; i++) if (max < curves[scurve]->splinePoints[i * slices.zsparsity]->count) max = curves[scurve]->splinePoints[i * slices.zsparsity]->count;
     QList <double> NodeSpacings;
     for (i = 0; i < max; i++) NodeSpacings.append(0); //initialise to 0's
     //should produce nodespacings of correct size
@@ -1416,7 +1416,7 @@ void surfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
     for (n = nmin; n != nmax; n += nstep)
     {
         Present[Arrayn] = false;
-        if (curves[scurve]->splinePoints[n * slices.zsparsity]->Count > 0)
+        if (curves[scurve]->splinePoints[n * slices.zsparsity]->count > 0)
         {
             Present[Arrayn] = true;
             SplineLength = getLinearSplineLength(project, scurve, n, &NodeSpacings);  //needs fnum
@@ -1657,20 +1657,20 @@ int getGradientXPos(double pos, PointList *p)
     if (doublePart > 1) doublePart = 1;
 
     int i0 = intPart - 1;
-    if (i0 < 0) i0 += p->Count;
-    if (i0 >= p->Count) i0 -= p->Count;
+    if (i0 < 0) i0 += p->count;
+    if (i0 >= p->count) i0 -= p->count;
     int i1 = intPart;
-    if (i1 < 0) i1 += p->Count;
-    if (i1 >= p->Count) i1 -= p->Count;
+    if (i1 < 0) i1 += p->count;
+    if (i1 >= p->count) i1 -= p->count;
     int i2 = intPart + 1;
-    if (i2 < 0) i2 += p->Count;
-    if (i2 >= p->Count) i2 -= p->Count;
+    if (i2 < 0) i2 += p->count;
+    if (i2 >= p->count) i2 -= p->count;
     int i3 = intPart + 2;
-    if (i3 < 0) i3 += p->Count;
-    if (i3 >= p->Count) i3 -= p->Count;
+    if (i3 < 0) i3 += p->count;
+    if (i3 >= p->count) i3 -= p->count;
 
     //points are, apparently, already in threshold space.
-    return catmullRomSpline(doublePart, (*p).X[i0], (*p).X[i1], (*p).X[i2], (*p).X[i3]);
+    return catmullRomSpline(doublePart, (*p).x[i0], (*p).x[i1], (*p).x[i2], (*p).x[i3]);
 
 }
 
@@ -1684,19 +1684,19 @@ int getGradientYPos(double pos, PointList *p)
     if (doublePart > 1) doublePart = 1;
 
     int i0 = intPart - 1;
-    if (i0 < 0) i0 += p->Count;
-    if (i0 >= p->Count) i0 -= p->Count;
+    if (i0 < 0) i0 += p->count;
+    if (i0 >= p->count) i0 -= p->count;
     int i1 = intPart;
-    if (i1 < 0) i1 += p->Count;
-    if (i1 >= p->Count) i1 -= p->Count;
+    if (i1 < 0) i1 += p->count;
+    if (i1 >= p->count) i1 -= p->count;
     int i2 = intPart + 1;
-    if (i2 < 0) i2 += p->Count;
-    if (i2 >= p->Count) i2 -= p->Count;
+    if (i2 < 0) i2 += p->count;
+    if (i2 >= p->count) i2 -= p->count;
     int i3 = intPart + 2;
-    if (i3 < 0) i3 += p->Count;
-    if (i3 >= p->Count) i3 -= p->Count;
+    if (i3 < 0) i3 += p->count;
+    if (i3 >= p->count) i3 -= p->count;
 
-    return catmullRomSpline(doublePart, (*p).Y[i0], (*p).Y[i1], (*p).Y[i2], (*p).Y[i3]);
+    return catmullRomSpline(doublePart, (*p).y[i0], (*p).y[i1], (*p).y[i2], (*p).y[i3]);
 
 }
 
@@ -1714,9 +1714,9 @@ void getPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList
     PointList *p = cv->splinePoints[project.currentFile() * project.slices().zsparsity];
 
     // No nodes on this slice: no points (the spline helpers would index an empty list)
-    if (p->Count == 0) return;
+    if (p->count == 0) return;
 
-    int pointCount = p->Count;
+    int pointCount = p->count;
     double posBase = 0;
     if (!cv->closed)
     {

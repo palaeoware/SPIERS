@@ -37,7 +37,7 @@ MLFeatureGradientComponent::MLFeatureGradientComponent(Channel channel, int arg1
 
 MLFeatureGradientComponent::GradientDirection MLFeatureGradientComponent::GetDirection() const
 {
-    return static_cast<GradientDirection>(_arg2);
+    return static_cast<GradientDirection>(m_arg2);
 }
 
 QString MLFeatureGradientComponent::GetDirectionString() const
@@ -59,7 +59,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
 {
     const ProjectSlices sliceList = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
-    float sigma = std::pow(2.0f, static_cast<float>(_arg1));
+    float sigma = std::pow(2.0f, static_cast<float>(m_arg1));
     float scaleFactor = sigma;
 
     Q_ASSERT(mat.type() == CV_32F);
@@ -76,7 +76,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
     {
     case GradientDirection::X:
     {
-        int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, 0);
+        int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, 0);
         cv::Mat slice = data->GetWholeSliceFeature(sliceID, gauIndex);
         CalcFirstDerivativeX(data->project(), mat, slice, scaleFactor);
         break;
@@ -84,7 +84,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
 
     case GradientDirection::Y:
     {
-        int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, false, _arg1, 0);
+        int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, false, m_arg1, 0);
         cv::Mat slice = data->GetWholeSliceFeature(sliceID, gauIndex);
         CalcFirstDerivativeY(data->project(), mat, slice, scaleFactor);
         break;
@@ -92,7 +92,7 @@ void MLFeatureGradientComponent::CalculateFeature(cv::Mat &mat, int sliceID, MLC
 
     case GradientDirection::Z:
     {
-        int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, _channel, true, _arg1, 0);
+        int gauIndex = data->GetIndexForFeature(MLFeature::FeatureType::Gaussian, m_channel, true, m_arg1, 0);
 
         int prevSlice = std::max(0, sliceID - 1);
         int nextSlice = std::min(sliceList.fileCount - 1, sliceID + 1);
@@ -121,16 +121,16 @@ bool MLFeatureGradientComponent::CalculateFeatureROI(
     const ProjectSlices slices = data->project().slices();
     const ProjectGeometry geometry = data->project().geometry();
     const float scaleFactor =
-        std::pow(2.0f, static_cast<float>(_arg1));
+        std::pow(2.0f, static_cast<float>(m_arg1));
     const GradientDirection direction = GetDirection();
     const bool zDirection = direction == GradientDirection::Z;
     const MLROISlice sourceROI =
         zDirection ? roi : roi.expandedByPixels(1);
     const int gaussianIndex = data->GetIndexForFeature(
                                   MLFeature::FeatureType::Gaussian,
-                                  _channel,
+                                  m_channel,
                                   zDirection,
-                                  _arg1,
+                                  m_arg1,
                                   0);
 
     cv::Mat current;
@@ -229,11 +229,11 @@ QList<MLFeature *> MLFeatureGradientComponent::GetDependencies()
     {
     case GradientDirection::X:
     case GradientDirection::Y:
-        deps.append(new MLFeatureGaussian(_channel, false, _arg1));
+        deps.append(new MLFeatureGaussian(m_channel, false, m_arg1));
         break;
 
     case GradientDirection::Z:
-        deps.append(new MLFeatureGaussian(_channel, true, _arg1));
+        deps.append(new MLFeatureGaussian(m_channel, true, m_arg1));
         break;
 
     default:
@@ -252,7 +252,7 @@ QString MLFeatureGradientComponent::GetPrettyName()
 QString MLFeatureGradientComponent::GetPrettyArgs()
 {
     return QString("sigma=%1, %2")
-           .arg(std::pow(2.0f, static_cast<float>(_arg1)))
+           .arg(std::pow(2.0f, static_cast<float>(m_arg1)))
            .arg(GetDirectionString());
 }
 
@@ -268,7 +268,7 @@ QString MLFeatureGradientComponent::GetTypeCodeForFile()
 
 QString MLFeatureGradientComponent::GetArgsForFile()
 {
-    return QString("@%1@%2").arg(_arg1).arg(_arg2);
+    return QString("@%1@%2").arg(m_arg1).arg(m_arg2);
 }
 
 QString MLFeatureGradientComponent::Get3DForFile()

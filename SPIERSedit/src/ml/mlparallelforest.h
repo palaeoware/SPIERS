@@ -78,13 +78,13 @@ private:
                                                   cv::Mat &sampleVotes);
 
 private:
-    QVector<Shard> _shards;
+    QVector<Shard> m_shards;
 
-    int _shardCount = 4;
-    int _treeCount = 100;
-    int _minSampleCount = 10;
-    int _maxDepth = 10;
-    int _classCount = 0;
+    int m_shardCount = 4;
+    int m_treeCount = 100;
+    int m_minSampleCount = 10;
+    int m_maxDepth = 10;
+    int m_classCount = 0;
 };
 
 #endif // MLPARALLELFOREST_H

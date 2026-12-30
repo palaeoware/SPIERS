@@ -52,7 +52,7 @@
 ExportSPV::ExportSPV(ExportProgress &progress)
     : m_progress(progress)
 {
-    CountMessage = "";
+    countMessage = "";
 }
 
 // ============================================================
@@ -216,7 +216,7 @@ void ExportSPV::MakeMergeObject(Project &project, int *FullOutArrayCount, QByteA
             }
             else
             {
-                PopulateOutputArray(project, FullOutArrayCount, FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
+                PopulateOutputArray(project, FullOutArrayCount, FullOutArray, &count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
                 if (out != nullptr) populateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->resample, TrigArray, TrigCount);
             }
         }
@@ -305,8 +305,8 @@ void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable
                         QVector<double> TrigArray;
                         int TrigCount = 0;
 
-                        if (out == nullptr) Count = 0;
-                        else Count = -1;
+                        if (out == nullptr) count = 0;
+                        else count = -1;
                         MakeMergeObject(project, &FullOutArrayCount, &FullOutArray, &TrigArray, &TrigCount, i, asize, filesused, awidth, aheight, out, stretches);
 
                         (*translationtable)[(*nexttransentry)] = i;
@@ -314,9 +314,9 @@ void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable
 
                         if (out == nullptr)
                         {
-                            QTextStream t(&CountMessage);
-                            if (CountMessage.length() == 0) t << "Total voxels in volume: " << asize << "\n";
-                            t << outputObjects[i]->name << ": " << Count << " voxels (" << (static_cast<double>((static_cast<long long int>(Count) * static_cast<long long int>(100000)) / asize)) / 1000 << "%)\n";
+                            QTextStream t(&countMessage);
+                            if (countMessage.length() == 0) t << "Total voxels in volume: " << asize << "\n";
+                            t << outputObjects[i]->name << ": " << count << " voxels (" << (static_cast<double>((static_cast<long long int>(count) * static_cast<long long int>(100000)) / asize)) / 1000 << "%)\n";
                         }
                         else
                         {
@@ -339,10 +339,10 @@ void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable
                 asize = static_cast<long long int>(filesused) * static_cast<long long int>(awidth) * static_cast<long long int>(aheight);
                 QByteArray FullOutArray;
                 int FullOutArrayCount = 0;
-                if (out == nullptr) Count = 0;
-                else Count = -1;
+                if (out == nullptr) count = 0;
+                else count = -1;
 
-                PopulateOutputArray(project, &FullOutArrayCount, &FullOutArray, &Count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
+                PopulateOutputArray(project, &FullOutArrayCount, &FullOutArray, &count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
 
                 QVector<double> TrigArray;
                 int TrigCount = 0;
@@ -351,9 +351,9 @@ void ExportSPV::DoOutputRecursive(Project &project, QList<int> *translationtable
 
                 if (out == nullptr)
                 {
-                    QTextStream t(&CountMessage);
-                    if (CountMessage.length() == 0) t << "Total voxels in volume: " << asize << "\n";
-                    t << outputObjects[i]->name << ": " << Count << " voxels (" << (static_cast<double>((static_cast<long long int>(Count) * static_cast<long long int>(100000)) / asize)) / 1000 << "%)\n";
+                    QTextStream t(&countMessage);
+                    if (countMessage.length() == 0) t << "Total voxels in volume: " << asize << "\n";
+                    t << outputObjects[i]->name << ": " << count << " voxels (" << (static_cast<double>((static_cast<long long int>(count) * static_cast<long long int>(100000)) / asize)) / 1000 << "%)\n";
                 }
                 else
                 {
@@ -479,7 +479,7 @@ void ExportSPV::MeasureVols(Project &project)
 
     loadSliceData(project, project.currentFile());
     m_progress.end();
-    showMessageBox(CountMessage);
+    showMessageBox(countMessage);
 }
 
 // ============================================================
@@ -900,12 +900,12 @@ void ExportSPV::Run(Project &project, int flag)
         loopto = loopto - (((loopto - loopfrom) + 1) % loopstep);
     }
 
-    int count = 0;
+    int filesDone = 0;
 
     for (int f = loopfrom; freached(f, loopto, loopfrom); f += loopstep)
     {
         if (m_progress.stopRequested()) break;
-        m_progress.setValue(count++);
+        m_progress.setValue(filesDone++);
 
         QString message;
         QTextStream ms(&message);
@@ -1117,7 +1117,7 @@ void ExportSPV::Run(Project &project, int flag)
     // Write all compressed data per object
     foreach (OutputObject *Object, outlist)
     {
-        out << count;
+        out << filesDone;
 
         for (int f = loopfrom; freached(f, loopto, loopfrom); f += loopstep)
         {

@@ -29,8 +29,8 @@ class QSettings;
  */
 struct RecentFiles
 {
-    QString File;                           /// File path
-    QString Notes;                          /// Associated notes
+    QString file;                           /// File path
+    QString notes;                          /// Associated notes
 };
 
 /**

@@ -46,49 +46,49 @@
 
 MLFeature::MLFeature(FeatureType type, Channel channel, bool is3D, int arg1, int arg2)
 {
-    _type = type;
-    _channel = channel;
-    _is3D = is3D;
-    _arg1 = arg1;
-    _arg2 = arg2;
-    _isSelected = false;
-    _importancePercent = -1; //not calced
+    m_type = type;
+    m_channel = channel;
+    m_is3D = is3D;
+    m_arg1 = arg1;
+    m_arg2 = arg2;
+    m_isSelected = false;
+    m_importancePercent = -1; //not calced
 }
 
 
 bool MLFeature::IsSelected()
 {
-    return _isSelected;
+    return m_isSelected;
 }
 
 void MLFeature::SetSelected(bool selected)
 {
-    _isSelected = selected;
+    m_isSelected = selected;
 }
 
 MLFeature::FeatureType MLFeature::GetType()
 {
-    return _type;
+    return m_type;
 }
 
 MLFeature::Channel MLFeature::GetChannel()
 {
-    return _channel;
+    return m_channel;
 }
 
 int MLFeature::GetArg1()
 {
-    return _arg1;
+    return m_arg1;
 }
 
 int MLFeature::GetArg2()
 {
-    return _arg2;
+    return m_arg2;
 }
 
 bool MLFeature::is3D()
 {
-    return _is3D;
+    return m_is3D;
 }
 
 
@@ -113,11 +113,11 @@ QString MLFeature::GetPrettyFullName()
 //returns true if they are the same
 bool MLFeature::Compare(FeatureType type, Channel channel, bool is3D, int arg1, int arg2)
 {
-    if (type != _type) return false;
-    if (channel != _channel) return false;
-    if (is3D != _is3D) return false;
-    if (arg1 != _arg1) return false;
-    if (arg2 != _arg2) return false;
+    if (type != m_type) return false;
+    if (channel != m_channel) return false;
+    if (is3D != m_is3D) return false;
+    if (arg1 != m_arg1) return false;
+    if (arg2 != m_arg2) return false;
     return true;
 }
 
@@ -129,21 +129,21 @@ bool MLFeature::Compare(MLFeature *other)
 QString MLFeature::Dump()
 {
     return QString("type:%1 channel:%2  3d:%3  arg1:%4")
-           .arg(static_cast<int>(_type))
-           .arg(static_cast<int>(_channel))
-           .arg(_is3D)
-           .arg(_arg1);
+           .arg(static_cast<int>(m_type))
+           .arg(static_cast<int>(m_channel))
+           .arg(m_is3D)
+           .arg(m_arg1);
 }
 
 void MLFeature::SetImportance(int percent)
 {
-    _importancePercent = percent;
+    m_importancePercent = percent;
 }
 
 
 int MLFeature::GetImportance()
 {
-    return _importancePercent;
+    return m_importancePercent;
 }
 
 bool MLFeature::CalculateFeatureROI(
@@ -158,13 +158,13 @@ bool MLFeature::CalculateFeatureROI(
 
 int MLFeature::GetXYSupportRadius() const
 {
-    switch (_type)
+    switch (m_type)
     {
     case FeatureType::Gaussian:
-        return _is3D
+        return m_is3D
                ? 0
                : static_cast<int>(
-                   std::ceil(3.0 * std::pow(2.0, _arg1)));
+                   std::ceil(3.0 * std::pow(2.0, m_arg1)));
 
     case FeatureType::Gradient_magnitude:
     case FeatureType::Laplacian_of_gaussian:
@@ -173,18 +173,18 @@ int MLFeature::GetXYSupportRadius() const
     case FeatureType::Hessian:
         // ZZ and determinant are pointwise in XY. Other primitive Hessian
         // modes use an adjacent X and/or Y sample.
-        return _arg2 == 3 || _arg2 == 6 ? 0 : 1;
+        return m_arg2 == 3 || m_arg2 == 6 ? 0 : 1;
 
     case FeatureType::Local_variance:
     case FeatureType::Tensor_component_local:
-        return static_cast<int>(std::pow(2.0, _arg1));
+        return static_cast<int>(std::pow(2.0, m_arg1));
 
     case FeatureType::Tensor_component_wide:
-        return static_cast<int>(std::pow(2.0, _arg1 + 1));
+        return static_cast<int>(std::pow(2.0, m_arg1 + 1));
 
     case FeatureType::Gradient_component:
         // X and Y derivatives use adjacent pixels. The Z derivative does not.
-        return _arg2 == 2 ? 0 : 1;
+        return m_arg2 == 2 ? 0 : 1;
 
     default:
         return 0;
@@ -264,7 +264,7 @@ int MLFeature::GetMinMaxForArgs(int arg, bool max)
 
 QString MLFeature::GetChannelCodeForFile()
 {
-    switch (_channel)
+    switch (m_channel)
     {
     case Channel::Intensity:
         return "t";
@@ -279,14 +279,14 @@ QString MLFeature::GetChannelCodeForFile()
     case Channel::R_G:
         return "rg";
     default:
-        qCWarning(lcMl) << "MLFeature::GetChannelCodeForFile: no file code for channel" << static_cast<int>(_channel);
+        qCWarning(lcMl) << "MLFeature::GetChannelCodeForFile: no file code for channel" << static_cast<int>(m_channel);
         return "";
     }
 }
 
 QString MLFeature::GetPrettyChannel()
 {
-    return GetPrettyChannel(_channel);
+    return GetPrettyChannel(m_channel);
 }
 
 QString MLFeature::GetPrettyChannel(Channel ch)
@@ -418,15 +418,15 @@ void MLFeature::CalcTensorComponentROI(
 
     const int featureIndex1 = data->GetIndexForFeature(
                                   FeatureType::Gradient_component,
-                                  _channel,
+                                  m_channel,
                                   false,
-                                  _arg1,
+                                  m_arg1,
                                   direction1);
     const int featureIndex2 = data->GetIndexForFeature(
                                   FeatureType::Gradient_component,
-                                  _channel,
+                                  m_channel,
                                   false,
-                                  _arg1,
+                                  m_arg1,
                                   direction2);
     const int radius =
         static_cast<int>(std::pow(2.0f, radiusLog2));
@@ -502,18 +502,18 @@ void MLFeature::CalcTensorTraceROI(
     const MLROISlice &roi)
 {
     const int xxIndex = data->GetIndexForFeature(
-                            componentType, _channel, false, _arg1, 0);
+                            componentType, m_channel, false, m_arg1, 0);
     const int yyIndex = data->GetIndexForFeature(
-                            componentType, _channel, false, _arg1, 1);
+                            componentType, m_channel, false, m_arg1, 1);
     const cv::Mat xx = data->GetROISliceFeature(
                            sliceID, xxIndex, roi);
     const cv::Mat yy = data->GetROISliceFeature(
                            sliceID, yyIndex, roi);
     cv::Mat zz;
-    if (_is3D)
+    if (m_is3D)
     {
         const int zzIndex = data->GetIndexForFeature(
-                                componentType, _channel, false, _arg1, 2);
+                                componentType, m_channel, false, m_arg1, 2);
         zz = data->GetROISliceFeature(
                  sliceID, zzIndex, roi);
     }
@@ -534,12 +534,12 @@ void MLFeature::CalcTensorTraceROI(
                 const float *xxRow = xx.ptr<float>(y);
                 const float *yyRow = yy.ptr<float>(y);
                 const float *zzRow =
-                    _is3D ? zz.ptr<float>(y) : nullptr;
+                    m_is3D ? zz.ptr<float>(y) : nullptr;
                 float *outputRow = mat.ptr<float>(y);
                 for (int x = tile.left(); x <= tile.right(); x++)
                 {
                     outputRow[x] =
-                        _is3D
+                        m_is3D
                         ? xxRow[x] + yyRow[x] + zzRow[x]
                         : xxRow[x] + yyRow[x];
                 }
@@ -560,9 +560,9 @@ void MLFeature::CalcTensorDeterminantROI(
     {
         return data->GetIndexForFeature(
                    componentType,
-                   _channel,
+                   m_channel,
                    false,
-                   _arg1,
+                   m_arg1,
                    component);
     };
 
@@ -575,7 +575,7 @@ void MLFeature::CalcTensorDeterminantROI(
     cv::Mat zz;
     cv::Mat xz;
     cv::Mat yz;
-    if (_is3D)
+    if (m_is3D)
     {
         zz = data->GetROISliceFeature(
                  sliceID, componentIndex(2), roi);
@@ -602,16 +602,16 @@ void MLFeature::CalcTensorDeterminantROI(
                 const float *yyRow = yy.ptr<float>(y);
                 const float *xyRow = xy.ptr<float>(y);
                 const float *zzRow =
-                    _is3D ? zz.ptr<float>(y) : nullptr;
+                    m_is3D ? zz.ptr<float>(y) : nullptr;
                 const float *xzRow =
-                    _is3D ? xz.ptr<float>(y) : nullptr;
+                    m_is3D ? xz.ptr<float>(y) : nullptr;
                 const float *yzRow =
-                    _is3D ? yz.ptr<float>(y) : nullptr;
+                    m_is3D ? yz.ptr<float>(y) : nullptr;
                 float *outputRow = mat.ptr<float>(y);
 
                 for (int x = tile.left(); x <= tile.right(); x++)
                 {
-                    if (!_is3D)
+                    if (!m_is3D)
                     {
                         outputRow[x] =
                             xxRow[x] * yyRow[x]
@@ -647,17 +647,17 @@ void MLFeature::CalcTensorCoherenceROI(
     const cv::Mat xx = data->GetROISliceFeature(
                            sliceID,
                            data->GetIndexForFeature(
-                               componentType, _channel, false, _arg1, 0),
+                               componentType, m_channel, false, m_arg1, 0),
                            roi);
     const cv::Mat yy = data->GetROISliceFeature(
                            sliceID,
                            data->GetIndexForFeature(
-                               componentType, _channel, false, _arg1, 1),
+                               componentType, m_channel, false, m_arg1, 1),
                            roi);
     const cv::Mat xy = data->GetROISliceFeature(
                            sliceID,
                            data->GetIndexForFeature(
-                               componentType, _channel, false, _arg1, 3),
+                               componentType, m_channel, false, m_arg1, 3),
                            roi);
 
     for (int tileY = 0; tileY < roi.tileRows(); tileY++)

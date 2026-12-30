@@ -22,71 +22,71 @@
 
 CacheGreyData::CacheGreyData()
 {
-    Data = nullptr;
-    CompressedData = nullptr;
+    data = nullptr;
+    compressedData = nullptr;
 }
 
 CacheGreyData::~CacheGreyData()
 {
-    delete CompressedData;
-    delete Data;
+    delete compressedData;
+    delete data;
 }
 
 Cache::Cache(int segmentCount)
 {
-    Filenum = -1;
-    ColData = nullptr;
-    Locks = nullptr;
-    Masks = nullptr;
-    ColDataCompressed = nullptr;
-    Size = 0;
+    fileNumber = -1;
+    colData = nullptr;
+    locks = nullptr;
+    masks = nullptr;
+    colDataCompressed = nullptr;
+    size = 0;
     for (int i = 0; i < segmentCount; i++)
-        GreyData.append(new CacheGreyData); //create all my segment data structures
+        greyData.append(new CacheGreyData); //create all my segment data structures
 }
 
 Cache::~Cache()
 {
-    delete ColData;
-    delete ColDataCompressed;
-    delete Locks;
-    delete Masks;
-    qDeleteAll(GreyData.begin(), GreyData.end()); //all internal deletion handled by destructor
+    delete colData;
+    delete colDataCompressed;
+    delete locks;
+    delete masks;
+    qDeleteAll(greyData.begin(), greyData.end()); //all internal deletion handled by destructor
 }
 
 void Cache::CalcMySize()
 {
-    Size = 0;
-    if (ColData) Size += static_cast<int>(ColData->sizeInBytes());
-    if (ColDataCompressed) Size += ColDataCompressed->size();
-    if (Locks) Size += Locks->size();
-    if (Masks) Size += Masks->size();
-    for (int i = 0; i < GreyData.count(); i++)
+    size = 0;
+    if (colData) size += static_cast<int>(colData->sizeInBytes());
+    if (colDataCompressed) size += colDataCompressed->size();
+    if (locks) size += locks->size();
+    if (masks) size += masks->size();
+    for (int i = 0; i < greyData.count(); i++)
     {
-        if (GreyData[i]->CompressedData) Size += (GreyData[i]->CompressedData->size());
-        if (GreyData[i]->Data) Size += static_cast<int>(GreyData[i]->Data->sizeInBytes());
+        if (greyData[i]->compressedData) size += (greyData[i]->compressedData->size());
+        if (greyData[i]->data) size += static_cast<int>(greyData[i]->data->sizeInBytes());
     }
 }
 
 void Cache::Blank(int fnum, int segmentCount)
 {
-    delete ColData;
-    delete ColDataCompressed;
-    delete Locks;
-    delete Masks;
-    qDeleteAll(GreyData.begin(), GreyData.end()); //all internal deletion handled by destructor
+    delete colData;
+    delete colDataCompressed;
+    delete locks;
+    delete masks;
+    qDeleteAll(greyData.begin(), greyData.end()); //all internal deletion handled by destructor
 
-    GreyData.clear();
+    greyData.clear();
 
     for (int i = 0; i < segmentCount; i++)
-        GreyData.append(new CacheGreyData); //create all my segment data structures
+        greyData.append(new CacheGreyData); //create all my segment data structures
     //recreate new GDs
-    ColData = nullptr;
-    Locks = nullptr;
-    Masks = nullptr;
-    ColDataCompressed = nullptr;
-    Filenum = fnum;
-    LastUsed = QDateTime::currentDateTime();
-    Size = 0;
+    colData = nullptr;
+    locks = nullptr;
+    masks = nullptr;
+    colDataCompressed = nullptr;
+    fileNumber = fnum;
+    lastUsed = QDateTime::currentDateTime();
+    size = 0;
 }
 
 SliceCache::~SliceCache()
@@ -99,9 +99,9 @@ int SliceCache::indexOf(int fnum)
     //find cache index for this file
     for (int i = 0; i < entries.count(); i++)
     {
-        if (entries[i]->Filenum == fnum)
+        if (entries[i]->fileNumber == fnum)
         {
-            entries[i]->LastUsed = QDateTime::currentDateTime();
+            entries[i]->lastUsed = QDateTime::currentDateTime();
             return i;
         }
     }
@@ -120,7 +120,7 @@ int SliceCache::obtainIndex(int fnum, int segmentCount, qint64 memoryLimitBytes)
     //if not, let's create a new entry if space, or use oldest otherwise
     long long int SizeTotal = 0;
     for (int j = 0; j < entries.count(); j++)
-        SizeTotal += static_cast<long long int>(entries[j]->Size);
+        SizeTotal += static_cast<long long int>(entries[j]->size);
 
     if (SizeTotal < memoryLimitBytes)
     {
@@ -134,14 +134,14 @@ int SliceCache::obtainIndex(int fnum, int segmentCount, qint64 memoryLimitBytes)
     int bestindex = -1;
     for (i = 0; i < entries.count(); i++)
     {
-        if (entries[i]->Filenum == -1) //empty
+        if (entries[i]->fileNumber == -1) //empty
         {
             entries[i]->Blank(fnum, segmentCount);
             return i;
         }
-        if (entries[i]->LastUsed <= oldest)
+        if (entries[i]->lastUsed <= oldest)
         {
-            oldest = entries[i]->LastUsed;
+            oldest = entries[i]->lastUsed;
             bestindex = i;
         }
     }
@@ -171,8 +171,8 @@ void SliceCache::invalidateGreyData()
 {
     for (int i = 0; i < entries.count(); i++)
     {
-        qDeleteAll(entries[i]->GreyData.begin(), entries[i]->GreyData.end());
-        entries[i]->GreyData.clear();
+        qDeleteAll(entries[i]->greyData.begin(), entries[i]->greyData.end());
+        entries[i]->greyData.clear();
         entries[i]->CalcMySize();
     }
 }

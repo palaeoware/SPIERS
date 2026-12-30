@@ -92,22 +92,22 @@ void MainWindow::zoomSliderChanged(int zoom)
 //Zoom slider changed - convert to real zoom, set zoom box
 {
     const ProjectPtr project = requireProject();
-    if (DontRedoZoom) return;
+    if (dontRedoZoom) return;
     const double newZoom = (pow(10.0, (static_cast<double>(zoom)) / 500 + 1)) / 100;
     project->updateDisplaySettings([newZoom](ProjectDisplaySettings &display)
     {
         display.zoom = newZoom;
     });
-    DontRedoZoom = true;
+    dontRedoZoom = true;
     ZoomSpinBox->setValue(static_cast<int>(newZoom * 100));
-    DontRedoZoom = false;
+    dontRedoZoom = false;
     showImage(graphicsView);
 }
 
 void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
 {
     const ProjectPtr project = requireProject();
-    if (DontRedoZoom) return;
+    if (dontRedoZoom) return;
     //handle converting the slider to the value typed
     double t = log10(static_cast<double>(zoom));
     int slider = static_cast<int>((t - 1.00) * 500.00);
@@ -116,10 +116,10 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
     {
         display.zoom = newZoom;
     });
-    DontRedoZoom = true;
+    dontRedoZoom = true;
     ZoomSpinBox->setValue(static_cast<int>(newZoom * 100.00));
     ZoomSlider->setValue(slider);
-    DontRedoZoom = false;
+    dontRedoZoom = false;
     showImage(graphicsView);
 }
 

@@ -31,15 +31,15 @@
 class PointList
 {
 public:
-    QList<double> X;                        /// X coordinates
-    QList<double> Y;                        /// Y coordinates
-    QByteArray Fixed;                       /// Per-node automatic-interpolation keyframes
-    int Count = 0;                          /// Number of points
+    QList<double> x;                        /// X coordinates
+    QList<double> y;                        /// Y coordinates
+    QByteArray fixed;                       /// Per-node automatic-interpolation keyframes
+    int count = 0;                          /// Number of points
 
     /// Same points, keyframes and count. Copies share their lists, and QList compares shared data at once
     bool operator==(const PointList &other) const
     {
-        return Count == other.Count && X == other.X && Y == other.Y && Fixed == other.Fixed;
+        return count == other.count && x == other.x && y == other.y && fixed == other.fixed;
     }
     bool operator!=(const PointList &other) const
     {
