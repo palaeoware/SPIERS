@@ -248,7 +248,7 @@ struct UndoOutputSettings
 class UndoEvent
 {
 public:
-    UndoEvent(Project &project, int Dfrom, int Dto);
+    UndoEvent(Project &project, int fromFile, int toFile);
     /// Bytes of data stored by this step (the undo history counts them)
     qint64 dataSize() const;
     /// Marks this step's state changed, or, for a slice change, goes back to its slice through @p goToSlice (the slice index)

@@ -604,15 +604,15 @@ void applyUndoPixelChanges(Project &project, const UndoEvent &event)
 
 //constructor for event object - it records the changes since the newest step OR stores a move event
 //If it's not a move event (e.g. from timer) it's passed -1, -1
-UndoEvent::UndoEvent(Project &project, int Dfrom, int Dto)
+UndoEvent::UndoEvent(Project &project, int fromFile, int toFile)
 {
     const QList<Segment *> segments = project.segments();
     const int segmentCount = project.segmentCount();
-    bool OK = false;
-    fileNumber = Dfrom;
-    fileTo = Dto;
-    if (project.masksUndoDirty() || project.locksUndoDirty() || project.curvesUndoDirty()) OK = true;
-    else for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) OK = true;
+    bool ok = false;
+    fileNumber = fromFile;
+    fileTo = toFile;
+    if (project.masksUndoDirty() || project.locksUndoDirty() || project.curvesUndoDirty()) ok = true;
+    else for (int i = 0; i < segmentCount; i++) if (segments[i]->undoDirty) ok = true;
 
     // For the undo history panel: what changed since the last step (callers that know better replace it)
     slice = project.currentFile();
@@ -634,7 +634,7 @@ UndoEvent::UndoEvent(Project &project, int Dfrom, int Dto)
     else description = QStringLiteral("Edited ") + changed.join(QStringLiteral(", "));
 
     // The pixel buffers: only how they changed since the newest step (a slice change keeps none)
-    if (OK && fileNumber < 0)
+    if (ok && fileNumber < 0)
     {
         storedPixels = true;
         segmentsStored = segmentCount;

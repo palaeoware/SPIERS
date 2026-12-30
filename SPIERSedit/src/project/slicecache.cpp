@@ -118,11 +118,11 @@ int SliceCache::obtainIndex(int fnum, int segmentCount, qint64 memoryLimitBytes)
     }
 
     //if not, let's create a new entry if space, or use oldest otherwise
-    long long int SizeTotal = 0;
+    long long int sizeTotal = 0;
     for (int j = 0; j < entries.count(); j++)
-        SizeTotal += static_cast<long long int>(entries[j]->size);
+        sizeTotal += static_cast<long long int>(entries[j]->size);
 
-    if (SizeTotal < memoryLimitBytes)
+    if (sizeTotal < memoryLimitBytes)
     {
         entries.append(new Cache(segmentCount));
         entries[entries.count() - 1]->Blank(fnum, segmentCount);
