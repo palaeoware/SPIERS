@@ -145,10 +145,10 @@ bool ProgressDialog::ask(const QString &title, const QString &text, WorkQuestion
 {
     switch (buttons)
     {
-        case WorkQuestion::YesNo:
-            return QMessageBox::question(this, title, text, QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
-        case WorkQuestion::OkCancel:
-            return QMessageBox::question(this, title, text, QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok;
+    case WorkQuestion::YesNo:
+        return QMessageBox::question(this, title, text, QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
+    case WorkQuestion::OkCancel:
+        return QMessageBox::question(this, title, text, QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok;
     }
     return false;
 }

@@ -30,8 +30,7 @@ void setUpSpeStream(QDataStream &stream)
     stream.setByteOrder(QDataStream::LittleEndian);
 }
 
-namespace
-{
+namespace {
 
 // ---- The header ----
 

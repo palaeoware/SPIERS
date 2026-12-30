@@ -32,8 +32,7 @@
 #include <QScopeGuard>
 #include <QtConcurrent/QtConcurrentRun>
 
-namespace
-{
+namespace {
 /**
  *
  * Records what Generate changes on each selected slice other than the
@@ -64,10 +63,10 @@ public:
         if (work.answered) keep = work.keep;
         else if (run.valid && run.label == work.label && run.revision == m_project->undoHistory().revision()) keep = run.keep;
         else keep = keepLargeUndo(estimate, QStringLiteral("Generate Undo"),
-                           QStringLiteral("Making this generation undoable may need up to %1 of memory (it changes %2 other slices).\n\n"
-                                          "Keep undo: the generation can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
-                                          "No undo: nothing is stored. The generation cannot be undone, and the undo history is cleared.")
-                           .arg(QLocale().formattedDataSize(estimate)).arg(otherSlices));
+                                      QStringLiteral("Making this generation undoable may need up to %1 of memory (it changes %2 other slices).\n\n"
+                                                     "Keep undo: the generation can be undone. Older undo steps are dropped while the undo memory limit is exceeded.\n\n"
+                                                     "No undo: nothing is stored. The generation cannot be undone, and the undo history is cleared.")
+                                      .arg(QLocale().formattedDataSize(estimate)).arg(otherSlices));
         work.answered = true;
         work.keep = keep;
         if (!keep)
@@ -250,10 +249,10 @@ CommandStep::~CommandStep()
     {
         UndoEvent *newest = history.undoSteps().first().data();
         bool sameRun = newest->description == m_description && newest->mergeRevision == history.revision()
-                             && newest->slice == project->currentFile()
-                             && newest->storedOutputSettings == settingsChanged && newest->storedGenerationSettings == generationChanged
-                             && (!settingsChanged || newest->outputSettingsAfter == m_settingsBefore)
-                             && (!generationChanged || newest->generationSettingsAfter == m_generationBefore);
+                       && newest->slice == project->currentFile()
+                       && newest->storedOutputSettings == settingsChanged && newest->storedGenerationSettings == generationChanged
+                       && (!settingsChanged || newest->outputSettingsAfter == m_settingsBefore)
+                       && (!generationChanged || newest->generationSettingsAfter == m_generationBefore);
         // Generate auto over several slices: each slice's records combine with the step's (first, as it may fail)
         if (sameRun && !ThreeDStroke::mergeRecords(&newest->otherSlices, sliceWork.otherSlices)) sameRun = false;
         if (sameRun)

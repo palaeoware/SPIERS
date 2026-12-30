@@ -372,13 +372,13 @@ void MLFileIO::saveMatBinary(Project &project, const QString& featurename, const
 }
 
 bool MLFileIO::loadMatTiles(Project &project,
-    const QString &featureName,
-    int x,
-    int y,
-    int fileIndex,
-    int tileSize,
-    cv::Mat &mat,
-    QByteArray &validTiles)
+                            const QString &featureName,
+                            int x,
+                            int y,
+                            int fileIndex,
+                            int tileSize,
+                            cv::Mat &mat,
+                            QByteArray &validTiles)
 {
     const QString filename =
         getTiledFileName(project, featureName, fileIndex);
@@ -468,8 +468,8 @@ bool MLFileIO::loadMatTiles(Project &project,
 }
 
 void MLFileIO::removeMatTiles(Project &project,
-    const QString &featureName,
-    int fileIndex)
+                              const QString &featureName,
+                              int fileIndex)
 {
     if (anySourceUnreadable(project))
     {
@@ -480,10 +480,10 @@ void MLFileIO::removeMatTiles(Project &project,
 }
 
 void MLFileIO::saveMatTiles(Project &project,
-    const QString &featureName,
-    const cv::Mat &mat,
-    int fileIndex,
-    const MLROISlice &roi)
+                            const QString &featureName,
+                            const cv::Mat &mat,
+                            int fileIndex,
+                            const MLROISlice &roi)
 {
     Q_ASSERT(roi.isValid());
     Q_ASSERT(mat.rows == roi.height());
@@ -660,8 +660,8 @@ QString MLFileIO::getFileName(Project &project, const QString &fname, int index)
 }
 
 QString MLFileIO::getTiledFileName(Project &project,
-    const QString &featureName,
-    int fileIndex)
+                                   const QString &featureName,
+                                   int fileIndex)
 {
     QString filename =
         getFileName(project, featureName, fileIndex);

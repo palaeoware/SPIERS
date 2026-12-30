@@ -245,8 +245,7 @@ void TestConcurrency::previewRebuildWaitsWhileEditing()
     QVERIFY(!requireProject()->editorBusy());
 }
 
-namespace
-{
+namespace {
 
 /// True while a 3D preview build thread is running
 bool previewBuilding()

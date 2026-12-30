@@ -28,8 +28,7 @@
 
 static constexpr qint64 QUEUE_BYTE_LIMIT = 256LL * 1024 * 1024; /// Enqueue waits beyond this much queued data
 
-namespace
-{
+namespace {
 
 /**
  *

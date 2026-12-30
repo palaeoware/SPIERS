@@ -232,9 +232,9 @@ void TestExport::spvExportStopsOnEscape()
                 if (widget->inherits("ExportSPVDialog") && widget->isVisible() && widget->windowHandle())
                 {
                     QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(widget->windowHandle(), QEvent::KeyPress, Qt::Key_Escape,
-                            Qt::NoModifier);
+                                                                                                         Qt::NoModifier);
                     QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(widget->windowHandle(), QEvent::KeyRelease, Qt::Key_Escape,
-                            Qt::NoModifier);
+                                                                                                         Qt::NoModifier);
                     *pressed = true;
                     presser.stop();
                     return;
@@ -259,7 +259,7 @@ void TestExport::spvExportStopsOnEscape()
     QFile reference(exportTo(QStringLiteral("reference.spv"), false));
     QVERIFY(reference.open(QIODevice::ReadOnly));
     lines << QStringLiteral("Next export written = %1, same as a plain export = %2")
-             .arg(QFile::exists(next)).arg(nextFile.readAll() == reference.readAll());
+          .arg(QFile::exists(next)).arg(nextFile.readAll() == reference.readAll());
 
     pressed = false;
     const QString legacy = exportPressingEscape(QStringLiteral("escaped_legacy.spv"), true, &pressed);

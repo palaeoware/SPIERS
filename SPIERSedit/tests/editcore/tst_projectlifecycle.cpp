@@ -702,7 +702,8 @@ void TestProjectLifecycle::panelCloseButtonUnticksItsMenuItem()
         QAction *action;
         bool (*shown)(const ProjectPanelSettings &); /// The project's setting for the panel, or null if it has none
     };
-    const QList<Panel> panels = {
+    const QList<Panel> panels =
+    {
         {window->dockWidget_Main, window->actionMainToolbox, [](const ProjectPanelSettings &p) { return p.showToolbox; }},
         {window->SliceSelector, window->actionSliceSelector, [](const ProjectPanelSettings &p) { return p.showSliceSelector; }},
         {window->dockWidget_Generate, window->actionGeneration, [](const ProjectPanelSettings &p) { return p.showGeneration; }},
@@ -949,7 +950,8 @@ void TestProjectLifecycle::imageSetExportBlocksReplacingTheProject()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     MainWindow *window = Harness::window();
     const QList<QAction *> replacing = {window->actionNew, window->actionOpen, window->actionImport, window->actionMore,
-                                        window->menuOpenRecent->menuAction()};
+                                        window->menuOpenRecent->menuAction()
+                                       };
     auto enabledStates = [&replacing]()
     {
         QStringList states;
@@ -1146,8 +1148,8 @@ void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
         docks.sort();
         return {
             when + QStringLiteral(" ML = incremental %1, sampling %2, depth %3, trees %4, minimum %5")
-            .arg(window->actionIncrementalSampling->isChecked()).arg(panel->spinBoxMLSampling->value()).arg(panel->spinBoxMLDepth->value())
-            .arg(panel->spinBoxMLTrees->value()).arg(panel->spinBoxMinSampleCount->value()),
+                .arg(window->actionIncrementalSampling->isChecked()).arg(panel->spinBoxMLSampling->value()).arg(panel->spinBoxMLDepth->value())
+                .arg(panel->spinBoxMLTrees->value()).arg(panel->spinBoxMinSampleCount->value()),
             when + QStringLiteral(" features = ") + features.join(QStringLiteral(", ")),
             when + QStringLiteral(" docks = ") + docks.join(QStringLiteral(" "))};
     };
@@ -1243,7 +1245,7 @@ void TestProjectLifecycle::segmentImageThatFailsToLoadIsRetried()
     // Answers a warning; with @p repair, the user fixes the file first
     const auto answer = [&](bool repair)
     {
-        DialogResponder::instance()->pushHandler([&, repair](QWidget *widget) -> bool
+        DialogResponder::instance()->pushHandler([ &, repair](QWidget *widget) -> bool
         {
             QMessageBox *box = qobject_cast<QMessageBox *>(widget);
             if (box == nullptr) return false;
@@ -1761,8 +1763,7 @@ void TestProjectLifecycle::sourceRecompressionToGreyJpgWritesGreyFiles()
              qPrintable(DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
 }
 
-namespace
-{
+namespace {
 
 /// Fingerprints of every slice, each loaded by going to it (from the cache or the files)
 QStringList everySliceFingerprint()
@@ -1820,8 +1821,7 @@ void TestProjectLifecycle::workingRecompressionConvertsEverySlice()
     QCOMPARE(everySliceFingerprint(), before);
 }
 
-namespace
-{
+namespace {
 
 /// The working file @p prefix + source slice @p fullSlice's name + @p extension
 QString workingFileOf(const QString &prefix, int fullSlice, const QString &extension)
@@ -2381,8 +2381,7 @@ void TestProjectLifecycle::saveAsStopsOnEscape()
     QCOMPARE(copy.entryList(QDir::Files, QDir::Name), original.entryList(QDir::Files, QDir::Name));
 }
 
-namespace
-{
+namespace {
 
 /**
  *
@@ -3176,7 +3175,8 @@ void TestProjectLifecycle::panelVisibilitySurvivesSaveAndReopen()
         QAction *action;
         QWidget *widget;
     };
-    const QList<Panel> panels = {
+    const QList<Panel> panels =
+    {
         {window->actionMainToolbox, window->dockWidget_Main},
         {window->actionSliceSelector, window->SliceSelector},
         {window->actionGeneration, window->dockWidget_Generate},
@@ -3606,11 +3606,13 @@ void TestProjectLifecycle::mlFeaturesSurviveSaveAndReopen()
 }
 
 /// The QSettings keys of the program-wide settings, as SPIERSedit stores them
-static const QStringList APP_SETTING_KEYS = {
+static const QStringList APP_SETTING_KEYS =
+{
     QStringLiteral("Cache Memory (Mb)"), QStringLiteral("Undo Memory (Mb)"), QStringLiteral("Undo Timer (Secs)"),
     QStringLiteral("Background Cacheing"), QStringLiteral("AutoSaveFrequency"), QStringLiteral("CacheCompressionLevel"),
     QStringLiteral("FileCompressionLevel"), QStringLiteral("RenderCache"), QStringLiteral("CacheMemML(Gb)"),
-    QStringLiteral("PreviewPriority")};
+    QStringLiteral("PreviewPriority")
+};
 
 /**
  *
@@ -3624,7 +3626,8 @@ static QStringList appSettingsLines(const QString &label)
     const AppSettings &app = appSettings();
     const QList<QVariant> held = {app.cacheMemoryMB(), app.undoMemoryMB(), app.undoTimerSeconds(), app.backgroundCacheFilling(),
                                   app.autoSaveMinutes(), app.cacheCompressionLevel(), app.fileCompressionLevel(), app.renderCache(),
-                                  app.mlCacheMemoryGB(), app.previewPriority()};
+                                  app.mlCacheMemoryGB(), app.previewPriority()
+                                 };
     QStringList lines;
     lines << QStringLiteral("[%1]").arg(label);
     for (int i = 0; i < APP_SETTING_KEYS.count(); i++)
@@ -3706,10 +3709,10 @@ void TestProjectLifecycle::appSettingsSurviveTheDialogAndRestart()
         lines << QStringLiteral("[dialog shows]");
         lines << QStringLiteral("Cache %1, ML cache %2, Undo %3, Undo timer %4, Background %5, Render cache %6, Autosave %7, "
                                 "Cache compression %8, File compression %9, Preview %10")
-                 .arg(dialog.spinBoxCache->value()).arg(dialog.spinBoxCacheMemMLGb->value()).arg(dialog.spinBoxUndo->value())
-                 .arg(dialog.spinBoxUndoTimer->value()).arg(dialog.boxBackCache->isChecked()).arg(dialog.boxRenderCache->isChecked())
-                 .arg(dialog.autoSave->value()).arg(dialog.sliderCacheCompression->value()).arg(dialog.sliderFileCompression->value())
-                 .arg(dialog.previewPriorityCombo->currentIndex());
+              .arg(dialog.spinBoxCache->value()).arg(dialog.spinBoxCacheMemMLGb->value()).arg(dialog.spinBoxUndo->value())
+              .arg(dialog.spinBoxUndoTimer->value()).arg(dialog.boxBackCache->isChecked()).arg(dialog.boxRenderCache->isChecked())
+              .arg(dialog.autoSave->value()).arg(dialog.sliderCacheCompression->value()).arg(dialog.sliderFileCompression->value())
+              .arg(dialog.previewPriorityCombo->currentIndex());
 
         dialog.spinBoxCache->setValue(300);
         dialog.spinBoxCacheMemMLGb->setValue(3);
@@ -3941,8 +3944,8 @@ void TestProjectLifecycle::fileNamedAtLaunchOpensOnTheFirstTick()
             message.replace(Harness::workRoot(), QStringLiteral("<work>"));
         }
         lines << QStringLiteral("%1: active %2, launch file left \"%3\", current open file %4, open project %5, messages [%6]")
-                 .arg(label).arg(guiState().active()).arg(guiState().launchFile(), relative(guiState().currentOpenFileName()), requireProject()->settingsFileName(),
-                                             messages.join(QStringLiteral(" | ")));
+              .arg(label).arg(guiState().active()).arg(guiState().launchFile(), relative(guiState().currentOpenFileName()), requireProject()->settingsFileName(),
+                                                       messages.join(QStringLiteral(" | ")));
     };
 
     tick(QStringLiteral("missing file"), Harness::workRoot() + QStringLiteral("/missing_launch.spe"));

@@ -32,8 +32,7 @@
 #include <QSet>
 #include <QStringList>
 
-namespace
-{
+namespace {
 /// Before XOR after, compressed; empty if the buffers are the same
 QByteArray compressedXor(const uchar *before, const uchar *after, qsizetype size)
 {
@@ -81,7 +80,7 @@ void applyXor(uchar *target, qsizetype size, const QByteArray &change)
     if (difference.size() != size)
     {
         qCWarning(lcUndo, "Undo: a stored change does not fit its buffer (%lld bytes for %lld); not applied",
-                 static_cast<long long>(difference.size()), static_cast<long long>(size));
+                  static_cast<long long>(difference.size()), static_cast<long long>(size));
         return;
     }
     const uchar *in = reinterpret_cast<const uchar *>(difference.constData());
@@ -237,7 +236,7 @@ QList<UndoPixelChange> pixelChangesSinceBaseline(Project &project)
             if (beforeSize != afterSize)
             {
                 qCWarning(lcUndo, "Undo: buffer %d changed size (%lld to %lld bytes); its change is not kept",
-                         type, static_cast<long long>(beforeSize), static_cast<long long>(afterSize));
+                          type, static_cast<long long>(beforeSize), static_cast<long long>(afterSize));
                 return;
             }
             UndoPixelChange change;
@@ -292,7 +291,7 @@ bool resetToUndoBaseline(Project &project)
     if (!baseline.valid || baseline.slice != project.currentFile())
     {
         qCWarning(lcUndo, "Undo: no pixel baseline for slice %d (it is of slice %d); the step's pixel change is not applied",
-                 project.currentFile(), baseline.valid ? baseline.slice : -1);
+                  project.currentFile(), baseline.valid ? baseline.slice : -1);
         return false;
     }
     QByteArray &masks = project.masks();

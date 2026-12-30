@@ -51,8 +51,7 @@
 #include <QTimer>
 #include <QTreeWidget>
 
-namespace
-{
+namespace {
 
 const int LONG_TIMEOUT_MS = 20 * 60 * 1000;
 
@@ -87,10 +86,12 @@ bool mirrorDatasets(const QString &root, QString *errorMessage)
         timer.start();
         QProcess robocopy;
         robocopy.start(QStringLiteral("robocopy"),
-                       {QDir::toNativeSeparators(root + QLatin1Char('/') + folder),
-                        QDir::toNativeSeparators(root + QStringLiteral("/_work/") + folder),
-                        QStringLiteral("/MIR"), QStringLiteral("/NJH"), QStringLiteral("/NJS"), QStringLiteral("/NP"),
-                        QStringLiteral("/NFL"), QStringLiteral("/NDL"), QStringLiteral("/R:1"), QStringLiteral("/W:1"), QStringLiteral("/MT:8")});
+        {
+            QDir::toNativeSeparators(root + QLatin1Char('/') + folder),
+            QDir::toNativeSeparators(root + QStringLiteral("/_work/") + folder),
+            QStringLiteral("/MIR"), QStringLiteral("/NJH"), QStringLiteral("/NJS"), QStringLiteral("/NP"),
+            QStringLiteral("/NFL"), QStringLiteral("/NDL"), QStringLiteral("/R:1"), QStringLiteral("/W:1"), QStringLiteral("/MT:8")
+        });
         if (!robocopy.waitForFinished(LONG_TIMEOUT_MS) || robocopy.exitCode() >= 8)
         {
             *errorMessage = QStringLiteral("robocopy of %1 failed (exit %2)").arg(folder).arg(robocopy.exitCode());
@@ -498,7 +499,7 @@ void TestRealData::brushModesUndoRedo()
                 Harness::gotoSlice(slice);
                 setAction(mode.action, true);
                 const QString label = QStringLiteral("%1 %2 %3 on slice %4").arg(QLatin1String(mode.name), threeD ? QStringLiteral("3D") : QStringLiteral("2D"),
-                                      square ? QStringLiteral("square") : QStringLiteral("round")).arg(slice);
+                                                                                 square ? QStringLiteral("square") : QStringLiteral("round")).arg(slice);
                 invoke("undoTimer");
                 const QString before = Harness::currentSliceFingerprint();
                 const double fx = 0.2 + 0.06 * (column % 10);

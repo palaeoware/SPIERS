@@ -24,7 +24,8 @@
 
 class ExportProgress;
 
-extern void populateOutputArray(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray, int *count, int firstOutputFile, int lastOutputFile, int object, int awidth, int aheight, ExportProgress *progress);
+extern void populateOutputArray(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray, int *count, int firstOutputFile, int lastOutputFile, int object, int awidth, int aheight,
+                                ExportProgress *progress);
 extern bool freached(int f, int to, int from);
 extern uchar resampleForLoRes(int x, int y, QByteArray *a, const ProjectGeometry &geometry, const ProjectOutputSettings &output);
 

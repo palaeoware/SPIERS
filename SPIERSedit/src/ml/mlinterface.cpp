@@ -759,8 +759,8 @@ bool MLInterface::train(bool noMessages)
             MLProgress::hide();
             if (!noMessages)
                 showMessageBox(QString("You need at least two samples in each visible segment to perform training. Too few samples: %1. "
-                                "Add samples, or hide any segment that is absent from the region of interest.")
-                        .arg(names.join(", ")));
+                                       "Add samples, or hide any segment that is absent from the region of interest.")
+                               .arg(names.join(", ")));
             return false;
         }
 
@@ -893,12 +893,12 @@ bool MLInterface::train(bool noMessages)
     }
 
     qCDebug(lcMl) << "ML training feature ROIs:"
-             << trainingLabels.count() << "samples at"
-             << uniqueTrainingPixels << "unique pixels"
-             << "- target tiles:" << trainingTargetTiles
-             << "of" << trainingPossibleTiles
-             << "across" << sampledSliceCount << "slices"
-             << "- tile size:" << trainingTileSize;
+                  << trainingLabels.count() << "samples at"
+                  << uniqueTrainingPixels << "unique pixels"
+                  << "- target tiles:" << trainingTargetTiles
+                  << "of" << trainingPossibleTiles
+                  << "across" << sampledSliceCount << "slices"
+                  << "- tile size:" << trainingTileSize;
 
     MLProgress::setHighLevelText(QString("Training..."));
     MLProgress::setDetailText(QString(""));
@@ -1181,14 +1181,14 @@ bool MLInterface::ensureSliceProbabilityCache(
         featureROI.addHaloPixels(xyHalo);
 
         qCDebug(lcMl) << "ML prediction pixels:" << samples.rows
-                 << "of" << roi->totalPixelCount()
-                 << "- target tiles:" << roi->targetTileCount()
-                 << "of" << roi->totalTileCount()
-                 << "- tile size:" << roi->tileSize()
-                 << "- feature halo:" << featureROI.haloTileCount()
-                 << "tiles for"
-                 << (xyHalo < 0 ? QStringLiteral("global support")
-                     : QStringLiteral("%1 px").arg(xyHalo));
+                      << "of" << roi->totalPixelCount()
+                      << "- target tiles:" << roi->targetTileCount()
+                      << "of" << roi->totalTileCount()
+                      << "- tile size:" << roi->tileSize()
+                      << "- feature halo:" << featureROI.haloTileCount()
+                      << "tiles for"
+                      << (xyHalo < 0 ? QStringLiteral("global support")
+                          : QStringLiteral("%1 px").arg(xyHalo));
     }
 
     cv::Mat probabilities;

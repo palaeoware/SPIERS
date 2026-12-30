@@ -81,8 +81,8 @@ void recompressSourceFiles(Project &project, WorkProgress &progress, int level)
 
     if (image.allGray() && image.format() != QImage::Format_Indexed8)
         if (progress.ask(QStringLiteral("Convert to Greyscale?"),
-                QStringLiteral("The first image at least appears to be a greyscale image saved as colour.\nDo you want to convert all images to greyscale? This slow the conversion process, but will save space and increase performance.\nClick 'Yes' if you want to convert all images to greyscale, or 'No' to proceed as normal.\n"),
-                WorkQuestion::YesNo)) sourceIsGrey = true;
+                         QStringLiteral("The first image at least appears to be a greyscale image saved as colour.\nDo you want to convert all images to greyscale? This slow the conversion process, but will save space and increase performance.\nClick 'Yes' if you want to convert all images to greyscale, or 'No' to proceed as normal.\n"),
+                         WorkQuestion::YesNo)) sourceIsGrey = true;
 
     QVector <QRgb> clut(256);
 
@@ -176,6 +176,6 @@ void recompressSourceFiles(Project &project, WorkProgress &progress, int level)
     if (failures > 0)
     {
         showMessageBox(QStringLiteral("%1 of %2 source files could not be converted (unreadable, or the new file could not be written); they were left as they were.")
-                .arg(failures).arg(project.slices().fullFiles.count()));
+                       .arg(failures).arg(project.slices().fullFiles.count()));
     }
 }

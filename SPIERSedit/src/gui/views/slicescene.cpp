@@ -279,8 +279,10 @@ void SliceScene::doAction(int x, int y)
                     project->setCurvesUndoDirty(true);
                     if (project->editingOptions().curveShapeLocked)
                     {
-                        double offsetx = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->x[currentClosestNode];
-                        double offsety = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->y[currentClosestNode];
+                        double offsetx = (static_cast<double>(x) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() *
+                            slices.zsparsity]->x[currentClosestNode];
+                        double offsety = (static_cast<double>(y) / static_cast<double>(geometry.colMonoScale)) - curves[project->selectedCurve()]->splinePoints[project->currentFile() *
+                            slices.zsparsity]->y[currentClosestNode];
                         for (int n = 0; n < curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->count; n++)
                         {
                             curves[project->selectedCurve()]->splinePoints[project->currentFile() * slices.zsparsity]->x[n] += offsetx;
@@ -414,10 +416,10 @@ void SliceScene::mouseUp()
     if (automaticCurveDrag)
     {
         if (!fixAndInterpolateCurveNode(*project,
-                    automaticCurveDragCurve,
-                    project->currentFile(),
-                    automaticCurveDragNode,
-                    automaticCurveDragWholeCurve))
+                                        automaticCurveDragCurve,
+                                        project->currentFile(),
+                                        automaticCurveDragNode,
+                                        automaticCurveDragWholeCurve))
         {
             showMessageBox(
                 "Automatic curve interpolation failed because "

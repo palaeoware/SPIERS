@@ -1490,7 +1490,8 @@ void MainWindow::setUpDocks()
     toolBar->addWidget(brushSize);
 
     // A panel closed with its close button unticks its Window menu item (the flood fill panel's item is its toggleViewAction)
-    m_panelMenuActions = {
+    m_panelMenuActions =
+    {
         {dockWidget_Main, actionMainToolbox},
         {SliceSelector, actionSliceSelector},
         {dockWidget_Generate, actionGeneration},

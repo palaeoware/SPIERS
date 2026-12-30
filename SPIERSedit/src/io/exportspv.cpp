@@ -178,7 +178,8 @@ QByteArray ExportSPV::expandGrid(QByteArray *grid, int awidth, int aheight)
 // Legacy path helpers (used by RunLegacy / MeasureVols)
 // ============================================================
 
-void ExportSPV::makeMergeObject(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray, QVector<double> *trigArray, int *trigCount, int parent, long long int asize, int filesused, int awidth,
+void ExportSPV::makeMergeObject(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray, QVector<double> *trigArray, int *trigCount, int parent, long long int asize, int filesused,
+                                int awidth,
                                 int aheight, QDataStream *out, QList<double> *stretches)
 {
     const ProjectOutputSettings output = project.outputSettings();
@@ -257,7 +258,8 @@ void ExportSPV::makeMergeObject2(Project &project, int parent, OutputObject *tar
     }
 }
 
-void ExportSPV::doOutputRecursive(Project &project, QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent, long long int asize, int filesused,
+void ExportSPV::doOutputRecursive(Project &project, QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent, long long int asize,
+                                  int filesused,
                                   int awidth, int aheight, QDataStream *out, QList<double> *stretches)
 {
     const ProjectOutputSettings output = project.outputSettings();

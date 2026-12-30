@@ -413,9 +413,9 @@ void TestProjectUnit::newOutputObjectHasNoHotkey()
     manager.newProject(QStringList());
     for (int round = 0; round < 20; round++)
     {
-        void *used = ::operator new(sizeof(OutputObject));
+        void *used = ::operator new (sizeof(OutputObject));
         memset(used, 0xAB, sizeof(OutputObject));
-        ::operator delete(used);
+        ::operator delete (used);
         OutputObject *object = new OutputObject(*requireProject(), QStringLiteral("Object"));
         const int key = object->key;
         delete object;
@@ -549,8 +549,7 @@ void TestProjectUnit::filesDirtyFollowsFileList()
     QCOMPARE(project.filesDirty(), QList<bool>({true}));
 }
 
-namespace
-{
+namespace {
 
 /// Grey images whose pixel buffers have been released, counted by releaseCounted()
 int releasedImages = 0;

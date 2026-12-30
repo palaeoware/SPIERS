@@ -31,29 +31,29 @@ public:
 
     static cv::Mat loadMatBinary(Project &project, const QString &featureName, int x, int y, int fileIndex, bool &ok);
     static bool loadMatTiles(Project &project,
-        const QString &featureName,
-        int x,
-        int y,
-        int fileIndex,
-        int tileSize,
-        cv::Mat &mat,
-        QByteArray &validTiles);
+                             const QString &featureName,
+                             int x,
+                             int y,
+                             int fileIndex,
+                             int tileSize,
+                             cv::Mat &mat,
+                             QByteArray &validTiles);
     static void removeMatTiles(Project &project,
-        const QString &featureName,
-        int fileIndex);
+                               const QString &featureName,
+                               int fileIndex);
     static void saveMatBinary(Project &project, const QString &featurename, const cv::Mat &mat, int fileIndex);
     static void saveMatTiles(Project &project,
-        const QString &featureName,
-        const cv::Mat &mat,
-        int fileIndex,
-        const MLROISlice &roi);
+                             const QString &featureName,
+                             const cv::Mat &mat,
+                             int fileIndex,
+                             const MLROISlice &roi);
     static cv::Mat loadMatFromImageFile(Project &project, int sliceIndex, bool expectColour);
     static QString getWorkingPath(Project &project);
 private:
     static QString getFileName(Project &project, const QString &fname, int index);
     static QString getTiledFileName(Project &project,
-        const QString &featureName,
-        int fileIndex);
+                                    const QString &featureName,
+                                    int fileIndex);
 
 };
 

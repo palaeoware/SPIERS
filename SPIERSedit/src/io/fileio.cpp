@@ -558,7 +558,8 @@ void readProjectFile(Project &project)
     data.version = version;
     readSpe(in, data);
     file.close();
-    if (data.settingsFileName != project.settingsFileName()) showMessageBox("Warning - settings file name has been changed (from " + data.settingsFileName + ") - it will be reset to " + project.settingsFileName() + ".spe when next saved");
+    if (data.settingsFileName != project.settingsFileName()) showMessageBox("Warning - settings file name has been changed (from " + data.settingsFileName + ") - it will be reset to " +
+                                                                                project.settingsFileName() + ".spe when next saved");
 
     // At this point we assume the file is valid, so create a timestamped backup.
     createTieredSpeBackup(fullSettingsFileName, project.settingsFileName());

@@ -39,8 +39,7 @@
 #include <QSpinBox>
 #include <QTest>
 
-namespace
-{
+namespace {
 
 /// @p value as the .spe writes it (QDataStream, Qt 4.3 format, little endian)
 template <typename T>

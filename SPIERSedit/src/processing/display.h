@@ -50,9 +50,11 @@ extern bool hasLegacyPolynomial(const Segment *segment);
 extern void makePolyGreyScale(Project &project, int seg, int fnum, bool flag);
 extern void makeRangeGreyScale(Project &project, int seg, int fnum, bool flag);
 extern uchar polyPixel(int w, int h, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, double polyContrast);
-extern uchar rangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation);
+extern uchar rangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage,
+                        const ProjectGenerationSettings &generation);
 /// One pixel of a segment's grey levels made by @p method (linear, range or LCE; 0 otherwise)
-extern uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation);
+extern uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage,
+                      const ProjectGenerationSettings &generation);
 extern double calcPoly(unsigned char r, unsigned char g, unsigned char b, Segment *seg);
 extern QByteArray doMaskLocking(Project &project);
 extern QVector<int> getSegmentMap(Project &project);

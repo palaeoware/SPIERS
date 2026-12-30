@@ -370,7 +370,7 @@ void TestGeneration::machineLearningShowsProgressAndCanBeCancelled()
     Harness::invokeWindowSlot("on_actionCalculateFeatures_triggered");
     Harness::processEvents(100);
     QCOMPARE(watcher.titles, QStringList{QStringLiteral("Calculating Feature Data")});
-    QCOMPARE(watcher.slices, QSet<int>{0});
+    QCOMPARE(watcher.slices, QSet<int> {0});
 }
 
 /**
@@ -589,7 +589,8 @@ void TestGeneration::machineLearningPresetsActivateEveryFeature()
         const QStringList missing = applyPreset("on_actionColourComplex_triggered", MLFeaturePresets::Preset::Colour_Complex);
         QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("Colour complex, round %1: not active: %2").arg(round).arg(missing.join(QStringLiteral("; ")))));
     }
-    const QList<QPair<const char *, MLFeaturePresets::Preset>> presets = {
+    const QList<QPair<const char *, MLFeaturePresets::Preset>> presets =
+    {
         {"on_actionCtSimple_triggered", MLFeaturePresets::Preset::CT_Simple},
         {"on_actionCtComplex_triggered", MLFeaturePresets::Preset::CT_Complex},
         {"on_actionColourSimple_triggered", MLFeaturePresets::Preset::Colour_Simple},
@@ -661,8 +662,7 @@ void TestGeneration::radialMeasureSamplesTheSelectedSlices()
     VERIFY_GOLDEN(QStringLiteral("generation_radial_measure"), lines);
 }
 
-namespace
-{
+namespace {
 /// Locks a square of pixels on @p slice with the 3D brush off, then goes back to slice 0
 void lockPixelsOnSlice(int slice)
 {
@@ -1195,8 +1195,8 @@ void TestGeneration::gradientPreviewFollowsTheCheckBox()
     auto record = [&](const QString &label)
     {
         lines << QStringLiteral("%1: box %2, preview %3, view %4")
-                 .arg(label).arg(window->generationPanel->chkGradientsPreview->isChecked()).arg(guiState().gradientPreview())
-                 .arg(hashImage(generateThresh(*requireProject())));
+              .arg(label).arg(window->generationPanel->chkGradientsPreview->isChecked()).arg(guiState().gradientPreview())
+              .arg(hashImage(generateThresh(*requireProject())));
     };
     record(QStringLiteral("start"));
     window->generationPanel->chkGradientsPreview->setChecked(true);
@@ -1238,7 +1238,8 @@ void TestGeneration::newProjectGradientBoxesShowItsValues()
         QSpinBox *box;
         int (*value)(const ProjectGenerationSettings &); /// The project's value the box shows
     };
-    const QList<Box> boxes = {
+    const QList<Box> boxes =
+    {
         {window->generationPanel->spinGradientsPointDensity, [](const ProjectGenerationSettings &g) { return g.gradientDensity; }},
         {window->generationPanel->spinGradientsDistMin, [](const ProjectGenerationSettings &g) { return g.gradientMinDist; }},
         {window->generationPanel->spinGradientsDistMax, [](const ProjectGenerationSettings &g) { return g.gradientMaxDist; }},

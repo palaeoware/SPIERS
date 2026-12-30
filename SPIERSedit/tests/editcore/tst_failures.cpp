@@ -37,8 +37,7 @@
 #include <QThread>
 #include <QTreeWidgetItem>
 
-namespace
-{
+namespace {
 
 /**
  *

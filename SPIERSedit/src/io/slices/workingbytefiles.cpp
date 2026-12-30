@@ -24,8 +24,7 @@
 #include <QFile>
 #include <QMutexLocker>
 
-namespace
-{
+namespace {
 
 /// What the cache keeps of @p buffer at @p cacheLevel: @p stored (@p buffer as written, at file level @p storedLevel) when the levels match
 QByteArray *cacheCopy(const QByteArray &buffer, const QByteArray &stored, int storedLevel, int cacheLevel)

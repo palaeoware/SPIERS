@@ -247,15 +247,15 @@ void GenerationPanel::on_generateButton_clicked()
     ProgressDialog dialog;
     if (method() == GenerationMethod::Linear) generateLinear(*project, dialog, m_window->selectedSlices());
     if (method() == GenerationMethod::MachineLearning) m_window->mlInterface()->generate(m_window->selectedSlices(), [this](const QStringList &zeroedNames)
-    {
-        return QMessageBox::question(m_window,
-                                     "Hidden segments",
-                                     QString("The following hidden segments will be set to 0 in the region being generated: %1. Continue?")
-                                     .arg(zeroedNames.join(", ")),
-                                     QMessageBox::Yes | QMessageBox::No,
-                                     QMessageBox::No)
-               == QMessageBox::Yes;
-    });
+        {
+            return QMessageBox::question(m_window,
+                                         "Hidden segments",
+                                         QString("The following hidden segments will be set to 0 in the region being generated: %1. Continue?")
+                                         .arg(zeroedNames.join(", ")),
+                                         QMessageBox::Yes | QMessageBox::No,
+                                         QMessageBox::No)
+                   == QMessageBox::Yes;
+        });
     if (method() == GenerationMethod::Range) generateRange(*project, dialog, m_window->selectedSlices());
     if (method() == GenerationMethod::LCE) generateLCE(*project, dialog, m_window->selectedSlices());
     if (method() == GenerationMethod::Radial) generateRadial(*project, dialog, m_window->selectedSlices(), m_window->bh);

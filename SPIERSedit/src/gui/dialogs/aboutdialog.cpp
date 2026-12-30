@@ -41,16 +41,16 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags f)
 
     textLabel2->setWordWrap(true);
     textLabel2->setText("This  software is " + QString(PRODUCTNAME) +
-                         ". It was coded by"
-                         " Mark Sutton (m.sutton@imperial.ac.uk). With additional code by Alan R.T. Spencer (alan.spencer@imperial.ac.uk) and Russell Garwood (russell.garwood@gmail.com)"
-                         "<br><br>Reports are appreciated, and comments, suggestions, and feature requests are welcome.");
+                        ". It was coded by"
+                        " Mark Sutton (m.sutton@imperial.ac.uk). With additional code by Alan R.T. Spencer (alan.spencer@imperial.ac.uk) and Russell Garwood (russell.garwood@gmail.com)"
+                        "<br><br>Reports are appreciated, and comments, suggestions, and feature requests are welcome.");
     textLabel2->setAlignment(Qt::AlignCenter);
 
 
     textLabel3->setWordWrap(true);
     textLabel3->setText("<b>Copyright and License:</b>"
-                         "<br><br>" + QString(COPYRIGHT) +
-                         "<br><br>" + QString(LICENCE) + " (see below).");
+                        "<br><br>" + QString(COPYRIGHT) +
+                        "<br><br>" + QString(LICENCE) + " (see below).");
     textLabel3->setAlignment(Qt::AlignCenter);
 
     textBrowser->setHtml(returnLicense());

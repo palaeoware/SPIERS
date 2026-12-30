@@ -291,10 +291,10 @@ void setCurveAutomationError(
         *errorMessage = message;
 }
 
-void markCurveRangeDirty(Project &project, 
-    const Curve *curve,
-    int firstStoredSlice,
-    int lastStoredSlice)
+void markCurveRangeDirty(Project &project,
+                         const Curve *curve,
+                         int firstStoredSlice,
+                         int lastStoredSlice)
 {
     project.setCurvesDirty(true);
     project.setCurvesUndoDirty(true);
@@ -430,12 +430,12 @@ bool interpolateAutomatedCurveNode(
 
 }
 
-bool automateCurve(Project &project, 
-    int curveIndex,
-    int firstSlice,
-    int lastSlice,
-    int sourceSlice,
-    QString *errorMessage)
+bool automateCurve(Project &project,
+                   int curveIndex,
+                   int firstSlice,
+                   int lastSlice,
+                   int sourceSlice,
+                   QString *errorMessage)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
@@ -537,9 +537,9 @@ bool automateCurve(Project &project,
     curve->automaticStartSlice = firstStoredSlice;
     curve->automaticEndSlice = lastStoredSlice;
     markCurveRangeDirty(project,
-        curve,
-        firstStoredSlice,
-        lastStoredSlice);
+                        curve,
+                        firstStoredSlice,
+                        lastStoredSlice);
     return true;
 }
 
@@ -577,17 +577,17 @@ bool recalculateAutomatedCurve(Project &project, int curveIndex)
             return false;
     }
     markCurveRangeDirty(project,
-        curve,
-        curve->automaticStartSlice,
-        curve->automaticEndSlice);
+                        curve,
+                        curve->automaticStartSlice,
+                        curve->automaticEndSlice);
     return true;
 }
 
-bool fixAndInterpolateCurveNode(Project &project, 
-    int curveIndex,
-    int sliceIndex,
-    int nodeIndex,
-    bool wholeCurve)
+bool fixAndInterpolateCurveNode(Project &project,
+                                int curveIndex,
+                                int sliceIndex,
+                                int nodeIndex,
+                                bool wholeCurve)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
@@ -618,19 +618,19 @@ bool fixAndInterpolateCurveNode(Project &project,
     if (result)
     {
         markCurveRangeDirty(project,
-            curve,
-            curve->automaticStartSlice,
-            curve->automaticEndSlice);
+                            curve,
+                            curve->automaticStartSlice,
+                            curve->automaticEndSlice);
     }
     return result;
 }
 
-bool releaseAutomatedCurveNode(Project &project, 
-    int curveIndex,
-    int sliceIndex,
-    int nodeIndex,
-    bool wholeSlice,
-    QString *errorMessage)
+bool releaseAutomatedCurveNode(Project &project,
+                               int curveIndex,
+                               int sliceIndex,
+                               int nodeIndex,
+                               bool wholeSlice,
+                               QString *errorMessage)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
@@ -679,9 +679,9 @@ bool releaseAutomatedCurveNode(Project &project,
     if (result)
     {
         markCurveRangeDirty(project,
-            curve,
-            curve->automaticStartSlice,
-            curve->automaticEndSlice);
+                            curve,
+                            curve->automaticStartSlice,
+                            curve->automaticEndSlice);
     }
     return result;
 }
@@ -1210,7 +1210,8 @@ double getLinearSplineLength(Project &project, int scurve, int filenum, QList <d
     return getLinearSplineLength;
 }
 
-void workOutNewNodes(Project &project, int scurve, int filenum, double splineLength, QList <double> *nodeSpacings, int nodesToUse, QList <double> *nodeX, QList <double> *nodeY, QList <double> *nodeNormX,
+void workOutNewNodes(Project &project, int scurve, int filenum, double splineLength, QList <double> *nodeSpacings, int nodesToUse, QList <double> *nodeX, QList <double> *nodeY,
+                     QList <double> *nodeNormX,
                      QList <double> *nodeNormY, int arrayBase)
 {
     const ProjectOutputSettings output = project.outputSettings();

@@ -17,8 +17,7 @@
 
 #include "undo/slicechangerecorder.h"
 
-namespace
-{
+namespace {
 
 /// Records nothing: work outside the GUI, or before the factory is set
 class NoSliceChangeRecorder : public SliceChangeRecorder

@@ -105,7 +105,7 @@ int ThreeDStrokePainter::otherSlicesReached()
         for (int file = current + direction; file >= 0 && file < slices.files.count(); file += direction) //as replay()
         {
             if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - slices.stretches[current]),
-                                                         PaintBrush::shapeFor(project->brushSettings().square, true))) break;
+                                                       PaintBrush::shapeFor(project->brushSettings().square, true))) break;
             reached++;
         }
     }
@@ -245,7 +245,7 @@ bool ThreeDStrokePainter::replay(WorkProgress &progress, const QList<QPoint> &pa
                 file >= 0 && file < slices.files.count(); file += direction)
         {
             if (!guiState().brush().threeDBrushReaches(qAbs(slices.stretches[file] - baseOffset),
-                                                         PaintBrush::shapeFor(project->brushSettings().square, true)))
+                                                       PaintBrush::shapeFor(project->brushSettings().square, true)))
             {
                 break;
             }

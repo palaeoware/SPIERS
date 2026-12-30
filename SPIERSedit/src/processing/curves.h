@@ -35,24 +35,24 @@ extern void addNode(Project &project);
 /// nodes left it removes them all if @p confirmRemoveAllPoints returns true, and none otherwise.
 extern void killNode(Project &project, const std::function<bool()> &confirmRemoveAllPoints);
 extern int findClosestNode(Project &project, double x, double y);
-extern bool automateCurve(Project &project, 
-    int curveIndex,
-    int firstSlice,
-    int lastSlice,
-    int sourceSlice,
-    QString *errorMessage = nullptr);
+extern bool automateCurve(Project &project,
+                          int curveIndex,
+                          int firstSlice,
+                          int lastSlice,
+                          int sourceSlice,
+                          QString *errorMessage = nullptr);
 extern void deautomateCurve(Project &project, int curveIndex);
-extern bool fixAndInterpolateCurveNode(Project &project, 
-    int curveIndex,
-    int sliceIndex,
-    int nodeIndex,
-    bool wholeCurve);
-extern bool releaseAutomatedCurveNode(Project &project, 
-    int curveIndex,
-    int sliceIndex,
-    int nodeIndex,
-    bool wholeSlice,
-    QString *errorMessage = nullptr);
+extern bool fixAndInterpolateCurveNode(Project &project,
+                                       int curveIndex,
+                                       int sliceIndex,
+                                       int nodeIndex,
+                                       bool wholeCurve);
+extern bool releaseAutomatedCurveNode(Project &project,
+                                      int curveIndex,
+                                      int sliceIndex,
+                                      int nodeIndex,
+                                      bool wholeSlice,
+                                      QString *errorMessage = nullptr);
 extern bool recalculateAutomatedCurve(Project &project, int curveIndex);
 /**
  *

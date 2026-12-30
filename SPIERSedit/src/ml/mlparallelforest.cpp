@@ -191,12 +191,12 @@ bool MLParallelForest::train(Project &project, const cv::Mat &trainData,
                            [trainData, labels, shardTreeCount, &project, this]() -> Shard
         {
             return trainOneShard(project,
-                       trainData,
-                       labels,
-                       shardTreeCount,
-                       m_minSampleCount,
-                       m_maxDepth
-                   );
+                                 trainData,
+                                 labels,
+                                 shardTreeCount,
+                                 m_minSampleCount,
+                                 m_maxDepth
+                                );
         }));
     }
 

@@ -228,11 +228,11 @@ void MLCachedSlice::fetchFeatureData(
         {
             bool wholeCacheLoaded = false;
             cv::Mat loadedMat = MLFileIO::loadMatBinary(cache->project(),
-                                    featureName,
-                                    cache->getXSize(),
-                                    cache->getYSize(),
-                                    sliceIndex,
-                                    wholeCacheLoaded);
+                                                        featureName,
+                                                        cache->getXSize(),
+                                                        cache->getYSize(),
+                                                        sliceIndex,
+                                                        wholeCacheLoaded);
             featureTileCacheLoaded[feature] = true;
 
             if (wholeCacheLoaded)
@@ -240,8 +240,8 @@ void MLCachedSlice::fetchFeatureData(
                 featureData[feature] = loadedMat;
                 setFeatureFullyValid(feature);
                 MLFileIO::removeMatTiles(cache->project(),
-                    featureName,
-                    sliceIndex);
+                                         featureName,
+                                         sliceIndex);
                 MLProgress::setDetailText(
                     QString(
                         "Loaded feature %1 for slice %2 "
@@ -258,16 +258,16 @@ void MLCachedSlice::fetchFeatureData(
                     cache->getFeatureTileCount(),
                     0);
                 if (MLFileIO::loadMatTiles(cache->project(),
-                            featureName,
-                            cache->getXSize(),
-                            cache->getYSize(),
-                            sliceIndex,
-                            MLROISlice::adaptiveTileSize(
-                                cache->getXSize(),
-                                cache->getYSize(),
-                                MLROISlice::TARGET_TILE_COUNT),
-                            tiledMat,
-                            tiledValidTiles))
+                                           featureName,
+                                           cache->getXSize(),
+                                           cache->getYSize(),
+                                           sliceIndex,
+                                           MLROISlice::adaptiveTileSize(
+                                               cache->getXSize(),
+                                               cache->getYSize(),
+                                               MLROISlice::TARGET_TILE_COUNT),
+                                           tiledMat,
+                                           tiledValidTiles))
                 {
                     featureData[feature] = tiledMat;
                     featureValidTiles[feature] =
@@ -299,12 +299,12 @@ void MLCachedSlice::fetchFeatureData(
                     if (featuresValid.at(feature))
                     {
                         MLFileIO::saveMatBinary(cache->project(),
-                            featureName,
-                            featureData[feature],
-                            sliceIndex);
+                                                featureName,
+                                                featureData[feature],
+                                                sliceIndex);
                         MLFileIO::removeMatTiles(cache->project(),
-                            featureName,
-                            sliceIndex);
+                                                 featureName,
+                                                 sliceIndex);
                     }
                 }
             }
@@ -371,29 +371,29 @@ void MLCachedSlice::fetchFeatureData(
                 && calculatedWholeSlice)
         {
             qCDebug(lcMl) << "Replacing a feature matrix of size"
-                     << featureData[feature].total()
-                     * featureData[feature].elemSize();
+                          << featureData[feature].total()
+                          * featureData[feature].elemSize();
         }
         featureData[feature] = mat;
 
         if (calculatedWholeSlice)
         {
             MLFileIO::saveMatBinary(cache->project(),
-                featureName,
-                featureData[feature],
-                sliceIndex);
+                                    featureName,
+                                    featureData[feature],
+                                    sliceIndex);
             MLFileIO::removeMatTiles(cache->project(),
-                featureName,
-                sliceIndex);
+                                     featureName,
+                                     sliceIndex);
             setFeatureFullyValid(feature);
         }
         else
         {
             MLFileIO::saveMatTiles(cache->project(),
-                featureName,
-                featureData[feature],
-                sliceIndex,
-                *calculationROI);
+                                   featureName,
+                                   featureData[feature],
+                                   sliceIndex,
+                                   *calculationROI);
             setFeatureTilesValid(
                 feature,
                 *calculationROI);
@@ -414,12 +414,12 @@ void MLCachedSlice::fetchFeatureData(
             if (featuresValid.at(feature))
             {
                 MLFileIO::saveMatBinary(cache->project(),
-                    featureName,
-                    featureData[feature],
-                    sliceIndex);
+                                        featureName,
+                                        featureData[feature],
+                                        sliceIndex);
                 MLFileIO::removeMatTiles(cache->project(),
-                    featureName,
-                    sliceIndex);
+                                         featureName,
+                                         sliceIndex);
             }
         }
     }

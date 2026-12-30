@@ -700,8 +700,7 @@ void TestEditing::undoMemoryLimitAboveTwoGigabytes()
     QCOMPARE(Harness::currentSliceFingerprint(), beforeLast);
 }
 
-namespace
-{
+namespace {
 
 /// Every curve on every stored slice, with its automatic range: what curve undo must put back
 QStringList curveState()
@@ -1115,8 +1114,7 @@ void TestEditing::curveUndoKeepsToEachCurveAfterDeleteAndAdd()
     DialogResponder::instance()->reset();
 }
 
-namespace
-{
+namespace {
 /// The curves and output objects as the state dump has them (every saved field and every point)
 QStringList curvesAndOutputObjects()
 {
@@ -1159,8 +1157,7 @@ void newCurveOutputObject(const QList<int> &rows)
 }
 }
 
-namespace
-{
+namespace {
 /// The bars the range histogram shows (visible rectangles above the grey ramp), sorted: range and strength,
 /// and the colour if @p colour (the harness resets colours after each slot without redrawing the histogram)
 QStringList rangeHistogramBars(bool colour = true)
@@ -1421,8 +1418,7 @@ void TestEditing::curveAddAndDeleteAreUndoSteps()
     DialogResponder::instance()->reset();
 }
 
-namespace
-{
+namespace {
 /// The curves as the state dump has them (every saved field and every point)
 QStringList curveLines()
 {
@@ -1534,8 +1530,7 @@ void TestEditing::curvePropertyChangesAreUndoSteps()
     DialogResponder::instance()->reset();
 }
 
-namespace
-{
+namespace {
 /// The output objects as the state dump has them (every saved field)
 QStringList outputObjectLines()
 {
@@ -1703,13 +1698,12 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
     DialogResponder::instance()->reset();
 }
 
-namespace
-{
+namespace {
 /// The output settings as the state dump has them
 QStringList outputSettingLines()
 {
     return dumpProjectState(Harness::projectRoot()).filter(QRegularExpression(
-                QStringLiteral("^(PixPerMM|SlicePerMM|SkewDown|SkewLeft|FirstOutputFile|LastOutputFile|OutputMirroring|PixSens|XYDownsample|ZDownsample) ")));
+                                                               QStringLiteral("^(PixPerMM|SlicePerMM|SkewDown|SkewLeft|FirstOutputFile|LastOutputFile|OutputMirroring|PixSens|XYDownsample|ZDownsample) ")));
 }
 
 /// The values the Output panel's settings controls show
@@ -1717,8 +1711,10 @@ QStringList outputSettingControls()
 {
     MainWindow *window = Harness::window();
     QStringList values;
-    for (const QDoubleSpinBox *box : {window->outputSettingsPanel->slicesPerMM, window->outputSettingsPanel->pixelsPerMM, window->outputSettingsPanel->edgeDownMM, window->outputSettingsPanel->edgeLeftMM}) values << QString::number(box->value());
-    for (const QSpinBox *box : {window->outputSettingsPanel->firstFile, window->outputSettingsPanel->lastFile, window->outputSettingsPanel->downsampleXY, window->outputSettingsPanel->downsampleZ, window->outputSettingsPanel->pixelSensitivity}) values << QString::number(box->value());
+    for (const QDoubleSpinBox *box : {window->outputSettingsPanel->slicesPerMM, window->outputSettingsPanel->pixelsPerMM, window->outputSettingsPanel->edgeDownMM, window->outputSettingsPanel->edgeLeftMM})
+        values << QString::number(box->value());
+    for (const QSpinBox *box : {window->outputSettingsPanel->firstFile, window->outputSettingsPanel->lastFile, window->outputSettingsPanel->downsampleXY, window->outputSettingsPanel->downsampleZ, window->outputSettingsPanel->pixelSensitivity})
+        values << QString::number(box->value());
     values << QString::number(window->outputSettingsPanel->checkMirror->isChecked());
     return values;
 }
@@ -1730,8 +1726,7 @@ int undoStepCount()
 }
 }
 
-namespace
-{
+namespace {
 /// Every generation setting the undo history keeps (not machine learning's), as text
 QStringList generationSettingLines()
 {
@@ -2579,12 +2574,12 @@ void TestEditing::mainToolboxControlsFollowEachOtherAndTheProject()
         const ProjectBrushSettings brush = requireProject()->brushSettings();
         const ProjectDisplaySettings display = requireProject()->displaySettings();
         lines << QStringLiteral("%1: up %2/%3 -> %4, down %5/%6 -> %7, soft %8/%9 -> %10, contrast %11-%12 -> %13-%14, transparency %15 -> %16")
-                 .arg(label)
-                 .arg(window->mainToolboxPanel->verticalSlider->value()).arg(window->mainToolboxPanel->spinUp->value()).arg(brush.brightenUp)
-                 .arg(window->mainToolboxPanel->verticalSlider2->value()).arg(window->mainToolboxPanel->spinDown->value()).arg(brush.brightenDown)
-                 .arg(window->mainToolboxPanel->verticalSlider3->value()).arg(window->mainToolboxPanel->spinSoft->value()).arg(brush.brightenSoft)
-                 .arg(window->mainToolboxPanel->minSlider->value()).arg(window->mainToolboxPanel->maxSlider->value()).arg(display.contrastMin).arg(display.contrastMax)
-                 .arg(window->mainToolboxPanel->transSlider->value()).arg(display.transparency);
+              .arg(label)
+              .arg(window->mainToolboxPanel->verticalSlider->value()).arg(window->mainToolboxPanel->spinUp->value()).arg(brush.brightenUp)
+              .arg(window->mainToolboxPanel->verticalSlider2->value()).arg(window->mainToolboxPanel->spinDown->value()).arg(brush.brightenDown)
+              .arg(window->mainToolboxPanel->verticalSlider3->value()).arg(window->mainToolboxPanel->spinSoft->value()).arg(brush.brightenSoft)
+              .arg(window->mainToolboxPanel->minSlider->value()).arg(window->mainToolboxPanel->maxSlider->value()).arg(display.contrastMin).arg(display.contrastMax)
+              .arg(window->mainToolboxPanel->transSlider->value()).arg(display.transparency);
     };
     record(QStringLiteral("new project"));
     lines << QStringLiteral("mask boxes: ") + boxItems(window->mainToolboxPanel->maskBoxLeft) + QStringLiteral(" | ") + boxItems(window->mainToolboxPanel->maskBoxRight);
@@ -2613,9 +2608,9 @@ void TestEditing::mainToolboxControlsFollowEachOtherAndTheProject()
     window->mainToolboxPanel->segBoxLeft->setCurrentIndex(window->mainToolboxPanel->segBoxLeft->findData(1));
     window->mainToolboxPanel->segBoxRight->setCurrentIndex(window->mainToolboxPanel->segBoxRight->findData(-2));
     lines << QStringLiteral("boxes chosen: masks %1/%2, segments %3/%4, linear red shown %5")
-             .arg(requireProject()->selectedMask()).arg(requireProject()->selectedRightMask())
-             .arg(requireProject()->currentSegment()).arg(requireProject()->currentRightSegment())
-             .arg(window->generationPanel->linearRedSpinBox->value());
+          .arg(requireProject()->selectedMask()).arg(requireProject()->selectedRightMask())
+          .arg(requireProject()->currentSegment()).arg(requireProject()->currentRightSegment())
+          .arg(window->generationPanel->linearRedSpinBox->value());
 
     VERIFY_GOLDEN(QStringLiteral("editing_main_toolbox"), lines);
 }
@@ -2640,10 +2635,10 @@ void TestEditing::mainWindowInteractionState()
     auto record = [&](const QString &label)
     {
         lines << QStringLiteral("%1: masks %2/%3 (boxes %4/%5), segments %6/%7 (boxes %8/%9)")
-                 .arg(label).arg(requireProject()->selectedMask()).arg(requireProject()->selectedRightMask())
-                 .arg(window->mainToolboxPanel->maskBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->maskBoxRight->currentData().toInt())
-                 .arg(requireProject()->currentSegment()).arg(requireProject()->currentRightSegment())
-                 .arg(window->mainToolboxPanel->segBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->segBoxRight->currentData().toInt());
+              .arg(label).arg(requireProject()->selectedMask()).arg(requireProject()->selectedRightMask())
+              .arg(window->mainToolboxPanel->maskBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->maskBoxRight->currentData().toInt())
+              .arg(requireProject()->currentSegment()).arg(requireProject()->currentRightSegment())
+              .arg(window->mainToolboxPanel->segBoxLeft->currentData().toInt()).arg(window->mainToolboxPanel->segBoxRight->currentData().toInt());
     };
     record(QStringLiteral("after adding"));
 
@@ -2691,14 +2686,14 @@ void TestEditing::mainWindowInteractionState()
             }
         }
         lines << QStringLiteral("%1: parents %2, selected masks %3, working mask %4, cursor %5")
-                 .arg(label, parents.join(QLatin1Char(' ')), selectedMasks.join(QLatin1Char(' ')))
-                 .arg(requireProject()->selectedMask()).arg(window->outputObjectsPanel->outputObjectsTreeWidget->cursor().shape());
+              .arg(label, parents.join(QLatin1Char(' ')), selectedMasks.join(QLatin1Char(' ')))
+              .arg(requireProject()->selectedMask()).arg(window->outputObjectsPanel->outputObjectsTreeWidget->cursor().shape());
     };
     auto selectObject = [&](int index)
     {
         // One selection change, as a click gives
         window->outputObjectsPanel->outputObjectsTreeWidget->setCurrentItem(Harness::window()->outputObjectsPanel->item(index), 0,
-                                             QItemSelectionModel::ClearAndSelect);
+                                                                            QItemSelectionModel::ClearAndSelect);
         Harness::processEvents();
     };
 
@@ -3089,8 +3084,7 @@ void TestEditing::threeDBrushDepthFollowsCalibration()
     }
 }
 
-namespace
-{
+namespace {
 
 
 /**
@@ -3244,7 +3238,7 @@ void TestEditing::pausedTimersDoNothing()
         QVERIFY(!QFile::exists(speFile));
         invokeSlot("autosave");
         lines << QStringLiteral("%1: undo steps %2 -> %3, screen update flags left %4/%5, autosave wrote %6")
-                 .arg(label).arg(undoBefore).arg(undoAfter).arg(moveLeft).arg(changeLeft).arg(QFile::exists(speFile));
+              .arg(label).arg(undoBefore).arg(undoAfter).arg(moveLeft).arg(changeLeft).arg(QFile::exists(speFile));
     };
 
     guiState().setTimersPaused(true);
@@ -3542,8 +3536,7 @@ void TestEditing::threeDBrightenReachesTheSameSlices()
     QCOMPARE(changedSlices(start, darkened), maskReach);
 }
 
-namespace
-{
+namespace {
 
 /**
  *
@@ -3971,8 +3964,8 @@ void TestEditing::brushShapesPaintTheirFootprint()
                     if (threeD)
                     {
                         QVERIFY2(pixels.isEmpty() == !guiState().brush().threeDBrushReaches(qAbs(requireProject()->slices().stretches[slice]
-                                                                                                      - requireProject()->slices().stretches[clicked]),
-                                                                                                 PaintBrush::shapeFor(square, true)),
+                                                                                                 - requireProject()->slices().stretches[clicked]),
+                                                                                            PaintBrush::shapeFor(square, true)),
                                  qPrintable(name + QStringLiteral(": slice %1 painted outside the reach, or not inside it").arg(slice)));
                         for (const QPair<int, int> &pixel : pixels)
                         {
@@ -4192,8 +4185,7 @@ void TestEditing::threeDStrokeAsksBeforeLargeUndo()
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
 }
 
-namespace
-{
+namespace {
 /// A curve drawn on slices 4 and 5, selected, closed and filled, for gradient generation
 void drawGradientCurve()
 {
@@ -4250,7 +4242,7 @@ void TestEditing::generateOverSlicesIsOneUndoStep()
     const int radialCentreY = window->generationPanel->centreY->value();
     const int radialRadius = window->generationPanel->hardeningRadiusSpinBox->value();
     const int radialAdjust = window->generationPanel->adjustRadialSpinBox->value();
-    auto restoreRadial = qScopeGuard([=]()
+    auto restoreRadial = qScopeGuard([ = ]()
     {
         window->generationPanel->centreX->setValue(radialCentreX);
         window->generationPanel->centreY->setValue(radialCentreY);
@@ -4378,8 +4370,7 @@ void TestEditing::generateAsksBeforeLargeUndo()
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
 }
 
-namespace
-{
+namespace {
 /// Lowers the large undo threshold so Generate over the slices asks; the responder answers with the default button, Keep undo
 struct LargeUndoKeeper
 {
@@ -4557,8 +4548,7 @@ void TestEditing::undoStepsAreLabelled()
     QCOMPARE(newest()->description, QStringLiteral("Start"));
 }
 
-namespace
-{
+namespace {
 /// The labels of the undo history panel's rows, top to bottom; the current row is marked with a *
 QStringList panelLabels()
 {
@@ -5050,8 +5040,7 @@ void TestEditing::undoSkipsChangesWithoutAPixelBaseline()
     QVERIFY2(sliceFiles() == afterA, "the pixels are left as they were");
 }
 
-namespace
-{
+namespace {
 /// WCAG relative luminance of a colour
 double relativeLuminance(QColor colour)
 {

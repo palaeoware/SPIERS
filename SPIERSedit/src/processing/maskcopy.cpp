@@ -140,7 +140,7 @@ bool masksFromCurves(Project &project, WorkProgress &progress, const QList<int> 
     }
     else slicestring = "the selected slice";
     if (progress.ask(QStringLiteral("Mask from Curve"), "This will add all pixels in the selected curves to the mask '"
-            + maskSettings[project.selectedMask()]->name + "' for " + slicestring + ". Are you sure?", WorkQuestion::OkCancel))
+                     + maskSettings[project.selectedMask()]->name + "' for " + slicestring + ". Are you sure?", WorkQuestion::OkCancel))
     {
 
         QList <bool> useMasks;
@@ -175,7 +175,8 @@ bool masksFromCurves(Project &project, WorkProgress &progress, const QList<int> 
                 loadMasks(project, i);
                 for (int j = 0; j < geometry.fheight; j++)
                     for (int k = 0; k < geometry.fwidth; k++)
-                        if (array[(geometry.fheight - 1 - j) * geometry.fwidth + k]) if (maskSettings[static_cast<quint8>(maskBuffer[j * geometry.fwidth + k])]->lock == false) maskBuffer[j * geometry.fwidth + k] = selectedMask;
+                        if (array[(geometry.fheight - 1 - j) * geometry.fwidth + k]) if (maskSettings[static_cast<quint8>(maskBuffer[j * geometry.fwidth + k])]->lock == false) maskBuffer[j * geometry.fwidth + k] =
+                                    selectedMask;
                 saveMasks(project, i);
             }
         loadMasks(project, project.currentFile());

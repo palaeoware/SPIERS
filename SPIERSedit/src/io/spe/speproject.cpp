@@ -24,8 +24,7 @@
 
 #include <algorithm>
 
-namespace
-{
+namespace {
 
 SpeSegment speSegment(const Segment &segment)
 {

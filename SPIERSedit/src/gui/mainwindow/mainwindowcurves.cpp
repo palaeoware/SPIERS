@@ -177,11 +177,11 @@ void MainWindow::on_actionAutomateCurveOverSelectedSlices_triggered()
     CommandStep undoStep(this, QStringLiteral("Automate curve"));
     QString errorMessage;
     if (!automateCurve(*project,
-                curveIndex,
-                firstSlice,
-                lastSlice,
-                sourceSlice,
-                &errorMessage))
+                       curveIndex,
+                       firstSlice,
+                       lastSlice,
+                       sourceSlice,
+                       &errorMessage))
     {
         showMessageBox(errorMessage);
         return;
@@ -249,11 +249,11 @@ void MainWindow::on_actionMakeNodeUnderCursorCalculated_triggered()
     CommandStep undoStep(this, QStringLiteral("Make curve node calculated"));
     QString errorMessage;
     if (!releaseAutomatedCurveNode(*project,
-                project->selectedCurve(),
-                project->currentFile(),
-                node,
-                false,
-                &errorMessage))
+                                   project->selectedCurve(),
+                                   project->currentFile(),
+                                   node,
+                                   false,
+                                   &errorMessage))
     {
         showMessageBox(errorMessage);
         return;
@@ -287,11 +287,11 @@ void MainWindow::on_actionMakeCurrentSliceNodesCalculated_triggered()
     CommandStep undoStep(this, QStringLiteral("Make slice's curve nodes calculated"));
     QString errorMessage;
     if (!releaseAutomatedCurveNode(*project,
-                project->selectedCurve(),
-                project->currentFile(),
-                -1,
-                true,
-                &errorMessage))
+                                   project->selectedCurve(),
+                                   project->currentFile(),
+                                   -1,
+                                   true,
+                                   &errorMessage))
     {
         showMessageBox(errorMessage);
         return;

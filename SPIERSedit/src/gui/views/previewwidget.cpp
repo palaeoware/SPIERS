@@ -743,8 +743,8 @@ void PreviewWidget::initializeGL()
                                : 2LL * 1024 * 1024 * 1024;
 
         qCDebug(lcPreview) << "PreviewWidget: available VRAM ~"
-                 << m_availableVRAMBytes / (1024 * 1024) << "MB"
-                 << (detectedBytes > 0 ? "(detected)" : "(default)");
+                           << m_availableVRAMBytes / (1024 * 1024) << "MB"
+                           << (detectedBytes > 0 ? "(detected)" : "(default)");
     }
 
     m_glReady = true;

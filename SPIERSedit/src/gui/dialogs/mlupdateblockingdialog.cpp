@@ -223,8 +223,7 @@ bool MLUpdateBlockingDialog::isCancelled()
 
 }
 
-namespace
-{
+namespace {
 /// Shows MLProgress in the dialog, over the main window
 class DialogProgressListener : public MLProgressListener
 {

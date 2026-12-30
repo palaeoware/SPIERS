@@ -465,8 +465,7 @@ void PaintBrush::resize(int size, Shape shape, double offset)
 
 }
 
-namespace
-{
+namespace {
 constexpr int COVERAGE_STEPS = 256; /// Strips used to measure a pixel's area inside a disc
 
 /// Length of [low, high] inside [-half, half]

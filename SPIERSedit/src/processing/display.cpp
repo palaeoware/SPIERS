@@ -790,7 +790,7 @@ QByteArray doMaskLocking(Project &project)
     if (lockBuffer.size() < pixelCount * 2)
     {
         qCWarning(lcProcessing) << "Cannot calculate mask locking: lock data has"
-                   << lockBuffer.size() << "bytes; expected" << pixelCount * 2;
+                                << lockBuffer.size() << "bytes; expected" << pixelCount * 2;
         newlocks.fill(static_cast<char>(255));
         return newlocks;
     }
@@ -798,7 +798,7 @@ QByteArray doMaskLocking(Project &project)
     if (generation.hiddenMasksLocked && maskBuffer.size() < pixelCount)
     {
         qCWarning(lcProcessing) << "Cannot calculate hidden-mask locking: mask data has"
-                   << maskBuffer.size() << "bytes; expected" << pixelCount;
+                                << maskBuffer.size() << "bytes; expected" << pixelCount;
         newlocks.fill(static_cast<char>(255));
         return newlocks;
     }
@@ -833,9 +833,9 @@ QByteArray doMaskLocking(Project &project)
     if (invalidMaskPixelCount > 0)
     {
         qCWarning(lcProcessing) << "Hidden-mask locking found" << invalidMaskPixelCount
-                   << "pixels referring to invalid mask IDs; first ID:"
-                   << firstInvalidMaskId << "mask settings count:"
-                   << maskSettings.size();
+                                << "pixels referring to invalid mask IDs; first ID:"
+                                << firstInvalidMaskId << "mask settings count:"
+                                << maskSettings.size();
     }
 
     return newlocks;
@@ -1151,7 +1151,8 @@ uchar polyPixel(int w, int h, int s, const ProjectGeometry &geometry, const QLis
 }
 
 
-uchar rangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation)
+uchar rangePixel(int w, int h, int bot, int top, double cen, double gra, int seg, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage,
+                 const ProjectGenerationSettings &generation)
 {
     Q_UNUSED(bot);
     Q_UNUSED(top);
@@ -1256,7 +1257,8 @@ void makePolyGreyScale(Project &project, int seg, int fnum, bool flag = false)
 
 
 
-uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage, const ProjectGenerationSettings &generation)
+uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sample, QByteArray *locks, const ProjectGeometry &geometry, const QList<Segment *> &segments, QImage &colourImage,
+               const ProjectGenerationSettings &generation)
 {
     //generate a pixel using whatever method
     if (method == GenerationMethod::Linear)

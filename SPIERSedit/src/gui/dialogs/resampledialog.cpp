@@ -238,7 +238,8 @@ void ResampleDialog::on_buttonBox_accepted()
                     const QString workingFolder = project->settingsFileName();
                     const QString fromSource = project->slices().fullFiles.at(c);
                     const QList<QPair<QString, QString>> copies = {{locksFilePath(fromSource, workingFolder), locksFilePath(newFiles[i], workingFolder)},
-                                                                   {masksFilePath(fromSource, workingFolder), masksFilePath(newFiles[i], workingFolder)}};
+                        {masksFilePath(fromSource, workingFolder), masksFilePath(newFiles[i], workingFolder)}
+                    };
                     for (const QPair<QString, QString> &copy : copies)
                     {
                         QFile from(copy.first);
