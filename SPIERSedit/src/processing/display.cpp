@@ -1269,7 +1269,7 @@ uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sam
 
     if (method == GenerationMethod::MachineLearning)
     {
-        qDebug() << "ERROR!!!";
+        qWarning() << "genPixel: machine learning does not generate pixel by pixel";
     }
 
     if (method == GenerationMethod::Range)

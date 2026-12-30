@@ -122,7 +122,6 @@ QString MLUpdateBlockingDialog::animatedText(const QString &baseText)
 
 void MLUpdateBlockingDialog::Cancelled()
 {
-    qDebug() << "cancelled";
     cancelled = true;
 }
 

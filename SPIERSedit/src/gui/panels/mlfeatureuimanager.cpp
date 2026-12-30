@@ -50,7 +50,6 @@ void MLFeatureUIManager::OnTableItemChanged(QTableWidgetItem *item)
 
     bool checked = (item->checkState() == Qt::Checked);
     int featureID = item->data(Qt::UserRole).toInt();
-    qDebug() << "fid" << featureID;
     _data->SetFeatureInUse(featureID, checked);
 }
 

@@ -20,6 +20,8 @@
 #include "ml/mlroislice.h"
 #include "project/projectmanager.h"
 
+#include <QDebug>
+
 MLFeatureIntensity::MLFeatureIntensity(Channel channel)
     : MLFeature(FeatureType::Intensity, channel, false, 0, 0)
 {
@@ -126,7 +128,7 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
     {
 
     case MLFeature::Channel::Intensity:
-        qDebug() << "ERROR";
+        qWarning() << "MLFeatureIntensity::CalcFeatureColor: called for the intensity channel, which is not a colour channel";
         break;
     case MLFeature::Channel::Red:
         for (int y = 0; y < ySize; y++)

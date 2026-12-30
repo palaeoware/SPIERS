@@ -247,7 +247,7 @@ MLFeature *MLFeature::CreateFromData(FeatureType type, Channel channel, bool is3
         return new MLFeatureTensorDeterminantWide(channel, is3D, arg1);
 
     default:
-        qDebug() << "ERROR - not implemented in CreateNewFeature";
+        qWarning() << "MLFeature::CreateFromData: no feature class for type" << static_cast<int>(type);
         return nullptr;
     }
 }
@@ -278,7 +278,7 @@ QString MLFeature::GetChannelCodeForFile()
     case Channel::R_G:
         return "rg";
     default:
-        qDebug() << "Missing case in GetChannelCodeForFile";
+        qWarning() << "MLFeature::GetChannelCodeForFile: no file code for channel" << static_cast<int>(_channel);
         return "";
     }
 }
@@ -305,7 +305,7 @@ QString MLFeature::GetPrettyChannel(Channel ch)
     case Channel::R_G:
         return "r-g";
     default:
-        qDebug() << "Missing case in GetPrettyChannel";
+        qWarning() << "MLFeature::GetPrettyChannel: no name for channel" << static_cast<int>(ch);
         return "";
     }
 }

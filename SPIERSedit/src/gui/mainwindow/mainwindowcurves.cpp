@@ -718,7 +718,6 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
         for (int i = 0; i < curveCount; i++)
             if (curvesPanel->item(i) == selitems[0]) c = i;
 
-        qDebug() << "0";
         if (c == -1)
         {
             reportProgramError(QStringLiteral("Interpolate over selected slices: the selected curve is not in the curve list. Nothing was interpolated."));
