@@ -193,7 +193,8 @@ QString &ref;      // space before &, not after
 
 ### Braces — Non-Attached Style
 
-Opening brace on a **new line** for all constructs:
+Opening brace on a **new line** for all constructs except namespaces, whose brace is attached (`namespace {`,
+as the `.astylerc` option `--attach-namespaces` formats it):
 ```cpp
 void MyClass::myFunction()
 {
