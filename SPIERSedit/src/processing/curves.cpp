@@ -54,7 +54,7 @@ int wrapSpline(int a, int c) //vb version passed curve number as c, this wants t
 }
 
 
-double dCatmullRomSpline(double X, double v1, double v2, double v3, double v4)
+double dCatmullRomSpline(double x, double v1, double v2, double v3, double v4)
 {
     double c1, c2, c3, c4;
 
@@ -63,11 +63,11 @@ double dCatmullRomSpline(double X, double v1, double v2, double v3, double v4)
     c3 = M31 * v1 + M32 * v2 + M33 * v3 + M34 * v4;
     c4 = M41 * v1 + M42 * v2 + M43 * v3 + M44 * v4;
 
-    return (((c4 * X + c3) * X + c2) * X + c1);
+    return (((c4 * x + c3) * x + c2) * x + c1);
 }
 
 
-int catmullRomSpline(double X, double v1, double v2, double v3, double v4)
+int catmullRomSpline(double x, double v1, double v2, double v3, double v4)
 {
     double c1, c2, c3, c4;
 
@@ -76,7 +76,7 @@ int catmullRomSpline(double X, double v1, double v2, double v3, double v4)
     c3 = M31 * v1 + M32 * v2 + M33 * v3 + M34 * v4;
     c4 = M41 * v1 + M42 * v2 + M43 * v3 + M44 * v4;
 
-    return static_cast<int>(qRound(((c4 * X + c3) * X + c2) * X + c1));
+    return static_cast<int>(qRound(((c4 * x + c3) * x + c2) * x + c1));
 }
 
 int limitx(Project &project, int x)
@@ -250,7 +250,7 @@ void killNode(Project &project, const std::function<bool()> &confirmRemoveAllPoi
 }
 
 
-int findClosestNode(Project &project, double X, double Y)
+int findClosestNode(Project &project, double x, double y)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
@@ -267,9 +267,9 @@ int findClosestNode(Project &project, double X, double Y)
     for (n = 0; n < p->count; n++)
     {
         //get distance
-        d = p->x[n] * geometry.colMonoScale - X;
+        d = p->x[n] * geometry.colMonoScale - x;
         d *= d;
-        d2 = p->y[n] * geometry.colMonoScale - Y;
+        d2 = p->y[n] * geometry.colMonoScale - y;
         d2 *= d2;
         d += d2;
         if (d < min)
@@ -687,7 +687,7 @@ bool releaseAutomatedCurveNode(Project &project,
 }
 
 
-void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh, class PointList *LPointList)
+void scanlineFill(Project &project, int c, CurveColours colours, QImage *thresh, class PointList *pointList)
 {
     PixelBuffersLocker pixelsLocker(project);
     QVector<int> &segmentMapBuffer = project.segmentMap();
@@ -705,7 +705,7 @@ void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh,
     double acth, r;
     bool fill;
     int nextiter;
-    uchar *data = Thresh->bits();
+    uchar *data = thresh->bits();
 
     uchar red = 0, g = 0, b = 0;
     if (colours == CurveColours::Curve || cv->segment == 0)
@@ -722,7 +722,7 @@ void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh,
         b = static_cast<uchar>(segments[(cv->segment) - 1]->colour[2]);
     }
 
-    if (LPointList->count == 0) return;
+    if (pointList->count == 0) return;
     //This needs an explanation!
     //LpointList are the points plotted in the normal line mode
     // - forming a fairly closely packed set of straight lines defining the shape
@@ -733,9 +733,9 @@ void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh,
     //turning on/off plotting as we go
 
     //put wrap around point in
-    LPointList->x.append(LPointList->x[0]);
-    LPointList->y.append(LPointList->y[0]);
-    LPointList->count++;
+    pointList->x.append(pointList->x[0]);
+    pointList->y.append(pointList->y[0]);
+    pointList->count++;
 
     for (n = 0; n < geometry.fheight; n++)
     {
@@ -743,26 +743,26 @@ void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh,
         intersections.clear();
         acth = n + 0.499;  //this is line y: avoid hitting points exactly
         intercount = 0;
-        for (m = 0; m < ((LPointList->count) - 1); m++)
+        for (m = 0; m < ((pointList->count) - 1); m++)
         {
             //for each point
-            if (LPointList->y[m] < acth)
+            if (pointList->y[m] < acth)
             {
-                if (LPointList->y[m + 1] > acth)
+                if (pointList->y[m + 1] > acth)
                 {
                     //yep
-                    r = (acth - LPointList->y[m]) / (LPointList->y[m + 1] - LPointList->y[m]);
-                    intersections.append(r * (LPointList->x[m + 1] - LPointList->x[m]) + LPointList->x[m]);
+                    r = (acth - pointList->y[m]) / (pointList->y[m + 1] - pointList->y[m]);
+                    intersections.append(r * (pointList->x[m + 1] - pointList->x[m]) + pointList->x[m]);
                     intercount++;
                 }
             }
-            else if (LPointList->y[m] > acth)
+            else if (pointList->y[m] > acth)
             {
-                if (LPointList->y[m + 1] < acth)
+                if (pointList->y[m + 1] < acth)
                 {
                     //yep again, same code
-                    r = (acth - LPointList->y[m]) / (LPointList->y[m + 1] - LPointList->y[m]);
-                    intersections.append(r * (LPointList->x[m + 1] - LPointList->x[m]) + LPointList->x[m]);
+                    r = (acth - pointList->y[m]) / (pointList->y[m + 1] - pointList->y[m]);
+                    intersections.append(r * (pointList->x[m + 1] - pointList->x[m]) + pointList->x[m]);
                     intercount++;
                 }
             }
@@ -811,10 +811,10 @@ void scanlineFill(Project &project, int c, CurveColours colours, QImage *Thresh,
                         }
                         else     //mask colours
                         {
-                            Mask *M = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - n - 1) * geometry.fwidth + m])];
-                            RED(data, apos) = static_cast<uchar>(M->foreColour[0]);
-                            GREEN(data, apos) = static_cast<uchar>(M->foreColour[1]);
-                            BLUE(data, apos) = static_cast<uchar>(M->foreColour[2]);
+                            Mask *pixelMask = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - n - 1) * geometry.fwidth + m])];
+                            RED(data, apos) = static_cast<uchar>(pixelMask->foreColour[0]);
+                            GREEN(data, apos) = static_cast<uchar>(pixelMask->foreColour[1]);
+                            BLUE(data, apos) = static_cast<uchar>(pixelMask->foreColour[2]);
                         }
                     }
                 }
@@ -826,7 +826,7 @@ nextrow:
     }
 }
 
-void scanlineFillOutput(Project &project, int c, uchar *data, class PointList *LPointList, QList <bool> *UseMasks, uchar setval, const QByteArray &maskBuffer)
+void scanlineFillOutput(Project &project, int c, uchar *data, class PointList *pointList, QList <bool> *useMasks, uchar setval, const QByteArray &maskBuffer)
 {
     const ProjectGeometry geometry = project.geometry();
     Q_UNUSED(c);
@@ -837,12 +837,12 @@ void scanlineFillOutput(Project &project, int c, uchar *data, class PointList *L
     bool fill;
     int nextiter;
 
-    if (LPointList->count == 0) return;
+    if (pointList->count == 0) return;
 
     //put wrap around point in
-    LPointList->x.append(LPointList->x[0]);
-    LPointList->y.append(LPointList->y[0]);
-    LPointList->count++;
+    pointList->x.append(pointList->x[0]);
+    pointList->y.append(pointList->y[0]);
+    pointList->count++;
 
 
     for (n = 0; n < geometry.fheight; n++)
@@ -851,26 +851,26 @@ void scanlineFillOutput(Project &project, int c, uchar *data, class PointList *L
         intersections.clear();
         acth = n + 0.499;  //this is line y: avoid hitting points exactly
         intercount = 0;
-        for (m = 0; m < ((LPointList->count) - 1); m++)
+        for (m = 0; m < ((pointList->count) - 1); m++)
         {
             //for each point
-            if (LPointList->y[m] < acth)
+            if (pointList->y[m] < acth)
             {
-                if (LPointList->y[m + 1] > acth)
+                if (pointList->y[m + 1] > acth)
                 {
                     //yep
-                    r = (acth - LPointList->y[m]) / (LPointList->y[m + 1] - LPointList->y[m]);
-                    intersections.append(r * (LPointList->x[m + 1] - LPointList->x[m]) + LPointList->x[m]);
+                    r = (acth - pointList->y[m]) / (pointList->y[m + 1] - pointList->y[m]);
+                    intersections.append(r * (pointList->x[m + 1] - pointList->x[m]) + pointList->x[m]);
                     intercount++;
                 }
             }
-            else if (LPointList->y[m] > acth)
+            else if (pointList->y[m] > acth)
             {
-                if (LPointList->y[m + 1] < acth)
+                if (pointList->y[m + 1] < acth)
                 {
                     //yep again, same code
-                    r = (acth - LPointList->y[m]) / (LPointList->y[m + 1] - LPointList->y[m]);
-                    intersections.append(r * (LPointList->x[m + 1] - LPointList->x[m]) + LPointList->x[m]);
+                    r = (acth - pointList->y[m]) / (pointList->y[m + 1] - pointList->y[m]);
+                    intersections.append(r * (pointList->x[m + 1] - pointList->x[m]) + pointList->x[m]);
                     intercount++;
                 }
             }
@@ -907,7 +907,7 @@ void scanlineFillOutput(Project &project, int c, uchar *data, class PointList *L
                 if (fill)
                 {
                     if (m >= 0) //watch for 'off left' errors
-                        if ((*UseMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - n) * geometry.fwidth + m])]) data[n * geometry.fwidth + m] = setval;
+                        if ((*useMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - n) * geometry.fwidth + m])]) data[n * geometry.fwidth + m] = setval;
                 }
             }
         }
@@ -922,7 +922,7 @@ void setcval(uchar *data, int offset, uchar setval)
     data[offset] = setval;
 }
 
-void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer)
+void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool> *useMasks, bool remove, const QByteArray &maskBuffer)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
@@ -931,7 +931,7 @@ void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
 
     double d, d2, dist, sm2;
     int sn, sm, sx, sy;
-    class PointList LPointList; //the list for filling
+    class PointList pointList; //the list for filling
     file *= slices.zsparsity;
 
     uchar setval;
@@ -947,9 +947,9 @@ void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
     p = cv->splinePoints[file];
     if (cv->closed)
     {
-        LPointList.x.clear();
-        LPointList.y.clear();
-        LPointList.count = 0;
+        pointList.x.clear();
+        pointList.y.clear();
+        pointList.count = 0;
         for (sn = 0; sn < p->count; sn++)
         {
             //work out distance
@@ -974,16 +974,16 @@ void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
 
                     if (cv->filled)   //store them for scanline stuff even if off edge
                     {
-                        LPointList.x.append(sx);
-                        LPointList.y.append(sy);
+                        pointList.x.append(sx);
+                        pointList.y.append(sy);
                     }
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
-                        if ((*UseMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy) * geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
+                        if ((*useMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy) * geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
                 }
             }
         }
-        LPointList.count = LPointList.x.count();
-        if (cv->filled) scanlineFillOutput(project, c, data, &LPointList, UseMasks, setval, maskBuffer);
+        pointList.count = pointList.x.count();
+        if (cv->filled) scanlineFillOutput(project, c, data, &pointList, useMasks, setval, maskBuffer);
     }
     else     //open
     {
@@ -1007,7 +1007,7 @@ void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
                     sy = catmullRomSpline(sm2, p->y[sn - 1], p->y[sn], p->y[sn + 1], p->y[sn + 2]);
 
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
-                        if ((*UseMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy) * geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
+                        if ((*useMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy) * geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
                 }
             }
         }
@@ -1015,7 +1015,7 @@ void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool
 }
 
 
-void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *Thresh)
+void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *thresh)
 {
     PixelBuffersLocker pixelsLocker(project);
     QVector<int> &segmentMapBuffer = project.segmentMap();
@@ -1031,10 +1031,10 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
     double d, d2, dist, sm2;
     int sn, sm, sx, sy, apos;
     uchar *data;
-    class PointList LPointList; //the list for filling
+    class PointList pointList; //the list for filling
 
-    if (Thresh->width() == 0) return; //can get here with empty QImage apparently
-    data = Thresh->bits();
+    if (thresh->width() == 0) return; //can get here with empty QImage apparently
+    data = thresh->bits();
     Curve *cv = curves[c];
     file *= slices.zsparsity;
 
@@ -1068,9 +1068,9 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
     if (cv->closed)
     {
 
-        LPointList.x.clear();
-        LPointList.y.clear();
-        LPointList.count = 0;
+        pointList.x.clear();
+        pointList.y.clear();
+        pointList.count = 0;
         for (sn = 0; sn < p->count; sn++)
         {
             //work out distance
@@ -1095,8 +1095,8 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
 
                     if (cv->filled)   //store them for scanline stuff even if off edge
                     {
-                        LPointList.x.append(sx);
-                        LPointList.y.append(sy);
+                        pointList.x.append(sx);
+                        pointList.y.append(sy);
                     }
                     if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
                     {
@@ -1112,17 +1112,17 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
                         }
                         else     //mask colours
                         {
-                            Mask *M = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
-                            RED(data, apos) = static_cast<uchar>(M->foreColour[0]);
-                            GREEN(data, apos) = static_cast<uchar>(M->foreColour[1]);
-                            BLUE(data, apos) = static_cast<uchar>(M->foreColour[2]);
+                            Mask *pixelMask = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
+                            RED(data, apos) = static_cast<uchar>(pixelMask->foreColour[0]);
+                            GREEN(data, apos) = static_cast<uchar>(pixelMask->foreColour[1]);
+                            BLUE(data, apos) = static_cast<uchar>(pixelMask->foreColour[2]);
                         }
                     }
                 }
             }
         }
-        LPointList.count = LPointList.x.count();
-        if (cv->filled) scanlineFill(project, c, colours, Thresh, &LPointList);
+        pointList.count = pointList.x.count();
+        if (cv->filled) scanlineFill(project, c, colours, thresh, &pointList);
     }
     else     //open
     {
@@ -1160,10 +1160,10 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
                         }
                         else     //mask colours
                         {
-                            Mask *M = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
-                            RED(data, apos) = static_cast<uchar>(M->foreColour[0]);
-                            GREEN(data, apos) = static_cast<uchar>(M->foreColour[1]);
-                            BLUE(data, apos) = static_cast<uchar>(M->foreColour[2]);
+                            Mask *pixelMask = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - sy - 1) * geometry.fwidth + sx])];
+                            RED(data, apos) = static_cast<uchar>(pixelMask->foreColour[0]);
+                            GREEN(data, apos) = static_cast<uchar>(pixelMask->foreColour[1]);
+                            BLUE(data, apos) = static_cast<uchar>(pixelMask->foreColour[2]);
                         }
                     }
                 }
@@ -1176,7 +1176,7 @@ void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *
 
 /* Now some function relating to direct curve surfacing. Directly translated from the VB */
 
-double getLinearSplineLength(Project &project, int scurve, int filenum, QList <double> *NodeSpacings)
+double getLinearSplineLength(Project &project, int scurve, int filenum, QList <double> *nodeSpacings)
 {
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
@@ -1191,12 +1191,12 @@ double getLinearSplineLength(Project &project, int scurve, int filenum, QList <d
         {
             s1 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i - 1];
             s2 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i - 1];
-            getLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
+            getLinearSplineLength += (*nodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
         }
         //and the 'wrapround' one
         s1 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i - 1] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[0];
         s2 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i - 1] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[0];
-        getLinearSplineLength += (*NodeSpacings)[0] = sqrt(s1 * s1 + s2 * s2);
+        getLinearSplineLength += (*nodeSpacings)[0] = sqrt(s1 * s1 + s2 * s2);
     }
     else
     {
@@ -1204,26 +1204,26 @@ double getLinearSplineLength(Project &project, int scurve, int filenum, QList <d
         {
             s1 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->x[i - 1];
             s2 = curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i] - curves[scurve]->splinePoints[filenum * slices.zsparsity]->y[i - 1];
-            getLinearSplineLength += (*NodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
+            getLinearSplineLength += (*nodeSpacings)[i] = sqrt(s1 * s1 + s2 * s2);
         }
     }
     return getLinearSplineLength;
 }
 
-void workOutNewNodes(Project &project, int scurve, int filenum, double SplineLength, QList <double> *NodeSpacings, int NodesToUse, QList <double> *NodeX, QList <double> *NodeY, QList <double> *NodeNormX,
-                     QList <double> *NodeNormY, int ArrayBase)
+void workOutNewNodes(Project &project, int scurve, int filenum, double splineLength, QList <double> *nodeSpacings, int nodesToUse, QList <double> *nodeX, QList <double> *nodeY, QList <double> *nodeNormX,
+                     QList <double> *nodeNormY, int arrayBase)
 {
     const ProjectOutputSettings output = project.outputSettings();
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
-    Q_UNUSED(NodeNormY);
+    Q_UNUSED(nodeNormY);
     int nextpoint, i, v1, v2, v3, v4, currentpoint;
-    double DistIncrement, currentpos, ratiopos,  ratiopos2, ratiopos1, scaledown;
+    double distIncrement, currentpos, ratiopos,  ratiopos2, ratiopos1, scaledown;
 
     scaledown = output.xyDownsample;
     //work out X and Y for specified number of nodes along line
     //note fudge to get round issues from false rounding
-    DistIncrement = (SplineLength / static_cast<double>(NodesToUse - 1)) - 0.00000001;
+    distIncrement = (splineLength / static_cast<double>(nodesToUse - 1)) - 0.00000001;
     PointList *p = curves[scurve]->splinePoints[filenum * slices.zsparsity];
 
     currentpos = 0;
@@ -1232,9 +1232,9 @@ void workOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
         currentpoint = 0;
         nextpoint = 1;
 
-        for (i = 0; i < NodesToUse; i++)
+        for (i = 0; i < nodesToUse; i++)
         {
-            if (currentpos < (*NodeSpacings)[nextpoint])
+            if (currentpos < (*nodeSpacings)[nextpoint])
             {
                 if (currentpoint == 0)
                 {
@@ -1265,25 +1265,25 @@ void workOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
                     v4 = currentpoint + 2;
                 }
 
-                ratiopos = currentpos / (*NodeSpacings)[nextpoint];
-                (*NodeX)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
-                (*NodeY)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
+                ratiopos = currentpos / (*nodeSpacings)[nextpoint];
+                (*nodeX)[i + arrayBase] = dCatmullRomSpline(ratiopos, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
+                (*nodeY)[i + arrayBase] = dCatmullRomSpline(ratiopos, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
 
-                //and the gradient - store x increase and y increase in NodeNormX, NodeNormY
+                //and the gradient - store x increase and y increase in nodeNormX, nodeNormY
                 ratiopos2 = ratiopos + 0.01;
                 if (ratiopos2 > 1) ratiopos2 = 1;
                 ratiopos1 = ratiopos2 - 0.02;
-                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown
+                (*nodeNormX)[i + arrayBase] = dCatmullRomSpline(ratiopos2, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown
                                               - dCatmullRomSpline(ratiopos1, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
-                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown
+                (*nodeNormX)[i + arrayBase] = dCatmullRomSpline(ratiopos2, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown
                                               - dCatmullRomSpline(ratiopos1, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
 
-                if (i != NodesToUse - 1)   //skip for last iteration
+                if (i != nodesToUse - 1)   //skip for last iteration
                 {
-                    currentpos += DistIncrement;
-                    while (currentpos > (*NodeSpacings)[nextpoint])
+                    currentpos += distIncrement;
+                    while (currentpos > (*nodeSpacings)[nextpoint])
                     {
-                        currentpos -= (*NodeSpacings)[nextpoint];
+                        currentpos -= (*nodeSpacings)[nextpoint];
                         currentpoint++;
                         nextpoint = currentpoint + 1;
                         if (nextpoint > (p->count - 1)) nextpoint = 0;
@@ -1295,107 +1295,107 @@ void workOutNewNodes(Project &project, int scurve, int filenum, double SplineLen
     else
     {
         currentpoint = 1;
-        for (i = 0; i < NodesToUse; i++)
+        for (i = 0; i < nodesToUse; i++)
         {
-            if (currentpos < (*NodeSpacings)[currentpoint + 1])
+            if (currentpos < (*nodeSpacings)[currentpoint + 1])
             {
                 v1 = currentpoint - 1;
                 v2 = currentpoint;
                 v3 = currentpoint + 1;
                 v4 = currentpoint + 2;
-                ratiopos = currentpos / (*NodeSpacings)[currentpoint + 1];
-                (*NodeX)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
-                (*NodeY)[i + ArrayBase] = dCatmullRomSpline(ratiopos, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
+                ratiopos = currentpos / (*nodeSpacings)[currentpoint + 1];
+                (*nodeX)[i + arrayBase] = dCatmullRomSpline(ratiopos, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
+                (*nodeY)[i + arrayBase] = dCatmullRomSpline(ratiopos, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
 
-                //and the gradient - store x increase and y increase in NodeNormX, NodeNormY
+                //and the gradient - store x increase and y increase in nodeNormX, nodeNormY
                 ratiopos2 = ratiopos + 0.01;
                 if (ratiopos2 > 1) ratiopos2 = 1;
                 ratiopos1 = ratiopos2 - 0.02;
-                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown
+                (*nodeNormX)[i + arrayBase] = dCatmullRomSpline(ratiopos2, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown
                                               - dCatmullRomSpline(ratiopos1, p->x[v1], p->x[v2], p->x[v3], p->x[v4]) / scaledown;
-                (*NodeNormX)[i + ArrayBase] = dCatmullRomSpline(ratiopos2, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown
+                (*nodeNormX)[i + arrayBase] = dCatmullRomSpline(ratiopos2, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown
                                               - dCatmullRomSpline(ratiopos1, p->y[v1], p->y[v2], p->y[v3], p->y[v4]) / scaledown;
 
 
-                if (i != NodesToUse - 1)   //skip for last iteration
+                if (i != nodesToUse - 1)   //skip for last iteration
                 {
-                    currentpos = currentpos + DistIncrement;
-                    while (currentpos > (*NodeSpacings)[currentpoint + 1])
-                        currentpos = currentpos - (*NodeSpacings)[currentpoint++ + 1];
+                    currentpos = currentpos + distIncrement;
+                    while (currentpos > (*nodeSpacings)[currentpoint + 1])
+                        currentpos = currentpos - (*nodeSpacings)[currentpoint++ + 1];
                 }
             }
         }
     }
 }
 
-double getStretch(int Index, QList <double> *stretches, int Smax)
+double getStretch(int index, QList <double> *stretches, int lastIndex)
 {
-    if (Index < 0) return (*stretches)[0] - (*stretches)[1]  - (*stretches)[0];
-    if (Index > Smax) return (*stretches)[Smax] + (*stretches)[Smax] - (*stretches)[Smax - 1];
-    return (*stretches)[Index];
+    if (index < 0) return (*stretches)[0] - (*stretches)[1]  - (*stretches)[0];
+    if (index > lastIndex) return (*stretches)[lastIndex] + (*stretches)[lastIndex] - (*stretches)[lastIndex - 1];
+    return (*stretches)[index];
 }
 
 
-double getZpos(int Index, QList <double> *stretches)
+double getZpos(int index, QList <double> *stretches)
 {
-    Index++;
-    if (Index >= (stretches->size() - 1))
+    index++;
+    if (index >= (stretches->size() - 1))
     {
-        if (Index == (stretches->size() - 1)) return (*stretches)[Index];
+        if (index == (stretches->size() - 1)) return (*stretches)[index];
         else return 0;
     }
 
-    return (((*stretches)[Index] + (*stretches)[Index + 1])) / 2;
+    return (((*stretches)[index] + (*stretches)[index + 1])) / 2;
 }
 
-void surfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QList <double> *stretches, int resamps, QVector <double> *TrigArray, int *TrigCount)
+void surfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QList <double> *stretches, int resamps, QVector <double> *trigArray, int *trigCount)
 {
     const ProjectOutputSettings output = project.outputSettings();
     const QList<Curve *> curves = project.curves();
     const ProjectSlices slices = project.slices();
-    int n, i, m, NodesToUse, tpos = 0;
-    double SplineLength;
+    int n, i, m, nodesToUse, tpos = 0;
+    double splineLength;
 
     //find the biggest spline count
     int max = 0;
     for (i = firstfile; i <= lastfile; i++) if (max < curves[scurve]->splinePoints[i * slices.zsparsity]->count) max = curves[scurve]->splinePoints[i * slices.zsparsity]->count;
-    QList <double> NodeSpacings;
-    for (i = 0; i < max; i++) NodeSpacings.append(0); //initialise to 0's
+    QList <double> nodeSpacings;
+    for (i = 0; i < max; i++) nodeSpacings.append(0); //initialise to 0's
     //should produce nodespacings of correct size
 
-    QList <double> NodeX;
-    QList <double> NodeY;
-    QList <double> NodeNormX;
-    QList <double> NodeNormY;
-    QList <double> NodeNormZ;
-    QList <bool> Present;
+    QList <double> nodeX;
+    QList <double> nodeY;
+    QList <double> nodeNormX;
+    QList <double> nodeNormY;
+    QList <double> nodeNormZ;
+    QList <bool> present;
 
     double zposa, zposb;
-    int NodeBase;
+    int nodeBase;
     bool running;
     double v1x, v1y, v1z, v3x, v3y, v3z, cx, cy, cz;
 
-    int Arrayn, tmp, nstep, nmin, nmax, Smax;
+    int arrayIndex, tmp, nstep, nmin, nmax, lastIndex;
     bool flag;
-    double XYresamp;
-    Q_UNUSED(XYresamp);
+    double xyResample;
+    Q_UNUSED(xyResample);
 
-    XYresamp = output.xyDownsample;
-    Smax = lastfile - firstfile;
-    NodesToUse = resamps; //for now
+    xyResample = output.xyDownsample;
+    lastIndex = lastfile - firstfile;
+    nodesToUse = resamps; //for now
 
     //set up full size for arrays
     //Qvector is a trick, as we can't initialise Qlists to a set size
 
-    QVector <double> temp(NodesToUse * (lastfile - firstfile + 1));
-    NodeX = QList<double>::fromVector(temp);
-    NodeY = QList<double>::fromVector(temp);
-    NodeNormX = QList<double>::fromVector(temp);
-    NodeNormY = QList<double>::fromVector(temp);
-    NodeNormZ = QList<double>::fromVector(temp);
+    QVector <double> temp(nodesToUse * (lastfile - firstfile + 1));
+    nodeX = QList<double>::fromVector(temp);
+    nodeY = QList<double>::fromVector(temp);
+    nodeNormX = QList<double>::fromVector(temp);
+    nodeNormY = QList<double>::fromVector(temp);
+    nodeNormZ = QList<double>::fromVector(temp);
 
     QVector <bool> temp2(lastfile - firstfile + 1);
-    Present = QList<bool>::fromVector(temp2);
+    present = QList<bool>::fromVector(temp2);
 
 
 
@@ -1412,60 +1412,60 @@ void surfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
     }
 
     //get all the data and work out new nodes
-    Arrayn = 0;
+    arrayIndex = 0;
     for (n = nmin; n != nmax; n += nstep)
     {
-        Present[Arrayn] = false;
+        present[arrayIndex] = false;
         if (curves[scurve]->splinePoints[n * slices.zsparsity]->count > 0)
         {
-            Present[Arrayn] = true;
-            SplineLength = getLinearSplineLength(project, scurve, n, &NodeSpacings);  //needs fnum
-            NodeBase = Arrayn * NodesToUse;  //first position in NodeX/Y arrays
-            workOutNewNodes (project, scurve, n, SplineLength, &NodeSpacings, NodesToUse, &NodeX, &NodeY, &NodeNormX, &NodeNormY, NodeBase);
+            present[arrayIndex] = true;
+            splineLength = getLinearSplineLength(project, scurve, n, &nodeSpacings);  //needs fnum
+            nodeBase = arrayIndex * nodesToUse;  //first position in nodeX/Y arrays
+            workOutNewNodes (project, scurve, n, splineLength, &nodeSpacings, nodesToUse, &nodeX, &nodeY, &nodeNormX, &nodeNormY, nodeBase);
         }
-        Arrayn++;
+        arrayIndex++;
     }
 
     //OK, now we work out normals for each node
     running = false;
     for (n = firstfile + 1; n <= lastfile; n++)
     {
-        Arrayn = n - firstfile - 1;
-        if (Present[Arrayn])
+        arrayIndex = n - firstfile - 1;
+        if (present[arrayIndex])
         {
             flag = false;
             if (n != nmax)
-                if (Present[Arrayn + 1])
+                if (present[arrayIndex + 1])
                 {
                     flag = true;
                     //there is one next too
                     if (running == false)
-                        v1z = getZpos(Arrayn + 1, stretches) - getZpos(Arrayn, stretches);
+                        v1z = getZpos(arrayIndex + 1, stretches) - getZpos(arrayIndex, stretches);
                     else
-                        v1z = getZpos(Arrayn + 1, stretches) - getZpos(Arrayn - 1, stretches);
+                        v1z = getZpos(arrayIndex + 1, stretches) - getZpos(arrayIndex - 1, stretches);
 
-                    for (m = 0; m < NodesToUse; m++)
+                    for (m = 0; m < nodesToUse; m++)
                     {
                         if (running == false)
                         {
                             //first one - use vector from this to next
-                            v1x = NodeX[(Arrayn + 1) * NodesToUse + m] - NodeX[Arrayn * NodesToUse + m];
-                            v1y = NodeY[(Arrayn + 1) * NodesToUse + m] - NodeY[Arrayn * NodesToUse + m];
+                            v1x = nodeX[(arrayIndex + 1) * nodesToUse + m] - nodeX[arrayIndex * nodesToUse + m];
+                            v1y = nodeY[(arrayIndex + 1) * nodesToUse + m] - nodeY[arrayIndex * nodesToUse + m];
                         }
                         else
                         {
                             //from last to next
-                            v1x = NodeX[(Arrayn + 1) * NodesToUse + m] - NodeX[(Arrayn - 1) * NodesToUse + m];
-                            v1y = NodeY[(Arrayn + 1) * NodesToUse + m] - NodeY[(Arrayn - 1) * NodesToUse + m];
+                            v1x = nodeX[(arrayIndex + 1) * nodesToUse + m] - nodeX[(arrayIndex - 1) * nodesToUse + m];
+                            v1y = nodeY[(arrayIndex + 1) * nodesToUse + m] - nodeY[(arrayIndex - 1) * nodesToUse + m];
                         }
                         //now do x product
-                        v3x = 0 - v1z * NodeNormY[Arrayn * NodesToUse + m];
-                        v3y = v1z * NodeNormX[Arrayn * NodesToUse + m];
-                        v3z = v1x * NodeNormY[Arrayn * NodesToUse + m] - v1y * NodeNormX[Arrayn * NodesToUse + m];
+                        v3x = 0 - v1z * nodeNormY[arrayIndex * nodesToUse + m];
+                        v3y = v1z * nodeNormX[arrayIndex * nodesToUse + m];
+                        v3z = v1x * nodeNormY[arrayIndex * nodesToUse + m] - v1y * nodeNormX[arrayIndex * nodesToUse + m];
 
-                        NodeNormX[Arrayn * NodesToUse + m] = v3x;
-                        NodeNormY[Arrayn * NodesToUse + m] = v3y;
-                        NodeNormZ[Arrayn * NodesToUse + m] = v3z;
+                        nodeNormX[arrayIndex * nodesToUse + m] = v3x;
+                        nodeNormY[arrayIndex * nodesToUse + m] = v3y;
+                        nodeNormZ[arrayIndex * nodesToUse + m] = v3z;
                     }
                     running = true;
                 }
@@ -1473,23 +1473,23 @@ void surfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
             if (flag == false)   //this is just an else for the double if
             {
                 //this is the last of a run, so
-                v1z = (*stretches)[Arrayn] - getStretch(Arrayn - 1, stretches, Smax);
-                v1z = getZpos(Arrayn, stretches) - getZpos(Arrayn, stretches);
+                v1z = (*stretches)[arrayIndex] - getStretch(arrayIndex - 1, stretches, lastIndex);
+                v1z = getZpos(arrayIndex, stretches) - getZpos(arrayIndex, stretches);
                 if (running)
                 {
-                    for (m = 0; m < NodesToUse; m++)
+                    for (m = 0; m < nodesToUse; m++)
                     {
-                        v1x = NodeX[(Arrayn) * NodesToUse + m] - NodeX[(Arrayn - 1) * NodesToUse + m];
-                        v1y = NodeY[(Arrayn) * NodesToUse + m] - NodeY[(Arrayn - 1) * NodesToUse + m];
+                        v1x = nodeX[(arrayIndex) * nodesToUse + m] - nodeX[(arrayIndex - 1) * nodesToUse + m];
+                        v1y = nodeY[(arrayIndex) * nodesToUse + m] - nodeY[(arrayIndex - 1) * nodesToUse + m];
 
                         //now do x product
-                        v3x = 0 - v1z * NodeNormY[Arrayn * NodesToUse + m];
-                        v3y = v1z * NodeNormX[Arrayn * NodesToUse + m];
-                        v3z = v1x * NodeNormY[Arrayn * NodesToUse + m] - v1y * NodeNormX[Arrayn * NodesToUse + m];
+                        v3x = 0 - v1z * nodeNormY[arrayIndex * nodesToUse + m];
+                        v3y = v1z * nodeNormX[arrayIndex * nodesToUse + m];
+                        v3z = v1x * nodeNormY[arrayIndex * nodesToUse + m] - v1y * nodeNormX[arrayIndex * nodesToUse + m];
 
-                        NodeNormX[Arrayn * NodesToUse + m] = v3x;
-                        NodeNormY[Arrayn * NodesToUse + m] = v3y;
-                        NodeNormZ[Arrayn * NodesToUse + m] = v3z;
+                        nodeNormX[arrayIndex * nodesToUse + m] = v3x;
+                        nodeNormY[arrayIndex * nodesToUse + m] = v3y;
+                        nodeNormZ[arrayIndex * nodesToUse + m] = v3z;
                     }
                 }
                 else
@@ -1513,8 +1513,8 @@ void surfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
     running = false;
     for (n = firstfile; n < lastfile; n++)
     {
-        Arrayn = n - firstfile;
-        if (Present[Arrayn] && Present[Arrayn + 1])
+        arrayIndex = n - firstfile;
+        if (present[arrayIndex] && present[arrayIndex + 1])
         {
             //is this the start? If so a cap may be needed
             if (curves[scurve]->filled && curves[scurve]->closed && running == false)
@@ -1523,128 +1523,128 @@ void surfaceCurve(Project &project, int scurve, int firstfile, int lastfile, QLi
                 //find centroid of all points on first curve, cx, cy
                 cx = 0;
                 cy = 0;
-                for (m = 0; m < NodesToUse; m++)
+                for (m = 0; m < nodesToUse; m++)
                 {
-                    tmp = Arrayn * NodesToUse + m;
-                    cx += NodeX[tmp];
-                    cy += NodeY[tmp];
+                    tmp = arrayIndex * nodesToUse + m;
+                    cx += nodeX[tmp];
+                    cy += nodeY[tmp];
                 }
-                cx /= NodesToUse;
-                cy /= NodesToUse;
-                cz = (getZpos(Arrayn, stretches) + getZpos(Arrayn - 1, stretches)) / 2;
+                cx /= nodesToUse;
+                cy /= nodesToUse;
+                cz = (getZpos(arrayIndex, stretches) + getZpos(arrayIndex - 1, stretches)) / 2;
 
                 //now define a triangle strip with all a points as this
-                TrigArray->resize(*TrigCount * 6 + (NodesToUse * 12) + 6); //resizes array
+                trigArray->resize(*trigCount * 6 + (nodesToUse * 12) + 6); //resizes array
                 //possible bug - do I need to initialise Tpos here?
-                zposb = getZpos(Arrayn, stretches);
-                for (m = 0; m < NodesToUse; m++)
+                zposb = getZpos(arrayIndex, stretches);
+                for (m = 0; m < nodesToUse; m++)
                 {
-                    tmp = Arrayn * NodesToUse + m;
-                    (*TrigArray)[tpos] = 0;
-                    (*TrigArray)[tpos + 1] = 0;
-                    (*TrigArray)[tpos + 2] = 1;
-                    (*TrigArray)[tpos + 3] = cx;
-                    (*TrigArray)[tpos + 4] = cy;
-                    (*TrigArray)[tpos + 5] = cz;
+                    tmp = arrayIndex * nodesToUse + m;
+                    (*trigArray)[tpos] = 0;
+                    (*trigArray)[tpos + 1] = 0;
+                    (*trigArray)[tpos + 2] = 1;
+                    (*trigArray)[tpos + 3] = cx;
+                    (*trigArray)[tpos + 4] = cy;
+                    (*trigArray)[tpos + 5] = cz;
 
-                    tmp = (Arrayn) * NodesToUse + m;
-                    (*TrigArray)[tpos + 6] = NodeNormX[tmp];
-                    (*TrigArray)[tpos + 7] = NodeNormY[tmp];
-                    (*TrigArray)[tpos + 8] = NodeNormZ[tmp];
-                    (*TrigArray)[tpos + 9] = NodeX[tmp];
-                    (*TrigArray)[tpos + 10] = NodeY[tmp];
-                    (*TrigArray)[tpos + 11] = zposb;
+                    tmp = (arrayIndex) * nodesToUse + m;
+                    (*trigArray)[tpos + 6] = nodeNormX[tmp];
+                    (*trigArray)[tpos + 7] = nodeNormY[tmp];
+                    (*trigArray)[tpos + 8] = nodeNormZ[tmp];
+                    (*trigArray)[tpos + 9] = nodeX[tmp];
+                    (*trigArray)[tpos + 10] = nodeY[tmp];
+                    (*trigArray)[tpos + 11] = zposb;
                     tpos += 12;
                 }
-                (*TrigArray)[tpos] = 10000000; //termination code
+                (*trigArray)[tpos] = 10000000; //termination code
                 tpos += 6;
-                *TrigCount += NodesToUse * 2 + 1;
+                *trigCount += nodesToUse * 2 + 1;
             }
             running = true;
-            TrigArray->resize(*TrigCount * 6 + (NodesToUse * 12)  + 6);
-            tpos = *TrigCount * 6;
-            zposa = getZpos(Arrayn, stretches);
-            zposb = getZpos(Arrayn + 1, stretches);
-            for (m = 0; m < NodesToUse; m++)
+            trigArray->resize(*trigCount * 6 + (nodesToUse * 12)  + 6);
+            tpos = *trigCount * 6;
+            zposa = getZpos(arrayIndex, stretches);
+            zposb = getZpos(arrayIndex + 1, stretches);
+            for (m = 0; m < nodesToUse; m++)
             {
-                tmp = Arrayn * NodesToUse + m;
-                (*TrigArray)[tpos] = NodeNormX[tmp];
-                (*TrigArray)[tpos + 1] = NodeNormY[tmp];
-                (*TrigArray)[tpos + 2] = NodeNormZ[tmp];
-                (*TrigArray)[tpos + 3] = NodeX[tmp];
-                (*TrigArray)[tpos + 4] = NodeY[tmp];
-                (*TrigArray)[tpos + 5] = zposa;
+                tmp = arrayIndex * nodesToUse + m;
+                (*trigArray)[tpos] = nodeNormX[tmp];
+                (*trigArray)[tpos + 1] = nodeNormY[tmp];
+                (*trigArray)[tpos + 2] = nodeNormZ[tmp];
+                (*trigArray)[tpos + 3] = nodeX[tmp];
+                (*trigArray)[tpos + 4] = nodeY[tmp];
+                (*trigArray)[tpos + 5] = zposa;
 
-                tmp = (Arrayn + 1) * NodesToUse + m;
-                (*TrigArray)[tpos + 6] = NodeNormX[tmp];
-                (*TrigArray)[tpos + 7] = NodeNormY[tmp];
-                (*TrigArray)[tpos + 8] = NodeNormZ[tmp];
-                (*TrigArray)[tpos + 9] = NodeX[tmp];
-                (*TrigArray)[tpos + 10] = NodeY[tmp];
-                (*TrigArray)[tpos + 11] = zposb;
+                tmp = (arrayIndex + 1) * nodesToUse + m;
+                (*trigArray)[tpos + 6] = nodeNormX[tmp];
+                (*trigArray)[tpos + 7] = nodeNormY[tmp];
+                (*trigArray)[tpos + 8] = nodeNormZ[tmp];
+                (*trigArray)[tpos + 9] = nodeX[tmp];
+                (*trigArray)[tpos + 10] = nodeY[tmp];
+                (*trigArray)[tpos + 11] = zposb;
                 tpos += 12;
             }
-            (*TrigArray)[tpos] = 10000000; //termination code
+            (*trigArray)[tpos] = 10000000; //termination code
             tpos += 6;
-            *TrigCount += NodesToUse * 2 + 1;
+            *trigCount += nodesToUse * 2 + 1;
         }
-        if ((! (Present[Arrayn] && Present[Arrayn + 1]) || n == lastfile - 1) && running)
+        if ((! (present[arrayIndex] && present[arrayIndex + 1]) || n == lastfile - 1) && running)
         {
-            if ( n == lastfile - 1 && Present[Arrayn] && Present[Arrayn + 1]) Arrayn++;
+            if ( n == lastfile - 1 && present[arrayIndex] && present[arrayIndex + 1]) arrayIndex++;
             if ( curves[scurve]->filled && curves[scurve]->closed)
             {
                 //end cap
                 //find centroid of all points on last curve, cx, cy
                 cx = 0;
                 cy = 0;
-                for (m = 0; m < NodesToUse; m++)
+                for (m = 0; m < nodesToUse; m++)
                 {
-                    tmp = Arrayn * NodesToUse + m;
-                    cx += NodeX[tmp];
-                    cy += NodeY[tmp];
+                    tmp = arrayIndex * nodesToUse + m;
+                    cx += nodeX[tmp];
+                    cy += nodeY[tmp];
                 }
-                cx /= NodesToUse;
-                cy /= NodesToUse;
-                cz = (getZpos(Arrayn, stretches) + getZpos(Arrayn + 1, stretches)) / 2;
-                //cz = getStretch(Arrayn + 1, stretches, Smax)
+                cx /= nodesToUse;
+                cy /= nodesToUse;
+                cz = (getZpos(arrayIndex, stretches) + getZpos(arrayIndex + 1, stretches)) / 2;
+                //cz = getStretch(arrayIndex + 1, stretches, lastIndex)
 
                 //now define a triangle strip with all a points as this
-                TrigArray->resize(*TrigCount * 6 + (NodesToUse * 12) + 6);
-                zposb = getZpos(Arrayn, stretches);
-                for (m = 0; m < NodesToUse; m++)
+                trigArray->resize(*trigCount * 6 + (nodesToUse * 12) + 6);
+                zposb = getZpos(arrayIndex, stretches);
+                for (m = 0; m < nodesToUse; m++)
                 {
-                    (*TrigArray)[tpos + 6] = 0;
-                    (*TrigArray)[tpos + 7] = 0;
-                    (*TrigArray)[tpos + 8] = -1;
-                    (*TrigArray)[tpos + 9] = cx;
-                    (*TrigArray)[tpos + 10] = cy;
-                    (*TrigArray)[tpos + 11] = cz;
+                    (*trigArray)[tpos + 6] = 0;
+                    (*trigArray)[tpos + 7] = 0;
+                    (*trigArray)[tpos + 8] = -1;
+                    (*trigArray)[tpos + 9] = cx;
+                    (*trigArray)[tpos + 10] = cy;
+                    (*trigArray)[tpos + 11] = cz;
 
-                    tmp = (Arrayn) * NodesToUse + m;
-                    (*TrigArray)[tpos + 0] = NodeNormX[tmp];
-                    (*TrigArray)[tpos + 1] = NodeNormY[tmp];
-                    (*TrigArray)[tpos + 2] = NodeNormZ[tmp];
-                    (*TrigArray)[tpos + 3] = NodeX[tmp];
-                    (*TrigArray)[tpos + 4] = NodeY[tmp];
-                    (*TrigArray)[tpos + 5] = zposb;
+                    tmp = (arrayIndex) * nodesToUse + m;
+                    (*trigArray)[tpos + 0] = nodeNormX[tmp];
+                    (*trigArray)[tpos + 1] = nodeNormY[tmp];
+                    (*trigArray)[tpos + 2] = nodeNormZ[tmp];
+                    (*trigArray)[tpos + 3] = nodeX[tmp];
+                    (*trigArray)[tpos + 4] = nodeY[tmp];
+                    (*trigArray)[tpos + 5] = zposb;
                     tpos += 12;
                 }
-                (*TrigArray)[tpos] = 10000000; //termination code
+                (*trigArray)[tpos] = 10000000; //termination code
                 tpos += 6;
-                TrigCount += NodesToUse * 2 + 1;
+                trigCount += nodesToUse * 2 + 1;
             }
             running = false;
         }
     }
 }
 
-void populateTriangleList(Project &project, int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount)
+void populateTriangleList(Project &project, int outObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *trigArray, int *trigCount)
 {
     const QList<OutputObject *> outputObjects = project.outputObjects();
     int n;
     //ReDim OutTrigArray(0) As Double
-    for (n = 0; n < outputObjects[OutObject]->curveComponents.count(); n++)
-        surfaceCurve (project, n, firstfile, lastfile, stretches, resamps, TrigArray, TrigCount);
+    for (n = 0; n < outputObjects[outObject]->curveComponents.count(); n++)
+        surfaceCurve (project, n, firstfile, lastfile, stretches, resamps, trigArray, trigCount);
 }
 
 

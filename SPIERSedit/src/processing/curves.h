@@ -34,7 +34,7 @@ extern void addNode(Project &project);
 /// Removes the node of the selected curve nearest the mouse on the current slice. With only four
 /// nodes left it removes them all if @p confirmRemoveAllPoints returns true, and none otherwise.
 extern void killNode(Project &project, const std::function<bool()> &confirmRemoveAllPoints);
-extern int findClosestNode(Project &project, double X, double Y);
+extern int findClosestNode(Project &project, double x, double y);
 extern bool automateCurve(Project &project, 
     int curveIndex,
     int firstSlice,
@@ -66,12 +66,12 @@ enum class CurveColours
     Curve = 1,   /// The curve's own colour (curve mode)
     None = 2     /// No colour: only the segment map is written (mask mode, merged masks)
 };
-extern void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *Thresh);
+extern void drawCurve(Project &project, int c, CurveColours colours, int file, QImage *thresh);
 /// Draw curve c of the given file into fullarray, where the mask in maskBuffer (the
-/// current slice's masks, read only) is in UseMasks. Takes no lock and calls no pixel
+/// current slice's masks, read only) is in useMasks. Takes no lock and calls no pixel
 /// buffer accessor, so the SPV exporter can call it from its worker threads: the caller
 /// holds the pixel buffers lock and passes the buffer in.
-extern void drawCurveOutput(Project &project, int c, int file, uchar *fullarray, QList <bool> *UseMasks, bool remove, const QByteArray &maskBuffer);
-extern void populateTriangleList(Project &project, int OutObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *TrigArray, int *TrigCount);
+extern void drawCurveOutput(Project &project, int c, int file, uchar *fullarray, QList <bool> *useMasks, bool remove, const QByteArray &maskBuffer);
+extern void populateTriangleList(Project &project, int outObject, int firstfile, int lastfile, QList<double> *stretches, int resamps, QVector<double> *trigArray, int *trigCount);
 extern void getPointsOnSpline(Project &project, int curveIndex, QList<int> *xPos, QList<int> *yPos);
 #endif // __CURVES_H__

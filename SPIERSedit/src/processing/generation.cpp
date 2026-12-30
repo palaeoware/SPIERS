@@ -33,7 +33,7 @@ void generateLinear(Project &project, WorkProgress &progress, const QList<int> &
     const auto timersPaused = pauseTimersForWork();
     saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
-    int item_count = 0;
+    int itemCount = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
 
@@ -43,7 +43,7 @@ void generateLinear(Project &project, WorkProgress &progress, const QList<int> &
             makeLinearGreyScale(project, project.currentSegment(), i, false);
             recorder->after();
         }
-        if (c > 1) progress.setStep(item_count++);
+        if (c > 1) progress.setStep(itemCount++);
         if (c > 1 && progress.stopRequested()) break;
     }
     recorder->finish();
@@ -68,7 +68,7 @@ void generateRange(Project &project, WorkProgress &progress, const QList<int> &s
     const auto timersPaused = pauseTimersForWork();
     saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
-    int item_count = 0;
+    int itemCount = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         if (selectedSlices.contains(i)) recorder->before(i);
@@ -77,7 +77,7 @@ void generateRange(Project &project, WorkProgress &progress, const QList<int> &s
                 for (int j = 0; j < segmentCount; j++) if (segments[j]->activated) makeRangeGreyScale(project, j, i, false);
         if (selectedSlices.contains(i)) recorder->after();
 
-        if (c > 1) progress.setStep(item_count++);
+        if (c > 1) progress.setStep(itemCount++);
         if (c > 1 && progress.stopRequested()) break;
     }
     recorder->finish();
@@ -94,7 +94,7 @@ void generateLCE(Project &project, WorkProgress &progress, const QList<int> &sel
     const auto timersPaused = pauseTimersForWork();
     saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
-    int item_count = 0;
+    int itemCount = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
@@ -104,7 +104,7 @@ void generateLCE(Project &project, WorkProgress &progress, const QList<int> &sel
             applyLce(project, project.currentSegment(), i, false);
             recorder->after();
         }
-        if (c > 1) progress.setStep(item_count++);
+        if (c > 1) progress.setStep(itemCount++);
         if (c > 1 && progress.stopRequested()) break;
     }
     //restore setup
@@ -125,7 +125,7 @@ void generateRadial(Project &project, WorkProgress &progress, const QList<int> &
     const auto timersPaused = pauseTimersForWork();
     saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
-    int item_count = 0;
+    int itemCount = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
@@ -135,7 +135,7 @@ void generateRadial(Project &project, WorkProgress &progress, const QList<int> &
             applyRadial(project, project.currentSegment(), i, bh, false);
             recorder->after();
         }
-        if (c > 1) progress.setStep(item_count++);
+        if (c > 1) progress.setStep(itemCount++);
         if (c > 1 && progress.stopRequested()) break;
     }
     //restore setup
@@ -153,7 +153,7 @@ void generateGradient(Project &project, WorkProgress &progress, const QList<int>
     const auto timersPaused = pauseTimersForWork();
     saveChangedSliceData(project, project.currentFile());
     if (c > 1) progress.setSteps(c);
-    int item_count = 0;
+    int itemCount = 0;
     for (int i = 0; i < slices.files.count(); i++)
     {
         //for each file
@@ -162,10 +162,10 @@ void generateGradient(Project &project, WorkProgress &progress, const QList<int>
             recorder->before(i);
             applyGradient(project, project.currentSegment(), i); //once: it used to run once per activated segment, adding the gradient again each time
             recorder->after();
-            item_count++;
+            itemCount++;
             if (c > 1)
             {
-                progress.setStep(item_count);
+                progress.setStep(itemCount);
                 if (progress.stopRequested()) break;
             }
         }

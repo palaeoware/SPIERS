@@ -166,10 +166,10 @@ QVector<int> getSegmentMap(Project &project)
     //First - work out segments at each point
     segMap.resize(geometry.fwidth * geometry.fheight);
 
-    QList <uchar *> GApointers;
+    QList <uchar *> greyArrayPointers;
     //set up my pointers - an optimisation to point straight to data
     for (int n = 0; n < segmentCount; n++)
-        GApointers.append(greyArrays[n]->bits());
+        greyArrayPointers.append(greyArrays[n]->bits());
 
 
     for (int jx = 0; jx < geometry.fwidth; jx++)
@@ -182,7 +182,7 @@ QVector<int> getSegmentMap(Project &project)
             {
                 if (segments[i]->activated)
                 {
-                    int temp = static_cast<int>(*((GApointers[i]) + jy * geometry.fwidth4 + jx));
+                    int temp = static_cast<int>(*((greyArrayPointers[i]) + jy * geometry.fwidth4 + jx));
 
                     if (temp > 255) temp = 255;
                     if (temp < 0) temp = 0;
@@ -216,14 +216,14 @@ QImage generateThresh(Project &project)
     // Read once: the per-pixel loop below uses it
     const bool previewGradient = guiState().gradientPreview();
 
-    QImage RetThresh;
+    QImage retThresh;
     uchar *data;
     int temp;
     int sn, n, m, invertedpos, max;
     Q_UNUSED(max);
     int x, y;
     int high, seg, i;
-    bool lockmode, maskmode, greymode, MergeMasks, MergeMasks2;
+    bool lockmode, maskmode, greymode, mergeMasks, mergeMasks2;
 
     QByteArray *gradientArray;
     if (previewGradient) gradientArray = getGradientArray(project);
@@ -232,10 +232,10 @@ QImage generateThresh(Project &project)
     //First - work out segments at each point
     segmentMapBuffer.resize(geometry.fwidth * geometry.fheight);
 
-    QList <uchar *> GApointers;
+    QList <uchar *> greyArrayPointers;
     //set up my pointers - an optimisation to point straight to data
     for (n = 0; n < segmentCount; n++)
-        GApointers.append(greyArrays[n]->bits());
+        greyArrayPointers.append(greyArrays[n]->bits());
 
 
     //additions for preview of radial
@@ -256,7 +256,7 @@ QImage generateThresh(Project &project)
                     else
                         gradientAddition = 0;
 
-                    temp = static_cast<int>(*((GApointers[i]) + jy * geometry.fwidth4 + jx));
+                    temp = static_cast<int>(*((greyArrayPointers[i]) + jy * geometry.fwidth4 + jx));
                     temp += gradientAddition;
                     if (temp > 255) temp = 255;
                     if (temp < 0) temp = 0;
@@ -274,8 +274,8 @@ QImage generateThresh(Project &project)
 
 
     //Code here is direct VB translation - hence superflous copying of bools!
-    MergeMasks = display.showSegments; //bool for show segs in mask mode
-    MergeMasks2 = display.showMasks; //bool for show masks in seg mode
+    mergeMasks = display.showSegments; //bool for show segs in mask mode
+    mergeMasks2 = display.showMasks; //bool for show masks in seg mode
 
     max = geometry.fwidth * geometry.fheight;
 
@@ -308,11 +308,11 @@ QImage generateThresh(Project &project)
                     if (v < 0) v = 0;
                     newData[jy * geometry.fwidth4 + jx] = static_cast<uchar>(v);
                 }
-            RetThresh = tempImage.convertToFormat(QImage::Format_RGB32);
+            retThresh = tempImage.convertToFormat(QImage::Format_RGB32);
         }
         else
         {
-            RetThresh = greyArrays[project.currentSegment()]->convertToFormat(QImage::Format_RGB32); //make sure it's in 32 bit ARGB
+            retThresh = greyArrays[project.currentSegment()]->convertToFormat(QImage::Format_RGB32); //make sure it's in 32 bit ARGB
         }
     }
     else
@@ -321,13 +321,13 @@ QImage generateThresh(Project &project)
         //for each point, go through all grey arrays
         //find highest value > 128 (if nothing >= 128 its background)
 
-        //First - set up Thresh to correct size
-        QImage Thresh(geometry.fwidth, geometry.fheight, QImage::Format_RGB32); //set up buffer
+        //First - set up thresh to correct size
+        QImage thresh(geometry.fwidth, geometry.fheight, QImage::Format_RGB32); //set up buffer
         // The loops below write only the colour bytes. Format_RGB32 requires the
         // fourth byte to be 0xFF, and a new QImage leaves it uninitialised.
-        Thresh.fill(0xFF000000u);
+        thresh.fill(0xFF000000u);
 
-        data = Thresh.bits(); //pointer to data
+        data = thresh.bits(); //pointer to data
 
         n = 0;
         for (y = 0; y < geometry.fheight; y++)
@@ -389,7 +389,7 @@ QImage generateThresh(Project &project)
                     }
                     else if (maskmode)
                     {
-                        if (MergeMasks)
+                        if (mergeMasks)
                         {
                             if (seg >= 0)
                             {
@@ -422,7 +422,7 @@ QImage generateThresh(Project &project)
                     }
                     else
                     {
-                        if (MergeMasks2)   // show masks in seg
+                        if (mergeMasks2)   // show masks in seg
                         {
                             if (seg >= 0)
                             {
@@ -460,16 +460,16 @@ QImage generateThresh(Project &project)
 
 
         //Curves now
-        if (project.currentMode() == EditMode::Curve)  for (sn = 0; sn < curveCount; sn++) drawCurve(project, sn, CurveColours::Curve, project.currentFile(), &Thresh);
-        else if (project.currentMode() == EditMode::Mask || MergeMasks2)  for (sn = 0; sn < curveCount; sn++) drawCurve(project, sn, CurveColours::None, project.currentFile(), &Thresh);
-        else for (sn = 0; sn < curveCount; sn++) drawCurve(project, sn, CurveColours::Segment, project.currentFile(), &Thresh);
+        if (project.currentMode() == EditMode::Curve)  for (sn = 0; sn < curveCount; sn++) drawCurve(project, sn, CurveColours::Curve, project.currentFile(), &thresh);
+        else if (project.currentMode() == EditMode::Mask || mergeMasks2)  for (sn = 0; sn < curveCount; sn++) drawCurve(project, sn, CurveColours::None, project.currentFile(), &thresh);
+        else for (sn = 0; sn < curveCount; sn++) drawCurve(project, sn, CurveColours::Segment, project.currentFile(), &thresh);
 
         if (previewGradient) delete gradientArray;
-        return Thresh;
+        return thresh;
 
     }
     if (previewGradient) delete gradientArray;
-    return RetThresh;
+    return retThresh;
 
 }
 
@@ -513,10 +513,10 @@ QList<LabelledPoint> generateLabels(Project &project, const QList<int> &sliceInd
         loadLocks(project, k);
 
 
-        QList <uchar *> GApointers;
+        QList <uchar *> greyArrayPointers;
         //set up my pointers - an optimisation to point straight to data
         for (int n = 0; n < segmentCount; n++)
-            GApointers.append(greyArrays[n]->bits());
+            greyArrayPointers.append(greyArrays[n]->bits());
 
         uchar *ldata = reinterpret_cast<uchar *>(lockBuffer.data()); //ditto locks
 
@@ -586,11 +586,11 @@ void alterImage(Project &project, QImage *myimage)
     int tcwidth, tcheight;
     double addon;
     double subtract;
-    double Col;
-    double Col2;
-    double  Transf, Transf2;
-    QImage Thresh;
-    QString Info;
+    double col;
+    double col2;
+    double  transparencyFactor, opacityFactor;
+    QImage thresh;
+    QString info;
 
     minval = display.contrastMin;
     maxval = display.contrastMax;
@@ -607,15 +607,15 @@ void alterImage(Project &project, QImage *myimage)
     subtract = static_cast<double>(minval);
 
 
-    Transf = static_cast<double>(display.transparency) / static_cast<double>(15);
+    transparencyFactor = static_cast<double>(display.transparency) / static_cast<double>(15);
 
-    Transf2 = static_cast<double>(15 - display.transparency) / static_cast<double>(15);
+    opacityFactor = static_cast<double>(15 - display.transparency) / static_cast<double>(15);
 
-    Thresh = generateThresh(project); //get threshold image generated and returned
+    thresh = generateThresh(project); //get threshold image generated and returned
 
     uchar *colpointer = colourBuffer.bits();
     uchar *outpointer = myimage->bits();
-    uchar *threshpointer = Thresh.bits();
+    uchar *threshpointer = thresh.bits();
     c = 0;
     c2 = 0;
     int c3 = 0;
@@ -633,38 +633,38 @@ void alterImage(Project &project, QImage *myimage)
                 c2 = 4 * ((i / geometry.colMonoScale) * geometry.fwidth + j / geometry.colMonoScale);
                 c = 4 * (i * geometry.cwidth + j);
 
-                Col = ((static_cast<double>(colpointer[i * geometry.cwidth4 + j])) - subtract) * addon;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                Col *= Transf;
+                col = ((static_cast<double>(colpointer[i * geometry.cwidth4 + j])) - subtract) * addon;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                col *= transparencyFactor;
                 if (j < tcwidth) //deal with edge effects
-                    Col2 = static_cast<double>(RED(threshpointer, c2)); //threshold array
+                    col2 = static_cast<double>(RED(threshpointer, c2)); //threshold array
                 else
-                    Col2 = 0;
-                Col2 = Col + Col2 * Transf2;
-                if (Col2 > 255) Col2 = 255;
-                if (Col2 < 0) Col2 = 0;
-                RED(outpointer, c) = static_cast<uchar>(Col2);
+                    col2 = 0;
+                col2 = col + col2 * opacityFactor;
+                if (col2 > 255) col2 = 255;
+                if (col2 < 0) col2 = 0;
+                RED(outpointer, c) = static_cast<uchar>(col2);
 
                 if (j < tcwidth) //deal with edge effects
-                    Col2 = static_cast<double>(GREEN(threshpointer, c2)); //threshold array
+                    col2 = static_cast<double>(GREEN(threshpointer, c2)); //threshold array
                 else
-                    Col2 = 0;
-                Col2 = Col + Col2 * Transf2;
-                if (Col2 > 255) Col2 = 255;
-                if (Col2 < 0) Col2 = 0;
-                GREEN(outpointer, c) = static_cast<uchar>(Col2);
+                    col2 = 0;
+                col2 = col + col2 * opacityFactor;
+                if (col2 > 255) col2 = 255;
+                if (col2 < 0) col2 = 0;
+                GREEN(outpointer, c) = static_cast<uchar>(col2);
 
                 if (j < tcwidth)   //deal with edge effects
                 {
-                    Col2 = static_cast<double>(BLUE(threshpointer, c2));   //threshold array
+                    col2 = static_cast<double>(BLUE(threshpointer, c2));   //threshold array
                 }
                 else
-                    Col2 = 0;
-                Col2 = Col + Col2 * Transf2;
-                if (Col2 > 255) Col2 = 255;
-                if (Col2 < 0) Col2 = 0;
-                BLUE(outpointer, c) = static_cast<uchar>(Col2);
+                    col2 = 0;
+                col2 = col + col2 * opacityFactor;
+                if (col2 > 255) col2 = 255;
+                if (col2 < 0) col2 = 0;
+                BLUE(outpointer, c) = static_cast<uchar>(col2);
 
                 ALPHA(outpointer, c) = 255;
             }
@@ -675,13 +675,13 @@ void alterImage(Project &project, QImage *myimage)
             for (j = 0; j < geometry.cwidth; j++)
             {
                 c = 4 * (i * geometry.cwidth + j);
-                Col = ((static_cast<double>(colpointer[i * geometry.cwidth4 + j])) - subtract) * addon;
-                Col *= Transf;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                RED(outpointer, c) = static_cast<uchar>(Col);
-                GREEN(outpointer, c) = static_cast<uchar>(Col);
-                BLUE(outpointer, c) = static_cast<uchar>(Col);
+                col = ((static_cast<double>(colpointer[i * geometry.cwidth4 + j])) - subtract) * addon;
+                col *= transparencyFactor;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                RED(outpointer, c) = static_cast<uchar>(col);
+                GREEN(outpointer, c) = static_cast<uchar>(col);
+                BLUE(outpointer, c) = static_cast<uchar>(col);
                 ALPHA(outpointer, c) = 255;
             }
     }
@@ -693,43 +693,43 @@ void alterImage(Project &project, QImage *myimage)
             {
                 c2 = 4 * ((i / geometry.colMonoScale) * geometry.fwidth + j / geometry.colMonoScale);
                 c = (i * geometry.cwidth + j) * 4;
-                Col = ((static_cast<double>(RED(colpointer, c))) - subtract) * addon;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
+                col = ((static_cast<double>(RED(colpointer, c))) - subtract) * addon;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
                 if (j < tcwidth) //deal with edge effects
-                    Col2 = static_cast<double>(RED(threshpointer, c2)); //threshold array
+                    col2 = static_cast<double>(RED(threshpointer, c2)); //threshold array
                 else
-                    Col2 = 0;
-                Col = Col * Transf + Col2 * Transf2;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                RED(outpointer, c) = static_cast<uchar>(Col);
+                    col2 = 0;
+                col = col * transparencyFactor + col2 * opacityFactor;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                RED(outpointer, c) = static_cast<uchar>(col);
 
-                Col = ((static_cast<double>(GREEN(colpointer, c))) - subtract) * addon;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
+                col = ((static_cast<double>(GREEN(colpointer, c))) - subtract) * addon;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
                 if (j < tcwidth) //deal with edge effects
-                    Col2 = static_cast<double>(GREEN(threshpointer, c2)); //threshold array
+                    col2 = static_cast<double>(GREEN(threshpointer, c2)); //threshold array
                 else
-                    Col2 = 0;
-                Col = Col * Transf + Col2 * Transf2;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                GREEN(outpointer, c) = static_cast<uchar>(Col);
+                    col2 = 0;
+                col = col * transparencyFactor + col2 * opacityFactor;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                GREEN(outpointer, c) = static_cast<uchar>(col);
 
-                Col = ((static_cast<double>(BLUE(colpointer, c))) - subtract) * addon;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
+                col = ((static_cast<double>(BLUE(colpointer, c))) - subtract) * addon;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
                 if (j < tcwidth)   //deal with edge effects
                 {
-                    Col2 = static_cast<double>(BLUE(threshpointer, c2));   //threshold array
+                    col2 = static_cast<double>(BLUE(threshpointer, c2));   //threshold array
                 }
                 else
-                    Col2 = 0;
-                Col = Col * Transf + Col2 * Transf2;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                BLUE(outpointer, c) = static_cast<uchar>(Col);
+                    col2 = 0;
+                col = col * transparencyFactor + col2 * opacityFactor;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                BLUE(outpointer, c) = static_cast<uchar>(col);
 
                 ALPHA(outpointer, c) = 255;
 
@@ -740,29 +740,29 @@ void alterImage(Project &project, QImage *myimage)
             for (j = 0; j < geometry.cwidth; j++)
             {
                 c = (i * geometry.cwidth + j) * 4;
-                Col = ((static_cast<double>(RED(colpointer, c))) - subtract) * addon;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                Col = Col * Transf;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                RED(outpointer, c) = static_cast<uchar>(Col);
+                col = ((static_cast<double>(RED(colpointer, c))) - subtract) * addon;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                col = col * transparencyFactor;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                RED(outpointer, c) = static_cast<uchar>(col);
 
-                Col = ((static_cast<double>(GREEN(colpointer, c))) - subtract) * addon;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                Col = Col * Transf;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                GREEN(outpointer, c) = static_cast<uchar>(Col);
+                col = ((static_cast<double>(GREEN(colpointer, c))) - subtract) * addon;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                col = col * transparencyFactor;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                GREEN(outpointer, c) = static_cast<uchar>(col);
 
-                Col = ((static_cast<double>(BLUE(colpointer, c))) - subtract) * addon;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                Col = Col * Transf;
-                if (Col > 255) Col = 255;
-                if (Col < 0) Col = 0;
-                BLUE(outpointer, c) = static_cast<uchar>(Col);
+                col = ((static_cast<double>(BLUE(colpointer, c))) - subtract) * addon;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                col = col * transparencyFactor;
+                if (col > 255) col = 255;
+                if (col < 0) col = 0;
+                BLUE(outpointer, c) = static_cast<uchar>(col);
 
                 ALPHA(outpointer, c) = 255;
 
@@ -853,18 +853,18 @@ void applyRadial(Project &project, int seg, int fnum, BeamHardening *bh,  bool f
     uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
-    QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
-    uchar *data_original = data_original_vector.data();
-    memcpy(data_original, data, geometry.fwidth4 * geometry.fheight);
+    QVector<uchar> dataOriginalVector(geometry.fwidth4 * geometry.fheight);
+    uchar *dataOriginal = dataOriginalVector.data();
+    memcpy(dataOriginal, data, geometry.fwidth4 * geometry.fheight);
 
-    QByteArray NewLocks = doMaskLocking(project);
+    QByteArray newLocks = doMaskLocking(project);
 
     for (int h = 0; h < geometry.fheight; h++)
         for (int w = 0; w < geometry.fwidth; w++)
         {
-            if (!(NewLocks[(geometry.fwidth * h + w)]))
+            if (!(newLocks[(geometry.fwidth * h + w)]))
                 *(data + (geometry.fwidth4 * h + w))
-                    = radialPixel(w, h, data_original, &NewLocks, bh, geometry);
+                    = radialPixel(w, h, dataOriginal, &newLocks, bh, geometry);
         }
     if (!flag) saveSegmentImage(project, fnum, seg);
 }
@@ -884,19 +884,19 @@ void applyLce(Project &project, int seg, int fnum, bool flag = false)
     uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
-    QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
-    uchar *data_original = data_original_vector.data();
-    memcpy(data_original, data, geometry.fwidth4 * geometry.fheight);
+    QVector<uchar> dataOriginalVector(geometry.fwidth4 * geometry.fheight);
+    uchar *dataOriginal = dataOriginalVector.data();
+    memcpy(dataOriginal, data, geometry.fwidth4 * geometry.fheight);
 
-    QByteArray NewLocks = doMaskLocking(project);
+    QByteArray newLocks = doMaskLocking(project);
 
     //ignore inversion - doesn't make sense for LCE
     for (int h = 0; h < geometry.fheight; h++)
         for (int w = 0; w < geometry.fwidth; w++)
         {
-            if (!(NewLocks[(geometry.fwidth * h + w)]))
+            if (!(newLocks[(geometry.fwidth * h + w)]))
                 *(data + (geometry.fwidth4 * h + w))
-                    = lcePixel(w, h, data_original, &NewLocks, geometry, generation);
+                    = lcePixel(w, h, dataOriginal, &newLocks, geometry, generation);
         }
     if (!flag) saveSegmentImage(project, fnum, seg);
 
@@ -921,11 +921,11 @@ void applyGradient(Project &project, int seg, int fnum)
     uchar *data = greyArrays[seg]->bits(); // get data from the grey array
 
     //make a copy of underlying data
-    QVector<uchar> data_original_vector(geometry.fwidth4 * geometry.fheight);
-    uchar *data_original = data_original_vector.data();
-    memcpy(data_original, data, geometry.fwidth4 * geometry.fheight);
+    QVector<uchar> dataOriginalVector(geometry.fwidth4 * geometry.fheight);
+    uchar *dataOriginal = dataOriginalVector.data();
+    memcpy(dataOriginal, data, geometry.fwidth4 * geometry.fheight);
 
-    QByteArray NewLocks = doMaskLocking(project);
+    QByteArray newLocks = doMaskLocking(project);
 
     //getGradientArray uses currentfile - so bodge this
     int oldCurrentFile = project.currentFile();
@@ -936,7 +936,7 @@ void applyGradient(Project &project, int seg, int fnum)
     for (int h = 0; h < geometry.fheight; h++)
         for (int w = 0; w < geometry.fwidth; w++)
         {
-            if (!(NewLocks[(geometry.fwidth * h + w)]))
+            if (!(newLocks[(geometry.fwidth * h + w)]))
             {
                 int gradientAddition = (static_cast<int>(gradientData->at(h * geometry.fwidth + w)));
 
@@ -973,7 +973,7 @@ void makeLinearGreyScale(Project &project, int seg, int fnum, bool flag = false)
     uchar *data;
     data = greyArrays[seg]->bits();
 
-    QByteArray NewLocks = doMaskLocking(project);
+    QByteArray newLocks = doMaskLocking(project);
 
 
     if (segments[seg]->linInvert)
@@ -982,7 +982,7 @@ void makeLinearGreyScale(Project &project, int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - greyScalePixel(w, h, r, g, b, glob, geometry, colourImage);
+                if (!(newLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - greyScalePixel(w, h, r, g, b, glob, geometry, colourImage);
             }
     }
     else
@@ -990,7 +990,7 @@ void makeLinearGreyScale(Project &project, int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = greyScalePixel(w, h, r, g, b, glob, geometry, colourImage);
+                if (!(newLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = greyScalePixel(w, h, r, g, b, glob, geometry, colourImage);
             }
     }
 
@@ -1035,7 +1035,7 @@ void makeRangeGreyScale(Project &project, int seg, int fnum, bool flag = false)
     uchar *data;
     data = greyArrays[seg]->bits();
 
-    QByteArray NewLocks = doMaskLocking(project);
+    QByteArray newLocks = doMaskLocking(project);
 
     int b = segments[seg]->rangeBase;
     int t = segments[seg]->rangeTop;
@@ -1050,7 +1050,7 @@ void makeRangeGreyScale(Project &project, int seg, int fnum, bool flag = false)
     for (int h = 0; h < geometry.fheight; h++)
         for (int w = 0; w < geometry.fwidth; w++)
         {
-            if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = rangePixel(w, h, b, t, c, g, seg, geometry, segments, colourImage, generation);
+            if (!(newLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = rangePixel(w, h, b, t, c, g, seg, geometry, segments, colourImage, generation);
         }
     if (!flag) saveSegmentImage(project, fnum, seg);
 
@@ -1232,7 +1232,7 @@ void makePolyGreyScale(Project &project, int seg, int fnum, bool flag = false)
     uchar *data;
     data = greyArrays[seg]->bits();
 
-    QByteArray NewLocks = doMaskLocking(project);
+    QByteArray newLocks = doMaskLocking(project);
 
     if (segments[seg]->linInvert)
     {
@@ -1240,7 +1240,7 @@ void makePolyGreyScale(Project &project, int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - polyPixel(w, h, seg, geometry, segments, colourImage, polyContrast);
+                if (!(newLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = static_cast<uchar>(255) - polyPixel(w, h, seg, geometry, segments, colourImage, polyContrast);
             }
     }
     else
@@ -1248,7 +1248,7 @@ void makePolyGreyScale(Project &project, int seg, int fnum, bool flag = false)
         for (int h = 0; h < geometry.fheight; h++)
             for (int w = 0; w < geometry.fwidth; w++)
             {
-                if (!(NewLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = polyPixel(w, h, seg, geometry, segments, colourImage, polyContrast);
+                if (!(newLocks[(geometry.fwidth * h + w)])) *(data + (geometry.fwidth4 * h + w)) = polyPixel(w, h, seg, geometry, segments, colourImage, polyContrast);
             }
     }
     if (!flag) saveSegmentImage(project, fnum, seg);
@@ -1294,11 +1294,11 @@ uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sam
     return 0;
 }
 
-uchar radialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, BeamHardening *bh, const ProjectGeometry &geometry)
+uchar radialPixel(int w, int h, uchar *originalData, QByteArray *newLocks, BeamHardening *bh, const ProjectGeometry &geometry)
 {
-    Q_UNUSED(new_locks)
+    Q_UNUSED(newLocks)
 
-    int val = static_cast<int>(original_data[w + geometry.fwidth4 * h]);
+    int val = static_cast<int>(originalData[w + geometry.fwidth4 * h]);
 
     val += bh->getCorrectionAtWorkingImageCoordinates(w, h, geometry);
 
@@ -1308,10 +1308,10 @@ uchar radialPixel(int w, int h, uchar *original_data, QByteArray *new_locks, Bea
 
 }
 
-uchar lcePixel(int w, int h, uchar *original_data, QByteArray *new_locks, const ProjectGeometry &geometry, const ProjectGenerationSettings &generation)
+uchar lcePixel(int w, int h, uchar *originalData, QByteArray *newLocks, const ProjectGeometry &geometry, const ProjectGenerationSettings &generation)
 {
 
-    int val = static_cast<int>(original_data[w + geometry.fwidth4 * h]);
+    int val = static_cast<int>(originalData[w + geometry.fwidth4 * h]);
 
 
     //work out min, max h and w for loop
@@ -1324,7 +1324,7 @@ uchar lcePixel(int w, int h, uchar *original_data, QByteArray *new_locks, const 
     int maxh = h + generation.lceRadius;
     if (maxh >= geometry.fheight) maxh = geometry.fheight - 1;
 
-    int radius_squared = generation.lceRadius * generation.lceRadius;
+    int radiusSquared = generation.lceRadius * generation.lceRadius;
     quint64 count = 0;
     quint64 sum = 0;
     for (int ypos = minh; ypos <= maxh; ypos++)
@@ -1333,11 +1333,11 @@ uchar lcePixel(int w, int h, uchar *original_data, QByteArray *new_locks, const 
             //Exclude outside radius
             int d0 = ypos - h;
             int d1 = xpos - w;
-            if (d0 * d0 + d1 * d1 <= radius_squared)
+            if (d0 * d0 + d1 * d1 <= radiusSquared)
             {
-                if (!(new_locks->at(ypos * geometry.fwidth + xpos))) // exclude lock-excluded pixels
+                if (!(newLocks->at(ypos * geometry.fwidth + xpos))) // exclude lock-excluded pixels
                 {
-                    sum += static_cast<quint64>(original_data[ypos * geometry.fwidth4 + xpos]);
+                    sum += static_cast<quint64>(originalData[ypos * geometry.fwidth4 + xpos]);
                     count++;
                 }
             }
