@@ -158,8 +158,6 @@ public:
      **/
     static bool mergeRecords(QList<ThreeDStrokeSlice> *into, const QList<ThreeDStrokeSlice> &more);
 
-    /// For each buffer the record stores (masks, locks, then each segment), whether the stroke changed any byte of it
-    static QList<bool> changedParts(const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes);
 
     /// Bytes the record keeps (what the undo history counts)
     static qint64 storedSize(const ThreeDStrokeSlice &record);
@@ -176,6 +174,10 @@ public:
      **/
     static void applyToSlices(Project &project, const QList<ThreeDStrokeSlice> &records, bool after, const std::function<void(int)> &progress);
 
+
+private:
+    /// For each buffer the record stores (masks, locks, then each segment), whether the stroke changed any byte of it
+    static QList<bool> changedParts(const ThreeDStrokeSlice &record, const ThreeDStrokeChanges &changes);
 };
 
 #endif // THREEDSTROKE_H

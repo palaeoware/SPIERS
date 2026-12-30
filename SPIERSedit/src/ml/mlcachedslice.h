@@ -33,23 +33,17 @@ class MLCachedSlice
 public:
     MLCachedSlice(int featureCount, int zIndex, MLCachedAccess *parent);
     ~MLCachedSlice();
-    cv::Mat sourceImage;
     QList<cv::Mat> featureData;
     uint64 lastUsed;
     int activeFetchCount;
-    bool sourceValid;
     int sliceIndex;
     MLCachedAccess *cache;
-    QList<bool> featuresValid;
-    QList<QByteArray> featureValidTiles;
-    QList<bool> featureTileCacheLoaded;
     void addFeature();
     void removeFeature(int index);
     void clear();
     float getFeatureData(int x, int y, int feature);
     float getIntensityGrey(int x, int y);
     QColor getColor(int x, int y);
-    void fetchSourceDataIfNeeded();
     void fetchFeatureIfNeeded(int featureIndex);
     void fetchFeatureTilesIfNeeded(
         int featureIndex,
@@ -70,5 +64,13 @@ private:
         const MLROISlice &roi);
 
 
+
+private:
+    cv::Mat sourceImage;
+    bool sourceValid;
+    QList<bool> featuresValid;
+    QList<QByteArray> featureValidTiles;
+    QList<bool> featureTileCacheLoaded;
+    void fetchSourceDataIfNeeded();
 };
 #endif // MLCACHEDSLICE_H

@@ -92,7 +92,6 @@ public:
     void clearFeatures();
     void setFeatures(QList<MLFeature *> newFeatures);
     void reset();
-    void releaseCacheMemoryForExclusiveOperation();
     void incrementTimestamp();
     void resizeCache();
 private:
@@ -119,5 +118,8 @@ private:
     int findReusableCacheSlot();
     bool isFeatureADependency(MLFeature *feature);
 
+
+private:
+    void releaseCacheMemoryForExclusiveOperation();
 };
 

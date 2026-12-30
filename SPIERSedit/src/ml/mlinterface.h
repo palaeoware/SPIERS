@@ -71,8 +71,6 @@ public:
     void loadFeaturesFromFile(const QString &filename);
     void resetRFAndSample();
     void resetCachedData();
-    /// With only the current slice selected (@p selectedSlices), samples it, trains and generates it
-    void autoSampleTrainAndGenerate(const QList<int> &selectedSlices);
     void resizeCache();
     /// Replaces the features with a preset's; over existing features, only if @p confirmReplace agrees
     void doPreset(int presetCode, const std::function<bool()> &confirmReplace);
@@ -141,6 +139,10 @@ private:
     QSet<QString> m_unreadableFilesSeen; /// Files unreadable during a run: what was worked out then may use a black stand-in
     /// Before a run: if a file unreadable in an earlier run reads again, forgets everything worked out meanwhile
     void dropStandInsIfFilesReadAgain();
+
+private:
+    /// With only the current slice selected (@p selectedSlices), samples it, trains and generates it
+    void autoSampleTrainAndGenerate(const QList<int> &selectedSlices);
 };
 
 #endif // MLINTERFACE_H

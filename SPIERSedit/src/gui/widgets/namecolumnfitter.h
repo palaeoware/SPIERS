@@ -43,8 +43,6 @@ public:
     /// Makes column of tree fill the spare width, from now on
     static NameColumnFitter *install(QTreeView *tree, int column);
 
-    /// Sets the column's width: the spare width of the tree, or what its names need if more
-    void refit();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -55,6 +53,10 @@ private:
     QTreeView *m_tree; /// The tree whose column fills it (the fitter's parent)
     int m_column;      /// The column that takes the spare width
     bool m_fitting = false; /// True while refit() resizes the column, so its own resize does not refit again
+
+private:
+    /// Sets the column's width: the spare width of the tree, or what its names need if more
+    void refit();
 };
 
 #endif // NAMECOLUMNFITTER_H

@@ -30,12 +30,14 @@ class ContrastDialog : public QDialog, public Ui::ContrastDialog
 public:
     ContrastDialog( int MaskNo, QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     bool cancelled;
-    int maskNumber;
 private slots:
     void on_contrastSlider_valueChanged(int value);
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
     void redrawColour();
+
+private:
+    int maskNumber;
 };
 
 #endif // CONTRASTDIALOG_H

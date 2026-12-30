@@ -32,9 +32,6 @@ class DeleteMaskDialog : public QDialog, public Ui::DeleteMaskDialog
 public:
     DeleteMaskDialog(QList <int> MasksToDelete, QWidget *parent = nullptr, Qt::WindowFlags f = {} );
     bool cancelled;
-    int maskToDeleteIndex;
-    QList <int> masksToDeleteList;
-    bool tflag;
     QTimer *timer;
 
 private slots:
@@ -42,5 +39,10 @@ private slots:
     void on_buttonBox_accepted();
     void on_buttonBox_rejected();
     void closeIfNothingToDelete();
+
+private:
+    int maskToDeleteIndex;
+    QList <int> masksToDeleteList;
+    bool tflag;
 };
 #endif // DELETEMASKDIALOG_H

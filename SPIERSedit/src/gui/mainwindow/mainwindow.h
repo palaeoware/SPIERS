@@ -170,45 +170,12 @@ public:
      *
      **/
     void setUpGUIFromSettings();
-    /// Copies what only the window holds (notes, layout, ML settings) into the project; writeProjectFile() calls it first
-    void captureSettingsForSaving();
     /// Saves the project as File > Save does (the shown slice, the .spe, the preferences), without its message
     void saveProject();
 
-    /**
-     *
-     * Tells the user about a program bug (reportProgramError()) and lets
-     * them carry on, carry on and save, save and quit, or quit without
-     * saving. Quitting ends the program with a failure code.
-     *
-     **/
-    void showProgramError(const QString &message);
 
-    /**
-     *
-     * Tells the user a file could not be written (reportWriteFailure()) and
-     * asks: Retry now, Keep trying later (if @p canRetryLater) or Stop
-     * trying. One box at a time; the timers wait while it is open.
-     *
-     **/
-    WriteFailureChoice showWriteFailure(const QString &message, bool canRetryLater);
 
-    /**
-     *
-     * Tells the user a file could not be read (reportReadFailure()) and
-     * asks: Retry now, or Continue without it. One box at a time; the timers
-     * wait while it is open.
-     *
-     **/
-    ReadFailureChoice showReadFailure(const QString &message);
 
-    /**
-     *
-     * Warns that a cache file could not be used (reportCacheFailure()), with
-     * a "Don't warn me again" box for the rest of the session.
-     *
-     **/
-    void showCacheFailure(const QString &message);
 
     /// Before the open project closes: writes still held after failing are tried again or, if the user says so, given up
     void resolveHeldWrites();
@@ -253,8 +220,6 @@ public:
     QList<int> selectedSlices() const;
     /// Replaces the ML features with @p preset's, asking first if there are features already
     void applyMLPreset(MLFeaturePresets::Preset preset);
-    /// Shows the window layout and ML settings read from the .spe, if any (setUpGUIFromSettings() calls it)
-    void showSavedLayoutAndMLSettings();
 
     /** @name Gradient generation controls
      *  Relay values between the gradient-mode spin boxes and the generation
@@ -662,6 +627,43 @@ private:
 
     ProjectManager *m_projectManager;    /// Project manager singleton — owns current project data.
     std::unique_ptr<MLInterface> m_mlInterface; /// Machine-learning generation, made in the constructor if OpenCV works
+
+private:
+    /// Copies what only the window holds (notes, layout, ML settings) into the project; writeProjectFile() calls it first
+    void captureSettingsForSaving();
+    /**
+     *
+     * Tells the user about a program bug (reportProgramError()) and lets
+     * them carry on, carry on and save, save and quit, or quit without
+     * saving. Quitting ends the program with a failure code.
+     *
+     **/
+    void showProgramError(const QString &message);
+    /**
+     *
+     * Tells the user a file could not be written (reportWriteFailure()) and
+     * asks: Retry now, Keep trying later (if @p canRetryLater) or Stop
+     * trying. One box at a time; the timers wait while it is open.
+     *
+     **/
+    WriteFailureChoice showWriteFailure(const QString &message, bool canRetryLater);
+    /**
+     *
+     * Tells the user a file could not be read (reportReadFailure()) and
+     * asks: Retry now, or Continue without it. One box at a time; the timers
+     * wait while it is open.
+     *
+     **/
+    ReadFailureChoice showReadFailure(const QString &message);
+    /**
+     *
+     * Warns that a cache file could not be used (reportCacheFailure()), with
+     * a "Don't warn me again" box for the rest of the session.
+     *
+     **/
+    void showCacheFailure(const QString &message);
+    /// Shows the window layout and ML settings read from the .spe, if any (setUpGUIFromSettings() calls it)
+    void showSavedLayoutAndMLSettings();
 };
 
 extern MainWindow *g_mainWindow; /// The program's single main window, set in its constructor

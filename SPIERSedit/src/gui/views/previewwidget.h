@@ -200,13 +200,8 @@ public:
     /** Mark slice @p z as dirty; schedules a debounced incremental upload. */
     void markSliceDirty(int z);
 
-    /** Clear the texture (no dataset loaded). */
-    void invalidate();
-
     /** Apply the preview priority setting (Advanced prefs) to the running rebuild; new rebuilds read it when they start. */
     void applyBuildPriority();
-
-    /** Debounce delay in milliseconds (default 150). */
 
     /** Switch between segment and output render modes. */
     void setRenderMode(RenderMode mode);
@@ -285,6 +280,9 @@ private slots:
     void onBuildFinished(int buildId);
 
 private:
+    /** Clear the texture (no dataset loaded). */
+    void invalidate();
+
     // GL resource helpers
     void initShaders();
     void initCubeGeometry();

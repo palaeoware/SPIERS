@@ -80,17 +80,7 @@ public:
     /// The number of slices other than the current one that the 3D brush reaches
     static int otherSlicesReached();
 
-    /**
-     *
-     * What a recalc stroke reads on the slice in the editor's buffers: the
-     * locks from the masks, and in LCE generation the grey sample. Other
-     * modes need nothing.
-     *
-     **/
-    static void prepareSlice(QVector<uchar> *lceSample, QByteArray *locks);
 
-    /// Paints one point of a path on the slice in the editor's buffers, in the current brush mode
-    static void paintPoint(int x, int y, StrokeButton button, QVector<uchar> *lceSample, QByteArray *locks);
 
     /**
      *
@@ -118,6 +108,18 @@ private:
     QVector<uchar> m_lceSample; /// Recalc in LCE generation: the current slice's grey sample
     QByteArray m_locks;         /// Recalc: the current slice's locks from its masks
     ThreeDStrokeSlice m_currentSliceBefore; /// The whole current slice when the stroke began
+
+private:
+    /**
+     *
+     * What a recalc stroke reads on the slice in the editor's buffers: the
+     * locks from the masks, and in LCE generation the grey sample. Other
+     * modes need nothing.
+     *
+     **/
+    static void prepareSlice(QVector<uchar> *lceSample, QByteArray *locks);
+    /// Paints one point of a path on the slice in the editor's buffers, in the current brush mode
+    static void paintPoint(int x, int y, StrokeButton button, QVector<uchar> *lceSample, QByteArray *locks);
 };
 
 #endif // THREEDSTROKEPAINTER_H

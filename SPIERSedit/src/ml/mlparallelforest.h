@@ -44,7 +44,6 @@ public:
 
     void setMaxDepth(int maxDepth);
 
-    int getTotalTreeCount() const;
 
     bool train(Project &project, const cv::Mat &trainData,
                const cv::Mat &labels,
@@ -82,6 +81,9 @@ private:
     int m_minSampleCount = 10;
     int m_maxDepth = 10;
     int m_classCount = 0;
+
+private:
+    int getTotalTreeCount() const;
 };
 
 #endif // MLPARALLELFOREST_H

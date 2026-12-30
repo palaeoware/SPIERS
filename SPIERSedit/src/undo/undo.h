@@ -256,7 +256,6 @@ public:
     /// As undo(), forward: a slice change goes to the slice it moved to
     void redo(Project &project, const std::function<void(int)> &goToSlice);
     int fileNumber; //if this ISN'T -1 then it's index of file moved to - a move event in fact
-    int fileTo; //move To this (for redo)
     QList<UndoCurveChange> curveChanges;    /// How the curves changed since the step before (on any slice)
     QList<UndoCurveRecord> curvesRemoved;   /// Curves the step deleted, as they were: Undo puts them back at their place
     QList<UndoCurveRecord> curvesAdded;     /// Curves the step added, as they were: Redo puts them back at their place
@@ -273,12 +272,15 @@ public:
     UndoGenerationSettings generationSettingsAfter;     /// The generation settings after it
     quint64 mergeRevision = 0;              /// History revision when a merging step was stored or extended: its run goes on only while unchanged
     QList<UndoPixelChange> pixelChanges;    /// How the pixel buffers changed since the step before
-    bool storedPixels = false;  /// The step recorded the pixel buffers (every step but a slice change): Undo and Redo mark them changed
-    int segmentsStored = 0;     /// The number of segments then
     QList<ThreeDStrokeSlice> otherSlices; /// A 3D stroke's step: the part of each other slice it changed, before and after
     QString description;    /// What made the step, for the undo history panel ("Edited masks", "Go to slice 4", "3D stroke ...")
     int slice = -1;         /// The current slice (0-based) when the step was made
     QDateTime created;      /// When the step was made
+
+private:
+    int fileTo; //move To this (for redo)
+    bool storedPixels = false;  /// The step recorded the pixel buffers (every step but a slice change): Undo and Redo mark them changed
+    int segmentsStored = 0;     /// The number of segments then
 };
 
 /// Add a new step to the current project's undo history, which takes ownership
