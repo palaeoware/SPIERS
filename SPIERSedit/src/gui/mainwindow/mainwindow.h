@@ -331,13 +331,13 @@ private slots:
     void buildRecentFiles();                              /// Rebuilds the Recent Files submenu from the stored list.
     void openRecentFile();                                /// Opens the dataset identified by the triggering recent-file action.
     void openMore();                                      /// Opens additional image files and appends them to the current dataset.
-    void on_actionExport_SPIERSview_and_Launch_triggered(); /// Exports the dataset to an SPV file and launches SPIERSview.
-    void on_actionOutput_SPIERSview_triggered();          /// Exports the dataset to an SPV file without launching the viewer.
-    void on_actionExport_DXF_triggered();                 /// Exports the current output objects as a DXF file.
-    void on_actionOutput_visible_image_set_triggered();   /// Exports the currently visible slice set as an image sequence.
-    void on_actionView_in_SPIERSview_triggered();         /// Launches SPIERSview with the most recently exported SPV file.
-    void on_actionExport_Curves_as_CSV_triggered();       /// Exports all curve annotations to a CSV file.
-    void on_actionImport_Curves_as_CSV_triggered();       /// Imports curve annotations from a CSV file.
+    void on_actionExportSPIERSviewAndLaunch_triggered(); /// Exports the dataset to an SPV file and launches SPIERSview.
+    void on_actionOutputSPIERSview_triggered();          /// Exports the dataset to an SPV file without launching the viewer.
+    void on_actionExportDXF_triggered();                 /// Exports the current output objects as a DXF file.
+    void on_actionOutputVisibleImageSet_triggered();   /// Exports the currently visible slice set as an image sequence.
+    void on_actionViewInSPIERSview_triggered();         /// Launches SPIERSview with the most recently exported SPV file.
+    void on_actionExportCurvesAsCSV_triggered();       /// Exports all curve annotations to a CSV file.
+    void on_actionImportCurvesAsCSV_triggered();       /// Imports curve annotations from a CSV file.
 
     // ── Edit / undo ───────────────────────────────────────────────────────
     void undo();                                          /// Steps back one undo state.
@@ -359,9 +359,9 @@ private slots:
 
     // ── Zoom and display controls ─────────────────────────────────────────
     void zoomSliderChanged(int);                        /// Responds to the zoom slider changing value.
-    void on_ZoomSpinBox_valueChanged(int);                /// Responds to direct zoom spin box edits.
-    void on_PosSpinBox_valueChanged(int);                 /// Responds to the slice-position spin box changing value.
-    void on_actionChange_downsampling_triggered();        /// Opens the downsampling change dialog.
+    void on_zoomSpinBox_valueChanged(int);                /// Responds to direct zoom spin box edits.
+    void on_posSpinBox_valueChanged(int);                 /// Responds to the slice-position spin box changing value.
+    void on_actionChangeDownsampling_triggered();        /// Opens the downsampling change dialog.
     void on_actionRefresh_triggered();                    /// Reloads and redraws the current slice from disk.
 
     // ── Brightness / contrast presets ────────────────────────────────────
@@ -389,12 +389,12 @@ private slots:
     void setSegsFlag();                                   /// Toggles the "set segments" paint mode flag.
     void lockShape();                                     /// Locks the current curve shape against further edits.
     void cmac();                                          /// Applies the current mask to all slices in the selected range.
-    void on_action3D_Brush_toggled(bool);                 /// Toggles 3D-brush (interpolating) paint mode.
+    void on_action3DBrush_toggled(bool);                 /// Toggles 3D-brush (interpolating) paint mode.
     void on_actionThreshold_triggered();                  /// Opens the threshold-generation dialog.
-    void on_action1_x_1_triggered();                      /// Resets the brush size to 1×1.
-    void on_actionIncrease_Size_triggered();              /// Increases the current brush size by one step.
-    void on_actionDecrease_Size_triggered();              /// Decreases the current brush size by one step.
-    void on_actionCycle_Bright_Segment_Mask_triggered();  /// Cycles through the brightness-segment-mask display modes.
+    void on_action1X1_triggered();                      /// Resets the brush size to 1×1.
+    void on_actionIncreaseSize_triggered();              /// Increases the current brush size by one step.
+    void on_actionDecreaseSize_triggered();              /// Decreases the current brush size by one step.
+    void on_actionCycleBrightSegmentMask_triggered();  /// Cycles through the brightness-segment-mask display modes.
 
     // ── Keyboard shortcut slots ───────────────────────────────────────────
     void q_pressed();       /// Keyboard shortcut: step one slice forward.
@@ -403,66 +403,66 @@ private slots:
     void left_pressed();    /// Keyboard shortcut: nudge selection left.
 
     // ── Slice range controls ──────────────────────────────────────────────
-    void on_actionDistribute_over_range_triggered();              /// Distributes the current mask state across the selected range.
-    void on_actionInterpolate_over_selected_slices_triggered();   /// Interpolates mask data across the selected slices.
-    void on_actionChange_slice_spacing_triggered();               /// Opens the slice-spacing adjustment dialog.
-    void on_actionSet_slice_position_triggered();                 /// Opens the slice absolute-position dialog.
+    void on_actionDistributeOverRange_triggered();              /// Distributes the current mask state across the selected range.
+    void on_actionInterpolateOverSelectedSlices_triggered();   /// Interpolates mask data across the selected slices.
+    void on_actionChangeSliceSpacing_triggered();               /// Opens the slice-spacing adjustment dialog.
+    void on_actionSetSlicePosition_triggered();                 /// Opens the slice absolute-position dialog.
 
     // ── Dataset / slice selector ──────────────────────────────────────────
-    void on_SliceSelectorList_itemSelectionChanged();   /// Responds to the slice-selector list selection changing.
-    void on_actionShow_position_slice_selector_toggled(bool); /// Toggles display of position numbers in the slice selector.
+    void on_sliceSelectorList_itemSelectionChanged();   /// Responds to the slice-selector list selection changing.
+    void on_actionShowPositionSliceSelector_toggled(bool); /// Toggles display of position numbers in the slice selector.
 
     // ── Mask management ───────────────────────────────────────────────────
-    void on_actionNew_mask_triggered();                              /// Creates a new mask with default settings.
-    void on_actionDelete_selected_mask_s_triggered();               /// Deletes all currently selected masks.
-    void on_actionLock_Selected_Masks_triggered();                   /// Locks all selected masks against painting.
-    void on_actionUnlock_Selected_Masks_triggered();                 /// Unlocks all selected masks.
-    void on_actionShow_Selected_Masks_triggered();                   /// Makes all selected masks visible in the display.
-    void on_actionUnShow_Selected_Masks_triggered();                 /// Hides all selected masks from the display.
-    void on_actionWrite_Selected_Masks_triggered();                  /// Enables writing (painting) on all selected masks.
-    void on_actionUnWrite_Selected_Masks_triggered();                /// Disables writing on all selected masks.
-    void on_actionHidden_masks_locked_for_generation_triggered();    /// Toggles whether hidden masks are excluded from generation.
-    void on_actionMaskCopy_selected_from_Previous_triggered();       /// Copies selected mask data from the previous slice.
-    void on_actionMaskCopy_all_from_previous_triggered();            /// Copies all mask data from the previous slice.
-    void on_actionMaskCopy_selected_from_next_triggered();           /// Copies selected mask data from the next slice.
-    void on_actionMaskCopy_all_from_next_triggered();                /// Copies all mask data from the next slice.
-    void on_actionMask_Advance_slice_after_copy_operation_toggled(bool); /// Toggles automatic slice advance after a mask copy.
-    void on_actionMaskGo_back_one_slice_after_copy_toggled(bool);   /// Toggles automatic slice step-back after a mask copy.
+    void on_actionNewMask_triggered();                              /// Creates a new mask with default settings.
+    void on_actionDeleteSelectedMaskS_triggered();               /// Deletes all currently selected masks.
+    void on_actionLockSelectedMasks_triggered();                   /// Locks all selected masks against painting.
+    void on_actionUnlockSelectedMasks_triggered();                 /// Unlocks all selected masks.
+    void on_actionShowSelectedMasks_triggered();                   /// Makes all selected masks visible in the display.
+    void on_actionUnShowSelectedMasks_triggered();                 /// Hides all selected masks from the display.
+    void on_actionWriteSelectedMasks_triggered();                  /// Enables writing (painting) on all selected masks.
+    void on_actionUnWriteSelectedMasks_triggered();                /// Disables writing on all selected masks.
+    void on_actionHiddenMasksLockedForGeneration_triggered();    /// Toggles whether hidden masks are excluded from generation.
+    void on_actionMaskCopySelectedFromPrevious_triggered();       /// Copies selected mask data from the previous slice.
+    void on_actionMaskCopyAllFromPrevious_triggered();            /// Copies all mask data from the previous slice.
+    void on_actionMaskCopySelectedFromNext_triggered();           /// Copies selected mask data from the next slice.
+    void on_actionMaskCopyAllFromNext_triggered();                /// Copies all mask data from the next slice.
+    void on_actionMaskAdvanceSliceAfterCopyOperation_toggled(bool); /// Toggles automatic slice advance after a mask copy.
+    void on_actionMaskGoBackOneSliceAfterCopy_toggled(bool);   /// Toggles automatic slice step-back after a mask copy.
 
     // ── Segment management ────────────────────────────────────────────────
-    void on_actionCreate_new_segment_triggered();                    /// Creates a new segment with default settings.
-    void on_actionDelete_selected_segments_triggered();              /// Deletes all currently selected segments.
-    void on_actionLock_selected_segments_triggered();                /// Locks all selected segments against activation.
-    void on_actionUnlock_selected_segments_triggered();              /// Unlocks all selected segments.
-    void on_actionActivate_selected_segments_triggered();            /// Activates (shows in display) all selected segments.
-    void on_actionDeactivate_selected_segments_triggered();          /// Deactivates all selected segments from the display.
-    void on_actionSegment_brush_applies_masks_triggered();           /// Toggles whether the segment brush also paints masks.
-    void on_actionSegment_brush_applies_locks_triggered();           /// Toggles whether the segment brush also applies locks.
+    void on_actionCreateNewSegment_triggered();                    /// Creates a new segment with default settings.
+    void on_actionDeleteSelectedSegments_triggered();              /// Deletes all currently selected segments.
+    void on_actionLockSelectedSegments_triggered();                /// Locks all selected segments against activation.
+    void on_actionUnlockSelectedSegments_triggered();              /// Unlocks all selected segments.
+    void on_actionActivateSelectedSegments_triggered();            /// Activates (shows in display) all selected segments.
+    void on_actionDeactivateSelectedSegments_triggered();          /// Deactivates all selected segments from the display.
+    void on_actionSegmentBrushAppliesMasks_triggered();           /// Toggles whether the segment brush also paints masks.
+    void on_actionSegmentBrushAppliesLocks_triggered();           /// Toggles whether the segment brush also applies locks.
 
     // ── Output object management ──────────────────────────────────────────
-    void on_actionNew_Output_Object_triggered();                              /// Creates a new output object.
-    void on_actionNew_Output_Object_Group_triggered();                        /// Creates a new output object group.
-    void on_actionDelete_Output_Object_triggered();                           /// Deletes the selected output object(s).
-    void on_actionMove_item_to_Group_triggered();                             /// Moves the selected output object into a group.
+    void on_actionNewOutputObject_triggered();                              /// Creates a new output object.
+    void on_actionNewOutputObjectGroup_triggered();                        /// Creates a new output object group.
+    void on_actionDeleteOutputObject_triggered();                           /// Deletes the selected output object(s).
+    void on_actionMoveItemToGroup_triggered();                             /// Moves the selected output object into a group.
     void on_actionUngroup_triggered();                                        /// Removes the selected output object from its group.
 
     // ── Curve management ──────────────────────────────────────────────────
-    void on_actionCreate_mask_from_curve_triggered();                          /// Fills a mask region from the boundary of the selected curve.
-    void on_actionResize_keeping_curve_shape_triggered();                      /// Resizes curve nodes while preserving the overall shape.
-    void on_actionLock_curve_shape_triggered(bool checked);                    /// Locks the selected curve against node edits.
-    void on_actionAdd_new_point_triggered();                                   /// Adds a new node to the selected curve at the cursor position.
-    void on_actionRemove_node_under_cursor_triggered();                        /// Removes the curve node nearest to the cursor.
-    void on_actionCurve_markers_as_crosses_triggered();                        /// Toggles curve node display between circles and crosses.
-    void on_actionRemove_selected_curves_from_selected_slices_triggered();     /// Removes selected curves from all selected slices.
-    void on_actionAutomate_curve_over_selected_slices_triggered();             /// Initializes per-node automatic interpolation over the selected slice range.
-    void on_actionStop_automatic_curve_interpolation_triggered();              /// Converts the selected automatic curve back to a conventional curve.
-    void on_actionMake_node_under_cursor_calculated_triggered();               /// Releases one automatic curve keyframe.
-    void on_actionMake_current_slice_nodes_calculated_triggered();             /// Releases all automatic curve keyframes on the current slice.
-    void on_actionCopy_from_current_slice_to_selected_triggered();             /// Copies curves from the current slice to all selected slices.
+    void on_actionCreateMaskFromCurve_triggered();                          /// Fills a mask region from the boundary of the selected curve.
+    void on_actionResizeKeepingCurveShape_triggered();                      /// Resizes curve nodes while preserving the overall shape.
+    void on_actionLockCurveShape_triggered(bool checked);                    /// Locks the selected curve against node edits.
+    void on_actionAddNewPoint_triggered();                                   /// Adds a new node to the selected curve at the cursor position.
+    void on_actionRemoveNodeUnderCursor_triggered();                        /// Removes the curve node nearest to the cursor.
+    void on_actionCurveMarkersAsCrosses_triggered();                        /// Toggles curve node display between circles and crosses.
+    void on_actionRemoveSelectedCurvesFromSelectedSlices_triggered();     /// Removes selected curves from all selected slices.
+    void on_actionAutomateCurveOverSelectedSlices_triggered();             /// Initializes per-node automatic interpolation over the selected slice range.
+    void on_actionStopAutomaticCurveInterpolation_triggered();              /// Converts the selected automatic curve back to a conventional curve.
+    void on_actionMakeNodeUnderCursorCalculated_triggered();               /// Releases one automatic curve keyframe.
+    void on_actionMakeCurrentSliceNodesCalculated_triggered();             /// Releases all automatic curve keyframes on the current slice.
+    void on_actionCopyFromCurrentSliceToSelected_triggered();             /// Copies curves from the current slice to all selected slices.
     void on_actionCopyCurvesFromPrevious_triggered();                          /// Copies curves from the previous slice to the current slice.
     void on_actionCopyCurvesFromNext_triggered();                              /// Copies curves from the next slice to the current slice.
     void on_actionCopyCurvesToCurrent_triggered();                             /// Copies the clipboard curves to the current slice.
-    void on_actionGrey_out_curves_not_no_current_slice_triggered();            /// Toggles greying-out of curves that have no data on the current slice.
+    void on_actionGreyOutCurvesNotNoCurrentSlice_triggered();            /// Toggles greying-out of curves that have no data on the current slice.
 
     // ── Generation controls ───────────────────────────────────────────────
 
@@ -471,33 +471,33 @@ private slots:
     // ── Beam-hardening correction ─────────────────────────────────────────
 
     // ── Histogram ─────────────────────────────────────────────────────────
-    void on_actionHistogram_shows_selected_triggered(bool checked); /// Toggles the histogram to show only selected-mask pixels.
+    void on_actionHistogramShowsSelected_triggered(bool checked); /// Toggles the histogram to show only selected-mask pixels.
     void on_actionHistorgram_triggered(bool checked);               /// Toggles visibility of the histogram dock.
 
     // ── Machine learning ──────────────────────────────────────────────────
-    void on_actionCalculate_Features_triggered();            /// Runs feature extraction across the entire image stack.
-    void on_actionSave_feature_set_triggered();              /// Saves the current feature set configuration to disk.
-    void on_actionLoad_feature_set_triggered();              /// Loads a feature set configuration from disk.
-    void on_actionRemove_feature_files_triggered();          /// Deletes cached feature files from the working directory.
-    void on_actionClear_sample_triggered();                  /// Clears all collected training samples.
-    void on_actionCT_simpl_triggered();                      /// Loads the simple CT feature preset.
-    void on_actionCT_complex_triggered();                    /// Loads the complex CT feature preset.
-    void on_actionColour_simple_triggered();                 /// Loads the simple colour feature preset.
-    void on_actionColour_complex_triggered();                /// Loads the complex colour feature preset.
-    void on_actionMLAuto_Update_triggered();                 /// Toggles automatic ML classification update on brush strokes.
+    void on_actionCalculateFeatures_triggered();            /// Runs feature extraction across the entire image stack.
+    void on_actionSaveFeatureSet_triggered();              /// Saves the current feature set configuration to disk.
+    void on_actionLoadFeatureSet_triggered();              /// Loads a feature set configuration from disk.
+    void on_actionRemoveFeatureFiles_triggered();          /// Deletes cached feature files from the working directory.
+    void on_actionClearSample_triggered();                  /// Clears all collected training samples.
+    void on_actionCtSimple_triggered();                      /// Loads the simple CT feature preset.
+    void on_actionCtComplex_triggered();                    /// Loads the complex CT feature preset.
+    void on_actionColourSimple_triggered();                 /// Loads the simple colour feature preset.
+    void on_actionColourComplex_triggered();                /// Loads the complex colour feature preset.
+    void on_actionMLAutoUpdate_triggered();                 /// Toggles automatic ML classification update on brush strokes.
 
     // ── Settings and help ─────────────────────────────────────────────────
     void on_actionSettings_triggered();                  /// Opens the global settings dialog.
-    void on_actionAb_out_triggered();                    /// Opens the About dialog.
-    void on_actionCheck_for_Updates_triggered();         /// Initiates an online update check.
+    void on_actionAbout_triggered();                    /// Opens the About dialog.
+    void on_actionCheckForUpdates_triggered();         /// Initiates an online update check.
     void on_actionManual_triggered();                    /// Opens the online documentation in the system browser.
-    void on_actionCode_on_GitHub_triggered();            /// Opens the SPIERS GitHub repository in the system browser.
+    void on_actionCodeOnGitHub_triggered();            /// Opens the SPIERS GitHub repository in the system browser.
     void on_actionBugIssueFeatureRequest_triggered();    /// Opens the GitHub issue tracker in the system browser.
     void on_actionTestCrashHandler_triggered();          /// Tests the crash handler by triggering a controlled crash.
     void on_actionInfo_triggered(bool checked);          /// Toggles the information overlay on the slice display.
 
     // ── Extra Tools ─────────────────────────────────────────────────
-    void on_actionMeasure_Volumes_triggered();          /// Toggles the volume measuring.
+    void on_actionMeasureVolumes_triggered();          /// Toggles the volume measuring.
 
     // ── Developer/test ────────────────────────────────────────────────────
     void on_actionTEST_triggered(); /// Developer test action — not exposed in release builds.

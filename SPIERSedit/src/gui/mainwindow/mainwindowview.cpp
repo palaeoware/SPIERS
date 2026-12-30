@@ -26,24 +26,24 @@
 
 void MainWindow::q_pressed()
 {
-    ZoomSlider->setValue(ZoomSlider->value() + 20);
+    zoomSlider->setValue(zoomSlider->value() + 20);
 }
 
 void MainWindow::a_pressed()
 {
-    ZoomSlider->setValue(ZoomSlider->value() - 20);
+    zoomSlider->setValue(zoomSlider->value() - 20);
 }
 
 void MainWindow::right_pressed()
 {
     const ProjectPtr project = requireProject();
-    SliderPos->setValue(project->currentFile() + 2);
+    sliderPos->setValue(project->currentFile() + 2);
 }
 
 void MainWindow::left_pressed()
 {
     const ProjectPtr project = requireProject();
-    SliderPos->setValue(project->currentFile());
+    sliderPos->setValue(project->currentFile());
 }
 
 void MainWindow:: mouseZoom(int delta)
@@ -51,19 +51,19 @@ void MainWindow:: mouseZoom(int delta)
     const ProjectPtr project = requireProject();
     if ( QGuiApplication::keyboardModifiers() == Qt::CTRL)
     {
-        QList<QListWidgetItem *> selected = SliceSelectorList->selectedItems();
-        int selectedRow = SliceSelectorList->row(selected[0]);
+        QList<QListWidgetItem *> selected = sliceSelectorList->selectedItems();
+        int selectedRow = sliceSelectorList->row(selected[0]);
         int newRow = selectedRow - (delta / 10);
         if (newRow < 0) newRow = 0;
-        if (newRow > SliceSelectorList->count() - 1) newRow = SliceSelectorList->count() - 1;
-        SliceSelectorList->setCurrentRow(newRow, QItemSelectionModel::ClearAndSelect);
+        if (newRow > sliceSelectorList->count() - 1) newRow = sliceSelectorList->count() - 1;
+        sliceSelectorList->setCurrentRow(newRow, QItemSelectionModel::ClearAndSelect);
     }
     else if (QGuiApplication::keyboardModifiers() == Qt::SHIFT)
     {
         project->setCurrentFile(project->currentFile() + delta / 10);
-        SliderPos->setValue(project->currentFile());
+        sliderPos->setValue(project->currentFile());
     }
-    else ZoomSlider->setValue(ZoomSlider->value() + delta / 5);
+    else zoomSlider->setValue(zoomSlider->value() + delta / 5);
 }
 
 void MainWindow::setMasksFlag()
@@ -99,12 +99,12 @@ void MainWindow::zoomSliderChanged(int zoom)
         display.zoom = newZoom;
     });
     dontRedoZoom = true;
-    ZoomSpinBox->setValue(static_cast<int>(newZoom * 100));
+    zoomSpinBox->setValue(static_cast<int>(newZoom * 100));
     dontRedoZoom = false;
     showImage(graphicsView);
 }
 
-void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
+void MainWindow::on_zoomSpinBox_valueChanged(int zoom)
 {
     const ProjectPtr project = requireProject();
     if (dontRedoZoom) return;
@@ -117,8 +117,8 @@ void MainWindow::on_ZoomSpinBox_valueChanged(int zoom)
         display.zoom = newZoom;
     });
     dontRedoZoom = true;
-    ZoomSpinBox->setValue(static_cast<int>(newZoom * 100.00));
-    ZoomSlider->setValue(slider);
+    zoomSpinBox->setValue(static_cast<int>(newZoom * 100.00));
+    zoomSlider->setValue(slider);
     dontRedoZoom = false;
     showImage(graphicsView);
 }
@@ -155,7 +155,7 @@ void MainWindow::on_actionThreshold_triggered()
 
 }
 
-void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
+void MainWindow::on_actionCycleBrightSegmentMask_triggered()
 {
     const ProjectPtr project = requireProject();
     if (actionBright->isChecked())
@@ -183,7 +183,7 @@ void MainWindow::on_actionCycle_Bright_Segment_Mask_triggered()
 
 }
 
-void MainWindow::on_action1_x_1_triggered()
+void MainWindow::on_action1X1_triggered()
 {
 
 }
@@ -191,9 +191,9 @@ void MainWindow::on_action1_x_1_triggered()
 QList<int> MainWindow::selectedSlices() const
 {
     QList<int> selected;
-    for (int i = 0; i < SliceSelectorList->count(); i++)
+    for (int i = 0; i < sliceSelectorList->count(); i++)
     {
-        if (SliceSelectorList->item(i)->isSelected())
+        if (sliceSelectorList->item(i)->isSelected())
         {
             selected.append(i);
         }
@@ -206,7 +206,7 @@ void MainWindow::refreshSliceSelectorLabels()
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     for (int i = 0; i < slices.fileCount; i++)
-        SliceSelectorList->item(i)->setText(textForSliceSelectorBox(i));
+        sliceSelectorList->item(i)->setText(textForSliceSelectorBox(i));
 }
 
 QString MainWindow::textForSliceSelectorBox(int i)
@@ -239,15 +239,15 @@ QString MainWindow::textForSliceSelectorBox(int i)
 }
 
 //Slice selector underlining
-void MainWindow::on_SliceSelectorList_itemSelectionChanged()
+void MainWindow::on_sliceSelectorList_itemSelectionChanged()
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     //do the underlining trick
-    if (SliceSelectorList->count() == slices.fileCount) //if not it's just been cleared - avoids crash on reload!
+    if (sliceSelectorList->count() == slices.fileCount) //if not it's just been cleared - avoids crash on reload!
         for (int i = 0; i < slices.fileCount; i++)
         {
-            QListWidgetItem *t =    SliceSelectorList->item(i);
+            QListWidgetItem *t =    sliceSelectorList->item(i);
             QFont f = t->font();
             if (t->isSelected())    f.setUnderline(true);
             else  f.setUnderline(false);
@@ -255,9 +255,9 @@ void MainWindow::on_SliceSelectorList_itemSelectionChanged()
         }
 }
 
-void MainWindow::on_PosSpinBox_valueChanged(int val)
+void MainWindow::on_posSpinBox_valueChanged(int val)
 {
-    SliderPos->setValue(val);
+    sliderPos->setValue(val);
 }
 
 void MainWindow::moveImage(int imageno)
@@ -274,7 +274,7 @@ void MainWindow::moveImage(int imageno)
     // A 3D brush stroke belongs to the slice it was drawn on: apply it before leaving
     if (guiState().threeDStrokeActive() && guiState().scene()) guiState().scene()->finishThreeDStroke();
 
-    PosSpinBox->setValue(imageno);
+    posSpinBox->setValue(imageno);
     saveChangedSliceData(*project, project->currentFile());  //store before we move
     undoTimer(); //write if any changes
 
@@ -306,27 +306,27 @@ void MainWindow::moveImage(int imageno)
     showImage(graphicsView);
 
     setWindowTitle("SPIERSEdit - " + project->settingsFileName() + " - " + slices.files[project->currentFile()]);
-    SliceSelectorList->clearSelection();
-    SliceSelectorList->item(project->currentFile())->setSelected(true);
-    SliceSelectorList->scrollToItem(SliceSelectorList->item(project->currentFile())); //make sure selected is visible
+    sliceSelectorList->clearSelection();
+    sliceSelectorList->item(project->currentFile())->setSelected(true);
+    sliceSelectorList->scrollToItem(sliceSelectorList->item(project->currentFile())); //make sure selected is visible
 
     graphicsView->viewport()->repaint();
 
-    if (this->actionGrey_out_curves_not_no_current_slice->isChecked()) curvesPanel->refresh();
+    if (this->actionGreyOutCurvesNotNoCurrentSlice->isChecked()) curvesPanel->refresh();
 }
 
-void MainWindow::on_actionShow_position_slice_selector_toggled(bool tog)
+void MainWindow::on_actionShowPositionSliceSelector_toggled(bool tog)
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     Q_UNUSED(tog);
-    const bool show = actionShow_position_slice_selector->isChecked();
+    const bool show = actionShowPositionSliceSelector->isChecked();
     project->updateDisplaySettings([show](ProjectDisplaySettings &display)
     {
         display.showSlicePosition = show;
     });
     for (int i = 0; i < slices.fileCount; i++)
-        SliceSelectorList->item(i)->setText(textForSliceSelectorBox(i));
+        sliceSelectorList->item(i)->setText(textForSliceSelectorBox(i));
 }
 
 /**
@@ -337,6 +337,6 @@ void MainWindow::on_actionShow_position_slice_selector_toggled(bool tog)
  */
 void MainWindow::wheelEvent(QWheelEvent *event)
 {
-    ZoomSlider->setValue(ZoomSlider->value() + event->angleDelta().y() / 12);
+    zoomSlider->setValue(zoomSlider->value() + event->angleDelta().y() / 12);
     event->ignore();
 }

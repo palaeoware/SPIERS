@@ -41,7 +41,7 @@ extern void showInfoAt(int x, int y)
     lx = x / geometry.colMonoScale;
     ly = y / geometry.colMonoScale;
     //first find pointer to the text label!
-    QLabel *label = g_mainWindow->InfoLabel;
+    QLabel *label = g_mainWindow->infoLabel;
     QString out;
     QTextStream o(&out);
 

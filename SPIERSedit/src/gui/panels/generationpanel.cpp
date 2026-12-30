@@ -115,7 +115,7 @@ void GenerationPanel::on_tabWidget_currentChanged(int index)
 
 void GenerationPanel::on_trainML_clicked()
 {
-    m_window->mlInterface()->sampleAndTrain(m_window->selectedSlices(), m_window->actionIncremental_sampling->isChecked());
+    m_window->mlInterface()->sampleAndTrain(m_window->selectedSlices(), m_window->actionIncrementalSampling->isChecked());
 }
 
 void GenerationPanel::on_btnMLActivateFeature_clicked()
@@ -368,7 +368,7 @@ void GenerationPanel::on_Measure_clicked()
     QList<int> selectedSlices;
     for (int i = 0; i < slices.files.count(); i++)
     {
-        if (m_window->SliceSelectorList->item(i)->isSelected())
+        if (m_window->sliceSelectorList->item(i)->isSelected())
         {
             selectedSlices.append(i);
         }

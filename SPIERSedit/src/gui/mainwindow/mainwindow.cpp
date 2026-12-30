@@ -165,14 +165,14 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     QList<QKeySequence> shortcuts;
     shortcuts.append(QKeySequence(Qt::Key_F1));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_1));
-    actionMain_Toolbox->setShortcuts(shortcuts);
-    connect(actionMain_Toolbox, &QAction::triggered, this, &MainWindow::toggleMainToolboxDock);
+    actionMainToolbox->setShortcuts(shortcuts);
+    connect(actionMainToolbox, &QAction::triggered, this, &MainWindow::toggleMainToolboxDock);
 
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F2));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_2));
-    actionSlice_Selector->setShortcuts(shortcuts);
-    connect(actionSlice_Selector, &QAction::triggered, this, &MainWindow::toggleSliceSelectorDock);
+    actionSliceSelector->setShortcuts(shortcuts);
+    connect(actionSliceSelector, &QAction::triggered, this, &MainWindow::toggleSliceSelectorDock);
 
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F3));
@@ -219,25 +219,25 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     shortcuts.clear();
     shortcuts.append(QKeySequence(Qt::Key_F12));
     shortcuts.append(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R));
-    actionView_in_SPIERSview->setShortcuts(shortcuts);
+    actionViewInSPIERSview->setShortcuts(shortcuts);
 
     connect(actionImport, &QAction::triggered, this, &MainWindow::fileImport);
     connect(actionExit, &QAction::triggered, qApp, &QCoreApplication::quit);
-    connect(actionToggle_Source, &QAction::triggered, this, &MainWindow::transToggled);
+    connect(actionToggleSource, &QAction::triggered, this, &MainWindow::transToggled);
     connect(actionSquare, &QAction::triggered, this, &MainWindow::squareToggled);
     connect(actionThreshold, &QAction::triggered, this, &MainWindow::thresholdFlag);
     connect(actionShowMasks, &QAction::triggered, this, &MainWindow::setMasksFlag);
     connect(actionShowSegs, &QAction::triggered, this, &MainWindow::setSegsFlag);
-    connect(actionSave_Settings, &QAction::triggered, this, &MainWindow::saveSettings);
-    connect(actionSave_As, &QAction::triggered, this, &MainWindow::saveAs);
+    connect(actionSaveSettings, &QAction::triggered, this, &MainWindow::saveSettings);
+    connect(actionSaveAs, &QAction::triggered, this, &MainWindow::saveAs);
     connect(actionOpen, &QAction::triggered, this, &MainWindow::fileOpen);
     connect(actionNew, &QAction::triggered, this, &MainWindow::fileNew);
     connect(actionUndo, &QAction::triggered, this, &MainWindow::undo);
     connect(actionRedo, &QAction::triggered, this, &MainWindow::redo);
 
     //connect other stuff
-    connect(ZoomSlider, &QSlider::valueChanged, this, &MainWindow::zoomSliderChanged);
-    connect(SliderPos, &QSlider::valueChanged, this, &MainWindow::moveImage);
+    connect(zoomSlider, &QSlider::valueChanged, this, &MainWindow::zoomSliderChanged);
+    connect(sliderPos, &QSlider::valueChanged, this, &MainWindow::moveImage);
     connect(brushSize, &QSpinBox::valueChanged, this, &MainWindow::brushChanged);
 
     connect(generationPanel->BoostSpinBox, &QSpinBox::valueChanged, this, &MainWindow::boostSpinBoxChanged);
@@ -376,16 +376,16 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     });
 
 
-    connect(action1_x_1, &QAction::triggered, this, &MainWindow::preset1);
-    connect(action2_x_2, &QAction::triggered, this, &MainWindow::preset2);
-    connect(action3_x_3, &QAction::triggered, this, &MainWindow::preset3);
-    connect(action4_x_4, &QAction::triggered, this, &MainWindow::preset4);
-    connect(action5_x_5, &QAction::triggered, this, &MainWindow::preset5);
-    connect(action8_x_8, &QAction::triggered, this, &MainWindow::preset6);
-    connect(action15_x_15, &QAction::triggered, this, &MainWindow::preset7);
-    connect(action30_x_30, &QAction::triggered, this, &MainWindow::preset8);
-    connect(action50_x_50, &QAction::triggered, this, &MainWindow::preset9);
-    connect(action200_x_200, &QAction::triggered, this, &MainWindow::preset0);
+    connect(action1X1, &QAction::triggered, this, &MainWindow::preset1);
+    connect(action2X2, &QAction::triggered, this, &MainWindow::preset2);
+    connect(action3X3, &QAction::triggered, this, &MainWindow::preset3);
+    connect(action4X4, &QAction::triggered, this, &MainWindow::preset4);
+    connect(action5X5, &QAction::triggered, this, &MainWindow::preset5);
+    connect(action8X8, &QAction::triggered, this, &MainWindow::preset6);
+    connect(action15X15, &QAction::triggered, this, &MainWindow::preset7);
+    connect(action30X30, &QAction::triggered, this, &MainWindow::preset8);
+    connect(action50X50, &QAction::triggered, this, &MainWindow::preset9);
+    connect(action200X200, &QAction::triggered, this, &MainWindow::preset0);
     connect(actionMore, &QAction::triggered, this, &MainWindow::openMore);
 
     QTimer *timer = new QTimer(this); //Set up timer to do the screenupdates
@@ -450,8 +450,8 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
     guiState().setTimersPaused(false);
 
     //Disable copy segments
-    actionCopy_segment_from_previous_slice->setVisible(false);
-    actionCopy_segment_from_next_slice->setVisible(false);
+    actionCopySegmentFromPreviousSlice->setVisible(false);
+    actionCopySegmentFromNextSlice->setVisible(false);
 
     //Install event handler at application level - this catches all wheel events and
     //sends them to the graphics view
@@ -771,7 +771,7 @@ MainWindow::~MainWindow()
 void MainWindow::initStates()
 //set up window/menu states in accord with default show/hide status.
 {
-    actionMain_Toolbox->setChecked(true);
+    actionMainToolbox->setChecked(true);
     actionGeneration->setChecked(true);
     //Do other inits
 }
@@ -779,12 +779,12 @@ void MainWindow::initStates()
 void MainWindow::toggleMainToolboxDock()
 {
     const ProjectPtr project = requireProject();
-    if (actionMain_Toolbox->isChecked()) // show the toolbox
+    if (actionMainToolbox->isChecked()) // show the toolbox
         dockWidget_Main->setVisible(true);
     else                                // hide it
         dockWidget_Main->setVisible(false);
 
-    const bool show = actionMain_Toolbox->isChecked();
+    const bool show = actionMainToolbox->isChecked();
     project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showToolbox = show;
@@ -810,12 +810,12 @@ void MainWindow::toggleMasksDock()
 void MainWindow::toggleSliceSelectorDock()
 {
     const ProjectPtr project = requireProject();
-    if (actionSlice_Selector->isChecked()) // show the toolbox
+    if (actionSliceSelector->isChecked()) // show the toolbox
         SliceSelector->setVisible(true);
     else                                // hide it
         SliceSelector->setVisible(false);
 
-    const bool show = actionSlice_Selector->isChecked();
+    const bool show = actionSliceSelector->isChecked();
     project->updatePanelSettings([show](ProjectPanelSettings &panels)
     {
         panels.showSliceSelector = show;
@@ -891,8 +891,8 @@ void MainWindow::toggleGenerateTestDataDock()
 void MainWindow::setWindowMenuState(bool enabled)
 {
     // Enable/disable all window menu items except actionGenerateTestData
-    actionMain_Toolbox->setEnabled(enabled);
-    actionSlice_Selector->setEnabled(enabled);
+    actionMainToolbox->setEnabled(enabled);
+    actionSliceSelector->setEnabled(enabled);
     actionGeneration->setEnabled(enabled);
     actionMasks->setEnabled(enabled);
     actionSegments->setEnabled(enabled);
@@ -929,7 +929,7 @@ void MainWindow::on_actionHistorgram_triggered(bool checked)
     });
 }
 
-void MainWindow::on_actionHistogram_shows_selected_triggered(bool checked)
+void MainWindow::on_actionHistogramShowsSelected_triggered(bool checked)
 {
     const ProjectPtr project = requireProject();
     const bool show = checked;
@@ -955,16 +955,16 @@ void MainWindow::on_actionInfo_triggered(bool checked)
     });
 }
 
-void MainWindow::on_actionAb_out_triggered()
+void MainWindow::on_actionAbout_triggered()
 {
     AboutDialog d;
     d.exec();
 }
 
 /**
- * @brief MainWindow::on_actionCheck_for_Updates_triggered
+ * @brief MainWindow::on_actionCheckForUpdates_triggered
  */
-void MainWindow::on_actionCheck_for_Updates_triggered()
+void MainWindow::on_actionCheckForUpdates_triggered()
 {
     NetModule *netModule = new NetModule(this);
     netModule->checkForNewManual();
@@ -991,7 +991,7 @@ void MainWindow::on_actionTestCrashHandler_triggered()
  */
 void MainWindow::onConnectivityChanged(bool online)
 {
-    actionCheck_for_Updates->setEnabled(online);
+    actionCheckForUpdates->setEnabled(online);
 }
 
 void MainWindow::on_actionTEST_triggered()
@@ -1018,7 +1018,7 @@ void MainWindow::captureSettingsForSaving()
     project->setNotes(plainTextEdit->toPlainText());
     project->setWindowLayout(saveState(SPEFILEVERSION));
     ProjectMLSettings mlSettings;
-    mlSettings.incrementalSampling = actionIncremental_sampling->isChecked();
+    mlSettings.incrementalSampling = actionIncrementalSampling->isChecked();
     mlSettings.samplePercent = generationPanel->spinBoxMLSampling->value();
     mlSettings.treeDepth = generationPanel->spinBoxMLDepth->value();
     mlSettings.treeCount = generationPanel->spinBoxMLTrees->value();
@@ -1044,7 +1044,7 @@ void MainWindow::showSavedLayoutAndMLSettings()
     const ProjectMLSettings mlSettings = project->mlSettings();
     if (mlSettings.incrementalSampling)
     {
-        actionIncremental_sampling->setChecked(*mlSettings.incrementalSampling);
+        actionIncrementalSampling->setChecked(*mlSettings.incrementalSampling);
     }
     if (mlSettings.samplePercent)
     {
@@ -1104,12 +1104,12 @@ void MainWindow::setUpGUIFromSettings()
         else slices.stretches = slices.fullStretches;
     });
 
-    SliderPos->setMaximum(slices.fileCount);
-    PosSpinBox->setMaximum(slices.fileCount);
-    SliderPos->setMinimum(1);
-    PosSpinBox->setMinimum(1);
-    SliderPos->setValue(project->currentFile() + 1);
-    PosSpinBox->setValue(project->currentFile() + 1);
+    sliderPos->setMaximum(slices.fileCount);
+    posSpinBox->setMaximum(slices.fileCount);
+    sliderPos->setMinimum(1);
+    posSpinBox->setMinimum(1);
+    sliderPos->setValue(project->currentFile() + 1);
+    posSpinBox->setValue(project->currentFile() + 1);
 
     //work out slider etc settings from currentzoom
 
@@ -1117,8 +1117,8 @@ void MainWindow::setUpGUIFromSettings()
     const double zoom = project->displaySettings().zoom;
     double t2 = log10(zoom * 100);
     int slider = static_cast<int>((t2 - 1.0) * 500.00);
-    ZoomSpinBox->setValue(static_cast<int>(zoom * 100));
-    ZoomSlider->setValue(slider);
+    zoomSpinBox->setValue(static_cast<int>(zoom * 100));
+    zoomSlider->setValue(slider);
     dontRedoZoom = false;
 
     // Setting a control can change the settings (its slot), so each value is read just before
@@ -1153,14 +1153,14 @@ void MainWindow::setUpGUIFromSettings()
     actionShowSegs->setChecked(project->displaySettings().showSegments);
     actionSquare->setChecked(project->brushSettings().square);
 
-    actionHidden_masks_locked_for_generation->setChecked(project->generationSettings().hiddenMasksLocked);
-    actionSegment_brush_applies_masks->setChecked(project->brushSettings().segmentAppliesMasks);
-    actionSegment_brush_applies_locks->setChecked(project->brushSettings().segmentAppliesLocks);
+    actionHiddenMasksLockedForGeneration->setChecked(project->generationSettings().hiddenMasksLocked);
+    actionSegmentBrushAppliesMasks->setChecked(project->brushSettings().segmentAppliesMasks);
+    actionSegmentBrushAppliesLocks->setChecked(project->brushSettings().segmentAppliesLocks);
 
     actionSquare->setChecked(project->brushSettings().square);
-    actionCurve_markers_as_crosses->setChecked(project->editingOptions().curveMarkersAsCrosses);
-    actionLock_curve_shape->setChecked(project->editingOptions().curveShapeLocked);
-    action3D_Brush->setChecked(project->brushSettings().threeD);
+    actionCurveMarkersAsCrosses->setChecked(project->editingOptions().curveMarkersAsCrosses);
+    actionLockCurveShape->setChecked(project->editingOptions().curveShapeLocked);
+    action3DBrush->setChecked(project->brushSettings().threeD);
     mainToolboxPanel->refreshMaskBoxes();
     mainToolboxPanel->refreshSegmentBoxes();
     masksPanel->refresh();
@@ -1189,12 +1189,12 @@ void MainWindow::setUpGUIFromSettings()
     showRadialSettings(); //likewise the radial correction's
 
     //Enable Everything
-    actionSave_Settings->setEnabled(true);
-    actionChange_downsampling->setEnabled(true);
-    actionSave_As->setEnabled(true);
-    actionOutput_and_Render->setEnabled(true);
+    actionSaveSettings->setEnabled(true);
+    actionChangeDownsampling->setEnabled(true);
+    actionSaveAs->setEnabled(true);
+    actionOutputAndRender->setEnabled(true);
     menuMode->setEnabled(true);
-    menuSlice_Spacing->setEnabled(true);
+    menuSliceSpacing->setEnabled(true);
     menuOutput->setEnabled(true);
     menuUndo->setEnabled(true);
     menuBrush->setEnabled(true);
@@ -1213,7 +1213,7 @@ void MainWindow::setUpGUIFromSettings()
     menuML->setEnabled(true);
 
     SliceSelector->setVisible(project->panelSettings().showSliceSelector);
-    actionSlice_Selector->setChecked(project->panelSettings().showSliceSelector);
+    actionSliceSelector->setChecked(project->panelSettings().showSliceSelector);
     DockMasksSettings->setVisible(project->panelSettings().showMasks);
     actionMasks->setChecked(project->panelSettings().showMasks);
     DockCurvesSettings->setVisible(project->panelSettings().showCurves);
@@ -1225,24 +1225,24 @@ void MainWindow::setUpGUIFromSettings()
     DockOutputSettings->setVisible(project->panelSettings().showOutput);
     actionOutput->setChecked(project->panelSettings().showOutput);
     dockWidget_Main->setVisible(project->panelSettings().showToolbox);
-    actionMain_Toolbox->setChecked(project->panelSettings().showToolbox);
+    actionMainToolbox->setChecked(project->panelSettings().showToolbox);
     DockHist->setVisible(project->panelSettings().showHistogram);
     actionHistorgram->setChecked(project->panelSettings().showHistogram);
     DockInfo->setVisible(project->panelSettings().showInfo);
     actionInfo->setChecked(project->panelSettings().showInfo);
     DockPreview3D->setVisible(project->panelSettings().show3DPreview);
     action3DPreview->setChecked(project->panelSettings().show3DPreview);
-    actionHistogram_shows_selected->setChecked(project->panelSettings().histogramSelectedOnly);
+    actionHistogramShowsSelected->setChecked(project->panelSettings().histogramSelectedOnly);
 
     //Do the generation stuff
     setUpGenerationToolbox(project->currentSegment());
 
-    SliderPos->setEnabled(true);
-    PosSpinBox->setEnabled(true);
+    sliderPos->setEnabled(true);
+    posSpinBox->setEnabled(true);
     toolBar->setEnabled(true);
 
 
-    SliceSelectorList->clear();
+    sliceSelectorList->clear();
     //Now populate the slice list
     for (int i = 0; i < slices.files.count(); i++)
     {
@@ -1265,12 +1265,12 @@ void MainWindow::setUpGUIFromSettings()
             item->setForeground(QColor("blue"));
         }
 
-        SliceSelectorList->addItem(item);
+        sliceSelectorList->addItem(item);
 
 
     }
 
-    SliceSelectorList->item(project->currentFile())->setSelected(true);
+    sliceSelectorList->item(project->currentFile())->setSelected(true);
 
     //set the selected curve (if there is one)
     if (savedCurve >= 0 && savedCurve < curves.count() && curvesPanel->item(savedCurve) != nullptr)
@@ -1300,12 +1300,12 @@ void MainWindow::setUpGUIFromSettings()
         geometry.cwidth4 = geometry.greyImage ? ProjectGeometry::paddedWidth(sourceWidth) : sourceWidth;
     });
 
-    actionMask_Advance_slice_after_copy_operation->setChecked(project->editingOptions().masksMoveForward);
-    actionMaskGo_back_one_slice_after_copy->setChecked(project->editingOptions().masksMoveBack);
+    actionMaskAdvanceSliceAfterCopyOperation->setChecked(project->editingOptions().masksMoveForward);
+    actionMaskGoBackOneSliceAfterCopy->setChecked(project->editingOptions().masksMoveBack);
 
-    InfoLabel->setText("");
+    infoLabel->setText("");
 
-    actionShow_position_slice_selector->setChecked(project->displaySettings().showSlicePosition);
+    actionShowPositionSliceSelector->setChecked(project->displaySettings().showSlicePosition);
 
     generationPanel->CheckBoxRangeSelectedOnly->setChecked(project->generationSettings().rangeSelectedOnly);
     generationPanel->CheckBoxRangeHardFill->setChecked(project->generationSettings().rangeHardFill);
@@ -1437,7 +1437,7 @@ void MainWindow::setUpDocks()
     QAction *undoHistoryAction = m_undoHistoryDock->toggleViewAction();
     undoHistoryAction->setText(QStringLiteral("Undo History"));
     const QList<QAction *> windowActions = menuWindow->actions();
-    const int sliceSelectorIndex = windowActions.indexOf(actionSlice_Selector);
+    const int sliceSelectorIndex = windowActions.indexOf(actionSliceSelector);
     menuWindow->insertAction(sliceSelectorIndex >= 0 && sliceSelectorIndex + 1 < windowActions.count() ? windowActions[sliceSelectorIndex + 1] : nullptr,
                              undoHistoryAction);
 
@@ -1491,8 +1491,8 @@ void MainWindow::setUpDocks()
 
     // A panel closed with its close button unticks its Window menu item (the flood fill panel's item is its toggleViewAction)
     m_panelMenuActions = {
-        {dockWidget_Main, actionMain_Toolbox},
-        {SliceSelector, actionSlice_Selector},
+        {dockWidget_Main, actionMainToolbox},
+        {SliceSelector, actionSliceSelector},
         {dockWidget_Generate, actionGeneration},
         {DockMasksSettings, actionMasks},
         {DockSegmentsSettings, actionSegments},
@@ -1633,11 +1633,11 @@ void MainWindow::on_actionBugIssueFeatureRequest_triggered()
 }
 
 /**
- * @brief MainWindow::on_actionCode_on_GitHub_triggered
+ * @brief MainWindow::on_actionCodeOnGitHub_triggered
  * Slot called when the GitHub code action is triggered.
  * Opens the SPIERS repository main page in the default web browser.
  */
-void MainWindow::on_actionCode_on_GitHub_triggered()
+void MainWindow::on_actionCodeOnGitHub_triggered()
 {
     QDesktopServices::openUrl(QUrl(QString(GITURL) + QString(GITREPOSITORY)));
 }

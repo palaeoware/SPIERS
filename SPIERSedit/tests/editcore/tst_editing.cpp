@@ -185,7 +185,7 @@ QStringList maskCountsPerSlice()
 /// Selects exactly the given working slices in the slice list
 void selectSlices(const QList<int> &slices)
 {
-    QListWidget *list = Harness::window()->SliceSelectorList;
+    QListWidget *list = Harness::window()->sliceSelectorList;
     list->clearSelection();
     for (int slice : slices) list->item(slice)->setSelected(true);
 }
@@ -261,35 +261,35 @@ void TestEditing::maskCopyCommands()
     Harness::gotoSlice(4);
     selectSlices({4, 5, 6});
     selectOnly(masks, {1});
-    invokeSlot("on_actionMaskCopy_selected_from_Previous_triggered");
+    invokeSlot("on_actionMaskCopySelectedFromPrevious_triggered");
     record(QStringLiteral("mask 1 from the previous slice (3) to slices 4, 5, 6"));
 
     Harness::gotoSlice(3);
     requireProject()->maskSettings().at(2)->lock = false;
     selectSlices({3, 7, 8});
     selectOnly(masks, {1, 2});
-    invokeSlot("on_actionMaskCopy_all_from_previous_triggered");
+    invokeSlot("on_actionMaskCopyAllFromPrevious_triggered");
     record(QStringLiteral("masks 1 and 2 from the current slice (3) to slices 7, 8"));
 
     Harness::gotoSlice(2);
     selectSlices({0, 1});
     selectOnly(masks, {2});
-    invokeSlot("on_actionMaskCopy_selected_from_next_triggered");
+    invokeSlot("on_actionMaskCopySelectedFromNext_triggered");
     record(QStringLiteral("mask 2 from the next slice (3) to slices 0, 1"));
 
     Harness::gotoSlice(9);
     selectSlices({5});
     selectOnly(masks, {1, 2});
-    invokeSlot("on_actionMaskCopy_all_from_next_triggered");
+    invokeSlot("on_actionMaskCopyAllFromNext_triggered");
     record(QStringLiteral("masks 1 and 2 from the selected slice (5) to the current one (9)"));
 
     selectOnly(masks, {});
-    invokeSlot("on_actionMaskCopy_all_from_previous_triggered");
+    invokeSlot("on_actionMaskCopyAllFromPrevious_triggered");
     record(QStringLiteral("no mask selected"));
 
     Harness::gotoSlice(0);
     selectOnly(masks, {1});
-    invokeSlot("on_actionMaskCopy_selected_from_Previous_triggered");
+    invokeSlot("on_actionMaskCopySelectedFromPrevious_triggered");
     record(QStringLiteral("from the previous slice on the first slice"));
 
     VERIFY_GOLDEN(QStringLiteral("editing_mask_copy"), lines);
@@ -811,12 +811,12 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
     {
         selectOnly(requireProject()->curves(), {1});
         selectSlices({1, 2, 3, 4, 5, 6});
-        invokeSlot("on_actionAutomate_curve_over_selected_slices_triggered");
+        invokeSlot("on_actionAutomateCurveOverSelectedSlices_triggered");
         QVERIFY(requireProject()->curves()[1]->automaticallyInterpolated);
         // Every node inside the range is calculated; copying the curve to slice 4 fixes that slice's nodes
         Harness::gotoSlice(2);
         selectSlices({4});
-        invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+        invokeSlot("on_actionCopyFromCurrentSliceToSelected_triggered");
         Harness::gotoSlice(4);
         invokeSlot("undoTimer");
     }
@@ -832,13 +832,13 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
         requireProject()->setSelectedCurve(0);
         guiState().setLastMouseX(70);
         guiState().setLastMouseY(22);
-        invokeSlot("on_actionRemove_node_under_cursor_triggered");
+        invokeSlot("on_actionRemoveNodeUnderCursor_triggered");
     }
     else if (command == QStringLiteral("copy to selected"))
     {
         selectOnly(requireProject()->curves(), {0});
         selectSlices({1, 2, 3});
-        invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+        invokeSlot("on_actionCopyFromCurrentSliceToSelected_triggered");
     }
     else if (command == QStringLiteral("copy from previous"))
     {
@@ -860,13 +860,13 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
     {
         selectOnly(requireProject()->curves(), {0});
         selectSlices({0, 1, 2, 3, 4, 5});
-        invokeSlot("on_actionInterpolate_over_selected_slices_triggered");
+        invokeSlot("on_actionInterpolateOverSelectedSlices_triggered");
     }
     else if (command == QStringLiteral("remove from selected slices"))
     {
         selectOnly(requireProject()->curves(), {0});
         selectSlices({0, 5});
-        invokeSlot("on_actionRemove_selected_curves_from_selected_slices_triggered");
+        invokeSlot("on_actionRemoveSelectedCurvesFromSelectedSlices_triggered");
     }
     else if (command == QStringLiteral("resize"))
     {
@@ -880,19 +880,19 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
             QMetaObject::invokeMethod(dialog, "on_buttonBox_accepted", Qt::DirectConnection);
             return true;
         });
-        invokeSlot("on_actionResize_keeping_curve_shape_triggered");
+        invokeSlot("on_actionResizeKeepingCurveShape_triggered");
         QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     }
     else if (command == QStringLiteral("automate"))
     {
         selectOnly(requireProject()->curves(), {1});
         selectSlices({1, 2, 3, 4, 5, 6});
-        invokeSlot("on_actionAutomate_curve_over_selected_slices_triggered");
+        invokeSlot("on_actionAutomateCurveOverSelectedSlices_triggered");
     }
     else if (command == QStringLiteral("stop automation"))
     {
         selectOnly(requireProject()->curves(), {1});
-        invokeSlot("on_actionStop_automatic_curve_interpolation_triggered");
+        invokeSlot("on_actionStopAutomaticCurveInterpolation_triggered");
     }
     else if (command == QStringLiteral("release node") || command == QStringLiteral("release slice"))
     {
@@ -902,8 +902,8 @@ void TestEditing::curveUndoRestoresEveryCurveCommand()
         QVERIFY(points->fixed.contains(char(1)));
         guiState().setLastMouseX(qRound(points->x.at(0)));
         guiState().setLastMouseY(qRound(points->y.at(0)));
-        invokeSlot(command == QStringLiteral("release node") ? "on_actionMake_node_under_cursor_calculated_triggered"
-                   : "on_actionMake_current_slice_nodes_calculated_triggered");
+        invokeSlot(command == QStringLiteral("release node") ? "on_actionMakeNodeUnderCursorCalculated_triggered"
+                   : "on_actionMakeCurrentSliceNodesCalculated_triggered");
     }
     const QStringList after = curveState();
     QVERIFY2(after != before, qPrintable(QStringLiteral("the command changed no curve; messages: ")
@@ -949,7 +949,7 @@ void TestEditing::removeNodeAsksBeforeEmptyingASlice()
         requireProject()->setSelectedCurve(0);
         guiState().setLastMouseX(x);
         guiState().setLastMouseY(y);
-        invokeSlot("on_actionRemove_node_under_cursor_triggered");
+        invokeSlot("on_actionRemoveNodeUnderCursor_triggered");
     };
     const auto answer = [](QMessageBox::StandardButton button)
     {
@@ -1232,16 +1232,16 @@ void TestEditing::rangeHistogramShowsOneBarPerActivatedSegment()
     selectOnly(requireProject()->segments(), {1});
     // The menu commands redraw the histogram and mark every slice changed, as the double-click does
     requireProject()->clearAllDirtyFlags();
-    invokeSlot("on_actionDeactivate_selected_segments_triggered");
+    invokeSlot("on_actionDeactivateSelectedSegments_triggered");
     QCOMPARE(rangeHistogramBars().count(), 3);
     QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
     QVERIFY(!requireProject()->filesDirty().contains(false));
     requireProject()->clearAllDirtyFlags();
-    invokeSlot("on_actionActivate_selected_segments_triggered");
+    invokeSlot("on_actionActivateSelectedSegments_triggered");
     QCOMPARE(rangeHistogramBars().count(), 4);
     QCOMPARE(rangeHistogramBars(false), expectedRangeHistogramBars(false));
     QVERIFY(!requireProject()->filesDirty().contains(false));
-    invokeSlot("on_actionDeactivate_selected_segments_triggered");
+    invokeSlot("on_actionDeactivateSelectedSegments_triggered");
     guiState().rangeScene()->refresh(); //for the colours (the harness changed them after the slot)
     QCOMPARE(rangeHistogramBars(), expectedRangeHistogramBars());
 
@@ -1653,7 +1653,7 @@ void TestEditing::outputObjectCommandsAreUndoSteps()
     else if (command == QStringLiteral("move to group"))
     {
         selectOnly(requireProject()->outputObjects(), {objectC});
-        invokeSlot("on_actionMove_item_to_Group_triggered");
+        invokeSlot("on_actionMoveItemToGroup_triggered");
         selectOnly(requireProject()->outputObjects(), {groupG}); //the group to move it to
     }
     else if (command == QStringLiteral("rename"))
@@ -1769,7 +1769,7 @@ QStringList generationSettingControls()
         values << QString::number(box->value());
     }
     values << QString::number(window->generationPanel->GenInvert->isChecked()) << QString::number(window->generationPanel->CheckBoxRangeHardFill->isChecked())
-           << QString::number(window->generationPanel->CheckBoxRangeSelectedOnly->isChecked()) << QString::number(window->actionHidden_masks_locked_for_generation->isChecked());
+           << QString::number(window->generationPanel->CheckBoxRangeSelectedOnly->isChecked()) << QString::number(window->actionHiddenMasksLockedForGeneration->isChecked());
     return values;
 }
 
@@ -1788,7 +1788,7 @@ void runSpinBox(QSpinBox *box)
 /// Selects only the current slice in the slice list, so generation changes that slice alone
 void selectOnlyCurrentSlice()
 {
-    QListWidget *list = Harness::window()->SliceSelectorList;
+    QListWidget *list = Harness::window()->sliceSelectorList;
     list->clearSelection();
     list->item(requireProject()->currentFile())->setSelected(true);
 }
@@ -1851,7 +1851,7 @@ void TestEditing::generationSettingsAreUndoSteps()
     else if (setting == QStringLiteral("range selected only")) toggle(window->generationPanel->CheckBoxRangeSelectedOnly);
     else if (setting == QStringLiteral("hidden masks locked"))
     {
-        window->actionHidden_masks_locked_for_generation->trigger();
+        window->actionHiddenMasksLockedForGeneration->trigger();
         Harness::processEvents();
     }
     else if (setting == QStringLiteral("gradient density")) runSpinBox(window->generationPanel->spinGradientsPointDensity);
@@ -2084,7 +2084,7 @@ void TestEditing::generationSettingsRangeDragAndDistributeAreOneStep()
         dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
         return true;
     });
-    invokeSlot("on_actionDistribute_over_range_triggered");
+    invokeSlot("on_actionDistributeOverRange_triggered");
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     invokeSlot("undoTimer");
     const QStringList afterDistribute = generationSettingLines();
@@ -2282,7 +2282,7 @@ void TestEditing::moveToGroupModeEndsOnUndoAndNewProject()
 
     // Undo ends the wait
     selectOnly(requireProject()->outputObjects(), {objectC});
-    invokeSlot("on_actionMove_item_to_Group_triggered");
+    invokeSlot("on_actionMoveItemToGroup_triggered");
     invokeSlot("on_Curve_Add_pressed"); //a step to undo
     invokeSlot("undo");
     selectOnly(requireProject()->outputObjects(), {groupG});
@@ -2290,14 +2290,14 @@ void TestEditing::moveToGroupModeEndsOnUndoAndNewProject()
 
     // Redo ends it too
     selectOnly(requireProject()->outputObjects(), {objectC});
-    invokeSlot("on_actionMove_item_to_Group_triggered");
+    invokeSlot("on_actionMoveItemToGroup_triggered");
     invokeSlot("redo");
     selectOnly(requireProject()->outputObjects(), {groupG});
     QCOMPARE(requireProject()->outputObjects()[objectC]->parent, -1);
 
     // A new project ends it
     selectOnly(requireProject()->outputObjects(), {objectC});
-    invokeSlot("on_actionMove_item_to_Group_triggered");
+    invokeSlot("on_actionMoveItemToGroup_triggered");
     const int messagesBefore = DialogResponder::instance()->messages().count();
     QVERIFY2(freshProject(QStringLiteral("editing_regroup_mode_new"), &error), qPrintable(error));
     invokeSlot("on_MaskAdd_pressed");
@@ -2417,12 +2417,12 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
         });
         doubleClick(window->masksPanel->MasksTreeWidget, mask, 2);
     }
-    else if (command == QStringLiteral("mask lock selected")) press("on_actionLock_Selected_Masks_triggered");
-    else if (command == QStringLiteral("mask unlock selected")) press("on_actionUnlock_Selected_Masks_triggered");
-    else if (command == QStringLiteral("mask hide selected")) press("on_actionUnShow_Selected_Masks_triggered");
-    else if (command == QStringLiteral("mask show selected")) press("on_actionShow_Selected_Masks_triggered");
-    else if (command == QStringLiteral("mask write off selected")) press("on_actionUnWrite_Selected_Masks_triggered");
-    else if (command == QStringLiteral("mask write on selected")) press("on_actionWrite_Selected_Masks_triggered");
+    else if (command == QStringLiteral("mask lock selected")) press("on_actionLockSelectedMasks_triggered");
+    else if (command == QStringLiteral("mask unlock selected")) press("on_actionUnlockSelectedMasks_triggered");
+    else if (command == QStringLiteral("mask hide selected")) press("on_actionUnShowSelectedMasks_triggered");
+    else if (command == QStringLiteral("mask show selected")) press("on_actionShowSelectedMasks_triggered");
+    else if (command == QStringLiteral("mask write off selected")) press("on_actionUnWriteSelectedMasks_triggered");
+    else if (command == QStringLiteral("mask write on selected")) press("on_actionWriteSelectedMasks_triggered");
     else if (command == QStringLiteral("mask move up")) press("on_MaskMoveUp_pressed");
     else if (command == QStringLiteral("mask move down")) press("on_MaskMoveDown_pressed");
     else if (command == QStringLiteral("segment lock")) doubleClick(window->segmentsPanel->SegmentsTreeWidget, segment, 4);
@@ -2437,10 +2437,10 @@ void TestEditing::maskAndSegmentChangesAreUndoSteps()
         answerColour();
         doubleClick(window->segmentsPanel->SegmentsTreeWidget, segment, 2);
     }
-    else if (command == QStringLiteral("segment lock selected")) press("on_actionLock_selected_segments_triggered");
-    else if (command == QStringLiteral("segment unlock selected")) press("on_actionUnlock_selected_segments_triggered");
-    else if (command == QStringLiteral("segment deactivate selected")) press("on_actionDeactivate_selected_segments_triggered");
-    else if (command == QStringLiteral("segment activate selected")) press("on_actionActivate_selected_segments_triggered");
+    else if (command == QStringLiteral("segment lock selected")) press("on_actionLockSelectedSegments_triggered");
+    else if (command == QStringLiteral("segment unlock selected")) press("on_actionUnlockSelectedSegments_triggered");
+    else if (command == QStringLiteral("segment deactivate selected")) press("on_actionDeactivateSelectedSegments_triggered");
+    else if (command == QStringLiteral("segment activate selected")) press("on_actionActivateSelectedSegments_triggered");
     else if (command == QStringLiteral("segment move up")) press("on_SegmentMoveUp_pressed");
     else if (command == QStringLiteral("segment move down")) press("on_SegmentMoveDown_pressed");
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
@@ -2706,7 +2706,7 @@ void TestEditing::mainWindowInteractionState()
     selectObject(objectsBefore);
     recordObjects(QStringLiteral("object A selected"));
 
-    invokeSlot("on_actionMove_item_to_Group_triggered");
+    invokeSlot("on_actionMoveItemToGroup_triggered");
     recordObjects(QStringLiteral("move to group"));
     selectObject(group);
     recordObjects(QStringLiteral("group selected"));
@@ -2825,7 +2825,7 @@ void TestEditing::curvesRoundTripAndMaskFromCurve()
     Harness::selectAllSlices();
     QVERIFY(Harness::window()->curvesPanel->item(0) != nullptr);
     Harness::window()->curvesPanel->item(0)->setSelected(true);
-    Harness::invokeWindowSlot("on_actionCreate_mask_from_curve_triggered");
+    Harness::invokeWindowSlot("on_actionCreateMaskFromCurve_triggered");
     Harness::processEvents();
     saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     VERIFY_GOLDEN(QStringLiteral("editing_curves_mask_files"), dumpWorkingFiles(Harness::projectRoot()));
@@ -3887,7 +3887,7 @@ void TestEditing::brushShapesPaintTheirFootprint()
                 QVERIFY2(threeDDragProject(QStringLiteral("editing_brush_shape_%1_%2_%3").arg(size).arg(threeD ? 3 : 2).arg(square ? QStringLiteral("square") : QStringLiteral("round")), &error), qPrintable(error));
                 MainWindow *window = Harness::window();
                 if (window->actionSquare->isChecked() != square) window->actionSquare->trigger();
-                if (window->action3D_Brush->isChecked() != threeD) window->action3D_Brush->trigger();
+                if (window->action3DBrush->isChecked() != threeD) window->action3DBrush->trigger();
                 QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, size));
                 Harness::processEvents();
                 QCOMPARE(requireProject()->brushSettings().square, square);
@@ -3901,7 +3901,7 @@ void TestEditing::brushShapesPaintTheirFootprint()
                 sendSceneMouse(QEvent::GraphicsSceneMousePress, centre.x() * scale, centre.y() * scale, Qt::LeftButton);
                 sendSceneMouse(QEvent::GraphicsSceneMouseRelease, centre.x() * scale, centre.y() * scale, Qt::LeftButton);
                 Harness::processEvents();
-                if (window->action3D_Brush->isChecked()) window->action3D_Brush->trigger();
+                if (window->action3DBrush->isChecked()) window->action3DBrush->trigger();
 
                 // The painted pixels of the slice in the editor, about the click
                 auto painted = [&geometry, &centre]()
@@ -4545,11 +4545,11 @@ void TestEditing::undoStepsAreLabelled()
     drawNodes(requireProject()->curveCount() - 1, {QPoint(20, 20), QPoint(60, 22), QPoint(40, 60)});
     selectOnly(requireProject()->curves(), {requireProject()->curveCount() - 1});
     selectSlices({1, 2});
-    invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+    invokeSlot("on_actionCopyFromCurrentSliceToSelected_triggered");
     QCOMPARE(newest()->description, QStringLiteral("Copy curves to selected slices"));
     QVERIFY(!newest()->curveChanges.isEmpty());
     const int steps = requireProject()->undoHistory().undoSteps().count();
-    invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+    invokeSlot("on_actionCopyFromCurrentSliceToSelected_triggered");
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), steps);
 
     g_mainWindow->resetUndo();
@@ -4681,9 +4681,9 @@ void TestEditing::undoHistoryPanelRestoresCurveCommands()
     const QStringList drawn = curveState();
     selectOnly(requireProject()->curves(), {0});
     selectSlices({1, 2, 3});
-    invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
+    invokeSlot("on_actionCopyFromCurrentSliceToSelected_triggered");
     selectSlices({2});
-    invokeSlot("on_actionRemove_selected_curves_from_selected_slices_triggered");
+    invokeSlot("on_actionRemoveSelectedCurvesFromSelectedSlices_triggered");
     const QStringList end = curveState();
     QVERIFY(end != drawn);
     QStringList labels = panelLabels();

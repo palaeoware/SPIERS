@@ -75,11 +75,11 @@ QString TestExport::exportTo(const QString &fileName, bool legacy)
 {
     const QString path = m_root + QLatin1Char('/') + fileName;
     QFile::remove(path);
-    Harness::window()->actionUse_Old_Exporting_Code->setChecked(legacy);
+    Harness::window()->actionUseOldExportingCode->setChecked(legacy);
     DialogResponder::instance()->answerNextFileDialog(path);
-    Harness::invokeWindowSlot("on_actionOutput_SPIERSview_triggered");
+    Harness::invokeWindowSlot("on_actionOutputSPIERSview_triggered");
     Harness::processEvents();
-    Harness::window()->actionUse_Old_Exporting_Code->setChecked(false);
+    Harness::window()->actionUseOldExportingCode->setChecked(false);
     return path;
 }
 
@@ -111,7 +111,7 @@ void TestExport::legacySpvExportMatchesGolden()
 void TestExport::measureVolumes()
 {
     DialogResponder::instance()->reset();
-    Harness::invokeWindowSlot("on_actionMeasure_Volumes_triggered");
+    Harness::invokeWindowSlot("on_actionMeasureVolumes_triggered");
     Harness::processEvents();
     QStringList messages = DialogResponder::instance()->messages();
     QVERIFY2(!messages.isEmpty(), "Measure Volumes showed no result");

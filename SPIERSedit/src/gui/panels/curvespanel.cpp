@@ -126,7 +126,7 @@ void CurvesPanel::refreshItem(QTreeWidgetItem *item, int i)
     item->setText(0, curves[i]->name);
 
     //Grey out name if appropriate
-    if (m_window->actionGrey_out_curves_not_no_current_slice->isChecked())
+    if (m_window->actionGreyOutCurvesNotNoCurrentSlice->isChecked())
     {
         if (curves[i]->splinePoints[project->currentFile()]->count == 0)
         {

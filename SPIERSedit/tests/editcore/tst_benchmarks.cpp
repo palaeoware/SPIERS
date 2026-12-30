@@ -79,6 +79,6 @@ void TestBenchmarks::spvExport()
     {
         QFile::remove(path);
         DialogResponder::instance()->answerNextFileDialog(path);
-        Harness::invokeWindowSlot("on_actionOutput_SPIERSview_triggered");
+        Harness::invokeWindowSlot("on_actionOutputSPIERSview_triggered");
     }
 }

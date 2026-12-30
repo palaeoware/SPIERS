@@ -397,7 +397,7 @@ Distribute over range stay outside it. `CurvesPanel` (`curvespanel.h/.cpp`, `ui/
 `window->curvesPanel`) likewise (`refreshCurve(index)`, `selectedCurves()`, and `itemFor(curve)` for loops over
 `Curve *`); the curve menu commands stay in `mainwindowcurves.cpp` and read the panel's list.
 `OutputObjectsPanel` (`outputobjectspanel.h/.cpp`, `ui/outputobjectspanel.ui`, `window->outputObjectsPanel`) is
-the Output dock's Objects tab page, promoted inside `OutputTabs`: the
+the Output dock's Objects tab page, promoted inside `outputTabs`: the
 tree, the new-object controls (resample, key, curves), the buttons, rows by `OutputObject::id`
 (`Project::newOutputObjectId()`, run-time only) and the "Move item to group" wait. Ungroup, Move item to group and
 `cleanseOutputObjects()` stay in `MainWindow`.

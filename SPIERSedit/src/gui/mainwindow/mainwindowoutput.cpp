@@ -76,17 +76,17 @@ void MainWindow::applyUndoOutputSettings(const UndoEvent &event, bool after)
     }
 }
 
-void MainWindow::on_actionNew_Output_Object_triggered()
+void MainWindow::on_actionNewOutputObject_triggered()
 {
     outputObjectsPanel->on_OutputObjectNew_clicked();
 }
 
-void MainWindow::on_actionNew_Output_Object_Group_triggered()
+void MainWindow::on_actionNewOutputObjectGroup_triggered()
 {
     outputObjectsPanel->on_OutputObjectGroup_clicked();
 }
 
-void MainWindow::on_actionDelete_Output_Object_triggered()
+void MainWindow::on_actionDeleteOutputObject_triggered()
 {
     outputObjectsPanel->on_OutputObjectDelete_clicked();
 }
@@ -122,7 +122,7 @@ void MainWindow::on_actionUngroup_triggered()
 
 }
 
-void MainWindow::on_actionMove_item_to_Group_triggered()
+void MainWindow::on_actionMoveItemToGroup_triggered()
 {
     const ProjectPtr project = requireProject();
     const int outputObjectsCount = project->outputObjectsCount();
@@ -208,34 +208,34 @@ void MainWindow::cleanseOutputObjects()
     outputObjectsPanel->refresh();
 }
 
-void MainWindow::on_actionOutput_SPIERSview_triggered()
+void MainWindow::on_actionOutputSPIERSview_triggered()
 {
     const ProjectPtr project = requireProject();
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    if (actionUse_Old_Exporting_Code->isChecked()) exp.runLegacy(*project, 0);
+    if (actionUseOldExportingCode->isChecked()) exp.runLegacy(*project, 0);
     else exp.run(*project, 0);
 }
 
-void MainWindow::on_actionExport_SPIERSview_and_Launch_triggered()
+void MainWindow::on_actionExportSPIERSviewAndLaunch_triggered()
 {
     const ProjectPtr project = requireProject();
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    if (actionUse_Old_Exporting_Code->isChecked()) exp.runLegacy(*project, 1);
+    if (actionUseOldExportingCode->isChecked()) exp.runLegacy(*project, 1);
     else exp.run(*project, 1);
 }
 
-void MainWindow::on_actionView_in_SPIERSview_triggered()
+void MainWindow::on_actionViewInSPIERSview_triggered()
 {
     const ProjectPtr project = requireProject();
     ExportSPVDialog dialog;
     ExportSPV exp(dialog);
-    if (actionUse_Old_Exporting_Code->isChecked()) exp.runLegacy(*project, 2);
+    if (actionUseOldExportingCode->isChecked()) exp.runLegacy(*project, 2);
     else exp.run(*project, 2);
 }
 
-void MainWindow::on_actionExport_DXF_triggered()
+void MainWindow::on_actionExportDXF_triggered()
 {
     const ProjectPtr project = requireProject();
     // Reads the whole stack: queued writes first
@@ -244,7 +244,7 @@ void MainWindow::on_actionExport_DXF_triggered()
     dialog.exec();
 }
 
-void MainWindow::on_actionMeasure_Volumes_triggered()
+void MainWindow::on_actionMeasureVolumes_triggered()
 {
     const ProjectPtr project = requireProject();
     ExportSPVDialog dialog;
@@ -252,13 +252,13 @@ void MainWindow::on_actionMeasure_Volumes_triggered()
     exp.measureVols(*project);
 }
 
-void MainWindow::on_actionOutput_visible_image_set_triggered()
+void MainWindow::on_actionOutputVisibleImageSet_triggered()
 {
     const ProjectPtr project = requireProject();
     // Reads the whole stack: queued writes first
     project->sliceWriter().flush();
     const ProjectSlices slices = project->slices();
-    project->setCurrentFile(SliderPos->value());
+    project->setCurrentFile(sliderPos->value());
     int SaveCurrentFile = project->currentFile();
     if (exportingImages == true)
     {
@@ -300,6 +300,6 @@ void MainWindow::on_actionOutput_visible_image_set_triggered()
         if (exportingImages == false) break;
 
     }
-    SliderPos->setValue(SaveCurrentFile);
+    sliderPos->setValue(SaveCurrentFile);
     statusBar()->showMessage("Done.");
 }

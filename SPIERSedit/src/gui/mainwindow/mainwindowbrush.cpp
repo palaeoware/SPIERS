@@ -203,7 +203,7 @@ void MainWindow::undo()
     // A slice change step moves back (or on) through the slider, as the user would
     const auto goToSliceWithSlider = [this](int slice)
     {
-        SliderPos->setValue(slice + 1);
+        sliderPos->setValue(slice + 1);
     };
     outputObjectsPanel->endRegroupMode(); //the objects it waits to move may change
     const QList<Segment *> segments = project->segments();
@@ -272,7 +272,7 @@ void MainWindow::redo()
     // A slice change step moves back (or on) through the slider, as the user would
     const auto goToSliceWithSlider = [this](int slice)
     {
-        SliderPos->setValue(slice + 1);
+        sliderPos->setValue(slice + 1);
     };
     outputObjectsPanel->endRegroupMode(); //the objects it waits to move may change
     if (guiState().active())
@@ -431,30 +431,30 @@ void MainWindow::squareToggled()
     if (guiState().lastMouseX() > 0) guiState().brush().draw(guiState().lastMouseX(), guiState().lastMouseY());
 }
 
-void MainWindow::on_actionSegment_brush_applies_masks_triggered()
+void MainWindow::on_actionSegmentBrushAppliesMasks_triggered()
 {
     const ProjectPtr project = requireProject();
-    const bool applies = actionSegment_brush_applies_masks->isChecked();
+    const bool applies = actionSegmentBrushAppliesMasks->isChecked();
     project->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
     {
         brushSettings.segmentAppliesMasks = applies;
     });
 }
 
-void MainWindow::on_actionIncrease_Size_triggered()
+void MainWindow::on_actionIncreaseSize_triggered()
 {
     brushSize->setValue(brushSize->value() + 1);
 }
 
-void MainWindow::on_actionDecrease_Size_triggered()
+void MainWindow::on_actionDecreaseSize_triggered()
 {
     brushSize->setValue(brushSize->value() - 1);
 }
 
-void MainWindow::on_actionSegment_brush_applies_locks_triggered()
+void MainWindow::on_actionSegmentBrushAppliesLocks_triggered()
 {
     const ProjectPtr project = requireProject();
-    const bool applies = actionSegment_brush_applies_locks->isChecked();
+    const bool applies = actionSegmentBrushAppliesLocks->isChecked();
     project->updateBrushSettings([applies](ProjectBrushSettings &brushSettings)
     {
         brushSettings.segmentAppliesLocks = applies;
@@ -486,12 +486,12 @@ void MainWindow::resetUndo()
 }
 
 /**
- * @brief MainWindow::on_action3D_Brush_toggled
+ * @brief MainWindow::on_action3DBrush_toggled
  * Slot called when the 3D brush mode toggle is changed.
  * Updates brush mode and redraws the brush preview.
  * @param mode  True to enable 3D brush mode, false for 2D mode
  */
-void MainWindow::on_action3D_Brush_toggled(bool mode)
+void MainWindow::on_action3DBrush_toggled(bool mode)
 {
     const ProjectPtr project = requireProject();
     project->updateBrushSettings([&](ProjectBrushSettings &brushSettings)

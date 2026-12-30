@@ -183,7 +183,7 @@ void MainWindow::blockProjectReplacement(bool blocked)
     if (blocked)
     {
         m_enabledBeforeBlocking.clear();
-        for (QAction *action : {actionNew, actionOpen, actionImport, actionMore, menuOpen_Recent->menuAction()})
+        for (QAction *action : {actionNew, actionOpen, actionImport, actionMore, menuOpenRecent->menuAction()})
         {
             m_enabledBeforeBlocking.append(qMakePair(action, action->isEnabled()));
             action->setEnabled(false);
@@ -242,7 +242,7 @@ void MainWindow::start()
     });
 
     loadSliceData(*project, project->currentFile());
-    SliceSelectorList->setCurrentRow(project->currentFile());
+    sliceSelectorList->setCurrentRow(project->currentFile());
 
     project->updateGeometry([sourceWidth](ProjectGeometry &geometry)
     {
@@ -327,14 +327,14 @@ void MainWindow::buildRecentFiles()
     int count = 0;
     //first delete any current menu items under recent
 
-    QList <QAction *> currentactions = menuOpen_Recent->actions();
+    QList <QAction *> currentactions = menuOpenRecent->actions();
 
-    menuOpen_Recent->actions();
+    menuOpenRecent->actions();
 
     foreach (QAction *thisact, currentactions)
     {
         //remove from menu
-        menuOpen_Recent->removeAction(thisact);
+        menuOpenRecent->removeAction(thisact);
         if (thisact->text() != "More...")
         {
             //disconnect
@@ -352,7 +352,7 @@ void MainWindow::buildRecentFiles()
         count++;
         if (count > 9)
         {
-            menuOpen_Recent->addAction(actionMore);
+            menuOpenRecent->addAction(actionMore);
             break;
         }
 
@@ -362,7 +362,7 @@ void MainWindow::buildRecentFiles()
         QAction *recentFileAction = new QAction(name, this);
         recentFileAction->setStatusTip(rf.file);
         connect(recentFileAction, &QAction::triggered, this, &MainWindow::openRecentFile);
-        menuOpen_Recent->addAction(recentFileAction);
+        menuOpenRecent->addAction(recentFileAction);
     }
 
 
@@ -787,7 +787,7 @@ void MainWindow::fileNew()  //create from scratch
     start();
 }
 
-void MainWindow::on_actionChange_downsampling_triggered()
+void MainWindow::on_actionChangeDownsampling_triggered()
 {
     if (!guiState().active()) return;
     ResampleDialog dialog;
@@ -847,17 +847,17 @@ void MainWindow::fixUpStretches()
     //It's OK - modify the box
     for (int i = 0; i < slices.fileCount; i++)
     {
-        SliceSelectorList->item(i)->setText(textForSliceSelectorBox(i));
+        sliceSelectorList->item(i)->setText(textForSliceSelectorBox(i));
     }
 
 }
 
-void MainWindow::on_actionChange_slice_spacing_triggered()
+void MainWindow::on_actionChangeSliceSpacing_triggered()
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     // This is relative slice spacing
-    if (SliceSelectorList->selectedItems().count() == 0)
+    if (sliceSelectorList->selectedItems().count() == 0)
     {
         showMessageBox("No slices selected!");
         return;
@@ -873,7 +873,7 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
     QList<bool> selected;
     for (int i = 0; i < slices.fileCount; i++)
     {
-        selected.append(SliceSelectorList->item(i)->isSelected());
+        selected.append(sliceSelectorList->item(i)->isSelected());
     }
     const double relative = dialog.relative;
     project->updateSlices([&selected, relative](ProjectSlices &slices)
@@ -888,12 +888,12 @@ void MainWindow::on_actionChange_slice_spacing_triggered()
     fixUpStretches();
 }
 
-void MainWindow::on_actionSet_slice_position_triggered()
+void MainWindow::on_actionSetSlicePosition_triggered()
 {
     const ProjectPtr project = requireProject();
     const ProjectSlices slices = project->slices();
     double lowvalue, currentvalue;
-    if (SliceSelectorList->selectedItems().count() == 0)
+    if (sliceSelectorList->selectedItems().count() == 0)
     {
         showMessageBox("No slices selected!");
         return;
@@ -903,7 +903,7 @@ void MainWindow::on_actionSet_slice_position_triggered()
 
     int firstsel = -1;
     for (int i = 0; i < slices.fileCount; i++)
-        if (SliceSelectorList->item(i)->isSelected())
+        if (sliceSelectorList->item(i)->isSelected())
         {
             firstsel = i;
             break;
@@ -929,7 +929,7 @@ void MainWindow::on_actionSet_slice_position_triggered()
         QList<bool> selected;
         for (int i = 0; i < slices.fileCount; i++)
         {
-            selected.append(SliceSelectorList->item(i)->isSelected());
+            selected.append(sliceSelectorList->item(i)->isSelected());
         }
         project->updateSlices([&selected, offset](ProjectSlices &slices)
         {

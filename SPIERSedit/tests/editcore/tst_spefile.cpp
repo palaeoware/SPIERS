@@ -371,7 +371,7 @@ void TestSpeFile::initTestCase()
         }
     });
 
-    window->actionIncremental_sampling->setChecked(true);
+    window->actionIncrementalSampling->setChecked(true);
     window->generationPanel->spinBoxMLSampling->setValue(40);
     window->generationPanel->spinBoxMLDepth->setValue(12);
     window->generationPanel->spinBoxMLTrees->setValue(70);

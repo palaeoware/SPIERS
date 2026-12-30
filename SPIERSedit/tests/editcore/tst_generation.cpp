@@ -359,7 +359,7 @@ void TestGeneration::machineLearningShowsProgressAndCanBeCancelled()
         qApp->removeEventFilter(&watcher);
     });
 
-    Harness::invokeWindowSlot("on_actionCalculate_Features_triggered");
+    Harness::invokeWindowSlot("on_actionCalculateFeatures_triggered");
     Harness::processEvents(100);
     QCOMPARE(watcher.titles, QStringList{QStringLiteral("Calculating Feature Data")});
     QCOMPARE(watcher.slices.size(), sliceCount);
@@ -367,7 +367,7 @@ void TestGeneration::machineLearningShowsProgressAndCanBeCancelled()
     watcher.titles.clear();
     watcher.slices.clear();
     watcher.cancelOnShow = true;
-    Harness::invokeWindowSlot("on_actionCalculate_Features_triggered");
+    Harness::invokeWindowSlot("on_actionCalculateFeatures_triggered");
     Harness::processEvents(100);
     QCOMPARE(watcher.titles, QStringList{QStringLiteral("Calculating Feature Data")});
     QCOMPARE(watcher.slices, QSet<int>{0});
@@ -434,13 +434,13 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
 
     // A preset over existing features asks first
     answer(QMessageBox::No);
-    Harness::invokeWindowSlot("on_actionCT_simpl_triggered");
+    Harness::invokeWindowSlot("on_actionCtSimple_triggered");
     Harness::processEvents(100);
     QCOMPARE(responder->pendingHandlers(), 0);
     record(QStringLiteral("second preset refused"));
     // (Colour simple again: Colour complex is checked by machineLearningPresetsActivateEveryFeature)
     answer(QMessageBox::Yes);
-    Harness::invokeWindowSlot("on_actionColour_simple_triggered");
+    Harness::invokeWindowSlot("on_actionColourSimple_triggered");
     Harness::processEvents(100);
     QCOMPARE(responder->pendingHandlers(), 0);
     record(QStringLiteral("second preset accepted"));
@@ -452,7 +452,7 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
 
     const QString featureFile = Harness::projectRoot() + QStringLiteral("/panel.feat");
     responder->answerNextFileDialog(featureFile);
-    Harness::invokeWindowSlot("on_actionSave_feature_set_triggered");
+    Harness::invokeWindowSlot("on_actionSaveFeatureSet_triggered");
     Harness::processEvents(100);
     QVERIFY(QFile::exists(featureFile));
 
@@ -468,7 +468,7 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
     record(QStringLiteral("last feature deleted"));
 
     responder->answerNextFileDialog(featureFile);
-    Harness::invokeWindowSlot("on_actionLoad_feature_set_triggered");
+    Harness::invokeWindowSlot("on_actionLoadFeatureSet_triggered");
     Harness::processEvents(100);
     record(QStringLiteral("feature set loaded"));
 
@@ -477,9 +477,9 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
     Harness::invokeWindowSlot("on_trainML_clicked");
     Harness::processEvents(200);
     const QStringList before = dumpWorkingFiles(Harness::projectRoot());
-    window->SliceSelectorList->clearSelection();
-    window->SliceSelectorList->item(2)->setSelected(true);
-    window->SliceSelectorList->item(6)->setSelected(true);
+    window->sliceSelectorList->clearSelection();
+    window->sliceSelectorList->item(2)->setSelected(true);
+    window->sliceSelectorList->item(6)->setSelected(true);
     window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
     Harness::processEvents();
     Harness::invokeWindowSlot("on_GenerateButton_clicked");
@@ -510,7 +510,7 @@ void TestGeneration::machineLearningPanelFollowsTheModel()
         box->button(QMessageBox::No)->click();
         return true;
     });
-    Harness::invokeWindowSlot("on_actionRemove_feature_files_triggered");
+    Harness::invokeWindowSlot("on_actionRemoveFeatureFiles_triggered");
     Harness::processEvents(100);
     QCOMPARE(responder->pendingHandlers(), 0);
     QCOMPARE(question, QStringLiteral("This will remove %1 feature cache files - proceed?").arg(cacheFiles));
@@ -583,17 +583,17 @@ void TestGeneration::machineLearningPresetsActivateEveryFeature()
     for (int round = 0; round < 5; round++)
     {
         answer(QMessageBox::No);
-        Harness::invokeWindowSlot("on_actionCT_simpl_triggered");
+        Harness::invokeWindowSlot("on_actionCtSimple_triggered");
         Harness::processEvents(100);
         QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
-        const QStringList missing = applyPreset("on_actionColour_complex_triggered", MLFeaturePresets::Preset::Colour_Complex);
+        const QStringList missing = applyPreset("on_actionColourComplex_triggered", MLFeaturePresets::Preset::Colour_Complex);
         QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("Colour complex, round %1: not active: %2").arg(round).arg(missing.join(QStringLiteral("; ")))));
     }
     const QList<QPair<const char *, MLFeaturePresets::Preset>> presets = {
-        {"on_actionCT_simpl_triggered", MLFeaturePresets::Preset::CT_Simple},
-        {"on_actionCT_complex_triggered", MLFeaturePresets::Preset::CT_Complex},
-        {"on_actionColour_simple_triggered", MLFeaturePresets::Preset::Colour_Simple},
-        {"on_actionColour_complex_triggered", MLFeaturePresets::Preset::Colour_Complex}
+        {"on_actionCtSimple_triggered", MLFeaturePresets::Preset::CT_Simple},
+        {"on_actionCtComplex_triggered", MLFeaturePresets::Preset::CT_Complex},
+        {"on_actionColourSimple_triggered", MLFeaturePresets::Preset::Colour_Simple},
+        {"on_actionColourComplex_triggered", MLFeaturePresets::Preset::Colour_Complex}
     };
     for (const auto &preset : presets)
     {
@@ -631,9 +631,9 @@ void TestGeneration::radialMeasureSamplesTheSelectedSlices()
     Harness::gotoSlice(0);
     const QString before = Harness::currentSliceFingerprint();
 
-    window->SliceSelectorList->clearSelection();
-    window->SliceSelectorList->item(3)->setSelected(true);
-    window->SliceSelectorList->item(7)->setSelected(true);
+    window->sliceSelectorList->clearSelection();
+    window->sliceSelectorList->item(3)->setSelected(true);
+    window->sliceSelectorList->item(7)->setSelected(true);
     Harness::processEvents();
     window->generationPanel->CentreX->setValue(49);
     window->generationPanel->CentreY->setValue(37);
@@ -677,10 +677,10 @@ void lockPixelsOnSlice(int slice)
 void measureRadialOn(const QList<int> &slices)
 {
     MainWindow *window = Harness::window();
-    window->SliceSelectorList->clearSelection();
+    window->sliceSelectorList->clearSelection();
     for (int slice : slices)
     {
-        window->SliceSelectorList->item(slice)->setSelected(true);
+        window->sliceSelectorList->item(slice)->setSelected(true);
     }
     Harness::processEvents();
     // The centre on the locked square, so the middle region is sampled
@@ -1064,7 +1064,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     window->generationPanel->BoostAdjustSpinBox->setValue(2);
     window->generationPanel->CheckBoxRangeHardFill->setChecked(true);
     window->generationPanel->CheckBoxRangeSelectedOnly->setChecked(true);
-    window->actionHidden_masks_locked_for_generation->trigger();
+    window->actionHiddenMasksLockedForGeneration->trigger();
     window->generationPanel->spinGradientsDistMinEffect->setValue(3);
     window->generationPanel->spinGradientsDistMaxEffect->setValue(20);
     window->generationPanel->spinGradientsDistMin->setValue(5);
@@ -1119,7 +1119,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     QCOMPARE(window->generationPanel->BoostAdjustSpinBox->value(), 2);
     QVERIFY(window->generationPanel->CheckBoxRangeHardFill->isChecked());
     QVERIFY(window->generationPanel->CheckBoxRangeSelectedOnly->isChecked());
-    QVERIFY(window->actionHidden_masks_locked_for_generation->isChecked());
+    QVERIFY(window->actionHiddenMasksLockedForGeneration->isChecked());
     QStringList gradientBoxes;
     gradientBoxes << QStringLiteral("Gradient boxes = %1 %2 %3 %4 %5")
                   .arg(window->generationPanel->spinGradientsDistMinEffect->value()).arg(window->generationPanel->spinGradientsDistMaxEffect->value())
@@ -1130,7 +1130,7 @@ void TestGeneration::generationSettingsReachGenerationAndFile()
     // Back to the defaults for the tests that follow
     window->generationPanel->CheckBoxRangeHardFill->setChecked(false);
     window->generationPanel->CheckBoxRangeSelectedOnly->setChecked(false);
-    window->actionHidden_masks_locked_for_generation->trigger();
+    window->actionHiddenMasksLockedForGeneration->trigger();
 }
 
 /**
@@ -1386,8 +1386,8 @@ void TestGeneration::machineLearningRebuildsADamagedCacheFile()
     const auto generateSlice2 = [window]()
     {
         window->mlInterface()->resetCachedData(); // nothing kept in memory: the files are read
-        window->SliceSelectorList->clearSelection();
-        window->SliceSelectorList->item(2)->setSelected(true);
+        window->sliceSelectorList->clearSelection();
+        window->sliceSelectorList->item(2)->setSelected(true);
         window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
         Harness::processEvents();
         Harness::invokeWindowSlot("on_GenerateButton_clicked");
@@ -1529,8 +1529,8 @@ void TestGeneration::machineLearningSkipsAnUnreadableSourceImage()
     };
     const auto generateSlice4 = [window]()
     {
-        window->SliceSelectorList->clearSelection();
-        window->SliceSelectorList->item(4)->setSelected(true);
+        window->sliceSelectorList->clearSelection();
+        window->sliceSelectorList->item(4)->setSelected(true);
         window->generationPanel->tabWidget->setCurrentIndex(static_cast<int>(GenerationMethod::MachineLearning));
         Harness::processEvents();
         Harness::invokeWindowSlot("on_GenerateButton_clicked");

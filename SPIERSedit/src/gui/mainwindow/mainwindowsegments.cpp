@@ -35,7 +35,7 @@
 #include <QTextStream>
 #include <QTime>
 
-void MainWindow::on_actionLock_selected_segments_triggered()
+void MainWindow::on_actionLockSelectedSegments_triggered()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Lock segments"));
@@ -47,7 +47,7 @@ void MainWindow::on_actionLock_selected_segments_triggered()
     }
 }
 
-void MainWindow::on_actionUnlock_selected_segments_triggered()
+void MainWindow::on_actionUnlockSelectedSegments_triggered()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Unlock segments"));
@@ -59,7 +59,7 @@ void MainWindow::on_actionUnlock_selected_segments_triggered()
     }
 }
 
-void MainWindow::on_actionActivate_selected_segments_triggered()
+void MainWindow::on_actionActivateSelectedSegments_triggered()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Activate segments"));
@@ -76,7 +76,7 @@ void MainWindow::on_actionActivate_selected_segments_triggered()
     previewWidget3D->rebuildAll();
 }
 
-void MainWindow::on_actionDeactivate_selected_segments_triggered()
+void MainWindow::on_actionDeactivateSelectedSegments_triggered()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Deactivate segments"));
@@ -93,12 +93,12 @@ void MainWindow::on_actionDeactivate_selected_segments_triggered()
     previewWidget3D->rebuildAll();
 }
 
-void MainWindow::on_actionCreate_new_segment_triggered()
+void MainWindow::on_actionCreateNewSegment_triggered()
 {
     segmentsPanel->on_SegmentAdd_pressed();
 }
 
-void MainWindow::on_actionDelete_selected_segments_triggered()
+void MainWindow::on_actionDeleteSelectedSegments_triggered()
 {
     segmentsPanel->on_SegmentDelete_pressed();
 }

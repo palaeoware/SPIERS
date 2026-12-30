@@ -165,7 +165,7 @@ void stroke(const QList<QPoint> &points, Qt::MouseButton button = Qt::LeftButton
 void addCurveNode(const QPoint &point)
 {
     sendMouse(QEvent::GraphicsSceneMouseMove, point, Qt::NoButton);
-    Harness::window()->actionAdd_new_point->trigger();
+    Harness::window()->actionAddNewPoint->trigger();
     Harness::processEvents();
 }
 
@@ -279,7 +279,7 @@ void answerColourDialog(const QColor &colour)
  **/
 void selectSlices(int first, int last)
 {
-    QListWidget *list = Harness::window()->SliceSelectorList;
+    QListWidget *list = Harness::window()->sliceSelectorList;
     list->clearSelection();
     for (int i = first; i <= last && i < list->count(); i++)
     {
@@ -427,17 +427,17 @@ void TestRealData::openAndNavigate()
         for (int i = 0; i < slices.count(); i++)
         {
             // Slider (numbered from 1)
-            window->SliderPos->setValue(slices.at(i) + 1);
+            window->sliderPos->setValue(slices.at(i) + 1);
             Harness::processEvents();
             QCOMPARE(requireProject()->currentFile(), slices.at(i));
             QCOMPARE(Harness::currentSliceFingerprint(), first.at(i));
             // Slice list
-            window->SliceSelectorList->setCurrentRow(slices.at(i));
+            window->sliceSelectorList->setCurrentRow(slices.at(i));
             Harness::processEvents();
             QCOMPARE(Harness::currentSliceFingerprint(), first.at(i));
         }
         // The spin box
-        window->PosSpinBox->setValue(count / 2 + 1);
+        window->posSpinBox->setValue(count / 2 + 1);
         Harness::processEvents();
         QCOMPARE(requireProject()->currentFile(), count / 2);
         QCOMPARE(Harness::currentSliceFingerprint(), first.at(3));
@@ -445,7 +445,7 @@ void TestRealData::openAndNavigate()
         // Fast scrolling through a run of slices
         for (int slice = 0; slice < qMin(count, 60); slice++)
         {
-            window->PosSpinBox->setValue(slice + 1);
+            window->posSpinBox->setValue(slice + 1);
             QCoreApplication::processEvents();
         }
         Harness::processEvents();
@@ -489,7 +489,7 @@ void TestRealData::brushModesUndoRedo()
     {
         for (bool square : {true, false})
         {
-            setAction(window->action3D_Brush, threeD);
+            setAction(window->action3DBrush, threeD);
             setAction(window->actionSquare, square);
             QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 9));
             for (const Mode &mode : modes)
@@ -535,7 +535,7 @@ void TestRealData::brushModesUndoRedo()
             }
         }
     }
-    setAction(window->action3D_Brush, false);
+    setAction(window->action3DBrush, false);
 
     // Several undo steps in a row, across slice changes
     setAction(window->actionMask, true);
@@ -657,7 +657,7 @@ void TestRealData::objectsAndCurves()
     {
         Harness::window()->curvesPanel->item(i)->setSelected(i == curve);
     }
-    invoke("on_actionCreate_mask_from_curve_triggered");
+    invoke("on_actionCreateMaskFromCurve_triggered");
     QVERIFY2(fingerprintOf(curveSlices.first()) != before, "Create mask from curve changed nothing");
     setAction(window->actionMask, true);
 
@@ -884,7 +884,7 @@ void TestRealData::threeDBrushOnCalibratedData()
     invoke("on_MaskAdd_pressed");
     requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     setAction(window->actionMask, true);
-    setAction(window->action3D_Brush, true);
+    setAction(window->action3DBrush, true);
     QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 11));
 
     // Reach in slices: the brush radius (working pixels) converted to mm, then to slices
@@ -902,7 +902,7 @@ void TestRealData::threeDBrushOnCalibratedData()
     qInfo().noquote() << QStringLiteral("%1 (%2 pixels/mm, %3 slices/mm): 3D stroke reaching %4 slices each way took %5")
                       .arg(QFileInfo(calibrated).fileName()).arg(requireProject()->pixPerMM()).arg(requireProject()->slicePerMM())
                       .arg(reach, 0, 'f', 1).arg(seconds(timer));
-    setAction(window->action3D_Brush, false);
+    setAction(window->action3DBrush, false);
 
     QVERIFY2(fingerprintOf(centre + inside) != insideBefore, "the 3D stroke did not reach a slice inside its radius");
     QVERIFY2(fingerprintOf(centre + outside) == outsideBefore, "the 3D stroke reached a slice outside its radius");
@@ -954,7 +954,7 @@ void TestRealData::longThreeDDragOnLargeData()
         setAction(window->actionSegment, true);
     }
     setAction(window->actionSquare, false);
-    setAction(window->action3D_Brush, true);
+    setAction(window->action3DBrush, true);
     QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, brushSize));
 
     // Reach in slices, as in threeDBrushOnCalibratedData; sample slices inside it, both sides of the centre
@@ -1044,7 +1044,7 @@ void TestRealData::longThreeDDragOnLargeData()
     {
         QVERIFY2(fingerprintOf(slice) == before.value(slice), qPrintable(QStringLiteral("Undo left slice %1 painted").arg(slice)));
     }
-    setAction(window->action3D_Brush, false);
+    setAction(window->action3DBrush, false);
 
     const ProjectGeometry geometry = requireProject()->geometry();
     auto yesNo = [](bool shown)
@@ -1119,7 +1119,7 @@ void TestRealData::previewWhilePainting()
         window->preview3DZMaxSpin->setValue(window->preview3DZMaxSpin->maximum());
 
         // Paint while rebuilding, with the 2D brush (a project can be saved with the 3D brush on)
-        setAction(window->action3D_Brush, false);
+        setAction(window->action3DBrush, false);
         invoke("on_MaskAdd_pressed");
         requireProject()->setSelectedMask(requireProject()->maxUsedMask());
         setAction(window->actionMask, true);
@@ -1206,13 +1206,13 @@ void TestRealData::exportEverything()
     {
         const QString path = m_exportRoot + QLatin1Char('/') + name;
         QFile::remove(path);
-        window->actionUse_Old_Exporting_Code->setChecked(legacy);
+        window->actionUseOldExportingCode->setChecked(legacy);
         DialogResponder::instance()->answerNextFileDialog(path);
         QElapsedTimer timer;
         timer.start();
-        Harness::invokeWindowSlot("on_actionOutput_SPIERSview_triggered");
+        Harness::invokeWindowSlot("on_actionOutputSPIERSview_triggered");
         Harness::processEvents();
-        window->actionUse_Old_Exporting_Code->setChecked(false);
+        window->actionUseOldExportingCode->setChecked(false);
         qInfo().noquote() << QStringLiteral("%1 export took %2, %3 bytes").arg(name, seconds(timer)).arg(QFileInfo(path).size());
         QFile file(path);
         return file.open(QIODevice::ReadOnly) ? shortHash(file.readAll()) : QString();
@@ -1233,10 +1233,10 @@ void TestRealData::exportEverything()
         static_cast<QDialog *>(widget)->reject();
         return true;
     });
-    invoke("on_actionExport_DXF_triggered");
+    invoke("on_actionExportDXF_triggered");
 
     DialogResponder::instance()->reset();
-    invoke("on_actionMeasure_Volumes_triggered");
+    invoke("on_actionMeasureVolumes_triggered");
     QVERIFY2(!DialogResponder::instance()->messages().isEmpty(), "Measure Volumes showed no result");
     const QString volumes = DialogResponder::instance()->messages().join(QStringLiteral(" | "));
     qInfo().noquote() << QStringLiteral("Measure Volumes: ") + volumes.left(300);
@@ -1256,11 +1256,11 @@ void TestRealData::exportEverything()
         if (QDir(imageFolder).entryList({QStringLiteral("*.png")}, QDir::Files).count() >= 15)
         {
             cancel.stop();
-            Harness::invokeWindowSlot("on_actionOutput_visible_image_set_triggered");
+            Harness::invokeWindowSlot("on_actionOutputVisibleImageSet_triggered");
         }
     });
     cancel.start(20);
-    invoke("on_actionOutput_visible_image_set_triggered");
+    invoke("on_actionOutputVisibleImageSet_triggered");
     cancel.stop();
     const int images = QDir(imageFolder).entryList({QStringLiteral("*.png")}, QDir::Files).count();
     qInfo().noquote() << QStringLiteral("image set: %1 images written before cancel").arg(images);

@@ -79,11 +79,11 @@ void MainWindow::boostAdjustSpinBoxChanged(int v)
     });
 }
 
-void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
+void MainWindow::on_actionHiddenMasksLockedForGeneration_triggered()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Lock hidden masks for generation"));
-    const bool locked = actionHidden_masks_locked_for_generation->isChecked();
+    const bool locked = actionHiddenMasksLockedForGeneration->isChecked();
     project->updateGenerationSettings([locked](ProjectGenerationSettings &generation)
     {
         generation.hiddenMasksLocked = locked;
@@ -128,7 +128,7 @@ void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
         const QSignalBlocker boostAdjustBlocker(generationPanel->BoostAdjustSpinBox);
         const QSignalBlocker selectedOnlyBlocker(generationPanel->CheckBoxRangeSelectedOnly);
         const QSignalBlocker hardFillBlocker(generationPanel->CheckBoxRangeHardFill);
-        const QSignalBlocker hiddenMasksBlocker(actionHidden_masks_locked_for_generation);
+        const QSignalBlocker hiddenMasksBlocker(actionHiddenMasksLockedForGeneration);
         const QSignalBlocker densityBlocker(generationPanel->spinGradientsPointDensity);
         const QSignalBlocker minDistBlocker(generationPanel->spinGradientsDistMin);
         const QSignalBlocker maxDistBlocker(generationPanel->spinGradientsDistMax);
@@ -143,7 +143,7 @@ void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
         generationPanel->BoostAdjustSpinBox->setValue(settings.project.lceAdjust);
         generationPanel->CheckBoxRangeSelectedOnly->setChecked(settings.project.rangeSelectedOnly);
         generationPanel->CheckBoxRangeHardFill->setChecked(settings.project.rangeHardFill);
-        actionHidden_masks_locked_for_generation->setChecked(settings.project.hiddenMasksLocked);
+        actionHiddenMasksLockedForGeneration->setChecked(settings.project.hiddenMasksLocked);
         setGradientDensity(settings.project.gradientDensity);
         setGradientMinDist(settings.project.gradientMinDist);
         setGradientMaxDist(settings.project.gradientMaxDist);
@@ -155,12 +155,12 @@ void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
     doGradientsUpdate();
 }
 
-void MainWindow::on_actionCalculate_Features_triggered()
+void MainWindow::on_actionCalculateFeatures_triggered()
 {
     m_mlInterface->calculateFeatureData(selectedSlices());
 }
 
-void MainWindow::on_actionSave_feature_set_triggered()
+void MainWindow::on_actionSaveFeatureSet_triggered()
 {
     const ProjectPtr project = requireProject();
     const QString filename = QFileDialog::getSaveFileName(this, "Save feature-set", MLFileIO::getWorkingPath(*project), "FEAT files (*.feat)");
@@ -171,7 +171,7 @@ void MainWindow::on_actionSave_feature_set_triggered()
     m_mlInterface->saveFeaturesToFile(filename);
 }
 
-void MainWindow::on_actionLoad_feature_set_triggered()
+void MainWindow::on_actionLoadFeatureSet_triggered()
 {
     const ProjectPtr project = requireProject();
     const QString filename = QFileDialog::getOpenFileName(this, "Load feature-set", MLFileIO::getWorkingPath(*project), "FEAT files (*.feat)");
@@ -182,7 +182,7 @@ void MainWindow::on_actionLoad_feature_set_triggered()
     m_mlInterface->loadFeaturesFromFile(filename);
 }
 
-void MainWindow::on_actionRemove_feature_files_triggered()
+void MainWindow::on_actionRemoveFeatureFiles_triggered()
 {
     m_mlInterface->removeAllCacheFiles(false, [this](int fileCount)
     {
@@ -196,34 +196,34 @@ void MainWindow::on_actionRemove_feature_files_triggered()
     });
 }
 
-void MainWindow::on_actionClear_sample_triggered()
+void MainWindow::on_actionClearSample_triggered()
 {
     m_mlInterface->resetRFAndSample();
 }
 
-void MainWindow::on_actionCT_simpl_triggered()
+void MainWindow::on_actionCtSimple_triggered()
 {
     applyMLPreset(MLFeaturePresets::Preset::CT_Simple);
 }
 
-void MainWindow::on_actionCT_complex_triggered()
+void MainWindow::on_actionCtComplex_triggered()
 {
     applyMLPreset(MLFeaturePresets::Preset::CT_Complex);
 }
 
-void MainWindow::on_actionColour_simple_triggered()
+void MainWindow::on_actionColourSimple_triggered()
 {
     applyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
 }
 
-void MainWindow::on_actionColour_complex_triggered()
+void MainWindow::on_actionColourComplex_triggered()
 {
     applyMLPreset(MLFeaturePresets::Preset::Colour_Complex);
 }
 
-void MainWindow::on_actionMLAuto_Update_triggered()
+void MainWindow::on_actionMLAutoUpdate_triggered()
 {
-    m_mlInterface->sampleAndTrain(selectedSlices(), actionIncremental_sampling->isChecked(), true);
+    m_mlInterface->sampleAndTrain(selectedSlices(), actionIncrementalSampling->isChecked(), true);
 }
 
 void MainWindow::setUpGenerationToolbox(int s)
@@ -245,7 +245,7 @@ void MainWindow::genButton()
     generationPanel->on_GenerateButton_clicked();
 }
 
-void MainWindow::on_actionDistribute_over_range_triggered()
+void MainWindow::on_actionDistributeOverRange_triggered()
 {
     const ProjectPtr project = requireProject();
     CommandStep undoStep(this, QStringLiteral("Distribute segments over range"));

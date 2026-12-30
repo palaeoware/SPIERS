@@ -485,7 +485,7 @@ void TestProjectLifecycle::dockSidesCanBeDraggedWiderAndNarrower()
  **/
 void TestProjectLifecycle::projectControlsWaitForAProject()
 {
-    const QStringList projectMenus = {QStringLiteral("menuMode"), QStringLiteral("menuSlice_Spacing"), QStringLiteral("menuOutput"),
+    const QStringList projectMenus = {QStringLiteral("menuMode"), QStringLiteral("menuSliceSpacing"), QStringLiteral("menuOutput"),
                                       QStringLiteral("menuUndo"), QStringLiteral("menuBrush"), QStringLiteral("menuMasks"),
                                       QStringLiteral("menuSegments"), QStringLiteral("menuCurves"), QStringLiteral("menuML")
                                      };
@@ -554,17 +554,17 @@ void TestProjectLifecycle::panelTreeNameColumnsFillTheTree()
         wasVisible << dock->isVisible();
         dock->setVisible(true);
     }
-    const int outputTab = window->OutputTabs->currentIndex();
+    const int outputTab = window->outputTabs->currentIndex();
     auto restore = qScopeGuard([&docks, &wasVisible, window, outputTab]()
     {
         for (int i = 0; i < docks.count(); i++)
         {
             docks[i]->setVisible(wasVisible[i]);
         }
-        window->OutputTabs->setCurrentIndex(outputTab);
+        window->outputTabs->setCurrentIndex(outputTab);
         QCoreApplication::processEvents();
     });
-    window->OutputTabs->setCurrentWidget(window->outputObjectsPanel);
+    window->outputTabs->setCurrentWidget(window->outputObjectsPanel);
     auto settle = []()
     {
         for (int i = 0; i < 5; i++)
@@ -703,8 +703,8 @@ void TestProjectLifecycle::panelCloseButtonUnticksItsMenuItem()
         bool (*shown)(const ProjectPanelSettings &); /// The project's setting for the panel, or null if it has none
     };
     const QList<Panel> panels = {
-        {window->dockWidget_Main, window->actionMain_Toolbox, [](const ProjectPanelSettings &p) { return p.showToolbox; }},
-        {window->SliceSelector, window->actionSlice_Selector, [](const ProjectPanelSettings &p) { return p.showSliceSelector; }},
+        {window->dockWidget_Main, window->actionMainToolbox, [](const ProjectPanelSettings &p) { return p.showToolbox; }},
+        {window->SliceSelector, window->actionSliceSelector, [](const ProjectPanelSettings &p) { return p.showSliceSelector; }},
         {window->dockWidget_Generate, window->actionGeneration, [](const ProjectPanelSettings &p) { return p.showGeneration; }},
         {window->DockMasksSettings, window->actionMasks, [](const ProjectPanelSettings &p) { return p.showMasks; }},
         {window->DockSegmentsSettings, window->actionSegments, [](const ProjectPanelSettings &p) { return p.showSegments; }},
@@ -949,7 +949,7 @@ void TestProjectLifecycle::imageSetExportBlocksReplacingTheProject()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     MainWindow *window = Harness::window();
     const QList<QAction *> replacing = {window->actionNew, window->actionOpen, window->actionImport, window->actionMore,
-                                        window->menuOpen_Recent->menuAction()};
+                                        window->menuOpenRecent->menuAction()};
     auto enabledStates = [&replacing]()
     {
         QStringList states;
@@ -971,11 +971,11 @@ void TestProjectLifecycle::imageSetExportBlocksReplacingTheProject()
         {
             watch.stop();
             during = enabledStates();
-            Harness::invokeWindowSlot("on_actionOutput_visible_image_set_triggered"); //cancel
+            Harness::invokeWindowSlot("on_actionOutputVisibleImageSet_triggered"); //cancel
         }
     });
     watch.start(10);
-    Harness::invokeWindowSlot("on_actionOutput_visible_image_set_triggered");
+    Harness::invokeWindowSlot("on_actionOutputVisibleImageSet_triggered");
     watch.stop();
     DialogResponder::instance()->reset();
 
@@ -1123,7 +1123,7 @@ void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
     }
     GenerationPanel *panel = window->generationPanel;
     const QByteArray layoutBefore = window->saveState();
-    const bool incrementalBefore = window->actionIncremental_sampling->isChecked();
+    const bool incrementalBefore = window->actionIncrementalSampling->isChecked();
     const int samplingBefore = panel->spinBoxMLSampling->value();
     const int depthBefore = panel->spinBoxMLDepth->value();
     const int treesBefore = panel->spinBoxMLTrees->value();
@@ -1146,7 +1146,7 @@ void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
         docks.sort();
         return {
             when + QStringLiteral(" ML = incremental %1, sampling %2, depth %3, trees %4, minimum %5")
-            .arg(window->actionIncremental_sampling->isChecked()).arg(panel->spinBoxMLSampling->value()).arg(panel->spinBoxMLDepth->value())
+            .arg(window->actionIncrementalSampling->isChecked()).arg(panel->spinBoxMLSampling->value()).arg(panel->spinBoxMLDepth->value())
             .arg(panel->spinBoxMLTrees->value()).arg(panel->spinBoxMinSampleCount->value()),
             when + QStringLiteral(" features = ") + features.join(QStringLiteral(", ")),
             when + QStringLiteral(" docks = ") + docks.join(QStringLiteral(" "))};
@@ -1160,7 +1160,7 @@ void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
     QVERIFY2(Harness::createProject(first, 2, &error), qPrintable(error));
     QStringList lines = state(QStringLiteral("new"));
 
-    window->actionIncremental_sampling->setChecked(!incrementalBefore);
+    window->actionIncrementalSampling->setChecked(!incrementalBefore);
     panel->spinBoxMLSampling->setValue(35);
     panel->spinBoxMLDepth->setValue(17);
     panel->spinBoxMLTrees->setValue(120);
@@ -1182,7 +1182,7 @@ void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
     QVERIFY2(Harness::createProject(second, 2, &error), qPrintable(error));
     lines += state(QStringLiteral("other-new"));
     // Other values in the other project, so reopening has to restore them
-    window->actionIncremental_sampling->setChecked(incrementalBefore);
+    window->actionIncrementalSampling->setChecked(incrementalBefore);
     panel->spinBoxMLSampling->setValue(60);
     panel->spinBoxMLDepth->setValue(25);
     panel->spinBoxMLTrees->setValue(300);
@@ -1198,7 +1198,7 @@ void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
 
     // Back to how the window was, for the tests that follow
     window->restoreState(layoutBefore);
-    window->actionIncremental_sampling->setChecked(incrementalBefore);
+    window->actionIncrementalSampling->setChecked(incrementalBefore);
     panel->spinBoxMLSampling->setValue(samplingBefore);
     panel->spinBoxMLDepth->setValue(depthBefore);
     panel->spinBoxMLTrees->setValue(treesBefore);
@@ -1600,7 +1600,7 @@ void TestProjectLifecycle::olderFileWithoutSegmentBrushLocksUnticksIt()
         {
             brushSettings.segmentAppliesLocks = applies;
         });
-        window->actionSegment_brush_applies_locks->setChecked(applies);
+        window->actionSegmentBrushAppliesLocks->setChecked(applies);
     };
     auto readFile = [](const QString &name)
     {
@@ -1647,7 +1647,7 @@ void TestProjectLifecycle::olderFileWithoutSegmentBrushLocksUnticksIt()
 
     QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
     QCOMPARE(requireProject()->brushSettings().segmentAppliesLocks, false);
-    QCOMPARE(window->actionSegment_brush_applies_locks->isChecked(), false);
+    QCOMPARE(window->actionSegmentBrushAppliesLocks->isChecked(), false);
 
     // File > New starts with it off too
     setAppliesLocks(true);
@@ -1657,7 +1657,7 @@ void TestProjectLifecycle::olderFileWithoutSegmentBrushLocksUnticksIt()
     newSpec.seed = 63;
     QVERIFY2(Harness::createProject(newSpec, 1, &error), qPrintable(error));
     QCOMPARE(requireProject()->brushSettings().segmentAppliesLocks, false);
-    QCOMPARE(window->actionSegment_brush_applies_locks->isChecked(), false);
+    QCOMPARE(window->actionSegmentBrushAppliesLocks->isChecked(), false);
 }
 
 /**
@@ -3013,7 +3013,7 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
     spec.zSparsity = 2;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
-    QListWidget *sliceList = Harness::window()->SliceSelectorList;
+    QListWidget *sliceList = Harness::window()->sliceSelectorList;
     const auto selectOnly = [sliceList](const QList<int> &rows)
     {
         sliceList->clearSelection();
@@ -3037,7 +3037,7 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
         dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
         return true;
     });
-    Harness::invokeWindowSlot("on_actionChange_slice_spacing_triggered");
+    Harness::invokeWindowSlot("on_actionChangeSliceSpacing_triggered");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
 
@@ -3054,7 +3054,7 @@ void TestProjectLifecycle::sliceSpacingFollowsTheProject()
         dialog->accept();
         return true;
     });
-    Harness::invokeWindowSlot("on_actionSet_slice_position_triggered");
+    Harness::invokeWindowSlot("on_actionSetSlicePosition_triggered");
     Harness::processEvents();
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     sliceList->clearSelection();
@@ -3088,15 +3088,15 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     MainWindow *window = Harness::window();
     Harness::gotoSlice(2);
 
-    window->ZoomSpinBox->setValue(250);
+    window->zoomSpinBox->setValue(250);
     window->mainToolboxPanel->TransSlider->setValue(7);
-    window->actionToggle_Source->trigger();   // remembers 7, shows the source fully
+    window->actionToggleSource->trigger();   // remembers 7, shows the source fully
     window->mainToolboxPanel->MinSlider->setValue(20);
     window->mainToolboxPanel->MaxSlider->setValue(200);
     window->actionThreshold->trigger();
     window->actionShowMasks->trigger();
     window->actionShowSegs->trigger();
-    window->actionShow_position_slice_selector->trigger();
+    window->actionShowPositionSliceSelector->trigger();
     window->outputSettingsPanel->Edge_Down_MM->setValue(1.5);
     window->outputSettingsPanel->Edge_Left_MM->setValue(-2.25);
     requireProject()->updateDisplaySettings([](ProjectDisplaySettings &display)
@@ -3116,7 +3116,7 @@ void TestProjectLifecycle::displaySettingsSurviveSaveAndReopen()
     Harness::saveProject();
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
     VERIFY_GOLDEN(QStringLiteral("lifecycle_display_reopened_state"), dumpProjectState(Harness::projectRoot()));
-    QCOMPARE(window->ZoomSpinBox->value(), 250);
+    QCOMPARE(window->zoomSpinBox->value(), 250);
     QCOMPARE(window->mainToolboxPanel->TransSlider->value(), 15);
     QCOMPARE(window->mainToolboxPanel->MinSlider->value(), 20);
     QCOMPARE(window->mainToolboxPanel->MaxSlider->value(), 200);
@@ -3143,14 +3143,14 @@ void TestProjectLifecycle::zoomBoxAcceptsAnyPercentage()
 
     for (int percent : {50, 250, 100})
     {
-        window->ZoomSpinBox->setValue(percent);
+        window->zoomSpinBox->setValue(percent);
         Harness::processEvents();
         const QString row = QStringLiteral("typed %1%: ").arg(percent);
         QVERIFY2(qFuzzyCompare(window->graphicsView->transform().m11(), percent / 100.0),
                  qPrintable(row + QStringLiteral("view scale %1").arg(window->graphicsView->transform().m11())));
-        QVERIFY2(window->ZoomSpinBox->value() == percent, qPrintable(row + QStringLiteral("box shows %1").arg(window->ZoomSpinBox->value())));
+        QVERIFY2(window->zoomSpinBox->value() == percent, qPrintable(row + QStringLiteral("box shows %1").arg(window->zoomSpinBox->value())));
         const int slider = static_cast<int>((log10(static_cast<double>(percent)) - 1.0) * 500.0);
-        QVERIFY2(window->ZoomSlider->value() == slider, qPrintable(row + QStringLiteral("slider at %1, not %2").arg(window->ZoomSlider->value()).arg(slider)));
+        QVERIFY2(window->zoomSlider->value() == slider, qPrintable(row + QStringLiteral("slider at %1, not %2").arg(window->zoomSlider->value()).arg(slider)));
     }
 }
 
@@ -3177,8 +3177,8 @@ void TestProjectLifecycle::panelVisibilitySurvivesSaveAndReopen()
         QWidget *widget;
     };
     const QList<Panel> panels = {
-        {window->actionMain_Toolbox, window->dockWidget_Main},
-        {window->actionSlice_Selector, window->SliceSelector},
+        {window->actionMainToolbox, window->dockWidget_Main},
+        {window->actionSliceSelector, window->SliceSelector},
         {window->actionGeneration, window->dockWidget_Generate},
         {window->actionMasks, window->DockMasksSettings},
         {window->actionSegments, window->DockSegmentsSettings},
@@ -3202,9 +3202,9 @@ void TestProjectLifecycle::panelVisibilitySurvivesSaveAndReopen()
                 panels[i].action->trigger();
             }
         }
-        if (window->actionHistogram_shows_selected->isChecked())
+        if (window->actionHistogramShowsSelected->isChecked())
         {
-            window->actionHistogram_shows_selected->trigger();
+            window->actionHistogramShowsSelected->trigger();
         }
         Harness::processEvents();
     });
@@ -3213,7 +3213,7 @@ void TestProjectLifecycle::panelVisibilitySurvivesSaveAndReopen()
     {
         panel.action->trigger();
     }
-    window->actionHistogram_shows_selected->trigger();
+    window->actionHistogramShowsSelected->trigger();
     Harness::processEvents();
     for (int i = 0; i < panels.size(); i++)
     {
@@ -3229,7 +3229,7 @@ void TestProjectLifecycle::panelVisibilitySurvivesSaveAndReopen()
         QVERIFY2(panels[i].action->isChecked() != before[i], qPrintable(QStringLiteral("reopened ") + panels[i].action->objectName()));
         QVERIFY2(panels[i].widget->isHidden() == before[i], qPrintable(QStringLiteral("reopened ") + panels[i].widget->objectName()));
     }
-    QVERIFY(window->actionHistogram_shows_selected->isChecked());
+    QVERIFY(window->actionHistogramShowsSelected->isChecked());
 }
 
 /**
@@ -3340,9 +3340,9 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
     window->mainToolboxPanel->SpinDown->setValue(17);
     window->mainToolboxPanel->SpinSoft->setValue(4);
     window->actionSquare->trigger();                      // round brush
-    window->action3D_Brush->trigger();                    // 3D brush on
-    window->actionSegment_brush_applies_masks->trigger();
-    window->actionSegment_brush_applies_locks->trigger();
+    window->action3DBrush->trigger();                    // 3D brush on
+    window->actionSegmentBrushAppliesMasks->trigger();
+    window->actionSegmentBrushAppliesLocks->trigger();
     requireProject()->updateBrushSettings([](ProjectBrushSettings &brushSettings)
     {
         brushSettings.sizeY = 7;
@@ -3359,9 +3359,9 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
         lines << QStringLiteral("Size box = %1").arg(brushSize->value());
         lines << QStringLiteral("Bright boxes = %1 %2 %3").arg(window->mainToolboxPanel->SpinUp->value()).arg(window->mainToolboxPanel->SpinDown->value()).arg(window->mainToolboxPanel->SpinSoft->value());
         lines << QStringLiteral("Square ticked = %1").arg(window->actionSquare->isChecked());
-        lines << QStringLiteral("3D brush ticked = %1").arg(window->action3D_Brush->isChecked());
-        lines << QStringLiteral("Applies masks ticked = %1").arg(window->actionSegment_brush_applies_masks->isChecked());
-        lines << QStringLiteral("Applies locks ticked = %1").arg(window->actionSegment_brush_applies_locks->isChecked());
+        lines << QStringLiteral("3D brush ticked = %1").arg(window->action3DBrush->isChecked());
+        lines << QStringLiteral("Applies masks ticked = %1").arg(window->actionSegmentBrushAppliesMasks->isChecked());
+        lines << QStringLiteral("Applies locks ticked = %1").arg(window->actionSegmentBrushAppliesLocks->isChecked());
         lines << QStringLiteral("Brush pixels = %1").arg(guiState().brush().pixelCount);
         return lines;
     };
@@ -3373,21 +3373,21 @@ void TestProjectLifecycle::brushSettingsSurviveSaveAndReopen()
     VERIFY_GOLDEN(QStringLiteral("lifecycle_brush_reopened_shown"), shown());
 
     // Back to the harness's brush (2D square, size 5), and the menu ticks off
-    if (window->action3D_Brush->isChecked())
+    if (window->action3DBrush->isChecked())
     {
-        window->action3D_Brush->trigger();
+        window->action3DBrush->trigger();
     }
     if (!window->actionSquare->isChecked())
     {
         window->actionSquare->trigger();
     }
-    if (window->actionSegment_brush_applies_masks->isChecked())
+    if (window->actionSegmentBrushAppliesMasks->isChecked())
     {
-        window->actionSegment_brush_applies_masks->trigger();
+        window->actionSegmentBrushAppliesMasks->trigger();
     }
-    if (window->actionSegment_brush_applies_locks->isChecked())
+    if (window->actionSegmentBrushAppliesLocks->isChecked())
     {
-        window->actionSegment_brush_applies_locks->trigger();
+        window->actionSegmentBrushAppliesLocks->trigger();
     }
     brushSize->setValue(5);
 }
@@ -3458,9 +3458,9 @@ void TestProjectLifecycle::editingOptionsSurviveSaveAndReopen()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     MainWindow *window = Harness::window();
 
-    window->actionCurve_markers_as_crosses->trigger();
-    window->actionLock_curve_shape->trigger();
-    window->actionMask_Advance_slice_after_copy_operation->trigger();
+    window->actionCurveMarkersAsCrosses->trigger();
+    window->actionLockCurveShape->trigger();
+    window->actionMaskAdvanceSliceAfterCopyOperation->trigger();
     requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
     {
         options.segmentsLocked = true;
@@ -3470,10 +3470,10 @@ void TestProjectLifecycle::editingOptionsSurviveSaveAndReopen()
     auto ticks = [window]()
     {
         QStringList lines;
-        lines << QStringLiteral("Crosses ticked = %1").arg(window->actionCurve_markers_as_crosses->isChecked());
-        lines << QStringLiteral("Shape locked ticked = %1").arg(window->actionLock_curve_shape->isChecked());
-        lines << QStringLiteral("Advance ticked = %1").arg(window->actionMask_Advance_slice_after_copy_operation->isChecked());
-        lines << QStringLiteral("Go back ticked = %1").arg(window->actionMaskGo_back_one_slice_after_copy->isChecked());
+        lines << QStringLiteral("Crosses ticked = %1").arg(window->actionCurveMarkersAsCrosses->isChecked());
+        lines << QStringLiteral("Shape locked ticked = %1").arg(window->actionLockCurveShape->isChecked());
+        lines << QStringLiteral("Advance ticked = %1").arg(window->actionMaskAdvanceSliceAfterCopyOperation->isChecked());
+        lines << QStringLiteral("Go back ticked = %1").arg(window->actionMaskGoBackOneSliceAfterCopy->isChecked());
         return lines;
     };
     VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_shown"), ticks());
@@ -3484,14 +3484,14 @@ void TestProjectLifecycle::editingOptionsSurviveSaveAndReopen()
     VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_reopened_shown"), ticks());
 
     // Going back clears advancing
-    window->actionMaskGo_back_one_slice_after_copy->trigger();
+    window->actionMaskGoBackOneSliceAfterCopy->trigger();
     Harness::processEvents();
     VERIFY_GOLDEN(QStringLiteral("lifecycle_editing_options_go_back"), ticks() + dumpPersistentSettings(Harness::projectRoot()).filter(QStringLiteral("MasksMove")));
 
     // Back to the defaults for the tests that follow
-    window->actionCurve_markers_as_crosses->trigger();
-    window->actionLock_curve_shape->trigger();
-    window->actionMaskGo_back_one_slice_after_copy->trigger();
+    window->actionCurveMarkersAsCrosses->trigger();
+    window->actionLockCurveShape->trigger();
+    window->actionMaskGoBackOneSliceAfterCopy->trigger();
     requireProject()->updateEditingOptions([](ProjectEditingOptions &options)
     {
         options.segmentsLocked = false;
@@ -3790,7 +3790,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     auto recordMenu = [&](const QString &label)
     {
         QStringList entries;
-        const QList<QAction *> actions = window->menuOpen_Recent->actions();
+        const QList<QAction *> actions = window->menuOpenRecent->actions();
         for (QAction *action : actions)
         {
             entries << action->text();
@@ -3843,7 +3843,7 @@ void TestProjectLifecycle::recentFilesFollowOpensAndSaves()
     Harness::invokeWindowSlot("buildRecentFiles");
     recordMenu(QStringLiteral("with a missing file"));
     QAction *missingAction = nullptr;
-    const QList<QAction *> actions = window->menuOpen_Recent->actions();
+    const QList<QAction *> actions = window->menuOpenRecent->actions();
     for (QAction *action : actions)
     {
         if (action->statusTip() == missing)

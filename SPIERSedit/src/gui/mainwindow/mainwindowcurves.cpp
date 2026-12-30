@@ -40,7 +40,7 @@
 void MainWindow::cmac()
 {
     const ProjectPtr project = requireProject();
-    const bool crosses = actionCurve_markers_as_crosses->isChecked();
+    const bool crosses = actionCurveMarkersAsCrosses->isChecked();
     project->updateEditingOptions([crosses](ProjectEditingOptions &options)
     {
         options.curveMarkersAsCrosses = crosses;
@@ -51,19 +51,19 @@ void MainWindow::cmac()
 void MainWindow::lockShape()
 {
     const ProjectPtr project = requireProject();
-    const bool locked = actionLock_curve_shape->isChecked();
+    const bool locked = actionLockCurveShape->isChecked();
     project->updateEditingOptions([locked](ProjectEditingOptions &options)
     {
         options.curveShapeLocked = locked;
     });
 }
 
-void MainWindow::on_actionCurve_markers_as_crosses_triggered()
+void MainWindow::on_actionCurveMarkersAsCrosses_triggered()
 {
     cmac();
 }
 
-void MainWindow::on_actionLock_curve_shape_triggered(bool checked)
+void MainWindow::on_actionLockCurveShape_triggered(bool checked)
 {
     const ProjectPtr project = requireProject();
     project->updateEditingOptions([&](ProjectEditingOptions &options)
@@ -72,7 +72,7 @@ void MainWindow::on_actionLock_curve_shape_triggered(bool checked)
     });
 }
 
-void MainWindow::on_actionAdd_new_point_triggered()
+void MainWindow::on_actionAddNewPoint_triggered()
 {
     const ProjectPtr project = requireProject();
     addNode(*project);
@@ -80,7 +80,7 @@ void MainWindow::on_actionAdd_new_point_triggered()
     curvesPanel->refresh();
 }
 
-void MainWindow::on_actionRemove_node_under_cursor_triggered()
+void MainWindow::on_actionRemoveNodeUnderCursor_triggered()
 {
     const ProjectPtr project = requireProject();
     killNode(*project, [this]()
@@ -92,7 +92,7 @@ void MainWindow::on_actionRemove_node_under_cursor_triggered()
     curvesPanel->refresh();
 }
 
-void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
+void MainWindow::on_actionAutomateCurveOverSelectedSlices_triggered()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -132,7 +132,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
     int selectedSliceCount = 0;
     for (int slice = 0; slice < slices.files.size(); slice++)
     {
-        if (!SliceSelectorList->item(slice)->isSelected())
+        if (!sliceSelectorList->item(slice)->isSelected())
             continue;
         selectedSliceCount++;
         if (firstSlice < 0)
@@ -190,7 +190,7 @@ void MainWindow::on_actionAutomate_curve_over_selected_slices_triggered()
     showImage(graphicsView);
 }
 
-void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
+void MainWindow::on_actionStopAutomaticCurveInterpolation_triggered()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -218,7 +218,7 @@ void MainWindow::on_actionStop_automatic_curve_interpolation_triggered()
     showImage(graphicsView);
 }
 
-void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
+void MainWindow::on_actionMakeNodeUnderCursorCalculated_triggered()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -262,7 +262,7 @@ void MainWindow::on_actionMake_node_under_cursor_calculated_triggered()
     showImage(graphicsView);
 }
 
-void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
+void MainWindow::on_actionMakeCurrentSliceNodesCalculated_triggered()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -383,7 +383,7 @@ void MainWindow::curveCopy(int fromfile)
         QList<int> destinationSlices;
         for (int slice = 0; slice < slices.files.count(); slice++)
         {
-            if (SliceSelectorList->item(slice)->isSelected()
+            if (sliceSelectorList->item(slice)->isSelected()
                     && slice != fromfile)
             {
                 destinationSlices.append(slice);
@@ -427,7 +427,7 @@ void MainWindow::curveCopy(int fromfile)
                 if (curvesPanel->item(j) == selitems[i])   //found a selected curve
                 {
                     for (int k = 0; k < slices.files.count(); k++)
-                        if (SliceSelectorList->item(k)->isSelected() && k != fromfile)
+                        if (sliceSelectorList->item(k)->isSelected() && k != fromfile)
                         {
                             //k is slice, c is curve
                             curves[j]->splinePoints[k * slices.zsparsity]->x.clear();
@@ -493,14 +493,14 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
     const int curveCount = project->curveCount();
     const ProjectSlices slices = project->slices();
     QList <QTreeWidgetItem *> selitems = curvesPanel->CurvesTreeWidget->selectedItems();
-    QList <QListWidgetItem *> selslices = SliceSelectorList->selectedItems();
+    QList <QListWidgetItem *> selslices = sliceSelectorList->selectedItems();
     if (selslices.count() != 1) showMessageBox("Select a single slice to copy curves from");
     else
     {
         int sourceSlice = -1;
         for (int slice = 0; slice < slices.files.count(); slice++)
         {
-            if (SliceSelectorList->item(slice)->isSelected())
+            if (sliceSelectorList->item(slice)->isSelected())
             {
                 sourceSlice = slice;
                 break;
@@ -541,7 +541,7 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
                 if (curvesPanel->item(j) == selitems[i])   //found a selected curve
                 {
                     for (int k = 0; k < slices.files.count(); k++)
-                        if (SliceSelectorList->item(k)->isSelected() && k != project->currentFile())
+                        if (sliceSelectorList->item(k)->isSelected() && k != project->currentFile())
                         {
                             //k is slice, c is curve
                             curves[j]->splinePoints[project->currentFile() * slices.zsparsity]->x.clear();
@@ -582,14 +582,14 @@ void MainWindow::on_actionCopyCurvesToCurrent_triggered()
     }
 }
 
-void MainWindow::on_actionCopy_from_current_slice_to_selected_triggered()
+void MainWindow::on_actionCopyFromCurrentSliceToSelected_triggered()
 {
     const ProjectPtr project = requireProject();
     curveCopy(project->currentFile());
     curvesPanel->refresh();
 }
 
-void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered()
+void MainWindow::on_actionRemoveSelectedCurvesFromSelectedSlices_triggered()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -607,7 +607,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
             return;
         }
     }
-    QList <QListWidgetItem *> selslices = SliceSelectorList->selectedItems();
+    QList <QListWidgetItem *> selslices = sliceSelectorList->selectedItems();
     CommandStep undoStep(this, QStringLiteral("Remove curves from selected slices"));
     for (int i = 0; i < selitems.count(); i++)
     {
@@ -616,7 +616,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
             if (curvesPanel->item(j) == selitems[i])   //found a selected curve
             {
                 for (int k = 0; k < slices.files.count(); k++)
-                    if (SliceSelectorList->item(k)->isSelected())   //and a selected slice
+                    if (sliceSelectorList->item(k)->isSelected())   //and a selected slice
                     {
                         //k is slice, j is curve
                         curves[j]->splinePoints[k * slices.zsparsity]->x.clear();
@@ -632,7 +632,7 @@ void MainWindow::on_actionRemove_selected_curves_from_selected_slices_triggered(
     curvesPanel->refresh();
 }
 
-void MainWindow::on_actionResize_keeping_curve_shape_triggered()
+void MainWindow::on_actionResizeKeepingCurveShape_triggered()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -667,7 +667,7 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
                     if (curvesPanel->item(j) == selitems[i])   //found a selected curve
                     {
                         for (int k = 0; k < slices.files.count(); k++)
-                            if (SliceSelectorList->item(k)->isSelected())   //and a selected slice
+                            if (sliceSelectorList->item(k)->isSelected())   //and a selected slice
                             {
                                 //k is slice, j is curve
                                 //find centroid
@@ -697,12 +697,12 @@ void MainWindow::on_actionResize_keeping_curve_shape_triggered()
     }
 }
 
-void MainWindow::on_actionGrey_out_curves_not_no_current_slice_triggered()
+void MainWindow::on_actionGreyOutCurvesNotNoCurrentSlice_triggered()
 {
     curvesPanel->refresh();
 }
 
-void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
+void MainWindow::on_actionInterpolateOverSelectedSlices_triggered()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -731,7 +731,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
                 "automatically interpolated curve");
             return;
         }
-        QList <QListWidgetItem *> selitems2 = SliceSelectorList->selectedItems();
+        QList <QListWidgetItem *> selitems2 = sliceSelectorList->selectedItems();
         if (selitems2.count() < 2) showMessageBox ("Select at least two slices to interpolate between");
         else
         {
@@ -740,7 +740,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
             int FirstFile = -1, LastFile = -1;
             for (int i = 0; i < slices.files.count(); i++)
             {
-                if (SliceSelectorList->item(i)->isSelected())
+                if (sliceSelectorList->item(i)->isSelected())
                 {
                     if (FirstFile == -1) FirstFile = i;
                     LastFile = i;
@@ -799,7 +799,7 @@ void MainWindow::on_actionInterpolate_over_selected_slices_triggered()
     curvesPanel->refresh();
 }
 
-void MainWindow::on_actionExport_Curves_as_CSV_triggered()
+void MainWindow::on_actionExportCurvesAsCSV_triggered()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();
@@ -838,7 +838,7 @@ void MainWindow::on_actionExport_Curves_as_CSV_triggered()
     file.close();
 }
 
-void MainWindow::on_actionImport_Curves_as_CSV_triggered()
+void MainWindow::on_actionImportCurvesAsCSV_triggered()
 {
     const ProjectPtr project = requireProject();
     const QList<Curve *> curves = project->curves();

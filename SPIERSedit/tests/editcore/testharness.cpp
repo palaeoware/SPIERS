@@ -546,7 +546,7 @@ void Harness::answerImportDialogs(const QStringList &files, const QString &name)
 
 void Harness::gotoSlice(int slice)
 {
-    window()->PosSpinBox->setValue(slice + 1);
+    window()->posSpinBox->setValue(slice + 1);
     processEvents();
 }
 
@@ -586,7 +586,7 @@ void Harness::fixRandomColours()
 
 void Harness::selectAllSlices()
 {
-    window()->SliceSelectorList->selectAll();
+    window()->sliceSelectorList->selectAll();
     processEvents();
 }
 
