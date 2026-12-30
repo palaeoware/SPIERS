@@ -27,6 +27,7 @@
 #include <QtGlobal>
 #include "app/failurereport.h"
 #include "app/globals.h"
+#include "app/logging.h"
 #include "ml/mlroislice.h"
 #include "ml/mlprogress.h"
 #include "project/projectmanager.h"
@@ -408,7 +409,7 @@ bool MLFileIO::LoadMatTiles(Project &project,
     }
     if (!tileHeaderMatches(header, x, y, CV_32F, tileSize))
     {
-        qDebug() << "Tiled feature cache of another size or tiling - ignoring:" << filename; // as the whole-slice files: rewritten when saved
+        qCDebug(lcMl) << "Tiled feature cache of another size or tiling - ignoring:" << filename; // as the whole-slice files: rewritten when saved
         return false;
     }
 
@@ -767,7 +768,7 @@ cv::Mat MLFileIO::LoadMatBinary(Project &project, const QString& featureName, in
 
     if (header.rows != y || header.cols != x)
     {
-        qDebug() << "Wrong file size - ignoring";
+        qCDebug(lcMl) << "Wrong file size - ignoring";
         return cv::Mat(0, 0, 0);
     }
 

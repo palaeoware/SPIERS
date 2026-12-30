@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/logging.h"
 #include "project/curve.h"
 #include "io/exportspv.h"
 #include "io/exportprogress.h"
@@ -664,7 +665,7 @@ void ExportSPV::RunLegacy(Project &project, int flag)
     loadSliceData(project, project.currentFile());
     m_progress.end();
 
-    qDebug() << "file:" + outputfile;
+    qCDebug(lcIo) << "file:" + outputfile;
 
     if (flag > 0)
     {

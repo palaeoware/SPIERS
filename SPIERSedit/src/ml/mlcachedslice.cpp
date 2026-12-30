@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "ml/mlcachedslice.h"
+#include "app/logging.h"
 #include "ml/mlcachedaccess.h"
 #include "ml/mlroislice.h"
 
@@ -285,7 +286,7 @@ void MLCachedSlice::FetchFeatureData(
                             && cache
                             ->IsPartialFeatureTileLoggingEnabled())
                     {
-                        qDebug()
+                        qCDebug(lcMl)
                                 << "ML loaded feature tiles:"
                                 << cache->GetFeature(feature)
                                 ->GetPrettyFullName()
@@ -369,7 +370,7 @@ void MLCachedSlice::FetchFeatureData(
         if (!featureData[feature].empty()
                 && calculatedWholeSlice)
         {
-            qDebug() << "Replacing a feature matrix of size"
+            qCDebug(lcMl) << "Replacing a feature matrix of size"
                      << featureData[feature].total()
                      * featureData[feature].elemSize();
         }
@@ -399,7 +400,7 @@ void MLCachedSlice::FetchFeatureData(
             if (cache
                     ->IsPartialFeatureTileLoggingEnabled())
             {
-                qDebug()
+                qCDebug(lcMl)
                         << "ML partial feature tiles:"
                         << cache->GetFeature(feature)
                         ->GetPrettyFullName()

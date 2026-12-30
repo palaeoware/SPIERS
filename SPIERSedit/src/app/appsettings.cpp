@@ -16,6 +16,7 @@
  */
 
 #include "app/appsettings.h"
+#include "app/logging.h"
 
 #include <QDebug>
 #include <QSettings>
@@ -84,7 +85,7 @@ void AppSettings::load(QSettings &settings)
     setMlCacheMemoryGB(settings.value("CacheMemML(Gb)", 2).toInt());
     setPreviewPriority(qBound(0, settings.value("PreviewPriority", 0).toInt(), 2));
 
-    qDebug() << "Read CacheMemMLGb" << mlCacheMemoryGB();
+    qCDebug(lcApp) << "Read CacheMemMLGb" << mlCacheMemoryGB();
 }
 
 void AppSettings::save(QSettings &settings) const

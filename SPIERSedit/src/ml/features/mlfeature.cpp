@@ -17,6 +17,7 @@
 #include "ml/features/mlfeature.h"
 #include <QDebug>
 #include "app/globals.h"
+#include "app/logging.h"
 #include "ml/mlprogress.h"
 #include <QString>
 #include <cmath>
@@ -247,7 +248,7 @@ MLFeature *MLFeature::CreateFromData(FeatureType type, Channel channel, bool is3
         return new MLFeatureTensorDeterminantWide(channel, is3D, arg1);
 
     default:
-        qWarning() << "MLFeature::CreateFromData: no feature class for type" << static_cast<int>(type);
+        qCWarning(lcMl) << "MLFeature::CreateFromData: no feature class for type" << static_cast<int>(type);
         return nullptr;
     }
 }
@@ -278,7 +279,7 @@ QString MLFeature::GetChannelCodeForFile()
     case Channel::R_G:
         return "rg";
     default:
-        qWarning() << "MLFeature::GetChannelCodeForFile: no file code for channel" << static_cast<int>(_channel);
+        qCWarning(lcMl) << "MLFeature::GetChannelCodeForFile: no file code for channel" << static_cast<int>(_channel);
         return "";
     }
 }
@@ -305,7 +306,7 @@ QString MLFeature::GetPrettyChannel(Channel ch)
     case Channel::R_G:
         return "r-g";
     default:
-        qWarning() << "MLFeature::GetPrettyChannel: no name for channel" << static_cast<int>(ch);
+        qCWarning(lcMl) << "MLFeature::GetPrettyChannel: no name for channel" << static_cast<int>(ch);
         return "";
     }
 }

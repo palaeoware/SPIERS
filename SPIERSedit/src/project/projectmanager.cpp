@@ -16,6 +16,7 @@
  */
 
 #include "project/projectmanager.h"
+#include "app/logging.h"
 #include "project/project.h"
 
 #include <QMutexLocker>
@@ -58,7 +59,7 @@ ProjectManager::ProjectManager(QObject *parent)
 {
     if (!s_instance.testAndSetOrdered(nullptr, this))
     {
-        qWarning() << "ProjectManager: an instance already exists; this one is not the singleton";
+        qCWarning(lcProject) << "ProjectManager: an instance already exists; this one is not the singleton";
     }
 }
 

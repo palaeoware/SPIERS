@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/logging.h"
 #include "project/outputobject.h"
 #include "gui/views/previewwidget.h"
 #include "app/guistate.h"
@@ -746,7 +747,7 @@ void PreviewWidget::initializeGL()
                                ? detectedBytes
                                : 2LL * 1024 * 1024 * 1024;
 
-        qDebug() << "PreviewWidget: available VRAM ~"
+        qCDebug(lcPreview) << "PreviewWidget: available VRAM ~"
                  << m_availableVRAMBytes / (1024 * 1024) << "MB"
                  << (detectedBytes > 0 ? "(detected)" : "(default)");
     }
@@ -1167,11 +1168,11 @@ void PreviewWidget::initShaders()
                       const char *label)
     {
         if (!prog.addShaderFromSourceCode(QOpenGLShader::Vertex,   vert))
-            qWarning() << "PreviewWidget" << label << "vertex:"   << prog.log();
+            qCWarning(lcPreview) << "PreviewWidget" << label << "vertex:"   << prog.log();
         if (!prog.addShaderFromSourceCode(QOpenGLShader::Fragment, frag))
-            qWarning() << "PreviewWidget" << label << "fragment:" << prog.log();
+            qCWarning(lcPreview) << "PreviewWidget" << label << "fragment:" << prog.log();
         if (!prog.link())
-            qWarning() << "PreviewWidget" << label << "link:"     << prog.log();
+            qCWarning(lcPreview) << "PreviewWidget" << label << "link:"     << prog.log();
     };
 
     compile(m_debugShader,   s_vertSrc,        s_debugFragSrc,   "debug");

@@ -16,6 +16,7 @@
  */
 
 #include "io/spe/speformat.h"
+#include "app/logging.h"
 
 #include <QIODevice>
 #include <QtDebug>
@@ -739,7 +740,7 @@ void readCurveAutomation(QDataStream &in, SpeData &data)
     in >> storedCurveCount;
     if (magic != CURVE_AUTOMATION_MAGIC || storedCurveCount != static_cast<quint32>(data.curves.size()))
     {
-        qWarning() << "Ignoring incompatible automatic curve metadata";
+        qCWarning(lcIo) << "Ignoring incompatible automatic curve metadata";
         return;
     }
     bool metadataValid = true;
@@ -761,13 +762,13 @@ void readCurveAutomation(QDataStream &in, SpeData &data)
         }
         if (in.status() != QDataStream::Ok || !curveAutomationFits(curve))
         {
-            qWarning() << "Ignoring invalid automatic curve metadata for" << curve.name;
+            qCWarning(lcIo) << "Ignoring invalid automatic curve metadata for" << curve.name;
             clearCurveAutomation(curve);
         }
     }
     if (!metadataValid)
     {
-        qWarning() << "Ignoring truncated or incompatible automatic curve metadata";
+        qCWarning(lcIo) << "Ignoring truncated or incompatible automatic curve metadata";
         clearCurveAutomation(data);
     }
 }

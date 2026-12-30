@@ -254,6 +254,16 @@ These were plain ints; use the enums, and add one rather than a new int code (ru
   builder worker takes it too.
 - `Qt::MouseButton`: the button held in the range histogram (`RangeHistogramScene`).
 
+## Logging
+
+Log through the category of the file's folder (`app/logging.h`): `qCDebug(lcIo)`, `qCWarning(lcMl)`, never the plain
+`qDebug()`. Categories: `lcApp`, `lcGui`, `lcIo`, `lcMl`, `lcPreview` (the 3D preview), `lcProcessing`, `lcProject`,
+`lcUndo` (`spiersedit.app` and so on). Debug messages are off unless switched on with `QT_LOGGING_RULES`
+(`spiersedit.ml.debug=true`, or `spiersedit.*.debug=true`); info, warnings and errors always print. The handler in
+`main.cpp` prints the level and category with each message. A message a test checks with `QTest::ignoreMessage()` must
+be a warning or above, or it never arrives. A new file that logs includes `app/logging.h`; `logging.cpp` is also in
+`tests/projectunit/projectunit.pro`.
+
 ## Stopping long work (WorkProgress, ProgressDialog)
 
 - Long work on the GUI thread shows its progress through `WorkProgress` (`app/workprogress.h`); `ProgressDialog`

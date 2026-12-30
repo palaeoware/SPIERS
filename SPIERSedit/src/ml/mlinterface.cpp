@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "app/failurereport.h"
+#include "app/logging.h"
 #include "project/mask.h"
 #include "ml/mlinterface.h"
 #include "project/segment.h"
@@ -115,7 +116,7 @@ void MLInterface::RemoveAllCacheFiles(bool override, const std::function<bool(in
 {
     QDir dir(MLFileIO::GetWorkingPath(*m_project));
 
-    qDebug() << MLFileIO::GetWorkingPath(*m_project);
+    qCDebug(lcMl) << MLFileIO::GetWorkingPath(*m_project);
     QStringList files = dir.entryList({"ml_*"}, QDir::Files);
 
     if (override)
@@ -413,7 +414,7 @@ void MLInterface::ComputeSliceProbabilitiesFromVotes(int sliceID)
     MLROISlice roi(geometry.fwidth, geometry.fheight, doMaskLocking(*m_project));
     if (!roi.isValid())
     {
-        qWarning() << "Could not create ML ROI for slice" << sliceID;
+        qCWarning(lcMl) << "Could not create ML ROI for slice" << sliceID;
         return;
     }
     const QByteArray &newLocks = roi.excludedPixels();
@@ -693,7 +694,7 @@ bool MLInterface::Sample(const QList<int> &selectedSlices, bool incremental, boo
         return false;
     }
 
-    qDebug() << "Feature count " << data->GetFeaturesInUse().count();
+    qCDebug(lcMl) << "Feature count " << data->GetFeaturesInUse().count();
     if (data->GetFeaturesInUse().count() == 0)
     {
         if (!noMessages) showMessageBox("At least one active feature is required to perform training");
@@ -901,7 +902,7 @@ bool MLInterface::Train(bool noMessages)
         }
     }
 
-    qDebug() << "ML training feature ROIs:"
+    qCDebug(lcMl) << "ML training feature ROIs:"
              << trainingLabels.count() << "samples at"
              << uniqueTrainingPixels << "unique pixels"
              << "- target tiles:" << trainingTargetTiles
@@ -1189,7 +1190,7 @@ bool MLInterface::EnsureSliceProbabilityCache(
         const int xyHalo = data->GetRequiredXYHalo();
         featureROI.addHaloPixels(xyHalo);
 
-        qDebug() << "ML prediction pixels:" << samples.rows
+        qCDebug(lcMl) << "ML prediction pixels:" << samples.rows
                  << "of" << roi->totalPixelCount()
                  << "- target tiles:" << roi->targetTileCount()
                  << "of" << roi->totalTileCount()

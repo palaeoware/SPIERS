@@ -18,6 +18,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <QDebug>
 #include "app/globals.h"
+#include "app/logging.h"
 #include "project/projectmanager.h"
 
 MLParallelForest::MLParallelForest()
@@ -56,7 +57,7 @@ void MLParallelForest::SetShardCount(int shardCount)
 
     _shardCount = shardCount;
 
-    qDebug() << "Shard count now " << shardCount;
+    qCDebug(lcMl) << "Shard count now " << shardCount;
 }
 
 int MLParallelForest::GetShardCount() const

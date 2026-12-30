@@ -16,6 +16,7 @@
  */
 
 #include "gui/panels/outputobjectspanel.h"
+#include "app/logging.h"
 #include "gui/mainwindow/commandstep.h"
 #include "gui/widgets/namecolumnfitter.h"
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
@@ -289,7 +290,7 @@ void OutputObjectsPanel::refresh()
             //flag is true - delete object
             if (flag)
             {
-                qDebug() << "Output Object " << i << " (" << project->outputObjects()[i]->Name << ") is incorrectly parented, and will be deleted";
+                qCDebug(lcGui) << "Output Object " << i << " (" << project->outputObjects()[i]->Name << ") is incorrectly parented, and will be deleted";
 
                 //will be deleting this one, so reduce all parents indices that will be affected by 1
                 for (int j = 0; j < project->outputObjectsCount(); j++)

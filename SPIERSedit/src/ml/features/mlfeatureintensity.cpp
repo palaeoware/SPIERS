@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "ml/features/mlfeatureintensity.h"
+#include "app/logging.h"
 #include "ml/mlprogress.h"
 #include "ml/mlcachedaccess.h"
 #include "ml/mlroislice.h"
@@ -128,7 +129,7 @@ void MLFeatureIntensity::CalcFeatureColor(cv::Mat &mat, int sliceID, MLCachedAcc
     {
 
     case MLFeature::Channel::Intensity:
-        qWarning() << "MLFeatureIntensity::CalcFeatureColor: called for the intensity channel, which is not a colour channel";
+        qCWarning(lcMl) << "MLFeatureIntensity::CalcFeatureColor: called for the intensity channel, which is not a colour channel";
         break;
     case MLFeature::Channel::Red:
         for (int y = 0; y < ySize; y++)

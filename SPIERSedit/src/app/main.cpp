@@ -30,6 +30,7 @@
 #include <QSurfaceFormat>
 #include <QImageReader>
 
+#include "app/logging.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "app/globals.h"
 #include "app/guistate.h"
@@ -46,28 +47,32 @@
  */
 void logMessageOutput(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
-    QByteArray localMsg = msg.toLocal8Bit();
-    QString txt;
+    QString label;
     bool logToFile = false;
 
     switch (type)
     {
     case QtDebugMsg:
-        txt = QString("Debug: %1 (%2:%3, %4)").arg(localMsg.constData()).arg(context.file).arg(context.line).arg(context.function);
-        break;
-    case QtWarningMsg:
-        txt = QString("Info: %1 (%2:%3, %4)").arg(localMsg.constData()).arg(context.file).arg(context.line).arg(context.function);
-        break;
-    case QtCriticalMsg:
-        txt = QString("Critical: %1 (%2:%3, %4)").arg(localMsg.constData()).arg(context.file).arg(context.line).arg(context.function);
-        break;
-    case QtFatalMsg:
-        txt = QString("Fatal: %1 (%2:%3, %4)").arg(localMsg.constData()).arg(context.file).arg(context.line).arg(context.function);
+        label = QStringLiteral("Debug");
         break;
     case QtInfoMsg:
-        txt = QString("Info: %1 (%2:%3, %4)").arg(localMsg.constData()).arg(context.file).arg(context.line).arg(context.function);
+        label = QStringLiteral("Info");
+        break;
+    case QtWarningMsg:
+        label = QStringLiteral("Warning");
+        break;
+    case QtCriticalMsg:
+        label = QStringLiteral("Critical");
+        break;
+    case QtFatalMsg:
+        label = QStringLiteral("Fatal");
         break;
     }
+    // The category (spiersedit.io and so on) says where it came from; "default" is a plain qDebug() from Qt or a library
+    const QString txt = QStringLiteral("%1 [%2]: %3 (%4:%5, %6)")
+                        .arg(label, QString::fromLatin1(context.category), msg, QString::fromLatin1(context.file))
+                        .arg(context.line)
+                        .arg(QString::fromLatin1(context.function));
     if (logToFile)
     {
         // Save to debug.log
@@ -122,7 +127,7 @@ int main(int argc, char **argv)
 
     MLInterface::TestML();
 
-    qDebug() << "OpenCV enabled? " << MLInterface::enabled;
+    qCDebug(lcApp) << "OpenCV enabled? " << MLInterface::enabled;
 
     QStringList args = app.arguments();
 
@@ -175,7 +180,7 @@ bool SpiersEditApplication::event(QEvent *event)
     // We don't do anything if we were passed and argv1 - i.e. if we are a child process of first one
     if (ignoreFileOpenEvent == true)
     {
-        qDebug() << "Don't handle file open event";
+        qCDebug(lcApp) << "Don't handle file open event";
         return QApplication::event(event);
     }
 
@@ -190,13 +195,13 @@ bool SpiersEditApplication::event(QEvent *event)
     // Catch the QEvent::FileOpen event
     case QEvent::FileOpen:
 
-        qDebug() << "File Open Event Caught";
+        qCDebug(lcApp) << "File Open Event Caught";
 
         // Getting the recevied file name from the passed event
         QFileOpenEvent *openEvent = static_cast<QFileOpenEvent *>(event);
         receivedFileName = openEvent->file();
 
-        qDebug() << "File name passed is: " << receivedFileName << " Open File: " << guiState().launchFile();
+        qCDebug(lcApp) << "File name passed is: " << receivedFileName << " Open File: " << guiState().launchFile();
 
         // Here we spin up a new SPIERSview application and pass the received file name as an argument
         // But we only do this if our current application already has a file open... otherwise we expect our
@@ -220,14 +225,14 @@ bool SpiersEditApplication::event(QEvent *event)
             process.setWorkingDirectory(pathToWorkingDirectory);
             bool startSuccess = process.startDetached(pid);
 
-            qDebug() << "pathToApplication == " << pathToApplication << " pathToWorkingDirectory = " << pathToWorkingDirectory << " Receieved File Name: " << receivedFileName;
+            qCDebug(lcApp) << "pathToApplication == " << pathToApplication << " pathToWorkingDirectory = " << pathToWorkingDirectory << " Receieved File Name: " << receivedFileName;
             if (startSuccess)
             {
-                qDebug() << "Process start == OK : " << pid;
+                qCDebug(lcApp) << "Process start == OK : " << pid;
             }
             else
             {
-                qDebug() << "Process start == Failed";
+                qCDebug(lcApp) << "Process start == Failed";
             }
 
         }
@@ -251,12 +256,12 @@ int main(int argc, char *argv[])
     // This is a sanity check for any passed arguments...
     if (argc == 2)
     {
-        qDebug() << "argc == 2";
+        qCDebug(lcApp) << "argc == 2";
         // Check that the passed file name has at least 2 characters
         if (QString(argv[1]).length() < 2)
             argc = 1; //this to cure weird mac crash
 
-        qDebug() << "argc == " << argc << " argv = " << QString(argv[1]) << "argv[2]" << QString(argv[1]);
+        qCDebug(lcApp) << "argc == " << argc << " argv = " << QString(argv[1]) << "argv[2]" << QString(argv[1]);
     }
 
 
@@ -283,12 +288,12 @@ int main(int argc, char *argv[])
     // Set the launch file from the argument if argc is 2, also check for -x to quit the application; anything else leaves the launch file empty.
     if (argc != 2)
     {
-        qDebug() << "fname = {blank}";
+        qCDebug(lcApp) << "fname = {blank}";
         guiState().setLaunchFile("");
     }
     else
     {
-        qDebug() << "argc is 2 so we do stuff...";
+        qCDebug(lcApp) << "argc is 2 so we do stuff...";
 
         // This is to allow cmd line quiting of the program with: > {path to appllication} -x
         if ((*(argv[1]) == '-') && (*(argv[1] + 1) == 'x'))
@@ -300,7 +305,7 @@ int main(int argc, char *argv[])
         // Else we assume that it is a valid file name passed as an argument. We then do the following...
         else
         {
-            qDebug() << "Setting fname to argv[1]";
+            qCDebug(lcApp) << "Setting fname to argv[1]";
 
 
             // Set the launch file to the received file name argument
@@ -322,16 +327,16 @@ int main(int argc, char *argv[])
     // but we either have not had a file name already passed by arguments or got a file already open
     if (app.hasReceivedFileName)
     {
-        qDebug() << "Setting openfile from recieved file name by QEvent::FileOpen (we have no arguments passed nor a file already open)";
+        qCDebug(lcApp) << "Setting openfile from recieved file name by QEvent::FileOpen (we have no arguments passed nor a file already open)";
         guiState().setLaunchFile(app.receivedFileName);
     }
 
 
-    qDebug() << "Moving to start application mainwindow...";
+    qCDebug(lcApp) << "Moving to start application mainwindow...";
 
     MLInterface::TestML();
 
-    qDebug() << "OpenCV enabled? " << MLInterface::enabled;
+    qCDebug(lcApp) << "OpenCV enabled? " << MLInterface::enabled;
 
     MainWindow win;
     win.show();

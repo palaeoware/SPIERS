@@ -17,6 +17,7 @@
 
 #include "gui/mainwindow/info.h"
 #include "app/globals.h"
+#include "app/logging.h"
 #include "project/mask.h"
 #include "project/segment.h"
 #include "project/projectmanager.h"
@@ -53,14 +54,14 @@ extern void showInfoAt(int x, int y)
     {
         o << "(" << x << "," << y << ") ";
         o << "[" << lx << "," << ly << "]\n";
-        qDebug() << "Pos" << (geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len" << maskBuffer.size();
+        qCDebug(lcGui) << "Pos" << (geometry.fheight - ly - 1) * geometry.fwidth + lx << "Mask len" << maskBuffer.size();
         if (maskBuffer.isEmpty())
         {
             label->setText(QString("Masks empty!"));
             return;
         }
-        qDebug() << "Mask" << maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
-        qDebug() << "MaskSettings len" << maskSettings.count();
+        qCDebug(lcGui) << "Mask" << maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx];
+        qCDebug(lcGui) << "MaskSettings len" << maskSettings.count();
         QString mn = maskSettings[static_cast<quint8>(maskBuffer[(geometry.fheight - ly - 1) * geometry.fwidth + lx])]->Name;
         if (mn.length() >= 15) mn = mn.left(12) + "...";
         o << mn << " (";

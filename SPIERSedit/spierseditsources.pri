@@ -166,6 +166,7 @@ HEADERS += \
     $$PWD/src/undo/projectundohistory.h \
     $$PWD/src/app/appsettings.h \
     $$PWD/src/app/failurereport.h \
+    $$PWD/src/app/logging.h \
     $$PWD/src/app/guistate.h \
     $$PWD/src/app/workprogress.h \
     $$PWD/../SPIERScommon/src/customstyletheme.h \
@@ -299,6 +300,7 @@ SOURCES += \
     $$PWD/src/undo/projectundohistory.cpp \
     $$PWD/src/app/appsettings.cpp \
     $$PWD/src/app/failurereport.cpp \
+    $$PWD/src/app/logging.cpp \
     $$PWD/src/app/guistate.cpp \
     $$PWD/src/app/workprogress.cpp \
     $$PWD/../SPIERScommon/src/customstyletheme.cpp \

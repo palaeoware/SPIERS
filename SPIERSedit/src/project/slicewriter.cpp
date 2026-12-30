@@ -17,6 +17,7 @@
 
 #include "project/slicewriter.h"
 #include "app/failurereport.h"
+#include "app/logging.h"
 #include "project/project.h"
 #include "project/projectmanager.h"
 
@@ -70,7 +71,7 @@ SliceWriter::~SliceWriter()
     // No one can be asked now (this may not be the GUI thread)
     for (const Job &held : std::as_const(m_held))
     {
-        qCritical().noquote() << "Could not write the working file" << held.path << "- its changes are lost";
+        qCCritical(lcProject).noquote() << "Could not write the working file" << held.path << "- its changes are lost";
     }
 }
 

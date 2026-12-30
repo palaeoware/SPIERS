@@ -16,6 +16,7 @@
  */
 #include "ml/mlcachedaccess.h"
 #include "app/appsettings.h"
+#include "app/logging.h"
 #include "ml/mlcachedslice.h"
 #include "ml/mlroislice.h"
 
@@ -54,7 +55,7 @@ MLCachedAccess::MLCachedAccess(ProjectPtr project, int sliceCount, bool colourIm
     featureSize = fwidth * fheight * 4;
     sourceImageSize = featureSize;
 
-    qDebug() << "feature size is " << featureSize;
+    qCDebug(lcMl) << "feature size is " << featureSize;
     if (colourImages) sourceImageSize *= 3;
 
     sourceImageRGB = colourImages;
@@ -134,12 +135,12 @@ void MLCachedAccess::SetFeatures(QList<MLFeature *> newFeatures)
         ResizeCache();
     }
     RebuildFeatureIDsInUse();
-    qDebug() << "Done Set Features " << features.count();
+    qCDebug(lcMl) << "Done Set Features " << features.count();
 }
 
 void MLCachedAccess::Reset()
 {
-    qDebug() << "RESET";
+    qCDebug(lcMl) << "RESET";
     //Called after a resample change
     ReleaseCacheMemoryForExclusiveOperation();
 }
@@ -269,7 +270,7 @@ void MLCachedAccess::DumpFeatures()
 {
     for (int i = 0; i < features.count(); i++)
     {
-        qDebug() << "Feature " << i << ":" << features[i]->Dump();
+        qCDebug(lcMl) << "Feature " << i << ":" << features[i]->Dump();
     }
 }
 QString MLCachedAccess::GetSourceImageFeatureName()
@@ -360,7 +361,7 @@ int MLCachedAccess::AddFeature(MLFeature *feature)
             delete feature; //will not be using it
             return i;
         }
-    qDebug() << "Adding feature " << feature->GetPrettyFullName();
+    qCDebug(lcMl) << "Adding feature " << feature->GetPrettyFullName();
 
     auto dependencies = feature->GetDependencies();
     for (int i = 0; i < dependencies.count(); i++)
@@ -491,7 +492,7 @@ void MLCachedAccess::ResizeCache()
         return;
 
 
-    qDebug() << "Resizing cache to " << newCacheLength << "slices from " << oldCacheLength << " slices";
+    qCDebug(lcMl) << "Resizing cache to " << newCacheLength << "slices from " << oldCacheLength << " slices";
 
     if (newCacheLength > oldCacheLength)
     {
@@ -588,7 +589,7 @@ int MLCachedAccess::FindReusableCacheSlot()
     if (slicesByCacheIndex[useCacheIndex] != -1)
     {
         //re-using, so clear it
-        qDebug() << "Resuing cache index " << useCacheIndex;
+        qCDebug(lcMl) << "Resuing cache index " << useCacheIndex;
         cacheIndicesBySlice[cachedSlices[useCacheIndex]->sliceIndex] = -1;
         slicesByCacheIndex[useCacheIndex] = -1;
         cachedSlices[useCacheIndex]->Clear();

@@ -16,6 +16,7 @@
  */
 
 #include "app/failurereport.h"
+#include "app/logging.h"
 
 #include <QCoreApplication>
 #include <QThread>
@@ -40,7 +41,7 @@ void setProgramErrorHandler(const std::function<void(const QString &message)> &h
 
 void reportProgramError(const QString &message)
 {
-    qCritical().noquote() << "Program error:" << message;
+    qCCritical(lcApp).noquote() << "Program error:" << message;
     if (s_programErrorHandler && onGuiThread())
     {
         s_programErrorHandler(message);
@@ -54,7 +55,7 @@ void setWriteFailureHandler(const std::function<WriteFailureChoice(const QString
 
 WriteFailureChoice reportWriteFailure(const QString &message, bool canRetryLater)
 {
-    qWarning().noquote() << message;
+    qCWarning(lcApp).noquote() << message;
     if (s_writeFailureHandler && onGuiThread())
     {
         const WriteFailureChoice choice = s_writeFailureHandler(message, canRetryLater);
@@ -73,7 +74,7 @@ void setReadFailureHandler(const std::function<ReadFailureChoice(const QString &
 
 ReadFailureChoice reportReadFailure(const QString &message)
 {
-    qWarning().noquote() << message;
+    qCWarning(lcApp).noquote() << message;
     if (s_readFailureHandler && onGuiThread())
     {
         return s_readFailureHandler(message);
@@ -108,7 +109,7 @@ QString cacheFailureSummary(const QStringList &failures)
 void reportCacheFailure(const QString &path, const QString &problem)
 {
     const QString failure = QStringLiteral("%1: %2").arg(path, problem);
-    qWarning().noquote() << "Machine-learning cache file not used:" << failure;
+    qCWarning(lcApp).noquote() << "Machine-learning cache file not used:" << failure;
     if (!onGuiThread())
     {
         return;

@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/logging.h"
 #include "project/curve.h"
 #include "io/fileio.h"
 #include "app/failurereport.h"
@@ -373,65 +374,65 @@ void dumpSettings(Project &project)
     const ProjectSlices slices = project.slices();
     const ProjectGeometry geometry = project.geometry();
     //First header - standard text, v number, then SettingsFileName (might not be same as current filename - so store!)
-    qDebug() << QString("SPIERSedit settings file");
-    qDebug() << static_cast<int>(SPEFILEVERSION);
-    qDebug() << project.settingsFileName();
+    qCDebug(lcIo) << QString("SPIERSedit settings file");
+    qCDebug(lcIo) << static_cast<int>(SPEFILEVERSION);
+    qCDebug(lcIo) << project.settingsFileName();
 
     //Do all the simple stuff first
-    qDebug() << project.fileNotes();
-    qDebug() << slices.fileCount << project.currentFile() << geometry.cwidth << geometry.cheight;
-    qDebug() << geometry.fwidth << geometry.fheight;
-    qDebug() << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
-    qDebug() << display.contrastMin << display.contrastMax;
-    qDebug() << generation.hiddenMasksLocked;
-    qDebug() << brushSettings.segmentAppliesMasks;
-    qDebug() << options.segmentsLocked;
-    qDebug() << options.curveMarkersAsCrosses << options.curveShapeLocked;
-    qDebug() << static_cast<int>(project.currentMode()) << project.currentSegment() << project.currentRightSegment();
-    qDebug() << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
-    qDebug() << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
-    qDebug() << display.showSegments << project.sampleArraySize() << maxUsedMask << project.selectedMask();
-    qDebug() << project.selectedRightMask() << project.selectedCurve() << curveCount << outputObjectsCount;
-    qDebug() << project.pixPerMM() << project.slicePerMM() << display.skewDown << display.skewLeft;
+    qCDebug(lcIo) << project.fileNotes();
+    qCDebug(lcIo) << slices.fileCount << project.currentFile() << geometry.cwidth << geometry.cheight;
+    qCDebug(lcIo) << geometry.fwidth << geometry.fheight;
+    qCDebug(lcIo) << static_cast<int>(display.zoom) << geometry.colMonoScale << display.transparency;
+    qCDebug(lcIo) << display.contrastMin << display.contrastMax;
+    qCDebug(lcIo) << generation.hiddenMasksLocked;
+    qCDebug(lcIo) << brushSettings.segmentAppliesMasks;
+    qCDebug(lcIo) << options.segmentsLocked;
+    qCDebug(lcIo) << options.curveMarkersAsCrosses << options.curveShapeLocked;
+    qCDebug(lcIo) << static_cast<int>(project.currentMode()) << project.currentSegment() << project.currentRightSegment();
+    qCDebug(lcIo) << brushSettings.size << brushSettings.brightenUp << brushSettings.brightenDown;
+    qCDebug(lcIo) << brushSettings.brightenSoft << display.lastTransparency << display.showThreshold << display.showMasks;
+    qCDebug(lcIo) << display.showSegments << project.sampleArraySize() << maxUsedMask << project.selectedMask();
+    qCDebug(lcIo) << project.selectedRightMask() << project.selectedCurve() << curveCount << outputObjectsCount;
+    qCDebug(lcIo) << project.pixPerMM() << project.slicePerMM() << display.skewDown << display.skewLeft;
     const ProjectOutputSettings output = project.outputSettings();
-    qDebug() << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
-    qDebug() << generation.rangeHardFill << generation.rangeSelectedOnly << output.mirroring;
-    qDebug() << output.pixelSensitivity << output.xyDownsample << output.zDownsample << brushSettings.square;
+    qCDebug(lcIo) << output.firstOutputFile << output.lastOutputFile << output.maxTriangles;
+    qCDebug(lcIo) << generation.rangeHardFill << generation.rangeSelectedOnly << output.mirroring;
+    qCDebug(lcIo) << output.pixelSensitivity << output.xyDownsample << output.zDownsample << brushSettings.square;
 
-    foreach (QString str, slices.files) qDebug() << str;
+    foreach (QString str, slices.files) qCDebug(lcIo) << str;
 
     //It seems there ARE no segments - just reading masks -
     foreach (class Segment *seg, segments)
     {
-        qDebug() << seg->Name;
-        qDebug() << seg->Colour[0] << seg->Colour[1] << seg->Colour[2]; //r,g,b
-        qDebug() << seg->LinPercent[0] << seg->LinPercent[1] << seg->LinPercent[2]; //r,g,b
-        qDebug() << seg->LinGlobal << seg->LinInvert << seg->NeighbourBright << seg->NeighbourSparse;
-        qDebug() << seg->NeighbourSingle << seg->PolyKall << seg->PolyOrder << seg->PolySparse;
-        qDebug() << seg->PolyRetries << seg->PolyConverge << seg->PolyScale << seg->PolyContrast;
-        qDebug() << seg->RangeBase << seg->RangeTop << seg->RangeGradient << seg->RangeCenter;
+        qCDebug(lcIo) << seg->Name;
+        qCDebug(lcIo) << seg->Colour[0] << seg->Colour[1] << seg->Colour[2]; //r,g,b
+        qCDebug(lcIo) << seg->LinPercent[0] << seg->LinPercent[1] << seg->LinPercent[2]; //r,g,b
+        qCDebug(lcIo) << seg->LinGlobal << seg->LinInvert << seg->NeighbourBright << seg->NeighbourSparse;
+        qCDebug(lcIo) << seg->NeighbourSingle << seg->PolyKall << seg->PolyOrder << seg->PolySparse;
+        qCDebug(lcIo) << seg->PolyRetries << seg->PolyConverge << seg->PolyScale << seg->PolyContrast;
+        qCDebug(lcIo) << seg->RangeBase << seg->RangeTop << seg->RangeGradient << seg->RangeCenter;
     }
 
     foreach (class Mask *m, maskSettings)
     {
-        qDebug() << m->Name;
-        qDebug() << m->ForeColour[0] << m->ForeColour[1] << m->ForeColour[2]; //r,g,b
-        qDebug() << m->BackColour[0] << m->BackColour[1] << m->BackColour[2]; //r,g,b
-        qDebug() << m->Show << m->Write << m->Contrast << m->Lock;
+        qCDebug(lcIo) << m->Name;
+        qCDebug(lcIo) << m->ForeColour[0] << m->ForeColour[1] << m->ForeColour[2]; //r,g,b
+        qCDebug(lcIo) << m->BackColour[0] << m->BackColour[1] << m->BackColour[2]; //r,g,b
+        qCDebug(lcIo) << m->Show << m->Write << m->Contrast << m->Lock;
     }
 
     foreach (class Curve *c, curves)
     {
-        qDebug() << c->Name;
-        qDebug() << c->Colour[0] << c->Colour[1] << c->Colour[2]; //r,g,b
-        qDebug() << c->Closed << c->Filled << c->Segment;
+        qCDebug(lcIo) << c->Name;
+        qCDebug(lcIo) << c->Colour[0] << c->Colour[1] << c->Colour[2]; //r,g,b
+        qCDebug(lcIo) << c->Closed << c->Filled << c->Segment;
     }
 
     foreach (class OutputObject *o, outputObjects)
     {
-        qDebug() << o->Name;
-        qDebug() << o->Resample;
-        qDebug() << o->Colour[0] << o->Colour[1] << o->Colour[2]; //r,g,b
+        qCDebug(lcIo) << o->Name;
+        qCDebug(lcIo) << o->Resample;
+        qCDebug(lcIo) << o->Colour[0] << o->Colour[1] << o->Colour[2]; //r,g,b
     }
 }
 

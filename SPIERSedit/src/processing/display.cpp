@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/logging.h"
 #include "project/curve.h"
 #include "processing/display.h"
 #include "app/guistate.h"
@@ -788,7 +789,7 @@ QByteArray doMaskLocking(Project &project)
 
     if (lockBuffer.size() < pixelCount * 2)
     {
-        qWarning() << "Cannot calculate mask locking: lock data has"
+        qCWarning(lcProcessing) << "Cannot calculate mask locking: lock data has"
                    << lockBuffer.size() << "bytes; expected" << pixelCount * 2;
         newlocks.fill(static_cast<char>(255));
         return newlocks;
@@ -796,7 +797,7 @@ QByteArray doMaskLocking(Project &project)
 
     if (generation.hiddenMasksLocked && maskBuffer.size() < pixelCount)
     {
-        qWarning() << "Cannot calculate hidden-mask locking: mask data has"
+        qCWarning(lcProcessing) << "Cannot calculate hidden-mask locking: mask data has"
                    << maskBuffer.size() << "bytes; expected" << pixelCount;
         newlocks.fill(static_cast<char>(255));
         return newlocks;
@@ -831,7 +832,7 @@ QByteArray doMaskLocking(Project &project)
 
     if (invalidMaskPixelCount > 0)
     {
-        qWarning() << "Hidden-mask locking found" << invalidMaskPixelCount
+        qCWarning(lcProcessing) << "Hidden-mask locking found" << invalidMaskPixelCount
                    << "pixels referring to invalid mask IDs; first ID:"
                    << firstInvalidMaskId << "mask settings count:"
                    << maskSettings.size();
@@ -1269,7 +1270,7 @@ uchar genPixel(GenerationMethod method, int x, int y, int s, QVector<uchar> *sam
 
     if (method == GenerationMethod::MachineLearning)
     {
-        qWarning() << "genPixel: machine learning does not generate pixel by pixel";
+        qCWarning(lcProcessing) << "genPixel: machine learning does not generate pixel by pixel";
     }
 
     if (method == GenerationMethod::Range)

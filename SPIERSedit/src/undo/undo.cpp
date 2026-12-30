@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "app/logging.h"
 #include "project/curve.h"
 #include "app/globals.h"
 #include "app/guistate.h"
@@ -79,7 +80,7 @@ void applyXor(uchar *target, qsizetype size, const QByteArray &change)
     const QByteArray difference = qUncompress(change);
     if (difference.size() != size)
     {
-        qWarning("Undo: a stored change does not fit its buffer (%lld bytes for %lld); not applied",
+        qCWarning(lcUndo, "Undo: a stored change does not fit its buffer (%lld bytes for %lld); not applied",
                  static_cast<long long>(difference.size()), static_cast<long long>(size));
         return;
     }
@@ -200,7 +201,7 @@ void mergePixelChangesIntoStep(Project &project, UndoEvent *step)
             const QByteArray more = qUncompress(change.Change);
             if (combined.size() != more.size())
             {
-                qWarning("Undo: buffer %d changed size within a run; its change is not merged", change.Type);
+                qCWarning(lcUndo, "Undo: buffer %d changed size within a run; its change is not merged", change.Type);
                 merged = true;
                 break;
             }
@@ -235,7 +236,7 @@ QList<UndoPixelChange> pixelChangesSinceBaseline(Project &project)
         {
             if (beforeSize != afterSize)
             {
-                qWarning("Undo: buffer %d changed size (%lld to %lld bytes); its change is not kept",
+                qCWarning(lcUndo, "Undo: buffer %d changed size (%lld to %lld bytes); its change is not kept",
                          type, static_cast<long long>(beforeSize), static_cast<long long>(afterSize));
                 return;
             }
@@ -256,7 +257,7 @@ QList<UndoPixelChange> pixelChangesSinceBaseline(Project &project)
             const QImage &after = *greyArrays[segment];
             if (before.size() != after.size() || before.bytesPerLine() != after.bytesPerLine() || before.depth() != after.depth())
             {
-                qWarning("Undo: grey image %d changed size or format; its change is not kept", segment);
+                qCWarning(lcUndo, "Undo: grey image %d changed size or format; its change is not kept", segment);
                 continue;
             }
             UndoPixelChange change;
@@ -267,7 +268,7 @@ QList<UndoPixelChange> pixelChangesSinceBaseline(Project &project)
     }
     else if (baseline.valid)
     {
-        qWarning("Undo: the pixel baseline is of slice %d, not %d; this step keeps no changes", baseline.slice, project.currentFile());
+        qCWarning(lcUndo, "Undo: the pixel baseline is of slice %d, not %d; this step keeps no changes", baseline.slice, project.currentFile());
     }
     return changes;
 }
@@ -290,7 +291,7 @@ bool resetToUndoBaseline(Project &project)
     const ProjectUndoHistory::PixelBaseline &baseline = project.undoHistory().pixelBaseline();
     if (!baseline.valid || baseline.slice != project.currentFile())
     {
-        qWarning("Undo: no pixel baseline for slice %d (it is of slice %d); the step's pixel change is not applied",
+        qCWarning(lcUndo, "Undo: no pixel baseline for slice %d (it is of slice %d); the step's pixel change is not applied",
                  project.currentFile(), baseline.valid ? baseline.slice : -1);
         return false;
     }

@@ -16,6 +16,7 @@
  */
 
 #include "app/failurereport.h"
+#include "app/logging.h"
 #include "project/curve.h"
 #include "gui/mainwindow/commandstep.h"
 #include "gui/mainwindow/mainwindow.h"
@@ -350,7 +351,7 @@ bool MainWindow::applyUndoCurveListChanges(const UndoEvent &event, bool after)
     }
     else
     {
-        if (event.StoredOutputObjects) qWarning("Undo: the output objects changed after this step; they are kept, following the curves' new places");
+        if (event.StoredOutputObjects) qCWarning(lcUndo, "Undo: the output objects changed after this step; they are kept, following the curves' new places");
         // Output objects name curves by index: follow each curve to its new place (a curve no longer there is dropped)
         QHash<int, int> indexNow;
         const QList<Curve *> curves = project->curves();

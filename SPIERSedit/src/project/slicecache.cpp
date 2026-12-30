@@ -16,6 +16,7 @@
  */
 
 #include "project/slicecache.h"
+#include "app/logging.h"
 
 #include <QtGlobal>
 
@@ -147,7 +148,7 @@ int SliceCache::obtainIndex(int fnum, int segmentCount, qint64 memoryLimitBytes)
     if (bestindex == -1)
     {
         //only with no entries at all and no memory allowed: make one anyway
-        qWarning("Slice cache: no entry to reuse");
+        qCWarning(lcProject, "Slice cache: no entry to reuse");
         entries.append(new Cache(segmentCount));
         bestindex = entries.count() - 1;
     }

@@ -34,6 +34,7 @@ INCLUDEPATH += $$PWD/../../src
 HEADERS += \
     ../../src/app/appsettings.h \
     ../../src/app/failurereport.h \
+    ../../src/app/logging.h \
     ../../src/project/curve.h \
     ../../src/project/mask.h \
     ../../src/project/outputobject.h \
@@ -51,6 +52,7 @@ HEADERS += \
 SOURCES += \
     ../../src/app/appsettings.cpp \
     ../../src/app/failurereport.cpp \
+    ../../src/app/logging.cpp \
     ../../src/project/curve.cpp \
     ../../src/project/mask.cpp \
     ../../src/project/outputobject.cpp \
