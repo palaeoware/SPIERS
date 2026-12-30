@@ -3761,7 +3761,7 @@ void TestEditing::segmentStrokeRecordsWhatItPaints()
     {
         QVERIFY2(masksAndLocks(afterStroke) == masksAndLocks(before), "masks or locks changed, though the brush does not apply them");
     }
-    const QList<ThreeDStrokeSlice> records = requireProject()->undoHistory().undoSteps()[0]->OtherSlices;
+    const QList<ThreeDStrokeSlice> records = requireProject()->undoHistory().undoSteps()[0]->otherSlices;
     QVERIFY(!records.isEmpty());
     for (const ThreeDStrokeSlice &record : records)
     {
@@ -3828,14 +3828,14 @@ void TestEditing::threeDDragIsOneUndoStep()
         // Only the changed pixels are kept, compressed: well under the raw rectangles before and after
         qint64 stored = 0;
         qint64 raw = 0;
-        for (const ThreeDStrokeSlice &slice : requireProject()->undoHistory().undoSteps()[0]->OtherSlices)
+        for (const ThreeDStrokeSlice &slice : requireProject()->undoHistory().undoSteps()[0]->otherSlices)
         {
             stored += ThreeDStroke::storedSize(slice);
             const int bytesPerPixel = (slice.masks ? 1 : 0) + (slice.locks ? 2 : 0) + static_cast<int>(slice.segments.count());
             raw += 2 * static_cast<qint64>(slice.area.width()) * slice.area.height() * bytesPerPixel;
         }
         QVERIFY(raw > 0);
-        QCOMPARE(requireProject()->undoHistory().undoSteps()[0]->OtherSlices.count(), ThreeDStrokePainter::otherSlicesReached());
+        QCOMPARE(requireProject()->undoHistory().undoSteps()[0]->otherSlices.count(), ThreeDStrokePainter::otherSlicesReached());
         QVERIFY2(stored * 2 < raw, qPrintable(QStringLiteral("%1 bytes stored for %2 raw").arg(stored).arg(raw)));
         qInfo("3D stroke undo data: %lld bytes stored for %lld raw", stored, raw);
     }
@@ -4046,7 +4046,7 @@ void TestEditing::slowUndoShowsProgress()
     const QStringList before = sliceFiles();
     dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
     const QStringList afterStroke = sliceFiles();
-    const int others = static_cast<int>(requireProject()->undoHistory().undoSteps()[0]->OtherSlices.count());
+    const int others = static_cast<int>(requireProject()->undoHistory().undoSteps()[0]->otherSlices.count());
     QVERIFY(others > 0);
     dragStroke({QPoint(70, 50), QPoint(80, 55)}, false);
     const QStringList afterEdit = sliceFiles();
@@ -4522,23 +4522,23 @@ void TestEditing::undoStepsAreLabelled()
     {
         return requireProject()->undoHistory().undoSteps().first();
     };
-    QCOMPARE(requireProject()->undoHistory().undoSteps().last()->Description, QStringLiteral("Start"));
+    QCOMPARE(requireProject()->undoHistory().undoSteps().last()->description, QStringLiteral("Start"));
 
     writeEverySlice(5);
     invokeSlot("undoTimer");
     dragStroke({QPoint(70, 50), QPoint(80, 55)}, false);
-    QCOMPARE(newest()->Description, QStringLiteral("Edited masks"));
-    QCOMPARE(newest()->Slice, 5);
-    QVERIFY(newest()->Created >= started && newest()->Created <= QDateTime::currentDateTime());
+    QCOMPARE(newest()->description, QStringLiteral("Edited masks"));
+    QCOMPARE(newest()->slice, 5);
+    QVERIFY(newest()->created >= started && newest()->created <= QDateTime::currentDateTime());
 
     Harness::gotoSlice(6);
-    QCOMPARE(newest()->Description, QStringLiteral("Go to slice 7"));
-    QCOMPARE(newest()->Slice, 6);
-    QVERIFY(requireProject()->undoHistory().undoSteps()[1]->FileNumber >= 0); // the move, folded into the row
+    QCOMPARE(newest()->description, QStringLiteral("Go to slice 7"));
+    QCOMPARE(newest()->slice, 6);
+    QVERIFY(requireProject()->undoHistory().undoSteps()[1]->fileNumber >= 0); // the move, folded into the row
 
     dragStroke({QPoint(20, 30), QPoint(32, 34), QPoint(44, 30)}, true);
-    QVERIFY2(newest()->Description.startsWith(QStringLiteral("3D stroke (")), qPrintable(newest()->Description));
-    QVERIFY2(newest()->Description.contains(QString::number(newest()->OtherSlices.count())), qPrintable(newest()->Description));
+    QVERIFY2(newest()->description.startsWith(QStringLiteral("3D stroke (")), qPrintable(newest()->description));
+    QVERIFY2(newest()->description.contains(QString::number(newest()->otherSlices.count())), qPrintable(newest()->description));
 
     // A curve command is one step, named after it; a command that changes nothing stores none
     invokeSlot("on_Curve_Add_pressed");
@@ -4546,15 +4546,15 @@ void TestEditing::undoStepsAreLabelled()
     selectOnly(requireProject()->curves(), {requireProject()->curveCount() - 1});
     selectSlices({1, 2});
     invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
-    QCOMPARE(newest()->Description, QStringLiteral("Copy curves to selected slices"));
-    QVERIFY(!newest()->CurveChanges.isEmpty());
+    QCOMPARE(newest()->description, QStringLiteral("Copy curves to selected slices"));
+    QVERIFY(!newest()->curveChanges.isEmpty());
     const int steps = requireProject()->undoHistory().undoSteps().count();
     invokeSlot("on_actionCopy_from_current_slice_to_selected_triggered");
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), steps);
 
     g_mainWindow->resetUndo();
     QCOMPARE(requireProject()->undoHistory().undoSteps().count(), 1);
-    QCOMPARE(newest()->Description, QStringLiteral("Start"));
+    QCOMPARE(newest()->description, QStringLiteral("Start"));
 }
 
 namespace
@@ -4762,7 +4762,7 @@ void TestEditing::undoHistoryPanelStartsAtATrimmedSliceChange()
     Harness::gotoSlice(6);
     dragStroke({QPoint(40, 70), QPoint(50, 72)}, false);
     ProjectUndoHistory &history = requireProject()->undoHistory();
-    while (history.undoSteps().last()->FileNumber < 0) history.deleteOldestUndo();
+    while (history.undoSteps().last()->fileNumber < 0) history.deleteOldestUndo();
     QCOMPARE(history.undoSteps().count(), 3); // the edit on slice 7, its start, the slice change
 
     QCOMPARE(panelLabels(), QStringList({QStringLiteral("Go to slice 7"), QStringLiteral("Edited masks *")}));
@@ -4796,9 +4796,9 @@ void TestEditing::trimNeverLeavesASliceChangeOldest()
     dragStroke({QPoint(40, 70), QPoint(50, 72)}, false);
     const QStringList edited = sliceFiles();
     QVERIFY(edited != loaded);
-    QCOMPARE(history.undoSteps().at(2)->FileNumber, 5); // the slice change from slice 6 (index 5)
+    QCOMPARE(history.undoSteps().at(2)->fileNumber, 5); // the slice change from slice 6 (index 5)
     history.trimToMemoryLimit(history.totalSize() - beforeMove);
-    QVERIFY2(history.undoSteps().last()->FileNumber < 0, "the oldest step left is not a slice change");
+    QVERIFY2(history.undoSteps().last()->fileNumber < 0, "the oldest step left is not a slice change");
 
     invokeSlot("undo");
     QCOMPARE(requireProject()->currentFile(), 6);
@@ -4973,7 +4973,7 @@ void TestEditing::redoAcrossASliceChangeWithUnstoredEdits()
     invokeSlot("undo");
     QCOMPARE(requireProject()->currentFile(), 5);
     QVERIFY(requireProject()->undoHistory().redoSteps().count() >= 2);
-    QVERIFY(requireProject()->undoHistory().redoSteps().first()->FileNumber >= 0); // the slice change is next
+    QVERIFY(requireProject()->undoHistory().redoSteps().first()->fileNumber >= 0); // the slice change is next
     dragStroke({QPoint(60, 60), QPoint(70, 62)}, false, false); // not stored yet
     const QStringList painted = sliceFiles();
     invokeSlot("redo");
@@ -5014,7 +5014,7 @@ void TestEditing::undoStepsStoreOnlyChanges()
     QVERIFY(report(QStringLiteral("start"), steps.first()->dataSize()));
 
     dragStroke({QPoint(20, 20), QPoint(24, 22)}, false);
-    QCOMPARE(steps.first()->Description, QStringLiteral("Edited masks"));
+    QCOMPARE(steps.first()->description, QStringLiteral("Edited masks"));
     QVERIFY(report(QStringLiteral("small stroke"), steps.first()->dataSize()));
 
     Harness::gotoSlice(6);

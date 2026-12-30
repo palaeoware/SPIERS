@@ -208,12 +208,12 @@ CommandStep::~CommandStep()
     const QList<UndoCurveRecord> curvesNow = currentCurveRecords(*project);
     QSet<int> idsBefore;
     QSet<int> idsNow;
-    for (const UndoCurveRecord &record : m_curvesBefore) idsBefore.insert(record.Id);
-    for (const UndoCurveRecord &record : curvesNow) idsNow.insert(record.Id);
+    for (const UndoCurveRecord &record : m_curvesBefore) idsBefore.insert(record.id);
+    for (const UndoCurveRecord &record : curvesNow) idsNow.insert(record.id);
     QList<UndoCurveRecord> removed;
     QList<UndoCurveRecord> added;
-    for (const UndoCurveRecord &record : m_curvesBefore) if (!idsNow.contains(record.Id)) removed.append(record);
-    for (const UndoCurveRecord &record : curvesNow) if (!idsBefore.contains(record.Id)) added.append(record);
+    for (const UndoCurveRecord &record : m_curvesBefore) if (!idsNow.contains(record.id)) removed.append(record);
+    for (const UndoCurveRecord &record : curvesNow) if (!idsBefore.contains(record.id)) added.append(record);
     const QList<UndoOutputObjectRecord> objectsNow = currentOutputObjectRecords(*project);
     const bool objectsChanged = objectsNow != m_outputObjectsBefore;
     const UndoOutputSettings settingsNow = currentOutputSettings(*project);
@@ -227,7 +227,7 @@ CommandStep::~CommandStep()
     {
         for (const UndoMaskProperties &before : std::as_const(m_masksBefore))
         {
-            if (before.Id == now.Id && before != now) maskChanges.append({now.Id, before, now});
+            if (before.id == now.id && before != now) maskChanges.append({now.id, before, now});
         }
     }
     QList<UndoSegmentChange> segmentChanges;
@@ -235,7 +235,7 @@ CommandStep::~CommandStep()
     {
         for (const UndoSegmentProperties &before : std::as_const(m_segmentsBefore))
         {
-            if (before.Id == now.Id && before != now) segmentChanges.append({now.Id, before, now});
+            if (before.id == now.id && before != now) segmentChanges.append({now.id, before, now});
         }
     }
     const bool masksOrSegmentsChanged = !maskChanges.isEmpty() || !segmentChanges.isEmpty();
@@ -249,21 +249,21 @@ CommandStep::~CommandStep()
     if (m_mergeRuns && onlySettings && history.redoSteps().isEmpty() && !history.undoSteps().isEmpty())
     {
         UndoEvent *newest = history.undoSteps().first().data();
-        bool sameRun = newest->Description == m_description && newest->MergeRevision == history.revision()
-                             && newest->Slice == project->currentFile()
-                             && newest->StoredOutputSettings == settingsChanged && newest->StoredGenerationSettings == generationChanged
-                             && (!settingsChanged || newest->OutputSettingsAfter == m_settingsBefore)
-                             && (!generationChanged || newest->GenerationSettingsAfter == m_generationBefore);
+        bool sameRun = newest->description == m_description && newest->mergeRevision == history.revision()
+                             && newest->slice == project->currentFile()
+                             && newest->storedOutputSettings == settingsChanged && newest->storedGenerationSettings == generationChanged
+                             && (!settingsChanged || newest->outputSettingsAfter == m_settingsBefore)
+                             && (!generationChanged || newest->generationSettingsAfter == m_generationBefore);
         // Generate auto over several slices: each slice's records combine with the step's (first, as it may fail)
-        if (sameRun && !ThreeDStroke::mergeRecords(&newest->OtherSlices, sliceWork.otherSlices)) sameRun = false;
+        if (sameRun && !ThreeDStroke::mergeRecords(&newest->otherSlices, sliceWork.otherSlices)) sameRun = false;
         if (sameRun)
         {
-            if (settingsChanged) newest->OutputSettingsAfter = settingsNow;
-            if (generationChanged) newest->GenerationSettingsAfter = generationNow;
+            if (settingsChanged) newest->outputSettingsAfter = settingsNow;
+            if (generationChanged) newest->generationSettingsAfter = generationNow;
             mergePixelChangesIntoStep(*project, newest);
             captureUndoBaseline(*project);
             history.noteNewestStepChanged(newest->dataSize());
-            newest->MergeRevision = history.revision();
+            newest->mergeRevision = history.revision();
             return;
         }
     }
@@ -271,36 +271,36 @@ CommandStep::~CommandStep()
     project->setCurvesUndoDirty(true);
     m_window->makeUndo(m_description, [&](UndoEvent &event)
     {
-        event.MaskChanges = maskChanges;
-        event.SegmentChanges = segmentChanges;
-        event.OtherSlices = sliceWork.otherSlices;
+        event.maskChanges = maskChanges;
+        event.segmentChanges = segmentChanges;
+        event.otherSlices = sliceWork.otherSlices;
         if (settingsChanged)
         {
-            event.StoredOutputSettings = true;
-            event.OutputSettingsBefore = m_settingsBefore;
-            event.OutputSettingsAfter = settingsNow;
+            event.storedOutputSettings = true;
+            event.outputSettingsBefore = m_settingsBefore;
+            event.outputSettingsAfter = settingsNow;
         }
         if (generationChanged)
         {
-            event.StoredGenerationSettings = true;
-            event.GenerationSettingsBefore = m_generationBefore;
-            event.GenerationSettingsAfter = generationNow;
+            event.storedGenerationSettings = true;
+            event.generationSettingsBefore = m_generationBefore;
+            event.generationSettingsAfter = generationNow;
         }
-        event.CurvesRemoved = removed;
-        event.CurvesAdded = added;
+        event.curvesRemoved = removed;
+        event.curvesAdded = added;
         if (objectsChanged)
         {
-            event.StoredOutputObjects = true;
-            event.OutputObjectsBefore = m_outputObjectsBefore;
-            event.OutputObjectsAfter = objectsNow;
+            event.storedOutputObjects = true;
+            event.outputObjectsBefore = m_outputObjectsBefore;
+            event.outputObjectsAfter = objectsNow;
         }
     });
     if (m_mergeRuns && onlySettings && !history.undoSteps().isEmpty())
     {
         UndoEvent *stored = history.undoSteps().first().data();
-        if ((stored->StoredOutputSettings || stored->StoredGenerationSettings) && stored->Description == m_description)
+        if ((stored->storedOutputSettings || stored->storedGenerationSettings) && stored->description == m_description)
         {
-            stored->MergeRevision = history.revision(); //a run starts
+            stored->mergeRevision = history.revision(); //a run starts
         }
     }
 }

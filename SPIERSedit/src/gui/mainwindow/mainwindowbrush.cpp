@@ -75,7 +75,7 @@ void MainWindow::makeUndo(const QString &description, const std::function<void(U
         {
             history.clearRedo();
             UndoEvent *event = new UndoEvent(*project, -1, -1);
-            if (!description.isEmpty()) event->Description = description;
+            if (!description.isEmpty()) event->description = description;
             if (addToStep) addToStep(*event);
             storeUndoEvent(*project, event);
         }
@@ -98,8 +98,8 @@ void MainWindow::makeThreeDStrokeUndo(const QList<ThreeDStrokeSlice> &otherSlice
     project->setMasksUndoDirty(true);
     history.clearRedo();
     UndoEvent *event = new UndoEvent(*project, -1, -1);
-    event->OtherSlices = otherSlices;
-    event->Description = QStringLiteral("3D stroke (%1 other slices)").arg(otherSlices.count());
+    event->otherSlices = otherSlices;
+    event->description = QStringLiteral("3D stroke (%1 other slices)").arg(otherSlices.count());
     storeUndoEvent(*project, event);
     history.trimToMemoryLimit(static_cast<qint64>(appSettings().undoMemoryMB()) * 1024 * 1024);
     actionUndo->setEnabled(history.undoSteps().count() > 1);
@@ -118,7 +118,7 @@ void MainWindow::clearUndoHistory(const QString &reason)
     project->undoHistory().clear();
     project->setMasksUndoDirty(true);
     UndoEvent *start = new UndoEvent(*project, -1, -1);
-    start->Description = QStringLiteral("Start (history cleared: %1)").arg(reason);
+    start->description = QStringLiteral("Start (history cleared: %1)").arg(reason);
     storeUndoEvent(*project, start);
     actionUndo->setEnabled(false);
     actionRedo->setEnabled(false);
@@ -237,7 +237,7 @@ void MainWindow::undo()
         const ProjectUndoHistory::Step restoring = history.undoSteps()[1];
         // The step being undone; a 3D stroke's step also puts back the other slices it changed
         const ProjectUndoHistory::Step undone = history.undoSteps()[0];
-        if (restoring->FileNumber < 0 && resetToUndoBaseline(*project)) //the step under it is on this slice: take back the undone step's changes
+        if (restoring->fileNumber < 0 && resetToUndoBaseline(*project)) //the step under it is on this slice: take back the undone step's changes
         {
             applyUndoPixelChanges(*project, *undone);
         }
@@ -251,12 +251,12 @@ void MainWindow::undo()
             curvesPanel->refresh(); //a curve's name, colour, shape or place changed
             outputObjectsPanel->refresh();
         }
-        applyStrokeToOtherSlices(undone->OtherSlices, false);
+        applyStrokeToOtherSlices(undone->otherSlices, false);
         captureUndoBaseline(*project);
         captureCurveUndoBaseline(*project);
 
         history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
-        if (history.undoSteps()[0]->FileNumber >= 0) history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
+        if (history.undoSteps()[0]->fileNumber >= 0) history.moveNewestUndoToRedo(); //remove first from list - put it on redo list
 
         showImage(graphicsView);
         if (history.undoSteps().count() > 1) actionUndo->setEnabled(true);
@@ -299,7 +299,7 @@ void MainWindow::redo()
 
         // Keep each step alive while it restores (restoring can move the slice)
         ProjectUndoHistory::Step restoring = history.redoSteps()[0];
-        if (restoring->FileNumber < 0 && resetToUndoBaseline(*project)) //a step on this slice: apply its changes (dropping edits not stored, as before)
+        if (restoring->fileNumber < 0 && resetToUndoBaseline(*project)) //a step on this slice: apply its changes (dropping edits not stored, as before)
         {
             applyUndoPixelChanges(*project, *restoring);
         }
@@ -309,13 +309,13 @@ void MainWindow::redo()
         applyUndoMaskSegmentChanges(*restoring, true);
         applyUndoGenerationSettings(*restoring, true);
         bool curvePropertiesChanged = applyUndoCurveChanges(*project, *restoring, true); //curves on any slice, as the step left them
-        applyStrokeToOtherSlices(restoring->OtherSlices, true); //a 3D stroke's other slices
+        applyStrokeToOtherSlices(restoring->otherSlices, true); //a 3D stroke's other slices
         history.moveNewestRedoToUndo(); //remove first from list - put it on undo list
-        if (history.undoSteps()[0]->FileNumber >= 0 && history.redoSteps().count() > 0 ) // we just did a move event - redo next too
+        if (history.undoSteps()[0]->fileNumber >= 0 && history.redoSteps().count() > 0 ) // we just did a move event - redo next too
             //second condition is just a sanity check
         {
             restoring = history.redoSteps()[0];
-            if (!restoring->PixelChanges.isEmpty() && resetToUndoBaseline(*project)) applyUndoPixelChanges(*project, *restoring); //the step after a slice change: normally none
+            if (!restoring->pixelChanges.isEmpty() && resetToUndoBaseline(*project)) applyUndoPixelChanges(*project, *restoring); //the step after a slice change: normally none
             restoring->Redo(*project, goToSliceWithSlider);
             applyUndoCurveListChanges(*restoring, true);
             applyUndoOutputSettings(*restoring, true);
@@ -476,7 +476,7 @@ void MainWindow::resetUndo()
     project->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->undoDirty = true;
     UndoEvent *start = new UndoEvent(*project, -1, -1);
-    start->Description = QStringLiteral("Start");
+    start->description = QStringLiteral("Start");
     storeUndoEvent(*project, start);
 
     actionRedo->setEnabled(false);

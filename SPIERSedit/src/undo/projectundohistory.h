@@ -94,7 +94,7 @@ public:
     /// Redo steps, newest first
     const QList<Step> &redoSteps() const;
 
-    /// Add a new undo step holding dataSize bytes of stored data; @p sliceChange marks a slice change (UndoEvent::FileNumber set)
+    /// Add a new undo step holding dataSize bytes of stored data; @p sliceChange marks a slice change (UndoEvent::fileNumber set)
     void addUndo(const Step &step, qint64 dataSize, bool sliceChange = false);
     /// The newest undo step was changed in place (a run of setting changes extends it): views of the lists refresh
     void noteNewestStepChanged();
@@ -149,7 +149,7 @@ public:
      * automatically interpolated, and its points on every stored slice (one
      * PointList per SplinePoints entry, so every source slice with z
      * sampling). A step keeps only the points that differ from this
-     * (UndoEvent::CurveChanges), on any slice. The copies share their data
+     * (UndoEvent::curveChanges), on any slice. The copies share their data
      * with the curves until a curve is edited. Curves are matched by their
      * Curve::id, so deleting or adding curves does not shift them. clear()
      * empties it: the next step is a start.

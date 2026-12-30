@@ -93,26 +93,26 @@ void MainWindow::on_actionHidden_masks_locked_for_generation_triggered()
 void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
 {
     const ProjectPtr project = requireProject();
-    if (!event.StoredGenerationSettings) return;
-    const UndoGenerationSettings &settings = after ? event.GenerationSettingsAfter : event.GenerationSettingsBefore;
+    if (!event.storedGenerationSettings) return;
+    const UndoGenerationSettings &settings = after ? event.generationSettingsAfter : event.generationSettingsBefore;
     const UndoGenerationSettings current = currentGenerationSettings(*project);
     if (settings == current) return;
     const QList<Segment *> segments = project->segments();
-    for (const UndoSegmentGeneration &generation : settings.Segments)
+    for (const UndoSegmentGeneration &generation : settings.segments)
     {
         for (Segment *segment : segments)
         {
-            if (segment->id != generation.Id) continue; //by Id: one no longer there is left out
-            for (int c = 0; c < 3; c++) segment->linPercent[c] = generation.LinPercent[c];
-            segment->linGlobal = generation.LinGlobal;
-            segment->linInvert = generation.LinInvert;
-            segment->rangeBase = generation.RangeBase;
-            segment->rangeTop = generation.RangeTop;
+            if (segment->id != generation.id) continue; //by Id: one no longer there is left out
+            for (int c = 0; c < 3; c++) segment->linPercent[c] = generation.linPercent[c];
+            segment->linGlobal = generation.linGlobal;
+            segment->linInvert = generation.linInvert;
+            segment->rangeBase = generation.rangeBase;
+            segment->rangeTop = generation.rangeTop;
         }
     }
     project->updateGenerationSettings([&settings](ProjectGenerationSettings &generation)
     {
-        generation = settings.Project;
+        generation = settings.project;
     });
     {
         // The controls show the values; blocked, so they make no step and generate nothing
@@ -138,17 +138,17 @@ void MainWindow::applyUndoGenerationSettings(const UndoEvent &event, bool after)
         {
             setUpGenerationToolbox(project->currentSegment());
         }
-        generationPanel->BoostSpinBox->setValue(settings.Project.lceBoost);
-        generationPanel->BoostRadiusSpinBox->setValue(settings.Project.lceRadius);
-        generationPanel->BoostAdjustSpinBox->setValue(settings.Project.lceAdjust);
-        generationPanel->CheckBoxRangeSelectedOnly->setChecked(settings.Project.rangeSelectedOnly);
-        generationPanel->CheckBoxRangeHardFill->setChecked(settings.Project.rangeHardFill);
-        actionHidden_masks_locked_for_generation->setChecked(settings.Project.hiddenMasksLocked);
-        setGradientDensity(settings.Project.gradientDensity);
-        setGradientMinDist(settings.Project.gradientMinDist);
-        setGradientMaxDist(settings.Project.gradientMaxDist);
-        setGradientMinDistValue(settings.Project.gradientMinDistValue);
-        setGradientMaxDistValue(settings.Project.gradientMaxDistValue);
+        generationPanel->BoostSpinBox->setValue(settings.project.lceBoost);
+        generationPanel->BoostRadiusSpinBox->setValue(settings.project.lceRadius);
+        generationPanel->BoostAdjustSpinBox->setValue(settings.project.lceAdjust);
+        generationPanel->CheckBoxRangeSelectedOnly->setChecked(settings.project.rangeSelectedOnly);
+        generationPanel->CheckBoxRangeHardFill->setChecked(settings.project.rangeHardFill);
+        actionHidden_masks_locked_for_generation->setChecked(settings.project.hiddenMasksLocked);
+        setGradientDensity(settings.project.gradientDensity);
+        setGradientMinDist(settings.project.gradientMinDist);
+        setGradientMaxDist(settings.project.gradientMaxDist);
+        setGradientMinDistValue(settings.project.gradientMinDistValue);
+        setGradientMaxDistValue(settings.project.gradientMaxDistValue);
         guiState().rangeScene()->Refresh(); //sets the range boxes too
     }
     showRadialSettings(); //the radial values came back with the project's generation settings; moves the sliders too

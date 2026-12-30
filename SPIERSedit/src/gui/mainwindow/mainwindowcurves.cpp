@@ -303,25 +303,25 @@ void MainWindow::on_actionMake_current_slice_nodes_calculated_triggered()
 bool MainWindow::applyUndoCurveListChanges(const UndoEvent &event, bool after)
 {
     const ProjectPtr project = requireProject();
-    const QList<UndoCurveRecord> &toRemove = after ? event.CurvesRemoved : event.CurvesAdded;
-    QList<UndoCurveRecord> toInsert = after ? event.CurvesAdded : event.CurvesRemoved;
-    if (toRemove.isEmpty() && toInsert.isEmpty() && !event.StoredOutputObjects) return false;
-    const QList<UndoOutputObjectRecord> &objectsFrom = after ? event.OutputObjectsBefore : event.OutputObjectsAfter;
-    const QList<UndoOutputObjectRecord> &objectsTo = after ? event.OutputObjectsAfter : event.OutputObjectsBefore;
+    const QList<UndoCurveRecord> &toRemove = after ? event.curvesRemoved : event.curvesAdded;
+    QList<UndoCurveRecord> toInsert = after ? event.curvesAdded : event.curvesRemoved;
+    if (toRemove.isEmpty() && toInsert.isEmpty() && !event.storedOutputObjects) return false;
+    const QList<UndoOutputObjectRecord> &objectsFrom = after ? event.outputObjectsBefore : event.outputObjectsAfter;
+    const QList<UndoOutputObjectRecord> &objectsTo = after ? event.outputObjectsAfter : event.outputObjectsBefore;
     // The output objects go back as stored only if nothing outside the history has changed them since the step
-    const bool objectsAsStored = event.StoredOutputObjects && currentOutputObjectRecords(*project) == objectsFrom;
+    const bool objectsAsStored = event.storedOutputObjects && currentOutputObjectRecords(*project) == objectsFrom;
     QList<int> idsBefore;
     for (const Curve *curve : project->curves()) idsBefore.append(curve->id);
 
     // Make the curves to put back first: the Curve constructor reads the project, which withCurves() locks
     std::sort(toInsert.begin(), toInsert.end(), [](const UndoCurveRecord &a, const UndoCurveRecord &b)
     {
-        return a.Index < b.Index;
+        return a.index < b.index;
     });
     QList<Curve *> inserted;
     for (const UndoCurveRecord &record : std::as_const(toInsert)) inserted.append(curveFromRecord(*project, record));
     QSet<int> removeIds;
-    for (const UndoCurveRecord &record : toRemove) removeIds.insert(record.Id);
+    for (const UndoCurveRecord &record : toRemove) removeIds.insert(record.id);
     QList<Curve *> dead;
     project->withCurves([&](QList<Curve *> &curves)
     {
@@ -329,7 +329,7 @@ bool MainWindow::applyUndoCurveListChanges(const UndoEvent &event, bool after)
         {
             if (removeIds.contains(curves.at(i)->id)) dead.append(curves.takeAt(i));
         }
-        for (int i = 0; i < inserted.count(); i++) curves.insert(qBound(0, toInsert.at(i).Index, static_cast<int>(curves.count())), inserted.at(i));
+        for (int i = 0; i < inserted.count(); i++) curves.insert(qBound(0, toInsert.at(i).index, static_cast<int>(curves.count())), inserted.at(i));
     });
     // The slices of a segment-linked curve change with it, added or removed
     for (const Curve *curve : std::as_const(dead)) curve->markSegmentSlicesChanged(project.data());
@@ -351,7 +351,7 @@ bool MainWindow::applyUndoCurveListChanges(const UndoEvent &event, bool after)
     }
     else
     {
-        if (event.StoredOutputObjects) qCWarning(lcUndo, "Undo: the output objects changed after this step; they are kept, following the curves' new places");
+        if (event.storedOutputObjects) qCWarning(lcUndo, "Undo: the output objects changed after this step; they are kept, following the curves' new places");
         // Output objects name curves by index: follow each curve to its new place (a curve no longer there is dropped)
         QHash<int, int> indexNow;
         const QList<Curve *> curves = project->curves();

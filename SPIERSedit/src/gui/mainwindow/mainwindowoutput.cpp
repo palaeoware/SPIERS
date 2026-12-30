@@ -43,8 +43,8 @@
 void MainWindow::applyUndoOutputSettings(const UndoEvent &event, bool after)
 {
     const ProjectPtr project = requireProject();
-    if (!event.StoredOutputSettings) return;
-    const UndoOutputSettings &settings = after ? event.OutputSettingsAfter : event.OutputSettingsBefore;
+    if (!event.storedOutputSettings) return;
+    const UndoOutputSettings &settings = after ? event.outputSettingsAfter : event.outputSettingsBefore;
     const UndoOutputSettings current = currentOutputSettings(*project);
     if (settings == current) return;
     project->setSlicePerMM(settings.slicePerMM);

@@ -123,7 +123,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 - Each other slice changed gets a `ThreeDStrokeSlice` record: the rectangle around the path, only the buffers
   the mode writes, kept as compressed XOR changes plus old values (`ThreeDStroke::recordChanges()`/`restore()`;
   `undo/threedstroke` holds only these records, the painting is `ThreeDStrokePainter`'s).
-  Escape uses them to remove the whole stroke; the stroke's single undo step holds them (`UndoEvent::OtherSlices`).
+  Escape uses them to remove the whole stroke; the stroke's single undo step holds them (`UndoEvent::otherSlices`).
   The segment brush's records hold masks and locks only when it applies them. Undo and Redo
   (`ThreeDStroke::applyToSlices()`) load, restore and save only the buffers with changes (`changedParts()`); the
   others keep another slice's data meanwhile but are not marked changed, so nothing writes them.
@@ -148,8 +148,8 @@ must follow each layout; a test that paints masks only would not notice a wrong 
 ## The undo history and its panel
 
 - Each `UndoEvent` is a state of the current slice, but it keeps only how the pixel buffers changed since the step
-  before (`PixelChanges`: before XOR after, compressed), how the curves changed on any slice (`CurveChanges`) and a
-  3D stroke's `OtherSlices`. `ProjectUndoHistory::pixelBaseline()` holds the buffers as the newest step left them; a
+  before (`pixelChanges`: before XOR after, compressed), how the curves changed on any slice (`curveChanges`) and a
+  3D stroke's `otherSlices`. `ProjectUndoHistory::pixelBaseline()` holds the buffers as the newest step left them; a
   new step is the editor's buffers XOR that baseline. `undo()` applies `undoSteps()[0]`'s changes (state of `[0]` to
   `[1]`); `redo()` applies `redoSteps()[0]`'s changes. Before applying, the buffers are reset to the baseline (unsaved
   edits are dropped, as the old full copies overwrote them).
@@ -161,20 +161,20 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   records each (curve, stored slice) whose points differ, with the points before and after (`UndoCurveChange`).
   Steps and the baseline name a curve by `Curve::id` (from `Project::newCurveId()`, run-time only, never reused in
   a project), not by its index, which changes when a curve before it is deleted;
-  Undo puts back `Before`, Redo `After` (`applyUndoCurveChanges()`), then `captureCurveUndoBaseline()`. The copies
+  Undo puts back `before`, Redo `after` (`applyUndoCurveChanges()`), then `captureCurveUndoBaseline()`. The copies
   share their lists with the curves, so the baseline costs little and unchanged curves compare at once.
 - A curve command is one step: `CommandStep step(this, QStringLiteral("Interpolate curve"));` before it changes
   anything stores edits not yet stored; when `step` goes out of scope, what the command changed is stored as a step
   of that name (nothing if no curve changed). There is no "cannot be redone" curve step any more.
 - A curve's panel settings (name, colour, closed, filled, segment, list order: `CurveProperties`) are in the curve
-  baseline beside its automatic range; a step records them in the curve's `StoredSlice` -1 change. A curve the
+  baseline beside its automatic range; a step records them in the curve's `storedSlice` -1 change. A curve the
   baseline does not know has no property change (its add step keeps it whole). `applyUndoCurveChanges()` returns
   whether properties changed, so Undo and Redo rebuild the Curves and Output panels, and marks a segment-linked
   curve's slices changed when its shape or segment changes, as the panel does. The Editing tests' `invokeSlot()`
   resets curve colours to fixed ones after every slot: press Undo and Redo directly where a colour is checked.
 - Adding and deleting curves are `CommandStep`s too. The point comparison cannot see them (a new curve is empty,
   a deleted one is gone), so the step compares the curve Ids before and after and keeps each added or deleted curve
-  whole (`UndoCurveRecord`: place, Id, every saved field, points) in `CurvesAdded` / `CurvesRemoved`, plus every
+  whole (`UndoCurveRecord`: place, Id, every saved field, points) in `curvesAdded` / `curvesRemoved`, plus every
   output object's saved fields before and after (`UndoOutputObjectRecord`) when they changed.
   `MainWindow::applyUndoCurveListChanges()` puts them back before the point changes are applied: curves at their
   old place with their old Id (never a new one), `curveCount` and the selected curve kept in step. Output objects
@@ -186,7 +186,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   output mode, as the commands do. A new output object command needs a `CommandStep` at its start.
 - Mask and segment panel settings (`UndoMaskProperties`, `UndoSegmentProperties`: names, colours, flags, contrast,
   list order; not a segment's generation settings) are recorded by every `CommandStep`, as changes naming the mask or segment by
-  `Mask::id` / `Segment::id` (`MaskChanges`, `SegmentChanges`; from `Project::newMaskId()` / `newSegmentId()`, run-time
+  `Mask::id` / `Segment::id` (`maskChanges`, `segmentChanges`; from `Project::newMaskId()` / `newSegmentId()`, run-time
   only, never reused), as each segment's generation settings are.
   `MainWindow::applyUndoMaskSegmentChanges()` sets them and does what the panels do (rebuild the panels, curves and
   output objects, redraw; activation also `Project::resetFilesDirty()` and the range histogram; activation or colour rebuild
@@ -203,7 +203,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   selected slice other than the current one with the recorder `makeGenerationRecorder()` gives (`undo/slicechangerecorder.h`;
   the GUI's is `GenerationUndoRecorder` in `commandstep.cpp`, set by `MainWindow`: whole-slice `ThreeDStrokeSlice` records
   of the segments it writes, compressed on the pool threads) and hand them to the open step through
-  `MainWindow::commandSliceWork()`; the outermost `CommandStep` stores them as the step's `OtherSlices` (Undo and Redo
+  `MainWindow::commandSliceWork()`; the outermost `CommandStep` stores them as the step's `otherSlices` (Undo and Redo
   apply them as for a 3D stroke) and the current slice through the pixel baseline. Outside a `CommandStep` nothing is
   recorded. Above `GuiState::threeDUndoAskBytes()` the user is asked (`keepLargeUndo()`, shared with the 3D brush);
   no undo sets `discardUndo` and the step clears the history instead.
@@ -227,7 +227,7 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   slice, downsampling, pixel sensitivity) are recorded by every `CommandStep`. Their handlers use
   `CommandStep(this, label, true)` (merge runs): a change that only changes settings, right after a step of the same
   label whose end values are where it starts, with no redo steps and the history's `revision()` unchanged since that
-  step was stored or extended (`UndoEvent::MergeRevision`; Undo and Redo change it), extends that step
+  step was stored or extended (`UndoEvent::mergeRevision`; Undo and Redo change it), extends that step
   (`ProjectUndoHistory::noteNewestStepChanged()`). Merging steps record nothing while `guiState().active()` is
   false (`start()` fills in the controls). Only the outermost open `CommandStep` records (`GuiState::openCommandSteps()`) (one control setting
   another, as first and last slice do, is one step). `MainWindow::applyUndoOutputSettings()` sets the values and the
@@ -240,8 +240,8 @@ must follow each layout; a test that paints masks only would not notice a wrong 
   store them while Redo is taking steps (its `undoTimer()` empties the redo list).
 - A slice change stores a move step and the new slice's start step (no pixel data: its state is the slice as
   loaded). `undo()`/`redo()` treat the pair as one press.
-- Steps carry `Description`, `Slice` and `Created` for the Undo History panel (`UndoHistoryPanel`). Code that
-  stores a step and knows what it is (a slice change, a 3D stroke, a start) sets `Description`.
+- Steps carry `description`, `slice` and `created` for the Undo History panel (`UndoHistoryPanel`). Code that
+  stores a step and knows what it is (a slice change, a 3D stroke, a start) sets `description`.
 - The panel keeps no `Step` (`QSharedPointer`) alive: it rebuilds its rows when `ProjectUndoHistory::revision()`
   changes, and names a row's step by address. `MainWindow::restoreUndoHistoryTo()` loops `undo()`/`redo()`
   until that step is current; never jump through the lists by index.

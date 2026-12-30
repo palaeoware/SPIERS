@@ -296,7 +296,7 @@ void MainWindow::moveImage(int imageno)
         for (int i = 0; i < segmentCount; i++) segments[i]->undoDirty = true;
 
         UndoEvent *arrived = new UndoEvent(*project, -1, -1);
-        arrived->Description = QStringLiteral("Go to slice %1").arg(imageno);
+        arrived->description = QStringLiteral("Go to slice %1").arg(imageno);
         storeUndoEvent(*project, arrived);
         project->undoHistory().clearRedo(); //wipe the redo
         if (project->undoHistory().redoSteps().count() > 0) actionRedo->setEnabled(true);

@@ -1015,7 +1015,7 @@ void TestRealData::longThreeDDragOnLargeData()
     const ProjectUndoHistory::Step strokeStep = requireProject()->undoHistory().undoSteps().first();
     const QString centreAfter = Harness::currentSliceFingerprint();
     QVERIFY2(centreAfter != centreBefore, "the drag changed nothing");
-    const int otherSlices = static_cast<int>(strokeStep->OtherSlices.count());
+    const int otherSlices = static_cast<int>(strokeStep->otherSlices.count());
     QVERIFY2(otherSlices > 0, "the stroke reached no other slice");
 
     qint64 undoMs = 0;

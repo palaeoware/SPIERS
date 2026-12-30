@@ -41,8 +41,8 @@
  **/
 struct UndoPixelChange
 {
-    int Type = 0;           /// -3 masks, -2 locks, 0 and up the segment's grey image
-    QByteArray Change;      /// qCompress()ed before XOR after
+    int type = 0;           /// -3 masks, -2 locks, 0 and up the segment's grey image
+    QByteArray change;      /// qCompress()ed before XOR after
 };
 
 /**
@@ -58,14 +58,14 @@ struct UndoPixelChange
  **/
 struct UndoCurveChange
 {
-    int CurveId = -1;                   /// The curve's Curve::id (its index changes when a curve before it is deleted)
-    int StoredSlice = -1;               /// Index into the curve's SplinePoints; -1: the automatic range changed
-    PointList Before;                   /// The points before the step
-    PointList After;                    /// The points after it
-    CurveAutomation AutomationBefore;   /// The automatic range before the step (StoredSlice -1)
-    CurveAutomation AutomationAfter;    /// The automatic range after it (StoredSlice -1)
-    CurveProperties PropertiesBefore;   /// The properties before the step (StoredSlice -1)
-    CurveProperties PropertiesAfter;    /// The properties after it (StoredSlice -1)
+    int curveId = -1;                   /// The curve's Curve::id (its index changes when a curve before it is deleted)
+    int storedSlice = -1;               /// Index into the curve's SplinePoints; -1: the automatic range changed
+    PointList before;                   /// The points before the step
+    PointList after;                    /// The points after it
+    CurveAutomation automationBefore;   /// The automatic range before the step (StoredSlice -1)
+    CurveAutomation automationAfter;    /// The automatic range after it (StoredSlice -1)
+    CurveProperties propertiesBefore;   /// The properties before the step (StoredSlice -1)
+    CurveProperties propertiesAfter;    /// The properties after it (StoredSlice -1)
 };
 
 /**
@@ -77,11 +77,11 @@ struct UndoCurveChange
  **/
 struct UndoCurveRecord
 {
-    int Index = -1;                 /// Its place in Project::curves()
-    int Id = -1;                    /// Curve::id
-    CurveProperties Properties;     /// Its name, colour, shape, segment and place in the panel
-    CurveAutomation Automation;     /// The automatic range
-    QList<PointList> Points;        /// Its points on each stored slice
+    int index = -1;                 /// Its place in Project::curves()
+    int id = -1;                    /// Curve::id
+    CurveProperties properties;     /// Its name, colour, shape, segment and place in the panel
+    CurveAutomation automation;     /// The automatic range
+    QList<PointList> points;        /// Its points on each stored slice
 };
 
 /**
@@ -92,19 +92,19 @@ struct UndoCurveRecord
  **/
 struct UndoOutputObjectRecord
 {
-    QString Name;                   /// OutputObject::name
-    int Resample = 100;             /// OutputObject::resample
-    int Colour[3] = {0, 0, 0};      /// OutputObject::colour
-    QList<int> ComponentMasks;      /// OutputObject::componentMasks
-    QList<int> ComponentSegments;   /// OutputObject::componentSegments
-    QList<int> CurveComponents;     /// OutputObject::curveComponents (curve indices)
-    int ListOrder = 0;              /// OutputObject::listOrder
-    bool IsGroup = false;           /// OutputObject::isGroup
-    int Parent = -1;                /// OutputObject::parent
-    uchar Key = 0;                  /// OutputObject::key
-    bool Show = true;               /// OutputObject::show
-    bool Merge = false;             /// OutputObject::merge
-    bool Expanded = false;          /// OutputObject::expanded
+    QString name;                   /// OutputObject::name
+    int resample = 100;             /// OutputObject::resample
+    int colour[3] = {0, 0, 0};      /// OutputObject::colour
+    QList<int> componentMasks;      /// OutputObject::componentMasks
+    QList<int> componentSegments;   /// OutputObject::componentSegments
+    QList<int> curveComponents;     /// OutputObject::curveComponents (curve indices)
+    int listOrder = 0;              /// OutputObject::listOrder
+    bool isGroup = false;           /// OutputObject::isGroup
+    int parent = -1;                /// OutputObject::parent
+    uchar key = 0;                  /// OutputObject::key
+    bool show = true;               /// OutputObject::show
+    bool merge = false;             /// OutputObject::merge
+    bool expanded = false;          /// OutputObject::expanded
 
     bool operator==(const UndoOutputObjectRecord &other) const;
     bool operator!=(const UndoOutputObjectRecord &other) const
@@ -120,15 +120,15 @@ struct UndoOutputObjectRecord
  **/
 struct UndoMaskProperties
 {
-    int Id = -1;                    /// Mask::id: which mask these are
-    QString Name;                   /// Mask::name
-    int ForeColour[3] = {0, 0, 0};  /// Mask::foreColour
-    int BackColour[3] = {0, 0, 0};  /// Mask::backColour
-    bool Show = true;               /// Mask::show
-    bool Write = true;              /// Mask::write
-    int Contrast = 0;               /// Mask::contrast
-    bool Lock = false;              /// Mask::lock
-    int ListOrder = 0;              /// Mask::listOrder
+    int id = -1;                    /// Mask::id: which mask these are
+    QString name;                   /// Mask::name
+    int foreColour[3] = {0, 0, 0};  /// Mask::foreColour
+    int backColour[3] = {0, 0, 0};  /// Mask::backColour
+    bool show = true;               /// Mask::show
+    bool write = true;              /// Mask::write
+    int contrast = 0;               /// Mask::contrast
+    bool lock = false;              /// Mask::lock
+    int listOrder = 0;              /// Mask::listOrder
 
     bool operator==(const UndoMaskProperties &other) const;
     bool operator!=(const UndoMaskProperties &other) const
@@ -145,12 +145,12 @@ struct UndoMaskProperties
  **/
 struct UndoSegmentProperties
 {
-    int Id = -1;                    /// Segment::id: which segment these are
-    QString Name;                   /// Segment::name
-    int Colour[3] = {0, 0, 0};      /// Segment::colour
-    bool Locked = false;            /// Segment::locked
-    bool Activated = true;          /// Segment::activated
-    int ListOrder = 0;              /// Segment::listOrder
+    int id = -1;                    /// Segment::id: which segment these are
+    QString name;                   /// Segment::name
+    int colour[3] = {0, 0, 0};      /// Segment::colour
+    bool locked = false;            /// Segment::locked
+    bool activated = true;          /// Segment::activated
+    int listOrder = 0;              /// Segment::listOrder
 
     bool operator==(const UndoSegmentProperties &other) const;
     bool operator!=(const UndoSegmentProperties &other) const
@@ -162,28 +162,28 @@ struct UndoSegmentProperties
 /// How one mask's settings changed in an undo step, naming the mask by its Mask::id (not its place in the list)
 struct UndoMaskChange
 {
-    int Id = -1;                    /// Mask::id
-    UndoMaskProperties Before;      /// Its settings before the step
-    UndoMaskProperties After;       /// Its settings after it
+    int id = -1;                    /// Mask::id
+    UndoMaskProperties before;      /// Its settings before the step
+    UndoMaskProperties after;       /// Its settings after it
 };
 
 /// How one segment's settings changed in an undo step, naming the segment by its Segment::id
 struct UndoSegmentChange
 {
-    int Id = -1;                    /// Segment::id
-    UndoSegmentProperties Before;   /// Its settings before the step
-    UndoSegmentProperties After;    /// Its settings after it
+    int id = -1;                    /// Segment::id
+    UndoSegmentProperties before;   /// Its settings before the step
+    UndoSegmentProperties after;    /// Its settings after it
 };
 
 /// A segment's generation settings (Segment's fields of the same names; machine learning's are not kept)
 struct UndoSegmentGeneration
 {
-    int Id = -1;                    /// Segment::id: which segment these are
-    int LinPercent[3] = {0, 0, 0};  /// Segment::linPercent
-    int LinGlobal = 0;              /// Segment::linGlobal
-    bool LinInvert = false;         /// Segment::linInvert
-    int RangeBase = 0;              /// Segment::rangeBase
-    int RangeTop = 0;               /// Segment::rangeTop
+    int id = -1;                    /// Segment::id: which segment these are
+    int linPercent[3] = {0, 0, 0};  /// Segment::linPercent
+    int linGlobal = 0;              /// Segment::linGlobal
+    bool linInvert = false;         /// Segment::linInvert
+    int rangeBase = 0;              /// Segment::rangeBase
+    int rangeTop = 0;               /// Segment::rangeTop
 
     bool operator==(const UndoSegmentGeneration &other) const;
 };
@@ -197,8 +197,8 @@ struct UndoSegmentGeneration
  **/
 struct UndoGenerationSettings
 {
-    QList<UndoSegmentGeneration> Segments;  /// Each segment's, by index
-    ProjectGenerationSettings Project;      /// Project::generationSettings() (with the radial correction's values)
+    QList<UndoSegmentGeneration> segments;  /// Each segment's, by index
+    ProjectGenerationSettings project;      /// Project::generationSettings() (with the radial correction's values)
 
     bool operator==(const UndoGenerationSettings &other) const;
     bool operator!=(const UndoGenerationSettings &other) const
@@ -255,30 +255,30 @@ public:
     void Undo(Project &project, const std::function<void(int)> &goToSlice);
     /// As Undo(), forward: a slice change goes to the slice it moved to
     void Redo(Project &project, const std::function<void(int)> &goToSlice);
-    int FileNumber; //if this ISN'T -1 then it's index of file moved to - a move event in fact
-    int FileTo; //move To this (for redo)
-    QList<UndoCurveChange> CurveChanges;    /// How the curves changed since the step before (on any slice)
-    QList<UndoCurveRecord> CurvesRemoved;   /// Curves the step deleted, as they were: Undo puts them back at their place
-    QList<UndoCurveRecord> CurvesAdded;     /// Curves the step added, as they were: Redo puts them back at their place
-    bool StoredOutputObjects = false;       /// The step changed the output objects: both lists below are kept
-    QList<UndoOutputObjectRecord> OutputObjectsBefore; /// Every output object before the step
-    QList<UndoOutputObjectRecord> OutputObjectsAfter;  /// Every output object after it
-    QList<UndoMaskChange> MaskChanges;      /// Masks whose settings the step changed
-    QList<UndoSegmentChange> SegmentChanges;    /// Segments whose settings the step changed
-    bool StoredOutputSettings = false;      /// The step changed the output settings: both below are kept
-    UndoOutputSettings OutputSettingsBefore;    /// The output settings before the step
-    UndoOutputSettings OutputSettingsAfter;     /// The output settings after it
-    bool StoredGenerationSettings = false;  /// The step changed the generation settings: both below are kept
-    UndoGenerationSettings GenerationSettingsBefore;    /// The generation settings before the step
-    UndoGenerationSettings GenerationSettingsAfter;     /// The generation settings after it
-    quint64 MergeRevision = 0;              /// History revision when a merging step was stored or extended: its run goes on only while unchanged
-    QList<UndoPixelChange> PixelChanges;    /// How the pixel buffers changed since the step before
-    bool StoredPixels = false;  /// The step recorded the pixel buffers (every step but a slice change): Undo and Redo mark them changed
-    int SegmentsStored = 0;     /// The number of segments then
-    QList<ThreeDStrokeSlice> OtherSlices; /// A 3D stroke's step: the part of each other slice it changed, before and after
-    QString Description;    /// What made the step, for the undo history panel ("Edited masks", "Go to slice 4", "3D stroke ...")
-    int Slice = -1;         /// The current slice (0-based) when the step was made
-    QDateTime Created;      /// When the step was made
+    int fileNumber; //if this ISN'T -1 then it's index of file moved to - a move event in fact
+    int fileTo; //move To this (for redo)
+    QList<UndoCurveChange> curveChanges;    /// How the curves changed since the step before (on any slice)
+    QList<UndoCurveRecord> curvesRemoved;   /// Curves the step deleted, as they were: Undo puts them back at their place
+    QList<UndoCurveRecord> curvesAdded;     /// Curves the step added, as they were: Redo puts them back at their place
+    bool storedOutputObjects = false;       /// The step changed the output objects: both lists below are kept
+    QList<UndoOutputObjectRecord> outputObjectsBefore; /// Every output object before the step
+    QList<UndoOutputObjectRecord> outputObjectsAfter;  /// Every output object after it
+    QList<UndoMaskChange> maskChanges;      /// Masks whose settings the step changed
+    QList<UndoSegmentChange> segmentChanges;    /// Segments whose settings the step changed
+    bool storedOutputSettings = false;      /// The step changed the output settings: both below are kept
+    UndoOutputSettings outputSettingsBefore;    /// The output settings before the step
+    UndoOutputSettings outputSettingsAfter;     /// The output settings after it
+    bool storedGenerationSettings = false;  /// The step changed the generation settings: both below are kept
+    UndoGenerationSettings generationSettingsBefore;    /// The generation settings before the step
+    UndoGenerationSettings generationSettingsAfter;     /// The generation settings after it
+    quint64 mergeRevision = 0;              /// History revision when a merging step was stored or extended: its run goes on only while unchanged
+    QList<UndoPixelChange> pixelChanges;    /// How the pixel buffers changed since the step before
+    bool storedPixels = false;  /// The step recorded the pixel buffers (every step but a slice change): Undo and Redo mark them changed
+    int segmentsStored = 0;     /// The number of segments then
+    QList<ThreeDStrokeSlice> otherSlices; /// A 3D stroke's step: the part of each other slice it changed, before and after
+    QString description;    /// What made the step, for the undo history panel ("Edited masks", "Go to slice 4", "3D stroke ...")
+    int slice = -1;         /// The current slice (0-based) when the step was made
+    QDateTime created;      /// When the step was made
 };
 
 /// Add a new step to the current project's undo history, which takes ownership

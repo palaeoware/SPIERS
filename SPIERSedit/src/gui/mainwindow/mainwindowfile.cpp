@@ -299,7 +299,7 @@ void MainWindow::start()
     project->setCurvesUndoDirty(true);
     for (int i = 0; i < segmentCount; i++) segments[i]->undoDirty = true;
     UndoEvent *start = new UndoEvent(*project, -1, -1);
-    start->Description = QStringLiteral("Start");
+    start->description = QStringLiteral("Start");
     storeUndoEvent(*project, start);
     guiState().rangeScene()->Refresh();
 

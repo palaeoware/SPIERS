@@ -161,54 +161,54 @@ void MainWindow::on_actionDelete_selected_mask_s_triggered()
 void MainWindow::applyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
 {
     const ProjectPtr project = requireProject();
-    if (event.MaskChanges.isEmpty() && event.SegmentChanges.isEmpty()) return;
+    if (event.maskChanges.isEmpty() && event.segmentChanges.isEmpty()) return;
     const QList<Mask *> masks = project->maskSettings();
-    for (const UndoMaskChange &change : event.MaskChanges)
+    for (const UndoMaskChange &change : event.maskChanges)
     {
         Mask *mask = nullptr;
-        for (Mask *candidate : masks) if (candidate->id == change.Id) mask = candidate;
+        for (Mask *candidate : masks) if (candidate->id == change.id) mask = candidate;
         if (mask == nullptr) continue; //no longer there
-        const UndoMaskProperties &properties = after ? change.After : change.Before;
-        mask->name = properties.Name;
+        const UndoMaskProperties &properties = after ? change.after : change.before;
+        mask->name = properties.name;
         for (int c = 0; c < 3; c++)
         {
-            mask->foreColour[c] = properties.ForeColour[c];
-            mask->backColour[c] = properties.BackColour[c];
+            mask->foreColour[c] = properties.foreColour[c];
+            mask->backColour[c] = properties.backColour[c];
         }
-        mask->show = properties.Show;
-        mask->write = properties.Write;
-        mask->contrast = properties.Contrast;
-        mask->lock = properties.Lock;
-        mask->listOrder = properties.ListOrder;
+        mask->show = properties.show;
+        mask->write = properties.write;
+        mask->contrast = properties.contrast;
+        mask->lock = properties.lock;
+        mask->listOrder = properties.listOrder;
     }
     const QList<Segment *> segments = project->segments();
     bool activationChanged = false;
     bool previewChanged = false;
-    for (const UndoSegmentChange &change : event.SegmentChanges)
+    for (const UndoSegmentChange &change : event.segmentChanges)
     {
         Segment *segment = nullptr;
-        for (Segment *candidate : segments) if (candidate->id == change.Id) segment = candidate;
+        for (Segment *candidate : segments) if (candidate->id == change.id) segment = candidate;
         if (segment == nullptr) continue; //no longer there
-        const UndoSegmentProperties &properties = after ? change.After : change.Before;
-        if (segment->activated != properties.Activated) activationChanged = true;
-        if (segment->activated != properties.Activated || segment->colour[0] != properties.Colour[0] || segment->colour[1] != properties.Colour[1]
-                || segment->colour[2] != properties.Colour[2])
+        const UndoSegmentProperties &properties = after ? change.after : change.before;
+        if (segment->activated != properties.activated) activationChanged = true;
+        if (segment->activated != properties.activated || segment->colour[0] != properties.colour[0] || segment->colour[1] != properties.colour[1]
+                || segment->colour[2] != properties.colour[2])
         {
             previewChanged = true;
         }
-        segment->name = properties.Name;
-        for (int c = 0; c < 3; c++) segment->colour[c] = properties.Colour[c];
-        segment->locked = properties.Locked;
-        segment->activated = properties.Activated;
-        segment->listOrder = properties.ListOrder;
+        segment->name = properties.name;
+        for (int c = 0; c < 3; c++) segment->colour[c] = properties.colour[c];
+        segment->locked = properties.locked;
+        segment->activated = properties.activated;
+        segment->listOrder = properties.listOrder;
     }
     // What the panels' own commands do
-    if (!event.MaskChanges.isEmpty())
+    if (!event.maskChanges.isEmpty())
     {
         masksPanel->refresh();
         mainToolboxPanel->refreshMaskBoxes();
     }
-    if (!event.SegmentChanges.isEmpty())
+    if (!event.segmentChanges.isEmpty())
     {
         segmentsPanel->refresh();
         mainToolboxPanel->refreshSegmentBoxes();

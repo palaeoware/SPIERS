@@ -110,15 +110,15 @@ QList<UndoHistoryPanel::Row> UndoHistoryPanel::rows(const ProjectUndoHistory &hi
     int index = 0;
     while (undoSteps.count() - index >= 2)
     {
-        const int covered = undoSteps[index + 1]->FileNumber >= 0 ? 2 : 1; // a slice change goes with the step after it
+        const int covered = undoSteps[index + 1]->fileNumber >= 0 ? 2 : 1; // a slice change goes with the step after it
         // A trim can leave a slice change as the oldest step: the step after it is then the start
         if (index + covered >= undoSteps.count()) break;
         const UndoEvent *newest = undoSteps[index].data();
         Row row;
         row.kind = Row::Kind::Undo;
-        row.label = newest->Description;
-        row.slice = newest->Slice;
-        row.created = newest->Created;
+        row.label = newest->description;
+        row.slice = newest->slice;
+        row.created = newest->created;
         for (int step = index; step < index + covered; step++) row.bytes += undoSteps[step]->dataSize();
         row.target = undoSteps[index + covered].data();
         undoRows.append(row);
@@ -131,9 +131,9 @@ QList<UndoHistoryPanel::Row> UndoHistoryPanel::rows(const ProjectUndoHistory &hi
         const UndoEvent *oldest = undoSteps[index].data();
         Row start;
         start.kind = Row::Kind::Start;
-        start.label = oldest->Description;
-        start.slice = oldest->Slice;
-        start.created = oldest->Created;
+        start.label = oldest->description;
+        start.slice = oldest->slice;
+        start.created = oldest->created;
         start.bytes = oldest->dataSize();
         start.current = undoRows.isEmpty();
         result.append(start);
@@ -147,13 +147,13 @@ QList<UndoHistoryPanel::Row> UndoHistoryPanel::rows(const ProjectUndoHistory &hi
     index = 0;
     while (index < redoSteps.count())
     {
-        const int covered = redoSteps[index]->FileNumber >= 0 && index + 1 < redoSteps.count() ? 2 : 1;
+        const int covered = redoSteps[index]->fileNumber >= 0 && index + 1 < redoSteps.count() ? 2 : 1;
         const UndoEvent *reached = redoSteps[index + covered - 1].data();
         Row row;
         row.kind = Row::Kind::Redo;
-        row.label = reached->Description;
-        row.slice = reached->Slice;
-        row.created = reached->Created;
+        row.label = reached->description;
+        row.slice = reached->slice;
+        row.created = reached->created;
         for (int step = index; step < index + covered; step++) row.bytes += redoSteps[step]->dataSize();
         row.target = reached;
         result.append(row);
