@@ -20,3 +20,11 @@ ______
 ______
 
 SPIERS edit is a piece of software for creating 3D surface models from image stacks. More details are available in the documentation.
+
+______
+
+## For developers
+
+- Regression tests and the scripts that run them: [tests/README.md](tests/README.md).
+- Where state lives, threads and locks, file layout: [`.claude/rules/spiersedit-architecture.md`](../.claude/rules/spiersedit-architecture.md); how to change the code safely: [`.claude/rules/spiersedit-testing.md`](../.claude/rules/spiersedit-testing.md).
+- Refactoring tools for large mechanical changes: [tools/refactor/](../tools/refactor/README.md).
