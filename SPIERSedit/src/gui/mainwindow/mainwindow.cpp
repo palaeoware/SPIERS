@@ -1425,7 +1425,7 @@ void MainWindow::setUpDocks()
     menuMasks->addAction(maskFloodFillAllClicksAction);
 
     // Undo History: below the main toolbox and slice selector, as wide as they are
-    m_undoHistoryDock = new QDockWidget(QStringLiteral("Undo History"), this);
+    m_undoHistoryDock = new QDockWidget(QStringLiteral("Undo History (Alt+F1)"), this);
     m_undoHistoryDock->setObjectName(QStringLiteral("DockUndoHistory")); // restoreState() finds it by name
     m_undoHistoryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     m_undoHistoryDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetMovable);
@@ -1436,6 +1436,7 @@ void MainWindow::setUpDocks()
     addDockWidget(Qt::LeftDockWidgetArea, m_undoHistoryDock);
     QAction *undoHistoryAction = m_undoHistoryDock->toggleViewAction();
     undoHistoryAction->setText(QStringLiteral("Undo History"));
+    undoHistoryAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_F1));
     const QList<QAction *> windowActions = menuWindow->actions();
     const int sliceSelectorIndex = windowActions.indexOf(actionSliceSelector);
     menuWindow->insertAction(sliceSelectorIndex >= 0 && sliceSelectorIndex + 1 < windowActions.count() ? windowActions[sliceSelectorIndex + 1] : nullptr,

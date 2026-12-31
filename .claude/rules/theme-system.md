@@ -76,7 +76,7 @@ Storage: `QSettings("Palaeoware", "SPIERS")` key `"Theme"` (int).
 | No QSS rules on `QSpinBox` / `QDoubleSpinBox` / `QDateEdit` | Any CSS property forces full CSS paint mode, hiding Fusion's native arrows |
 | No `QComboBox::drop-down` subcontrol styling | Makes the dropdown arrow invisible |
 | No global `QToolButton { ... }` rules | Inflates toolbar button sizes; scope to `QToolBar QToolButton` only |
-| `QMainWindow::separator` must have `padding: 2px` | Required to make it physically grabbable |
+| `QMainWindow::separator` must have `padding: 2px` | Required to make it physically grabbable. The separator is a 1px line: `background-clip: content` paints only the line and leaves the padding transparent; on hover `background-clip: padding` lights the whole 5px |
 | `QGroupBox::title` — no separate `background` or `border` | Title should sit on the group-box border line, not float in a separate box |
 | Light theme: no solid `palette(highlight)` behind icons (menus, toolbar) | Dark icons vanish on the dark blue; use the pale tint and blue border (see Contrast) |
 

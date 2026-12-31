@@ -160,15 +160,19 @@ QToolBar QToolButton:checked {
 
 /* ── Main window & splitters ──────────────────────────────────────────── */
 
+/* A 1px line: only the content box is painted; the transparent 2px padding either side keeps it easy to grab */
 QMainWindow::separator {
-    background: #C0C0C0;
-    width: 6px;
-    height: 6px;
+    background: #B8B8B8;
+    background-clip: content;
+    width: 1px;
+    height: 1px;
     padding: 2px;
 }
 
+/* While the mouse is over it, the whole grab area lights up */
 QMainWindow::separator:hover {
     background: palette(highlight);
+    background-clip: padding;
 }
 
 QSplitter::handle {

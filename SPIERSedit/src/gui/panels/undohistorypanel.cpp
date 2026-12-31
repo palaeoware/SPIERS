@@ -24,18 +24,71 @@
 #include "undo/undo.h"
 #include "gui/panels/undohistorypanel.h"
 
+#include <QApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
 #include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPainter>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QStyledItemDelegate>
 #include <QVBoxLayout>
 
 static constexpr int REFRESH_INTERVAL_MS = 300;    /// How often a shown panel checks the history for changes
+static constexpr int ROW_LINE_PERCENT = 30;        /// The line between rows: this much of the text colour over the list background
+static constexpr int ROW_PADDING = 3;              /// Space above and below each row's text, inside the lines
 static constexpr int ROW_ROLE = Qt::UserRole;      /// Item data: the row's index in m_rows
+
+namespace {
+
+/**
+ *
+ * Draws each row as usual, with a little space above and below its two
+ * lines of text and a thin line under it, so the steps do not run into
+ * each other. The line's colour is mixed from the list's text and
+ * background, so it shows in either theme.
+ *
+ **/
+class UndoRowDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        QStyleOptionViewItem textOption(option);
+        textOption.rect.adjust(0, ROW_PADDING, 0, -ROW_PADDING - 1);
+        // The selection and hover background still cover the whole row
+        QStyleOptionViewItem backgroundOption(option);
+        initStyleOption(&backgroundOption, index);
+        backgroundOption.text.clear();
+        backgroundOption.icon = QIcon();
+        const QWidget *widget = option.widget;
+        QStyle *style = widget ? widget->style() : QApplication::style();
+        style->drawControl(QStyle::CE_ItemViewItem, &backgroundOption, painter, widget);
+        QStyledItemDelegate::paint(painter, textOption, index);
+
+        const QColor text = option.palette.color(QPalette::Text);
+        const QColor base = option.palette.color(QPalette::Base);
+        const QColor line((text.red() * ROW_LINE_PERCENT + base.red() * (100 - ROW_LINE_PERCENT)) / 100,
+                          (text.green() * ROW_LINE_PERCENT + base.green() * (100 - ROW_LINE_PERCENT)) / 100,
+                          (text.blue() * ROW_LINE_PERCENT + base.blue() * (100 - ROW_LINE_PERCENT)) / 100);
+        painter->save();
+        painter->setPen(line);
+        painter->drawLine(option.rect.left(), option.rect.bottom(), option.rect.right(), option.rect.bottom());
+        painter->restore();
+    }
+
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        return QStyledItemDelegate::sizeHint(option, index) + QSize(0, 2 * ROW_PADDING + 1);
+    }
+};
+
+}
 
 UndoHistoryPanel::UndoHistoryPanel(MainWindow *mainWindow, QWidget *parent) :
     QWidget(parent),
@@ -53,6 +106,7 @@ UndoHistoryPanel::UndoHistoryPanel(MainWindow *mainWindow, QWidget *parent) :
     m_list->setTextElideMode(Qt::ElideRight);
     m_list->setMinimumHeight(160);
     m_list->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_list->setItemDelegate(new UndoRowDelegate(m_list));
     m_list->setToolTip(QStringLiteral("Oldest at the top; greyed steps can be redone. Double-click a step to restore it."));
     layout->addWidget(m_list, 1);
 
