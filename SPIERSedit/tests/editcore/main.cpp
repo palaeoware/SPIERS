@@ -20,8 +20,8 @@
  * Usage: tst_editcore [--suite NAME]... [--benchmarks] [Qt Test options]
  *
  *   --suite NAME   run only the named suite (repeatable): ProjectLifecycle,
- *                  Editing, Generation, Export, Concurrency, Benchmarks,
- *                  RealData (only when named)
+ *                  Editing, Generation, Export, SpeFile, Failures, Concurrency,
+ *                  Benchmarks, RealData (the last two only when named)
  *   --benchmarks   also run the Benchmarks suite (left out by default)
  *
  * Environment:
@@ -29,6 +29,11 @@
  *   SPIERS_STRESS_ROUNDS=N    rounds for the concurrency stress tests
  *   SPIERS_TEST_KEEP_FILES=1  keep the generated projects in the temp folder
  *   SPIERS_REALDATA_DIR=PATH  folder of real datasets for the RealData suite
+ *   SPIERS_CACHE_COMPRESSION=N       slice cache compression level for the run (0-9)
+ *   SPIERS_TEST_CACHE_MB=N           slice cache size for the run (0: one slice)
+ *   SPIERS_TEST_WRITE_DELAY_MS=N     slow every background slice write by N ms
+ *
+ * The scripts in tests/scripts build and run this program (fullcheck.sh runs the full check).
  *
  **/
 

@@ -108,7 +108,8 @@ Always run qmake (not just make) after changing `.pro`, `.pri`, or `.qrc` files.
 
 ## SPIERSedit Regression Tests
 
-`SPIERSedit/tests/tests.pro` builds two Qt Test programs (shadow build them; they are not in `SPIERS.pro`):
+`SPIERSedit/tests/tests.pro` builds two Qt Test programs (shadow build them; they are not in `SPIERS.pro`). The scripts in
+`SPIERSedit/tests/scripts/` build and run them (`build.sh`, `runtests.sh`, `fullcheck.sh`; see `spiersedit-testing.md`):
 
 - `tst_projectunit`: unit tests for `Project` / `ProjectManager`. `QEXPECT_FAIL` marks known gaps; an XPASS means a fix has landed and the marker should go.
 - `tst_editcore`: drives a real `MainWindow` through File > New/Open/Save, brushes, generation, undo, SPV export and the 3D preview thread, and compares state dumps with `tests/editcore/golden/*.txt`.

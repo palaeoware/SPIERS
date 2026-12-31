@@ -150,6 +150,7 @@ Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
 - Class and file names match (`PaintBrush` in `paintbrush.h`, `SettingsDialog` in `settingsdialog.h`); dialogs end in `Dialog`, not `Impl`.
 - SPIERSedit sources are listed in `SPIERSedit/spierseditsources.pri`, shared by the application and the tests.
 - Regression tests: `SPIERSedit/tests/` (`tst_projectunit`, `tst_editcore` with golden files). See `.claude/rules/qmake-build.md`.
+  Build and run them with the scripts in `SPIERSedit/tests/scripts/` (`fullcheck.sh` is the full check; see `.claude/rules/spiersedit-testing.md`).
 - Every window takes the program icon from the application (`qApp->setWindowIcon()` in the `MainWindow` constructor); dialogs need no icon of their own.
 
 ---
@@ -165,7 +166,7 @@ Rules files for AI agents (read the ones that match your task):
 | `.claude/rules/qmake-build.md` | qmake, adding files, the SPIERSedit test programs and the manual smoke checklist |
 | `.claude/rules/theme-system.md` | `CustomStyleTheme` and the QSS hard rules |
 | `.claude/rules/spiersedit-architecture.md` | Where SPIERSedit state lives, threads, locks and lock order, the slice writer, `MainWindow` file layout, known quirks |
-| `.claude/rules/spiersedit-testing.md` | How to change SPIERSedit safely: baseline test first, golden files, the full check, test pitfalls |
+| `.claude/rules/spiersedit-testing.md` | How to change SPIERSedit safely: baseline test first, golden files, the full check, the test scripts (`SPIERSedit/tests/scripts/`), test pitfalls |
 
 ### Naming
 
