@@ -27,8 +27,11 @@
 #include <QList>
 #include <QVector3D>
 #include <QMatrix4x4>
+#include <QtConcurrent/QtConcurrent>
 #include <QtOpenGL/QtOpenGL>
+#include <algorithm>
 #include <limits>
+#include <numeric>
 
 #include "ui_mainwindow.h"
 
@@ -153,9 +156,7 @@ void SVObject::GetFinalPolyData()
 
     if (IslandRemoval != 0)
     {
-        MeshAdjacency adj;
-        adj.build(finalMesh);
-        finalMesh = MeshFilters::removeIslands(finalMesh, adj, IslandRemoval);
+        finalMesh = MeshFilters::removeIslands(finalMesh, IslandRemoval);
     }
 
     if (Smoothing != 0)
@@ -174,13 +175,11 @@ void SVObject::GetFinalPolyData()
 
     if (Resample != 100)
     {
-        MeshAdjacency adj;
-        adj.build(finalMesh);
         mainWindow->setSpecificLabel("Simplifying Object");
         mainWindow->setSpecificProgress(0);
         qApp->processEvents();
         int effectiveResampleType = mainWindow->ui->actionQuadric_Fidelity_Reduction->isChecked() ? 1 : ResampleType;
-        finalMesh = MeshFilters::decimate(finalMesh, adj, Resample, effectiveResampleType,
+        finalMesh = MeshFilters::decimate(finalMesh, Resample, effectiveResampleType,
                                           [](int current, int total) {
                                               mainWindow->setSpecificProgress((current * 100) / total);
                                               qApp->processEvents();
@@ -787,51 +786,77 @@ int SVObject::WriteSTLfaces(QDir stldir, QString fname)
 
 /**
  * @brief SVObject::MakePolyData
+ * Turns the surface just made by MarchingCubes into localMesh, and frees it. With no surface made, localMesh is kept.
  */
 void SVObject::MakePolyData()
 {
-    int vertexCount = 0;
-    int trigCount = 0;
-    for (int i = 0; i < Isosurfaces.count(); i++)
-    {
-        trigCount  += Isosurfaces[i]->nTriangles;
-        vertexCount += Isosurfaces[i]->nVertices;
-    }
+    if (Isosurfaces.isEmpty() && surfaceSlabs.isEmpty()) return;
+
+    // Take the surface first: an export started from a menu while events are processed below may call this too
+    QVector<SurfaceSlab> newSlabs;
+    newSlabs.swap(surfaceSlabs);
+    QList<Isosurface *> newIsosurfaces;
+    newIsosurfaces.swap(Isosurfaces);
 
     mainWindow->setSpecificLabel("Converting Surface");
     qApp->processEvents();
 
-    localMesh.vertices.resize(vertexCount * 3);
-    localMesh.triangles.resize(trigCount * 3);
-
-    int vertexBase = 0;
-    int trigBase = 0;
-    for (int i = 0; i < Isosurfaces.count(); i++)
+    // Where each slab's vertices and triangles go in the mesh
+    const int slabCount = static_cast<int>(newSlabs.size());
+    QVector<qsizetype> vertexBases(slabCount + 1, 0);
+    QVector<qsizetype> triangleBases(slabCount + 1, 0);
+    for (int i = 0; i < slabCount; i++)
     {
-        MakePolyVerts(i, vertexBase);
-
-        int c = Isosurfaces[i]->nTriangles;
-        for (int t = 0; t < c; t++)
-        {
-            localMesh.triangles[trigBase * 3]     = Isosurfaces[i]->triangles[t * 3] ;
-            localMesh.triangles[trigBase * 3 + 1] = Isosurfaces[i]->triangles[t * 3 + 1];
-            localMesh.triangles[trigBase * 3 + 2] = Isosurfaces[i]->triangles[t * 3 + 2];
-            trigBase++;
-        }
-
-        vertexBase += Isosurfaces[i]->nVertices;
-        mainWindow->setSpecificProgress((i * 100) / Isosurfaces.count());
-        qApp->processEvents();
+        vertexBases[i + 1] = vertexBases.at(i) + newSlabs.at(i).vertexCount();
+        triangleBases[i + 1] = triangleBases.at(i) + newSlabs.at(i).triangleCount();
     }
 
-    qDeleteAll(Isosurfaces.begin(), Isosurfaces.end());
-    Isosurfaces.clear();
+    // An old file's surface is a single piece
+    const Isosurface *isosurface = newIsosurfaces.isEmpty() ? nullptr : newIsosurfaces.first();
+    const qsizetype vertexCount = isosurface ? isosurface->nVertices : vertexBases.last();
+    const qsizetype triangleCount = isosurface ? isosurface->nTriangles : triangleBases.last();
+    localMesh.vertices.resize(vertexCount * 3);
+    localMesh.triangles.resize(triangleCount * 3);
+    float *meshVertices = localMesh.vertices.data();
+    int *meshTriangles = localMesh.triangles.data();
+
+    if (isosurface)
+    {
+        MakePolyVerts(isosurface->vertices.constData(), isosurface->nVertices, meshVertices);
+        std::copy(isosurface->triangles.constData(), isosurface->triangles.constData() + triangleCount * 3, meshTriangles);
+    }
+    else
+    {
+        QVector<int> slabNumbers(slabCount);
+        std::iota(slabNumbers.begin(), slabNumbers.end(), 0);
+        SurfaceSlab *slabs = newSlabs.data();
+        QtConcurrent::blockingMap(slabNumbers, [&](int &slabNumber)
+        {
+            SurfaceSlab &slab = slabs[slabNumber];
+            MakePolyVerts(slab.vertices.constData(), slab.vertexCount(), meshVertices + vertexBases.at(slabNumber) * 3);
+
+            // Numbers in the slab become numbers in the mesh; a negative one is a vertex of the next slab
+            const int ownBase = static_cast<int>(vertexBases.at(slabNumber));
+            const int nextBase = static_cast<int>(vertexBases.at(slabNumber + 1));
+            int *meshTriangle = meshTriangles + triangleBases.at(slabNumber) * 3;
+            for (const int reference : std::as_const(slab.triangles))
+                *meshTriangle++ = reference >= 0 ? ownBase + reference : nextBase + ~reference;
+
+            slab = SurfaceSlab();
+        });
+    }
+
+    qDeleteAll(newIsosurfaces);
+    mainWindow->setSpecificProgress(100);
+    qApp->processEvents();
 }
 
 /**
  * @brief SVObject::MakePolyVerts
+ * Scales, stretches, skews and mirrors surface vertices (in half pixels and half slices) into mesh vertices.
+ * Called on several threads at once.
  */
-void SVObject::MakePolyVerts(int slice, int vertexBase)
+void SVObject::MakePolyVerts(const int *surfaceVertices, int count, float *meshVertices) const
 {
     int z1;
     float x, y, z, scale;
@@ -839,7 +864,6 @@ void SVObject::MakePolyVerts(int slice, int vertexBase)
     float k;
     int zadd;
     int vertex;
-    Isosurface *iso = Isosurfaces[slice];
 
     zadd = 1;
     if (buggedData) zadd = 0;
@@ -854,11 +878,11 @@ void SVObject::MakePolyVerts(int slice, int vertexBase)
     double *stretches = spv->stretches;
     bool MirrorFlag   = spv->MirrorFlag;
 
-    for (vertex = 0; vertex < iso->nVertices; vertex++)
+    for (vertex = 0; vertex < count; vertex++)
     {
-        x  = static_cast<float>(iso->vertices[vertex * 3])     / 2;
-        y  = static_cast<float>(iso->vertices[vertex * 3 + 1]) / 2;
-        z1 = iso->vertices[vertex * 3 + 2];
+        x  = static_cast<float>(surfaceVertices[vertex * 3])     / 2;
+        y  = static_cast<float>(surfaceVertices[vertex * 3 + 1]) / 2;
+        z1 = surfaceVertices[vertex * 3 + 2];
 
         if (z1 % 2 == 0)
             z = static_cast<float>(stretches[(z1 / 2) + zadd]);
@@ -878,18 +902,18 @@ void SVObject::MakePolyVerts(int slice, int vertexBase)
         z /= scale;
         z -= zpos;
 
-        int idx = (vertex + vertexBase) * 3;
+        const int idx = vertex * 3;
         if (MirrorFlag)
         {
-            localMesh.vertices[idx]     = x;
-            localMesh.vertices[idx + 1] = -y;
-            localMesh.vertices[idx + 2] = z;
+            meshVertices[idx]     = x;
+            meshVertices[idx + 1] = -y;
+            meshVertices[idx + 2] = z;
         }
         else
         {
-            localMesh.vertices[idx]     = x;
-            localMesh.vertices[idx + 1] = y;
-            localMesh.vertices[idx + 2] = z;
+            meshVertices[idx]     = x;
+            meshVertices[idx + 1] = y;
+            meshVertices[idx + 2] = z;
         }
     }
 }

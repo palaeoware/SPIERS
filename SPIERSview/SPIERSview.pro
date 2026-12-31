@@ -56,6 +56,8 @@ SOURCES += src/main.cpp \
     src/compressedslice.cpp \
     src/fbxexporter.cpp \
     src/marchingcubes.cpp \
+    src/marchingcubestables.cpp \
+    src/slicesurfacer.cpp \
     src/dataconnectivityfilter.cpp \
     src/objexporter.cpp \
     src/movetogroup.cpp \
@@ -102,6 +104,8 @@ HEADERS += src/mainwindow.h \
     src/compressedslice.h \
     src/fbxexporter.h \
     src/marchingcubes.h \
+    src/marchingcubestables.h \
+    src/slicesurfacer.h \
     src/dataconnectivityfilter.h \
     src/objexporter.h \
     src/movetogroup.h \

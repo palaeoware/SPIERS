@@ -34,6 +34,7 @@
 #include "spv.h"
 #include "compressedslice.h"
 #include "meshfilters.h"
+#include "slicesurfacer.h"
 
 /**
  * @brief Plain C++ replacement for vtkPolyData.
@@ -80,7 +81,8 @@ public:
     QString Name;
     QChar Key;
     uchar Colour[3]; //r,g,b
-    QList <Isosurface *> Isosurfaces;
+    QList <Isosurface *> Isosurfaces;   // surface of an old file held as one array, until MakePolyData()
+    QVector<SurfaceSlab> surfaceSlabs;  // surface of an object held as compressed slices, until MakePolyData()
     QList <CompressedSlice *> compressedslices;
     unsigned char *AllSlicesCompressed;
     int AllSlicesSize;
@@ -135,7 +137,7 @@ public:
     void GetFinalPolyData();
 
 private:
-    void MakePolyVerts(int slice, int VertexBase);
+    void MakePolyVerts(const int *surfaceVertices, int count, float *meshVertices) const;
     QString DoMatrixDXFoutput(int v, float x, float y, float z);
 
     int object_ktr;

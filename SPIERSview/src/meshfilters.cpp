@@ -234,7 +234,7 @@ MeshData MeshFilters::compactMesh(const MeshData &input, const QVector<int> &kee
 // MeshFilters::removeIslands
 // ============================================================================
 
-MeshData MeshFilters::removeIslands(const MeshData &input, const MeshAdjacency & /*adj*/, int islandRemovalCode)
+MeshData MeshFilters::removeIslands(const MeshData &input, int islandRemovalCode)
 {
     int minTriangles;
     switch (islandRemovalCode)
@@ -705,8 +705,7 @@ static CollapseCandidate computeCollapse(int v0, int v1,
     return c;
 }
 
-MeshData MeshFilters::decimate(const MeshData &input, const MeshAdjacency & /*adj*/,
-                               int resamplePercent, int resampleType,
+MeshData MeshFilters::decimate(const MeshData &input, int resamplePercent, int resampleType,
                                std::function<void(int,int)> progressCallback)
 {
     // Clamp and fast-path

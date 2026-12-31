@@ -144,3 +144,17 @@ dataset, such as `examples/SPIERSedit/TestCube_1pxTo1mm.zip`, and check each ste
 8. Export to SPIERSview (current and legacy code), Export and launch, Export DXF, Measure volumes, Output visible image set.
 9. Save, close, reopen: everything is as it was. Settings dialog changes persist after restart.
 10. Leave the program idle for 5 minutes with a project open: autosave and the undo timer run without errors.
+
+## SPIERSview Surfacing Tests
+
+`SPIERSview/tests/surfacing/surfacing.pro` builds `tst_surfacing` (Qt Core and Concurrent only, under a second to run): acceptance tests
+of `SliceSurfacer`, the threaded marching cubes. They were written from its specification by someone other than its author, and hold a
+simple reference surfacer and their own copy of the triangle table to check against. Shadow build it (Windows, Git Bash):
+
+```bash
+Q="$(cygpath -w "$PWD/SPIERSedit/tests/scripts/qtenv.bat")"; PRO="$(cygpath -w "$PWD/SPIERSview/tests/surfacing/surfacing.pro")"
+mkdir -p ~/spiers-build/surfacing && cd ~/spiers-build/surfacing
+cmd //c "$Q" qmake "$PRO" && cmd //c "$Q" spiersmake 8 && PATH="$(cygpath -u "$QTDIR")/bin:$PATH" bin/tst_surfacing.exe -o result.txt,txt; cat result.txt
+```
+
+What must hold: vertices belong to slabs, in-plane ones numbered first (a later live link splices edited slices in by relying on it).
