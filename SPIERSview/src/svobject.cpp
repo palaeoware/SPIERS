@@ -573,8 +573,9 @@ void SVObject::WritePD(QFile *outfile)
 
 /**
  * @brief SVObject::ReadPD
+ * @return false if the stored surface is not all there
  */
-void SVObject::ReadPD(QFile *infile)
+bool SVObject::ReadPD(QFile *infile)
 {
     QDataStream in(infile);
     in.setByteOrder(QDataStream::LittleEndian);
@@ -585,11 +586,17 @@ void SVObject::ReadPD(QFile *infile)
     }
     else
     {
-        int size;
+        int size = 0;
         in >> size;
         compressedPolyData = infile->read(size);
+        if (size < 1 || compressedPolyData.size() != size)
+        {
+            compressedPolyData.clear();
+            return false;
+        }
         polyDataCompressed = true;
     }
+    return true;
 }
 
 /**

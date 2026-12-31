@@ -158,3 +158,10 @@ cmd //c "$Q" qmake "$PRO" && cmd //c "$Q" spiersmake 8 && PATH="$(cygpath -u "$Q
 ```
 
 What must hold: vertices belong to slabs, in-plane ones numbered first (a later live link splices edited slices in by relying on it).
+
+### SPV file check
+
+`SPIERSview/tests/spvfilecheck/spvfilecheck.pro` builds `tst_spvfilecheck` (Qt Core only, well under a second; build it as above): tests of `spvFileProblem()`,
+which walks an SPV file of any version before `SPVReader` loads it. It must follow the layouts in `SPVReader::version5Below()` and `version6Plus()`: when
+either format changes, change `spvfilecheck.cpp` and its tests too, or good files are refused. A file cut short in its slices can be opened in part, if the
+user agrees; the reader then leaves the missing slices blank, so every read there must cope with the end of the file.

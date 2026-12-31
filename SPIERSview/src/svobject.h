@@ -63,7 +63,7 @@ public:
     ~SVObject();
     void MakePolyData();
     void WritePD(QFile *outfile);
-    void ReadPD(QFile *infile);
+    bool ReadPD(QFile *infile);
     int WriteDXFfaces(QFile *outfile);
     int WriteSTLfaces(QDir stldir, QString fname);
     void UnCompressPolyData();

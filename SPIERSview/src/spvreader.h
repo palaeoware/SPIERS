@@ -22,7 +22,10 @@
 #include <QProgressBar>
 #include <QLabel>
 
+class CompressedSlice;
+class QDataStream;
 class SPV;
+class SVObject;
 
 /**
  * @brief The SPVReader class
@@ -31,17 +34,21 @@ class SPVReader
 {
 public:
     SPVReader();
-    void processFile(QString filename);
+    bool processFile(QString filename);
     int processFileReplacement(QString filename, int spvIndex);
 
 private:
+    bool m_isOpeningPart; /// The file is cut short and the user chose to open what is there
     int replaceIndex;
     QString currentFilename;
 
     void fixKeyCodeData();
-    void internalProcessFile(QString filename);
+    bool internalProcessFile(QString filename);
+    bool isOpeningPartAccepted(const QString &filename, const QString &problem, bool canOpenPart);
+    CompressedSlice *readSlice(QDataStream &in, SVObject *object);
     void fileReadFailed(QString filename, bool write, int n);
-    int processSPV(QString filename, float *passedMatrix);
+    void sp2IsEmpty(const QString &filename);
+    bool processSPV(QString filename, float *passedMatrix);
     void version5Below(QString filename, float *passedMatrix);
     void version6Plus(QString filename);
 };

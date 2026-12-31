@@ -399,7 +399,11 @@ void MainWindow::StartTimer_fired()
         QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
         this->setWindowTitle(shortfname);
         SPVReader reader;
-        reader.processFile(fname);
+        if (!reader.processFile(fname))
+        {
+            QCoreApplication::quit();
+            return;
+        }
 
         //qDebug() << "[Where I'm I?] In StartTimer_fired - about to call RefreshInfo()";
         RefreshUIFromData();
@@ -2658,7 +2662,7 @@ void MainWindow::on_actionImport_SPV_triggered()
 
     //OK, we have a file. Try
     SPVReader r;
-    r.processFile(ifname);
+    if (!r.processFile(ifname)) return;
     isFileDirty = true;
     RefreshUIFromData();
 }
@@ -4250,7 +4254,7 @@ void MainWindow::on_mainLightColourButton_clicked()
 {
     QColor chosen = QColorDialog::getColor(
         mainLightColour,          // start from the current colour
-        this,                   // parent — keeps it modal to this window
+        this,                   // parent â€” keeps it modal to this window
         "Select Colour"
         );
 
@@ -4307,7 +4311,7 @@ void MainWindow::on_secondaryLightColourButton_clicked()
 {
     QColor chosen = QColorDialog::getColor(
         secondaryLightColour,          // start from the current colour
-        this,                   // parent — keeps it modal to this window
+        this,                   // parent â€” keeps it modal to this window
         "Select Colour"
         );
 
@@ -4322,7 +4326,7 @@ void MainWindow::on_headlightColourButton_clicked()
 {
     QColor chosen = QColorDialog::getColor(
         headlightColour,          // start from the current colour
-        this,                   // parent — keeps it modal to this window
+        this,                   // parent â€” keeps it modal to this window
         "Select Colour"
         );
 

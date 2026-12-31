@@ -49,6 +49,7 @@ SOURCES += src/main.cpp \
     src/meshfilters.cpp \
     src/positionclickhandler.cpp \
     src/scalegridoverlay.cpp \
+    src/spvfilecheck.cpp \
     src/spvreader.cpp \
     src/svobject.cpp \
     src/spv.cpp \
@@ -97,6 +98,7 @@ HEADERS += src/mainwindow.h \
     src/meshfilters.h \
     src/positionclickhandler.h \
     src/scalegridoverlay.h \
+    src/spvfilecheck.h \
     src/spvreader.h \
     src/svobject.h \
     src/spv.h \

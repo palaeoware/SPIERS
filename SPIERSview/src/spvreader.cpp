@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QFile>
 #include <QDataStream>
 #include <QTextStream>
@@ -26,6 +27,7 @@
 
 #include "globals.h"
 #include "spv.h"
+#include "spvfilecheck.h"
 #include "marchingcubes.h"
 #include "zlib.h"
 #include "svobject.h"
@@ -40,6 +42,7 @@
  */
 SPVReader::SPVReader()
 {
+    m_isOpeningPart = false;
     replaceIndex = -1;
 }
 
@@ -54,25 +57,38 @@ int SPVReader::processFileReplacement(QString filename, int spvIndex)
     currentFilename = filename;
 
     replaceIndex = spvIndex;
-    internalProcessFile(currentFilename);
+    const bool wasSP2 = isSP2;
+    if (!internalProcessFile(currentFilename))
+    {
+        isSP2 = wasSP2; // what is open stays as it was
+        replaceIndex = -4;
+    }
     mainWindow->EnableRenderCommands();
-    return replaceIndex; //may well be an error code -2 = multipart, -3 = too old
+    return replaceIndex; //may well be an error code -2 = multipart, -3 = too old, -4 = could not be read (the user has been told)
 }
 
 /**
  * @brief SPVReader::processFile
  * @param filename
+ * @return false if nothing could be read (the user has been told why)
  */
-void SPVReader::processFile(QString filename)
+bool SPVReader::processFile(QString filename)
 {
     //The old processfile stuff. This is the only external API function to the class
     //set the class-level globals
     currentFilename = filename;
 
     //call internal version with messier interface
-    internalProcessFile(currentFilename);
+    const bool wasSP2 = isSP2;
+    const bool isRead = internalProcessFile(currentFilename);
+    if (!isRead) // what is open stays as it was
+    {
+        isSP2 = wasSP2;
+        sp2Lock = false;
+    }
 
     mainWindow->EnableRenderCommands();
+    return isRead;
 }
 
 /**
@@ -112,8 +128,43 @@ void SPVReader::fileReadFailed(QString fname, bool write, int n)
 
     //qDebug() << "[Where I'm I?] In fileReadFailed - something has gone wrong, exiting! | meesage = " << message;
     QMessageBox::warning(static_cast<QWidget *>(mainWindow), "File Error", message);
+}
 
-    QCoreApplication::quit();
+/**
+ * @brief SPVReader::sp2IsEmpty
+ * @param filename
+ */
+void SPVReader::sp2IsEmpty(const QString &filename)
+{
+    QMessageBox::warning(static_cast<QWidget *>(mainWindow), "File Error",
+                         QString("%1 cannot be opened: it does not list any SPV files.").arg(QFileInfo(filename).fileName()));
+}
+
+/**
+ * @brief SPVReader::isOpeningPartAccepted
+ * Tells the user that a file is damaged. One that only ends too early can still
+ * be opened, with the missing slices blank, if they want what is there.
+ * @param filename
+ * @param problem from spvFileProblem()
+ * @param canOpenPart
+ * @return true to open it
+ */
+bool SPVReader::isOpeningPartAccepted(const QString &filename, const QString &problem, bool canOpenPart)
+{
+    const QString name = QFileInfo(filename).fileName();
+    if (!canOpenPart)
+    {
+        QMessageBox::warning(static_cast<QWidget *>(mainWindow), "File Error", QString("%1 cannot be opened.\n\n%2").arg(name, problem));
+        return false;
+    }
+
+    QMessageBox question(QMessageBox::Warning, "File Error",
+                         QString("%1 is damaged.\n\n%2\n\nYou can open what is there: the missing slices will be blank.").arg(name, problem),
+                         QMessageBox::NoButton, static_cast<QWidget *>(mainWindow));
+    QPushButton *openButton = question.addButton("Open What Is There", QMessageBox::AcceptRole);
+    question.setDefaultButton(question.addButton(QMessageBox::Cancel));
+    question.exec();
+    return question.clickedButton() == openButton;
 }
 
 /**
@@ -122,8 +173,9 @@ void SPVReader::fileReadFailed(QString fname, bool write, int n)
  * the file is processed to extract the SPV file names. Each SPV is then processed in turn.
  * If SPV the single file is processed.
  * @param filename
+ * @return false if nothing could be read
  */
-void SPVReader::internalProcessFile(QString filename)
+bool SPVReader::internalProcessFile(QString filename)
 {
     //qDebug() << "[Where I'm I?] In internalProcessFile";
 
@@ -136,8 +188,7 @@ void SPVReader::internalProcessFile(QString filename)
     if (!isSP2)
     {
         //qDebug() << "[Where I'm I?] In internalProcessFile - about to call processSPV with NON .sp2 file | filecount = 0 | matrix = nullptr";
-        processSPV(filename, nullptr);
-        return;
+        return processSPV(filename, nullptr);
     }
     else
     {
@@ -147,16 +198,22 @@ void SPVReader::internalProcessFile(QString filename)
         if (!in.open(QIODevice::ReadOnly | QIODevice::Text))
         {
             fileReadFailed(filename, false, 13);
-            return;
+            return false;
         }
 
+        bool isAnyRead = false;
         int filecount = 0;
         //Read main array of SPVs, brights and matrices
         do
         {
             do
             {
-                if (in.readLine(buffer, 200) <= 0) return; //get line - error if nothing returned
+                if (in.readLine(buffer, 200) <= 0) //get line - error if nothing returned
+                {
+                    sp2Lock = false;
+                    if (filecount == 0) sp2IsEmpty(filename);
+                    return isAnyRead;
+                }
             }
             while (buffer[0] == '\n' || buffer[0] == ' ' || buffer[0] == '\r'); //if it's just a return try again
 
@@ -171,7 +228,11 @@ void SPVReader::internalProcessFile(QString filename)
             namebuff[sizeof(namebuff) - 1] = '\0';
 #endif
 
-            if (strcmp("END", buffer) == 0 && filecount == 0) return; //Error - sp2 file does not refer to any spv files
+            if (strcmp("END", buffer) == 0 && filecount == 0) //Error - sp2 file does not refer to any spv files
+            {
+                sp2IsEmpty(filename);
+                return false;
+            }
             if (strcmp("END", buffer) != 0)
             {
                 //float bright;
@@ -187,16 +248,19 @@ void SPVReader::internalProcessFile(QString filename)
                 QString spvname = path + "/" + QString(namebuff);
 
                 //qDebug() << "[Where I'm I?] In internalProcessFile - about to call processSPV with .sp2 file | filecount = " << filecount << " | matrix = " << matrix;
-                processSPV(spvname, matrix);
+                if (processSPV(spvname, matrix)) isAnyRead = true;
             }
             filecount++;
         }
         while (strcmp(buffer, "END"));
 
+        sp2Lock = false;
+        if (!isAnyRead) return false; // each file has had its own message
+
         //work out proper scale - from FIRST Spv (maybe this one, maybe not)
         mmPerUnit = (static_cast<float>(SPVs[0]->iDim) / static_cast<float>(SCALE)) / static_cast<float>(SPVs[0]->PixPerMM);
 
-        sp2Lock = false;
+        return true;
     }
 }
 
@@ -205,9 +269,9 @@ void SPVReader::internalProcessFile(QString filename)
  * @param filename
  * @param index
  * @param PassedMatrix
- * @return
+ * @return false if the file could not be opened or is damaged (the user has been told)
  */
-int SPVReader::processSPV(QString filename, float *passedMatrix = nullptr)
+bool SPVReader::processSPV(QString filename, float *passedMatrix = nullptr)
 {
     //qDebug() << "[Where I'm I?] In processSPV | filename = " << filename << "; index = " << index << "; passedMatrix = " << PassedMatrix;
 
@@ -221,16 +285,27 @@ int SPVReader::processSPV(QString filename, float *passedMatrix = nullptr)
     if (fopenErr != 0 || file == nullptr)
     {
         fileReadFailed(filename, false, errnum);
-        return 1;
+        return false;
     }
 #else
     file = fopen(filename.toLocal8Bit().constData(), "rb");
     if (file == nullptr)
     {
         fileReadFailed(filename, false, errnum);
-        return 1;
+        return false;
     }
 #endif
+
+    // Check the whole file before any of it is loaded, so a damaged one cannot
+    // crash SPIERSview, open with parts missing or disturb what is already open
+    bool canOpenPart = false;
+    const QString problem = spvFileProblem(filename, &canOpenPart);
+    m_isOpeningPart = canOpenPart;
+    if (!problem.isEmpty() && !isOpeningPartAccepted(filename, problem, canOpenPart))
+    {
+        fclose(file);
+        return false;
+    }
 
     //read all the parameters in
     fread(&p1, 8, 1, file);
@@ -260,13 +335,13 @@ int SPVReader::processSPV(QString filename, float *passedMatrix = nullptr)
     {
         //qDebug() << "[Version] Reading >= v6 SPV file";
         version6Plus(filename);
-        return 0;
+        return true;
     }
     else
     {
         //qDebug() << "[Version] Reading <= v5 SPV file";
         version5Below(filename, passedMatrix);
-        return 1;
+        return true;
     }
 }
 
@@ -443,7 +518,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
     if (version < 5) // old file, need old style large array
     {
         //alloc the main array
-        if ((fullarray = reinterpret_cast<unsigned char *>(malloc(static_cast<unsigned long long>(filesused) * static_cast<unsigned long long>(fwidth) * static_cast<unsigned long long>(fheight)))) == nullptr)
+        if ((fullarray = reinterpret_cast<unsigned char *>(calloc(static_cast<size_t>(filesused), static_cast<size_t>(fwidth) * static_cast<size_t>(fheight)))) == nullptr)
         {
             QMessageBox::warning(static_cast<QWidget *>(mainWindow), "Memory Error", "Fatal Error - could not obtain enough memory to reconstruct volume.\nTry exporting from a newer version of SPIERSview");
             QCoreApplication::quit();
@@ -480,8 +555,10 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
             int pieces;
 
             //read the number of pieces of the file - ought to be same as file count, but no chances!
-            fread(&pieces, 4, 1, file);
-            StaticFunctions::invertEndian(reinterpret_cast<unsigned char *>(&pieces), 4);
+            if (fread(&pieces, 4, 1, file) == 1)
+                StaticFunctions::invertEndian(reinterpret_cast<unsigned char *>(&pieces), 4);
+            else
+                pieces = filesused - 2; // the file is cut short: blank slices from here
 
             CompressedSlice *blankslice = new CompressedSlice(thisobj, true);
             (thisobj->compressedslices).append(blankslice);
@@ -491,12 +568,15 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
             {
                 mainWindow->setSpecificProgress((p * 100) / pieces);
                 if (p % 10 == 0) qApp->processEvents();
+                if (p >= filesused - 2 && feof(file)) break; // the file is cut short: every slice has its blank
 
                 if (p % (filesused - 2) == 0) SlicePointer = 1; // reached a restart from merge
 
                 //read the size
-                fread(&bsize, 4, 1, file);
-                StaticFunctions::invertEndian(reinterpret_cast<unsigned char *>(&bsize), 4);
+                if (fread(&bsize, 4, 1, file) == 1)
+                    StaticFunctions::invertEndian(reinterpret_cast<unsigned char *>(&bsize), 4);
+                else
+                    bsize = -1;
 
                 CompressedSlice *s = new CompressedSlice(thisobj, false);
 
@@ -505,15 +585,21 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
                 else
                 {
                     tarray = reinterpret_cast<unsigned char *>(malloc(static_cast<size_t>(bsize)));
-                    fread(tarray, static_cast<size_t>(bsize), 1, file);
+                    bool isWhole = tarray != nullptr && fread(tarray, static_cast<size_t>(bsize), 1, file) == 1;
                     s->datasize = bsize;
                     s->data = tarray;
 
-                    s->grid = reinterpret_cast<unsigned char *>(malloc(static_cast<size_t>(thisspv->GridSize)));
                     if (version >= 1000) //read the grid
-                        fread(s->grid, static_cast<size_t>(thisspv->GridSize), 1, file);
+                        isWhole = isWhole && fread(s->grid, static_cast<size_t>(thisspv->GridSize), 1, file) == 1;
                     //if no grid all grid squares are on
                     else for (int i = 0; i < thisspv->GridSize; i++) s->grid[i] = static_cast<uchar>(255);
+
+                    if (!isWhole) // the file is cut short here
+                    {
+                        fseek(file, 0, SEEK_END);
+                        delete s;
+                        s = new CompressedSlice(thisobj, true);
+                    }
                 }
 
                 if (p < (filesused - 2)) //no merge complications
@@ -537,12 +623,22 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
             //old style - one chunk
             //get the compressed file size
 
-            fread(&bsize, 4, 1, file);
-            StaticFunctions::invertEndian(reinterpret_cast<unsigned char *>(&bsize), 4);
+            if (fread(&bsize, 4, 1, file) == 1)
+                StaticFunctions::invertEndian(reinterpret_cast<unsigned char *>(&bsize), 4);
+            else
+                bsize = 1;
 
             //alloc and read in
-            tarray = reinterpret_cast<unsigned char *>(malloc(static_cast<size_t>(bsize)));
-            fread(tarray, static_cast<size_t>(bsize), 1, file);
+            tarray = reinterpret_cast<unsigned char *>(calloc(static_cast<size_t>(bsize), 1));
+            const int bytesRead = tarray ? static_cast<int>(fread(tarray, 1, static_cast<size_t>(bsize), file)) : 0;
+            if (bytesRead < bsize)
+            {
+                // The file is cut short: keep the slices that are there, and none of the last object's.
+                // At least one byte, as a size of 0 could not be saved and opened again
+                bsize = qMax(bytesRead, 1);
+                if (!tarray) tarray = reinterpret_cast<unsigned char *>(calloc(1, 1));
+                memset(fullarray, 0, static_cast<size_t>(filesused) * static_cast<size_t>(fwidth) * static_cast<size_t>(fheight));
+            }
 
             //uncompress it
             size = static_cast<unsigned long>(filesused * fwidth * fheight);
@@ -556,12 +652,14 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
         double *TrigArray = nullptr;
         if (version > 3) //contains spline info
         {
-            fread(&TrigCount, 4, 1, file);
-            StaticFunctions::invertEndian(reinterpret_cast<unsigned char *>(&TrigCount), 4);
+            if (fread(&TrigCount, 4, 1, file) == 1)
+                StaticFunctions::invertEndian(reinterpret_cast<unsigned char *>(&TrigCount), 4);
+            else
+                TrigCount = 0;
             if (TrigCount > 0)
             {
                 TrigArray = reinterpret_cast<double *>(malloc(6 * static_cast<unsigned long long>(TrigCount) * sizeof(double)));
-                fread(TrigArray, 6 * static_cast<unsigned long long>(TrigCount) * sizeof(double), 1, file);
+                if (TrigArray) fread(TrigArray, 6 * static_cast<unsigned long long>(TrigCount) * sizeof(double), 1, file);
 
                 //Now worry about endianism - note loop is skipped on Win32 for speed
                 //#ifdef _BIG_ENDIAN
@@ -701,6 +799,37 @@ out:
 }
 
 /**
+ * @brief SPVReader::readSlice
+ * Reads the grid and data of one slice of a v6+ file.
+ * @param in
+ * @param object
+ * @return the slice, or nullptr if the file ends before the end of it
+ */
+CompressedSlice *SPVReader::readSlice(QDataStream &in, SVObject *object)
+{
+    const int gridSize = object->spv->GridSize;
+    CompressedSlice *slice = new CompressedSlice(object, false);
+    bool isWhole = in.readRawData(reinterpret_cast<char *>(slice->grid), gridSize) == gridSize;
+
+    int size = 0;
+    in >> size;
+    isWhole = isWhole && in.status() == QDataStream::Ok && size > 0 && size <= in.device()->bytesAvailable();
+    if (isWhole)
+    {
+        slice->data = static_cast<unsigned char *>(malloc(static_cast<size_t>(size)));
+        slice->datasize = size;
+        isWhole = slice->data && in.readRawData(reinterpret_cast<char *>(slice->data), size) == size;
+    }
+    if (isWhole) return slice;
+
+    // Go to the end, so that nothing after this reads the rest of the slice as something else
+    delete slice;
+    in.device()->seek(in.device()->size());
+    in.setStatus(QDataStream::ReadPastEnd);
+    return nullptr;
+}
+
+/**
  * @brief SPVReader::version6Plus
  * This function reads and processes all v6+ SPV files. Once read this function calls
  * update on the GlWidget to show the model.
@@ -734,6 +863,7 @@ void SPVReader::version6Plus(QString filename)
     // qDebug() << "[Where I'm I?] In version6Plus | BaseIndex = " << BaseIndex;
 
     BaseIndex++; //will now be first free index number
+    const int firstNewObject = SVObjects.count();
 
     QDataStream in(&InputFile);
     in.setByteOrder(QDataStream::LittleEndian);
@@ -933,12 +1063,15 @@ void SPVReader::version6Plus(QString filename)
                 int pieces;
 
                 in >> pieces; //this is the number of pieces thing - always kdim -2 on a writeback
+                if (in.status() != QDataStream::Ok) pieces = thisspv->kDim - 2; // the file is cut short: blank slices from here
                 //but for a merged object it could be more on first read from edit-generated SPV
 
                 if (pieces == -3) //Code for 'single compressed thing
                 {
                     in >> o->AllSlicesSize;
-                    o->AllSlicesCompressed = static_cast<unsigned char *>(malloc(static_cast<size_t>(o->AllSlicesSize)));
+                    // In a file cut short keep what is there: at least one byte, as a size of 0 could not be saved and opened again
+                    o->AllSlicesSize = static_cast<int>(qMax<qint64>(1, qMin<qint64>(o->AllSlicesSize, InputFile.bytesAvailable())));
+                    o->AllSlicesCompressed = static_cast<unsigned char *>(calloc(static_cast<size_t>(o->AllSlicesSize), 1));
                     InputFile.read(reinterpret_cast<char *>(o->AllSlicesCompressed), o->AllSlicesSize);
                 }
                 else
@@ -952,12 +1085,16 @@ void SPVReader::version6Plus(QString filename)
 
                         mainWindow->setSpecificProgress((j * 100) / pieces);
                         if (j % 10 == 0) qApp->processEvents();
+                        if (j >= thisspv->kDim - 2 && in.status() != QDataStream::Ok) break; // the file is cut short: every slice has its blank
 
                         if (j % (thisspv->kDim - 2) == 0) ThisSlice = 1; // reached a restart from merge
 
                         int EmptyFlag;
                         in >> EmptyFlag;
-                        if (EmptyFlag == -1) //empty
+
+                        CompressedSlice *newslice = nullptr;
+                        if (in.status() == QDataStream::Ok && EmptyFlag != -1) newslice = readSlice(in, o);
+                        if (!newslice) //empty, or the file is cut short here
                         {
                             if (j < (thisspv->kDim - 2)) //no merge complications
                             {
@@ -970,21 +1107,6 @@ void SPVReader::version6Plus(QString filename)
                         }
                         else //not empty
                         {
-                            //read the grid
-                            t.start();
-                            CompressedSlice *newslice = new CompressedSlice(o, false);
-                            newslice->grid = static_cast<unsigned char *>(malloc(static_cast<size_t>(thisspv->GridSize)));
-
-                            int temp;
-                            temp = in.readRawData(reinterpret_cast<char *>(newslice->grid), thisspv->GridSize);
-                            Q_UNUSED(temp)
-
-                            in >> newslice->datasize;
-
-                            newslice->data = static_cast<unsigned char *>(malloc(static_cast<size_t>(newslice->datasize)));
-
-                            temp = in.readRawData(reinterpret_cast<char *>(newslice->data), newslice->datasize);
-                            //qDebug() << "1." << t.elapsed();
                             if (j < (thisspv->kDim - 2)) //no merge complications
                             {
                                 (o->compressedslices).append(newslice);
@@ -1006,10 +1128,9 @@ void SPVReader::version6Plus(QString filename)
                 }
                 bool withpd;
                 in >> withpd;
-                if (withpd)
+                if (withpd && o->ReadPD(&InputFile)) // a stored surface that is cut short is made again from the slices
                 {
                     containsPresurfaced = true;
-                    o->ReadPD(&InputFile);
                     o->Dirty = true;
                     o->SurfaceMe = false;
 
@@ -1042,7 +1163,28 @@ void SPVReader::version6Plus(QString filename)
             in >> o->Position;
             in >> o->Visible;
             in >> o->Index;
+            if (in.status() != QDataStream::Ok) // the file is cut short here
+            {
+                delete o;
+                break;
+            }
             SVObjects.append(o);
+        }
+    }
+
+    // Groups come after the slices, so a file that is cut short has lost some. Free the objects that were in
+    // them, and number the others without gaps, as they would be in a whole file
+    if (m_isOpeningPart)
+    {
+        QList<int> oldNumbers;
+        for (int i = firstNewObject; i < SVObjects.count(); i++) oldNumbers.append(SVObjects[i]->Index);
+        for (int i = firstNewObject; i < SVObjects.count(); i++)
+        {
+            SVObject *o = SVObjects[i];
+            o->Index = BaseIndex + i - firstNewObject;
+            if (o->InGroup < BaseIndex) continue; // in no group, or (a replacement) in one that was already open
+            const int place = oldNumbers.indexOf(o->InGroup);
+            o->InGroup = place == -1 ? -1 : BaseIndex + place;
         }
     }
 
@@ -1155,7 +1297,7 @@ void SPVReader::version6Plus(QString filename)
     mainWindow->RefreshUIFromData();
 
     int items = 0;
-    for (int z = BaseIndex; z < SVObjects.count(); z++)
+    for (int z = firstNewObject; z < SVObjects.count(); z++) // not BaseIndex: ungrouping leaves gaps in the numbers
         if (!(SVObjects[z]->IsGroup))
             items++;
 
@@ -1163,7 +1305,7 @@ void SPVReader::version6Plus(QString filename)
 
     //Now do all the processing
     //qDebug() << "[Where I'm I?] In version6Plus starting processing...";
-    for (int i = BaseIndex; i < SVObjects.count(); i++)
+    for (int i = firstNewObject; i < SVObjects.count(); i++)
     {
         if (!(SVObjects[i]->IsGroup))
         {
@@ -1184,7 +1326,7 @@ void SPVReader::version6Plus(QString filename)
                 {
 
                     int size = SVObjects[i]->spv->size;
-                    if ((fullarray = static_cast<unsigned char *>(malloc(static_cast<size_t>(size * SVObjects[i]->spv->kDim)))) == nullptr)
+                    if ((fullarray = static_cast<unsigned char *>(calloc(static_cast<size_t>(size), static_cast<size_t>(SVObjects[i]->spv->kDim)))) == nullptr)
                     {
                         QMessageBox::warning(static_cast<QWidget *>(mainWindow), "Memory Error", "Fatal Error - could not obtain enough memory to reconstruct volume.\nTry exporting from a newer version of SPIERSview");
                         QCoreApplication::quit();
