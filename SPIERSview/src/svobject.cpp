@@ -239,6 +239,10 @@ void SVObject::showBounds(const double *limits)
         donebox = true;
     }
 
+    hasSurfaceLimits = limits[0] <= limits[1];
+    surfaceLowest = QVector3D(static_cast<float>(limits[0]), static_cast<float>(limits[2]), static_cast<float>(limits[4]));
+    surfaceHighest = QVector3D(static_cast<float>(limits[1]), static_cast<float>(limits[3]), static_cast<float>(limits[5]));
+
     // Bounding box buffer. Events have been processed since the context was made current
     mainWindow->gl3widget->makeCurrent();
     if (boundingBoxBuffer.isCreated()) boundingBoxBuffer.destroy();

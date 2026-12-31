@@ -96,6 +96,9 @@ public:
 
     double objectxmin, objectymin, objectzmin, objectxmax, objectymax, objectzmax;
     bool donebox;
+    QVector3D surfaceLowest;  // limits of the surface as it is now, before the object's matrix (the box above may be older)
+    QVector3D surfaceHighest;
+    bool hasSurfaceLimits = false; // false if it has no surface
     QOpenGLBuffer boundingBoxBuffer;
 
     SPV *spv;
