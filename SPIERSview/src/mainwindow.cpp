@@ -107,7 +107,6 @@ MainWindow::MainWindow(QWidget *parent)
     StereoGroup->addAction(ui->actionNo_Stereo);
     StereoGroup->addAction(ui->actionAnaglyph_Stereo);
     StereoGroup->addAction(ui->actionSplit_Stereo);
-    StereoGroup->addAction(ui->actionQuadBuffer_Stereo);
     StereoGroup->addAction(ui->actionOrthographic_View);
     ui->actionNo_Stereo->setChecked(true);
 
@@ -124,7 +123,6 @@ MainWindow::MainWindow(QWidget *parent)
     StereoGroup->addAction(ui->actionNo_Stereo);
     StereoGroup->addAction(ui->actionAnaglyph_Stereo);
     StereoGroup->addAction(ui->actionSplit_Stereo);
-    StereoGroup->addAction(ui->actionQuadBuffer_Stereo);
     StereoGroup->addAction(ui->actionOrthographic_View);
     ui->actionNo_Stereo->setChecked(true);
 
@@ -683,10 +681,7 @@ void MainWindow::on_actionZoom_Out_triggered()
  */
 void MainWindow::on_actionAnaglyph_Stereo_triggered()
 {
-    if (gl3widget->context()->format().stereo())
-        on_actionQuadBuffer_Stereo_triggered();
-    else
-        UpdateGL();
+    UpdateGL();
 }
 
 /**
@@ -694,9 +689,7 @@ void MainWindow::on_actionAnaglyph_Stereo_triggered()
  */
 void MainWindow::on_actionSplit_Stereo_triggered()
 {
-    if (gl3widget->context()->format().stereo()) on_actionQuadBuffer_Stereo_triggered();
-    else
-        UpdateGL();
+    UpdateGL();
 }
 
 /**
@@ -704,26 +697,6 @@ void MainWindow::on_actionSplit_Stereo_triggered()
  */
 void MainWindow::on_actionNo_Stereo_triggered()
 {
-    if (gl3widget->context()->format().stereo()) on_actionQuadBuffer_Stereo_triggered();
-    else
-        UpdateGL();
-}
-
-/**
- * @brief MainWindow::on_actionQuadBuffer_Stereo_triggered
- */
-void MainWindow::on_actionQuadBuffer_Stereo_triggered()
-{
-    setSamples(gl3widget->context()->format().samples());
-
-    for (int i = 0; i < SVObjects.count(); i++)
-    {
-        if (!SVObjects[i]->IsGroup)
-        {
-            SVObjects[i]->Dirty = true;
-        }
-    }
-    on_actionResurface_Now_triggered();
     UpdateGL();
 }
 
@@ -2048,7 +2021,6 @@ void MainWindow::EnableRenderCommands()
     ui->actionExport_as_FBX->setEnabled(true);
     ui->actionExport_as_Blend->setEnabled(BlenderBridge::isBlenderAvailable());
     ui->actionImport_SPV->setEnabled(true);
-    ui->actionQuadBuffer_Stereo->setEnabled(true);
 
     ui->actionAANone->setEnabled(true);
     ui->action2x->setEnabled(true);
@@ -2096,7 +2068,6 @@ void MainWindow::DisableRenderCommands()
     ui->actionExport_as_FBX->setEnabled(false);
     ui->actionExport_as_Blend->setEnabled(false);
     ui->actionImport_SPV->setEnabled(false);
-    ui->actionQuadBuffer_Stereo->setEnabled(false); // it makes the 3D view again
     ui->actionAuto_Spin->setChecked(false);
 
     ui->actionAANone->setEnabled(false);
@@ -2130,10 +2101,7 @@ void MainWindow::on_actionObject_Panel_triggered()
  */
 void MainWindow::on_actionOrthographic_View_triggered()
 {
-    if (gl3widget->context()->format().stereo())
-        on_actionQuadBuffer_Stereo_triggered();
-    else
-        UpdateGL();
+    UpdateGL();
 }
 
 /**
@@ -3902,11 +3870,6 @@ bool MainWindow::eventFilter(QObject *object, QEvent *event)
         if (kevent->key() ==  Qt::Key_O  && kevent->modifiers() == Qt::ControlModifier && ui->actionOrthographic_View->isEnabled())
         {
             ui->actionOrthographic_View->activate(QAction::Trigger);
-            return true;
-        }
-        if (kevent->key() ==  Qt::Key_Q  && kevent->modifiers() == Qt::ControlModifier && ui->actionQuadBuffer_Stereo->isEnabled())
-        {
-            ui->actionQuadBuffer_Stereo->activate(QAction::Trigger);
             return true;
         }
         if (kevent->key() ==  Qt::Key_M  && kevent->modifiers() == Qt::ControlModifier && ui->actionMute_Colours->isEnabled())

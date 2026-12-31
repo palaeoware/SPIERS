@@ -152,7 +152,6 @@
     <addaction name="actionNo_Stereo"/>
     <addaction name="actionAnaglyph_Stereo"/>
     <addaction name="actionSplit_Stereo"/>
-    <addaction name="actionQuadBuffer_Stereo"/>
     <addaction name="separator"/>
     <addaction name="actionMute_Colours"/>
     <addaction name="separator"/>
@@ -2471,17 +2470,6 @@
   <action name="actionRescale_by">
    <property name="text">
     <string>Rescale by...</string>
-   </property>
-  </action>
-  <action name="actionQuadBuffer_Stereo">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>QuadBuffer Stereo</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+Q</string>
    </property>
   </action>
   <action name="actionNo_Stereo">

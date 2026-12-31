@@ -126,7 +126,6 @@ private slots:
     void on_actionAnaglyph_Stereo_triggered();
     void on_actionSplit_Stereo_triggered();
     void on_actionNo_Stereo_triggered();
-    void on_actionQuadBuffer_Stereo_triggered();
     void on_actionMute_Colours_triggered();
     void on_actionRotate_Clockwise_triggered();
     void on_actionRotate_Anticlockwise_triggered();

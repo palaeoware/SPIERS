@@ -4,8 +4,7 @@ Anti-aliasing
 =============
 
 SPIERSview supports hardware anti-aliasing (jagged edge reduction)
-through OpenGL; not all hardware will support this facility, and on some
-systems antialiasing will not work in QuadBuffer Stereo mode.
+through OpenGL; not all hardware will support this facility.
 Anti-aliasing is off by default, but can be set to x2, x4, x8 or x16
 using the view menu. Higher anti-aliasing settings improve image quality
 by smoothing jagged edges, but reduce performance and may use more

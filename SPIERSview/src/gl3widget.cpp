@@ -525,15 +525,6 @@ void GlWidget::paintGL()
         return;
     }
 
-    if (mainWindow->ui->actionQuadBuffer_Stereo->isChecked())
-    {
-        DoPMatrix(xdim, ydim);
-        DrawObjects(false, false);
-        glfunctions->glClear(GL_DEPTH_BUFFER_BIT);
-        DrawObjects(true, false);
-        return;
-    }
-
     DoPMatrix(xdim, ydim);
 
     DoPMatrix(xdim, ydim);
