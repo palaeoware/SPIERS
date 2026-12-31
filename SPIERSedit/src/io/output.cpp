@@ -92,10 +92,7 @@ void populateOutputArray(Project &project, int *fullOutArrayCount, QByteArray *f
     QByteArray outputArray; //my actual target array
     outputArray.resize(awidth * aheight);
     max = (awidth * aheight) - 1; //downsampled
-
     fmax = geometry.fwidth * geometry.fheight - 1;   //not downsampled
-
-
 
     //do mirroring by setting loop parameters
     if (output.mirroring)
@@ -160,8 +157,6 @@ void populateOutputArray(Project &project, int *fullOutArrayCount, QByteArray *f
                 if (output.xyDownsample * output.zDownsample == 1)
                 {
                     //no resample - build directly into fullarray
-
-
                     bigposfirst = bigpos;
                     for (int y = geometry.fheight - 1; y >= 0; y--)
                         for (int x = 0; x < geometry.fwidth; x++)
@@ -371,5 +366,4 @@ break2:
     loadMasks(project, project.currentFile());
 
     return;
-
 }
