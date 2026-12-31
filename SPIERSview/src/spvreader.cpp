@@ -56,6 +56,9 @@ int SPVReader::processFileReplacement(QString filename, int spvIndex)
 {
     currentFilename = filename;
 
+    // Events are processed while reading: nothing may remove or export the objects meanwhile
+    mainWindow->DisableRenderCommands();
+
     replaceIndex = spvIndex;
     const bool wasSP2 = isSP2;
     if (!internalProcessFile(currentFilename))
@@ -77,6 +80,9 @@ bool SPVReader::processFile(QString filename)
     //The old processfile stuff. This is the only external API function to the class
     //set the class-level globals
     currentFilename = filename;
+
+    // Events are processed while reading: nothing may remove or export the objects meanwhile
+    mainWindow->DisableRenderCommands();
 
     //call internal version with messier interface
     const bool wasSP2 = isSP2;
@@ -864,6 +870,7 @@ void SPVReader::version6Plus(QString filename)
 
     BaseIndex++; //will now be first free index number
     const int firstNewObject = SVObjects.count();
+    const int firstNewPiece = static_cast<int>(SPVs.count());
 
     QDataStream in(&InputFile);
     in.setByteOrder(QDataStream::LittleEndian);
@@ -1168,6 +1175,11 @@ void SPVReader::version6Plus(QString filename)
                 delete o;
                 break;
             }
+
+            // Offset for import, as for the objects above
+            o->Index += BaseIndex;
+            o->Position += BaseIndex;
+            if (o->InGroup >= 0) o->InGroup += BaseIndex;
             SVObjects.append(o);
         }
     }
@@ -1256,7 +1268,7 @@ void SPVReader::version6Plus(QString filename)
     }
 
     if (!(in.atEnd()))
-        for (int i = 0; i < SPVs.count(); i++) //NEW - do each SPV
+        for (int i = firstNewPiece; i < SPVs.count(); i++) // the pieces in this file, not those already open
         {
             SPV *s = SPVs[i];
             for (int i = 0; i < s->ComponentObjects.count(); i++)

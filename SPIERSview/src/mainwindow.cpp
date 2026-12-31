@@ -2044,7 +2044,11 @@ void MainWindow::EnableRenderCommands()
     ui->actionSave_As->setEnabled(true);
     ui->actionSTL->setEnabled(true);
     ui->actionDXF->setEnabled(true);
+    ui->actionExport_as_OBJ->setEnabled(true);
+    ui->actionExport_as_FBX->setEnabled(true);
+    ui->actionExport_as_Blend->setEnabled(BlenderBridge::isBlenderAvailable());
     ui->actionImport_SPV->setEnabled(true);
+    ui->actionQuadBuffer_Stereo->setEnabled(true);
 
     ui->actionAANone->setEnabled(true);
     ui->action2x->setEnabled(true);
@@ -2088,7 +2092,11 @@ void MainWindow::DisableRenderCommands()
     ui->actionSave_As->setEnabled(false);
     ui->actionSTL->setEnabled(false);
     ui->actionDXF->setEnabled(false);
+    ui->actionExport_as_OBJ->setEnabled(false);
+    ui->actionExport_as_FBX->setEnabled(false);
+    ui->actionExport_as_Blend->setEnabled(false);
     ui->actionImport_SPV->setEnabled(false);
+    ui->actionQuadBuffer_Stereo->setEnabled(false); // it makes the 3D view again
     ui->actionAuto_Spin->setChecked(false);
 
     ui->actionAANone->setEnabled(false);

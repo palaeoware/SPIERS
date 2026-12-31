@@ -880,7 +880,10 @@ bool GlWidget::CanISee(int index)
 {
     if (SVObjects[index]->Visible == false) return false;
     if (SVObjects[index]->InGroup == -1) return true;
-    return CanISee(SVObjects[index]->Parent());
+
+    const int parent = SVObjects[index]->Parent();
+    if (parent == -1) return true; // its group is not there yet: a file is being read
+    return CanISee(parent);
 }
 
 void GlWidget::SetStereoSeparation(float s) { StereoSeparation = s; }
