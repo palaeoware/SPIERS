@@ -167,6 +167,7 @@ Rules files for AI agents (read the ones that match your task):
 | `.claude/rules/theme-system.md` | `CustomStyleTheme` and the QSS hard rules |
 | `.claude/rules/spiersedit-architecture.md` | Where SPIERSedit state lives, threads, locks and lock order, the slice writer, `MainWindow` file layout, known quirks |
 | `.claude/rules/spiersedit-testing.md` | How to change SPIERSedit safely: baseline test first, golden files, the full check, the test scripts (`SPIERSedit/tests/scripts/`), test pitfalls |
+| `.claude/rules/refactoring-playbook.md` | How SPIERSedit was refactored (stages, method, tools, pitfalls) and a plan for doing the same to SPIERSview and SPIERSalign |
 
 ### Naming
 
