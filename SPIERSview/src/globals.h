@@ -99,7 +99,7 @@ extern float transformZ;
 extern float defaultClipAngle;
 
 extern int nextActualDlist;
-extern int totalTriangles;
+extern qint64 totalTriangles;
 extern int colorBackgroundRed;
 extern int colorBackgroundGreen;
 extern int colorBackgroundBlue;

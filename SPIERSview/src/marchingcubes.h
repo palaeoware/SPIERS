@@ -62,7 +62,7 @@ private:
     int kDim;
 
     /// Total number of scalar field points
-    int pointcount;
+    qint64 pointcount;
 
     /// Pointer to the SVObject being processed
     SVObject *object;

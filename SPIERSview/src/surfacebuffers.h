@@ -20,21 +20,31 @@
 
 #include <QList>
 #include <QOpenGLBuffer>
+#include <QVector>
 
 class QOpenGLShaderProgram;
+struct SlabGroup;
 struct SurfacePatch;
 
 /**
  *
  * One object's surface on the graphics card, in patches. Needs the drawing widget's context to be current for
- * every call, and when it is destroyed.
+ * every call that adds, removes or draws them, and when it is destroyed.
+ *
+ * The patches are in groups, each drawn from some of the object's slabs (SurfacePatches::groupStarts()), so that
+ * an edit replaces only the groups it reaches. A surface that does not follow the slabs is one group of no slabs.
  *
  **/
 class SurfaceBuffers
 {
 public:
-    void add(const SurfacePatch &patch);
+    void setGroups(const QVector<qsizetype> &groupStarts);
+    void add(qsizetype group, const SurfacePatch &patch);
+    void replaceGroup(qsizetype group, const QVector<SlabGroup> &newGroups);
     void clear();
+    QVector<qsizetype> groupStarts() const;
+    qsizetype slabCount() const;
+    bool bounds(double *limits) const;
     void draw(QOpenGLShaderProgram &program, bool isUsingNormals);
 
 private:
@@ -43,9 +53,20 @@ private:
         QOpenGLBuffer vertices = QOpenGLBuffer(QOpenGLBuffer::VertexBuffer); /// Position and normal of each vertex
         QOpenGLBuffer indices = QOpenGLBuffer(QOpenGLBuffer::IndexBuffer);   /// Three vertex numbers a triangle
         int indexCount = 0;
+        float lowest[3] = {};  /// Lowest x, y and z of its vertices
+        float highest[3] = {}; /// Highest x, y and z of its vertices
     };
 
-    QList<PatchBuffers> m_patches;
+    struct GroupBuffers
+    {
+        qsizetype firstSlab = 0;
+        qsizetype endSlab = 0; /// The slab after its last
+        QList<PatchBuffers> patches;
+    };
+
+    static PatchBuffers upload(const SurfacePatch &patch);
+
+    QList<GroupBuffers> m_groups;
 };
 
 #endif // SURFACEBUFFERS_H

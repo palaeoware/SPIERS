@@ -22,6 +22,7 @@
 #include <QtAlgorithms>
 #include <QtConcurrent/QtConcurrent>
 
+#include <algorithm>
 #include <numeric>
 
 namespace {
@@ -75,8 +76,7 @@ void SliceSurfacer::setSlicesPerBatch(int slices)
 
 /**
  *
- * Extract the surface. Each batch loads its slices, finds the crossed edges (which numbers the vertices), then
- * makes the triangles. The slice after the batch is loaded too, and kept for the next batch.
+ * Extract the surface.
  *
  **/
 void SliceSurfacer::surface(const SliceLoader &loadSlice, const ProgressHandler &progress)
@@ -87,21 +87,75 @@ void SliceSurfacer::surface(const SliceLoader &loadSlice, const ProgressHandler 
     if (m_width < 2 || m_height < 2 || m_sliceCount < 2) return;
 
     m_slabs.resize(m_sliceCount);
-    SurfaceSlab *slabs = m_slabs.data();
-    BitSlice carriedSlice;
-    int loadedSlices = 0;
-
-    for (int first = 0; first < m_sliceCount; first += qMin(m_slicesPerBatch, m_sliceCount - first))
+    const SurfaceSlab *slabs = m_slabs.data();
+    int countedSlabs = 0;
+    makeSlabs(0, m_sliceCount, m_slabs.data(), loadSlice, [&](int slabsDone)
     {
-        const int last = first + qMin(m_slicesPerBatch, m_sliceCount - first);
+        for (; countedSlabs < slabsDone; countedSlabs++)
+        {
+            m_triangleCount += slabs[countedSlabs].triangleCount();
+            m_voxelCount += slabs[countedSlabs].voxelCount;
+        }
+        if (progress) progress(slabsDone, m_triangleCount);
+    });
+}
+
+/**
+ *
+ * Bring slabs that surface() made up to date with slices that have changed since. A slab depends on its slice and
+ * the next, so each changed slice has two slabs made again: its own and the one before. The slab before those
+ * refers to in-plane vertices whose slice has not changed, so their numbers still hold.
+ *
+ * Returns the slabs made again, in rising order: none if slabs is not a surface of this size.
+ *
+ **/
+QVector<int> SliceSurfacer::updateSlabs(QVector<SurfaceSlab> &slabs, const QVector<int> &changedSlices, const SliceLoader &loadSlice) const
+{
+    QVector<int> staleSlabs;
+    if (m_width < 2 || m_height < 2 || m_sliceCount < 2 || slabs.size() != m_sliceCount) return staleSlabs;
+
+    for (const int slice : changedSlices)
+    {
+        if (slice < 0 || slice >= m_sliceCount) continue;
+        if (slice > 0) staleSlabs.append(slice - 1);
+        staleSlabs.append(slice);
+    }
+    std::sort(staleSlabs.begin(), staleSlabs.end());
+    staleSlabs.erase(std::unique(staleSlabs.begin(), staleSlabs.end()), staleSlabs.end());
+
+    // Each run of neighbouring slabs at once, so that no slice is loaded twice
+    SurfaceSlab *slabData = slabs.data();
+    for (qsizetype start = 0; start < staleSlabs.size();)
+    {
+        qsizetype end = start + 1;
+        while (end < staleSlabs.size() && staleSlabs.at(end) == staleSlabs.at(end - 1) + 1) end++;
+        makeSlabs(staleSlabs.at(start), staleSlabs.at(end - 1) + 1, slabData, loadSlice);
+        start = end;
+    }
+    return staleSlabs;
+}
+
+/**
+ *
+ * Make the slabs from firstSlab up to, not including, endSlab. Each batch loads its slices, finds the crossed edges
+ * (which numbers the vertices), then makes the triangles. The slice after the batch is loaded too, and kept for the
+ * next batch. slabs is the first slab of the whole surface.
+ *
+ **/
+void SliceSurfacer::makeSlabs(int firstSlab, int endSlab, SurfaceSlab *slabs, const SliceLoader &loadSlice, const std::function<void(int slabsDone)> &batchDone) const
+{
+    BitSlice carriedSlice;
+    int loadedSlices = firstSlab;
+
+    for (int first = firstSlab; first < endSlab; first += qMin(m_slicesPerBatch, endSlab - first))
+    {
+        const int last = first + qMin(m_slicesPerBatch, endSlab - first);
 
         // One more than the batch: the slice after it, or an empty one after the last slice
         QVector<BitSlice> sliceStore(last - first + 1);
         QVector<SliceEdges> edgeStore(last - first + 1);
-        QVector<qint64> voxelStore(last - first + 1, 0);
         BitSlice *slices = sliceStore.data();
         SliceEdges *edges = edgeStore.data();
-        qint64 *voxels = voxelStore.data();
 
         slices[0] = carriedSlice;
         const int loadEnd = qMin(last + 1, m_sliceCount);
@@ -118,10 +172,14 @@ void SliceSurfacer::surface(const SliceLoader &loadSlice, const ProgressHandler 
             const int index = slice - first;
             findInPlaneEdges(slices[index], edges[index]);
             if (slice == last) return;
+
+            slabs[slice] = SurfaceSlab();
             if (slice + 1 < m_sliceCount)
             {
                 findEdgesToNext(slices[index], slices[index + 1], edges[index]);
-                for (const quint64 word : std::as_const(slices[index])) voxels[index] += qPopulationCount(word);
+                qint64 voxels = 0;
+                for (const quint64 word : std::as_const(slices[index])) voxels += qPopulationCount(word);
+                slabs[slice].voxelCount = voxels;
             }
             makeVertices(edges[index], slice, slabs[slice]);
         });
@@ -132,14 +190,8 @@ void SliceSurfacer::surface(const SliceLoader &loadSlice, const ProgressHandler 
             makeTriangles(slices[index], slices[index + 1], edges[index], edges[index + 1], slabs[slice]);
         });
 
-        for (int slice = first; slice < last; slice++)
-        {
-            m_triangleCount += slabs[slice].triangleCount();
-            m_voxelCount += voxels[slice - first];
-        }
         carriedSlice = slices[last - first];
-
-        if (progress) progress(last, m_triangleCount);
+        if (batchDone) batchDone(last);
     }
 }
 

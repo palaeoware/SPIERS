@@ -33,6 +33,7 @@ public:
 
     void merge(CompressedSlice *slice);
     void getFullData(unsigned char *);
+    bool isSameAs(const CompressedSlice &other) const;
 
     unsigned char *data;
     unsigned char *grid;

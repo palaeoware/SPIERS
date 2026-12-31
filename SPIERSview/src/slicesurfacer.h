@@ -38,6 +38,7 @@ struct SurfaceSlab
     QVector<int> vertices;      /// x, y, z of each vertex, in half pixels and half slices
     QVector<int> triangles;     /// Three vertices each: n is vertex n of this slab, a negative r is vertex ~r of the next slab
     int inPlaneVertexCount = 0; /// How many vertices lie in the slice itself
+    qint64 voxelCount = 0;      /// Pixels inside in the slice; 0 for the last slice, which has never been counted
 
     int vertexCount() const
     {
@@ -72,6 +73,7 @@ public:
     SliceSurfacer(int width, int height, int sliceCount);
 
     void surface(const SliceLoader &loadSlice, const ProgressHandler &progress = ProgressHandler());
+    QVector<int> updateSlabs(QVector<SurfaceSlab> &slabs, const QVector<int> &changedSlices, const SliceLoader &loadSlice) const;
     void setSlicesPerBatch(int slices);
     QVector<SurfaceSlab> takeSlabs();
     qint64 triangleCount() const;
@@ -98,6 +100,7 @@ private:
         int count = 0;
     };
 
+    void makeSlabs(int firstSlab, int endSlab, SurfaceSlab *slabs, const SliceLoader &loadSlice, const std::function<void(int slabsDone)> &batchDone = {}) const;
     BitSlice packSlice(const unsigned char *pixels) const;
     void findInPlaneEdges(const BitSlice &slice, SliceEdges &edges) const;
     void findEdgesToNext(const BitSlice &slice, const BitSlice &next, SliceEdges &edges) const;

@@ -530,18 +530,9 @@ int MarchingCubes::makeVertex(int whichEdge, int i, int j, int k, float threshol
  **/
 void MarchingCubes::surfaceChunked()
 {
-    const QList<CompressedSlice *> &slices = object->compressedslices;
     SliceSurfacer surfacer(iDim, jDim, kDim);
 
-    // Runs on several threads at once: each slice unpacks only its own data
-    auto loadSlice = [&slices](int slice, unsigned char *pixels)
-    {
-        if (slice >= slices.count() || slices[slice]->empty) return false;
-        slices[slice]->getFullData(pixels);
-        return true;
-    };
-
-    const int trianglesBefore = totalTriangles;
+    const qint64 trianglesBefore = totalTriangles;
     auto showProgress = [this, trianglesBefore](int slicesDone, qint64 triangles)
     {
         mainWindow->setSpecificLabel(QString("Surfacing: slice %1  - Ktr %2").arg(slicesDone).arg((trianglesBefore + triangles) / 1000));
@@ -549,9 +540,9 @@ void MarchingCubes::surfaceChunked()
         qApp->processEvents();
     };
 
-    surfacer.surface(loadSlice, showProgress);
+    surfacer.surface(object->sliceLoader(), showProgress);
 
-    totalTriangles += static_cast<int>(surfacer.triangleCount());
-    pointcount = static_cast<int>(surfacer.voxelCount());
+    totalTriangles += surfacer.triangleCount();
+    pointcount = surfacer.voxelCount();
     object->surfaceSlabs = surfacer.takeSlabs();
 }

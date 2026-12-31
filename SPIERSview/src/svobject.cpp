@@ -19,6 +19,7 @@
 #include "spv.h"
 #include "compressedslice.h"
 #include "mainwindow.h"
+#include "marchingcubes.h"
 
 #include <QDebug>
 #include <QApplication>
@@ -88,6 +89,7 @@ SVObject::~SVObject()
 {
     mainWindow->gl3widget->makeCurrent();
     qDeleteAll(compressedslices.begin(), compressedslices.end());
+    qDeleteAll(queuedSlices);
     qDeleteAll(Isosurfaces.begin(), Isosurfaces.end());
     if (AllSlicesCompressed != nullptr)
         free(AllSlicesCompressed);
@@ -159,49 +161,19 @@ void SVObject::GetFinalPolyData()
 MeshData SVObject::unfilteredMesh() const
 {
     if (surfaceSlabs.isEmpty()) return localMesh;
-
-    // Where each slab's vertices and triangles go in the mesh
-    const qsizetype slabCount = surfaceSlabs.size();
-    const QVector<qsizetype> triangleBases = slabTriangleStarts();
-    QVector<qsizetype> vertexBases(slabCount + 1, 0);
-    for (qsizetype i = 0; i < slabCount; i++)
-        vertexBases[i + 1] = vertexBases.at(i) + surfaceSlabs.at(i).vertexCount();
-
-    MeshData mesh;
-    mesh.vertices.resize(vertexBases.last() * 3);
-    mesh.triangles.resize(triangleBases.last() * 3);
-    float *meshVertices = mesh.vertices.data();
-    int *meshTriangles = mesh.triangles.data();
-
-    QVector<qsizetype> slabNumbers(slabCount);
-    std::iota(slabNumbers.begin(), slabNumbers.end(), 0);
-    QtConcurrent::blockingMap(slabNumbers, [&](const qsizetype &slabNumber)
-    {
-        const SurfaceSlab &slab = surfaceSlabs.at(slabNumber);
-        MakePolyVerts(slab.vertices.constData(), slab.vertexCount(), meshVertices + vertexBases.at(slabNumber) * 3);
-
-        // Numbers in the slab become numbers in the mesh; a negative one is a vertex of the next slab
-        const int ownBase = static_cast<int>(vertexBases.at(slabNumber));
-        const int nextBase = static_cast<int>(vertexBases.at(slabNumber + 1));
-        int *meshTriangle = meshTriangles + triangleBases.at(slabNumber) * 3;
-        for (const int reference : slab.triangles)
-            *meshTriangle++ = reference >= 0 ? ownBase + reference : nextBase + ~reference;
-    });
-    return mesh;
+    return SurfacePatches::joinSlabs(surfaceSlabs, 0, surfaceSlabs.size(), vertexPlacer());
 }
 
 /**
- * @brief SVObject::slabTriangleStarts
- * @return the first triangle of each slab in unfilteredMesh(), then the number of triangles; empty if there are no slabs
+ * @brief SVObject::vertexPlacer
+ * @return what places the slabs' vertices in the model
  */
-QVector<qsizetype> SVObject::slabTriangleStarts() const
+SurfacePatches::VertexPlacer SVObject::vertexPlacer() const
 {
-    if (surfaceSlabs.isEmpty()) return QVector<qsizetype>();
-
-    QVector<qsizetype> starts = {0};
-    for (const SurfaceSlab &slab : surfaceSlabs)
-        starts.append(starts.last() + slab.triangleCount());
-    return starts;
+    return [this](const int *surfaceVertices, int count, float *meshVertices)
+    {
+        MakePolyVerts(surfaceVertices, count, meshVertices);
+    };
 }
 
 /**
@@ -252,43 +224,18 @@ MeshData SVObject::makeFinalMesh()
 }
 
 /**
- * @brief SVObject::MakeVBOs
+ * @brief SVObject::showBounds
+ * Makes the bounding box, and stretches the whole model's limits to take the surface in. The box is the one of the first
+ * surface the object had, unless donebox is cleared.
+ * @param limits lowest and highest x, then y, then z of the surface
  */
-void SVObject::MakeVBOs()
+void SVObject::showBounds(const double *limits)
 {
-    if (isSurfacing || IsGroup) return;
-    isSurfacing = true;
-
-    mainWindow->gl3widget->makeCurrent();
-    surfaceBuffers.clear();
-
-    const MeshData mesh = makeFinalMesh();
-
-    // Compute bounding box from mesh vertices
-    double d[6] = {
-        std::numeric_limits<double>::max(), -std::numeric_limits<double>::max(),
-        std::numeric_limits<double>::max(), -std::numeric_limits<double>::max(),
-        std::numeric_limits<double>::max(), -std::numeric_limits<double>::max()
-    };
-    int pcount = mesh.vertexCount();
-    for (int p = 0; p < pcount; p++)
-    {
-        double vx = mesh.vertices[p * 3];
-        double vy = mesh.vertices[p * 3 + 1];
-        double vz = mesh.vertices[p * 3 + 2];
-        if (vx < d[0]) d[0] = vx;
-        if (vx > d[1]) d[1] = vx;
-        if (vy < d[2]) d[2] = vy;
-        if (vy > d[3]) d[3] = vy;
-        if (vz < d[4]) d[4] = vz;
-        if (vz > d[5]) d[5] = vz;
-    }
-
     if (donebox == false)
     {
-        objectxmin = d[0]; objectxmax = d[1];
-        objectymin = d[2]; objectymax = d[3];
-        objectzmin = d[4]; objectzmax = d[5];
+        objectxmin = limits[0]; objectxmax = limits[1];
+        objectymin = limits[2]; objectymax = limits[3];
+        objectzmin = limits[4]; objectzmax = limits[5];
         donebox = true;
     }
 
@@ -331,8 +278,8 @@ void SVObject::MakeVBOs()
     boundingBoxBuffer.release();
 
     // Apply matrix to bounding box for global min/max
-    QVector3D v1(static_cast<float>(d[0]), static_cast<float>(d[2]), static_cast<float>(d[4]));
-    QVector3D v2(static_cast<float>(d[1]), static_cast<float>(d[3]), static_cast<float>(d[5]));
+    QVector3D v1(static_cast<float>(limits[0]), static_cast<float>(limits[2]), static_cast<float>(limits[4]));
+    QVector3D v2(static_cast<float>(limits[1]), static_cast<float>(limits[3]), static_cast<float>(limits[5]));
     QMatrix4x4 mat(
         static_cast<float>(matrix[0]),  static_cast<float>(matrix[1]),  static_cast<float>(matrix[2]),  static_cast<float>(matrix[3]),
         static_cast<float>(matrix[4]),  static_cast<float>(matrix[5]),  static_cast<float>(matrix[6]),  static_cast<float>(matrix[7]),
@@ -341,16 +288,56 @@ void SVObject::MakeVBOs()
         );
     QVector3D v1t = mat.mapVector(v1);
     QVector3D v2t = mat.mapVector(v2);
-    d[0] = static_cast<double>(v1t.x()); d[1] = static_cast<double>(v2t.x());
-    d[2] = static_cast<double>(v1t.y()); d[3] = static_cast<double>(v2t.y());
-    d[4] = static_cast<double>(v1t.z()); d[5] = static_cast<double>(v2t.z());
 
-    if (d[0] < static_cast<double>(minX) || isFirstObject) minX = static_cast<float>(d[0]);
-    if (d[1] > static_cast<double>(maxX) || isFirstObject) maxX = static_cast<float>(d[1]);
-    if (d[2] < static_cast<double>(minY) || isFirstObject) minY = static_cast<float>(d[2]);
-    if (d[3] > static_cast<double>(maxY) || isFirstObject) maxY = static_cast<float>(d[3]);
-    if (d[4] < static_cast<double>(minZ) || isFirstObject) minZ = static_cast<float>(d[4]);
-    if (d[5] > static_cast<double>(maxZ) || isFirstObject) maxZ = static_cast<float>(d[5]);
+    if (v1t.x() < minX || isFirstObject) minX = v1t.x();
+    if (v2t.x() > maxX || isFirstObject) maxX = v2t.x();
+    if (v1t.y() < minY || isFirstObject) minY = v1t.y();
+    if (v2t.y() > maxY || isFirstObject) maxY = v2t.y();
+    if (v1t.z() < minZ || isFirstObject) minZ = v1t.z();
+    if (v2t.z() > maxZ || isFirstObject) maxZ = v2t.z();
+}
+
+/**
+ * @brief SVObject::MakeVBOs
+ */
+void SVObject::MakeVBOs()
+{
+    if (isSurfacing || IsGroup) return;
+    isSurfacing = true;
+
+    mainWindow->gl3widget->makeCurrent();
+    surfaceBuffers.clear();
+
+    // Without filters the triangles are still in slab order, so the patches can follow the slabs. Settled
+    // before the mesh is made: events are processed from then on, and the user may change a filter
+    const bool isFiltered = IslandRemoval != 0 || Smoothing != 0 || Resample != 100;
+    const bool hasGroups = !isFiltered && !surfaceSlabs.isEmpty();
+    const QVector<qsizetype> slabStarts = hasGroups ? SurfacePatches::slabTriangleStarts(surfaceSlabs, 0, surfaceSlabs.size()) : QVector<qsizetype>();
+    const QVector<qsizetype> groupStarts = hasGroups ? SurfacePatches::groupStarts(surfaceSlabs, 0, surfaceSlabs.size(), TRIANGLES_PER_PATCH) : QVector<qsizetype>({0, 0});
+
+    const MeshData mesh = makeFinalMesh();
+
+    // Compute bounding box from mesh vertices
+    double d[6] = {
+        std::numeric_limits<double>::max(), -std::numeric_limits<double>::max(),
+        std::numeric_limits<double>::max(), -std::numeric_limits<double>::max(),
+        std::numeric_limits<double>::max(), -std::numeric_limits<double>::max()
+    };
+    int pcount = mesh.vertexCount();
+    for (int p = 0; p < pcount; p++)
+    {
+        double vx = mesh.vertices[p * 3];
+        double vy = mesh.vertices[p * 3 + 1];
+        double vz = mesh.vertices[p * 3 + 2];
+        if (vx < d[0]) d[0] = vx;
+        if (vx > d[1]) d[1] = vx;
+        if (vy < d[2]) d[2] = vy;
+        if (vy > d[3]) d[3] = vy;
+        if (vz < d[4]) d[4] = vz;
+        if (vz > d[5]) d[5] = vz;
+    }
+
+    showBounds(d);
 
     int tcount = mesh.triangleCount();
     Triangles = tcount;
@@ -362,9 +349,10 @@ void SVObject::MakeVBOs()
     mainWindow->setSpecificLabel("Creating VBO objects");
     qApp->processEvents();
 
-    // Without filters the triangles are still in slab order, so the patches can follow the slabs
-    const bool isFiltered = IslandRemoval != 0 || Smoothing != 0 || Resample != 100;
-    const QVector<qsizetype> starts = SurfacePatches::patchStarts(tcount, isFiltered ? QVector<qsizetype>() : slabTriangleStarts(), TRIANGLES_PER_PATCH);
+    const QVector<qsizetype> starts = SurfacePatches::patchStarts(tcount, slabStarts, TRIANGLES_PER_PATCH);
+    surfaceBuffers.setGroups(groupStarts);
+    qsizetype group = 0; // the group of the next patch
+
     const qsizetype patchCount = starts.size() - 1;
     for (qsizetype first = 0; first < patchCount; first += PATCHES_PER_BATCH)
     {
@@ -378,8 +366,12 @@ void SVObject::MakeVBOs()
         });
 
         mainWindow->gl3widget->makeCurrent();
-        for (const SurfacePatch &patch : std::as_const(patches))
-            surfaceBuffers.add(patch);
+        for (qsizetype i = 0; i < patches.size(); i++)
+        {
+            // Every patch is inside one group: go on to the group its first triangle is in
+            while (hasGroups && starts.at(first + i) >= slabStarts.at(groupStarts.at(group + 1))) group++;
+            surfaceBuffers.add(group, patches.at(i));
+        }
 
         mainWindow->setSpecificProgress(static_cast<int>((first * 100) / patchCount));
         qApp->processEvents();
@@ -396,6 +388,172 @@ void SVObject::MakeVBOs()
     isSurfacing = false;
 }
 
+
+/**
+ * @brief SVObject::sliceLoader
+ * @return what unpacks a slice for SliceSurfacer. Runs on several threads at once: each slice unpacks only its own data
+ */
+SliceSurfacer::SliceLoader SVObject::sliceLoader() const
+{
+    return [this](int slice, unsigned char *pixels)
+    {
+        if (slice >= compressedslices.count() || compressedslices.at(slice)->empty) return false;
+        compressedslices.at(slice)->getFullData(pixels);
+        return true;
+    };
+}
+
+/**
+ * @brief SVObject::queueSlice
+ * Keeps an edited slice until applyQueuedSlices() puts it in the surface. Slices may come faster than that: a newer version of
+ * a slice replaces the one waiting, so there is never more than one of each.
+ * @param slice     its number, from 1 to kDim - 2 (the first and last slices are blank borders)
+ * @param newSlice  taken over; deleted at once if the object has no such slice
+ * @return false if it has no such slice: it is out of range, or the object is not held as slices (an old or imported one)
+ */
+bool SVObject::queueSlice(int slice, CompressedSlice *newSlice)
+{
+    if (slice < 1 || slice >= compressedslices.count() - 1)
+    {
+        delete newSlice;
+        return false;
+    }
+    newSlice->svObject = this;
+    delete queuedSlices.value(slice);
+    queuedSlices.insert(slice, newSlice);
+    return true;
+}
+
+/**
+ * @brief SVObject::applyQueuedSlices
+ * Puts every waiting slice in the object at once and brings the surface up to date: only the parts near those slices if it is
+ * shown without filters, otherwise all of it (which processes events). Not to be called while the object is being surfaced,
+ * filtered, saved or exported: leave the slices waiting until that is done. Called again while it is at work, it does nothing.
+ */
+void SVObject::applyQueuedSlices()
+{
+    if (isSurfacing || isApplyingSlices) return;
+    isApplyingSlices = true;
+    const auto finished = qScopeGuard([this] { isApplyingSlices = false; });
+
+    QVector<int> changedSlices;
+    for (auto queued = queuedSlices.cbegin(); queued != queuedSlices.cend(); ++queued)
+    {
+        CompressedSlice *&current = compressedslices[queued.key()];
+        if (queued.value()->isSameAs(*current))
+        {
+            delete queued.value();
+            continue;
+        }
+        delete current;
+        current = queued.value();
+        changedSlices.append(queued.key());
+    }
+    queuedSlices.clear();
+    if (changedSlices.isEmpty()) return;
+
+    isFileDirty = true;
+    if (isDrawnFromSlabs())
+    {
+        updateSurface(changedSlices);
+        return;
+    }
+
+    MarchingCubes surfacer(this);
+    surfacer.surfaceObject();
+    MakePolyData();
+    donebox = false;
+    ForceUpdates(-1, -1);
+}
+
+/**
+ * @brief SVObject::isDrawnFromSlabs
+ * @return true if what is on the graphics card is the slabs as they are now, without filters
+ */
+bool SVObject::isDrawnFromSlabs() const
+{
+    const bool isFiltered = IslandRemoval != 0 || Smoothing != 0 || Resample != 100;
+    return !Dirty && !isSurfacing && !polyDataCompressed && !isFiltered && !surfaceSlabs.isEmpty() && surfaceBuffers.slabCount() == surfaceSlabs.size();
+}
+
+/**
+ * @brief SVObject::updateSurface
+ * Makes the slabs that depend on some changed slices again, and the patches drawn from them. No events are processed, so
+ * nothing sees the slices, slabs and patches out of step.
+ */
+void SVObject::updateSurface(const QVector<int> &changedSlices)
+{
+    const SliceSurfacer surfacer(spv->iDim, spv->jDim, static_cast<int>(surfaceSlabs.size()));
+    const QVector<int> rebuiltSlabs = surfacer.updateSlabs(surfaceSlabs, changedSlices, sliceLoader());
+    compressedPolyData = QByteArray(); // the surface before: a save must not store it
+
+    qint64 triangleCount = 0;
+    voxels = 0;
+    for (const SurfaceSlab &slab : std::as_const(surfaceSlabs))
+    {
+        triangleCount += slab.triangleCount();
+        voxels += slab.voxelCount;
+    }
+    Triangles = static_cast<int>(triangleCount);
+    modelKTr += Triangles - object_ktr;
+    object_ktr = Triangles;
+
+    // Split the groups that have grown too large first, so that none is a job of unlimited size: an object that was
+    // empty is one group. The new ones have no patches yet
+    mainWindow->gl3widget->makeCurrent();
+    const QVector<qsizetype> oldStarts = surfaceBuffers.groupStarts();
+    QVector<qsizetype> groups;
+    qsizetype addedGroups = 0;
+    for (const qsizetype oldGroup : SurfacePatches::groupsToRemake(oldStarts, rebuiltSlabs))
+    {
+        const QVector<qsizetype> newStarts = SurfacePatches::splitGroup(surfaceSlabs, oldStarts.at(oldGroup), oldStarts.at(oldGroup + 1), TRIANGLES_PER_PATCH);
+        QVector<SlabGroup> newGroups(newStarts.size() - 1);
+        for (qsizetype i = 0; i < newGroups.size(); i++)
+        {
+            newGroups[i].firstSlab = newStarts.at(i);
+            newGroups[i].endSlab = newStarts.at(i + 1);
+            groups.append(oldGroup + addedGroups + i);
+        }
+        if (newGroups.size() > 1) surfaceBuffers.replaceGroup(oldGroup + addedGroups, newGroups);
+        addedGroups += newGroups.size() - 1;
+    }
+
+    // Remake their patches, some at a time
+    const QVector<qsizetype> groupStarts = surfaceBuffers.groupStarts();
+    const SurfacePatches::VertexPlacer placeVertices = vertexPlacer();
+    while (!groups.isEmpty())
+    {
+        QVector<qsizetype> batch;
+        qint64 batchTriangles = 0;
+        while (!groups.isEmpty() && batchTriangles < PATCHES_PER_BATCH * TRIANGLES_PER_PATCH)
+        {
+            const qsizetype group = groups.takeLast();
+            for (qsizetype slab = groupStarts.at(group); slab < groupStarts.at(group + 1); slab++)
+                batchTriangles += surfaceSlabs.at(slab).triangleCount();
+            batch.append(group);
+        }
+
+        QVector<QVector<SlabGroup>> remade(batch.size());
+        QVector<qsizetype> batchNumbers(batch.size());
+        std::iota(batchNumbers.begin(), batchNumbers.end(), 0);
+        QVector<SlabGroup> *remadeGroups = remade.data();
+        QtConcurrent::blockingMap(batchNumbers, [&](const qsizetype &number)
+        {
+            const qsizetype group = batch.at(number);
+            remadeGroups[number] = SurfacePatches::remakeGroup(surfaceSlabs, groupStarts.at(group), groupStarts.at(group + 1), placeVertices, TRIANGLES_PER_PATCH);
+        });
+        for (qsizetype i = 0; i < batch.size(); i++)
+            surfaceBuffers.replaceGroup(batch.at(i), remade.at(i));
+    }
+
+    double limits[6] = {};
+    if (surfaceBuffers.bounds(limits))
+    {
+        donebox = false; // the box follows the edits
+        showBounds(limits);
+    }
+    else boundingBoxBuffer.destroy(); // nothing left to put a box round
+}
 
 /**
  * @brief SVObject::setMesh

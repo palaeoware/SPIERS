@@ -163,6 +163,12 @@ What must hold: vertices belong to slabs, in-plane ones numbered first (a later 
 the surface into patches for the graphics card. The normals must be bit-identical to one thread going through the triangles in order. An object keeps
 its surface as slabs (`SVObject::surfaceSlabs`) or as `localMesh` (imported, stored in the file, or an old whole-array file), never both.
 
+`SPIERSview/tests/sliceupdates/sliceupdates.pro` builds `tst_sliceupdates` in the same way (about two seconds): random edits to slices, after each of which the
+surface updated near them (`SliceSurfacer::updateSlabs()`, `SurfacePatches::remakeGroup()`) must be bit-identical to one made afresh. An edit to slice s rebuilds slabs
+s - 1 and s, and redraws the groups holding slabs s - 2 to s + 1. Edited slices come in through `SVObject::queueSlice()`, which keeps only the newest version of each, and
+`applyQueuedSlices()`, which takes all that wait as one update: call it only when nothing else is at work on the objects. Code run by `QtConcurrent::blockingMap` must not call
+`blockingMap` itself: it locks up when every pool thread waits.
+
 ### SPV file check
 
 `SPIERSview/tests/spvfilecheck/spvfilecheck.pro` builds `tst_spvfilecheck` (Qt Core only, well under a second; build it as above): tests of `spvFileProblem()`,

@@ -130,3 +130,13 @@ void CompressedSlice::getFullData(unsigned char *dest)
     uncompress(dest, &asize, data, static_cast<uLong>(datasize));
     return;
 }
+
+/**
+ * @brief CompressedSlice::isSameAs
+ * @return true if both hold the same compressed data, or both are empty
+ */
+bool CompressedSlice::isSameAs(const CompressedSlice &other) const
+{
+    if (empty || other.empty) return empty == other.empty;
+    return datasize == other.datasize && memcmp(data, other.data, static_cast<size_t>(datasize)) == 0;
+}

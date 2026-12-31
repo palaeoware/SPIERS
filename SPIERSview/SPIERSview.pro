@@ -97,6 +97,7 @@ HEADERS += src/mainwindow.h \
     ../SPIERScommon/src/colourswatchlabel.h \
     ../SPIERScommon/src/themeselectorwidget.h \
     src/globals.h \
+    src/meshdata.h \
     src/meshfilters.h \
     src/positionclickhandler.h \
     src/scalegridoverlay.h \

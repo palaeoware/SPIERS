@@ -64,7 +64,7 @@ int colorGridMinorGreen;
 int colorGridMinorBlue;
 int modelKTr;
 int nextActualDlist = 1;
-int totalTriangles = 0;
+qint64 totalTriangles = 0;
 int scaleBallColour[3]; //info stuff
 
 QList<QScreen *> availableScreens;
