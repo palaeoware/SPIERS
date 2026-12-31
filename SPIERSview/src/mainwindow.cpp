@@ -4250,7 +4250,7 @@ void MainWindow::on_mainLightColourButton_clicked()
 {
     QColor chosen = QColorDialog::getColor(
         mainLightColour,          // start from the current colour
-        this,                   // parent â€” keeps it modal to this window
+        this,                   // parent — keeps it modal to this window
         "Select Colour"
         );
 
@@ -4307,7 +4307,7 @@ void MainWindow::on_secondaryLightColourButton_clicked()
 {
     QColor chosen = QColorDialog::getColor(
         secondaryLightColour,          // start from the current colour
-        this,                   // parent â€” keeps it modal to this window
+        this,                   // parent — keeps it modal to this window
         "Select Colour"
         );
 
@@ -4322,7 +4322,7 @@ void MainWindow::on_headlightColourButton_clicked()
 {
     QColor chosen = QColorDialog::getColor(
         headlightColour,          // start from the current colour
-        this,                   // parent â€” keeps it modal to this window
+        this,                   // parent — keeps it modal to this window
         "Select Colour"
         );
 
@@ -4496,7 +4496,7 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
         if (!obj->IsGroup)
         {
             obj->GetFinalPolyData();
-            if (obj->localMesh.vertexCount() > 0)
+            if (obj->finalMesh.vertexCount() > 0)
             {
                 visibleObjects.append(obj);
             }
@@ -4602,7 +4602,7 @@ void MainWindow::on_actionExport_as_FBX_triggered()
         if (!obj->IsGroup)
         {
             obj->GetFinalPolyData();
-            if (obj->localMesh.vertexCount() > 0)
+            if (obj->finalMesh.vertexCount() > 0)
             {
                 visibleObjects.append(obj);
             }
@@ -4710,7 +4710,7 @@ void MainWindow::on_actionExport_as_Blend_triggered()
         if (!obj->IsGroup)
         {
             obj->GetFinalPolyData();
-            if (obj->localMesh.vertexCount() > 0)
+            if (obj->finalMesh.vertexCount() > 0)
             {
                 visibleObjects.append(obj);
             }

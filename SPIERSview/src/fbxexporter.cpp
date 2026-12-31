@@ -639,10 +639,10 @@ bool FBXExporter::writeFBXDocument(QDataStream &outFile, const QList<SVObject*> 
     quint32 validObjectCount = 0;
     for (const SVObject *obj : visibleObjects)
     {
-        if (obj && obj->localMesh.vertexCount() > 0)
+        if (obj && obj->finalMesh.vertexCount() > 0)
         {
-            const QList<float> &vertices = obj->localMesh.vertices;
-            const QList<int> &triangles = obj->localMesh.triangles;
+            const QList<float> &vertices = obj->finalMesh.vertices;
+            const QList<int> &triangles = obj->finalMesh.triangles;
 
             if (!vertices.isEmpty() && !triangles.isEmpty())
                 validObjectCount++;
@@ -784,11 +784,11 @@ bool FBXExporter::writeFBXDocument(QDataStream &outFile, const QList<SVObject*> 
 
             for (const SVObject *obj : visibleObjects)
             {
-                if (!obj || obj->localMesh.vertexCount() == 0)
+                if (!obj || obj->finalMesh.vertexCount() == 0)
                     continue;
 
-                QList<float> vertices = obj->localMesh.vertices;
-                QList<int> triangles = obj->localMesh.triangles;
+                QList<float> vertices = obj->finalMesh.vertices;
+                QList<int> triangles = obj->finalMesh.triangles;
                 if (vertices.isEmpty() || triangles.isEmpty())
                     continue;
 
