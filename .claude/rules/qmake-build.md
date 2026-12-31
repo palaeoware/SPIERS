@@ -159,6 +159,10 @@ cmd //c "$Q" qmake "$PRO" && cmd //c "$Q" spiersmake 8 && PATH="$(cygpath -u "$Q
 
 What must hold: vertices belong to slabs, in-plane ones numbered first (a later live link splices edited slices in by relying on it).
 
+`SPIERSview/tests/surfacepatches/surfacepatches.pro` builds `tst_surfacepatches` in the same way: tests of `SurfacePatches`, which works out the normals and cuts
+the surface into patches for the graphics card. The normals must be bit-identical to one thread going through the triangles in order. An object keeps
+its surface as slabs (`SVObject::surfaceSlabs`) or as `localMesh` (imported, stored in the file, or an old whole-array file), never both.
+
 ### SPV file check
 
 `SPIERSview/tests/spvfilecheck/spvfilecheck.pro` builds `tst_spvfilecheck` (Qt Core only, well under a second; build it as above): tests of `spvFileProblem()`,

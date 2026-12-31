@@ -59,6 +59,8 @@ SOURCES += src/main.cpp \
     src/marchingcubes.cpp \
     src/marchingcubestables.cpp \
     src/slicesurfacer.cpp \
+    src/surfacebuffers.cpp \
+    src/surfacepatches.cpp \
     src/dataconnectivityfilter.cpp \
     src/objexporter.cpp \
     src/movetogroup.cpp \
@@ -108,6 +110,8 @@ HEADERS += src/mainwindow.h \
     src/marchingcubes.h \
     src/marchingcubestables.h \
     src/slicesurfacer.h \
+    src/surfacebuffers.h \
+    src/surfacepatches.h \
     src/dataconnectivityfilter.h \
     src/objexporter.h \
     src/movetogroup.h \

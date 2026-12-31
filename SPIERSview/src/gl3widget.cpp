@@ -436,14 +436,7 @@ void GlWidget::renderShadowPass(int lightIndex, QVector3D lightDir, QMatrix4x4 &
         objMatrix *= globalMatrix;
         shadowDepthShaderProgram.setUniformValue("lightSpaceMatrix",
                                                   lightSpaceMatrixOut * objMatrix);
-        for (int j = 0; j < SVObjects[i]->VertexBuffers.count(); j++)
-        {
-            SVObjects[i]->VertexBuffers[j]->bind();
-            shadowDepthShaderProgram.setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
-            shadowDepthShaderProgram.enableAttributeArray("vertex");
-            SVObjects[i]->VertexBuffers[j]->release();
-            glfunctions->glDrawArrays(GL_TRIANGLES, 0, SVObjects[i]->VBOVertexCounts[j]);
-        }
+        SVObjects[i]->surfaceBuffers.draw(shadowDepthShaderProgram, false);
     }
     shadowDepthShaderProgram.release();
     glDisable(GL_CULL_FACE);
@@ -665,17 +658,7 @@ void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
         setLightAndShadowUniforms(accumShader, shadowsActive, objMatrix,
                                    lightCount, directions, colors);
 
-        for (int j = 0; j < SVObjects[i]->VertexBuffers.count(); j++)
-        {
-            SVObjects[i]->VertexBuffers[j]->bind();
-            accumShader->setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
-            accumShader->enableAttributeArray("vertex");
-            accumShader->setAttributeBuffer("normal", GL_FLOAT,
-                3 * static_cast<int>(SVObjects[i]->VBOVertexCounts[j]) * static_cast<int>(sizeof(GLfloat)), 3, 0);
-            accumShader->enableAttributeArray("normal");
-            SVObjects[i]->VertexBuffers[j]->release();
-            glfunctions->glDrawArrays(GL_TRIANGLES, 0, SVObjects[i]->VBOVertexCounts[j]);
-        }
+        SVObjects[i]->surfaceBuffers.draw(*accumShader, true);
         accumShader->release();
     }
 
@@ -837,18 +820,7 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
         }
         else
         {
-            for (int j = 0; j < SVObjects[i]->VertexBuffers.count(); j++)
-            {
-                SVObjects[i]->VertexBuffers[j]->bind();
-                useshader->setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
-                useshader->enableAttributeArray("vertex");
-                useshader->setAttributeBuffer("normal", GL_FLOAT,
-                    3 * static_cast<int>(SVObjects[i]->VBOVertexCounts[j]) * static_cast<int>(sizeof(GLfloat)), 3, 0);
-                useshader->enableAttributeArray("normal");
-                SVObjects[i]->VertexBuffers[j]->release();
-                glfunctions->glDrawArrays(GL_TRIANGLES, 0, SVObjects[i]->VBOVertexCounts[j]);
-                glDebug(QString("after DrawArrays obj %1 vbo %2").arg(i).arg(j));
-            }
+            SVObjects[i]->surfaceBuffers.draw(*useshader, true);
         }
         useshader->release();
     }
@@ -1302,14 +1274,7 @@ int GlWidget::pickObject(int mouseX, int mouseY)
         mvMatrix *= globalMatrix;
         pickShaderProgram.setUniformValue("mvpMatrix", pMatrix * mvMatrix);
 
-        for (int j = 0; j < SVObjects[i]->VertexBuffers.count(); j++)
-        {
-            SVObjects[i]->VertexBuffers[j]->bind();
-            pickShaderProgram.setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
-            pickShaderProgram.enableAttributeArray("vertex");
-            SVObjects[i]->VertexBuffers[j]->release();
-            glfunctions->glDrawArrays(GL_TRIANGLES, 0, SVObjects[i]->VBOVertexCounts[j]);
-        }
+        SVObjects[i]->surfaceBuffers.draw(pickShaderProgram, false);
     }
 
     pickShaderProgram.release();

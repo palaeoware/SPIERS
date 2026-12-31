@@ -35,6 +35,7 @@
 #include "compressedslice.h"
 #include "meshfilters.h"
 #include "slicesurfacer.h"
+#include "surfacebuffers.h"
 
 /**
  * @brief Plain C++ replacement for vtkPolyData.
@@ -82,7 +83,7 @@ public:
     QChar Key;
     uchar Colour[3]; //r,g,b
     QList <Isosurface *> Isosurfaces;   // surface of an old file held as one array, until MakePolyData()
-    QVector<SurfaceSlab> surfaceSlabs;  // surface of an object held as compressed slices, until MakePolyData()
+    QVector<SurfaceSlab> surfaceSlabs;  // surface of an object held as compressed slices, before filters
     QList <CompressedSlice *> compressedslices;
     unsigned char *AllSlicesCompressed;
     int AllSlicesSize;
@@ -101,17 +102,11 @@ public:
     int Shininess;  //codes 0-3
     QTreeWidgetItem *widgetitem;
     bool Expanded;
-    QList <int> displaylists;
-
-    //Newer VBO stuff
-    QList <QOpenGLBuffer *> VertexBuffers;
-    QList <int> VBOVertexCounts;
+    SurfaceBuffers surfaceBuffers;      // the surface as drawn, on the graphics card
 
     double objectxmin, objectymin, objectzmin, objectxmax, objectymax, objectzmax;
     bool donebox;
     QOpenGLBuffer boundingBoxBuffer;
-
-    bool usesVBOs;
 
     SPV *spv;
     float matrix[16];
@@ -126,25 +121,20 @@ public:
     bool buggedData;
     bool isSurfacing;
 
-    // Mesh data - made public for export operations
-    MeshData localMesh;   // input mesh (built from Isosurfaces)
-    MeshData finalMesh;   // output mesh (after processing - currently a direct copy)
+    MeshData localMesh;   // surface, before filters, of an object with no surfaceSlabs: imported, stored in the file, or from an old one
+    MeshData finalMesh;   // surface after filters, for the OBJ, FBX and Blender exports only: GetFinalPolyData() makes it
 
-    /**
-     * Prepare final polygon data for rendering/export.
-     * Applies filters (decimation, smoothing, island removal) and computes normals.
-     */
     void GetFinalPolyData();
 
 private:
+    MeshData unfilteredMesh() const;
+    void keepOnlyCompressed();
+    MeshData makeFinalMesh();
+    QVector<qsizetype> slabTriangleStarts() const;
     void MakePolyVerts(const int *surfaceVertices, int count, float *meshVertices) const;
     QString DoMatrixDXFoutput(int v, float x, float y, float z);
 
     int object_ktr;
-
-    QVector <float> normalx;
-    QVector <float> normaly;
-    QVector <float> normalz;
 
 };
 

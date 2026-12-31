@@ -1882,13 +1882,13 @@ void MainWindow::on_actionResurface_Now_triggered()
         int ThisObject = 0;
 
         //have to clear VBOs first or there are problems
+        gl3widget->makeCurrent();
         for (int i = 0; i < SVObjects.count(); i++)
         {
             if (SVObjects[i]->Dirty)
             {
-                qDeleteAll(SVObjects[i]->VertexBuffers);
+                SVObjects[i]->surfaceBuffers.clear();
                 SVObjects[i]->boundingBoxBuffer.destroy();
-                SVObjects[i]->VertexBuffers.clear();
             }
         }
 
@@ -3259,10 +3259,10 @@ void MainWindow::setSamples(int i)
     //have to delete widget and recreate
 
     //first clear all VBOs or they try to redraw during widget creation
+    gl3widget->makeCurrent();
     for (int i = 0; i < SVObjects.count(); i++) //have to clear VBOs first or there are problems
     {
-        qDeleteAll(SVObjects[i]->VertexBuffers);
-        SVObjects[i]->VertexBuffers.clear();
+        SVObjects[i]->surfaceBuffers.clear();
         SVObjects[i]->boundingBoxBuffer.destroy();
     }
 
@@ -4502,6 +4502,7 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
     qApp->processEvents();
 
     // Collect objects with geometry - must call GetFinalPolyData() first
+    const auto freeFinalMeshes = qScopeGuard([] { for (SVObject *obj : std::as_const(SVObjects)) obj->finalMesh = MeshData(); });
     QList<SVObject*> visibleObjects;
     for (SVObject *obj : SVObjects)
     {
@@ -4608,6 +4609,7 @@ void MainWindow::on_actionExport_as_FBX_triggered()
     qApp->processEvents();
 
     // Collect objects with geometry - must call GetFinalPolyData() first
+    const auto freeFinalMeshes = qScopeGuard([] { for (SVObject *obj : std::as_const(SVObjects)) obj->finalMesh = MeshData(); });
     QList<SVObject*> visibleObjects;
     for (SVObject *obj : SVObjects)
     {
@@ -4716,6 +4718,7 @@ void MainWindow::on_actionExport_as_Blend_triggered()
     qApp->processEvents();
 
     // Collect objects with geometry - must call GetFinalPolyData() first
+    const auto freeFinalMeshes = qScopeGuard([] { for (SVObject *obj : std::as_const(SVObjects)) obj->finalMesh = MeshData(); });
     QList<SVObject*> visibleObjects;
     for (SVObject *obj : SVObjects)
     {

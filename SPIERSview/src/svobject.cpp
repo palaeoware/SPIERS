@@ -33,7 +33,15 @@
 #include <limits>
 #include <numeric>
 
+#include "surfacepatches.h"
 #include "ui_mainwindow.h"
+
+namespace {
+
+const qsizetype PATCHES_PER_BATCH = 32;       /// Patches made at a time, to limit the memory they need
+const qsizetype TRIANGLES_PER_PATCH = 100000; /// Most triangles drawn with one pair of buffers
+
+}
 
 QList <SVObject *> SVObjects;
 
@@ -51,7 +59,6 @@ SVObject::SVObject(int index)
     widgetitem = nullptr;
     Expanded = false;
     Dirty = true;
-    displaylists.clear();
     IslandRemoval = 0;
     Smoothing = 0;
     Triangles = 0;
@@ -67,7 +74,6 @@ SVObject::SVObject(int index)
     buggedData = false;
     Key = QChar(0);
     object_ktr = 0;
-    usesVBOs = false;
     Shininess = 2;
     donebox = false;
     voxels = 0;
@@ -85,7 +91,6 @@ SVObject::~SVObject()
     qDeleteAll(Isosurfaces.begin(), Isosurfaces.end());
     if (AllSlicesCompressed != nullptr)
         free(AllSlicesCompressed);
-    qDeleteAll(VertexBuffers);
 }
 
 /**
@@ -140,37 +145,94 @@ void SVObject::ForceUpdates(int thisobj, int totalobj)
 
 /**
  * @brief SVObject::GetFinalPolyData
- * Filters (decimation, smoothing, island removal) are stubbed as no-ops for now.
- * finalMesh is simply a copy of localMesh.
- * Normal vectors are computed from the mesh geometry.
+ * Makes finalMesh, the surface as shown, for an export. Free it afterwards.
  */
 void SVObject::GetFinalPolyData()
 {
-    if (IsGroup) return;
+    finalMesh = makeFinalMesh();
+}
 
+/**
+ * @brief SVObject::unfilteredMesh
+ * @return the surface before filters: the slabs joined into one mesh, or localMesh if there are none
+ */
+MeshData SVObject::unfilteredMesh() const
+{
+    if (surfaceSlabs.isEmpty()) return localMesh;
+
+    // Where each slab's vertices and triangles go in the mesh
+    const qsizetype slabCount = surfaceSlabs.size();
+    const QVector<qsizetype> triangleBases = slabTriangleStarts();
+    QVector<qsizetype> vertexBases(slabCount + 1, 0);
+    for (qsizetype i = 0; i < slabCount; i++)
+        vertexBases[i + 1] = vertexBases.at(i) + surfaceSlabs.at(i).vertexCount();
+
+    MeshData mesh;
+    mesh.vertices.resize(vertexBases.last() * 3);
+    mesh.triangles.resize(triangleBases.last() * 3);
+    float *meshVertices = mesh.vertices.data();
+    int *meshTriangles = mesh.triangles.data();
+
+    QVector<qsizetype> slabNumbers(slabCount);
+    std::iota(slabNumbers.begin(), slabNumbers.end(), 0);
+    QtConcurrent::blockingMap(slabNumbers, [&](const qsizetype &slabNumber)
+    {
+        const SurfaceSlab &slab = surfaceSlabs.at(slabNumber);
+        MakePolyVerts(slab.vertices.constData(), slab.vertexCount(), meshVertices + vertexBases.at(slabNumber) * 3);
+
+        // Numbers in the slab become numbers in the mesh; a negative one is a vertex of the next slab
+        const int ownBase = static_cast<int>(vertexBases.at(slabNumber));
+        const int nextBase = static_cast<int>(vertexBases.at(slabNumber + 1));
+        int *meshTriangle = meshTriangles + triangleBases.at(slabNumber) * 3;
+        for (const int reference : slab.triangles)
+            *meshTriangle++ = reference >= 0 ? ownBase + reference : nextBase + ~reference;
+    });
+    return mesh;
+}
+
+/**
+ * @brief SVObject::slabTriangleStarts
+ * @return the first triangle of each slab in unfilteredMesh(), then the number of triangles; empty if there are no slabs
+ */
+QVector<qsizetype> SVObject::slabTriangleStarts() const
+{
+    if (surfaceSlabs.isEmpty()) return QVector<qsizetype>();
+
+    QVector<qsizetype> starts = {0};
+    for (const SurfaceSlab &slab : surfaceSlabs)
+        starts.append(starts.last() + slab.triangleCount());
+    return starts;
+}
+
+/**
+ * @brief SVObject::makeFinalMesh
+ * @return the surface as shown: islands removed, smoothed and reduced as the object's settings say
+ */
+MeshData SVObject::makeFinalMesh()
+{
+    if (IsGroup) return MeshData();
 
     if (polyDataCompressed) UnCompressPolyData();
 
-    // --- Stub: copy localMesh to finalMesh (no decimation/smoothing/island removal) ---
-    finalMesh = localMesh;
+    MeshData mesh = unfilteredMesh();
 
     if (IslandRemoval != 0)
     {
-        finalMesh = MeshFilters::removeIslands(finalMesh, IslandRemoval);
+        mesh = MeshFilters::removeIslands(mesh, IslandRemoval);
     }
 
     if (Smoothing != 0)
     {
         MeshAdjacency adj;
-        adj.build(finalMesh);
+        adj.build(mesh);
         mainWindow->setSpecificLabel("Smoothing");
         mainWindow->setSpecificProgress(0);
         qApp->processEvents();
-        finalMesh = MeshFilters::smooth(finalMesh, adj, Smoothing,
-                                        [](int pass, int total) {
-                                            mainWindow->setSpecificProgress((pass * 100) / total);
-                                            qApp->processEvents();
-                                        });
+        mesh = MeshFilters::smooth(mesh, adj, Smoothing,
+                                   [](int pass, int total) {
+                                       mainWindow->setSpecificProgress((pass * 100) / total);
+                                       qApp->processEvents();
+                                   });
     }
 
     if (Resample != 100)
@@ -179,74 +241,14 @@ void SVObject::GetFinalPolyData()
         mainWindow->setSpecificProgress(0);
         qApp->processEvents();
         int effectiveResampleType = mainWindow->ui->actionQuadric_Fidelity_Reduction->isChecked() ? 1 : ResampleType;
-        finalMesh = MeshFilters::decimate(finalMesh, Resample, effectiveResampleType,
-                                          [](int current, int total) {
-                                              mainWindow->setSpecificProgress((current * 100) / total);
-                                              qApp->processEvents();
-                                          });
+        mesh = MeshFilters::decimate(mesh, Resample, effectiveResampleType,
+                                     [](int current, int total) {
+                                         mainWindow->setSpecificProgress((current * 100) / total);
+                                         qApp->processEvents();
+                                     });
     }
 
-    if (finalMesh.triangleCount() == 0)
-    {
-        normalx.clear();
-        normaly.clear();
-        normalz.clear();
-        return;
-    }
-
-
-    mainWindow->setSpecificLabel("Calculating Normals");
-    qApp->processEvents();
-
-    int tcount = finalMesh.triangleCount();
-    int pcount = finalMesh.vertexCount();
-
-    normalx.clear();
-    normaly.clear();
-    normalz.clear();
-    normalx.resize(pcount, 0.0f);
-    normaly.resize(pcount, 0.0f);
-    normalz.resize(pcount, 0.0f);
-
-    for (int i = 0; i < tcount; i++)
-    {
-        int t0 = finalMesh.triangles[i * 3];
-        int t1 = finalMesh.triangles[i * 3 + 1];
-        int t2 = finalMesh.triangles[i * 3 + 2];
-
-        double x0 = finalMesh.vertices[t0 * 3],     y0 = finalMesh.vertices[t0 * 3 + 1], z0 = finalMesh.vertices[t0 * 3 + 2];
-        double x1 = finalMesh.vertices[t1 * 3],     y1 = finalMesh.vertices[t1 * 3 + 1], z1 = finalMesh.vertices[t1 * 3 + 2];
-        double x2 = finalMesh.vertices[t2 * 3],     y2 = finalMesh.vertices[t2 * 3 + 1], z2 = finalMesh.vertices[t2 * 3 + 2];
-
-        // Cross product (p1-p0) x (p2-p0)
-        double ax = x1 - x0, ay = y1 - y0, az = z1 - z0;
-        double bx = x2 - x0, by = y2 - y0, bz = z2 - z0;
-        float nx = static_cast<float>(ay * bz - az * by);
-        float ny = static_cast<float>(az * bx - ax * bz);
-        float nz = static_cast<float>(ax * by - ay * bx);
-
-        normalx[t0] += nx; normaly[t0] += ny; normalz[t0] += nz;
-        normalx[t1] += nx; normaly[t1] += ny; normalz[t1] += nz;
-        normalx[t2] += nx; normaly[t2] += ny; normalz[t2] += nz;
-
-        if (i % 10000 == 0)
-        {
-            mainWindow->setSpecificProgress((i * 100) / tcount);
-            qApp->processEvents();
-        }
-    }
-
-    // Normalise accumulated normals
-    for (int i = 0; i < pcount; i++)
-    {
-        float len = sqrtf(normalx[i]*normalx[i] + normaly[i]*normaly[i] + normalz[i]*normalz[i]);
-        if (len > 1e-6f)
-        {
-            normalx[i] /= len;
-            normaly[i] /= len;
-            normalz[i] /= len;
-        }
-    }
+    return mesh;
 }
 
 /**
@@ -254,36 +256,26 @@ void SVObject::GetFinalPolyData()
  */
 void SVObject::MakeVBOs()
 {
-    if (isSurfacing) return;
+    if (isSurfacing || IsGroup) return;
     isSurfacing = true;
-    if (IsGroup) return;
 
-    QVector<QVector3D> vertices;
-    QVector<QVector3D> normals;
+    mainWindow->gl3widget->makeCurrent();
+    surfaceBuffers.clear();
 
-    vertices.resize(3 * MAXDLISTSIZE);
-    normals.resize(3 * MAXDLISTSIZE);
+    const MeshData mesh = makeFinalMesh();
 
-    usesVBOs = true;
-
-    qDeleteAll(VertexBuffers);
-    VertexBuffers.clear();
-    VBOVertexCounts.clear();
-
-    GetFinalPolyData();
-
-    // Compute bounding box from finalMesh vertices
+    // Compute bounding box from mesh vertices
     double d[6] = {
         std::numeric_limits<double>::max(), -std::numeric_limits<double>::max(),
         std::numeric_limits<double>::max(), -std::numeric_limits<double>::max(),
         std::numeric_limits<double>::max(), -std::numeric_limits<double>::max()
     };
-    int pcount = finalMesh.vertexCount();
+    int pcount = mesh.vertexCount();
     for (int p = 0; p < pcount; p++)
     {
-        double vx = finalMesh.vertices[p * 3];
-        double vy = finalMesh.vertices[p * 3 + 1];
-        double vz = finalMesh.vertices[p * 3 + 2];
+        double vx = mesh.vertices[p * 3];
+        double vy = mesh.vertices[p * 3 + 1];
+        double vz = mesh.vertices[p * 3 + 2];
         if (vx < d[0]) d[0] = vx;
         if (vx > d[1]) d[1] = vx;
         if (vy < d[2]) d[2] = vy;
@@ -300,7 +292,8 @@ void SVObject::MakeVBOs()
         donebox = true;
     }
 
-    // Bounding box buffer
+    // Bounding box buffer. Events have been processed since the context was made current
+    mainWindow->gl3widget->makeCurrent();
     if (boundingBoxBuffer.isCreated()) boundingBoxBuffer.destroy();
     boundingBoxBuffer.create();
     boundingBoxBuffer.setUsagePattern(QOpenGLBuffer::StaticDraw);
@@ -359,52 +352,37 @@ void SVObject::MakeVBOs()
     if (d[4] < static_cast<double>(minZ) || isFirstObject) minZ = static_cast<float>(d[4]);
     if (d[5] > static_cast<double>(maxZ) || isFirstObject) maxZ = static_cast<float>(d[5]);
 
-    int tcount = finalMesh.triangleCount();
+    int tcount = mesh.triangleCount();
     Triangles = tcount;
+
+    mainWindow->setSpecificLabel("Calculating Normals");
+    qApp->processEvents();
+    const QVector<float> normals = SurfacePatches::vertexNormals(mesh.vertices, mesh.triangles);
 
     mainWindow->setSpecificLabel("Creating VBO objects");
     qApp->processEvents();
 
-    int i = 0, sizethisvao;
-    while (i < tcount)
+    // Without filters the triangles are still in slab order, so the patches can follow the slabs
+    const bool isFiltered = IslandRemoval != 0 || Smoothing != 0 || Resample != 100;
+    const QVector<qsizetype> starts = SurfacePatches::patchStarts(tcount, isFiltered ? QVector<qsizetype>() : slabTriangleStarts(), TRIANGLES_PER_PATCH);
+    const qsizetype patchCount = starts.size() - 1;
+    for (qsizetype first = 0; first < patchCount; first += PATCHES_PER_BATCH)
     {
-        sizethisvao = (tcount - i > MAXDLISTSIZE) ? MAXDLISTSIZE : tcount - i;
-
-        int index = 0;
-        for (int k = 0; k < sizethisvao; k++)
+        QVector<qsizetype> patchNumbers(qMin(PATCHES_PER_BATCH, patchCount - first));
+        std::iota(patchNumbers.begin(), patchNumbers.end(), first);
+        QVector<SurfacePatch> patches(patchNumbers.size());
+        SurfacePatch *batch = patches.data();
+        QtConcurrent::blockingMap(patchNumbers, [&mesh, &normals, &starts, batch, first](const qsizetype &patchNumber)
         {
-            int t0 = finalMesh.triangles[i * 3];
-            int t1 = finalMesh.triangles[i * 3 + 1];
-            int t2 = finalMesh.triangles[i * 3 + 2];
-            int tri[3] = { t0, t1, t2 };
+            batch[patchNumber - first] = SurfacePatches::makePatch(mesh.vertices, normals, mesh.triangles, starts.at(patchNumber), starts.at(patchNumber + 1));
+        });
 
-            for (int j = 0; j < 3; j++)
-            {
-                int v = tri[j];
-                normals[index]  = QVector3D(normalx[v], normaly[v], normalz[v]);
-                vertices[index] = QVector3D(
-                    finalMesh.vertices[v * 3],
-                    finalMesh.vertices[v * 3 + 1],
-                    finalMesh.vertices[v * 3 + 2]
-                    );
-                index++;
-            }
-            i++;
-        }
+        mainWindow->gl3widget->makeCurrent();
+        for (const SurfacePatch &patch : std::as_const(patches))
+            surfaceBuffers.add(patch);
 
-        VBOVertexCounts.append(sizethisvao * 3);
-
-        QOpenGLBuffer *vbuffer = new QOpenGLBuffer;
-        vbuffer->create();
-        vbuffer->setUsagePattern(QOpenGLBuffer::StaticDraw);
-        vbuffer->bind();
-        vbuffer->allocate(18 * sizethisvao * static_cast<int>(sizeof(GLfloat)));
-        vbuffer->write(0, vertices.constData(), sizethisvao * 9 * static_cast<int>(sizeof(GLfloat)));
-        vbuffer->write(sizethisvao * 9 * static_cast<int>(sizeof(GLfloat)), normals.constData(), sizethisvao * 9 * static_cast<int>(sizeof(GLfloat)));
-        VertexBuffers.append(vbuffer);
-
-        mainWindow->setSpecificProgress((i * 100) / tcount);
-        if (i % 1000 == 0) qApp->processEvents();
+        mainWindow->setSpecificProgress(static_cast<int>((first * 100) / patchCount));
+        qApp->processEvents();
     }
 
     mainWindow->setSpecificLabel("Completed");
@@ -422,12 +400,13 @@ void SVObject::MakeVBOs()
 /**
  * @brief SVObject::setMesh
  * Sets localMesh directly — used by VAXML import to inject STL/PLY geometry
- * without going through the isosurface pipeline.
+ * without going through the isosurface pipeline. It replaces any surface made from slices.
  * @param mesh  The MeshData to adopt as localMesh.
  */
 void SVObject::setMesh(const MeshData &mesh)
 {
     localMesh = mesh;
+    surfaceSlabs = QVector<SurfaceSlab>();
 }
 
 /**
@@ -449,21 +428,14 @@ void SVObject::CompressPolyData(bool flag)
     if (flag == false && !(mainWindow->ui->actionSave_Memory->isChecked()))
         return;
 
-    polyDataCompressed = true;
-
     if (compressedPolyData.size() > 0)
     {
-        if (mainWindow->ui->actionSave_Memory->isChecked())
-        {
-            localMesh.clear();
-            return;
-        }
-        else
-        {
-            polyDataCompressed = false;
-            return;
-        }
+        if (mainWindow->ui->actionSave_Memory->isChecked()) keepOnlyCompressed();
+        return;
     }
+
+    // Take the surface before processing events: another save started meanwhile may leave it only compressed
+    const MeshData mesh = unfilteredMesh();
 
     mainWindow->setSpecificLabel("Compressing...");
     mainWindow->setSpecificProgress(0);
@@ -473,41 +445,45 @@ void SVObject::CompressPolyData(bool flag)
     QDataStream out(&outdata, QIODevice::WriteOnly);
     out.setByteOrder(QDataStream::LittleEndian);
 
-    int pcount = localMesh.vertexCount();
-    int tcount = localMesh.triangleCount();
+    int pcount = mesh.vertexCount();
+    int tcount = mesh.triangleCount();
     out << pcount << tcount;
 
     for (int i = 0; i < pcount; i++)
     {
-        double x = static_cast<double>(localMesh.vertices[i * 3]);
-        double y = static_cast<double>(localMesh.vertices[i * 3 + 1]);
-        double z = static_cast<double>(localMesh.vertices[i * 3 + 2]);
+        double x = static_cast<double>(mesh.vertices[i * 3]);
+        double y = static_cast<double>(mesh.vertices[i * 3 + 1]);
+        double z = static_cast<double>(mesh.vertices[i * 3 + 2]);
         out << x << y << z;
     }
 
     for (int i = 0; i < tcount; i++)
     {
-        int t0 = localMesh.triangles[i * 3];
-        int t1 = localMesh.triangles[i * 3 + 1];
-        int t2 = localMesh.triangles[i * 3 + 2];
+        int t0 = mesh.triangles[i * 3];
+        int t1 = mesh.triangles[i * 3 + 1];
+        int t2 = mesh.triangles[i * 3 + 2];
         out << t0 << t1 << t2;
     }
 
     compressedPolyData = qCompress(outdata, 1);
 
-    if (mainWindow->ui->actionSave_Memory->isChecked())
-    {
-        localMesh.clear();
-        polyDataCompressed = true;
-    }
-    else
-        polyDataCompressed = false;
-
     compressedPolyData.squeeze();
+    if (mainWindow->ui->actionSave_Memory->isChecked()) keepOnlyCompressed();
 
     mainWindow->setSpecificLabel("Completed");
     mainWindow->setSpecificProgress(100);
     qApp->processEvents();
+}
+
+/**
+ * @brief SVObject::keepOnlyCompressed
+ * Frees the surface, which is then only held compressed
+ */
+void SVObject::keepOnlyCompressed()
+{
+    localMesh = MeshData();
+    surfaceSlabs = QVector<SurfaceSlab>();
+    polyDataCompressed = true;
 }
 
 /**
@@ -523,6 +499,7 @@ void SVObject::UnCompressPolyData()
     qApp->processEvents();
 
     localMesh.clear();
+    surfaceSlabs = QVector<SurfaceSlab>();
 
     QByteArray data = qUncompress(compressedPolyData);
     QDataStream in(&data, QIODevice::ReadOnly);
@@ -641,9 +618,9 @@ int SVObject::WriteDXFfaces(QFile *outfile)
     name = Name.isEmpty() ? QString("%1").arg(ocount) : Name;
     ts << "0\n3DFACE\n8\n" << name.toLatin1() << "\n62\n" << ocount << "\n";
 
-    GetFinalPolyData();
+    const MeshData mesh = makeFinalMesh();
 
-    int tcount = finalMesh.triangleCount();
+    int tcount = mesh.triangleCount();
     Triangles = tcount;
 
     mainWindow->setSpecificLabel("Creating DXF object");
@@ -654,17 +631,17 @@ int SVObject::WriteDXFfaces(QFile *outfile)
     {
         dxf << header.toLatin1();
         int tri[3] = {
-            finalMesh.triangles[i * 3],
-            finalMesh.triangles[i * 3 + 1],
-            finalMesh.triangles[i * 3 + 2]
+            mesh.triangles[i * 3],
+            mesh.triangles[i * 3 + 1],
+            mesh.triangles[i * 3 + 2]
         };
         for (int j = 0; j < 3; j++)
         {
             int v = tri[j];
             dxf << DoMatrixDXFoutput(j,
-                                     finalMesh.vertices[v * 3],
-                                     finalMesh.vertices[v * 3 + 1],
-                                     finalMesh.vertices[v * 3 + 2]).toLatin1();
+                                     mesh.vertices[v * 3],
+                                     mesh.vertices[v * 3 + 1],
+                                     mesh.vertices[v * 3 + 2]).toLatin1();
         }
         if (++count > 1000)
         {
@@ -691,11 +668,11 @@ int SVObject::AppendCompressedFaces(QString mainfile, QString internalfile, QDat
     QByteArray b;
     QDataStream stl(&b, QIODevice::WriteOnly);
 
-    GetFinalPolyData();
+    const MeshData mesh = makeFinalMesh();
 
     float *M = matrix;
-    int tcount = finalMesh.triangleCount();
-    int vcount = finalMesh.vertexCount();
+    int tcount = mesh.triangleCount();
+    int vcount = mesh.vertexCount();
     Triangles = tcount;
 
     mainWindow->setSpecificLabel("Creating object");
@@ -704,9 +681,9 @@ int SVObject::AppendCompressedFaces(QString mainfile, QString internalfile, QDat
     stl << vcount;
     for (int i = 0; i < vcount; i++)
     {
-        double px = finalMesh.vertices[i * 3];
-        double py = finalMesh.vertices[i * 3 + 1];
-        double pz = finalMesh.vertices[i * 3 + 2];
+        double px = mesh.vertices[i * 3];
+        double py = mesh.vertices[i * 3 + 1];
+        double pz = mesh.vertices[i * 3 + 2];
         double x1 = static_cast<double>(static_cast<float>(px * M[0] + py * M[4] + pz * M[8]  + M[12]));
         double y1 = static_cast<double>(static_cast<float>(px * M[1] + py * M[5] + pz * M[9]  + M[13]));
         double z1 = static_cast<double>(static_cast<float>(px * M[2] + py * M[6] + pz * M[10] + M[14]));
@@ -716,9 +693,9 @@ int SVObject::AppendCompressedFaces(QString mainfile, QString internalfile, QDat
     stl << tcount;
     for (int i = 0; i < tcount; i++)
     {
-        stl << finalMesh.triangles[i * 3];
-        stl << finalMesh.triangles[i * 3 + 1];
-        stl << finalMesh.triangles[i * 3 + 2];
+        stl << mesh.triangles[i * 3];
+        stl << mesh.triangles[i * 3 + 1];
+        stl << mesh.triangles[i * 3 + 2];
     }
 
     QByteArray b2 = qCompress(b);
@@ -741,12 +718,12 @@ int SVObject::WriteSTLfaces(QDir stldir, QString fname)
 
     for (int i = 0; i < 80; i++) stl << static_cast<unsigned char>(0);
 
-    GetFinalPolyData();
+    const MeshData mesh = makeFinalMesh();
 
     QMatrix4x4 thematrix(matrix);
     float *M = thematrix.data();
 
-    int tcount = finalMesh.triangleCount();
+    int tcount = mesh.triangleCount();
     Triangles = tcount;
 
     mainWindow->setSpecificLabel("Creating STL object");
@@ -761,16 +738,16 @@ int SVObject::WriteSTLfaces(QDir stldir, QString fname)
         stl << szero << szero << szero; // fake normal
 
         int tri[3] = {
-            finalMesh.triangles[i * 3],
-            finalMesh.triangles[i * 3 + 1],
-            finalMesh.triangles[i * 3 + 2]
+            mesh.triangles[i * 3],
+            mesh.triangles[i * 3 + 1],
+            mesh.triangles[i * 3 + 2]
         };
         for (int j = 0; j < 3; j++)
         {
             int v = tri[j];
-            double px = finalMesh.vertices[v * 3];
-            double py = finalMesh.vertices[v * 3 + 1];
-            double pz = finalMesh.vertices[v * 3 + 2];
+            double px = mesh.vertices[v * 3];
+            double py = mesh.vertices[v * 3 + 1];
+            double pz = mesh.vertices[v * 3 + 2];
             float x1 = static_cast<float>(px * M[0] + py * M[4] + pz * M[8]  + M[12]);
             float y1 = static_cast<float>(px * M[1] + py * M[5] + pz * M[9]  + M[13]);
             float z1 = static_cast<float>(px * M[2] + py * M[6] + pz * M[10] + M[14]);
@@ -793,69 +770,26 @@ int SVObject::WriteSTLfaces(QDir stldir, QString fname)
 
 /**
  * @brief SVObject::MakePolyData
- * Turns the surface just made by MarchingCubes into localMesh, and frees it. With no surface made, localMesh is kept.
+ * Call after surfacing with MarchingCubes: the new surface replaces any other the object holds. It stays in
+ * surfaceSlabs, or goes into localMesh if it is an old file's, made as a single piece.
  */
 void SVObject::MakePolyData()
 {
     if (Isosurfaces.isEmpty() && surfaceSlabs.isEmpty()) return;
 
-    // Take the surface first: an export started from a menu while events are processed below may call this too
-    QVector<SurfaceSlab> newSlabs;
-    newSlabs.swap(surfaceSlabs);
-    QList<Isosurface *> newIsosurfaces;
-    newIsosurfaces.swap(Isosurfaces);
+    compressedPolyData = QByteArray();
+    polyDataCompressed = false;
+    localMesh = MeshData();
+    if (Isosurfaces.isEmpty()) return;
 
-    mainWindow->setSpecificLabel("Converting Surface");
-    qApp->processEvents();
-
-    // Where each slab's vertices and triangles go in the mesh
-    const int slabCount = static_cast<int>(newSlabs.size());
-    QVector<qsizetype> vertexBases(slabCount + 1, 0);
-    QVector<qsizetype> triangleBases(slabCount + 1, 0);
-    for (int i = 0; i < slabCount; i++)
-    {
-        vertexBases[i + 1] = vertexBases.at(i) + newSlabs.at(i).vertexCount();
-        triangleBases[i + 1] = triangleBases.at(i) + newSlabs.at(i).triangleCount();
-    }
-
-    // An old file's surface is a single piece
-    const Isosurface *isosurface = newIsosurfaces.isEmpty() ? nullptr : newIsosurfaces.first();
-    const qsizetype vertexCount = isosurface ? isosurface->nVertices : vertexBases.last();
-    const qsizetype triangleCount = isosurface ? isosurface->nTriangles : triangleBases.last();
-    localMesh.vertices.resize(vertexCount * 3);
-    localMesh.triangles.resize(triangleCount * 3);
-    float *meshVertices = localMesh.vertices.data();
-    int *meshTriangles = localMesh.triangles.data();
-
-    if (isosurface)
-    {
-        MakePolyVerts(isosurface->vertices.constData(), isosurface->nVertices, meshVertices);
-        std::copy(isosurface->triangles.constData(), isosurface->triangles.constData() + triangleCount * 3, meshTriangles);
-    }
-    else
-    {
-        QVector<int> slabNumbers(slabCount);
-        std::iota(slabNumbers.begin(), slabNumbers.end(), 0);
-        SurfaceSlab *slabs = newSlabs.data();
-        QtConcurrent::blockingMap(slabNumbers, [&](int &slabNumber)
-        {
-            SurfaceSlab &slab = slabs[slabNumber];
-            MakePolyVerts(slab.vertices.constData(), slab.vertexCount(), meshVertices + vertexBases.at(slabNumber) * 3);
-
-            // Numbers in the slab become numbers in the mesh; a negative one is a vertex of the next slab
-            const int ownBase = static_cast<int>(vertexBases.at(slabNumber));
-            const int nextBase = static_cast<int>(vertexBases.at(slabNumber + 1));
-            int *meshTriangle = meshTriangles + triangleBases.at(slabNumber) * 3;
-            for (const int reference : std::as_const(slab.triangles))
-                *meshTriangle++ = reference >= 0 ? ownBase + reference : nextBase + ~reference;
-
-            slab = SurfaceSlab();
-        });
-    }
-
-    qDeleteAll(newIsosurfaces);
-    mainWindow->setSpecificProgress(100);
-    qApp->processEvents();
+    surfaceSlabs = QVector<SurfaceSlab>();
+    const Isosurface *isosurface = Isosurfaces.constFirst();
+    localMesh.vertices.resize(static_cast<qsizetype>(isosurface->nVertices) * 3);
+    localMesh.triangles.resize(static_cast<qsizetype>(isosurface->nTriangles) * 3);
+    MakePolyVerts(isosurface->vertices.constData(), isosurface->nVertices, localMesh.vertices.data());
+    std::copy_n(isosurface->triangles.constData(), localMesh.triangles.size(), localMesh.triangles.data());
+    qDeleteAll(Isosurfaces);
+    Isosurfaces.clear();
 }
 
 /**

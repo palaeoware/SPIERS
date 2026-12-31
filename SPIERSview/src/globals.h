@@ -48,7 +48,6 @@ class MainWindow;
 //SPIERSview defines
 #define GRIDSIZE 32
 #define SCALE 2
-#define MAXDLISTSIZE 100000
 #define SENSITIVITY 5
 #define SPINTIMERINTERVAL 10
 #define SPINRATE .02
