@@ -274,6 +274,7 @@ private slots:
     void hiddenObjectIsExportedAsItIsNow();
     void emptyMergedGroupIsLeftOut();
     void keptSlicesFitWhatTheObjectIsMadeOf();
+    void everyEdgeIsBlankAndNothingElse();
     void cleanup();
 
 private:

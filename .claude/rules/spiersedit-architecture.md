@@ -505,6 +505,4 @@ reorder, a file without chunks written as before.
 
 These are left unfixed on purpose. Fixing one changes behaviour (and, where a test is named, a golden file),
 so agree it with the user first and fix it in its own commit:
-- Exported slices have a blank border so that surfaces are closed, but the last row but one is blanked instead of the last
-  (`SliceComposer::compose()`): an object touching the bottom edge is open there. Every golden export file would change.
 - The polynomial colour code (`calcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.

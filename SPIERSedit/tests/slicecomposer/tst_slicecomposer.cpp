@@ -174,8 +174,7 @@ QByteArray referenceVoxels(const ReferenceCase &testCase, const QList<ComposerPa
         }
     }
 
-    // The border. One or two rows high: the rule names no row to keep apart from the blanked ones, and the
-    // exporter before the composer blanked both rows of two
+    // The border: the first and last row and column. One or two rows high, nothing is left
     if (outputHeight <= 2)
     {
         return QByteArray(outputWidth * outputHeight, '\0');
@@ -184,14 +183,14 @@ QByteArray referenceVoxels(const ReferenceCase &testCase, const QList<ComposerPa
     {
         output[x] = 0;
     }
-    for (int y = 1; y <= outputHeight - 3; y++)
+    for (int y = 1; y <= outputHeight - 2; y++)
     {
         output[y * outputWidth] = 0;
         output[y * outputWidth + outputWidth - 1] = 0;
     }
     for (int x = 0; x < outputWidth; x++)
     {
-        output[(outputHeight - 2) * outputWidth + x] = 0;
+        output[(outputHeight - 1) * outputWidth + x] = 0;
     }
     return output;
 }
@@ -735,7 +734,7 @@ void TestSliceComposer::referenceKnowsTheRules()
     slice.masks[3 * 6 + 4] = static_cast<char>(255);
     // (2,2): segment 0, mask 0
     slice.images[0].scanLine(2)[2] = 255;
-    // Rows 0, 4 and the sides of rows 1 to 3 go with the border; row 5 stays
+    // Rows 0 and 5 and the sides of the others go with the border; the rest of row 4 stays
     slice.images[0].scanLine(0)[2] = 255;
     slice.images[0].scanLine(4)[2] = 255;
     slice.images[0].scanLine(5)[0] = 255;
@@ -766,7 +765,7 @@ void TestSliceComposer::referenceKnowsTheRules()
         }
         return places.join(QLatin1Char(' '));
     };
-    QCOMPARE(filled({segmentZero}), QStringLiteral("3,1 2,2 0,5"));
+    QCOMPARE(filled({segmentZero}), QStringLiteral("3,1 2,2 2,4"));
     QCOMPARE(filled({segmentOne}), QStringLiteral("1,1"));
     QCOMPARE(filled({underMask}), QStringLiteral("4,2"));
     QCOMPARE(filled({segmentOne, underMask}), QStringLiteral("1,1 4,2"));

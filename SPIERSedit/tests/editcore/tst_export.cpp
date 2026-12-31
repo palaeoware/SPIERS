@@ -16,6 +16,7 @@
  */
 
 #include "project/curve.h"
+#include "io/outputmodel.h"
 #include "project/outputobject.h"
 #include "app/guistate.h"
 #include "gui/views/paintbrush.h"
@@ -524,4 +525,55 @@ void TestExport::keptSlicesFitWhatTheObjectIsMadeOf()
     QVERIFY(one.first().count('\1') < both.first().count('\1'));
     QVERIFY(again == both);
     QVERIFY(!smaller.isEmpty() && smaller == smallerFresh);
+}
+
+/// An object that fills its slices loses their outermost pixels, so that its surface is closed, and no others. Until 2027 the
+/// last row but one went instead of the last, from both exporters.
+void TestExport::everyEdgeIsBlankAndNothingElse()
+{
+    const ProjectPtr project = requireProject();
+    Harness::gotoSlice(5);
+    QList<QImage> before;
+    {
+        const PixelBuffersLocker locker(*project);
+        for (QImage *image : project->greyArrays().mid(0, project->segmentCount())) before.append(image->copy());
+        for (int segment = 0; segment < project->segmentCount(); segment++) project->greyArrays().at(segment)->fill(segment == 0 ? 255 : 0);
+    }
+    for (int segment = 0; segment < project->segmentCount(); segment++) project->segments().at(segment)->dirty = true;
+    Harness::gotoSlice(0);
+
+    QStringList problems;
+    {
+        const ObjectsForMasks objects({0, 1}); // the painted square is under mask 1
+        const int width = project->geometry().fwidth;
+        const int height = project->geometry().fheight;
+        for (bool isLegacy : {false, true})
+        {
+            project->resetFilesDirty();
+            const QList<QByteArray> voxels = voxelsInSpv(exportTo(QStringLiteral("edges.spv"), isLegacy));
+            QCOMPARE(voxels.count(), 2);
+            const int start = OutputModel::fromProject(*project).outputSlicesUsing(5).constFirst() * width * height; // it may be mirrored
+            int wrong = 0;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    const bool isEdge = x == 0 || y == 0 || x == width - 1 || y == height - 1;
+                    const bool isFilled = voxels.at(0).at(start + y * width + x) || voxels.at(1).at(start + y * width + x);
+                    if (isFilled == isEdge) wrong++;
+                }
+            }
+            if (wrong > 0) problems << QStringLiteral("%1 exporter: %2 pixels wrong").arg(isLegacy ? QStringLiteral("legacy") : QStringLiteral("current")).arg(wrong);
+        }
+    }
+
+    // As it was for the other tests
+    Harness::gotoSlice(5);
+    {
+        const PixelBuffersLocker locker(*project);
+        for (int segment = 0; segment < project->segmentCount(); segment++) *project->greyArrays().at(segment) = before.at(segment);
+    }
+    for (int segment = 0; segment < project->segmentCount(); segment++) project->segments().at(segment)->dirty = true;
+    Harness::gotoSlice(0);
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
 }

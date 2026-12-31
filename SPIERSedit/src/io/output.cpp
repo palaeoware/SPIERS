@@ -275,7 +275,7 @@ void populateOutputArray(Project &project, int *fullOutArrayCount, QByteArray *f
             for (n = 0; n < awidth; n++)   outputArray[edgestart++] = 0;
 
             //sides
-            for (n = 1; n < (aheight - 2); n++)
+            for (n = 1; n < (aheight - 1); n++)
             {
                 outputArray[edgestart] = 0;
                 edgestart += awidth;

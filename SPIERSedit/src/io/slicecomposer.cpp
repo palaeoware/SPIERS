@@ -171,11 +171,11 @@ ComposedSlice SliceComposer::compose(const QList<ComposerPart> &parts, int compr
     composed.isMade = true;
     if (outWidth < 1 || outHeight < 1) return composed;
 
-    // A blank border, so that surfaces are closed. The last row but one is blanked where the last should be: exports have always been so
+    // A blank border, so that surfaces are closed
     uchar *out = reinterpret_cast<uchar *>(voxels.data());
     int edge = 0;
     for (int x = 0; x < outWidth; x++) out[edge++] = 0;
-    for (int y = 1; y < outHeight - 2; y++)
+    for (int y = 1; y < outHeight - 1; y++)
     {
         out[edge] = 0;
         edge += outWidth;
