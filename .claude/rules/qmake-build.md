@@ -145,6 +145,9 @@ dataset, such as `examples/SPIERSedit/TestCube_1pxTo1mm.zip`, and check each ste
 9. Save, close, reopen: everything is as it was. Settings dialog changes persist after restart.
 10. Leave the program idle for 5 minutes with a project open: autosave and the undo timer run without errors.
 
+`SPIERSedit/tests/slicecomposer/slicecomposer.pro` builds `tst_slicecomposer` (no widgets, about two seconds) the way shown below for
+`tst_surfacing`: acceptance tests of `SliceComposer` and `OutputModel`, what the SPV export is made of.
+
 ## SPIERSview Surfacing Tests
 
 `SPIERSview/tests/surfacing/surfacing.pro` builds `tst_surfacing` (Qt Core and Concurrent only, under a second to run): acceptance tests

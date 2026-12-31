@@ -18,7 +18,8 @@
 #ifndef OUTPUTOBJECT_H
 #define OUTPUTOBJECT_H
 
-#include <QByteArray>
+#include "project/composedslice.h"
+
 #include <QList>
 #include <QString>
 #include <QtGlobal>
@@ -35,7 +36,6 @@ public:
     OutputObject(Project &project, QString name);
 
     static constexpr uchar NO_KEY = 0; /// Key of an object with no hotkey
-    ~OutputObject();
 
     int id;                                 /// Run-time identity (Project::newOutputObjectId()), not saved: the Output panel finds the object's row by it
     QString name;
@@ -53,19 +53,9 @@ public:
     bool expanded;                          /// Tree expanded state
     bool tempSelected;                      /// Temporary selection state
 
-    // Output-only temporary data
-    QByteArray temparray;                   /// Temporary work array
-    QByteArray outputArray;                 /// Output data array
-    QList<QByteArray *> compressedSpvArrays; /// Per-file compressed SPV data
-    QList<QByteArray *> gridArrays;        /// Per-file grid arrays
-    int bigposfirst;                        /// Output position start
-    int bigpos;                             /// Current output position
-    int tpos;                               /// Temporary position
-    QList<bool> useMasks;                   /// Per-mask usage flag
-    QList<bool> useSegs;                    /// Per-segment usage flag
-    QList<OutputObject *> mergeObjects;     /// Objects to merge with
-
-    void setUpForRender(Project &project);
+    /// What the last SPV export made of it on each working slice (the first of those an output slice is made from)
+    QByteArray exportedFrom;                /// What exportedSlices were made from (OutputModel::madeFrom())
+    QList<ComposedSlice> exportedSlices;
 };
 
 #endif // OUTPUTOBJECT_H

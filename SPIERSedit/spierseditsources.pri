@@ -58,6 +58,7 @@ HEADERS += \
     $$PWD/src/gui/views/paintbrush.h \
     $$PWD/src/project/bytearray2d.h \
     $$PWD/src/processing/curves.h \
+    $$PWD/src/processing/curveoutput.h \
     $$PWD/src/io/datasetcopy.h \
     $$PWD/src/io/fileio.h \
     $$PWD/src/io/slices/greyfiles.h \
@@ -79,6 +80,7 @@ HEADERS += \
     $$PWD/src/project/curve.h \
     $$PWD/src/project/mask.h \
     $$PWD/src/project/outputobject.h \
+    $$PWD/src/project/composedslice.h \
     $$PWD/src/project/segment.h \
     $$PWD/src/gui/dialogs/newprojectdialog.h \
     $$PWD/src/project/labelledpoint.h \
@@ -116,6 +118,8 @@ HEADERS += \
     $$PWD/src/gui/views/slicescene.h \
     $$PWD/src/gui/dialogs/progressdialog.h \
     $$PWD/src/io/exportspv.h \
+    $$PWD/src/io/outputmodel.h \
+    $$PWD/src/io/slicecomposer.h \
     $$PWD/src/io/exportprogress.h \
     $$PWD/src/gui/dialogs/exportspvdialog.h \
     $$PWD/src/gui/dialogs/moredialog.h \
@@ -189,6 +193,7 @@ SOURCES += \
     $$PWD/src/gui/views/paintbrush.cpp \
     $$PWD/src/project/bytearray2d.cpp \
     $$PWD/src/processing/curves.cpp \
+    $$PWD/src/processing/curveoutput.cpp \
     $$PWD/src/io/datasetcopy.cpp \
     $$PWD/src/io/fileio.cpp \
     $$PWD/src/io/slices/greyfiles.cpp \
@@ -243,6 +248,8 @@ SOURCES += \
     $$PWD/src/gui/views/slicescene.cpp \
     $$PWD/src/gui/dialogs/progressdialog.cpp \
     $$PWD/src/io/exportspv.cpp \
+    $$PWD/src/io/outputmodel.cpp \
+    $$PWD/src/io/slicecomposer.cpp \
     $$PWD/src/gui/dialogs/exportspvdialog.cpp \
     $$PWD/src/gui/dialogs/moredialog.cpp \
     $$PWD/src/undo/undo.cpp \

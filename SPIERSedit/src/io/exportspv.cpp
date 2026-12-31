@@ -21,6 +21,8 @@
 #include "io/exportprogress.h"
 #include "app/globals.h"
 #include "io/fileio.h"
+#include "io/outputmodel.h"
+#include "io/slicecomposer.h"
 #include "io/slices/greyfiles.h"
 #include "io/slices/maskfiles.h"
 #include "io/slices/slicefiles.h"
@@ -33,6 +35,7 @@
 #include "processing/curves.h"
 
 #include <QtConcurrent/QtConcurrentMap>
+#include <QFileInfo>
 #include <QProcess>
 #include <QMutexLocker>
 #include <QVarLengthArray>
@@ -44,6 +47,8 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QUrl>
+
+#include <numeric>
 
 // ============================================================
 // Construction / dialog boilerplate
@@ -140,40 +145,6 @@ void ExportSPV::collectVisibleObjectsInListOrder(Project &project, QList<int> *t
     }
 }
 
-QByteArray ExportSPV::expandGrid(QByteArray *grid, int awidth, int aheight)
-{
-    QByteArray newGrid(grid->size(), '\0');
-
-    int gxsize = (awidth / GRID_SCALE) + 1;
-    int gysize = (aheight / GRID_SCALE) + 1;
-
-    int gridPos = 0;
-    for (int j = 0; j < gysize; j++)
-        for (int i = 0; i < gxsize; i++)
-        {
-            if (grid->at(gridPos))
-            {
-                newGrid[gridPos] = 255u;
-                if (i > 0)
-                {
-                    newGrid[gridPos - 1] = 255u;
-                    if (j > 0) newGrid[gridPos - 1 - gxsize] = 255u;
-                    if (j < (gysize - 1)) newGrid[gridPos - 1 + gxsize] = 255u;
-                }
-                if (i < (gxsize - 1))
-                {
-                    newGrid[gridPos + 1] = 255u;
-                    if (j > 0) newGrid[gridPos + 1 - gxsize] = 255u;
-                    if (j < (gysize - 1)) newGrid[gridPos + 1 + gxsize] = 255u;
-                }
-                if (j > 0) newGrid[gridPos - gxsize] = 255u;
-                if (j < (gysize - 1)) newGrid[gridPos + gxsize] = 255u;
-            }
-            gridPos++;
-        }
-    return newGrid;
-}
-
 void ExportSPV::makeMergeObject(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray, QVector<double> *trigArray, int *trigCount, int parent, long long int asize, int filesused,
                                 int awidth,
                                 int aheight, QDataStream *out, QList<double> *stretches)
@@ -216,40 +187,6 @@ void ExportSPV::makeMergeObject(Project &project, int *fullOutArrayCount, QByteA
                 populateOutputArray(project, fullOutArrayCount, fullOutArray, &count, output.firstOutputFile, output.lastOutputFile, i, awidth, aheight, &m_progress);
                 if (out != nullptr) populateTriangleList(project, i, output.firstOutputFile, output.lastOutputFile, stretches, outputObjects[i]->resample, trigArray, trigCount);
             }
-        }
-    }
-}
-
-void ExportSPV::makeMergeObject2(Project &project, int parent, OutputObject *target)
-{
-    const QList<OutputObject *> outputObjects = project.outputObjects();
-    const int outputObjectsCount = project.outputObjectsCount();
-    QList<bool> usedflags;
-    for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < outputObjectsCount; kloop++)
-    {
-        int lowestval = 999999;
-        int lowestindex = -1;
-        for (int j = 0; j < outputObjectsCount; j++)
-        {
-            if (outputObjects[j]->listOrder < lowestval && usedflags[j] == false && outputObjects[j]->parent == parent)
-            {
-                lowestval = outputObjects[j]->listOrder;
-                lowestindex = j;
-            }
-        }
-        if (lowestindex == -1) return;
-        int i = lowestindex;
-        usedflags[i] = true;
-
-        if (outputObjects[i]->show)
-        {
-            if (outputObjects[i]->isGroup)
-            {
-                if (doIHaveChildren(project, i)) makeMergeObject2(project, i, target);
-            }
-            else
-                target->mergeObjects.append(outputObjects[i]);
         }
     }
 }
@@ -360,63 +297,6 @@ void ExportSPV::doOutputRecursive(Project &project, QList<int> *translationtable
 
                 (*translationtable)[(*nexttransentry)] = i;
                 (*translationtable2)[(*nexttransentry)++] = (*nexttransentry2)++;
-            }
-        }
-    }
-}
-
-void ExportSPV::getOutputList(Project &project, QList<OutputObject *> *outlist, QList<int> *translationtable, int *nexttransentry, QList<int> *translationtable2, int *nexttransentry2, int parent)
-{
-    const QList<OutputObject *> outputObjects = project.outputObjects();
-    const int outputObjectsCount = project.outputObjectsCount();
-    QList<bool> usedflags;
-    for (int i = 0; i < outputObjectsCount; i++) usedflags.append(false);
-    for (int kloop = 0; kloop < outputObjectsCount; kloop++)
-    {
-        int lowestval = 999999;
-        int lowestindex = -1;
-        for (int j = 0; j < outputObjectsCount; j++)
-        {
-            if (outputObjects[j]->listOrder < lowestval && usedflags[j] == false && outputObjects[j]->parent == parent)
-            {
-                lowestval = outputObjects[j]->listOrder;
-                lowestindex = j;
-            }
-        }
-        if (lowestindex == -1) return;
-        int i = lowestindex;
-        usedflags[i] = true;
-
-        if (outputObjects[i]->show)
-        {
-            if (outputObjects[i]->isGroup)
-            {
-                if (outputObjects[i]->merge)
-                {
-                    if (doIHaveChildren(project, i))
-                    {
-                        (*translationtable)[(*nexttransentry)] = i;
-                        (*translationtable2)[(*nexttransentry)++] = (*nexttransentry2)++;
-                        outlist->append(outputObjects[i]);
-
-                        outputObjects[i]->mergeObjects.clear();
-                        makeMergeObject2(project, i, outputObjects[i]);
-                    }
-                }
-                else
-                {
-                    if (doIHaveChildren(project, i))
-                    {
-                        (*translationtable)[(*nexttransentry)++] = i;
-                        getOutputList(project, outlist, translationtable, nexttransentry, translationtable2, nexttransentry2, i);
-                    }
-                }
-            }
-            else
-            {
-                (*translationtable)[(*nexttransentry)] = i;
-                (*translationtable2)[(*nexttransentry)++] = (*nexttransentry2)++;
-                outlist->append(outputObjects[i]);
             }
         }
     }
@@ -692,490 +572,23 @@ void ExportSPV::runLegacy(Project &project, int flag)
 }
 
 // ============================================================
-// Run  (optimised export path)
+// Run (the current export path)
 //
-// Optimisations vs the original ExportSPV_2:
-//
-//  1. zflag check folded into the grid-building loop — eliminates a
-//     redundant full grid scan per slice per object.
-//
-//  2. Per-object pixel processing is parallelised with
-//     QtConcurrent::blockingMap after each slice load.  The grey arrays
-//     and masks are loaded sequentially (into the project's shared slice
-//     buffers), then become read-only while all objects process their
-//     pixels concurrently.
-//     Each object writes only to its own Outputarray / temparray.
-//     drawCurveOutput reads the curves (read-only during export) and
-//     writes to the per-object output buffer — no shared mutable state.
-//
-//  3. Per-object post-processing (resample, pad, grid, compress) is also
-//     parallelised across objects with QtConcurrent::blockingMap, giving
-//     a proportional speedup for multi-object datasets.
+// OutputModel says what the file holds, SliceComposer works out each slice of
+// each object (the slices of the live link to SPIERSview too). The images of a
+// slice are loaded one after another; its objects are then worked out in parallel.
 // ============================================================
 
 void ExportSPV::run(Project &project, int flag)
 {
-    const ProjectOutputSettings output = project.outputSettings();
-    // Reads the whole stack: queued writes first
-    project.sliceWriter().flush();
-    PixelBuffersLocker pixelsLocker(project);
-    QList<QImage *> &greyArrays = project.greyArrays();
-    QByteArray &maskBuffer = project.masks();
-    const QList<OutputObject *> outputObjects = project.outputObjects();
-    const QList<Curve *> curves = project.curves();
-    const QList<Segment *> segments = project.segments();
-    const int outputObjectsCount = project.outputObjectsCount();
-    const int curveCount = project.curveCount();
-    const int segmentCount = project.segmentCount();
-    const ProjectSlices slices = project.slices();
-    const ProjectGeometry geometry = project.geometry();
-    int n;
-    QString outputfile;
-    QList<double> stretches, stretches2;
-    int flen, pos;
-    Q_UNUSED(flen);
-    int awidth, aheight;
-
     m_progress.fixTextWidth(60);
-
-    QList<int> translationtable1;
-    collectVisibleObjectsInListOrder(project, &translationtable1, -1);
-
-    int actualOutputObjectCount = translationtable1.count();
-    if (actualOutputObjectCount == 0)
+    if (OutputModel::fromProject(project).isEmpty())
     {
         showMessageBox("Nothing to Export!");
         return;
     }
-
-    int filesused = output.lastOutputFile - output.firstOutputFile + 1;
-
-    stretches.append(0);
-    if (output.firstOutputFile == 0) stretches.append(0);
-    else stretches.append(slices.stretches[output.firstOutputFile - 1]);
-    for (n = output.firstOutputFile; n <= output.lastOutputFile; n++) stretches.append(slices.stretches[n]);
-
-    if (output.mirroring) reverseStretches(&stretches, 0, filesused + 1);
-
-    if (flag < 2)
-    {
-        outputfile = m_progress.askOutputFile();
-    }
-    else
-    {
-        int lastsep, lastdot;
-        QString fname = slices.files.at(0);
-        lastsep = qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/"));
-        lastdot = fname.lastIndexOf(".");
-        QString sfname = fname.left(lastsep);
-        QString actfn = fname.mid(lastsep + 1, lastdot - lastsep - 1);
-        outputfile = sfname + "/" + project.settingsFileName() + "/temp.spv";
-    }
-    if (outputfile == "") return;
-    QFile file(outputfile);
-
-    pos = 0;
-    flen = geometry.fwidth * geometry.fheight - 1;
-
-    aheight = (geometry.fheight - geometry.fheight % output.xyDownsample) / output.xyDownsample;
-    awidth = (geometry.fwidth - geometry.fwidth % output.xyDownsample) / output.xyDownsample;
-    filesused = (filesused - filesused % output.zDownsample) / output.zDownsample;
-
-    if (output.zDownsample == 1) stretches2 = stretches;
-    else
-    {
-        stretches2.append(0);
-        int spos = 0;
-        int zpos = 0;
-        double tot = 0;
-        do
-        {
-            tot = stretches[spos++];
-            zpos++;
-            if (zpos == output.zDownsample)
-            {
-                stretches2.append(tot);
-                zpos = 0;
-            };
-        }
-        while (spos < stretches.count());
-
-        while (stretches2.count() < filesused + 2)
-        {
-            int nc = stretches2.count();
-            double diff = stretches2[nc - 1] - stretches2[nc - 2];
-            stretches2.append(stretches2.last() + diff);
-        }
-    }
-
-    if (!file.open(QIODevice::WriteOnly))
-    {
-        showMessageBox("Sorry, can't open spv file for writing");
-        return;
-    }
-    QDataStream out(&file);
-    out.setVersion(QDataStream::Qt_4_4);
-    out.setByteOrder(QDataStream::LittleEndian);
-
-    out << static_cast<double>(-1);
-    out << static_cast<int>(SPVFILEVERSION);
-    out << project.pixPerMM() / (static_cast<double>(output.xyDownsample * geometry.colMonoScale));
-    out << project.slicePerMM();
-    out << project.displaySettings().skewDown << project.displaySettings().skewLeft;
-    out << awidth << aheight;
-    out << filesused + 2;
-    out << actualOutputObjectCount;
-
-    QByteArray outKeys(402, 0);
-    pos = 0;
-    for (n = 0; n < translationtable1.count(); n++)
-        if (outputObjects[translationtable1[n]]->key != OutputObject::NO_KEY) outKeys[(pos++ * 2)] = static_cast<char>(outputObjects[translationtable1[n]]->key);
-        else outKeys[(pos++ * 2)] = 1;
-    for (n = 0; n < 402; n++) out << static_cast<quint8>(outKeys[n]);
-
-    QByteArray outColours(402 * 3, 0);
-    for (int i = 0; i < 3; i++)
-    {
-        pos = 0;
-        for (n = 0; n < translationtable1.count(); n++)
-            outColours[(pos++ * 2 + 402 * i)] = static_cast<uchar>(outputObjects[translationtable1[n]]->colour[i]);
-    }
-    for (n = 0; n < 402 * 3; n++) out << static_cast<quint8>(outColours[n]);
-
-    QByteArray outResamples(402, 0);
-    pos = 0;
-    for (n = 0; n < translationtable1.count(); n++)
-        outResamples[(pos++ * 2)] = outputObjects[translationtable1[n]]->resample;
-    for (n = 0; n < 402; n++) out << static_cast<quint8>(outResamples[n]);
-
-    for (n = 0; n <= (filesused + 1); n++) out << stretches2[n];
-
-    saveChangedSliceData(project, project.currentFile());
-    writeProjectFile(project);
-    m_progress.begin("Creating SPIERSview file...");
-
-    QList<int> translationtable;
-    for (int i = 0; i < outputObjectsCount; i++) translationtable.append(0);
-    QList<int> translationtable2;
-    for (int i = 0; i < outputObjectsCount; i++) translationtable2.append(0);
-    int nexttransentry = 0, nexttransentry2 = 0;
-
-    QList<OutputObject *> outlist;
-    getOutputList(project, &outlist, &translationtable, &nexttransentry, &translationtable2, &nexttransentry2, -1);
-
-    m_progress.setMaximum(filesused);
-
-    // Set up per-object working arrays
-    foreach (OutputObject *object, outlist)
-    {
-        if (object->merge)
-        {
-            foreach (OutputObject *object2, object->mergeObjects)
-            {
-                object2->setUpForRender(project);
-            }
-        }
-        object->setUpForRender(project);
-        object->outputArray.resize(awidth * aheight);
-    }
-
-    const int fmax = (geometry.fwidth * geometry.fheight) - 1;
-
-    int loopfrom, loopto, loopstep;
-    if (output.mirroring)
-    {
-        loopto = output.firstOutputFile;
-        loopfrom = loopto;
-        loopstep = 0 - output.zDownsample;
-        while ((loopfrom - loopstep) <= (output.lastOutputFile + loopstep + 1))
-            loopfrom -= loopstep;
-    }
-    else
-    {
-        loopfrom = output.firstOutputFile;
-        loopto = output.lastOutputFile;
-        loopstep = output.zDownsample;
-        loopto = loopto - (((loopto - loopfrom) + 1) % loopstep);
-    }
-
-    int filesDone = 0;
-
-    for (int f = loopfrom; freached(f, loopto, loopfrom); f += loopstep)
-    {
-        if (m_progress.stopRequested()) break;
-        m_progress.setValue(filesDone++);
-
-        QString message;
-        QTextStream ms(&message);
-        ms << "File: " << f;
-        m_progress.setText(message);
-        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
-
-        // Check whether any z-sub-slices for this output slice are dirty
-        bool dflag = false;
-        for (int i = 0; i < output.zDownsample; i++) if (project.fileDirty(i + f)) dflag = true;
-
-        if (dflag)
-        {
-            // Reset per-object working arrays
-            foreach (OutputObject *object, outlist)
-            {
-                object->bigpos = 0;
-                object->tpos = 0;
-                if (output.xyDownsample * output.zDownsample > 1)
-                    object->temparray.fill(0, (fmax + 1) * output.zDownsample);
-                object->outputArray.fill(0);
-            }
-
-            // -------------------------------------------------------
-            // Z sub-slice loop: load slice data sequentially, then
-            // process all objects in parallel.
-            // -------------------------------------------------------
-            for (int i = 0; i < output.zDownsample; i++)
-            {
-                int usefile = f + i;
-                if (usefile >= slices.fileCount) usefile = slices.fileCount - 1;
-
-                // Sequential: writes to the project's grey arrays and masks
-                for (int j = 0; j < segmentCount; j++) loadSegmentImage(project, usefile, j);
-                loadMasks(project, usefile);
-
-                // Parallel: the grey arrays, masks, segments and curves are now
-                // read-only; each object writes only to its own arrays.
-                QtConcurrent::blockingMap(outlist, [&](OutputObject * object)
-                {
-                    QList<OutputObject *> obsToUse;
-                    if (object->merge) obsToUse = object->mergeObjects;
-                    else obsToUse.append(object);
-
-                    foreach (OutputObject *obj, obsToUse)
-                    {
-                        int bp = object->bigpos;
-                        int tp = object->tpos;
-                        QByteArray *outArr = &(object->outputArray);
-                        QByteArray *tmpArr = &(object->temparray);
-                        QList<bool> *uMasks = &(obj->useMasks);
-                        QList<bool> *uSegs  = &(obj->useSegs);
-
-                        if (output.xyDownsample * output.zDownsample == 1)
-                        {
-                            for (int y = geometry.fheight - 1; y >= 0; y--)
-                                for (int x = 0; x < geometry.fwidth; x++)
-                                {
-                                    if ((*uMasks)[static_cast<quint8>(maskBuffer.at(y * geometry.fwidth + x))])
-                                    {
-                                        int high = 128, seg = -1;
-                                        for (int s = 0; s < segmentCount; s++)
-                                        {
-                                            if (segments[s]->activated)
-                                            {
-                                                int pval = static_cast<int>(*((greyArrays[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
-                                                if (pval >= high)
-                                                {
-                                                    high = pval;
-                                                    seg = s;
-                                                }
-                                            }
-                                        }
-                                        if (seg != -1 && (*uSegs)[seg])
-                                            (*outArr)[bp] = static_cast<char>(255);
-                                    }
-                                    bp++;
-                                }
-
-                            for (int sn = 0; sn < curveCount; sn++)
-                            {
-                                if (curves[sn]->segment != 0)
-                                {
-                                    int segcv = curves[sn]->segment - 1;
-                                    bool visible = segments[segcv]->activated && (*uSegs)[segcv];
-                                    drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(outArr->data()), uMasks, !visible, maskBuffer);
-                                }
-                            }
-                        }
-                        else
-                        {
-                            int mi = i * (fmax + 1);
-                            for (int y = geometry.fheight - 1; y >= 0; y--)
-                                for (int x = 0; x < geometry.fwidth; x++)
-                                {
-                                    if ((*uMasks)[static_cast<quint8>(maskBuffer.at(y * geometry.fwidth + x))])
-                                    {
-                                        int high = 128, seg = -1;
-                                        for (int s = 0; s < segmentCount; s++)
-                                        {
-                                            if (segments[s]->activated)
-                                            {
-                                                int pval = static_cast<int>(*((greyArrays[s]->constBits()) + (geometry.fheight - 1 - y) * geometry.fwidth4 + x));
-                                                if (pval >= high)
-                                                {
-                                                    high = pval;
-                                                    seg = s;
-                                                }
-                                            }
-                                        }
-                                        if (seg != -1 && (*uSegs)[seg])
-                                            (*tmpArr)[tp] = static_cast<uchar>(255);
-                                    }
-                                    tp++;
-                                }
-
-                            for (int sn = 0; sn < curveCount; sn++)
-                            {
-                                if (curves[sn]->segment != 0)
-                                {
-                                    int segcv = curves[sn]->segment - 1;
-                                    bool visible = segments[segcv]->activated && (*uSegs)[segcv];
-                                    drawCurveOutput(project, sn, usefile, reinterpret_cast<uchar *>(tmpArr->data()) + mi, uMasks, !visible, maskBuffer);
-                                }
-                            }
-                        }
-
-                        object->bigpos = bp;
-                        object->tpos   = tp;
-                    }
-                });
-
-                project.setFileDirty(f + i, false);
-            }
-
-            // -------------------------------------------------------
-            // Post-processing: resample, pad, grid, compress.
-            // Each object is independent — run in parallel.
-            // zflag check is folded into the grid loop.
-            // -------------------------------------------------------
-            QtConcurrent::blockingMap(outlist, [&](OutputObject * object)
-            {
-                QByteArray *outArr = &(object->outputArray);
-                QByteArray *tmpArr = &(object->temparray);
-
-                // Resample if needed
-                if (output.xyDownsample * output.zDownsample > 1)
-                {
-                    for (int pn = 0; pn < awidth; pn++)
-                        for (int pm = 0; pm < aheight; pm++)
-                            if (resampleForLoRes(pn * output.xyDownsample, pm * output.xyDownsample, tmpArr, geometry, output))
-                                (*outArr)[pm * awidth + pn] = 255u;
-                }
-
-                // Pad edges to zero so marching cubes produces closed surfaces
-                int edgestart = 0;
-                for (int pn = 0; pn < awidth; pn++)  (*outArr)[edgestart++] = 0;
-                for (int pn = 1; pn < (aheight - 2); pn++)
-                {
-                    (*outArr)[edgestart] = 0;
-                    edgestart += awidth;
-                    (*outArr)[edgestart - 1] = 0;
-                }
-                for (int pn = 0; pn < awidth; pn++)  (*outArr)[edgestart++] = 0;
-
-                // Build grid and check for empty slice in one pass
-                bool zflag = true;
-                const int gxsize = (awidth  / GRID_SCALE) + 1;
-                const int gysize = (aheight / GRID_SCALE) + 1;
-                QByteArray *gridArray = object->gridArrays[f];
-                gridArray->fill(0, gxsize * gysize);
-
-                int gridPos = 0;
-                for (int gm = 0; gm < gysize; gm++)
-                {
-                    int ymax = gm * GRID_SCALE + GRID_SCALE;
-                    if (ymax > aheight) ymax = aheight;
-                    for (int gn = 0; gn < gxsize; gn++)
-                    {
-                        int xmax = gn * GRID_SCALE + GRID_SCALE;
-                        if (xmax > awidth) xmax = awidth;
-                        for (int mm = gm * GRID_SCALE; mm < ymax; mm++)
-                        {
-                            int pixpos = mm * awidth + gn * GRID_SCALE;
-                            for (int nn = gn * GRID_SCALE; nn < xmax; nn++)
-                            {
-                                if ((*outArr)[pixpos++])
-                                {
-                                    (*gridArray)[gridPos] = 255u;
-                                    zflag = false;
-                                }
-                            }
-                        }
-                        gridPos++;
-                    }
-                }
-
-                // Compress non-empty slices
-                if (!zflag)
-                    (*(object->compressedSpvArrays[f])) = qCompress(*outArr, 9);
-            });
-        }
-    }
-
-    // Restore slice data for the currently displayed file
-    for (int j = 0; j < segmentCount; j++) loadSegmentImage(project, project.currentFile(), j);
-    loadMasks(project, project.currentFile());
-
-    // Write all compressed data per object
-    foreach (OutputObject *object, outlist)
-    {
-        out << filesDone;
-
-        for (int f = loopfrom; freached(f, loopto, loopfrom); f += loopstep)
-        {
-            QByteArray *carray = object->compressedSpvArrays[f];
-            if (carray->isEmpty())
-            {
-                out << static_cast<int>(-1);
-            }
-            else
-            {
-                int outsize = carray->size() - 4;
-                out << outsize;
-                out.writeRawData(carray->constData() + 4, outsize);
-
-                QByteArray outputGrid = expandGrid(object->gridArrays[f], awidth, aheight);
-                out.writeRawData(outputGrid.constData(), outputGrid.size());
-            }
-        }
-        out << static_cast<int>(0); // triangle count (none in this path)
-    }
-
-    // Footer
-    out << static_cast<int>(10000);
-    out << nexttransentry;
-    for (int i = 0; i < nexttransentry; i++)
-        out << translationtable2[i];
-    for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->parent == -1) out << static_cast<int>(-1);
-        else out << translationtable.indexOf(outputObjects[translationtable[i]]->parent);
-    for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->isGroup && outputObjects[translationtable[i]]->merge == false) out << static_cast<uchar>(1);
-        else out << static_cast<uchar>(0);
-    for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->isGroup) out << static_cast<uchar>(1);
-        else out << static_cast<uchar>(0);
-    for (int i = 0; i < nexttransentry; i++)
-        if (outputObjects[translationtable[i]]->key == OutputObject::NO_KEY) out << static_cast<uchar>(1);
-        else out << static_cast<uchar>(outputObjects[translationtable[i]]->key);
-    for (int i = 0; i < nexttransentry; i++)
-    {
-        QString s;
-        if (outputObjects[translationtable[i]]->key != OutputObject::NO_KEY)
-        {
-            s.append(QChar(static_cast<uchar>(outputObjects[translationtable[i]]->key)));
-            s += " - ";
-        }
-        s += outputObjects[translationtable[i]]->name;
-        out << static_cast<int>(s.size());
-        out.writeRawData(s.toLatin1().constData(), s.size());
-    }
-
-    file.close();
-    loadSliceData(project, project.currentFile());
-    m_progress.end();
-
-    if (m_progress.stopped())
-    {
-        file.remove();
-        return;
-    }
+    const QString outputfile = flag < 2 ? m_progress.askOutputFile() : QFileInfo(project.slices().files.at(0)).path() + QStringLiteral("/") + project.settingsFileName() + QStringLiteral("/temp.spv");
+    if (outputfile == "" || !writeTo(project, outputfile, true)) return;
 
     if (flag > 0)
     {
@@ -1201,4 +614,122 @@ void ExportSPV::run(Project &project, int flag)
             QDesktopServices::openUrl(QUrl::fromLocalFile(outputfile));
 #endif
     }
+}
+
+bool ExportSPV::writeTo(Project &project, const QString &outputfile, bool savesProject)
+{
+    // Reads the whole stack: queued writes first
+    project.sliceWriter().flush();
+    PixelBuffersLocker pixelsLocker(project);
+    m_progress.fixTextWidth(60);
+
+    const OutputModel model = OutputModel::fromProject(project);
+    if (model.isEmpty())
+    {
+        showMessageBox("Nothing to Export!");
+        return false;
+    }
+    QFile file(outputfile);
+    if (!file.open(QIODevice::WriteOnly))
+    {
+        showMessageBox("Sorry, can't open spv file for writing");
+        return false;
+    }
+
+    saveChangedSliceData(project, project.currentFile());
+    if (savesProject) writeProjectFile(project);
+    m_progress.begin("Creating SPIERSview file...");
+    m_progress.setMaximum(model.sliceCount());
+
+    // Each object keeps its slices between exports; only what changed since is worked out again
+    const QList<OutputObject *> outputObjects = project.outputObjects();
+    const qsizetype workingSliceCount = project.slices().files.count();
+    QList<OutputObject *> exported;
+    for (int i = 0; i < model.objectCount(); i++)
+    {
+        for (OutputObject *object : outputObjects) if (object->id == model.object(i).id) exported.append(object);
+    }
+    for (OutputObject *object : outputObjects)
+    {
+        if (object->exportedSlices.count() != workingSliceCount) object->exportedSlices = QList<ComposedSlice>(workingSliceCount);
+    }
+    for (int i = 0; i < exported.count(); i++)
+    {
+        // A member of a merged group shown or hidden, for one, changes the group in every slice
+        const QByteArray madeFrom = model.madeFrom(i);
+        if (exported.at(i)->exportedFrom != madeFrom) exported.at(i)->exportedSlices = QList<ComposedSlice>(workingSliceCount);
+        exported.at(i)->exportedFrom = madeFrom;
+    }
+
+    SliceComposer composer = model.composer();
+    for (int slice = 0; slice < model.sliceCount(); slice++)
+    {
+        if (m_progress.stopRequested()) break;
+        m_progress.setValue(slice);
+        const QList<int> workingSlices = model.workingSlicesOf(slice);
+        const int first = workingSlices.first();
+        m_progress.setText(QStringLiteral("File: %1").arg(first));
+        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+
+        bool isChanged = false;
+        for (int workingSlice : workingSlices) if (project.fileDirty(workingSlice)) isChanged = true;
+        if (isChanged)
+        {
+            for (OutputObject *object : outputObjects) object->exportedSlices[first] = ComposedSlice(); // hidden ones too: the marks go below
+        }
+        QList<int> toMake;
+        for (int i = 0; i < exported.count(); i++) if (!exported.at(i)->exportedSlices.at(first).isMade) toMake.append(i);
+        if (!toMake.isEmpty())
+        {
+            for (int place = 0; place < workingSlices.count(); place++)
+            {
+                const int workingSlice = workingSlices.at(place);
+                for (int segment = 0; segment < project.segmentCount(); segment++) loadSegmentImage(project, workingSlice, segment);
+                loadMasks(project, workingSlice);
+                QList<QImage> images;
+                const QList<QImage *> greyArrays = project.greyArrays();
+                for (int segment = 0; segment < project.segmentCount(); segment++) images.append(*greyArrays.at(segment));
+                composer.setWorkingSlice(place, images, project.masks(), segmentCurvesOnSlice(project, workingSlice));
+            }
+            QList<ComposedSlice> made(toMake.count());
+            ComposedSlice *results = made.data();
+            QList<int> places(toMake.count());
+            std::iota(places.begin(), places.end(), 0);
+            QtConcurrent::blockingMap(places, [&](int place)
+            {
+                results[place] = composer.compose(model.object(toMake.at(place)).parts, COMPOSED_SLICE_COMPRESSION);
+            });
+            for (int place = 0; place < toMake.count(); place++) exported.at(toMake.at(place))->exportedSlices[first] = made.at(place);
+        }
+        for (int workingSlice : workingSlices) project.setFileDirty(workingSlice, false);
+    }
+
+    bool isWritten = true;
+    if (!m_progress.stopped())
+    {
+        QList<QList<ComposedSlice>> slices(model.objectCount());
+        for (int i = 0; i < exported.count(); i++)
+        {
+            for (int slice = 0; slice < model.sliceCount(); slice++) slices[i].append(exported.at(i)->exportedSlices.at(model.workingSlicesOf(slice).first()));
+        }
+        isWritten = model.write(file, slices) && file.flush();
+    }
+    file.close();
+
+    // Back to the slice shown
+    loadSliceData(project, project.currentFile());
+    m_progress.end();
+
+    if (m_progress.stopped())
+    {
+        file.remove();
+        return false;
+    }
+    if (!isWritten)
+    {
+        file.remove();
+        showMessageBox("Sorry, the spv file could not be written. The disk may be full.");
+        return false;
+    }
+    return true;
 }

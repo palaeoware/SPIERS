@@ -35,6 +35,7 @@ HEADERS += \
     ../../src/app/appsettings.h \
     ../../src/app/failurereport.h \
     ../../src/app/logging.h \
+    ../../src/project/composedslice.h \
     ../../src/project/curve.h \
     ../../src/project/mask.h \
     ../../src/project/outputobject.h \

@@ -269,6 +269,11 @@ private slots:
     void spvExportWithSegmentCurve();
     void outputSettingsReachExportAndFile();
     void spvExportStopsOnEscape();
+    void mergedGroupHoldsEveryMember();
+    void emptiedSliceIsNotExportedAgain();
+    void hiddenObjectIsExportedAsItIsNow();
+    void emptyMergedGroupIsLeftOut();
+    void keptSlicesFitWhatTheObjectIsMadeOf();
     void cleanup();
 
 private:

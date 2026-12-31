@@ -18,6 +18,7 @@
 #include "app/failurereport.h"
 #include "project/curve.h"
 #include "processing/curves.h"
+#include "processing/curveoutput.h"
 #include "app/guistate.h"
 #include "app/globals.h"
 #include "project/mask.h"
@@ -29,55 +30,7 @@
 #include <QImage>
 
 
-#define M11 0
-#define M12 1
-#define M13 0
-#define M14 0
-#define M21 -0.5
-#define M22 0
-#define M23 0.5
-#define M24 0
-#define M31 1
-#define M32 -2.5
-#define M33 2
-#define M34 -0.5
-#define M41 -0.5
-#define M42 1.5
-#define M43 -1.5
-#define M44 0.5
 
-int wrapSpline(int a, int c) //vb version passed curve number as c, this wants the number of spline points
-{
-    if (a < 0) return a + c;
-    if (a < c) return a;
-    return a - c;
-}
-
-
-double dCatmullRomSpline(double x, double v1, double v2, double v3, double v4)
-{
-    double c1, c2, c3, c4;
-
-    c1 = M12 * v2;
-    c2 = M21 * v1 + M23 * v3;
-    c3 = M31 * v1 + M32 * v2 + M33 * v3 + M34 * v4;
-    c4 = M41 * v1 + M42 * v2 + M43 * v3 + M44 * v4;
-
-    return (((c4 * x + c3) * x + c2) * x + c1);
-}
-
-
-int catmullRomSpline(double x, double v1, double v2, double v3, double v4)
-{
-    double c1, c2, c3, c4;
-
-    c1 = M12 * v2;
-    c2 = M21 * v1 + M23 * v3;
-    c3 = M31 * v1 + M32 * v2 + M33 * v3 + M34 * v4;
-    c4 = M41 * v1 + M42 * v2 + M43 * v3 + M44 * v4;
-
-    return static_cast<int>(qRound(((c4 * x + c3) * x + c2) * x + c1));
-}
 
 int limitx(Project &project, int x)
 {
@@ -826,192 +779,12 @@ nextrow:
     }
 }
 
-void scanlineFillOutput(Project &project, int c, uchar *data, class PointList *pointList, QList <bool> *useMasks, uchar setval, const QByteArray &maskBuffer)
-{
-    const ProjectGeometry geometry = project.geometry();
-    Q_UNUSED(c);
-    int n, m;
-    QList <double> intersections;
-    int intercount;
-    double acth, r;
-    bool fill;
-    int nextiter;
-
-    if (pointList->count == 0) return;
-
-    //put wrap around point in
-    pointList->x.append(pointList->x[0]);
-    pointList->y.append(pointList->y[0]);
-    pointList->count++;
-
-
-    for (n = 0; n < geometry.fheight; n++)
-    {
-        //new scanline
-        intersections.clear();
-        acth = n + 0.499;  //this is line y: avoid hitting points exactly
-        intercount = 0;
-        for (m = 0; m < ((pointList->count) - 1); m++)
-        {
-            //for each point
-            if (pointList->y[m] < acth)
-            {
-                if (pointList->y[m + 1] > acth)
-                {
-                    //yep
-                    r = (acth - pointList->y[m]) / (pointList->y[m + 1] - pointList->y[m]);
-                    intersections.append(r * (pointList->x[m + 1] - pointList->x[m]) + pointList->x[m]);
-                    intercount++;
-                }
-            }
-            else if (pointList->y[m] > acth)
-            {
-                if (pointList->y[m + 1] < acth)
-                {
-                    //yep again, same code
-                    r = (acth - pointList->y[m]) / (pointList->y[m + 1] - pointList->y[m]);
-                    intersections.append(r * (pointList->x[m + 1] - pointList->x[m]) + pointList->x[m]);
-                    intercount++;
-                }
-            }
-        }
-        //sanity check
-        if (intercount % 2 != 0)
-        {
-            reportProgramError(QStringLiteral("Filling a curve: a scan line crosses its edge an odd number of times. That line is left unfilled."));
-            continue;
-        }
-
-        if (intercount > 0)
-        {
-            //there are intersections!
-            //sort them into order - this is insertion sort algorithm
-
-            std::sort(intersections.begin(), intersections.end());
-
-            //and make sure they can't go off the left!
-
-            //now we can fill these parts
-            fill = true;
-            nextiter = 1;
-            for (m = qRound(intersections[0]); m < geometry.fwidth; m++)
-            {
-                //flick the fill flag if necessary
-                if (m > qRound(intersections[nextiter]))
-                {
-                    fill = !fill;
-                    nextiter++;
-                    if (nextiter == intercount) goto nextrow;
-                }
-                //and draw if necessary
-                if (fill)
-                {
-                    if (m >= 0) //watch for 'off left' errors
-                        if ((*useMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - n) * geometry.fwidth + m])]) data[n * geometry.fwidth + m] = setval;
-                }
-            }
-        }
-nextrow:
-        int tempM = m;
-        m = tempM; //just a dummy so goto works
-    }
-}
-
-void setcval(uchar *data, int offset, uchar setval)
-{
-    data[offset] = setval;
-}
-
 void drawCurveOutput(Project &project, int c, int file, uchar *data, QList <bool> *useMasks, bool remove, const QByteArray &maskBuffer)
 {
-    const QList<Curve *> curves = project.curves();
-    const ProjectSlices slices = project.slices();
+    const Curve *curve = project.curves().at(c);
     const ProjectGeometry geometry = project.geometry();
-    //This modified from C++ drawCurve rather than VB drawCurveOutput
-
-    double d, d2, dist, sm2;
-    int sn, sm, sx, sy;
-    class PointList pointList; //the list for filling
-    file *= slices.zsparsity;
-
-    uchar setval;
-    if (remove) setval = 0;
-    else setval = 255;
-
-    Curve *cv = curves[c];
-
-    PointList *p;
-
-    if (cv->splinePoints[file]->count == 0) return; //nothing to see here!
-
-    p = cv->splinePoints[file];
-    if (cv->closed)
-    {
-        pointList.x.clear();
-        pointList.y.clear();
-        pointList.count = 0;
-        for (sn = 0; sn < p->count; sn++)
-        {
-            //work out distance
-            d = p->x[wrapSpline(sn, p->count)] - p->x[wrapSpline(sn + 1, p->count)];
-
-            d2 = p->y[wrapSpline(sn, p->count)] - p->y[wrapSpline(sn + 1, p->count)];
-            d = qAbs(d);
-            d2 = qAbs(d2);
-            if (d2 > d) d = d2;
-            d *= 2; // a fudge factor carried over from VB
-            if (d != 0)
-            {
-                dist = 1 / d;
-                for (sm = 1; sm <= d; sm++)
-                {
-                    sm2 = double(sm) * dist;
-
-                    sx = catmullRomSpline(sm2, p->x[wrapSpline(sn - 1, p->count)], p->x[wrapSpline(sn, p->count)],
-                                          p->x[wrapSpline(sn + 1, p->count)], p->x[wrapSpline(sn + 2, p->count)]);
-                    sy = catmullRomSpline(sm2, p->y[wrapSpline(sn - 1, p->count)], p->y[wrapSpline(sn, p->count)],
-                                          p->y[wrapSpline(sn + 1, p->count)], p->y[wrapSpline(sn + 2, p->count)]);
-
-                    if (cv->filled)   //store them for scanline stuff even if off edge
-                    {
-                        pointList.x.append(sx);
-                        pointList.y.append(sy);
-                    }
-                    if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
-                        if ((*useMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy) * geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
-                }
-            }
-        }
-        pointList.count = pointList.x.count();
-        if (cv->filled) scanlineFillOutput(project, c, data, &pointList, useMasks, setval, maskBuffer);
-    }
-    else     //open
-    {
-        for (sn = 1; sn <= (p->count - 3); sn++)   //all the segments
-        {
-            //work out distance
-            d = p->x[sn] - p->x[sn + 1];
-            d2 = p->y[sn] - p->y[sn + 1];
-            d = qAbs(d);
-            d2 = qAbs(d2);
-            if (d2 > d) d = d2;
-            d *= 2; //fudge factor it says here!
-            if (d != 0)
-            {
-                dist = 1 / d;
-                for (sm = 1; sm <= d; sm++)
-                {
-                    sm2 = static_cast<double>(sm * dist);
-
-                    sx = catmullRomSpline(sm2, p->x[sn - 1], p->x[sn], p->x[sn + 1], p->x[sn + 2]);
-                    sy = catmullRomSpline(sm2, p->y[sn - 1], p->y[sn], p->y[sn + 1], p->y[sn + 2]);
-
-                    if (sy >= 0 && sy < geometry.fheight && sx >= 0 && sx < geometry.fwidth)
-                        if ((*useMasks)[static_cast<quint8>(maskBuffer[(geometry.fheight - 1 - sy) * geometry.fwidth + sx])]) data[sy * geometry.fwidth + sx] = setval;
-                }
-            }
-        }
-    }
+    // A curve keeps its points at working slice x z sampling
+    drawCurvePointsOutput(*curve->splinePoints.at(file * project.slices().zsparsity), curve->closed, curve->filled, geometry.fwidth, geometry.fheight, data, *useMasks, remove, maskBuffer);
 }
 
 

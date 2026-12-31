@@ -16,6 +16,7 @@
  */
 
 #include "project/curve.h"
+#include "project/outputobject.h"
 #include "app/guistate.h"
 #include "gui/views/paintbrush.h"
 #include "processing/curves.h"
@@ -27,10 +28,12 @@
 #include "testharness.h"
 
 #include <QApplication>
+#include <QDataStream>
 #include <QFile>
 #include <QTest>
 #include <QTimer>
 #include <QWindow>
+#include <QtEndian>
 #include <qpa/qwindowsysteminterface.h>
 
 void TestExport::initTestCase()
@@ -268,4 +271,257 @@ void TestExport::spvExportStopsOnEscape()
     lines << QStringLiteral("Next legacy export written = %1").arg(QFile::exists(exportTo(QStringLiteral("after_escape_legacy.spv"), true)));
 
     VERIFY_GOLDEN(QStringLiteral("export_spv_escape"), lines);
+}
+
+/**
+ *
+ * The voxels of each object of the .spv file @p path, slice after slice,
+ * the pieces of a merged object joined as SPIERSview does. Empty if the
+ * file is not laid out as expected.
+ *
+ **/
+static QList<QByteArray> voxelsInSpv(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    QDataStream in(&file);
+    in.setVersion(QDataStream::Qt_4_4);
+    in.setByteOrder(QDataStream::LittleEndian);
+    double number;
+    int version;
+    int width;
+    int height;
+    int depth;
+    int count;
+    in >> number >> version >> number >> number >> number >> number >> width >> height >> depth >> count;
+    in.skipRawData(402 * 5 + depth * 8);
+
+    const int area = width * height;
+    const int slices = depth - 2;
+    QList<QByteArray> objects;
+    for (int object = 0; object < count; object++)
+    {
+        QByteArray voxels(area * slices, '\0');
+        int pieces;
+        in >> pieces;
+        if (in.status() != QDataStream::Ok || pieces % slices != 0) return {};
+        for (int piece = 0; piece < pieces; piece++)
+        {
+            int size;
+            in >> size;
+            if (size == -1) continue;
+            QByteArray compressed(size + 4, '\0');
+            qToBigEndian(static_cast<quint32>(area), compressed.data());
+            in.readRawData(compressed.data() + 4, size);
+            if (version >= 1000) in.skipRawData((width / GRID_SCALE + 1) * (height / GRID_SCALE + 1)); // the legacy exporter writes no grids
+            const QByteArray slice = qUncompress(compressed);
+            if (slice.size() != area) return {};
+            char *joined = voxels.data() + static_cast<qsizetype>(piece % slices) * area;
+            for (int i = 0; i < area; i++) if (slice.at(i)) joined[i] = 1;
+        }
+        int triangles;
+        in >> triangles;
+        in.skipRawData(triangles * 48);
+        objects.append(voxels);
+    }
+    return in.status() == QDataStream::Ok ? objects : QList<QByteArray>();
+}
+
+/**
+ *
+ * A group exported as one object holds the voxels of all its members, the
+ * same from both exporters, whatever the downsampling. Until 2027 the current
+ * exporter wrote the second member past the end of the slice.
+ *
+ **/
+void TestExport::mergedGroupHoldsEveryMember()
+{
+    const ProjectPtr project = requireProject();
+    const QList<OutputObject *> before = project->takeOutputObjects();
+    const int countBefore = project->outputObjectsCount();
+
+    // A group of two objects, one for each mask, and the same two on their own
+    OutputObject *group = new OutputObject(*project, QStringLiteral("group"));
+    group->isGroup = true;
+    group->merge = true;
+    project->addOutputObject(group);
+    for (int parent : {0, -1})
+    {
+        for (int mask : {0, 1})
+        {
+            OutputObject *member = new OutputObject(*project, QStringLiteral("mask %1").arg(mask));
+            member->componentMasks = {mask};
+            member->componentSegments = {0};
+            member->parent = parent;
+            project->addOutputObject(member);
+        }
+    }
+    project->setOutputObjectsCount(static_cast<int>(project->outputObjects().count()));
+
+    QStringList problems;
+    for (int downsample : {1, 2})
+    {
+        project->updateOutputSettings([downsample](ProjectOutputSettings &settings)
+        {
+            settings.xyDownsample = downsample;
+            settings.zDownsample = downsample;
+        });
+        project->resetFilesDirty();
+        const QList<QByteArray> current = voxelsInSpv(exportTo(QStringLiteral("merged_current.spv"), false));
+        const QList<QByteArray> legacy = voxelsInSpv(exportTo(QStringLiteral("merged_legacy.spv"), true));
+        QCOMPARE(current.count(), 3);
+        QCOMPARE(legacy.count(), 3);
+        for (int object : {0, 1, 2})
+        {
+            if (current.at(object).count('\1') > 0 && current.at(object) == legacy.at(object)) continue;
+            problems << QStringLiteral("object %1, downsampled by %2: %3 voxels, not %4").arg(object).arg(downsample)
+                     .arg(current.at(object).count('\1')).arg(legacy.at(object).count('\1'));
+        }
+    }
+
+    project->updateOutputSettings([](ProjectOutputSettings &settings)
+    {
+        settings.xyDownsample = 1;
+        settings.zDownsample = 1;
+    });
+    qDeleteAll(project->takeOutputObjects());
+    for (OutputObject *object : before) project->addOutputObject(object);
+    project->setOutputObjectsCount(countBefore);
+    project->resetFilesDirty();
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
+/**
+ *
+ * Replaces the output objects with one for each of @p masks (all with the
+ * first segment) while it exists, and exports them.
+ *
+ **/
+class ObjectsForMasks
+{
+public:
+    explicit ObjectsForMasks(const QList<int> &masks)
+        : m_project(requireProject()), m_before(m_project->takeOutputObjects()), m_countBefore(m_project->outputObjectsCount())
+    {
+        for (int mask : masks)
+        {
+            OutputObject *object = new OutputObject(*m_project, QStringLiteral("mask %1").arg(mask));
+            object->componentMasks = {mask};
+            object->componentSegments = {0};
+            m_project->addOutputObject(object);
+        }
+        m_project->setOutputObjectsCount(static_cast<int>(masks.count()));
+        m_project->resetFilesDirty();
+    }
+
+    ~ObjectsForMasks()
+    {
+        qDeleteAll(m_project->takeOutputObjects());
+        for (OutputObject *object : m_before) m_project->addOutputObject(object);
+        m_project->setOutputObjectsCount(m_countBefore);
+        m_project->resetFilesDirty();
+    }
+
+private:
+    ProjectPtr m_project;
+    QList<OutputObject *> m_before;
+    int m_countBefore;
+};
+
+/// A slice painted over since the last export is blank in the next one. Until 2027 it kept its old voxels.
+void TestExport::emptiedSliceIsNotExportedAgain()
+{
+    const ObjectsForMasks objects({1});
+    const QList<QByteArray> before = voxelsInSpv(exportTo(QStringLiteral("emptied_before.spv"), false));
+    QCOMPARE(before.count(), 1);
+    QVERIFY(before.first().count('\1') > 0);
+
+    guiState().brush().resize(200, PaintBrush::Shape::Square, 0);
+    for (int slice = 3; slice < 8; slice++)
+    {
+        Harness::gotoSlice(slice);
+        guiState().brush().mask(48, 37, 0);
+        Harness::endStroke();
+    }
+    Harness::gotoSlice(0);
+    const QList<QByteArray> emptied = voxelsInSpv(exportTo(QStringLiteral("emptied.spv"), false));
+
+    // As it was for the other tests
+    guiState().brush().resize(10, PaintBrush::Shape::Square, 0);
+    for (int slice = 3; slice < 8; slice++)
+    {
+        Harness::gotoSlice(slice);
+        guiState().brush().mask(40, 40, 1);
+        Harness::endStroke();
+    }
+    Harness::gotoSlice(0);
+    QCOMPARE(emptied.count(), 1);
+    QCOMPARE(emptied.first().count('\1'), 0);
+}
+
+/// An object hidden during an export is worked out when it is shown again. Until 2027 it kept slices from before.
+void TestExport::hiddenObjectIsExportedAsItIsNow()
+{
+    const ObjectsForMasks objects({0, 1});
+    const ProjectPtr project = requireProject();
+    exportTo(QStringLiteral("hidden_before.spv"), false);
+
+    project->outputObjects().at(1)->show = false;
+    Harness::gotoSlice(5);
+    guiState().brush().mask(60, 20, 1);
+    Harness::endStroke();
+    Harness::gotoSlice(0);
+    QCOMPARE(voxelsInSpv(exportTo(QStringLiteral("hidden.spv"), false)).count(), 1);
+
+    project->outputObjects().at(1)->show = true;
+    const QList<QByteArray> shown = voxelsInSpv(exportTo(QStringLiteral("shown.spv"), false));
+    project->resetFilesDirty();
+    const QList<QByteArray> fresh = voxelsInSpv(exportTo(QStringLiteral("shown_fresh.spv"), false));
+    QCOMPARE(shown.count(), 2);
+    QVERIFY(shown == fresh);
+}
+
+/// A merged group with nothing visible in it is no object. Until 2027 the file counted it but did not hold it.
+void TestExport::emptyMergedGroupIsLeftOut()
+{
+    const ObjectsForMasks objects({0, 1});
+    const ProjectPtr project = requireProject();
+    OutputObject *group = new OutputObject(*project, QStringLiteral("empty group"));
+    group->isGroup = true;
+    group->merge = true;
+    project->addOutputObject(group);
+    project->setOutputObjectsCount(3);
+    QCOMPARE(voxelsInSpv(exportTo(QStringLiteral("empty_group.spv"), false)).count(), 2);
+}
+
+/// Slices kept from the last export are not used again for an object made of other members, or for other settings
+void TestExport::keptSlicesFitWhatTheObjectIsMadeOf()
+{
+    const ObjectsForMasks objects({0, 1});
+    const ProjectPtr project = requireProject();
+    OutputObject *group = new OutputObject(*project, QStringLiteral("group"));
+    group->isGroup = true;
+    group->merge = true;
+    project->addOutputObject(group);
+    project->setOutputObjectsCount(3);
+    for (int i : {0, 1}) project->outputObjects().at(i)->parent = 2;
+    const auto exported = [this] { return voxelsInSpv(exportTo(QStringLiteral("members.spv"), false)); };
+
+    const QList<QByteArray> both = exported();
+    QCOMPARE(both.count(), 1);
+    project->outputObjects().at(1)->show = false;
+    const QList<QByteArray> one = exported();
+    project->outputObjects().at(1)->show = true;
+    const QList<QByteArray> again = exported();
+    project->updateOutputSettings([](ProjectOutputSettings &settings) { settings.xyDownsample = 2; });
+    const QList<QByteArray> smaller = exported();
+    project->resetFilesDirty();
+    const QList<QByteArray> smallerFresh = exported();
+    project->updateOutputSettings([](ProjectOutputSettings &settings) { settings.xyDownsample = 1; });
+
+    QCOMPARE(one.count(), 1);
+    QVERIFY(one.first().count('\1') > 0);
+    QVERIFY(one.first().count('\1') < both.first().count('\1'));
+    QVERIFY(again == both);
+    QVERIFY(!smaller.isEmpty() && smaller == smallerFresh);
 }

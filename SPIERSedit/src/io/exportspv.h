@@ -33,13 +33,9 @@ class Project;
  * original object-per-pass path (accessible via the "Use Old Exporting Code"
  * menu option). measureVols() counts voxels without writing output.
  *
- * Optimisations in run() vs the original ExportSPV_2:
- *  - Per-object pixel processing is parallelised with QtConcurrent::blockingMap
- *    after each slice load (the grey arrays and masks are read-only during that phase).
- *  - Per-object post-processing (resample, pad, grid, compress) is likewise
- *    parallelised across objects.
- *  - The zflag (empty-slice) check is folded into the grid-building loop,
- *    eliminating a redundant full-grid scan.
+ * run() loads each slice once and works out all objects from it in parallel
+ * (SliceComposer); an object's slices are kept, so the next export works out
+ * only the slices changed since.
  *
  * It shows its progress, asks for the file name and learns whether to stop
  * through @p progress (ExportSPVDialog in the GUI).
@@ -49,7 +45,10 @@ class ExportSPV
 public:
     explicit ExportSPV(ExportProgress &progress);
 
-    void run(Project &project, int flag);        ///< Current optimised export path
+    /// Current export path, to a file the user picks; with @p flag 1 SPIERSview then opens it
+    void run(Project &project, int flag);
+    /// Exports to @p outputfile. False if nothing was written (nothing to export, stopped, or a failure the user was told of).
+    bool writeTo(Project &project, const QString &outputfile, bool savesProject);
     void runLegacy(Project &project, int flag);  ///< Original export path (kept for comparison)
     void measureVols(Project &project);        ///< Count voxels without writing output
 
@@ -65,21 +64,15 @@ private:
                          int parent, long long int asize, int filesused,
                          int awidth, int aheight, QDataStream *out,
                          QList<double> *stretches);
-    void makeMergeObject2(Project &project, int parent, OutputObject *target);
     void doOutputRecursive(Project &project, QList<int> *translationtable, int *nexttransentry,
                            QList<int> *translationtable2, int *nexttransentry2,
                            int parent, long long int asize, int filesused,
                            int awidth, int aheight, QDataStream *out,
                            QList<double> *stretches);
-    void getOutputList(Project &project, QList<OutputObject *> *outlist,
-                       QList<int> *translationtable, int *nexttransentry,
-                       QList<int> *translationtable2, int *nexttransentry2,
-                       int parent);
 
     // Export helpers
     void writeSPVData(int count, QByteArray data, QVector<double> *trigArray,
                       int trigCount, QDataStream *out);
-    QByteArray expandGrid(QByteArray *grid, int awidth, int aheight);
     void reverseStretches(QList<double> *stretches, int firstSlice, int lastSlice);
 
     QString countMessage;
