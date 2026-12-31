@@ -46,7 +46,7 @@ build_one()
             if [ "$SPIERS_WINDOWS" = 1 ]; then
                 spiers_build_cmd qmake "$(cygpath -w "$pro")" || exit 1
             else
-                qmake "$pro" || exit 1
+                "$SPIERS_QMAKE" "$pro" || exit 1
             fi
         fi
         spiers_make "$@"

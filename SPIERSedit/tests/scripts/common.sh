@@ -8,6 +8,8 @@
 #                     tests are built in $SPIERS_BUILD_DIR/tests, the application in .../edit
 #   SPIERS_JOBS       parallel compile jobs [number of processors]
 #   QTDIR             Qt kit folder, the one holding bin/qmake [qmake found on PATH]
+#   SPIERS_QMAKE      qmake to run on Linux and macOS [QTDIR/bin/qmake, else qmake6 or qmake on PATH;
+#                     Ubuntu's qt6-base-dev installs Qt 6's as qmake6]
 #   SPIERS_PYTHON     Python 3 for the slot check [python on Windows, python3 elsewhere]
 # Windows (Git Bash) only, passed on to qtenv.bat:
 #   SPIERS_VCVARS     vcvars64.bat of Visual Studio [VS 2022 Community]
@@ -46,6 +48,13 @@ if [ "$SPIERS_WINDOWS" = 1 ]; then
 elif [ -n "$QTDIR" ]; then
     PATH="$QTDIR/bin:$PATH"
     export PATH
+fi
+if [ "$SPIERS_WINDOWS" != 1 ] && [ -z "$SPIERS_QMAKE" ]; then
+    if [ -n "$QTDIR" ] && [ -x "$QTDIR/bin/qmake" ]; then
+        SPIERS_QMAKE="$QTDIR/bin/qmake"
+    else
+        SPIERS_QMAKE="$(command -v qmake6 || command -v qmake || echo qmake)"
+    fi
 fi
 
 # Run a build command (qmake, jom, make) with the compiler set up: on Windows through

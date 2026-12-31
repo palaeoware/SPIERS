@@ -46,7 +46,8 @@ this section has the detail. Large mechanical changes use the scripts in `tools/
 ## The test scripts
 
 `SPIERSedit/tests/scripts/` holds the Bash scripts used for every check on `foundation-cleanup`. They run in Git Bash
-on Windows (MSVC) and in any shell on Linux and macOS, and print short summary lines so a person or an AI agent can
+on Windows (MSVC); they are written to work in a Linux or macOS shell too, but have only been tested on Windows
+so far (set `SPIERS_QMAKE` if Qt 6's qmake is not found). They print short summary lines so a person or an AI agent can
 see at once whether a change passes.
 
 | Script | Does |

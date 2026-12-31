@@ -16,8 +16,10 @@ in [`.claude/rules/qmake-build.md`](../../.claude/rules/qmake-build.md) (Manual 
 ## Quick start
 
 You need what SPIERSedit itself needs (Qt 6, OpenCV; on Windows Visual Studio 2022), plus Git Bash on
-Windows (it comes with Git for Windows) and Python 3 for one of the checks. From the repository root, in
-Git Bash (Windows) or a terminal (Linux, macOS):
+Windows (it comes with Git for Windows) and Python 3 for one of the checks. The scripts have been tested on
+Windows; they are written for Linux and macOS too (untested there so far: if qmake is not found or is Qt 5's,
+set `QTDIR` or `SPIERS_QMAKE`, for example `SPIERS_QMAKE=qmake6` on Ubuntu). From the repository root, in Git
+Bash (Windows) or a terminal:
 
 ```bash
 export SPIERS_BUILD_DIR=$HOME/spiers-build        # where to build; outside the source tree
