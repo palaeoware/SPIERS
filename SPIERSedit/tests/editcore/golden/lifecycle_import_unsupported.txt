@@ -1,0 +1,4 @@
+version 0: Message: Import from this version of SPIERS not implemented - convert to most recent VB version, then try again
+version 2: Message: Import from this version of SPIERS (file version 2) not implemented - convert to most recent VB version, then try again
+version 3: Message: ERROR - file version 3 not supported
+version 7: Message: Settings file is version -7 - too recent for this version of SPIERSedit, sorry!

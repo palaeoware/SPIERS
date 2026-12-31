@@ -1,0 +1,425 @@
+== preset
+Status: Not trained, no sample
+Row 0: off | intensity | grey |  |  | -
+Row 1: on | gaussian | grey | 2D | Sigma=2 | -
+Row 2: on | gaussian | grey | 2D | Sigma=4 | -
+Row 3: on | gradient | grey | 2D | sigma=2 | -
+Row 4: on | contrast | grey | 2D | sigma=2 | -
+Row 5: off | square | grey |  |  | -
+Row 6: on | variance | grey | 2D | Radius=4 | -
+Row 7: on | variance | grey | 2D | Radius=8 | -
+Row 8: off | intensity | r |  |  | -
+Row 9: on | gaussian | r | 2D | Sigma=2 | -
+Row 10: on | gaussian | r | 2D | Sigma=4 | -
+Row 11: on | gradient | r | 2D | sigma=2 | -
+Row 12: on | contrast | r | 2D | sigma=2 | -
+Row 13: off | square | r |  |  | -
+Row 14: on | variance | r | 2D | Radius=4 | -
+Row 15: on | variance | r | 2D | Radius=8 | -
+Row 16: off | intensity | g |  |  | -
+Row 17: on | gaussian | g | 2D | Sigma=2 | -
+Row 18: on | gaussian | g | 2D | Sigma=4 | -
+Row 19: on | gradient | g | 2D | sigma=2 | -
+Row 20: on | contrast | g | 2D | sigma=2 | -
+Row 21: off | square | g |  |  | -
+Row 22: on | variance | g | 2D | Radius=4 | -
+Row 23: on | variance | g | 2D | Radius=8 | -
+Row 24: off | intensity | b |  |  | -
+Row 25: on | gaussian | b | 2D | Sigma=2 | -
+Row 26: on | gaussian | b | 2D | Sigma=4 | -
+Row 27: on | gradient | b | 2D | sigma=2 | -
+Row 28: on | contrast | b | 2D | sigma=2 | -
+Row 29: off | square | b |  |  | -
+Row 30: on | variance | b | 2D | Radius=4 | -
+Row 31: on | variance | b | 2D | Radius=8 | -
+Row 32: on | intensity | r-g |  |  | -
+Row 33: on | gaussian | r-g | 2D | Sigma=2 | -
+Row 34: on | gradient | r-g | 2D | sigma=2 | -
+Row 35: on | contrast | r-g | 2D | sigma=2 | -
+Row 36: off | square | r-g |  |  | -
+Row 37: on | variance | r-g | 2D | Radius=4 | -
+Row 38: on | variance | r-g | 2D | Radius=8 | -
+Row 39: on | intensity | g-b |  |  | -
+Row 40: on | gaussian | g-b | 2D | Sigma=2 | -
+Row 41: on | gradient | g-b | 2D | sigma=2 | -
+Row 42: on | contrast | g-b | 2D | sigma=2 | -
+Row 43: off | square | g-b |  |  | -
+Row 44: on | variance | g-b | 2D | Radius=4 | -
+Row 45: on | variance | g-b | 2D | Radius=8 | -
+Row 46: on | gaussian | grey | 3D | Sigma=2 | -
+Row 47: on | gaussian | grey | 3D | Sigma=4 | -
+Row 48: off | gaussian | grey | 2D | Sigma=8 | -
+Row 49: on | gaussian | grey | 3D | Sigma=8 | -
+Row 50: on | gradient | grey | 3D | sigma=2 | -
+== second preset refused
+Status: Not trained, no sample
+Row 0: off | intensity | grey |  |  | -
+Row 1: on | gaussian | grey | 2D | Sigma=2 | -
+Row 2: on | gaussian | grey | 2D | Sigma=4 | -
+Row 3: on | gradient | grey | 2D | sigma=2 | -
+Row 4: on | contrast | grey | 2D | sigma=2 | -
+Row 5: off | square | grey |  |  | -
+Row 6: on | variance | grey | 2D | Radius=4 | -
+Row 7: on | variance | grey | 2D | Radius=8 | -
+Row 8: off | intensity | r |  |  | -
+Row 9: on | gaussian | r | 2D | Sigma=2 | -
+Row 10: on | gaussian | r | 2D | Sigma=4 | -
+Row 11: on | gradient | r | 2D | sigma=2 | -
+Row 12: on | contrast | r | 2D | sigma=2 | -
+Row 13: off | square | r |  |  | -
+Row 14: on | variance | r | 2D | Radius=4 | -
+Row 15: on | variance | r | 2D | Radius=8 | -
+Row 16: off | intensity | g |  |  | -
+Row 17: on | gaussian | g | 2D | Sigma=2 | -
+Row 18: on | gaussian | g | 2D | Sigma=4 | -
+Row 19: on | gradient | g | 2D | sigma=2 | -
+Row 20: on | contrast | g | 2D | sigma=2 | -
+Row 21: off | square | g |  |  | -
+Row 22: on | variance | g | 2D | Radius=4 | -
+Row 23: on | variance | g | 2D | Radius=8 | -
+Row 24: off | intensity | b |  |  | -
+Row 25: on | gaussian | b | 2D | Sigma=2 | -
+Row 26: on | gaussian | b | 2D | Sigma=4 | -
+Row 27: on | gradient | b | 2D | sigma=2 | -
+Row 28: on | contrast | b | 2D | sigma=2 | -
+Row 29: off | square | b |  |  | -
+Row 30: on | variance | b | 2D | Radius=4 | -
+Row 31: on | variance | b | 2D | Radius=8 | -
+Row 32: on | intensity | r-g |  |  | -
+Row 33: on | gaussian | r-g | 2D | Sigma=2 | -
+Row 34: on | gradient | r-g | 2D | sigma=2 | -
+Row 35: on | contrast | r-g | 2D | sigma=2 | -
+Row 36: off | square | r-g |  |  | -
+Row 37: on | variance | r-g | 2D | Radius=4 | -
+Row 38: on | variance | r-g | 2D | Radius=8 | -
+Row 39: on | intensity | g-b |  |  | -
+Row 40: on | gaussian | g-b | 2D | Sigma=2 | -
+Row 41: on | gradient | g-b | 2D | sigma=2 | -
+Row 42: on | contrast | g-b | 2D | sigma=2 | -
+Row 43: off | square | g-b |  |  | -
+Row 44: on | variance | g-b | 2D | Radius=4 | -
+Row 45: on | variance | g-b | 2D | Radius=8 | -
+Row 46: on | gaussian | grey | 3D | Sigma=2 | -
+Row 47: on | gaussian | grey | 3D | Sigma=4 | -
+Row 48: off | gaussian | grey | 2D | Sigma=8 | -
+Row 49: on | gaussian | grey | 3D | Sigma=8 | -
+Row 50: on | gradient | grey | 3D | sigma=2 | -
+== second preset accepted
+Status: Not trained, no sample
+Row 0: off | intensity | grey |  |  | -
+Row 1: on | gaussian | grey | 2D | Sigma=2 | -
+Row 2: on | gaussian | grey | 2D | Sigma=4 | -
+Row 3: on | gradient | grey | 2D | sigma=2 | -
+Row 4: on | contrast | grey | 2D | sigma=2 | -
+Row 5: off | square | grey |  |  | -
+Row 6: on | variance | grey | 2D | Radius=4 | -
+Row 7: on | variance | grey | 2D | Radius=8 | -
+Row 8: off | intensity | r |  |  | -
+Row 9: on | gaussian | r | 2D | Sigma=2 | -
+Row 10: on | gaussian | r | 2D | Sigma=4 | -
+Row 11: on | gradient | r | 2D | sigma=2 | -
+Row 12: on | contrast | r | 2D | sigma=2 | -
+Row 13: off | square | r |  |  | -
+Row 14: on | variance | r | 2D | Radius=4 | -
+Row 15: on | variance | r | 2D | Radius=8 | -
+Row 16: off | intensity | g |  |  | -
+Row 17: on | gaussian | g | 2D | Sigma=2 | -
+Row 18: on | gaussian | g | 2D | Sigma=4 | -
+Row 19: on | gradient | g | 2D | sigma=2 | -
+Row 20: on | contrast | g | 2D | sigma=2 | -
+Row 21: off | square | g |  |  | -
+Row 22: on | variance | g | 2D | Radius=4 | -
+Row 23: on | variance | g | 2D | Radius=8 | -
+Row 24: off | intensity | b |  |  | -
+Row 25: on | gaussian | b | 2D | Sigma=2 | -
+Row 26: on | gaussian | b | 2D | Sigma=4 | -
+Row 27: on | gradient | b | 2D | sigma=2 | -
+Row 28: on | contrast | b | 2D | sigma=2 | -
+Row 29: off | square | b |  |  | -
+Row 30: on | variance | b | 2D | Radius=4 | -
+Row 31: on | variance | b | 2D | Radius=8 | -
+Row 32: on | intensity | r-g |  |  | -
+Row 33: on | gaussian | r-g | 2D | Sigma=2 | -
+Row 34: on | gradient | r-g | 2D | sigma=2 | -
+Row 35: on | contrast | r-g | 2D | sigma=2 | -
+Row 36: off | square | r-g |  |  | -
+Row 37: on | variance | r-g | 2D | Radius=4 | -
+Row 38: on | variance | r-g | 2D | Radius=8 | -
+Row 39: on | intensity | g-b |  |  | -
+Row 40: on | gaussian | g-b | 2D | Sigma=2 | -
+Row 41: on | gradient | g-b | 2D | sigma=2 | -
+Row 42: on | contrast | g-b | 2D | sigma=2 | -
+Row 43: off | square | g-b |  |  | -
+Row 44: on | variance | g-b | 2D | Radius=4 | -
+Row 45: on | variance | g-b | 2D | Radius=8 | -
+Row 46: on | gaussian | grey | 3D | Sigma=2 | -
+Row 47: on | gaussian | grey | 3D | Sigma=4 | -
+Row 48: off | gaussian | grey | 2D | Sigma=8 | -
+Row 49: on | gaussian | grey | 3D | Sigma=8 | -
+Row 50: on | gradient | grey | 3D | sigma=2 | -
+== trained
+Status: Trained on 1089 samples (560,529) slices 3-10
+Row 0: off | intensity | grey |  |  | -
+Row 1: on | gaussian | grey | 2D | Sigma=2 | importance
+Row 2: on | gaussian | grey | 2D | Sigma=4 | importance
+Row 3: on | gradient | grey | 2D | sigma=2 | importance
+Row 4: on | contrast | grey | 2D | sigma=2 | importance
+Row 5: off | square | grey |  |  | -
+Row 6: on | variance | grey | 2D | Radius=4 | importance
+Row 7: on | variance | grey | 2D | Radius=8 | importance
+Row 8: off | intensity | r |  |  | -
+Row 9: on | gaussian | r | 2D | Sigma=2 | importance
+Row 10: on | gaussian | r | 2D | Sigma=4 | importance
+Row 11: on | gradient | r | 2D | sigma=2 | importance
+Row 12: on | contrast | r | 2D | sigma=2 | importance
+Row 13: off | square | r |  |  | -
+Row 14: on | variance | r | 2D | Radius=4 | importance
+Row 15: on | variance | r | 2D | Radius=8 | importance
+Row 16: off | intensity | g |  |  | -
+Row 17: on | gaussian | g | 2D | Sigma=2 | importance
+Row 18: on | gaussian | g | 2D | Sigma=4 | importance
+Row 19: on | gradient | g | 2D | sigma=2 | importance
+Row 20: on | contrast | g | 2D | sigma=2 | importance
+Row 21: off | square | g |  |  | -
+Row 22: on | variance | g | 2D | Radius=4 | importance
+Row 23: on | variance | g | 2D | Radius=8 | importance
+Row 24: off | intensity | b |  |  | -
+Row 25: on | gaussian | b | 2D | Sigma=2 | importance
+Row 26: on | gaussian | b | 2D | Sigma=4 | importance
+Row 27: on | gradient | b | 2D | sigma=2 | importance
+Row 28: on | contrast | b | 2D | sigma=2 | importance
+Row 29: off | square | b |  |  | -
+Row 30: on | variance | b | 2D | Radius=4 | importance
+Row 31: on | variance | b | 2D | Radius=8 | importance
+Row 32: on | intensity | r-g |  |  | importance
+Row 33: on | gaussian | r-g | 2D | Sigma=2 | importance
+Row 34: on | gradient | r-g | 2D | sigma=2 | importance
+Row 35: on | contrast | r-g | 2D | sigma=2 | importance
+Row 36: off | square | r-g |  |  | -
+Row 37: on | variance | r-g | 2D | Radius=4 | importance
+Row 38: on | variance | r-g | 2D | Radius=8 | importance
+Row 39: on | intensity | g-b |  |  | importance
+Row 40: on | gaussian | g-b | 2D | Sigma=2 | importance
+Row 41: on | gradient | g-b | 2D | sigma=2 | importance
+Row 42: on | contrast | g-b | 2D | sigma=2 | importance
+Row 43: off | square | g-b |  |  | -
+Row 44: on | variance | g-b | 2D | Radius=4 | importance
+Row 45: on | variance | g-b | 2D | Radius=8 | importance
+Row 46: on | gaussian | grey | 3D | Sigma=2 | importance
+Row 47: on | gaussian | grey | 3D | Sigma=4 | importance
+Row 48: off | gaussian | grey | 2D | Sigma=8 | -
+Row 49: on | gaussian | grey | 3D | Sigma=8 | importance
+Row 50: on | gradient | grey | 3D | sigma=2 | importance
+== second feature deactivated
+Status: Not trained, no sample
+Row 0: off | intensity | grey |  |  | -
+Row 1: off | gaussian | grey | 2D | Sigma=2 | importance
+Row 2: on | gaussian | grey | 2D | Sigma=4 | importance
+Row 3: on | gradient | grey | 2D | sigma=2 | importance
+Row 4: on | contrast | grey | 2D | sigma=2 | importance
+Row 5: off | square | grey |  |  | -
+Row 6: on | variance | grey | 2D | Radius=4 | importance
+Row 7: on | variance | grey | 2D | Radius=8 | importance
+Row 8: off | intensity | r |  |  | -
+Row 9: on | gaussian | r | 2D | Sigma=2 | importance
+Row 10: on | gaussian | r | 2D | Sigma=4 | importance
+Row 11: on | gradient | r | 2D | sigma=2 | importance
+Row 12: on | contrast | r | 2D | sigma=2 | importance
+Row 13: off | square | r |  |  | -
+Row 14: on | variance | r | 2D | Radius=4 | importance
+Row 15: on | variance | r | 2D | Radius=8 | importance
+Row 16: off | intensity | g |  |  | -
+Row 17: on | gaussian | g | 2D | Sigma=2 | importance
+Row 18: on | gaussian | g | 2D | Sigma=4 | importance
+Row 19: on | gradient | g | 2D | sigma=2 | importance
+Row 20: on | contrast | g | 2D | sigma=2 | importance
+Row 21: off | square | g |  |  | -
+Row 22: on | variance | g | 2D | Radius=4 | importance
+Row 23: on | variance | g | 2D | Radius=8 | importance
+Row 24: off | intensity | b |  |  | -
+Row 25: on | gaussian | b | 2D | Sigma=2 | importance
+Row 26: on | gaussian | b | 2D | Sigma=4 | importance
+Row 27: on | gradient | b | 2D | sigma=2 | importance
+Row 28: on | contrast | b | 2D | sigma=2 | importance
+Row 29: off | square | b |  |  | -
+Row 30: on | variance | b | 2D | Radius=4 | importance
+Row 31: on | variance | b | 2D | Radius=8 | importance
+Row 32: on | intensity | r-g |  |  | importance
+Row 33: on | gaussian | r-g | 2D | Sigma=2 | importance
+Row 34: on | gradient | r-g | 2D | sigma=2 | importance
+Row 35: on | contrast | r-g | 2D | sigma=2 | importance
+Row 36: off | square | r-g |  |  | -
+Row 37: on | variance | r-g | 2D | Radius=4 | importance
+Row 38: on | variance | r-g | 2D | Radius=8 | importance
+Row 39: on | intensity | g-b |  |  | importance
+Row 40: on | gaussian | g-b | 2D | Sigma=2 | importance
+Row 41: on | gradient | g-b | 2D | sigma=2 | importance
+Row 42: on | contrast | g-b | 2D | sigma=2 | importance
+Row 43: off | square | g-b |  |  | -
+Row 44: on | variance | g-b | 2D | Radius=4 | importance
+Row 45: on | variance | g-b | 2D | Radius=8 | importance
+Row 46: on | gaussian | grey | 3D | Sigma=2 | importance
+Row 47: on | gaussian | grey | 3D | Sigma=4 | importance
+Row 48: off | gaussian | grey | 2D | Sigma=8 | -
+Row 49: on | gaussian | grey | 3D | Sigma=8 | importance
+Row 50: on | gradient | grey | 3D | sigma=2 | importance
+== last feature deleted
+Status: Not trained, no sample
+Row 0: off | intensity | grey |  |  | -
+Row 1: off | gaussian | grey | 2D | Sigma=2 | importance
+Row 2: on | gaussian | grey | 2D | Sigma=4 | importance
+Row 3: on | gradient | grey | 2D | sigma=2 | importance
+Row 4: on | contrast | grey | 2D | sigma=2 | importance
+Row 5: off | square | grey |  |  | -
+Row 6: on | variance | grey | 2D | Radius=4 | importance
+Row 7: on | variance | grey | 2D | Radius=8 | importance
+Row 8: off | intensity | r |  |  | -
+Row 9: on | gaussian | r | 2D | Sigma=2 | importance
+Row 10: on | gaussian | r | 2D | Sigma=4 | importance
+Row 11: on | gradient | r | 2D | sigma=2 | importance
+Row 12: on | contrast | r | 2D | sigma=2 | importance
+Row 13: off | square | r |  |  | -
+Row 14: on | variance | r | 2D | Radius=4 | importance
+Row 15: on | variance | r | 2D | Radius=8 | importance
+Row 16: off | intensity | g |  |  | -
+Row 17: on | gaussian | g | 2D | Sigma=2 | importance
+Row 18: on | gaussian | g | 2D | Sigma=4 | importance
+Row 19: on | gradient | g | 2D | sigma=2 | importance
+Row 20: on | contrast | g | 2D | sigma=2 | importance
+Row 21: off | square | g |  |  | -
+Row 22: on | variance | g | 2D | Radius=4 | importance
+Row 23: on | variance | g | 2D | Radius=8 | importance
+Row 24: off | intensity | b |  |  | -
+Row 25: on | gaussian | b | 2D | Sigma=2 | importance
+Row 26: on | gaussian | b | 2D | Sigma=4 | importance
+Row 27: on | gradient | b | 2D | sigma=2 | importance
+Row 28: on | contrast | b | 2D | sigma=2 | importance
+Row 29: off | square | b |  |  | -
+Row 30: on | variance | b | 2D | Radius=4 | importance
+Row 31: on | variance | b | 2D | Radius=8 | importance
+Row 32: on | intensity | r-g |  |  | importance
+Row 33: on | gaussian | r-g | 2D | Sigma=2 | importance
+Row 34: on | gradient | r-g | 2D | sigma=2 | importance
+Row 35: on | contrast | r-g | 2D | sigma=2 | importance
+Row 36: off | square | r-g |  |  | -
+Row 37: on | variance | r-g | 2D | Radius=4 | importance
+Row 38: on | variance | r-g | 2D | Radius=8 | importance
+Row 39: on | intensity | g-b |  |  | importance
+Row 40: on | gaussian | g-b | 2D | Sigma=2 | importance
+Row 41: on | gradient | g-b | 2D | sigma=2 | importance
+Row 42: on | contrast | g-b | 2D | sigma=2 | importance
+Row 43: off | square | g-b |  |  | -
+Row 44: on | variance | g-b | 2D | Radius=4 | importance
+Row 45: on | variance | g-b | 2D | Radius=8 | importance
+Row 46: on | gaussian | grey | 3D | Sigma=2 | importance
+Row 47: on | gaussian | grey | 3D | Sigma=4 | importance
+Row 48: off | gaussian | grey | 2D | Sigma=8 | -
+Row 49: on | gaussian | grey | 3D | Sigma=8 | importance
+== feature set loaded
+Status: Not trained, no sample
+Row 0: off | intensity | grey |  |  | -
+Row 1: on | gaussian | grey | 2D | Sigma=2 | -
+Row 2: on | gaussian | grey | 2D | Sigma=4 | -
+Row 3: on | gradient | grey | 2D | sigma=2 | -
+Row 4: on | contrast | grey | 2D | sigma=2 | -
+Row 5: off | square | grey |  |  | -
+Row 6: on | variance | grey | 2D | Radius=4 | -
+Row 7: on | variance | grey | 2D | Radius=8 | -
+Row 8: off | intensity | r |  |  | -
+Row 9: on | gaussian | r | 2D | Sigma=2 | -
+Row 10: on | gaussian | r | 2D | Sigma=4 | -
+Row 11: on | gradient | r | 2D | sigma=2 | -
+Row 12: on | contrast | r | 2D | sigma=2 | -
+Row 13: off | square | r |  |  | -
+Row 14: on | variance | r | 2D | Radius=4 | -
+Row 15: on | variance | r | 2D | Radius=8 | -
+Row 16: off | intensity | g |  |  | -
+Row 17: on | gaussian | g | 2D | Sigma=2 | -
+Row 18: on | gaussian | g | 2D | Sigma=4 | -
+Row 19: on | gradient | g | 2D | sigma=2 | -
+Row 20: on | contrast | g | 2D | sigma=2 | -
+Row 21: off | square | g |  |  | -
+Row 22: on | variance | g | 2D | Radius=4 | -
+Row 23: on | variance | g | 2D | Radius=8 | -
+Row 24: off | intensity | b |  |  | -
+Row 25: on | gaussian | b | 2D | Sigma=2 | -
+Row 26: on | gaussian | b | 2D | Sigma=4 | -
+Row 27: on | gradient | b | 2D | sigma=2 | -
+Row 28: on | contrast | b | 2D | sigma=2 | -
+Row 29: off | square | b |  |  | -
+Row 30: on | variance | b | 2D | Radius=4 | -
+Row 31: on | variance | b | 2D | Radius=8 | -
+Row 32: on | intensity | r-g |  |  | -
+Row 33: on | gaussian | r-g | 2D | Sigma=2 | -
+Row 34: on | gradient | r-g | 2D | sigma=2 | -
+Row 35: on | contrast | r-g | 2D | sigma=2 | -
+Row 36: off | square | r-g |  |  | -
+Row 37: on | variance | r-g | 2D | Radius=4 | -
+Row 38: on | variance | r-g | 2D | Radius=8 | -
+Row 39: on | intensity | g-b |  |  | -
+Row 40: on | gaussian | g-b | 2D | Sigma=2 | -
+Row 41: on | gradient | g-b | 2D | sigma=2 | -
+Row 42: on | contrast | g-b | 2D | sigma=2 | -
+Row 43: off | square | g-b |  |  | -
+Row 44: on | variance | g-b | 2D | Radius=4 | -
+Row 45: on | variance | g-b | 2D | Radius=8 | -
+Row 46: on | gaussian | grey | 3D | Sigma=2 | -
+Row 47: on | gaussian | grey | 3D | Sigma=4 | -
+Row 48: off | gaussian | grey | 2D | Sigma=8 | -
+Row 49: on | gaussian | grey | 3D | Sigma=8 | -
+Row 50: on | gradient | grey | 3D | sigma=2 | -
+== generated on slices 2 and 6
+Status: Trained on 1089 samples (560,529) slices 3-10
+Row 0: off | intensity | grey |  |  | -
+Row 1: on | gaussian | grey | 2D | Sigma=2 | importance
+Row 2: on | gaussian | grey | 2D | Sigma=4 | importance
+Row 3: on | gradient | grey | 2D | sigma=2 | importance
+Row 4: on | contrast | grey | 2D | sigma=2 | importance
+Row 5: off | square | grey |  |  | -
+Row 6: on | variance | grey | 2D | Radius=4 | importance
+Row 7: on | variance | grey | 2D | Radius=8 | importance
+Row 8: off | intensity | r |  |  | -
+Row 9: on | gaussian | r | 2D | Sigma=2 | importance
+Row 10: on | gaussian | r | 2D | Sigma=4 | importance
+Row 11: on | gradient | r | 2D | sigma=2 | importance
+Row 12: on | contrast | r | 2D | sigma=2 | importance
+Row 13: off | square | r |  |  | -
+Row 14: on | variance | r | 2D | Radius=4 | importance
+Row 15: on | variance | r | 2D | Radius=8 | importance
+Row 16: off | intensity | g |  |  | -
+Row 17: on | gaussian | g | 2D | Sigma=2 | importance
+Row 18: on | gaussian | g | 2D | Sigma=4 | importance
+Row 19: on | gradient | g | 2D | sigma=2 | importance
+Row 20: on | contrast | g | 2D | sigma=2 | importance
+Row 21: off | square | g |  |  | -
+Row 22: on | variance | g | 2D | Radius=4 | importance
+Row 23: on | variance | g | 2D | Radius=8 | importance
+Row 24: off | intensity | b |  |  | -
+Row 25: on | gaussian | b | 2D | Sigma=2 | importance
+Row 26: on | gaussian | b | 2D | Sigma=4 | importance
+Row 27: on | gradient | b | 2D | sigma=2 | importance
+Row 28: on | contrast | b | 2D | sigma=2 | importance
+Row 29: off | square | b |  |  | -
+Row 30: on | variance | b | 2D | Radius=4 | importance
+Row 31: on | variance | b | 2D | Radius=8 | importance
+Row 32: on | intensity | r-g |  |  | importance
+Row 33: on | gaussian | r-g | 2D | Sigma=2 | importance
+Row 34: on | gradient | r-g | 2D | sigma=2 | importance
+Row 35: on | contrast | r-g | 2D | sigma=2 | importance
+Row 36: off | square | r-g |  |  | -
+Row 37: on | variance | r-g | 2D | Radius=4 | importance
+Row 38: on | variance | r-g | 2D | Radius=8 | importance
+Row 39: on | intensity | g-b |  |  | importance
+Row 40: on | gaussian | g-b | 2D | Sigma=2 | importance
+Row 41: on | gradient | g-b | 2D | sigma=2 | importance
+Row 42: on | contrast | g-b | 2D | sigma=2 | importance
+Row 43: off | square | g-b |  |  | -
+Row 44: on | variance | g-b | 2D | Radius=4 | importance
+Row 45: on | variance | g-b | 2D | Radius=8 | importance
+Row 46: on | gaussian | grey | 3D | Sigma=2 | importance
+Row 47: on | gaussian | grey | 3D | Sigma=4 | importance
+Row 48: off | gaussian | grey | 2D | Sigma=8 | -
+Row 49: on | gaussian | grey | 3D | Sigma=8 | importance
+Row 50: on | gradient | grey | 3D | sigma=2 | importance
+Changed: Slice[2] Slice[6]
+Feature cache files kept: some

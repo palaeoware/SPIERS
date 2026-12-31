@@ -113,6 +113,50 @@ private:
 
 /**
  *
+ * Interrupts the next progress dialog that is shown, the way a user does:
+ * once it is visible, an Escape key press or a close request (the title bar's
+ * close button) is queued through the window system, so it arrives only if
+ * the dialog's loop lets user input through.
+ *
+ **/
+class ProgressInterrupter : public QObject
+{
+public:
+    explicit ProgressInterrupter(bool closeButton = false);
+
+    /// Whether the key press or close request has been sent
+    bool sent() const;
+
+private:
+    QTimer m_timer;
+    bool m_closeButton;
+    bool m_sent = false;
+};
+
+/**
+ *
+ * Holds a file open so that nothing else can open it, until released or
+ * destroyed (Windows only: elsewhere held() is false).
+ *
+ **/
+class ExclusiveHold
+{
+public:
+    explicit ExclusiveHold(const QString &path);
+    ~ExclusiveHold();
+    ExclusiveHold(const ExclusiveHold &) = delete;
+    ExclusiveHold &operator=(const ExclusiveHold &) = delete;
+    /// Whether the file is held
+    bool held() const;
+    /// Lets the file go
+    void release();
+
+private:
+    void *m_handle = nullptr; /// The open file (a Windows HANDLE), or nullptr
+};
+
+/**
+ *
  * Creates and drives one real, hidden-as-possible SPIERSedit MainWindow.
  *
  * All operations go through the same code the user interface runs (menu
@@ -125,6 +169,9 @@ class Harness
 public:
     /// Build the MainWindow once per process; safe to call repeatedly
     static MainWindow *window();
+
+    /// The menus and docks that were enabled when the window was built, before any project was open (object names)
+    static QStringList enabledBeforeAnyProject();
 
     /// Root folder for this run's datasets (deleted at the end of the run)
     static QString workRoot();
@@ -140,6 +187,9 @@ public:
 
     /// Save the open project through File > Save
     static void saveProject();
+
+    /// Answer File > Import's two dialogs: the slice files @p files, then the new dataset's name @p name
+    static void answerImportDialogs(const QStringList &files, const QString &name);
 
     /// Move to @p slice (0-based) through the slice position spin box
     static void gotoSlice(int slice);
@@ -167,6 +217,16 @@ public:
 
     /// Pick generation tab @p tab (0 linear, 2 range, 3 local contrast) and press Generate
     static void pressGenerate(int tab);
+
+    /**
+     *
+     * Calls the main window's slot @p slot (no arguments), or the slot of
+     * that name on one of its panels (a child whose class name ends in
+     * "Panel"), directly. A slot found nowhere, or on more than one panel,
+     * fails the test: a slot that moved is never skipped silently.
+     *
+     **/
+    static bool invokeWindowSlot(const char *slot);
 
     /// Hash of the in-memory buffers of the current slice: every grey array image, the masks and the locks
     static QString currentSliceFingerprint();

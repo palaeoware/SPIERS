@@ -67,7 +67,7 @@ QString & reference;   // wrong
 
 ## Braces — Non-Attached Style
 
-Opening braces go on a **new line** for all constructs (classes, functions, control flow):
+Opening braces go on a **new line** for all constructs (classes, functions, control flow), except namespaces:
 ```cpp
 void MyClass::myFunction()
 {
@@ -79,6 +79,17 @@ void MyClass::myFunction()
     {
         doSomethingElse();
     }
+}
+```
+
+A namespace's brace is attached, as AStyle's `--attach-namespaces` (in each app's `.astylerc`) writes it:
+```cpp
+namespace {
+
+void helper()
+{
+}
+
 }
 ```
 
@@ -236,7 +247,7 @@ enum class EditMode
 
 - 4-space indentation, no tabs.
 - Each app directory has an `.astylerc` for AStyle; run it before committing.
-- Follow the non-attached brace style shown above — do not mix styles within a file.
+- Follow the brace style shown above (attached for namespaces only) — do not mix styles within a file.
 
 ---
 

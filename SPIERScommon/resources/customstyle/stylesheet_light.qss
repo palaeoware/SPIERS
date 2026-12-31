@@ -105,6 +105,14 @@ QMenu::item:selected {
     color: #1A1A1A;
 }
 
+/* A checked item with an icon (the editing modes) has no tick: frame the icon,
+   as a checked toolbar button is framed. */
+QMenu::icon:checked {
+    background-color: #D6E6F7;
+    border: 1px solid #1F5799;
+    border-radius: 2px;
+}
+
 QMenu::separator {
     height: 1px;
     background: #D0D0D0;

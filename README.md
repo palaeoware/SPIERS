@@ -80,7 +80,7 @@ SPIERS may be compiled using QT from the source code or installed from the binar
 
   Repeat for SPIERSalign64.exe, SPIERSview64.exe and SPIERScrashhandler64.exe, and keep the OpenCV DLL (`opencv_world4xxx.dll`) next to SPIERSedit64.exe. The Windows installer is made with Inno Setup from `inno/SPIERSinstaller.iss`, which packs everything in `inno/bin`.
 
-8. (Optional) SPIERSedit has regression tests in `SPIERSedit/tests/tests.pro`. They are not part of `SPIERS.pro`; open and build them separately.
+8. (Optional) SPIERSedit has regression tests in `SPIERSedit/tests/tests.pro`. They are not part of `SPIERS.pro`. The scripts in `SPIERSedit/tests/scripts/` build and run them from Git Bash; see [SPIERSedit/tests/README.md](SPIERSedit/tests/README.md).
 
 #### Ubuntu 22.04/24.04 64-bit - QT v6.x and OpenCV 4.10.0 using GCC (64-bit)
 
@@ -174,6 +174,10 @@ _____
 ## 6. Contributing to the code
 
 Contribution to the code in this repository is welcome. Please read the [Repository Contribution](https://github.com/palaeoware/repoconventions) document for information on our licencing, code of conduct, coding style, and repository structure before submitting any code updates.
+
+- **Tests:** before submitting a change to SPIERSedit, run its full check (`SPIERSedit/tests/scripts/fullcheck.sh`), which builds and runs the regression tests under several conditions. How to set it up and read its output: [SPIERSedit/tests/README.md](SPIERSedit/tests/README.md).
+- **Refactoring tools:** scripts for large mechanical changes (renaming across many files, camelCase names with clang-tidy, making members private, clean-ups) are in [tools/refactor/](tools/refactor/README.md).
+- **Notes for developers and AI agents:** the working rules (architecture, testing method, conventions, and how SPIERSedit was refactored) are in `.claude/rules/`, listed in [CLAUDE.md](CLAUDE.md).
 
 _____
 

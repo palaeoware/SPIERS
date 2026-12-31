@@ -15,12 +15,14 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "guistate.h"
-#include "paintbrush.h"
-#include "curves.h"
+#include "project/curve.h"
+#include "app/guistate.h"
+#include "gui/views/paintbrush.h"
+#include "processing/curves.h"
 #include "editcoretests.h"
-#include "globals.h"
-#include "mainwindow.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "project/segment.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -41,11 +43,11 @@ void TestExport::initTestCase()
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
 
     // Two segments and two masks so the export has more than one object to write.
-    requireProject()->segments()[0]->LinPercent[0] = 60;
-    requireProject()->segments()[0]->LinPercent[1] = 30;
-    requireProject()->segments()[0]->LinPercent[2] = 10;
+    requireProject()->segments()[0]->linPercent[0] = 60;
+    requireProject()->segments()[0]->linPercent[1] = 30;
+    requireProject()->segments()[0]->linPercent[2] = 10;
     Harness::pressGenerate(0);
-    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(10, PaintBrush::Shape::Square, 0);
@@ -73,11 +75,11 @@ QString TestExport::exportTo(const QString &fileName, bool legacy)
 {
     const QString path = m_root + QLatin1Char('/') + fileName;
     QFile::remove(path);
-    Harness::window()->actionUse_Old_Exporting_Code->setChecked(legacy);
+    Harness::window()->actionUseOldExportingCode->setChecked(legacy);
     DialogResponder::instance()->answerNextFileDialog(path);
-    QMetaObject::invokeMethod(Harness::window(), "on_actionOutput_SPIERSview_triggered", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_actionOutputSPIERSview_triggered");
     Harness::processEvents();
-    Harness::window()->actionUse_Old_Exporting_Code->setChecked(false);
+    Harness::window()->actionUseOldExportingCode->setChecked(false);
     return path;
 }
 
@@ -109,7 +111,7 @@ void TestExport::legacySpvExportMatchesGolden()
 void TestExport::measureVolumes()
 {
     DialogResponder::instance()->reset();
-    QMetaObject::invokeMethod(Harness::window(), "on_actionMeasure_Volumes_triggered", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_actionMeasureVolumes_triggered");
     Harness::processEvents();
     QStringList messages = DialogResponder::instance()->messages();
     QVERIFY2(!messages.isEmpty(), "Measure Volumes showed no result");
@@ -129,7 +131,7 @@ void TestExport::measureVolumes()
  **/
 void TestExport::spvExportWithSegmentCurve()
 {
-    QMetaObject::invokeMethod(Harness::window(), "on_Curve_Add_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_curveAdd_pressed");
     QCOMPARE(requireProject()->curveCount(), 1);
     requireProject()->setSelectedCurve(0);
     requireProject()->setCurrentMode(EditMode::Curve);
@@ -141,14 +143,14 @@ void TestExport::spvExportWithSegmentCurve()
         {
             guiState().setLastMouseX(point[0]);
             guiState().setLastMouseY(point[1] + slice);
-            AddNode();
+            addNode(*requireProject());
         }
     }
     Harness::gotoSlice(0);
     Curve *curve = requireProject()->curves()[0];
-    curve->Closed = true;
-    curve->Filled = true;
-    curve->Segment = 1;
+    curve->closed = true;
+    curve->filled = true;
+    curve->segment = 1;
     requireProject()->setCurvesDirty(true);
 
     QFile current(exportTo(QStringLiteral("curve_current.spv"), false));
@@ -169,13 +171,13 @@ void TestExport::spvExportWithSegmentCurve()
 void TestExport::outputSettingsReachExportAndFile()
 {
     MainWindow *window = Harness::window();
-    const bool mirrored = window->CheckMirror->isChecked();
-    window->FirstFile->setValue(3);
-    window->LastFile->setValue(10);
-    window->DownsampleXY->setValue(2);
-    window->DownsampleZ->setValue(2);
-    window->PixelSensitivity->setValue(2);
-    window->CheckMirror->setChecked(!mirrored);
+    const bool mirrored = window->outputSettingsPanel->checkMirror->isChecked();
+    window->outputSettingsPanel->firstFile->setValue(3);
+    window->outputSettingsPanel->lastFile->setValue(10);
+    window->outputSettingsPanel->downsampleXY->setValue(2);
+    window->outputSettingsPanel->downsampleZ->setValue(2);
+    window->outputSettingsPanel->pixelSensitivity->setValue(2);
+    window->outputSettingsPanel->checkMirror->setChecked(!mirrored);
 
     QStringList exported;
     for (bool legacy : {false, true})
@@ -192,19 +194,19 @@ void TestExport::outputSettingsReachExportAndFile()
     QVERIFY2(Harness::openProject(Harness::settingsFile(), &error), qPrintable(error));
     Harness::fixRandomColours(); // the curve added by spvExportWithSegmentCurve has a random colour
     VERIFY_GOLDEN(QStringLiteral("export_output_settings_reopened_state"), dumpProjectState(Harness::projectRoot()));
-    QCOMPARE(window->FirstFile->value(), 3);
-    QCOMPARE(window->LastFile->value(), 10);
-    QCOMPARE(window->DownsampleXY->value(), 2);
-    QCOMPARE(window->DownsampleZ->value(), 2);
-    QCOMPARE(window->PixelSensitivity->value(), 2);
-    QCOMPARE(window->CheckMirror->isChecked(), !mirrored);
+    QCOMPARE(window->outputSettingsPanel->firstFile->value(), 3);
+    QCOMPARE(window->outputSettingsPanel->lastFile->value(), 10);
+    QCOMPARE(window->outputSettingsPanel->downsampleXY->value(), 2);
+    QCOMPARE(window->outputSettingsPanel->downsampleZ->value(), 2);
+    QCOMPARE(window->outputSettingsPanel->pixelSensitivity->value(), 2);
+    QCOMPARE(window->outputSettingsPanel->checkMirror->isChecked(), !mirrored);
 
-    window->FirstFile->setValue(1);
-    window->LastFile->setValue(requireProject()->slices().fileCount);
-    window->DownsampleXY->setValue(1);
-    window->DownsampleZ->setValue(1);
-    window->PixelSensitivity->setValue(1);
-    window->CheckMirror->setChecked(mirrored);
+    window->outputSettingsPanel->firstFile->setValue(1);
+    window->outputSettingsPanel->lastFile->setValue(requireProject()->slices().fileCount);
+    window->outputSettingsPanel->downsampleXY->setValue(1);
+    window->outputSettingsPanel->downsampleZ->setValue(1);
+    window->outputSettingsPanel->pixelSensitivity->setValue(1);
+    window->outputSettingsPanel->checkMirror->setChecked(mirrored);
 }
 
 /**
@@ -227,12 +229,12 @@ void TestExport::spvExportStopsOnEscape()
             const QWidgetList widgets = QApplication::topLevelWidgets();
             for (QWidget *widget : widgets)
             {
-                if (widget->inherits("ExportSPV") && widget->isVisible() && widget->windowHandle())
+                if (widget->inherits("ExportSPVDialog") && widget->isVisible() && widget->windowHandle())
                 {
                     QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(widget->windowHandle(), QEvent::KeyPress, Qt::Key_Escape,
-                            Qt::NoModifier);
+                                                                                                         Qt::NoModifier);
                     QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(widget->windowHandle(), QEvent::KeyRelease, Qt::Key_Escape,
-                            Qt::NoModifier);
+                                                                                                         Qt::NoModifier);
                     *pressed = true;
                     presser.stop();
                     return;
@@ -257,7 +259,7 @@ void TestExport::spvExportStopsOnEscape()
     QFile reference(exportTo(QStringLiteral("reference.spv"), false));
     QVERIFY(reference.open(QIODevice::ReadOnly));
     lines << QStringLiteral("Next export written = %1, same as a plain export = %2")
-             .arg(QFile::exists(next)).arg(nextFile.readAll() == reference.readAll());
+          .arg(QFile::exists(next)).arg(nextFile.readAll() == reference.readAll());
 
     pressed = false;
     const QString legacy = exportPressingEscape(QStringLiteral("escaped_legacy.spv"), true, &pressed);

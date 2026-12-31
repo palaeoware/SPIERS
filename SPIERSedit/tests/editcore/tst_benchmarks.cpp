@@ -16,14 +16,14 @@
  */
 
 #include "editcoretests.h"
-#include "globals.h"
-#include "mainwindow.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
 #include "testharness.h"
 
 #include <QFile>
 #include <QTest>
 
-extern QImage GenerateThresh();
+extern QImage generateThresh(Project &project);
 
 /**
  *
@@ -68,7 +68,7 @@ void TestBenchmarks::displayComposite()
 {
     QBENCHMARK
     {
-        GenerateThresh();
+        generateThresh(*requireProject());
     }
 }
 
@@ -79,6 +79,6 @@ void TestBenchmarks::spvExport()
     {
         QFile::remove(path);
         DialogResponder::instance()->answerNextFileDialog(path);
-        QMetaObject::invokeMethod(Harness::window(), "on_actionOutput_SPIERSview_triggered", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_actionOutputSPIERSview_triggered");
     }
 }

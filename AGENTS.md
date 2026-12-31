@@ -36,6 +36,7 @@ SPIERS/
 ├── resources/               # Root-level logos and icons
 ├── docs/                    # Sphinx documentation (per-app + root)
 ├── inno/                    # Windows installer scripts
+├── tools/refactor/          # Scripts for large mechanical changes (renames, naming passes, clean-ups)
 └── examples/                # Linux .desktop entry examples
 ```
 
@@ -44,7 +45,7 @@ Each application follows the same internal layout:
 ```
 SPIERSxxxx/
 ├── SPIERSxxxx.pro
-├── src/          # .h and .cpp files
+├── src/          # .h and .cpp files (SPIERSedit: in folders by area, see below)
 ├── ui/           # Qt Designer .ui forms + generated headers
 ├── resources/    # App-specific icons, .rc file
 ├── bin/          # Output directory for compiled binary (DESTDIR)
@@ -83,7 +84,7 @@ All cross-app functionality lives here. Key files:
 | `semanticversion.h/.cpp` | SemVer parser |
 | `prereleasecomponent.h/.cpp` | Pre-release tag comparator |
 
-SPIERSedit (`SPIERSedit/src/settingsdialog.cpp`) and SPIERSview (`SPIERSview/src/settingsimpl.cpp`) have their own settings dialogs that embed `ThemeSelectorWidget` rather than using `AdvancedPreferencesDialog`.
+SPIERSedit (`SPIERSedit/src/gui/dialogs/settingsdialog.cpp`) and SPIERSview (`SPIERSview/src/settingsimpl.cpp`) have their own settings dialogs that embed `ThemeSelectorWidget` rather than using `AdvancedPreferencesDialog`.
 
 ---
 
@@ -124,8 +125,14 @@ enum class ThemeMode { Dark, Light, System };
 
 Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
 
+- `SPIERSedit/src` has folders by area: `app/`, `project/` (the data model), `undo/`, `io/`, `processing/`, `ml/`
+  (`ml/features/`), and `gui/` (`mainwindow/`, `panels/`, `dialogs/`, `views/`, `widgets/`). Include headers by their
+  path from `src`: `#include "project/project.h"`. Forms stay in `SPIERSedit/ui/`. Code outside `gui/` should not include
+  `gui/` headers (a few files still do; see the architecture rules).
+
 - **No global variables** apart from `g_mainWindow`. State lives in:
-  - `Project` (`project.h`): everything about the open project; reached with `requireProject()` / `currentProject()`.
+  - `Project` (`project.h`): everything about the open project. Code outside `gui/` takes it as a `Project &project`
+    parameter and never looks it up; GUI code takes `const ProjectPtr project = requireProject();` once per function.
     Thread safe through four group locks and the pixel buffers lock. If in doubt, `Project` owns it.
   - `ProjectManager`: holds the open project as a `ProjectPtr` (`QSharedPointer`). New, Open and Import make a fresh `Project`.
   - `AppSettings` (`appSettings()`): program preferences in `QSettings("Palaeoware", "SPIERSedit")` and the recent files.
@@ -136,9 +143,16 @@ Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
   Worker threads never show dialogs.
 - `MainWindow` is split by topic: `mainwindow.cpp`, `mainwindowfile.cpp`, `mainwindowview.cpp`, `mainwindowbrush.cpp`,
   `mainwindowmasks.cpp`, `mainwindowsegments.cpp`, `mainwindowcurves.cpp`, `mainwindowoutput.cpp`, `mainwindowgeneration.cpp`.
+  The docked panels' contents are classes of their own, each with its form: `MainToolboxPanel` (`maintoolboxpanel.h`),
+  `MasksPanel` (`maskspanel.h`),
+  `SegmentsPanel` (`segmentspanel.h`), `CurvesPanel` (`curvespanel.h`), `OutputObjectsPanel` (`outputobjectspanel.h`,
+  the Output dock's Objects tab), `OutputSettingsPanel` (`outputsettingspanel.h`, its Settings tab) and
+  `GenerationPanel` (`generationpanel.h`).
 - Class and file names match (`PaintBrush` in `paintbrush.h`, `SettingsDialog` in `settingsdialog.h`); dialogs end in `Dialog`, not `Impl`.
 - SPIERSedit sources are listed in `SPIERSedit/spierseditsources.pri`, shared by the application and the tests.
 - Regression tests: `SPIERSedit/tests/` (`tst_projectunit`, `tst_editcore` with golden files). See `.claude/rules/qmake-build.md`.
+  Build and run them with the scripts in `SPIERSedit/tests/scripts/` (`fullcheck.sh` is the full check; see `SPIERSedit/tests/README.md`
+  and `.claude/rules/spiersedit-testing.md`). Large mechanical changes use `tools/refactor/` (its README; skill `spiers-refactor-tools`).
 - Every window takes the program icon from the application (`qApp->setWindowIcon()` in the `MainWindow` constructor); dialogs need no icon of their own.
 
 ---
@@ -154,7 +168,8 @@ Rules files for AI agents (read the ones that match your task):
 | `.claude/rules/qmake-build.md` | qmake, adding files, the SPIERSedit test programs and the manual smoke checklist |
 | `.claude/rules/theme-system.md` | `CustomStyleTheme` and the QSS hard rules |
 | `.claude/rules/spiersedit-architecture.md` | Where SPIERSedit state lives, threads, locks and lock order, the slice writer, `MainWindow` file layout, known quirks |
-| `.claude/rules/spiersedit-testing.md` | How to change SPIERSedit safely: baseline test first, golden files, the full check, test pitfalls |
+| `.claude/rules/spiersedit-testing.md` | How to change SPIERSedit safely: baseline test first, golden files, the full check, the test scripts (`SPIERSedit/tests/scripts/`), test pitfalls |
+| `.claude/rules/refactoring-playbook.md` | How SPIERSedit was refactored (stages, method, tools, pitfalls) and a plan for doing the same to SPIERSview and SPIERSalign |
 
 ### Naming
 
@@ -182,7 +197,8 @@ QString &ref;      // space before &, not after
 
 ### Braces — Non-Attached Style
 
-Opening brace on a **new line** for all constructs:
+Opening brace on a **new line** for all constructs except namespaces, whose brace is attached (`namespace {`,
+as the `.astylerc` option `--attach-namespaces` formats it):
 ```cpp
 void MyClass::myFunction()
 {
@@ -260,15 +276,21 @@ Releases follow **Semantic Versioning** (semver.org) and **PEP 440**:
 
 When changing SPIERSedit `.spe` serialization, preserve cross-version safety with this rule:
 
-1. **Append-only layout:** add new serialized fields at end-of-file only.
+1. **New data goes in a tagged chunk:** the chunk area at the end of the file holds chunks (id, length, bytes).
+   Old builds stop reading before it; builds that do not know a chunk skip it. Never add a field to the fixed part
+   or the tail (`TAIL_FIELDS` is closed).
 2. **Never reorder existing fields:** keep all historic read/write ordering intact.
-3. **Old-reader safety:** old builds should stop reading before new appended data and still parse their known prefix correctly.
-4. **Version bumps are last resort:** bump `SPEFILEVERSION` only when append-only cannot express the change safely.
+3. **Old-reader safety:** old builds must still parse their known prefix correctly. A file with no chunks is written
+   byte for byte as before.
+4. **Copy-safe bit:** set `SPE_CHUNK_COPY_SAFE` (the id's top bit) only for data that stays right whatever else in the
+   project changes: a build that does not know the chunk then writes it back unchanged; otherwise it drops it.
+5. **Version bumps are last resort:** bump `SPEFILEVERSION` only when a chunk cannot express the change safely.
 
 Practical guidance for implementation:
 
-- Keep `WriteSettings()` existing field order unchanged; append new sections after current tail.
-- Keep `ReadSettings()` backwards-friendly by guarding extra trailing reads with `!in.atEnd()`.
+- The format is in `SPIERSedit/src/io/spe/` (`speformat.h` describes it); a new chunk gets an id, a write in
+  `writeChunks()` and a read in `readChunks()`, decoding its own bytes with a `QDataStream` of its own.
+- The `SpeFile` editcore suite and the `spe*` unit tests pin the format; extend them with the new chunk.
 - For incompatible future files (`version > SPEFILEVERSION`), fail closed (do not attempt partial/best-effort load).
 
 ---

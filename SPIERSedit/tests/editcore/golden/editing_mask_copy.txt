@@ -1,0 +1,79 @@
+painted (current slice 0)
+  slice 0: mask 1 0, mask 2 0
+  slice 1: mask 1 0, mask 2 0
+  slice 2: mask 1 0, mask 2 0
+  slice 3: mask 1 169, mask 2 169
+  slice 4: mask 1 0, mask 2 0
+  slice 5: mask 1 0, mask 2 169
+  slice 6: mask 1 0, mask 2 0
+  slice 7: mask 1 0, mask 2 0
+  slice 8: mask 1 0, mask 2 0
+  slice 9: mask 1 0, mask 2 0
+mask 1 from the previous slice (3) to slices 4, 5, 6 (current slice 4)
+  slice 0: mask 1 0, mask 2 0
+  slice 1: mask 1 0, mask 2 0
+  slice 2: mask 1 0, mask 2 0
+  slice 3: mask 1 169, mask 2 169
+  slice 4: mask 1 169, mask 2 0
+  slice 5: mask 1 48, mask 2 169
+  slice 6: mask 1 169, mask 2 0
+  slice 7: mask 1 0, mask 2 0
+  slice 8: mask 1 0, mask 2 0
+  slice 9: mask 1 0, mask 2 0
+masks 1 and 2 from the current slice (3) to slices 7, 8 (current slice 3)
+  slice 0: mask 1 0, mask 2 0
+  slice 1: mask 1 0, mask 2 0
+  slice 2: mask 1 0, mask 2 0
+  slice 3: mask 1 169, mask 2 169
+  slice 4: mask 1 169, mask 2 0
+  slice 5: mask 1 48, mask 2 169
+  slice 6: mask 1 169, mask 2 0
+  slice 7: mask 1 169, mask 2 169
+  slice 8: mask 1 169, mask 2 169
+  slice 9: mask 1 0, mask 2 0
+mask 2 from the next slice (3) to slices 0, 1 (current slice 2)
+  slice 0: mask 1 0, mask 2 169
+  slice 1: mask 1 0, mask 2 169
+  slice 2: mask 1 0, mask 2 0
+  slice 3: mask 1 169, mask 2 169
+  slice 4: mask 1 169, mask 2 0
+  slice 5: mask 1 48, mask 2 169
+  slice 6: mask 1 169, mask 2 0
+  slice 7: mask 1 169, mask 2 169
+  slice 8: mask 1 169, mask 2 169
+  slice 9: mask 1 0, mask 2 0
+masks 1 and 2 from the selected slice (5) to the current one (9) (current slice 9)
+  slice 0: mask 1 0, mask 2 169
+  slice 1: mask 1 0, mask 2 169
+  slice 2: mask 1 0, mask 2 0
+  slice 3: mask 1 169, mask 2 169
+  slice 4: mask 1 169, mask 2 0
+  slice 5: mask 1 48, mask 2 169
+  slice 6: mask 1 169, mask 2 0
+  slice 7: mask 1 169, mask 2 169
+  slice 8: mask 1 169, mask 2 169
+  slice 9: mask 1 48, mask 2 169
+no mask selected (current slice 9)
+  slice 0: mask 1 0, mask 2 169
+  slice 1: mask 1 0, mask 2 169
+  slice 2: mask 1 0, mask 2 0
+  slice 3: mask 1 169, mask 2 169
+  slice 4: mask 1 169, mask 2 0
+  slice 5: mask 1 48, mask 2 169
+  slice 6: mask 1 169, mask 2 0
+  slice 7: mask 1 169, mask 2 169
+  slice 8: mask 1 169, mask 2 169
+  slice 9: mask 1 48, mask 2 169
+Message: No masks selected to copy
+from the previous slice on the first slice (current slice 0)
+  slice 0: mask 1 0, mask 2 169
+  slice 1: mask 1 0, mask 2 169
+  slice 2: mask 1 0, mask 2 0
+  slice 3: mask 1 169, mask 2 169
+  slice 4: mask 1 169, mask 2 0
+  slice 5: mask 1 48, mask 2 169
+  slice 6: mask 1 169, mask 2 0
+  slice 7: mask 1 169, mask 2 169
+  slice 8: mask 1 169, mask 2 169
+  slice 9: mask 1 48, mask 2 169
+Message: This is the first slice image in the dataset

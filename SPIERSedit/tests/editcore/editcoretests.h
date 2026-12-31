@@ -37,7 +37,13 @@ private slots:
     void newProjectDownsampled();
     void saveAndReopenRoundTrip();
     void switchingProjectsResetsState();
+    void replacingTheProjectFreesTheOldOne();
+    void openingCapsTheMaskCount();
+    void newProjectDialogClosesWithFilesListed();
+    void imageSetExportBlocksReplacingTheProject();
     void notesFollowTheProject();
+    void machineLearningSettingsAndLayoutFollowTheProject();
+    void segmentImageThatFailsToLoadIsRetried();
     void fileNotesFollowTheProject();
     void sampleArrayFollowsTheProject();
     void zSamplingFollowsTheProject();
@@ -46,12 +52,33 @@ private slots:
     void refusedSettingsFileKeepsTheOpenProject();
     void eachNewAndOpenStartsAFreshProject();
     void olderFileWithoutZSamplingOpensUnsampled();
+    void olderFileWithoutSegmentBrushLocksUnticksIt();
+    void sourceRecompressionKeepsFilesItCannotWrite();
+    void sourceRecompressionToGreyJpgWritesGreyFiles();
+    void workingRecompressionStopsOnEscape();
+    void workingRecompressionConvertsEverySlice();
+    void sliceFilesUnderEveryStorageSetting();
+    void directSliceFileAccessUsesTheFullSliceList();
+    void zResampleInterpolationCopiesMasksAndLocks();
+    void sourceRecompressionStopsOnEscape_data();
+    void sourceRecompressionStopsOnEscape();
+    void addSegmentStopsOnEscape();
+    void saveAsStopsOnEscape();
+    void importLegacyDataset();
+    void importLegacyCurves();
+    void importStopsOnEscape();
+    void importOfAnUnsupportedVersionKeepsTheOpenProject();
+    void importAsksAboutADamagedSettingsFile_data();
+    void importAsksAboutADamagedSettingsFile();
+    void missingSegmentFileLoadsEmpty();
+    void saveAsReportsAFailedCopy();
     void displaySettingsSurviveSaveAndReopen();
     void zoomBoxAcceptsAnyPercentage();
     void panelsStartDockedInTheForm();
     void panelVisibilitySurvivesSaveAndReopen();
     void selectionSurvivesSaveAndReopen();
     void brushSettingsSurviveSaveAndReopen();
+    void radialCorrectionFollowsTheProject();
     void editingOptionsSurviveSaveAndReopen();
     void refusedNewKeepsTheOpenProjectName();
     void mlFeaturesSurviveSaveAndReopen();
@@ -63,6 +90,10 @@ private slots:
     void testMenuOnlyInDebugBuilds();
     void settingsMemoryBoxesHaveSafeRanges();
     void dockPanelsScrollRatherThanSquash();
+    void dockPanelsFillTheirColumn();
+    void dockSidesCanBeDraggedWiderAndNarrower();
+    void projectControlsWaitForAProject();
+    void panelTreeNameColumnsFillTheTree();
     void panelGetsItsHeightBackWhenShownAgain();
     void panelCloseButtonUnticksItsMenuItem();
     void cleanup();
@@ -81,6 +112,8 @@ class TestEditing : public QObject
 private slots:
     void initTestCase();
     void maskBrush();
+    void maskCopyCommands();
+    void addMaskStopsAtTheLimit();
     void lockBrush();
     void brightenBrush();
     void segmentBrush();
@@ -90,8 +123,41 @@ private slots:
     void dirtyFlagsFollowEditsSavesAndUndo();
     void undoHistoryIsTrimmedToTheMemoryLimit();
     void undoMemoryLimitAboveTwoGigabytes();
-    void curveCommandUndoAsksAndClearsRedo();
+    void curveUndoRestoresEveryCurveCommand_data();
+    void curveUndoRestoresEveryCurveCommand();
+    void removeNodeAsksBeforeEmptyingASlice();
+    void curveUndoAfterDeletingACurve();
+    void curveUndoKeepsToEachCurveAfterDeleteAndAdd();
+    void curveAddAndDeleteAreUndoSteps();
+    void removingASegmentCurveMarksItsSlices();
+    void rangeHistogramShowsOneBarPerActivatedSegment();
+    void curvePropertyChangesAreUndoSteps_data();
+    void curvePropertyChangesAreUndoSteps();
+    void outputObjectCommandsAreUndoSteps_data();
+    void outputObjectCommandsAreUndoSteps();
+    void outputSettingsAreUndoSteps_data();
+    void outputSettingsAreUndoSteps();
+    void outputSettingsStepsMergeOnlyRunsOfOneSetting();
+    void moveToGroupModeEndsOnUndoAndNewProject();
+    void maskAndSegmentChangesAreUndoSteps_data();
+    void maskAndSegmentChangesAreUndoSteps();
+    void generationSettingsAreUndoSteps_data();
+    void generationSettingsAreUndoSteps();
+    void generationSlidersFollowTheirSpinBoxes_data();
+    void generationSlidersFollowTheirSpinBoxes();
+    void generationSlidersFollowUndoAndRedo_data();
+    void generationSlidersFollowUndoAndRedo();
+    void generationSettingsAutoGenerateKeepsTheSliceInTheStep();
+    void generationSettingsRangeDragAndDistributeAreOneStep();
+    void generateOverSlicesIsOneUndoStep_data();
+    void generateOverSlicesIsOneUndoStep();
+    void generateAsksBeforeLargeUndo();
+    void generateAutoRunOverSlicesIsOneStep();
+    void rangeDragAsksOnceAndEndsIfReleasedDuringTheQuestion();
     void mainWindowInteractionState();
+    void mainToolboxControlsFollowEachOtherAndTheProject();
+    void listUpDownKeepsRepainting_data();
+    void listUpDownKeepsRepainting();
     void newProjectClearsStrokeBuffer();
     void addMaskAndSegment();
     void curvesRoundTripAndMaskFromCurve();
@@ -110,15 +176,17 @@ private slots:
     void brushShapesPaintTheirFootprint();
     void slowUndoShowsProgress();
     void actionIconsContrastWithTheme();
+    void checkedMenuItemsShowAMark();
     void threeDStrokeAsksBeforeLargeUndo_data();
     void threeDStrokeAsksBeforeLargeUndo();
     void undoStepsAreLabelled();
     void undoHistoryPanelRestoresSteps();
-    void undoHistoryPanelAsksOnceForCurveSteps_data();
-    void undoHistoryPanelAsksOnceForCurveSteps();
+    void undoHistoryPanelRestoresCurveCommands();
     void undoHistoryPanelClearsHistory_data();
     void undoHistoryPanelClearsHistory();
     void undoHistoryPanelStartsAtATrimmedSliceChange();
+    void trimNeverLeavesASliceChangeOldest();
+    void greyRowPaddingIsNotAChange();
     void undoHistoryPanelRestoreStoresEditsFirst();
     void undoAndRedoWithUnstoredEdits();
     void redoAcrossASliceChangeWithUnstoredEdits();
@@ -152,13 +220,29 @@ private slots:
     void localContrastGeneration();
     void displayComposite();
     void machineLearningTrainAndGenerate();
+    void machineLearningShowsProgressAndCanBeCancelled();
+    void machineLearningPanelFollowsTheModel();
+    void machineLearningPresetsActivateEveryFeature();
+    void machineLearningRebuildsADamagedCacheFile();
+    void machineLearningSkipsAnUnreadableSourceImage();
+    void machineLearningStopsWhenItsCacheIsTooSmall();
+    void resampleBlanksAnUnreadableMasksFile();
+    void resampleBlanksSlicesWithAnUnreadableSource();
+    void radialMeasureSamplesTheSelectedSlices();
+    void radialMeasureWithNoSlicesSelectedForgetsTheSample();
+    void radialMeasureWithoutLockedPixelsKeepsTheCurrentSlice();
     void legacyPolynomialOnlyForOlderProjects();
     void resampleChangesBinning();
+    void resampleKeepsTheLastMask();
     void gradientSkipsSlicesWithoutTheCurve();
+    void gradientUsesTheCurveOnAZSampledSlice();
+    void gradientAppliesOnceWhateverSegmentsAreActive();
     void greyscaleSourceGeneration();
     void generationSettingsReachGenerationAndFile();
     void gradientPreviewFollowsTheCheckBox();
     void newProjectGradientBoxesShowItsValues();
+    void generationPausesTheTimers_data();
+    void generationPausesTheTimers();
     void cleanup();
 
 private:
@@ -224,10 +308,59 @@ private:
 
 /**
  *
+ * The .spe file: the bytes written, and what is read from the whole file,
+ * from the file cut short at every byte of its optional tail, and with older
+ * version numbers.
+ *
+ **/
+class TestSpeFile : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void writtenFileIsPinned();
+    void fileCutShortKeepsWhatItReached();
+    void olderVersionNumbersReadTheSameBytes();
+    void unknownChunksSafeToCopyAreSavedAgain();
+};
+
+/**
+ *
+ * Failures reported without quitting: program errors (a check that should
+ * never fail), working files that cannot be read or written, and ML cache
+ * files.
+ *
+ **/
+class TestFailures : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void cleanup();
+    void programErrorCanCarryOn();
+    void programErrorCanCarryOnAndSave();
+    void programErrorOffTheGuiThreadIsOnlyLogged();
+    void writeFailureCanBeRetriedLater();
+    void writeFailureCanBeRetriedNow();
+    void writeFailureCanBeStopped();
+    void newerWriteReplacesAHeldOne();
+    void directMaskWriteFailureCanBeRetriedOrStopped();
+    void segmentFileRenameFailureCanBeRetried();
+    void sourceImageReadFailureCanBeRetriedOrSkipped();
+    void workingFileReadFailureProtectsTheFile_data();
+    void workingFileReadFailureProtectsTheFile();
+    void unknownMaskNumbersReadAsMaskZero();
+};
+
+/**
+ *
  * Opt-in tests on large real datasets (SPIERS_REALDATA_DIR), covering the
  * manual GUI smoke checklist: navigation, every brush, objects and curves,
  * every generation tab, ML, painting during 3D preview builds, every export,
- * save and reopen, and the idle timers. Run with --suite RealData.
+ * save and reopen, the idle timers, and File > Import of SPIERS 1.1 datasets.
+ * Run with --suite RealData.
  *
  **/
 class TestRealData : public QObject
@@ -248,6 +381,7 @@ private slots:
     void exportEverything();
     void saveCloseReopen();
     void idleTimers();
+    void importLegacyDatasets();
     void cleanup();
 
 private:

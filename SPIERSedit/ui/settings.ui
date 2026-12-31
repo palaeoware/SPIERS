@@ -17,7 +17,7 @@
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout">
      <item>
-      <widget class="QLabel" name="label_6">
+      <widget class="QLabel" name="label6">
        <property name="text">
         <string>Maximum memory for ML cache</string>
        </property>
@@ -44,14 +44,14 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QLabel" name="label_2">
+      <widget class="QLabel" name="label2">
        <property name="text">
         <string>Maximum memory for undo</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QSpinBox" name="SpinBoxUndo">
+      <widget class="QSpinBox" name="spinBoxUndo">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -83,14 +83,14 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QLabel" name="label_3">
+      <widget class="QLabel" name="label3">
        <property name="text">
         <string>Undo Timer Interval</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QSpinBox" name="SpinBoxUndoTimer">
+      <widget class="QSpinBox" name="spinBoxUndoTimer">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -142,7 +142,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QSpinBox" name="SpinBoxCache">
+      <widget class="QSpinBox" name="spinBoxCache">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -172,7 +172,7 @@
     </layout>
    </item>
    <item>
-    <widget class="QCheckBox" name="BoxBackCache">
+    <widget class="QCheckBox" name="boxBackCache">
      <property name="layoutDirection">
       <enum>Qt::LayoutDirection::RightToLeft</enum>
      </property>
@@ -182,7 +182,7 @@
     </widget>
    </item>
    <item>
-    <widget class="QCheckBox" name="BoxRenderCache">
+    <widget class="QCheckBox" name="boxRenderCache">
      <property name="layoutDirection">
       <enum>Qt::LayoutDirection::RightToLeft</enum>
      </property>
@@ -207,7 +207,7 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QLabel" name="label_8">
+      <widget class="QLabel" name="label8">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
          <horstretch>0</horstretch>
@@ -229,7 +229,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QSlider" name="SliderFileCompression">
+      <widget class="QSlider" name="sliderFileCompression">
        <property name="maximum">
         <number>2</number>
        </property>
@@ -248,7 +248,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="LabelFileCompression">
+      <widget class="QLabel" name="labelFileCompression">
        <property name="minimumSize">
         <size>
          <width>40</width>
@@ -274,14 +274,14 @@
    <item>
     <layout class="QVBoxLayout">
      <item>
-      <widget class="QPushButton" name="RecompressSourceFiles">
+      <widget class="QPushButton" name="recompressSourceFilesButton">
        <property name="text">
         <string>(Re)compress source files now</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="RecompressFiles">
+      <widget class="QPushButton" name="recompressFilesButton">
        <property name="text">
         <string>(Re)compress working files now</string>
        </property>
@@ -292,7 +292,7 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QLabel" name="label_9">
+      <widget class="QLabel" name="label9">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
          <horstretch>0</horstretch>
@@ -314,7 +314,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QSlider" name="SliderCacheCompression">
+      <widget class="QSlider" name="sliderCacheCompression">
        <property name="maximum">
         <number>2</number>
        </property>
@@ -333,7 +333,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="LabelCacheCompression">
+      <widget class="QLabel" name="labelCacheCompression">
        <property name="minimumSize">
         <size>
          <width>40</width>
@@ -372,14 +372,14 @@
        <number>0</number>
       </property>
       <item>
-       <widget class="QLabel" name="label_5">
+       <widget class="QLabel" name="label5">
         <property name="text">
          <string>Autosave Frequency</string>
         </property>
        </widget>
       </item>
       <item>
-       <widget class="QSpinBox" name="AutoSave">
+       <widget class="QSpinBox" name="autoSave">
         <property name="maximumSize">
          <size>
           <width>90</width>
@@ -413,7 +413,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="PreviewPriorityCombo">
+      <widget class="QComboBox" name="previewPriorityCombo">
        <property name="toolTip">
         <string>How the 3D preview's rebuild shares the computer with painting. Low and Normal pause the rebuild while you paint; High keeps it building, which can make painting less smooth.</string>
        </property>
@@ -470,7 +470,7 @@
     </spacer>
    </item>
    <item>
-    <widget class="QLabel" name="label_4">
+    <widget class="QLabel" name="label4">
      <property name="text">
       <string>Changes will take effect on opening a dataset</string>
      </property>

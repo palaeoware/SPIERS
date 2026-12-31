@@ -66,9 +66,16 @@ each conversion. Compression of source images to 'jpg' format is not
 normally recommended, but may be an acceptable means of saving disk
 space once the user is confident that all generation operations have
 been completed.
+Each image is written in its new format before the original is
+deleted: an image that cannot be read or written is left as it was, and
+a message at the end says how many. Pressing *Escape* stops it after the
+image in hand: the images done so far are in the new format, the others
+as they were, and the dataset works with both.
 
 *(Re)compress working files now:* Applies the current file compression
-level (see above) to all working files.
+level (see above) to all working files. Pressing *Escape* stops it after
+the slice in hand: the slices done so far use the new level, the others
+keep the old one, and the dataset works as before.
 
 *Cache compression*: SPIERSedit can compress files when storing them in
 its internal cache (see above). This trades off processing speed against

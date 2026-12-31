@@ -1,0 +1,86 @@
+/**
+ * @file
+ * Source: About Dialog
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Mark D. Sutton, Russell J. Garwood,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "gui/dialogs/aboutdialog.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "app/globals.h"
+
+#include "../../../../SPIERScommon/src/netmodule.h"
+#include <QString>
+
+/**
+ * @brief AboutDialog::AboutDialog
+ * @param parent
+ * @param f
+ */
+AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags f)
+    : QDialog(parent, f)
+{
+    setupUi(this);
+    setWindowTitle("About");
+
+    header->setVisible(false);
+
+    textLabel1->setText(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION));
+    textLabel1->setObjectName("aboutTextLabel1");
+    textLabel1->setAlignment(Qt::AlignCenter);
+
+    textLabel2->setWordWrap(true);
+    textLabel2->setText("This  software is " + QString(PRODUCTNAME) +
+                        ". It was coded by"
+                        " Mark Sutton (m.sutton@imperial.ac.uk). With additional code by Alan R.T. Spencer (alan.spencer@imperial.ac.uk) and Russell Garwood (russell.garwood@gmail.com)"
+                        "<br><br>Reports are appreciated, and comments, suggestions, and feature requests are welcome.");
+    textLabel2->setAlignment(Qt::AlignCenter);
+
+
+    textLabel3->setWordWrap(true);
+    textLabel3->setText("<b>Copyright and License:</b>"
+                        "<br><br>" + QString(COPYRIGHT) +
+                        "<br><br>" + QString(LICENCE) + " (see below).");
+    textLabel3->setAlignment(Qt::AlignCenter);
+
+    textBrowser->setHtml(returnLicense());
+    textBrowser->setOpenLinks(true);
+    textBrowser->setOpenExternalLinks(true);
+
+    QPixmap picture2(":/license/gplV3Logo");
+    footer1->setPixmap(picture2);
+    footer1->setAlignment(Qt::AlignCenter);
+
+    QPixmap picture3(":/license/builtWithQTLogo");
+    footer2->setPixmap(picture3);
+    footer2->setAlignment(Qt::AlignCenter);
+
+    buttonBox->setStandardButtons(QDialogButtonBox::Close);
+}
+
+/**
+ * @brief AboutDialog::returnLicense
+ * @return
+ */
+QString AboutDialog::returnLicense()
+{
+    QFile file(":/license/license");
+
+    if (file.open(QIODevice::ReadOnly))
+    {
+        QString license = file.readAll();
+        file.close();
+        return license;
+    }
+    else return "License Missing!";
+}

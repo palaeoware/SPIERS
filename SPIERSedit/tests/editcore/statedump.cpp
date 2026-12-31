@@ -15,16 +15,20 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "project/curve.h"
+#include "project/mask.h"
+#include "project/outputobject.h"
+#include "project/segment.h"
 #include "statedump.h"
-#include "guistate.h"
+#include "app/guistate.h"
 
-#include "curves.h"
-#include "globals.h"
-#include "mainwindow.h"
-#include "mlinterface.h"
-#include "projectmanager.h"
-#include "slicewriter.h"
-#include "undo.h"
+#include "processing/curves.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "ml/mlinterface.h"
+#include "project/projectmanager.h"
+#include "project/slicewriter.h"
+#include "undo/undo.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -116,7 +120,7 @@ public:
         {
             normalised.replace(m_root, QStringLiteral("<root>"), Qt::CaseInsensitive);
         }
-        // Menu_File_New builds one path with a "\\" separator; keep that difference out of the dump.
+        // fileNew() builds one path with a "\\" separator; keep that difference out of the dump.
         return normalised;
     }
 
@@ -132,7 +136,7 @@ private:
 
 /**
  *
- * Everything WriteSettings() stores in the .spe file, in the same order.
+ * Everything writeProjectFile() stores in the .spe file, in the same order.
  *
  **/
 void addPersistent(Dump &dump)
@@ -205,31 +209,31 @@ void addPersistent(Dump &dump)
     {
         const Segment *segment = requireProject()->segments().at(i);
         const QString prefix = QStringLiteral("Segment[%1].").arg(i);
-        dump.add(prefix + QStringLiteral("Name"), segment->Name);
-        dump.addInts(prefix + QStringLiteral("Colour"), segment->Colour, 3);
-        dump.addInts(prefix + QStringLiteral("LinPercent"), segment->LinPercent, 3);
-        dump.add(prefix + QStringLiteral("LinGlobal"), segment->LinGlobal);
-        dump.add(prefix + QStringLiteral("LinInvert"), segment->LinInvert);
-        dump.add(prefix + QStringLiteral("NeighbourBright"), segment->NeighbourBright);
-        dump.add(prefix + QStringLiteral("NeighbourSparse"), segment->NeighbourSparse);
-        dump.add(prefix + QStringLiteral("NeighbourSingle"), segment->NeighbourSingle);
-        dump.add(prefix + QStringLiteral("PolyKall"), segment->PolyKall);
-        dump.add(prefix + QStringLiteral("PolyOrder"), segment->PolyOrder);
-        dump.add(prefix + QStringLiteral("PolySparse"), segment->PolySparse);
-        dump.add(prefix + QStringLiteral("PolyRetries"), segment->PolyRetries);
-        dump.add(prefix + QStringLiteral("PolyConverge"), segment->PolyConverge);
-        dump.add(prefix + QStringLiteral("PolyScale"), segment->PolyScale);
-        dump.add(prefix + QStringLiteral("PolyContrast"), segment->PolyContrast);
-        dump.add(prefix + QStringLiteral("RangeBase"), segment->RangeBase);
-        dump.add(prefix + QStringLiteral("RangeTop"), segment->RangeTop);
-        dump.add(prefix + QStringLiteral("RangeGradient"), segment->RangeGradient);
-        dump.add(prefix + QStringLiteral("RangeCenter"), segment->RangeCenter);
-        dump.addDoubles(prefix + QStringLiteral("PolyRedConsts"), segment->PolyRedConsts, 10);
-        dump.addDoubles(prefix + QStringLiteral("PolyGreenConsts"), segment->PolyGreenConsts, 10);
-        dump.addDoubles(prefix + QStringLiteral("PolyBlueConsts"), segment->PolyBlueConsts, 10);
-        dump.add(prefix + QStringLiteral("ListOrder"), segment->ListOrder);
-        dump.add(prefix + QStringLiteral("Locked"), segment->Locked);
-        dump.add(prefix + QStringLiteral("Activated"), segment->Activated);
+        dump.add(prefix + QStringLiteral("Name"), segment->name);
+        dump.addInts(prefix + QStringLiteral("Colour"), segment->colour, 3);
+        dump.addInts(prefix + QStringLiteral("LinPercent"), segment->linPercent, 3);
+        dump.add(prefix + QStringLiteral("LinGlobal"), segment->linGlobal);
+        dump.add(prefix + QStringLiteral("LinInvert"), segment->linInvert);
+        dump.add(prefix + QStringLiteral("NeighbourBright"), segment->neighbourBright);
+        dump.add(prefix + QStringLiteral("NeighbourSparse"), segment->neighbourSparse);
+        dump.add(prefix + QStringLiteral("NeighbourSingle"), segment->neighbourSingle);
+        dump.add(prefix + QStringLiteral("PolyKall"), segment->polyKall);
+        dump.add(prefix + QStringLiteral("PolyOrder"), segment->polyOrder);
+        dump.add(prefix + QStringLiteral("PolySparse"), segment->polySparse);
+        dump.add(prefix + QStringLiteral("PolyRetries"), segment->polyRetries);
+        dump.add(prefix + QStringLiteral("PolyConverge"), segment->polyConverge);
+        dump.add(prefix + QStringLiteral("PolyScale"), segment->polyScale);
+        dump.add(prefix + QStringLiteral("PolyContrast"), segment->polyContrast);
+        dump.add(prefix + QStringLiteral("RangeBase"), segment->rangeBase);
+        dump.add(prefix + QStringLiteral("RangeTop"), segment->rangeTop);
+        dump.add(prefix + QStringLiteral("RangeGradient"), segment->rangeGradient);
+        dump.add(prefix + QStringLiteral("RangeCenter"), segment->rangeCenter);
+        dump.addDoubles(prefix + QStringLiteral("PolyRedConsts"), segment->polyRedConsts, 10);
+        dump.addDoubles(prefix + QStringLiteral("PolyGreenConsts"), segment->polyGreenConsts, 10);
+        dump.addDoubles(prefix + QStringLiteral("PolyBlueConsts"), segment->polyBlueConsts, 10);
+        dump.add(prefix + QStringLiteral("ListOrder"), segment->listOrder);
+        dump.add(prefix + QStringLiteral("Locked"), segment->locked);
+        dump.add(prefix + QStringLiteral("Activated"), segment->activated);
     }
 
     dump.add(QStringLiteral("MasksSettings.count"), static_cast<int>(requireProject()->maskSettings().count()));
@@ -237,14 +241,14 @@ void addPersistent(Dump &dump)
     {
         const Mask *mask = requireProject()->maskSettings().at(i);
         const QString prefix = QStringLiteral("Mask[%1].").arg(i);
-        dump.add(prefix + QStringLiteral("Name"), mask->Name);
-        dump.addInts(prefix + QStringLiteral("ForeColour"), mask->ForeColour, 3);
-        dump.addInts(prefix + QStringLiteral("BackColour"), mask->BackColour, 3);
-        dump.add(prefix + QStringLiteral("Show"), mask->Show);
-        dump.add(prefix + QStringLiteral("Write"), mask->Write);
-        dump.add(prefix + QStringLiteral("Contrast"), mask->Contrast);
-        dump.add(prefix + QStringLiteral("Lock"), mask->Lock);
-        dump.add(prefix + QStringLiteral("ListOrder"), mask->ListOrder);
+        dump.add(prefix + QStringLiteral("Name"), mask->name);
+        dump.addInts(prefix + QStringLiteral("ForeColour"), mask->foreColour, 3);
+        dump.addInts(prefix + QStringLiteral("BackColour"), mask->backColour, 3);
+        dump.add(prefix + QStringLiteral("Show"), mask->show);
+        dump.add(prefix + QStringLiteral("Write"), mask->write);
+        dump.add(prefix + QStringLiteral("Contrast"), mask->contrast);
+        dump.add(prefix + QStringLiteral("Lock"), mask->lock);
+        dump.add(prefix + QStringLiteral("ListOrder"), mask->listOrder);
     }
 
     dump.add(QStringLiteral("Curves.count"), static_cast<int>(requireProject()->curves().count()));
@@ -252,27 +256,27 @@ void addPersistent(Dump &dump)
     {
         const Curve *curve = requireProject()->curves().at(i);
         const QString prefix = QStringLiteral("Curve[%1].").arg(i);
-        dump.add(prefix + QStringLiteral("Name"), curve->Name);
-        dump.addInts(prefix + QStringLiteral("Colour"), curve->Colour, 3);
-        dump.add(prefix + QStringLiteral("Closed"), curve->Closed);
-        dump.add(prefix + QStringLiteral("Filled"), curve->Filled);
-        dump.add(prefix + QStringLiteral("Segment"), curve->Segment);
-        dump.add(prefix + QStringLiteral("ListOrder"), curve->ListOrder);
-        dump.add(prefix + QStringLiteral("AutomaticallyInterpolated"), curve->AutomaticallyInterpolated);
-        dump.add(prefix + QStringLiteral("AutomaticStartSlice"), curve->AutomaticStartSlice);
-        dump.add(prefix + QStringLiteral("AutomaticEndSlice"), curve->AutomaticEndSlice);
-        for (int slice = 0; slice < curve->SplinePoints.count(); slice++)
+        dump.add(prefix + QStringLiteral("Name"), curve->name);
+        dump.addInts(prefix + QStringLiteral("Colour"), curve->colour, 3);
+        dump.add(prefix + QStringLiteral("Closed"), curve->closed);
+        dump.add(prefix + QStringLiteral("Filled"), curve->filled);
+        dump.add(prefix + QStringLiteral("Segment"), curve->segment);
+        dump.add(prefix + QStringLiteral("ListOrder"), curve->listOrder);
+        dump.add(prefix + QStringLiteral("AutomaticallyInterpolated"), curve->automaticallyInterpolated);
+        dump.add(prefix + QStringLiteral("AutomaticStartSlice"), curve->automaticStartSlice);
+        dump.add(prefix + QStringLiteral("AutomaticEndSlice"), curve->automaticEndSlice);
+        for (int slice = 0; slice < curve->splinePoints.count(); slice++)
         {
-            const PointList *points = curve->SplinePoints.at(slice);
-            if (points->Count == 0)
+            const PointList *points = curve->splinePoints.at(slice);
+            if (points->count == 0)
             {
                 continue;
             }
             const QString slicePrefix = prefix + QStringLiteral("Slice[%1].").arg(slice);
-            dump.add(slicePrefix + QStringLiteral("Count"), points->Count);
-            dump.addDoubleList(slicePrefix + QStringLiteral("X"), points->X);
-            dump.addDoubleList(slicePrefix + QStringLiteral("Y"), points->Y);
-            dump.add(slicePrefix + QStringLiteral("Fixed"), shortHash(points->Fixed));
+            dump.add(slicePrefix + QStringLiteral("Count"), points->count);
+            dump.addDoubleList(slicePrefix + QStringLiteral("X"), points->x);
+            dump.addDoubleList(slicePrefix + QStringLiteral("Y"), points->y);
+            dump.add(slicePrefix + QStringLiteral("Fixed"), shortHash(points->fixed));
         }
     }
 
@@ -281,18 +285,18 @@ void addPersistent(Dump &dump)
     {
         const OutputObject *object = requireProject()->outputObjects().at(i);
         const QString prefix = QStringLiteral("OutputObject[%1].").arg(i);
-        dump.add(prefix + QStringLiteral("Name"), object->Name);
-        dump.add(prefix + QStringLiteral("Resample"), object->Resample);
-        dump.addInts(prefix + QStringLiteral("Colour"), object->Colour, 3);
-        dump.addIntList(prefix + QStringLiteral("ComponentMasks"), object->ComponentMasks);
-        dump.addIntList(prefix + QStringLiteral("ComponentSegments"), object->ComponentSegments);
-        dump.addIntList(prefix + QStringLiteral("CurveComponents"), object->CurveComponents);
-        dump.add(prefix + QStringLiteral("ListOrder"), object->ListOrder);
-        dump.add(prefix + QStringLiteral("IsGroup"), object->IsGroup);
-        dump.add(prefix + QStringLiteral("Parent"), object->Parent);
-        dump.add(prefix + QStringLiteral("Key"), static_cast<int>(object->Key));
-        dump.add(prefix + QStringLiteral("Show"), object->Show);
-        dump.add(prefix + QStringLiteral("Merge"), object->Merge);
+        dump.add(prefix + QStringLiteral("Name"), object->name);
+        dump.add(prefix + QStringLiteral("Resample"), object->resample);
+        dump.addInts(prefix + QStringLiteral("Colour"), object->colour, 3);
+        dump.addIntList(prefix + QStringLiteral("ComponentMasks"), object->componentMasks);
+        dump.addIntList(prefix + QStringLiteral("ComponentSegments"), object->componentSegments);
+        dump.addIntList(prefix + QStringLiteral("CurveComponents"), object->curveComponents);
+        dump.add(prefix + QStringLiteral("ListOrder"), object->listOrder);
+        dump.add(prefix + QStringLiteral("IsGroup"), object->isGroup);
+        dump.add(prefix + QStringLiteral("Parent"), object->parent);
+        dump.add(prefix + QStringLiteral("Key"), static_cast<int>(object->key));
+        dump.add(prefix + QStringLiteral("Show"), object->show);
+        dump.add(prefix + QStringLiteral("Merge"), object->merge);
     }
 
     dump.add(QStringLiteral("SampleArray"), shortHash(requireProject()->sampleArray()));
@@ -325,16 +329,13 @@ void addPersistent(Dump &dump)
     dump.add(QStringLiteral("GradientMaxDistValue"), requireProject()->generationSettings().gradientMaxDistValue);
     dump.add(QStringLiteral("GradientMinDist"), requireProject()->generationSettings().gradientMinDist);
     dump.add(QStringLiteral("GradientMinDistValue"), requireProject()->generationSettings().gradientMinDistValue);
-    if (g_mainWindow != nullptr)
-    {
-        dump.add(QStringLiteral("RadialCentreX"), g_mainWindow->GetRadialCentreX());
-        dump.add(QStringLiteral("RadialCentreY"), g_mainWindow->GetRadialCentreY());
-        dump.add(QStringLiteral("RadialRadius"), g_mainWindow->GetRadialRadius());
-        dump.add(QStringLiteral("RadialAdjust"), g_mainWindow->GetRadialAdjust());
-    }
+    dump.add(QStringLiteral("RadialCentreX"), requireProject()->generationSettings().radialCentreX);
+    dump.add(QStringLiteral("RadialCentreY"), requireProject()->generationSettings().radialCentreY);
+    dump.add(QStringLiteral("RadialRadius"), requireProject()->generationSettings().radialRadius);
+    dump.add(QStringLiteral("RadialAdjust"), requireProject()->generationSettings().radialAdjust);
     if (g_mainWindow != nullptr && g_mainWindow->mlInterface() != nullptr)
     {
-        dump.add(QStringLiteral("MLFeatures"), shortHash(g_mainWindow->mlInterface()->DumpFeaturesToByteArray()));
+        dump.add(QStringLiteral("MLFeatures"), shortHash(g_mainWindow->mlInterface()->dumpFeaturesToByteArray()));
     }
 }
 
@@ -355,7 +356,7 @@ QString hashImage(const QImage &image)
     QCryptographicHash hash(QCryptographicHash::Sha1);
     if (image.format() == QImage::Format_RGB32)
     {
-        // The top byte of RGB32 is unused and GenerateThresh() never writes it,
+        // The top byte of RGB32 is unused and generateThresh() never writes it,
         // so it holds leftover memory: hash only the colour channels.
         QByteArray row(image.width() * 4, '\0');
         for (int y = 0; y < image.height(); y++)
@@ -433,7 +434,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     QStringList segmentDirty;
     for (const Segment *segment : requireProject()->segments())
     {
-        segmentDirty.append(QStringLiteral("%1/%2").arg(segment->Dirty ? 1 : 0).arg(segment->UndoDirty ? 1 : 0));
+        segmentDirty.append(QStringLiteral("%1/%2").arg(segment->dirty ? 1 : 0).arg(segment->undoDirty ? 1 : 0));
     }
     dump.add(QStringLiteral("Segments.Dirty/UndoDirty"), segmentDirty.join(QLatin1Char(',')));
 
@@ -441,7 +442,7 @@ QStringList dumpProjectState(const QString &projectRoot)
     dump.add(QStringLiteral("RedoEvents.count"), static_cast<int>(requireProject()->undoHistory().redoSteps().count()));
 
     // Buffers of the slice currently in memory
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     dump.add(QStringLiteral("GA.count"), static_cast<int>(requireProject()->greyArrays().count()));
     for (int i = 0; i < requireProject()->greyArrays().count(); i++)
     {
@@ -523,7 +524,7 @@ bool matchesGolden(const QString &name, const QStringList &actual, QString *repo
     {
         QDir().mkpath(QStringLiteral(SPIERS_GOLDEN_DIR));
         QFile file(goldenPath);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) //not Text: golden files keep LF line ends on Windows too
         {
             *report = QStringLiteral("cannot write golden file ") + goldenPath;
             return false;
@@ -556,7 +557,7 @@ bool matchesGolden(const QString &name, const QStringList &actual, QString *repo
 
     const QString actualPath = QCoreApplication::applicationDirPath() + QLatin1Char('/') + name + QStringLiteral(".actual.txt");
     QFile actualFile(actualPath);
-    if (actualFile.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+    if (actualFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) //LF, like the golden files
     {
         QTextStream out(&actualFile);
         for (const QString &line : actual)

@@ -38,12 +38,14 @@ INCLUDEPATH += $$PWD
 
 HEADERS += \
     editcoretests.h \
+    exclusivefilelock.h \
     statedump.h \
     syntheticdataset.h \
     testharness.h
 
 SOURCES += \
     main.cpp \
+    exclusivefilelock.cpp \
     statedump.cpp \
     syntheticdataset.cpp \
     testharness.cpp \
@@ -51,9 +53,11 @@ SOURCES += \
     tst_concurrency.cpp \
     tst_editing.cpp \
     tst_export.cpp \
+    tst_failures.cpp \
     tst_generation.cpp \
     tst_projectlifecycle.cpp \
-    tst_realdata.cpp
+    tst_realdata.cpp \
+    tst_spefile.cpp
 
 DISTFILES += \
     golden/*.txt

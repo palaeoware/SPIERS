@@ -1,0 +1,606 @@
+/**
+ * @file
+ * Source: Resample Dialog
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Mark D. Sutton, Russell J. Garwood,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "app/failurereport.h"
+#include "project/curve.h"
+#include "gui/dialogs/resampledialog.h"
+#include "app/guistate.h"
+#include "app/globals.h"
+#include "project/mask.h"
+#include "project/projectmanager.h"
+#include "project/segment.h"
+#include "project/slicewriter.h"
+#include "io/fileio.h"
+#include "io/slices/greyfiles.h"
+#include "io/slices/lockfiles.h"
+#include "io/slices/maskfiles.h"
+#include "io/slices/slicefiles.h"
+#include "io/slices/sourceimagefiles.h"
+#include "io/slices/workingfilepaths.h"
+#include "processing/display.h"
+#include "gui/views/sliceimage.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "gui/views/paintbrush.h"
+#include "ml/mlinterface.h"
+
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QMutexLocker>
+
+ResampleDialog::ResampleDialog(QWidget *parent, Qt::WindowFlags f)
+    : QDialog(parent, f)
+{
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
+    const ProjectGeometry geometry = project->geometry();
+    setupUi(this);
+
+    QString t = label->text();
+    QTextStream ts(&t);
+    ts << geometry.colMonoScale << ")";
+    label->setText(t);
+
+    t = label2->text();
+    QTextStream ts2(&t);
+    ts2 << slices.zsparsity << ")";
+    label2->setText(t);
+
+    spinBox->setValue(geometry.colMonoScale);
+    spinBoxZ->setValue(slices.zsparsity);
+}
+
+int ResampleDialog::closestTo(QString newFileString)
+{
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
+    //find the closest entry in Files to this
+    int i = slices.fullFiles.indexOf(newFileString);
+
+    if (i == -1)
+    {
+        reportProgramError(QStringLiteral("Resample: a new slice is not among the source slices. Its curves are copied from the first slice."));
+        return 0;
+    }
+
+    bool up = false;
+    int posup = i;
+    int posdown = i;
+    do
+    {
+        if (up)
+        {
+            posup++;
+            if (posup < slices.fullFiles.count())
+            {
+                if (slices.files.indexOf(slices.fullFiles[posup]) != -1) return posup;
+            }
+        }
+        else
+        {
+            posdown--;
+            if (posdown >= 0)
+            {
+                if (slices.files.indexOf(slices.fullFiles[posdown]) != -1) return posdown;
+            }
+        }
+        up = !up;
+    }
+    while (posup < slices.fullFiles.count() || posdown >= 0);
+    reportProgramError(QStringLiteral("Resample: no kept slice to copy a new slice's curves from. They are copied from the first slice."));
+    return 0;
+}
+
+/// Adds the slice of source image @p sourceFile to @p blankedSlices (by file name, once)
+static void noteBlankedSlice(QStringList *blankedSlices, const QString &sourceFile)
+{
+    const QString name = QFileInfo(sourceFile).fileName();
+    if (!blankedSlices->contains(name))
+    {
+        blankedSlices->append(name);
+    }
+}
+
+/**
+ *
+ * Tells the user which slices resampling gave blank @p what because a file
+ * of theirs could not be read (the user went on without it), then empties
+ * @p blankedSlices. Nothing if there are none.
+ *
+ **/
+static void reportBlankedSlices(QStringList &blankedSlices, const QString &what)
+{
+    if (blankedSlices.isEmpty())
+    {
+        return;
+    }
+    const int shown = 10; /// Slices named in the message
+    QString message = QStringLiteral("These slices could not be read, so resampling gave them blank %1 at the new size:\n").arg(what);
+    message += QStringList(blankedSlices.mid(0, shown)).join(QLatin1Char('\n'));
+    if (blankedSlices.size() > shown)
+    {
+        message += QStringLiteral("\n... and %1 more.").arg(blankedSlices.size() - shown);
+    }
+    blankedSlices.clear();
+    showMessageBox(message);
+}
+
+void ResampleDialog::on_buttonBox_accepted()
+{
+    const ProjectPtr project = requireProject();
+    // Reads, renames and rewrites working files directly: queued writes first
+    project->sliceWriter().flush();
+    QStringList blankedSlices; /// Slices given blank files because one of theirs could not be read
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &lockBuffer = project->locks();
+    QByteArray &maskBuffer = project->masks();
+    if (project->slices().zsparsity != spinBoxZ->value())
+    {
+        for (const Curve *curve : project->curves())
+        {
+            if (curve->automaticallyInterpolated)
+            {
+                showMessageBox(
+                    "Stop automatic curve interpolation before "
+                    "changing Z resampling");
+                return;
+            }
+        }
+    }
+
+    guiState().setTimersPaused(true);
+    const int segmentCount = project->segmentCount();
+    const int curveCount = project->curveCount();
+    const int maxUsedMask = project->maxUsedMask();
+    const QList<Curve *> curves = project->curves();
+    const QList<Segment *> segments = project->segments();
+    // Local copy: changed part-way through when the binning changes, then
+    // stored back in one step; the loops below read only this copy.
+    ProjectGeometry geometry = project->geometry();
+    QString mess;
+    bool restartflag = false;
+    //sort out zsparsity
+    if (project->slices().zsparsity != spinBoxZ->value())
+    {
+        saveChangedSliceData(*project, project->currentFile());
+        int oldzsparsity = project->slices().zsparsity;
+        const int newZsparsity = spinBoxZ->value();
+        project->updateSlices([newZsparsity](ProjectSlices &slices)
+        {
+            slices.zsparsity = newZsparsity;
+        });
+        project->setCurrentFile((project->currentFile() * oldzsparsity) / project->slices().zsparsity);
+        restartflag = true;
+
+        QStringList newFiles;
+        if (project->slices().zsparsity == 1) newFiles = project->slices().fullFiles;
+        else if (project->slices().zsparsity > 1)
+        {
+            newFiles.clear();
+            for (int i = 0; i < project->slices().fullFiles.count(); i += project->slices().zsparsity)
+            {
+                newFiles.append(project->slices().fullFiles[i]);
+            }
+            project->updateSlices([](ProjectSlices &slices)
+            {
+                slices.fileCount = slices.files.count();
+            });
+        }
+
+        progressBar->setMaximum(newFiles.count());
+        //Blank masks and locks - this is so generation works properly
+        for (int i = 0; i < geometry.fheight * geometry.fwidth; i++)
+            maskBuffer[i] = 0;
+        for (int i = 0; i < geometry.fheight * geometry.fwidth * 2; i++)
+            lockBuffer[i] = 0;
+
+        for (int i = 0; i < newFiles.count(); i++)
+        {
+            progressBar->setValue(i);
+            qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+
+            if (project->slices().files.indexOf(newFiles[i]) == -1)
+            {
+                int c = closestTo(newFiles[i]); //c is index of correct file in FullFiles
+
+                if (checkBoxInterpolateCurves->isChecked())
+                {
+
+                    //OK, curves first. ONly task here is interpolation
+                    for (int cu = 0; cu < curveCount; cu++)
+                    {
+                        curves[cu]->splinePoints[i]->x = curves[cu]->splinePoints[c]->x;
+                        curves[cu]->splinePoints[i]->y = curves[cu]->splinePoints[c]->y;
+                        curves[cu]->splinePoints[i]->count = curves[cu]->splinePoints[c]->count;
+                    }
+                }
+                //This NewFile is NOT currently in use
+                if (checkBoxInterpolate->isChecked())
+                    //can do nothing otherwise - keep existing, or if no existing a blank will be created
+                {
+                    //Need  to copy both locks, masks and curves from the closest entry in Files
+
+                    // Copy the locks and the masks files of the closest working slice to this new one
+                    const QString workingFolder = project->settingsFileName();
+                    const QString fromSource = project->slices().fullFiles.at(c);
+                    const QList<QPair<QString, QString>> copies = {{locksFilePath(fromSource, workingFolder), locksFilePath(newFiles[i], workingFolder)},
+                        {masksFilePath(fromSource, workingFolder), masksFilePath(newFiles[i], workingFolder)}
+                    };
+                    for (const QPair<QString, QString> &copy : copies)
+                    {
+                        QFile from(copy.first);
+                        if (from.exists() && from.size() > 0)
+                        {
+                            QFile::remove(copy.second); // kill any existing file
+                            from.copy(copy.second);
+                        }
+                    }
+                }
+                for (int seg = 0; seg < segmentCount; seg++)
+                {
+                    QString sfname = segmentFileStem(newFiles.at(i), project->settingsFileName(), seg);
+                    if (QFile(sfname + ".bmp").exists()) sfname += ".bmp";
+                    else if (QFile(sfname + ".png").exists()) sfname += ".png";
+                    //Load it from disk
+
+                    //Now we get bodgy!
+                    QFile f(sfname);
+                    if (!(f.exists()))
+                    {
+                        // bodging - make backups of the current grey array pointer, files list
+                        QStringList oldFiles = project->slices().files;
+                        project->updateSlices([&newFiles](ProjectSlices &slices)
+                        {
+                            slices.files = newFiles;
+                        });
+                        QImage *backup = greyArrays[seg];
+                        //create a new grey array...
+                        greyArrays[seg] = new QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+                        QVector <QRgb> clut(256);
+                        for (int ic = 0; ic < 256; ic++)
+                            clut[ic] = qRgb(ic, ic, ic);
+                        greyArrays[seg]->setColorTable(clut);
+                        const bool oldRangeSelectedOnly = project->generationSettings().rangeSelectedOnly;
+                        project->updateGenerationSettings([](ProjectGenerationSettings &generation)
+                        {
+                            generation.rangeSelectedOnly = true;
+                        });
+
+                        if (!loadSourceImageFile(*project, project->slices().files[i]))
+                        {
+                            // Unreadable (the user went on without it): blank, never generated from the black stand-in
+                            greyArrays[seg]->fill(0);
+                            noteBlankedSlice(&blankedSlices, newFiles[i]);
+                        }
+                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::Linear) makeLinearGreyScale(*project, seg, i, true);
+                        // Tab 1 was the old Polynomial tab and is now Machine Learning,
+                        // which resampling cannot run. Only segments from older projects
+                        // with a fitted polynomial keep the legacy behaviour; others are
+                        // left empty rather than given a meaningless polynomial result.
+                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::MachineLearning)
+                        {
+                            if (hasLegacyPolynomial(segments[seg])) makePolyGreyScale(*project, seg, i, true);
+                            else greyArrays[seg]->fill(0);
+                        }
+                        else if (g_mainWindow->generationPanel->method() == GenerationMethod::Range) makeRangeGreyScale(*project, seg, i, true);
+
+                        writeSegmentFileDirect(*project, project->slices().fullFiles.indexOf(newFiles[i]), seg, *greyArrays[seg]);
+
+                        //debodge!
+                        delete greyArrays[seg];
+                        greyArrays[seg] = backup;
+                        project->updateSlices([&oldFiles](ProjectSlices &slices)
+                        {
+                            slices.files = oldFiles;
+                        });
+                        project->updateGenerationSettings([oldRangeSelectedOnly](ProjectGenerationSettings &generation)
+                        {
+                            generation.rangeSelectedOnly = oldRangeSelectedOnly;
+                        });
+                    }
+                }
+            }
+        }
+        reportBlankedSlices(blankedSlices, QStringLiteral("segments"));
+        //The slice indices have changed, so the old output range no longer means anything: output the whole new stack
+        const int lastOutputFile = static_cast<int>(newFiles.count()) - 1;
+        project->updateOutputSettings([lastOutputFile](ProjectOutputSettings &output)
+        {
+            output.firstOutputFile = 0;
+            output.lastOutputFile = lastOutputFile;
+        });
+        writeProjectFile(*project);
+        project->resetFilesDirty();
+    }
+
+    if (geometry.colMonoScale != spinBox->value())
+    {
+
+        if (spinBox->value() < geometry.colMonoScale) mess = "This will increase reconstruction resolution, but reduce performance and increase disk-space usage. Are you sure?";
+        if (spinBox->value() > geometry.colMonoScale) mess =
+                "This will decrease reconstruction resolution, but increase performance and decrease disk-space usage.\nResolution from downsampling is NOT recoverable by later upsampling. Are you sure you want to continue?";
+
+        if (QMessageBox::question(this, "Resample files", mess, QMessageBox::Yes | QMessageBox::Cancel)
+                == QMessageBox::Yes)
+        {
+            int oldColMonoScale = geometry.colMonoScale;
+            int oldfwidth = geometry.fwidth;
+            int oldfwidth4 = geometry.fwidth4;
+            int oldfheight = geometry.fheight;
+            geometry.colMonoScale = spinBox->value();
+            geometry.fheight = geometry.cheight / geometry.colMonoScale;
+            geometry.fwidth = geometry.cwidth / geometry.colMonoScale;
+            geometry.fwidth4 = ProjectGeometry::paddedWidth(geometry.fwidth);
+            project->setGeometry(geometry);
+            uchar *data1, *data2;
+
+
+            //Right, let's get on with it
+            //Plan:
+            //1. Save all data
+            saveChangedSliceData(*project, project->currentFile());
+
+            //2. Go through each lock, mask and greyscale file, load, resample, write back (in accordance with current compression settings)
+            //Will first upsample to 1:1, then downsample if necessary again
+            progressBar->setMaximum(project->slices().files.count());
+
+            for (int i = 0; i < project->slices().fullFiles.count(); i++)
+            {
+                progressBar->setValue(i);
+                qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+
+
+                //First up -Locks
+                QByteArray locks;
+                QByteArray biglocks(geometry.cwidth * geometry.cheight * 2, 0);
+                QByteArray newlocks(geometry.fwidth * geometry.fheight * 2, 0);
+
+                const WorkingFileRead locksRead = readLocksFileDirect(*project, i, oldfwidth * oldfheight * 2, &locks);
+                if (locksRead == WorkingFileRead::Unreadable)
+                {
+                    writeLocksFileDirect(*project, i, newlocks); // blank at the new size: the old-size file no longer fits
+                    noteBlankedSlice(&blankedSlices, project->slices().fullFiles.at(i));
+                }
+                if (locksRead == WorkingFileRead::Read)
+                {
+                    //set up biglocks
+                    if (oldColMonoScale == 1) biglocks = locks;
+                    else
+                    {
+                        //upsampling needed
+                        data1 = reinterpret_cast<uchar *>(biglocks.data());
+                        data2  = reinterpret_cast<uchar *>(locks.data());
+                        for (int x = 0; x < oldfwidth; x++)
+                            for (int y = 0; y < oldfheight; y++)
+                            {
+                                for (int a = 0; a < oldColMonoScale; a++)
+                                    for (int b = 0; b < oldColMonoScale; b++)
+                                    {
+                                        data1[2 * (x * oldColMonoScale + a + (y * oldColMonoScale + b)*geometry.cwidth)] = data2[2 * (y * oldfwidth + x)];
+                                    }
+                            }
+                    }
+
+
+
+                    if (geometry.colMonoScale == 1) newlocks = biglocks;
+                    else
+                    {
+                        //downsampling needed
+
+                        //now downsample into newlocks
+                        data1 = reinterpret_cast<uchar *>(biglocks.data());
+                        data2  = reinterpret_cast<uchar *>(newlocks.data());
+                        for (int x = 0; x < geometry.fwidth; x++)
+                            for (int y = 0; y < geometry.fheight; y++)
+                            {
+                                int count = 0;
+                                for (int a = 0; a < geometry.colMonoScale; a++)
+                                    for (int b = 0; b < geometry.colMonoScale; b++)
+                                    {
+                                        if (data1[2 * (x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b) * geometry.cwidth)]) count++;
+                                    }
+                                if (count >= (geometry.colMonoScale * geometry.colMonoScale) / 2) data2[x * geometry.fwidth + y] = 255;
+                                else data2[x * geometry.fwidth + y] = 0;
+                            }
+                    }
+
+
+                    writeLocksFileDirect(*project, i, newlocks);
+                }
+                //Now masks
+
+                QByteArray masks;
+                QByteArray bigmasks(geometry.cwidth * geometry.cheight, 0);
+                QByteArray newmasks(geometry.fwidth * geometry.fheight, 0);
+                const WorkingFileRead masksRead = readMasksFileDirect(*project, i, oldfwidth * oldfheight, &masks);
+                if (masksRead == WorkingFileRead::Unreadable)
+                {
+                    writeMasksFileDirect(*project, i, newmasks); // blank at the new size: the old-size file no longer fits
+                    noteBlankedSlice(&blankedSlices, project->slices().fullFiles.at(i));
+                }
+                if (masksRead == WorkingFileRead::Read)
+                {
+                    //set up biglocks
+                    if (oldColMonoScale == 1) bigmasks = masks;
+                    else
+                    {
+                        //upsampling needed
+                        data1 = reinterpret_cast<uchar *>(bigmasks.data());
+                        data2  = reinterpret_cast<uchar *>(masks.data());
+                        for (int x = 0; x < oldfwidth; x++)
+                            for (int y = 0; y < oldfheight; y++)
+                            {
+                                for (int a = 0; a < oldColMonoScale; a++)
+                                    for (int b = 0; b < oldColMonoScale; b++)
+                                    {
+                                        data1[(x * oldColMonoScale + a + (y * oldColMonoScale + b)*geometry.cwidth)] = data2[(y * oldfwidth + x)];
+                                    }
+                            }
+                    }
+
+
+                    if (geometry.colMonoScale == 1) newmasks = bigmasks;
+                    else
+                    {
+                        //downsampling needed
+
+                        //now downsample into newlocks
+                        data1 = reinterpret_cast<uchar *>(bigmasks.data());
+                        data2  = reinterpret_cast<uchar *>(newmasks.data());
+                        int mcount[MAX_MASKS]; //pixels of each mask number in the binned pixel
+                        for (int x = 0; x < geometry.fwidth; x++)
+                            for (int y = 0; y < geometry.fheight; y++)
+                            {
+                                for (int j = 0; j <= maxUsedMask; j++)
+                                    mcount[j] = 0;
+
+                                for (int a = 0; a < geometry.colMonoScale; a++)
+                                    for (int b = 0; b < geometry.colMonoScale; b++)
+                                    {
+                                        mcount[data1[(x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b)*geometry.cwidth)]]++;
+                                    }
+
+                                int best = -1;
+                                int max = -1;
+                                for (int j = 0; j <= maxUsedMask; j++)
+                                {
+                                    if (mcount[j] > max)
+                                    {
+                                        max = mcount[j];
+                                        best = j;
+                                    }
+                                }
+                                //best is now mask to use - the most used in this square
+                                data2[(y * geometry.fwidth + x)] = best;
+                            }
+                    }
+
+
+                    writeMasksFileDirect(*project, i, newmasks);
+                }
+
+                //Greyscales can be resampled using QImage resize?
+                //Unfortunately they can't - can't handle edge padding properly - so need to do pix-by-pix
+                for (int s = 0; s < segmentCount; s++)
+                {
+                    QVector <QRgb> clut(256);
+                    for (int ic = 0; ic < 256; ic++)
+                        clut[ic] = qRgb(ic, ic, ic);
+
+                    int bigwidth = oldfwidth * oldColMonoScale;
+                    int bigwidth4;
+                    if ((bigwidth % 4) == 0) bigwidth4 = bigwidth;
+                    else bigwidth4 = (bigwidth / 4) * 4 + 4;
+                    int bigheight = oldfheight * oldColMonoScale;
+
+
+                    QImage greydataold(oldfwidth, oldfheight, QImage::Format_Indexed8);
+                    if (readSegmentFileDirect(*project, i, s, &greydataold))
+                    {
+                        //Resample up to full size - this should be fine
+                        //Actually seems that rescale is subtly bugged, so am writing my own
+                        QImage greydata(oldfwidth * oldColMonoScale, oldfheight * oldColMonoScale, QImage::Format_Indexed8);
+                        greydata.setColorTable(clut);
+
+                        data1 = static_cast<uchar *>(greydataold.bits());
+                        data2 = static_cast<uchar *>(greydata.bits());
+                        for (int x = 0; x < oldfwidth * oldColMonoScale; x++)
+                            for (int y = 0; y < oldfheight * oldColMonoScale; y++)
+                            {
+                                data2[x + y * bigwidth4] = data1[x / oldColMonoScale + (y / oldColMonoScale) * oldfwidth4];
+                            }
+
+
+
+                        //Do resample even if new scale is 1 - will add the 0's to pad on edge!
+                        //set up target image
+                        QImage greydata2(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+
+                        //give it a clut
+                        greydata2.setColorTable(clut);
+
+
+                        //now do resample bearing in mind possible overflows and all my *4 problems! May get messy.
+                        data1 = static_cast<uchar *>(greydata.bits());
+                        data2  = static_cast<uchar *>(greydata2.bits());
+                        for (int x = 0; x < geometry.fwidth; x++)
+                            for (int y = 0; y < geometry.fheight; y++)
+                            {
+                                int tot = 0;
+
+                                for (int a = 0; a < geometry.colMonoScale; a++)
+                                    for (int b = 0; b < geometry.colMonoScale; b++)
+                                    {
+                                        if (x < bigwidth && y < bigheight) tot += static_cast<uchar>(data1[(x * geometry.colMonoScale + a + (y * geometry.colMonoScale + b) * bigwidth4)]);
+                                    }
+
+                                tot /= (geometry.colMonoScale * geometry.colMonoScale);
+
+                                data2[(y * geometry.fwidth4 + x)] = static_cast<uchar>(tot);
+                            }
+                        writeSegmentFileDirect(*project, i, s, greydata2);
+                    }
+                }
+            }
+
+            //2b. Do I need to redo curves? Yes!
+            double factor = static_cast<double>(oldColMonoScale) / static_cast<double>(geometry.colMonoScale);
+            for (int i = 0; i < project->slices().fullFiles.count(); i++)
+                for (int j = 0; j < curveCount; j++)
+                {
+                    PointList *p = curves[j]->splinePoints[i];
+
+                    for (int k = 0; k < p->count; k++)
+                    {
+                        p->x[k] *= factor;
+                        p->y[k] *= factor;
+                    }
+                }
+
+            //3. Write my settings to disk - will have new ColMonoScale, fwidth, fheight
+            writeProjectFile(*project);
+
+            //4. Reload the dataset - do same as recent file, which is:
+            restartflag = true;
+            project->resetFilesDirty();
+        }
+    }
+
+    if (restartflag)
+    {
+        close();
+        readProjectFile(*project);
+        guiState().setActive(false);
+        guiState().brush().brushFlagRestart();
+        clearImages();
+        g_mainWindow->setUpGUIFromSettings();
+        g_mainWindow->start();
+    }
+
+    reportBlankedSlices(blankedSlices, QStringLiteral("masks or locks"));
+    g_mainWindow->mlInterface()->resetRFAndSample();
+    g_mainWindow->mlInterface()->removeAllCacheFiles(true);
+    g_mainWindow->mlInterface()->resetCachedData();
+    guiState().setTimersPaused(false);
+}
+
+void ResampleDialog::on_buttonBox_rejected()
+{
+    close();
+}
+

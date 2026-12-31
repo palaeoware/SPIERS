@@ -20,8 +20,8 @@
  * Usage: tst_editcore [--suite NAME]... [--benchmarks] [Qt Test options]
  *
  *   --suite NAME   run only the named suite (repeatable): ProjectLifecycle,
- *                  Editing, Generation, Export, Concurrency, Benchmarks,
- *                  RealData (only when named)
+ *                  Editing, Generation, Export, SpeFile, Failures, Concurrency,
+ *                  Benchmarks, RealData (the last two only when named)
  *   --benchmarks   also run the Benchmarks suite (left out by default)
  *
  * Environment:
@@ -29,11 +29,16 @@
  *   SPIERS_STRESS_ROUNDS=N    rounds for the concurrency stress tests
  *   SPIERS_TEST_KEEP_FILES=1  keep the generated projects in the temp folder
  *   SPIERS_REALDATA_DIR=PATH  folder of real datasets for the RealData suite
+ *   SPIERS_CACHE_COMPRESSION=N       slice cache compression level for the run (0-9)
+ *   SPIERS_TEST_CACHE_MB=N           slice cache size for the run (0: one slice)
+ *   SPIERS_TEST_WRITE_DELAY_MS=N     slow every background slice write by N ms
+ *
+ * The scripts in tests/scripts build and run this program (fullcheck.sh runs the full check).
  *
  **/
 
 #include "editcoretests.h"
-#include "globals.h"
+#include "app/globals.h"
 #include "testharness.h"
 
 #include <QApplication>
@@ -48,7 +53,7 @@ namespace {
 
 /**
  *
- * SPIERSedit's Error() shows a message box then calls exit(). This turns any
+ * Nothing in SPIERSedit should call exit() (the fatal Error() is gone). This turns any
  * exit() before the suites finish into a failure (exit code 3), reports the
  * dialogs seen, and restores the developer's settings.
  *
@@ -57,7 +62,7 @@ void exitGuard()
 {
     if (!Harness::finishedNormally())
     {
-        std::fprintf(stderr, "FATAL: the application called exit() during the tests (SPIERSedit Error()?)\n");
+        std::fprintf(stderr, "FATAL: the application called exit() during the tests\n");
         const QStringList messages = DialogResponder::instance()->messages();
         for (const QString &message : messages)
         {
@@ -117,6 +122,8 @@ int main(int argc, char **argv)
     TestEditing editing;
     TestGeneration generation;
     TestExport exportTests;
+    TestSpeFile speFile;
+    TestFailures failureTests;
     TestConcurrency concurrency;
     TestBenchmarks benchmarkTests;
     TestRealData realData;
@@ -133,6 +140,8 @@ int main(int argc, char **argv)
         {QStringLiteral("Editing"), &editing, true},
         {QStringLiteral("Generation"), &generation, true},
         {QStringLiteral("Export"), &exportTests, true},
+        {QStringLiteral("SpeFile"), &speFile, true},
+        {QStringLiteral("Failures"), &failureTests, true},
         {QStringLiteral("Concurrency"), &concurrency, true},
         {QStringLiteral("Benchmarks"), &benchmarkTests, false},
         {QStringLiteral("RealData"), &realData, false},

@@ -1,0 +1,360 @@
+0-0: f46d51501818b75e (8194 bytes)
+1-1: 52d1c2a02130250e (8193 bytes)
+2-6: 2835a4c609dc6a9a (8192 bytes)
+7-13: db3bf1ff1e2f80fb (8192 bytes)
+14-14: 657e8d6c48fb6191 (8194 bytes)
+15-15: ea8a7bc8d18df083 (8193 bytes)
+16-22: f1fb00d587b0d08e (8210 bytes)
+23-30: 3097cf6788fba2cc (8210 bytes)
+31-38: fc8a5890205f2e9b (8212 bytes)
+39-46: d5dcefbe216c0e0f (8212 bytes)
+47-54: a1d14ea9537beda0 (8214 bytes)
+55-62: f9b66b1c90fb6084 (8214 bytes)
+63-70: b69cc8d66a9db89f (8216 bytes)
+71-78: 3aaa34f76d89e3c3 (8216 bytes)
+79-86: d9a60b42c4b57888 (8218 bytes)
+87-90: 9e752f42f1f4c757 (8218 bytes)
+91-91: 3da2bf8f74b92e36 (8218 bytes)
+92-92: e64e3e8c155b7234 (8217 bytes)
+93-95: 999b02bc3e985418 (8217 bytes)
+96-96: c34ececf08859c9e (8217 bytes)
+97-99: b6b0228692ae7600 (8217 bytes)
+100-107: 1afeeb1df99679d3 (8217 bytes)
+108-115: 4d0c01cbf46148f6 (8218 bytes)
+116-123: 07992981287debd3 (8220 bytes)
+124-128: ca6d3152d6a1c659 (8221 bytes)
+129-131: ab5de3c1001d8ca8 (8220 bytes)
+132-132: 7cb35fa0d9269029 (8221 bytes)
+133-135: a57f5cbc1e5439e3 (8221 bytes)
+136-139: 7cb35fa0d9269029 (8221 bytes)
+140-140: 182eeb38aaa90589 (8221 bytes)
+141-143: 76abaa79e10707f5 (8220 bytes)
+144-144: 182eeb38aaa90589 (8221 bytes)
+145-147: cf9a9aa7cda0ec01 (8220 bytes)
+148-148: 182eeb38aaa90589 (8221 bytes)
+149-151: b58e67492b9b9f73 (8220 bytes)
+152-152: 182eeb38aaa90589 (8221 bytes)
+153-155: cde806224670c1bf (8221 bytes)
+156-156: 182eeb38aaa90589 (8221 bytes)
+157-159: 01ac7f58cce7beb5 (8221 bytes)
+160-160: 7b80e7502ae3fae2 (8221 bytes)
+161-163: db13ad05c1d2902a (8219 bytes)
+164-164: 1c442279da0f83f8 (8220 bytes)
+165-167: b55981b0e878c0a4 (8219 bytes)
+168-171: d2809151549bc36b (8220 bytes)
+172-175: 6489417c0900fc25 (8220 bytes)
+176-176: 4d94f54aa984a4a4 (8220 bytes)
+177-177: 7ca62aff47df9900 (8219 bytes)
+178-178: 111413fdd3d8ce0c (8215 bytes)
+179-181: 4d8b4ac50a5450ae (8211 bytes)
+182-182: 6f1320fe2eff623c (8212 bytes)
+183-185: c6ab4c3be2243353 (8208 bytes)
+186-186: 6e61d247489928fe (8209 bytes)
+187-189: c07e4d7635c1b246 (8205 bytes)
+190-190: 5755cb2df5c5440e (8206 bytes)
+191-193: 68aa858aa677f0a1 (8202 bytes)
+194-489: 7bf6dda6270d237f (8202 bytes)
+490-490: 5c4a9fe0f935dd1c (8204 bytes)
+491-572: 882497690587c9f4 (8205 bytes)
+573-609: d33efaced891288e (8202 bytes)
+SettingsFileName = spefile
+FullSettingsFileName = <root>/spefile.spe
+FileNotes = File notes\nline two
+FileCount = 5
+FullFiles.count = 9
+CurrentFile = 0
+cwidth = 98
+cheight = 75
+fwidth = 98
+fheight = 75
+CurrentZoom = 1.5
+ColMonoScale = 1
+Trans = 77
+CMin = 5
+CMax = 250
+HiddenMasksLockedForGeneration = true
+SegmentBrushAppliesMasks = true
+SegmentBrushAppliesLocks = true
+SegmentsLocked = false
+CurveMarkersAsCrosses = true
+CurveShapeLocked = true
+CurrentMode = 0
+CurrentSegment = 2
+CurrentRSegment = 1
+Brush_Size = 7
+BrushY = 3
+BrushZ = 2
+SquareBrush = false
+BrightUp = 9
+BrightDown = 4
+BrightSoft = 0
+LastTrans = 66
+ThreshFlag = true
+MasksFlag = false
+SegsFlag = false
+SampleArraySize = 0
+MaxUsedMask = 2
+SelectedMask = 2
+SelectedRMask = 1
+SelectedCurve = 1
+CurveCount = 2
+OutputObjectsCount = 5
+PixPerMM = 2.5
+SlicePerMM = 0.75
+SkewDown = 0.5
+SkewLeft = -0.25
+FirstOutputFile = 1
+LastOutputFile = 3
+MaxTriangles = 4000
+RangeHardFill = true
+RangeSelectedOnly = true
+OutputMirroring = true
+PixSens = 3
+XYDownsample = 2
+ZDownsample = 1
+SegmentCount = 3
+FullFiles[0] = <root>/slice_000.png
+FullFiles[1] = <root>/slice_001.png
+FullFiles[2] = <root>/slice_002.png
+FullFiles[3] = <root>/slice_003.png
+FullFiles[4] = <root>/slice_004.png
+FullFiles[5] = <root>/slice_005.png
+FullFiles[6] = <root>/slice_006.png
+FullFiles[7] = <root>/slice_007.png
+FullFiles[8] = <root>/slice_008.png
+Segments.count = 3
+Segment[0].Name = Segment 0
+Segment[0].Colour = 10,100,200
+Segment[0].LinPercent = 20,30,50
+Segment[0].LinGlobal = 40
+Segment[0].LinInvert = false
+Segment[0].NeighbourBright = 1
+Segment[0].NeighbourSparse = 1
+Segment[0].NeighbourSingle = false
+Segment[0].PolyKall = 0
+Segment[0].PolyOrder = 2
+Segment[0].PolySparse = 1
+Segment[0].PolyRetries = 10
+Segment[0].PolyConverge = 4
+Segment[0].PolyScale = -1
+Segment[0].PolyContrast = 3
+Segment[0].RangeBase = 0
+Segment[0].RangeTop = 100
+Segment[0].RangeGradient = 1
+Segment[0].RangeCenter = 1
+Segment[0].PolyRedConsts = 0,0,0,0.125,0,0,0,0,0,0
+Segment[0].PolyGreenConsts = 0,0,0,0,0,0,0,0,0,0
+Segment[0].PolyBlueConsts = 0,0,0,0,0,0,0,0,0,0
+Segment[0].ListOrder = 2
+Segment[0].Locked = false
+Segment[0].Activated = true
+Segment[1].Name = Segment 1
+Segment[1].Colour = 11,101,201
+Segment[1].LinPercent = 21,31,48
+Segment[1].LinGlobal = 41
+Segment[1].LinInvert = true
+Segment[1].NeighbourBright = 1
+Segment[1].NeighbourSparse = 1
+Segment[1].NeighbourSingle = false
+Segment[1].PolyKall = 0
+Segment[1].PolyOrder = 3
+Segment[1].PolySparse = 1
+Segment[1].PolyRetries = 10
+Segment[1].PolyConverge = 4
+Segment[1].PolyScale = -1
+Segment[1].PolyContrast = 3
+Segment[1].RangeBase = 10
+Segment[1].RangeTop = 110
+Segment[1].RangeGradient = 1
+Segment[1].RangeCenter = 1
+Segment[1].PolyRedConsts = 0,0,0,0.25,0,0,0,0,0,0
+Segment[1].PolyGreenConsts = 0,0,0,0,0,0,0,0,0,0
+Segment[1].PolyBlueConsts = 0,0,0,0,0,0,0,0,0,0
+Segment[1].ListOrder = 1
+Segment[1].Locked = false
+Segment[1].Activated = false
+Segment[2].Name = Segment 2
+Segment[2].Colour = 12,102,202
+Segment[2].LinPercent = 22,32,46
+Segment[2].LinGlobal = 42
+Segment[2].LinInvert = false
+Segment[2].NeighbourBright = 1
+Segment[2].NeighbourSparse = 1
+Segment[2].NeighbourSingle = false
+Segment[2].PolyKall = 0
+Segment[2].PolyOrder = 4
+Segment[2].PolySparse = 1
+Segment[2].PolyRetries = 10
+Segment[2].PolyConverge = 4
+Segment[2].PolyScale = -1
+Segment[2].PolyContrast = 3
+Segment[2].RangeBase = 20
+Segment[2].RangeTop = 120
+Segment[2].RangeGradient = 1
+Segment[2].RangeCenter = 1
+Segment[2].PolyRedConsts = 0,0,0,0.375,0,0,0,0,0,0
+Segment[2].PolyGreenConsts = 0,0,0,0,0,0,0,0,0,0
+Segment[2].PolyBlueConsts = 0,0,0,0,0,0,0,0,0,0
+Segment[2].ListOrder = 0
+Segment[2].Locked = true
+Segment[2].Activated = true
+MasksSettings.count = 3
+Mask[0].Name = Mask 0
+Mask[0].ForeColour = 50,60,70
+Mask[0].BackColour = 150,160,170
+Mask[0].Show = true
+Mask[0].Write = true
+Mask[0].Contrast = 0
+Mask[0].Lock = false
+Mask[0].ListOrder = 2
+Mask[1].Name = Mask 1
+Mask[1].ForeColour = 51,61,71
+Mask[1].BackColour = 151,161,171
+Mask[1].Show = true
+Mask[1].Write = false
+Mask[1].Contrast = 1
+Mask[1].Lock = false
+Mask[1].ListOrder = 1
+Mask[2].Name = Mask 2
+Mask[2].ForeColour = 52,62,72
+Mask[2].BackColour = 152,162,172
+Mask[2].Show = false
+Mask[2].Write = true
+Mask[2].Contrast = 0
+Mask[2].Lock = true
+Mask[2].ListOrder = 0
+Curves.count = 2
+Curve[0].Name = Outline
+Curve[0].Colour = 11,22,33
+Curve[0].Closed = true
+Curve[0].Filled = true
+Curve[0].Segment = 1
+Curve[0].ListOrder = 0
+Curve[0].AutomaticallyInterpolated = true
+Curve[0].AutomaticStartSlice = 1
+Curve[0].AutomaticEndSlice = 3
+Curve[0].Slice[1].Count = 4
+Curve[0].Slice[1].X = 21,24.25,27.5,30.75
+Curve[0].Slice[1].Y = 30,28.5,27,25.5
+Curve[0].Slice[1].Fixed = a93755f8273b0e8d (4 bytes)
+Curve[0].Slice[2].Count = 4
+Curve[0].Slice[2].X = 22,25.25,28.5,31.75
+Curve[0].Slice[2].Y = 30,28.5,27,25.5
+Curve[0].Slice[2].Fixed = a93755f8273b0e8d (4 bytes)
+Curve[0].Slice[3].Count = 4
+Curve[0].Slice[3].X = 23,26.25,29.5,32.75
+Curve[0].Slice[3].Y = 30,28.5,27,25.5
+Curve[0].Slice[3].Fixed = a93755f8273b0e8d (4 bytes)
+Curve[1].Name = Mark
+Curve[1].Colour = 11,22,44
+Curve[1].Closed = false
+Curve[1].Filled = false
+Curve[1].Segment = 0
+Curve[1].ListOrder = 1
+Curve[1].AutomaticallyInterpolated = false
+Curve[1].AutomaticStartSlice = -1
+Curve[1].AutomaticEndSlice = -1
+Curve[1].Slice[5].Count = 3
+Curve[1].Slice[5].X = 50.5,53.75,57
+Curve[1].Slice[5].Y = 12.75,11.25,9.75
+Curve[1].Slice[5].Fixed = da39a3ee5e6b4b0d (0 bytes)
+OutputObjects.count = 5
+OutputObject[0].Name = Object
+OutputObject[0].Resample = 100
+OutputObject[0].Colour = 255,255,255
+OutputObject[0].ComponentMasks = 0
+OutputObject[0].ComponentSegments = 0
+OutputObject[0].CurveComponents = 
+OutputObject[0].ListOrder = 0
+OutputObject[0].IsGroup = false
+OutputObject[0].Parent = -1
+OutputObject[0].Key = 0
+OutputObject[0].Show = true
+OutputObject[0].Merge = false
+OutputObject[1].Name = Group
+OutputObject[1].Resample = 51
+OutputObject[1].Colour = 1,2,4
+OutputObject[1].ComponentMasks = 
+OutputObject[1].ComponentSegments = 
+OutputObject[1].CurveComponents = 
+OutputObject[1].ListOrder = 1
+OutputObject[1].IsGroup = true
+OutputObject[1].Parent = -1
+OutputObject[1].Key = 0
+OutputObject[1].Show = true
+OutputObject[1].Merge = false
+OutputObject[2].Name = Body
+OutputObject[2].Resample = 52
+OutputObject[2].Colour = 1,2,5
+OutputObject[2].ComponentMasks = 0,2
+OutputObject[2].ComponentSegments = 1
+OutputObject[2].CurveComponents = 
+OutputObject[2].ListOrder = 2
+OutputObject[2].IsGroup = false
+OutputObject[2].Parent = 1
+OutputObject[2].Key = 66
+OutputObject[2].Show = true
+OutputObject[2].Merge = true
+OutputObject[3].Name = Rim
+OutputObject[3].Resample = 53
+OutputObject[3].Colour = 1,2,6
+OutputObject[3].ComponentMasks = 
+OutputObject[3].ComponentSegments = 0,2
+OutputObject[3].CurveComponents = 0
+OutputObject[3].ListOrder = 3
+OutputObject[3].IsGroup = false
+OutputObject[3].Parent = 1
+OutputObject[3].Key = 0
+OutputObject[3].Show = false
+OutputObject[3].Merge = false
+OutputObject[4].Name = Loose
+OutputObject[4].Resample = 54
+OutputObject[4].Colour = 1,2,7
+OutputObject[4].ComponentMasks = 1
+OutputObject[4].ComponentSegments = 
+OutputObject[4].CurveComponents = 
+OutputObject[4].ListOrder = 4
+OutputObject[4].IsGroup = false
+OutputObject[4].Parent = -1
+OutputObject[4].Key = 0
+OutputObject[4].Show = true
+OutputObject[4].Merge = false
+SampleArray = da39a3ee5e6b4b0d (0 bytes)
+MenuGenChecked = true
+MenuMasksChecked = true
+MenuSegsChecked = false
+MenuCurvesChecked = false
+MenuOutputChecked = true
+MenuToolboxChecked = true
+MenuSliceSelectorChecked = true
+MenuHistChecked = true
+MenuHistSelectedOnly = true
+MenuInfoChecked = true
+Menu3DPreviewChecked = false
+MasksMoveBack = true
+MasksMoveForward = true
+ShowSlicePosition = true
+FullStretches = 1,1.5,2,2.5,3,3.5,4,4.5,5
+zsparsity = 2
+ThreeDmode = true
+yaw = 15
+pitch = -20
+roll = 25
+Notes = 
+LCE_Boost = 12
+LCE_Radius = 5
+LCE_Adjust = 3
+GradientDensity = 4
+GradientMaxDist = 30
+GradientMaxDistValue = 20
+GradientMinDist = 6
+GradientMinDistValue = 2
+RadialCentreX = 41
+RadialCentreY = 33
+RadialRadius = 17
+RadialAdjust = 6
+MLFeatures = 50374e789e75e6d1 (292 bytes)
+MLSettings = 1 40 12 70 5
+WindowLayout = read
+MLFeatureList = 50374e789e75e6d1 (292 bytes)
+Stretches = 5, Files = 5

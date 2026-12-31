@@ -24,16 +24,25 @@
  *
  **/
 
-#include "appsettings.h"
-#include "guistate.h"
-#include "project.h"
-#include "projectmanager.h"
+#include "app/appsettings.h"
+#include "app/failurereport.h"
+#include "io/spe/speformat.h"
+#include "project/curve.h"
+#include "app/guistate.h"
+#include "project/mask.h"
+#include "project/outputobject.h"
+#include "project/project.h"
+#include "project/projectmanager.h"
+#include "project/segment.h"
 
 #include <QAtomicInt>
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QPointer>
 #include <QImage>
 #include <QList>
+#include <QSet>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -44,11 +53,29 @@
 
 namespace {
 
-/// Project only stores these pointers and never dereferences them, so tagged fakes are enough.
+/**
+ *
+ * Real objects for the list tests: the project deletes what its lists hold.
+ * Their constructors take a project (for their Id and list place), so a
+ * throwaway manager opens one meanwhile (no test that calls this has a
+ * manager of its own).
+ *
+ **/
 template <typename T>
-T *fakePointer(int index)
+QList<T *> newObjects(int count)
 {
-    return reinterpret_cast<T *>(static_cast<quintptr>(0x10000 + index * 16));
+    ProjectManager manager;
+    manager.newProject(QStringList());
+    QList<T *> objects;
+    for (int i = 0; i < count; i++) objects.append(new T(*manager.currentProject(), QString::number(i + 1)));
+    return objects;
+}
+
+/// One real object, as newObjects()
+template <typename T>
+T *newObject()
+{
+    return newObjects<T>(1).first();
 }
 
 /// Set the working file list and give each file a set dirty flag, as File > New does
@@ -77,6 +104,10 @@ private slots:
     void scalarSettersRoundTrip();
     void listGettersReturnSnapshots();
     void addAndRemoveObjects();
+    void newOutputObjectHasNoHotkey();
+    void cacheFailuresInABatchWarnOnce();
+    void curveIdsAreNeverReused();
+    void maskAndSegmentIdsAreNeverReused();
     void takeEmptiesTheList();
     void nullObjectsAreIgnored();
     void fileListsRoundTrip();
@@ -117,7 +148,103 @@ private slots:
     void workerKeepsClosedProjectAlive();
     void closeProjectEmitsClosed();
     void delegatesWithoutProject();
+
+    // The .spe chunk area (io/spe/speformat)
+    void speChunkAreaIsWrittenOnlyWithChunks();
+    void speChunksSafeToCopyAreKeptOthersSkipped();
+    void speChunkAreaCutShortKeepsTheRest();
+    void speChunkLongerThanTheFileIsIgnored();
+    void speFileWithoutChunksClearsKeptChunks();
 };
+
+/**
+ *
+ * A small but whole SpeData: two slices, a segment, a mask, a curve with
+ * points, no output objects.
+ *
+ **/
+static SpeData sampleSpeData()
+{
+    SpeData data;
+    data.version = SPEFILEVERSION;
+    data.settingsFileName = QStringLiteral("chunks");
+    data.fileCount = 2;
+    data.files = {QStringLiteral("C:/data/s0.bmp"), QStringLiteral("C:/data/s1.bmp")};
+    data.stretches = {0.0, 1.0};
+    data.notes = QStringLiteral("notes");
+    data.segmentCount = 1;
+    data.segments.append(SpeSegment());
+    data.segments[0].name = QStringLiteral("Bone");
+    data.maxUsedMask = 0;
+    data.masks.append(SpeMask());
+    data.masks[0].name = QStringLiteral("Mask");
+    data.curveCount = 1;
+    SpeCurve curve;
+    curve.name = QStringLiteral("Outline");
+    PointList points;
+    points.count = 1;
+    points.x.append(2.0);
+    points.y.append(3.0);
+    curve.points = {points, PointList()};
+    data.curves.append(curve);
+    return data;
+}
+
+/// @p data as a .spe file
+static QByteArray speBytes(const SpeData &data)
+{
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    QDataStream out(&buffer);
+    setUpSpeStream(out);
+    writeSpe(out, data);
+    return bytes;
+}
+
+/// The .spe file @p bytes read over a default SpeData
+static SpeData readSpeBytes(const QByteArray &bytes)
+{
+    QByteArray copy = bytes;
+    QBuffer buffer(&copy);
+    buffer.open(QIODevice::ReadOnly);
+    QDataStream in(&buffer);
+    setUpSpeStream(in);
+    SpeData data;
+    int version = 0;
+    if (readSpeHeader(in, version))
+    {
+        data.version = version;
+        readSpe(in, data);
+    }
+    return data;
+}
+
+/// A chunk of @p id holding @p text
+static SpeChunk chunk(quint32 id, const char *text)
+{
+    SpeChunk made;
+    made.id = id;
+    made.payload = QByteArray(text);
+    return made;
+}
+
+/// Whether @p left and @p right hold the same chunks in the same order
+static bool sameChunks(const QList<SpeChunk> &left, const QList<SpeChunk> &right)
+{
+    if (left.size() != right.size())
+    {
+        return false;
+    }
+    for (int i = 0; i < left.size(); i++)
+    {
+        if (left[i].id != right[i].id || left[i].payload != right[i].payload)
+        {
+            return false;
+        }
+    }
+    return true;
+}
 
 void TestProjectUnit::initTestCase()
 {
@@ -230,62 +357,138 @@ void TestProjectUnit::scalarSettersRoundTrip()
 void TestProjectUnit::listGettersReturnSnapshots()
 {
     Project project;
-    project.addSegment(fakePointer<Segment>(1));
+    project.addSegment(newObject<Segment>());
     const QList<Segment *> snapshot = project.segments();
-    project.addSegment(fakePointer<Segment>(2));
+    project.addSegment(newObject<Segment>());
     QCOMPARE(snapshot.count(), 1);
     QCOMPARE(project.segments().count(), 2);
+}
+
+/// Each new curve identity differs from every one given before in the project
+void TestProjectUnit::curveIdsAreNeverReused()
+{
+    Project project;
+    QSet<int> ids;
+    for (int i = 0; i < 100; i++) ids.insert(project.newCurveId());
+    QCOMPARE(ids.count(), 100);
+}
+
+/// Each new mask and segment identity differs from every one given before in the project, and each new
+/// Mask or Segment takes one
+void TestProjectUnit::maskAndSegmentIdsAreNeverReused()
+{
+    Project project;
+    QSet<int> maskIds;
+    QSet<int> segmentIds;
+    for (int i = 0; i < 100; i++)
+    {
+        maskIds.insert(project.newMaskId());
+        segmentIds.insert(project.newSegmentId());
+    }
+    QCOMPARE(maskIds.count(), 100);
+    QCOMPARE(segmentIds.count(), 100);
+
+    const QList<Mask *> masks = newObjects<Mask>(3);
+    const QList<Segment *> segments = newObjects<Segment>(3);
+    QSet<int> made;
+    for (const Mask *mask : masks) made.insert(mask->id);
+    QCOMPARE(made.count(), 3);
+    made.clear();
+    for (const Segment *segment : segments) made.insert(segment->id);
+    QCOMPARE(made.count(), 3);
+    qDeleteAll(masks);
+    qDeleteAll(segments);
+}
+
+/**
+ *
+ * A new output object has no hotkey (0), so a random byte is never saved in
+ * the .spe or the SPV export. The memory it takes is first filled with
+ * other bytes, as a heap that has been used would be.
+ *
+ **/
+void TestProjectUnit::newOutputObjectHasNoHotkey()
+{
+    ProjectManager manager;
+    manager.newProject(QStringList());
+    for (int round = 0; round < 20; round++)
+    {
+        void *used = ::operator new (sizeof(OutputObject));
+        memset(used, 0xAB, sizeof(OutputObject));
+        ::operator delete (used);
+        OutputObject *object = new OutputObject(*requireProject(), QStringLiteral("Object"));
+        const int key = object->key;
+        delete object;
+        QCOMPARE(key, 0);
+    }
 }
 
 void TestProjectUnit::addAndRemoveObjects()
 {
     Project project;
-    project.addSegment(fakePointer<Segment>(1));
-    project.addSegment(fakePointer<Segment>(2));
-    project.addMaskSetting(fakePointer<Mask>(3));
-    project.addCurve(fakePointer<Curve>(4));
-    project.addOutputObject(fakePointer<OutputObject>(5));
+    Segment *segment1 = newObject<Segment>();
+    Segment *segment2 = newObject<Segment>();
+    Mask *mask = newObject<Mask>();
+    Curve *curve = newObject<Curve>();
+    OutputObject *object = newObject<OutputObject>();
+    project.addSegment(segment1);
+    project.addSegment(segment2);
+    project.addMaskSetting(mask);
+    project.addCurve(curve);
+    project.addOutputObject(object);
     QCOMPARE(project.segments().count(), 2);
     QCOMPARE(project.maskSettings().count(), 1);
     QCOMPARE(project.curves().count(), 1);
     QCOMPARE(project.outputObjects().count(), 1);
     QVERIFY(!project.isEmpty());
 
-    project.removeSegment(fakePointer<Segment>(1));
-    project.removeMaskSetting(fakePointer<Mask>(3));
-    project.removeCurve(fakePointer<Curve>(4));
-    project.removeOutputObject(fakePointer<OutputObject>(5));
-    QCOMPARE(project.segments(), QList<Segment *> {fakePointer<Segment>(2)});
+    project.removeSegment(segment1);
+    project.removeMaskSetting(mask);
+    project.removeCurve(curve);
+    project.removeOutputObject(object);
+    QCOMPARE(project.segments(), QList<Segment *> {segment2});
     QVERIFY(project.maskSettings().isEmpty());
     QVERIFY(project.curves().isEmpty());
     QVERIFY(project.outputObjects().isEmpty());
+    // Removed objects are the caller's again
+    delete segment1;
+    delete mask;
+    delete curve;
+    delete object;
 }
 
 void TestProjectUnit::takeEmptiesTheList()
 {
     Project project;
-    project.addSegment(fakePointer<Segment>(1));
-    project.addSegment(fakePointer<Segment>(2));
+    const QList<Segment *> segments = newObjects<Segment>(2);
+    for (Segment *segment : segments) project.addSegment(segment);
     const QList<Segment *> taken = project.takeSegments();
-    QCOMPARE(taken, (QList<Segment *> {fakePointer<Segment>(1), fakePointer<Segment>(2)}));
+    QCOMPARE(taken, segments);
     QVERIFY(project.segments().isEmpty());
     QVERIFY(project.takeSegments().isEmpty());
+    qDeleteAll(taken); // taken objects are the caller's
 
-    project.addMaskSetting(fakePointer<Mask>(3));
-    QCOMPARE(project.takeMaskSettings(), QList<Mask *> {fakePointer<Mask>(3)});
+    Mask *mask = newObject<Mask>();
+    project.addMaskSetting(mask);
+    QCOMPARE(project.takeMaskSettings(), QList<Mask *> {mask});
     QVERIFY(project.maskSettings().isEmpty());
+    delete mask;
 
-    project.addCurve(fakePointer<Curve>(4));
-    QCOMPARE(project.takeCurves(), QList<Curve *> {fakePointer<Curve>(4)});
+    Curve *curve = newObject<Curve>();
+    project.addCurve(curve);
+    QCOMPARE(project.takeCurves(), QList<Curve *> {curve});
     QVERIFY(project.curves().isEmpty());
+    delete curve;
 
-    project.addOutputObject(fakePointer<OutputObject>(5));
-    project.addOutputObject(fakePointer<OutputObject>(6));
-    QCOMPARE(project.takeOutputObjectAt(0), fakePointer<OutputObject>(5));
+    const QList<OutputObject *> objects = newObjects<OutputObject>(2);
+    project.addOutputObject(objects[0]);
+    project.addOutputObject(objects[1]);
+    QCOMPARE(project.takeOutputObjectAt(0), objects[0]);
     QCOMPARE(project.takeOutputObjectAt(1), static_cast<OutputObject *>(nullptr));
     QCOMPARE(project.takeOutputObjectAt(-1), static_cast<OutputObject *>(nullptr));
-    QCOMPARE(project.takeOutputObjects(), QList<OutputObject *> {fakePointer<OutputObject>(6)});
+    QCOMPARE(project.takeOutputObjects(), QList<OutputObject *> {objects[1]});
     QVERIFY(project.outputObjects().isEmpty());
+    qDeleteAll(objects);
 }
 
 void TestProjectUnit::nullObjectsAreIgnored()
@@ -329,7 +532,7 @@ void TestProjectUnit::filesDirtyFollowsFileList()
 {
     Project project;
     setFileList(project, {QStringLiteral("a.png"), QStringLiteral("b.png"), QStringLiteral("c.png")});
-    // Like ResetFilesDirty(): one flag per file, all set.
+    // One flag per file, all set.
     QCOMPARE(project.filesDirty(), QList<bool>({true, true, true}));
     project.clearAllDirtyFlags();
     project.setFileDirty(1, true);
@@ -346,8 +549,7 @@ void TestProjectUnit::filesDirtyFollowsFileList()
     QCOMPARE(project.filesDirty(), QList<bool>({true}));
 }
 
-namespace
-{
+namespace {
 
 /// Grey images whose pixel buffers have been released, counted by releaseCounted()
 int releasedImages = 0;
@@ -460,7 +662,7 @@ void TestProjectUnit::clearRestoresDefaults()
 {
     Project project;
     setFileList(project, {QStringLiteral("a.png")});
-    project.addSegment(fakePointer<Segment>(1));
+    project.addSegment(newObject<Segment>());
     project.setCurrentFile(3);
     project.setSegmentCount(2);
     project.setMaxUsedMask(4);
@@ -494,11 +696,12 @@ void TestProjectUnit::concurrentAddsAreAllKept()
     {
         workers.append(i);
     }
-    QtConcurrent::blockingMap(workers, [&project, perThread](int worker)
+    const QList<Segment *> segments = newObjects<Segment>(threads * perThread);
+    QtConcurrent::blockingMap(workers, [&project, &segments, perThread](int worker)
     {
         for (int i = 0; i < perThread; i++)
         {
-            project.addSegment(fakePointer<Segment>(worker * perThread + i + 1));
+            project.addSegment(segments[worker * perThread + i]);
             project.segments();
         }
     });
@@ -546,17 +749,19 @@ void TestProjectUnit::withSegmentsEditsAreAtomic()
     QAtomicInt writersRunning(4);
     QAtomicInt reads(0);
     QList<int> workers = {0, 1, 2, 3, 4, 5, 6, 7};
-    QtConcurrent::blockingMap(workers, [&project, &oddCounts, &writersRunning, &reads](int worker)
+    const QList<Segment *> made = newObjects<Segment>(4 * 2000 * 2); // 2000 pairs for each of the 4 writers
+    QtConcurrent::blockingMap(workers, [&project, &made, &oddCounts, &writersRunning, &reads](int worker)
     {
         if (worker % 2 == 0)
         {
+            const int first = worker / 2 * 2000 * 2;
             for (int i = 0; i < 2000; i++)
             {
-                project.withSegments([worker, i](QList<Segment *> &segments)
+                project.withSegments([&made, first, i](QList<Segment *> &segments)
                 {
-                    segments.append(fakePointer<Segment>(worker * 10000 + i * 2 + 1));
+                    segments.append(made[first + i * 2]);
                     QThread::yieldCurrentThread(); // widen the window a reader would need to see half an edit
-                    segments.append(fakePointer<Segment>(worker * 10000 + i * 2 + 2));
+                    segments.append(made[first + i * 2 + 1]);
                 });
             }
             writersRunning.fetchAndSubRelaxed(1);
@@ -897,6 +1102,23 @@ void TestProjectUnit::undoHistoryMovesStepsAndCountsMemory()
     history.clear();
     QCOMPARE(history.totalSize(), 0);
 
+    // Trimming never leaves a slice change as the oldest step (Undo takes it with the start step after it);
+    // it goes too, also when the steps moved to the redo list and back
+    history.addUndo(ProjectUndoHistory::Step(), 3000);      // an older, larger step
+    history.addUndo(ProjectUndoHistory::Step(), 10, true);  // a slice change
+    history.addUndo(ProjectUndoHistory::Step(), 10);        // the start step on the new slice
+    history.addUndo(ProjectUndoHistory::Step(), 10);        // an edit there
+    history.moveNewestUndoToRedo();
+    history.moveNewestRedoToUndo();
+    history.trimToMemoryLimit(30 + 3 * overhead);
+    QCOMPARE(history.undoSteps().count(), 2);
+    QCOMPARE(history.totalSize(), 20 + 2 * overhead);
+    history.clear();
+    history.addUndo(ProjectUndoHistory::Step(), 10, true); // alone, a slice change stays: nothing to undo past
+    history.trimToMemoryLimit(-1);
+    QCOMPARE(history.undoSteps().count(), 1);
+    history.clear();
+
     // A step's size is counted in 64 bits: a step over 2 GB adds up correctly
     history.addUndo(ProjectUndoHistory::Step(), qint64(3000) * 1024 * 1024);
     QCOMPARE(history.totalSize(), qint64(3000) * 1024 * 1024 + overhead);
@@ -1022,9 +1244,9 @@ void TestProjectUnit::appSettingsRecentFiles()
     settings.addRecentFile(QStringLiteral("a.spe"), QStringLiteral("new notes a"));
     QList<RecentFiles> recent = settings.recentFiles();
     QCOMPARE(recent.count(), 2);
-    QCOMPARE(recent[0].File, QStringLiteral("a.spe"));
-    QCOMPARE(recent[0].Notes, QStringLiteral("new notes a"));
-    QCOMPARE(recent[1].File, QStringLiteral("b.spe"));
+    QCOMPARE(recent[0].file, QStringLiteral("a.spe"));
+    QCOMPARE(recent[0].notes, QStringLiteral("new notes a"));
+    QCOMPARE(recent[1].file, QStringLiteral("b.spe"));
 
     QTemporaryDir folder;
     QVERIFY(folder.isValid());
@@ -1035,10 +1257,10 @@ void TestProjectUnit::appSettingsRecentFiles()
     reloaded.load(stored);
     recent = reloaded.recentFiles();
     QCOMPARE(recent.count(), 2);
-    QCOMPARE(recent[0].File, QStringLiteral("a.spe"));
-    QCOMPARE(recent[0].Notes, QStringLiteral("new notes a"));
-    QCOMPARE(recent[1].File, QStringLiteral("b.spe"));
-    QCOMPARE(recent[1].Notes, QStringLiteral("notes b"));
+    QCOMPARE(recent[0].file, QStringLiteral("a.spe"));
+    QCOMPARE(recent[0].notes, QStringLiteral("new notes a"));
+    QCOMPARE(recent[1].file, QStringLiteral("b.spe"));
+    QCOMPARE(recent[1].notes, QStringLiteral("notes b"));
 
     QVERIFY(reloaded.removeRecentFile(QStringLiteral("a.spe")));
     QVERIFY(!reloaded.removeRecentFile(QStringLiteral("a.spe")));
@@ -1277,7 +1499,8 @@ void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
     // several groups. A lock-order mistake shows up as a hang here.
     Project project;
     QList<int> workers = {0, 1, 2, 3, 4, 5};
-    QtConcurrent::blockingMap(workers, [&project](int worker)
+    const QList<Segment *> segments = newObjects<Segment>(3000); // each added once: the project (or its clear()) deletes it
+    QtConcurrent::blockingMap(workers, [&project, &segments](int worker)
     {
         for (int i = 0; i < 3000; i++)
         {
@@ -1289,7 +1512,7 @@ void TestProjectUnit::lockGroupsWorkTogetherUnderLoad()
                 project.filesDirty();
                 break;
             case 1:
-                project.addSegment(fakePointer<Segment>(i + 1));
+                project.addSegment(segments[i]);
                 project.setSegmentCount(i);
                 project.segments();
                 break;
@@ -1497,6 +1720,156 @@ void TestProjectUnit::delegatesWithoutProject()
     QVERIFY(manager.newProject({QStringLiteral("a.png"), QStringLiteral("b.png")}));
     manager.setCurrentFile(1);
     QCOMPARE(manager.currentFile(), 1);
+}
+
+/**
+ *
+ * A file with no chunks is byte for byte what builds before the chunk area
+ * wrote; with chunks it only grows at the end, after everything those
+ * builds read, so they read it as before.
+ *
+ **/
+void TestProjectUnit::speChunkAreaIsWrittenOnlyWithChunks()
+{
+    SpeData data = sampleSpeData();
+    const QByteArray withoutChunks = speBytes(data);
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 1, "kept")};
+    const QByteArray withChunks = speBytes(data);
+    QVERIFY(withChunks.size() > withoutChunks.size());
+    QVERIFY(withChunks.startsWith(withoutChunks));
+    QCOMPARE(withChunks.size() - withoutChunks.size(), 4 + 4 + 4 + 4); // marker, id, length, bytes
+}
+
+/**
+ *
+ * An unknown chunk marked safe to copy is kept; an unknown one not marked is
+ * skipped, and the chunk after it still read; of two with the same id the
+ * first is used. The rest of the file reads as written.
+ *
+ **/
+void TestProjectUnit::speChunksSafeToCopyAreKeptOthersSkipped()
+{
+    SpeData data = sampleSpeData();
+    data.keptChunks = {chunk(2, "skipped"), chunk(SPE_CHUNK_COPY_SAFE | 1, "kept"), chunk(SPE_CHUNK_COPY_SAFE | 1, "second"),
+                       chunk(SPE_CHUNK_COPY_SAFE | 3, "")
+                      };
+    const SpeData read = readSpeBytes(speBytes(data));
+    QVERIFY(sameChunks(read.keptChunks, {chunk(SPE_CHUNK_COPY_SAFE | 1, "kept"), chunk(SPE_CHUNK_COPY_SAFE | 3, "")}));
+    QCOMPARE(read.notes, data.notes);
+    QCOMPARE(read.curves.size(), 1);
+    QCOMPARE(read.curves[0].points[0].x, data.curves[0].points[0].x);
+
+    // Saved again, the kept chunks are written back unchanged
+    QCOMPARE(readSpeBytes(speBytes(read)).keptChunks.size(), 2);
+}
+
+/**
+ *
+ * A file cut anywhere in the chunk area reads everything before it as the
+ * whole file does, and keeps the whole chunks it reached.
+ *
+ **/
+void TestProjectUnit::speChunkAreaCutShortKeepsTheRest()
+{
+    SpeData data = sampleSpeData();
+    const QByteArray withoutChunks = speBytes(data);
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 1, "first"), chunk(SPE_CHUNK_COPY_SAFE | 2, "second")};
+    const QByteArray whole = speBytes(data);
+    const qsizetype firstEnds = withoutChunks.size() + 4 + 4 + 4 + 5;
+    for (qsizetype length = withoutChunks.size(); length < whole.size(); length++)
+    {
+        SpeData read = readSpeBytes(whole.left(length));
+        const QList<SpeChunk> expected = length >= firstEnds ? QList<SpeChunk> {data.keptChunks[0]} : QList<SpeChunk>();
+        QVERIFY2(sameChunks(read.keptChunks, expected), qPrintable(QString::number(length)));
+        read.keptChunks.clear();
+        QVERIFY2(speBytes(read) == withoutChunks, qPrintable(QString::number(length)));
+    }
+}
+
+/// A chunk whose length runs past the end of the file is not read, and nothing is allocated for it
+void TestProjectUnit::speChunkLongerThanTheFileIsIgnored()
+{
+    const SpeData data = sampleSpeData();
+    QByteArray bytes = speBytes(data);
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::Append);
+    QDataStream out(&buffer);
+    setUpSpeStream(out);
+    out << static_cast<quint32>(SPE_CHUNK_AREA_MARKER) << static_cast<quint32>(SPE_CHUNK_COPY_SAFE | 1) << static_cast<quint32>(0x7FFFFFF0);
+    out.writeRawData("abc", 3);
+    buffer.close();
+    const SpeData read = readSpeBytes(bytes);
+    QVERIFY(read.keptChunks.isEmpty());
+    QCOMPARE(read.notes, data.notes);
+}
+
+/// Chunks kept from another file go when a file without chunks is read over them
+void TestProjectUnit::speFileWithoutChunksClearsKeptChunks()
+{
+    const QByteArray bytes = speBytes(sampleSpeData());
+    QBuffer buffer;
+    buffer.setData(bytes);
+    buffer.open(QIODevice::ReadOnly);
+    QDataStream in(&buffer);
+    setUpSpeStream(in);
+    SpeData data;
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 1, "old")};
+    int version = 0;
+    QVERIFY(readSpeHeader(in, version));
+    data.version = version;
+    readSpe(in, data);
+    QVERIFY(data.keptChunks.isEmpty());
+}
+
+/**
+ *
+ * Cache failures inside a batch (nested too) give one warning when the
+ * outermost ends, naming the first five and counting the rest; outside a
+ * batch each warns at once.
+ *
+ **/
+void TestProjectUnit::cacheFailuresInABatchWarnOnce()
+{
+    QStringList warnings;
+    setCacheFailureHandler([&warnings](const QString &message)
+    {
+        warnings << message;
+    });
+    const auto removeHandler = qScopeGuard([]()
+    {
+        setCacheFailureHandler(nullptr);
+    });
+
+    {
+        CacheFailureBatch outer;
+        for (int i = 0; i < 4; i++)
+        {
+            reportCacheFailure(QStringLiteral("a%1.bin").arg(i), QStringLiteral("damaged"));
+        }
+        {
+            CacheFailureBatch inner;
+            for (int i = 4; i < 7; i++)
+            {
+                reportCacheFailure(QStringLiteral("a%1.bin").arg(i), QStringLiteral("damaged"));
+            }
+        }
+        QCOMPARE(warnings.size(), 0);
+    }
+    QCOMPARE(warnings.size(), 1);
+    QVERIFY2(warnings[0].startsWith(QStringLiteral("7 machine-learning cache files could not be used.")), qPrintable(warnings[0]));
+    QVERIFY(warnings[0].contains(QStringLiteral("\na4.bin: damaged")));
+    QVERIFY(!warnings[0].contains(QStringLiteral("a5.bin")));
+    QVERIFY(warnings[0].endsWith(QStringLiteral("\n... and 2 more.")));
+
+    {
+        CacheFailureBatch empty;
+    }
+    QCOMPARE(warnings.size(), 1);
+
+    reportCacheFailure(QStringLiteral("b.bin"), QStringLiteral("not written (disk full)"));
+    QCOMPARE(warnings.size(), 2);
+    QVERIFY2(warnings[1].startsWith(QStringLiteral("A machine-learning cache file could not be used.")), qPrintable(warnings[1]));
+    QVERIFY(warnings[1].endsWith(QStringLiteral("\nb.bin: not written (disk full)")));
 }
 
 QTEST_GUILESS_MAIN(TestProjectUnit)

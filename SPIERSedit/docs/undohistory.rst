@@ -22,8 +22,57 @@ or *Redo* (*Ctrl-Y*). The first line says what the step was, for example:
 - *Go to slice 7*: moving to another slice.
 - *3D stroke (14 other slices)*: a whole :ref:`3D brush <3dbrush>` stroke,
   on every slice it reached.
-- *Curve: copy curves*: a curve operation. *Before copy curves* is the
-  state stored just before it.
+- *Copy curves to selected slices*, *Interpolate curve*, *Automate
+  curve* and the other curve commands: one step each, covering every
+  slice the command changed. Like any step, it can be undone and redone.
+- *Rename curve*, *Recolour curve*, *Change curve shape* (open, closed or
+  filled), *Link curve to segment*, *Move curve up*, *Move curve down*:
+  changes made in the Curves panel, one step each.
+- *Add curve*, *Delete curve*: adding or deleting a curve. Undoing a
+  delete puts the curve back where it was in the list, with its name,
+  colour, settings and points on every slice. Deleting a curve also takes
+  it out of any output object, and deletes an output object left with
+  nothing in it; undoing the delete puts the output objects back too.
+- *New output object*, *Group output objects*, *Delete output objects*,
+  *Move output object up* or *down*, *Ungroup output objects*, *Move
+  output objects to group*, and the settings changed by double-clicking an
+  output object (*Rename output object*, *Recolour output object*, *Set
+  output object key*, *Set output object resample*, *Show or hide output
+  object*, *Merge output objects*): the Output panel's commands, one step
+  each.
+- *Set slices per mm*, *Set pixels per mm*, *Set edge down*, *Set edge
+  left*, *Mirror output*, *Set first output slice*, *Set last output
+  slice*, *Set XY downsampling*, *Set Z downsampling*, *Set pixel
+  sensitivity*: the Output panel's settings. Changes to the same setting
+  one after another, such as holding a spin box arrow or typing a number,
+  make one step; changing another setting, or any other edit, starts a
+  new one. Each click of *Mirror* is its own step.
+- *Rename mask*, *Recolour mask*, *Set mask contrast*, *Show or hide mask*,
+  *Lock or unlock mask*, *Show masks*, *Hide masks*, *Lock masks*, *Unlock
+  masks*, *Allow writing to masks*, *Stop writing to masks*, *Move mask up*
+  or *down*: changes made in the Masks panel and its menu, one step each.
+- *Rename segment*, *Recolour segment*, *Activate or deactivate segment*,
+  *Lock or unlock segment*, *Activate segments*, *Deactivate segments*,
+  *Lock segments*, *Unlock segments*, *Move segment up* or *down*: the same
+  for segments. Choosing the current mask or segment is not a step.
+- *Set linear red* (green, blue, global), *Invert linear generation*, *Set
+  range base* or *top*, *Drag segment range*, *Distribute segments over
+  range*, *Set range hard fill*, *Set range selected only*, *Lock hidden
+  masks for generation*, *Set LCE boost* (radius, adjustment), the gradient
+  settings and the radial settings (*Set radial centre*, centre X and Y,
+  radius, adjustment): changes to the generation settings. As for the Output
+  panel, a run of changes to one setting, or one drag in the range
+  histogram, is one step. With *Generate auto* ticked, the step also holds
+  the regenerated images of every selected slice, so Undo puts back both,
+  and a run is still one step. If SPIERSedit asks about undo memory (see
+  *Generate* below), it asks once for the run or the drag. The machine
+  learning settings are not undo steps.
+- *Generate linear*, *Generate range*, *Generate LCE*, *Radial correction*,
+  *Generate gradient*: pressing *Generate*. The step holds every selected
+  slice the generation changed, so Undo puts them all back. Like the 3D
+  brush, if keeping this could need more than 1 GB of memory, SPIERSedit
+  asks first; choosing *No undo* clears the undo history instead.
+  Machine learning generation is not an undo step yet.
 
 The second line gives the slice the step was made on, the time, and the
 memory the step uses. A step keeps only the pixels that changed, so a
@@ -60,10 +109,7 @@ and choose *Restore*:
 If restoring takes more than a second (for example, several large 3D
 strokes), a progress dialog shows until it is done.
 
-Edits made since the last step are stored as a step first. If the steps
-being undone include curve operations, SPIERSedit asks once before
-starting, naming them: curve operations cannot be redone, and the steps
-that could be redone are lost.
+Edits made since the last step are stored as a step first.
 
 Memory and clearing the history
 -------------------------------
@@ -74,6 +120,9 @@ redone, the memory they use, the limit (*Maximum memory for undo* in
 much of the limit is used. When the history is over the limit the oldest
 steps are dropped, but the newest steps are always kept, so a large step
 such as a big 3D stroke can take the history over the limit for a while.
+If dropping steps leaves a move to another slice as the oldest step, it
+is dropped too: the history then starts on the slice you moved to, as it
+was when you arrived.
 
 *Clear History* deletes every undo and redo step, after asking; the
 current state becomes the start of the history. This frees the memory

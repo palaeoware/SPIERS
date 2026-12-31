@@ -1,0 +1,4 @@
+version 1: zoom 1, automatic 0 -1--1, fixed da39a3ee5e6b4b0d (0 bytes)
+version 2: zoom 1, automatic 0 -1--1, fixed da39a3ee5e6b4b0d (0 bytes)
+version 3: zoom 0.1, automatic 0 -1--1, fixed da39a3ee5e6b4b0d (0 bytes)
+version 4: zoom 0.1, automatic 1 1-3, fixed a93755f8273b0e8d (4 bytes)

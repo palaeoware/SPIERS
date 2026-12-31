@@ -14,9 +14,11 @@ HEADERS += src/myfeature.h
 SOURCES += src/myfeature.cpp
 ```
 
-**SPIERSedit exception:** its forms, headers and sources (everything except `src/main.cpp`) are
+**SPIERSedit exception:** its forms, headers and sources (everything except `src/app/main.cpp`) are
 listed in `SPIERSedit/spierseditsources.pri`, which both `SPIERSedit.pro` and the test harness
 `SPIERSedit/tests/editcore/editcore.pro` include. Add new SPIERSedit files there, with a `$$PWD/` prefix.
+SPIERSedit sources sit in folders under `src/` by area (see "Source folders" in `spiersedit-architecture.md`);
+include them by their path from `src` (`#include "project/project.h"`).
 
 If a file is **shared** (belongs in `SPIERScommon/src/`), add it to the build file of **every app that uses it**
 (`SPIERSalign.pro`, `SPIERSview.pro`, and `SPIERSedit/spierseditsources.pri` with a `$$PWD/../SPIERScommon/src/` path;
@@ -106,7 +108,8 @@ Always run qmake (not just make) after changing `.pro`, `.pri`, or `.qrc` files.
 
 ## SPIERSedit Regression Tests
 
-`SPIERSedit/tests/tests.pro` builds two Qt Test programs (shadow build them; they are not in `SPIERS.pro`):
+`SPIERSedit/tests/tests.pro` builds two Qt Test programs (shadow build them; they are not in `SPIERS.pro`). The scripts in
+`SPIERSedit/tests/scripts/` build and run them (`build.sh`, `runtests.sh`, `fullcheck.sh`; see `spiersedit-testing.md`):
 
 - `tst_projectunit`: unit tests for `Project` / `ProjectManager`. `QEXPECT_FAIL` marks known gaps; an XPASS means a fix has landed and the marker should go.
 - `tst_editcore`: drives a real `MainWindow` through File > New/Open/Save, brushes, generation, undo, SPV export and the 3D preview thread, and compares state dumps with `tests/editcore/golden/*.txt`.
@@ -118,6 +121,8 @@ Always run qmake (not just make) after changing `.pro`, `.pri`, or `.qrc` files.
   - `--suite RealData` (never run by default) runs the manual checklist below on real datasets: set `SPIERS_REALDATA_DIR`
     to a folder of dataset folders. It mirrors them into `<dir>/_work` with robocopy first, so the originals are never written.
     Allow `QTEST_FUNCTION_TIMEOUT=3600000`; a full run takes 15-30 minutes on large datasets.
+    A dataset folder with `imed/settings.dat` and no `.spe` is an old SPIERS 1.1 dataset: `importLegacyDatasets` imports
+    its `_work` copy through File > Import (the settings file must be read whole) and checks it saves and reopens.
 
 When moving a global into `Project`, update only `statedump.cpp` (and the harness, if it reads the variable). The golden files must not change.
 

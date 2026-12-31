@@ -15,20 +15,23 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "progressdialog.h"
-#include "curves.h"
-#include "deletemaskdialog.h"
-#include "guistate.h"
+#include "project/curve.h"
+#include "project/mask.h"
+#include "gui/dialogs/progressdialog.h"
+#include "processing/curves.h"
+#include "gui/dialogs/deletemaskdialog.h"
+#include "app/guistate.h"
 #include "editcoretests.h"
-#include "globals.h"
-#include "mainwindow.h"
-#include "mlfeaturepresets.h"
-#include "mlinterface.h"
-#include "slicescene.h"
-#include "previewwidget.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "ml/mlfeaturepresets.h"
+#include "ml/mlinterface.h"
+#include "project/segment.h"
+#include "gui/views/slicescene.h"
+#include "gui/views/previewwidget.h"
 #include "statedump.h"
 #include "testharness.h"
-#include "undo.h"
+#include "undo/undo.h"
 
 #include <QColorDialog>
 #include <QDialogButtonBox>
@@ -36,6 +39,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
+#include <QMessageBox>
 #include <QMap>
 #include <QFile>
 #include <QFileInfo>
@@ -47,8 +51,7 @@
 #include <QTimer>
 #include <QTreeWidget>
 
-namespace
-{
+namespace {
 
 const int LONG_TIMEOUT_MS = 20 * 60 * 1000;
 
@@ -83,10 +86,12 @@ bool mirrorDatasets(const QString &root, QString *errorMessage)
         timer.start();
         QProcess robocopy;
         robocopy.start(QStringLiteral("robocopy"),
-                       {QDir::toNativeSeparators(root + QLatin1Char('/') + folder),
-                        QDir::toNativeSeparators(root + QStringLiteral("/_work/") + folder),
-                        QStringLiteral("/MIR"), QStringLiteral("/NJH"), QStringLiteral("/NJS"), QStringLiteral("/NP"),
-                        QStringLiteral("/NFL"), QStringLiteral("/NDL"), QStringLiteral("/R:1"), QStringLiteral("/W:1"), QStringLiteral("/MT:8")});
+        {
+            QDir::toNativeSeparators(root + QLatin1Char('/') + folder),
+            QDir::toNativeSeparators(root + QStringLiteral("/_work/") + folder),
+            QStringLiteral("/MIR"), QStringLiteral("/NJH"), QStringLiteral("/NJS"), QStringLiteral("/NP"),
+            QStringLiteral("/NFL"), QStringLiteral("/NDL"), QStringLiteral("/R:1"), QStringLiteral("/W:1"), QStringLiteral("/MT:8")
+        });
         if (!robocopy.waitForFinished(LONG_TIMEOUT_MS) || robocopy.exitCode() >= 8)
         {
             *errorMessage = QStringLiteral("robocopy of %1 failed (exit %2)").arg(folder).arg(robocopy.exitCode());
@@ -161,7 +166,7 @@ void stroke(const QList<QPoint> &points, Qt::MouseButton button = Qt::LeftButton
 void addCurveNode(const QPoint &point)
 {
     sendMouse(QEvent::GraphicsSceneMouseMove, point, Qt::NoButton);
-    Harness::window()->actionAdd_new_point->trigger();
+    Harness::window()->actionAddNewPoint->trigger();
     Harness::processEvents();
 }
 
@@ -173,9 +178,9 @@ void addCurveNode(const QPoint &point)
  **/
 void selectCurve(int curve)
 {
-    QTreeWidget *tree = Harness::window()->CurvesTreeWidget;
+    QTreeWidget *tree = Harness::window()->curvesPanel->curvesTreeWidget;
     tree->clearSelection();
-    requireProject()->curves()[curve]->widgetitem->setSelected(true);
+    Harness::window()->curvesPanel->item(curve)->setSelected(true);
     Harness::processEvents();
 }
 
@@ -221,7 +226,7 @@ void setAction(QAction *action, bool checked)
 
 void invoke(const char *slot)
 {
-    QMetaObject::invokeMethod(Harness::window(), slot, Qt::DirectConnection);
+    Harness::invokeWindowSlot(slot);
     Harness::processEvents();
 }
 
@@ -275,7 +280,7 @@ void answerColourDialog(const QColor &colour)
  **/
 void selectSlices(int first, int last)
 {
-    QListWidget *list = Harness::window()->SliceSelectorList;
+    QListWidget *list = Harness::window()->sliceSelectorList;
     list->clearSelection();
     for (int i = first; i <= last && i < list->count(); i++)
     {
@@ -303,6 +308,21 @@ QString sliceList(const QList<int> &slices)
         parts.append(QString::number(slice));
     }
     return parts.join(QStringLiteral(", "));
+}
+
+/// Answers Yes to the next message box whose text starts with @p textStart (a question some datasets raise and others do not)
+void answerYesTo(const QString &textStart)
+{
+    DialogResponder::instance()->pushHandler([textStart](QWidget *widget) -> bool
+    {
+        QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+        if (box == nullptr || !box->text().startsWith(textStart) || box->button(QMessageBox::Yes) == nullptr)
+        {
+            return false;
+        }
+        box->button(QMessageBox::Yes)->click();
+        return true;
+    });
 }
 
 QString seconds(const QElapsedTimer &timer)
@@ -408,17 +428,17 @@ void TestRealData::openAndNavigate()
         for (int i = 0; i < slices.count(); i++)
         {
             // Slider (numbered from 1)
-            window->SliderPos->setValue(slices.at(i) + 1);
+            window->sliderPos->setValue(slices.at(i) + 1);
             Harness::processEvents();
             QCOMPARE(requireProject()->currentFile(), slices.at(i));
             QCOMPARE(Harness::currentSliceFingerprint(), first.at(i));
             // Slice list
-            window->SliceSelectorList->setCurrentRow(slices.at(i));
+            window->sliceSelectorList->setCurrentRow(slices.at(i));
             Harness::processEvents();
             QCOMPARE(Harness::currentSliceFingerprint(), first.at(i));
         }
         // The spin box
-        window->PosSpinBox->setValue(count / 2 + 1);
+        window->posSpinBox->setValue(count / 2 + 1);
         Harness::processEvents();
         QCOMPARE(requireProject()->currentFile(), count / 2);
         QCOMPARE(Harness::currentSliceFingerprint(), first.at(3));
@@ -426,7 +446,7 @@ void TestRealData::openAndNavigate()
         // Fast scrolling through a run of slices
         for (int slice = 0; slice < qMin(count, 60); slice++)
         {
-            window->PosSpinBox->setValue(slice + 1);
+            window->posSpinBox->setValue(slice + 1);
             QCoreApplication::processEvents();
         }
         Harness::processEvents();
@@ -449,10 +469,10 @@ void TestRealData::brushModesUndoRedo()
     QVERIFY2(openMain(&error), qPrintable(error));
     MainWindow *window = Harness::window();
     const int count = requireProject()->slices().fileCount;
-    invoke("on_MaskAdd_pressed");
+    invoke("on_maskAdd_pressed");
     requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     requireProject()->setCurrentSegment(0);
-    invoke("UndoTimer");
+    invoke("undoTimer");
 
     struct Mode
     {
@@ -470,17 +490,17 @@ void TestRealData::brushModesUndoRedo()
     {
         for (bool square : {true, false})
         {
-            setAction(window->action3D_Brush, threeD);
+            setAction(window->action3DBrush, threeD);
             setAction(window->actionSquare, square);
-            QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 9));
+            QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 9));
             for (const Mode &mode : modes)
             {
                 const int slice = (count / 4 + column * 7) % count;
                 Harness::gotoSlice(slice);
                 setAction(mode.action, true);
                 const QString label = QStringLiteral("%1 %2 %3 on slice %4").arg(QLatin1String(mode.name), threeD ? QStringLiteral("3D") : QStringLiteral("2D"),
-                                      square ? QStringLiteral("square") : QStringLiteral("round")).arg(slice);
-                invoke("UndoTimer");
+                                                                                 square ? QStringLiteral("square") : QStringLiteral("round")).arg(slice);
+                invoke("undoTimer");
                 const QString before = Harness::currentSliceFingerprint();
                 const double fx = 0.2 + 0.06 * (column % 10);
                 const double fy = 0.3 + 0.1 * (column / 10);
@@ -505,10 +525,10 @@ void TestRealData::brushModesUndoRedo()
                 }
                 const QString after = Harness::currentSliceFingerprint();
                 QVERIFY2(after != before, qPrintable(label + QStringLiteral(" changed nothing")));
-                invoke("UndoTimer");
-                invoke("Undo");
+                invoke("undoTimer");
+                invoke("undo");
                 QVERIFY2(Harness::currentSliceFingerprint() == before, qPrintable(label + QStringLiteral(": Undo did not restore the slice")));
-                invoke("Redo");
+                invoke("redo");
                 QVERIFY2(Harness::currentSliceFingerprint() == after, qPrintable(label + QStringLiteral(": Redo did not redo the stroke")));
                 QVERIFY2(fingerprintOf((slice + 5) % count) != QString(), "move away");
                 QVERIFY2(fingerprintOf(slice) == after, qPrintable(label + QStringLiteral(": the stroke was lost after moving away and back")));
@@ -516,7 +536,7 @@ void TestRealData::brushModesUndoRedo()
             }
         }
     }
-    setAction(window->action3D_Brush, false);
+    setAction(window->action3DBrush, false);
 
     // Several undo steps in a row, across slice changes
     setAction(window->actionMask, true);
@@ -526,21 +546,21 @@ void TestRealData::brushModesUndoRedo()
     {
         const int slice = (count / 3 + step * 11) % count;
         Harness::gotoSlice(slice);
-        invoke("UndoTimer");
+        invoke("undoTimer");
         states.append(Harness::currentSliceFingerprint());
         visited.append(slice);
         stroke(strokeAt(0.5, 0.5 + 0.05 * step));
-        invoke("UndoTimer");
+        invoke("undoTimer");
     }
     for (int step = 3; step >= 0; step--)
     {
         // Undo the stroke, then the move that led to its slice
-        invoke("Undo");
+        invoke("undo");
         if (requireProject()->currentFile() == visited.at(step))
         {
             QVERIFY2(Harness::currentSliceFingerprint() == states.at(step), qPrintable(QStringLiteral("undo step %1").arg(step)));
         }
-        invoke("Undo");
+        invoke("undo");
     }
 }
 
@@ -561,9 +581,9 @@ void TestRealData::objectsAndCurves()
     const int segmentsBefore = requireProject()->segmentCount();
     const int curvesBefore = requireProject()->curveCount();
 
-    invoke("on_MaskAdd_pressed");
-    invoke("on_SegmentAdd_pressed");
-    invoke("on_Curve_Add_pressed");
+    invoke("on_maskAdd_pressed");
+    invoke("on_segmentAdd_pressed");
+    invoke("on_curveAdd_pressed");
     QCOMPARE(requireProject()->maxUsedMask(), masksBefore + 1);
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore + 1);
     QCOMPARE(requireProject()->curveCount(), curvesBefore + 1);
@@ -573,39 +593,39 @@ void TestRealData::objectsAndCurves()
 
     // Rename and recolour through the tree widgets' double-click handlers
     answerTextDialog(QStringLiteral("Test mask"));
-    doubleClick(window->MasksTreeWidget, requireProject()->maskSettings()[mask]->widgetitem, 1);
-    QCOMPARE(requireProject()->maskSettings()[mask]->Name, QStringLiteral("Test mask"));
+    doubleClick(window->masksPanel->masksTreeWidget, window->masksPanel->item(mask), 1);
+    QCOMPARE(requireProject()->maskSettings()[mask]->name, QStringLiteral("Test mask"));
     answerColourDialog(QColor(10, 200, 30));
-    doubleClick(window->MasksTreeWidget, requireProject()->maskSettings()[mask]->widgetitem, 3);
-    QCOMPARE(requireProject()->maskSettings()[mask]->ForeColour[1], 200);
+    doubleClick(window->masksPanel->masksTreeWidget, window->masksPanel->item(mask), 3);
+    QCOMPARE(requireProject()->maskSettings()[mask]->foreColour[1], 200);
     answerTextDialog(QStringLiteral("Test segment"));
-    doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 1);
-    QCOMPARE(requireProject()->segments()[segment]->Name, QStringLiteral("Test segment"));
+    doubleClick(window->segmentsPanel->segmentsTreeWidget, window->segmentsPanel->item(segment), 1);
+    QCOMPARE(requireProject()->segments()[segment]->name, QStringLiteral("Test segment"));
     answerColourDialog(QColor(220, 40, 50));
-    doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 2);
-    QCOMPARE(requireProject()->segments()[segment]->Colour[0], 220);
+    doubleClick(window->segmentsPanel->segmentsTreeWidget, window->segmentsPanel->item(segment), 2);
+    QCOMPARE(requireProject()->segments()[segment]->colour[0], 220);
     answerTextDialog(QStringLiteral("Test curve"));
-    doubleClick(window->CurvesTreeWidget, requireProject()->curves()[curve]->widgetitem, 0);
-    QCOMPARE(requireProject()->curves()[curve]->Name, QStringLiteral("Test curve"));
+    doubleClick(window->curvesPanel->curvesTreeWidget, Harness::window()->curvesPanel->item(curve), 0);
+    QCOMPARE(requireProject()->curves()[curve]->name, QStringLiteral("Test curve"));
     answerColourDialog(QColor(30, 60, 250));
-    doubleClick(window->CurvesTreeWidget, requireProject()->curves()[curve]->widgetitem, 1);
-    QCOMPARE(requireProject()->curves()[curve]->Colour[2], 250);
+    doubleClick(window->curvesPanel->curvesTreeWidget, Harness::window()->curvesPanel->item(curve), 1);
+    QCOMPARE(requireProject()->curves()[curve]->colour[2], 250);
 
     // Hide and lock, then back
     for (int toggle = 0; toggle < 2; toggle++)
     {
-        const bool show = requireProject()->maskSettings()[mask]->Show;
-        doubleClick(window->MasksTreeWidget, requireProject()->maskSettings()[mask]->widgetitem, 4);
-        QCOMPARE(requireProject()->maskSettings()[mask]->Show, !show);
-        const bool lock = requireProject()->maskSettings()[mask]->Lock;
-        doubleClick(window->MasksTreeWidget, requireProject()->maskSettings()[mask]->widgetitem, 5);
-        QCOMPARE(requireProject()->maskSettings()[mask]->Lock, !lock);
-        const bool active = requireProject()->segments()[segment]->Activated;
-        doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 3);
-        QCOMPARE(requireProject()->segments()[segment]->Activated, !active);
-        const bool segmentLocked = requireProject()->segments()[segment]->Locked;
-        doubleClick(window->SegmentsTreeWidget, requireProject()->segments()[segment]->widgetitem, 4);
-        QCOMPARE(requireProject()->segments()[segment]->Locked, !segmentLocked);
+        const bool show = requireProject()->maskSettings()[mask]->show;
+        doubleClick(window->masksPanel->masksTreeWidget, window->masksPanel->item(mask), 4);
+        QCOMPARE(requireProject()->maskSettings()[mask]->show, !show);
+        const bool lock = requireProject()->maskSettings()[mask]->lock;
+        doubleClick(window->masksPanel->masksTreeWidget, window->masksPanel->item(mask), 5);
+        QCOMPARE(requireProject()->maskSettings()[mask]->lock, !lock);
+        const bool active = requireProject()->segments()[segment]->activated;
+        doubleClick(window->segmentsPanel->segmentsTreeWidget, window->segmentsPanel->item(segment), 3);
+        QCOMPARE(requireProject()->segments()[segment]->activated, !active);
+        const bool segmentLocked = requireProject()->segments()[segment]->locked;
+        doubleClick(window->segmentsPanel->segmentsTreeWidget, window->segmentsPanel->item(segment), 4);
+        QCOMPARE(requireProject()->segments()[segment]->locked, !segmentLocked);
     }
 
     // A curve drawn with curve-mode clicks on several slices
@@ -621,13 +641,13 @@ void TestRealData::objectsAndCurves()
         {
             addCurveNode(node);
         }
-        QVERIFY2(requireProject()->curves()[curve]->SplinePoints[slice * requireProject()->slices().zsparsity]->Count > 0,
+        QVERIFY2(requireProject()->curves()[curve]->splinePoints[slice * requireProject()->slices().zsparsity]->count > 0,
                  qPrintable(QStringLiteral("no curve nodes on slice %1").arg(slice)));
     }
-    doubleClick(window->CurvesTreeWidget, requireProject()->curves()[curve]->widgetitem, 2);  // closed
-    doubleClick(window->CurvesTreeWidget, requireProject()->curves()[curve]->widgetitem, 2);  // filled
-    QVERIFY(requireProject()->curves()[curve]->Closed);
-    QVERIFY(requireProject()->curves()[curve]->Filled);
+    doubleClick(window->curvesPanel->curvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // closed
+    doubleClick(window->curvesPanel->curvesTreeWidget, Harness::window()->curvesPanel->item(curve), 2);  // filled
+    QVERIFY(requireProject()->curves()[curve]->closed);
+    QVERIFY(requireProject()->curves()[curve]->filled);
 
     // Create mask from curve into the new mask
     requireProject()->setSelectedMask(mask);
@@ -636,16 +656,16 @@ void TestRealData::objectsAndCurves()
     selectSlices(curveSlices.first(), curveSlices.last());
     for (int i = 0; i < requireProject()->curveCount(); i++)
     {
-        requireProject()->curves()[i]->widgetitem->setSelected(i == curve);
+        Harness::window()->curvesPanel->item(i)->setSelected(i == curve);
     }
-    invoke("on_actionCreate_mask_from_curve_triggered");
+    invoke("on_actionCreateMaskFromCurve_triggered");
     QVERIFY2(fingerprintOf(curveSlices.first()) != before, "Create mask from curve changed nothing");
     setAction(window->actionMask, true);
 
     // Delete the three new objects again
     for (int i = 0; i <= requireProject()->maxUsedMask(); i++)
     {
-        requireProject()->maskSettings()[i]->widgetitem->setSelected(i == mask);
+        window->masksPanel->item(i)->setSelected(i == mask);
     }
     DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
     {
@@ -654,24 +674,24 @@ void TestRealData::objectsAndCurves()
         {
             return false;
         }
-        dialog->ListTargetMasks->setCurrentRow(0);  // reassign its pixels to the first mask
+        dialog->listTargetMasks->setCurrentRow(0);  // reassign its pixels to the first mask
         dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
         return true;
     });
-    invoke("on_MaskDelete_pressed");
+    invoke("on_maskDelete_pressed");
     QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
     QCOMPARE(requireProject()->maxUsedMask(), masksBefore);
     for (int i = 0; i < requireProject()->segmentCount(); i++)
     {
-        requireProject()->segments()[i]->widgetitem->setSelected(i == segment);
+        window->segmentsPanel->item(i)->setSelected(i == segment);
     }
-    invoke("on_SegmentDelete_pressed");
+    invoke("on_segmentDelete_pressed");
     QCOMPARE(requireProject()->segmentCount(), segmentsBefore);
     for (int i = 0; i < requireProject()->curveCount(); i++)
     {
-        requireProject()->curves()[i]->widgetitem->setSelected(i == curve);
+        Harness::window()->curvesPanel->item(i)->setSelected(i == curve);
     }
-    invoke("on_CurveDelete_pressed");
+    invoke("on_curveDelete_pressed");
     QCOMPARE(requireProject()->curveCount(), curvesBefore);
 }
 
@@ -690,7 +710,7 @@ void TestRealData::generationEveryTab()
     const int count = requireProject()->slices().fileCount;
 
     // The gradient tab works from the selected curve: add a closed one.
-    invoke("on_Curve_Add_pressed");
+    invoke("on_curveAdd_pressed");
     const int curve = requireProject()->curveCount() - 1;
     selectCurve(curve);
     QCOMPARE(requireProject()->selectedCurve(), curve);
@@ -704,8 +724,8 @@ void TestRealData::generationEveryTab()
             addCurveNode(node);
         }
     }
-    requireProject()->curves()[curve]->Closed = true;
-    requireProject()->curves()[curve]->Filled = true;
+    requireProject()->curves()[curve]->closed = true;
+    requireProject()->curves()[curve]->filled = true;
     QCOMPARE(requireProject()->selectedCurve(), curve);
     setAction(window->actionBright, true);
 
@@ -716,7 +736,7 @@ void TestRealData::generationEveryTab()
     const int outside = qMin(count - 1, count / 2 + 40);
     for (const auto &tab : tabs)
     {
-        window->tabWidget->setCurrentIndex(tab.first);
+        window->generationPanel->tabWidget->setCurrentIndex(tab.first);
         Harness::processEvents();
         const QString outsideBefore = fingerprintOf(outside);
 
@@ -725,19 +745,19 @@ void TestRealData::generationEveryTab()
         selectSlices(count / 2, count / 2);
         QElapsedTimer timer;
         timer.start();
-        invoke("on_GenerateButton_clicked");
+        invoke("on_generateButton_clicked");
         const QString single = seconds(timer);
 
         // A selection of 21 slices
         selectSlices(count / 2 - 10, count / 2 + 10);
         timer.restart();
-        invoke("on_GenerateButton_clicked");
+        invoke("on_generateButton_clicked");
         qInfo().noquote() << QStringLiteral("%1: one slice %2, 21 slices %3").arg(tab.second, single, seconds(timer));
         QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
                  qPrintable(tab.second + QStringLiteral(" reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
         QVERIFY2(fingerprintOf(outside) == outsideBefore, qPrintable(tab.second + QStringLiteral(" changed a slice outside the selection")));
     }
-    window->tabWidget->setCurrentIndex(0);
+    window->generationPanel->tabWidget->setCurrentIndex(0);
 }
 
 /**
@@ -758,20 +778,20 @@ void TestRealData::machineLearning()
     const int count = requireProject()->slices().fileCount;
     if (requireProject()->segmentCount() < 2)
     {
-        invoke("on_SegmentAdd_pressed");
+        invoke("on_segmentAdd_pressed");
     }
 
     // Labels: on three slices, a patch for each visible segment, painted to
     // that segment with the segment brush, then locked (training uses locked
     // pixels, labelled with the segment showing there).
-    QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 15));
+    QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 15));
     const QList<int> labelled = {count / 2 - 6, count / 2, count / 2 + 6};
     for (int slice : labelled)
     {
         Harness::gotoSlice(slice);
         for (int segment = 0; segment < requireProject()->segmentCount(); segment++)
         {
-            if (!requireProject()->segments()[segment]->Activated)
+            if (!requireProject()->segments()[segment]->activated)
             {
                 continue;
             }
@@ -787,8 +807,14 @@ void TestRealData::machineLearning()
     }
     requireProject()->setCurrentSegment(0);
 
-    Harness::window()->mlInterface()->DoPreset(static_cast<int>(MLFeaturePresets::Preset::Colour_Simple));
+    // A dataset saved with machine-learning features asks before the preset replaces them
+    answerYesTo(QStringLiteral("This will remove all features"));
+    Harness::window()->applyMLPreset(MLFeaturePresets::Preset::Colour_Simple);
     Harness::processEvents(200);
+    QStringList afterPreset = DialogResponder::instance()->messages();
+    afterPreset.removeAll(QStringLiteral("Confirm: This will remove all features and replace them with a predefined set. Are you sure?"));
+    QVERIFY2(afterPreset.isEmpty(), qPrintable(QStringLiteral("the preset reported: ") + afterPreset.join(QStringLiteral(" | "))));
+    DialogResponder::instance()->reset();
     selectSlices(labelled.first(), labelled.last());
     QElapsedTimer timer;
     timer.start();
@@ -800,19 +826,27 @@ void TestRealData::machineLearning()
     const int outside = qMin(count - 1, labelled.last() + 30);
     const QString outsideBefore = fingerprintOf(outside);
     const QString insideBefore = fingerprintOf(count / 2 + 3);
-    window->tabWidget->setCurrentIndex(1);
+    window->generationPanel->tabWidget->setCurrentIndex(1);
     selectSlices(labelled.first(), labelled.last());
+    // A dataset with hidden segments asks whether to set them to 0 where it generates. Its default is No, which
+    // stops generation: answer Yes, as a user who wants to generate does
+    answerYesTo(QStringLiteral("The following hidden segments will be set to 0"));
     timer.restart();
-    invoke("on_GenerateButton_clicked");
+    invoke("on_generateButton_clicked");
     qInfo().noquote() << QStringLiteral("ML generation of %1 slices took %2").arg(labelled.last() - labelled.first() + 1).arg(seconds(timer));
-    QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
-             qPrintable(QStringLiteral("generation reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+    QStringList afterGeneration = DialogResponder::instance()->messages();
+    afterGeneration.removeIf([](const QString &message)
+    {
+        return message.startsWith(QStringLiteral("Hidden segments: "));
+    });
+    QVERIFY2(afterGeneration.isEmpty(), qPrintable(QStringLiteral("generation reported: ") + afterGeneration.join(QStringLiteral(" | "))));
     QVERIFY2(fingerprintOf(count / 2 + 3) != insideBefore, "ML generation changed nothing in the selection");
     QVERIFY2(fingerprintOf(outside) == outsideBefore, "ML generation changed a slice outside the selection");
-    window->tabWidget->setCurrentIndex(0);
+    DialogResponder::instance()->reset();
+    window->generationPanel->tabWidget->setCurrentIndex(0);
 
     // Mask flood fill: Ctrl+click in mask mode
-    invoke("on_MaskAdd_pressed");
+    invoke("on_maskAdd_pressed");
     requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     setAction(window->actionMask, true);
     Harness::gotoSlice(count / 2);
@@ -848,11 +882,11 @@ void TestRealData::threeDBrushOnCalibratedData()
     QVERIFY2(Harness::openProject(calibrated, &error), qPrintable(error));
     MainWindow *window = Harness::window();
     const int count = requireProject()->slices().fileCount;
-    invoke("on_MaskAdd_pressed");
+    invoke("on_maskAdd_pressed");
     requireProject()->setSelectedMask(requireProject()->maxUsedMask());
     setAction(window->actionMask, true);
-    setAction(window->action3D_Brush, true);
-    QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 11));
+    setAction(window->action3DBrush, true);
+    QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 11));
 
     // Reach in slices: the brush radius (working pixels) converted to mm, then to slices
     const double reach = 11.0 * requireProject()->geometry().colMonoScale / requireProject()->pixPerMM() * requireProject()->slicePerMM();
@@ -869,7 +903,7 @@ void TestRealData::threeDBrushOnCalibratedData()
     qInfo().noquote() << QStringLiteral("%1 (%2 pixels/mm, %3 slices/mm): 3D stroke reaching %4 slices each way took %5")
                       .arg(QFileInfo(calibrated).fileName()).arg(requireProject()->pixPerMM()).arg(requireProject()->slicePerMM())
                       .arg(reach, 0, 'f', 1).arg(seconds(timer));
-    setAction(window->action3D_Brush, false);
+    setAction(window->action3DBrush, false);
 
     QVERIFY2(fingerprintOf(centre + inside) != insideBefore, "the 3D stroke did not reach a slice inside its radius");
     QVERIFY2(fingerprintOf(centre + outside) == outsideBefore, "the 3D stroke reached a slice outside its radius");
@@ -911,7 +945,7 @@ void TestRealData::longThreeDDragOnLargeData()
     const int brushSize = 15;
     if (mode == QStringLiteral("mask"))
     {
-        invoke("on_MaskAdd_pressed");
+        invoke("on_maskAdd_pressed");
         requireProject()->setSelectedMask(requireProject()->maxUsedMask());
         setAction(window->actionMask, true);
     }
@@ -921,8 +955,8 @@ void TestRealData::longThreeDDragOnLargeData()
         setAction(window->actionSegment, true);
     }
     setAction(window->actionSquare, false);
-    setAction(window->action3D_Brush, true);
-    QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, brushSize));
+    setAction(window->action3DBrush, true);
+    QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, brushSize));
 
     // Reach in slices, as in threeDBrushOnCalibratedData; sample slices inside it, both sides of the centre
     const double reach = brushSize * requireProject()->geometry().colMonoScale / requireProject()->pixPerMM() * requireProject()->slicePerMM();
@@ -959,7 +993,7 @@ void TestRealData::longThreeDDragOnLargeData()
     };
 
     Harness::gotoSlice(centre);
-    invoke("UndoTimer");
+    invoke("undoTimer");
     const QString centreBefore = Harness::currentSliceFingerprint();
     QList<QPoint> path;
     for (int i = 0; i <= 240; i++)
@@ -977,19 +1011,19 @@ void TestRealData::longThreeDDragOnLargeData()
     sendMouse(QEvent::GraphicsSceneMouseRelease, path.last(), Qt::LeftButton);
     Harness::processEvents();
     const qint64 releaseMs = timer.restart();
-    invoke("UndoTimer");
+    invoke("undoTimer");
     const qint64 storeMs = timer.elapsed();
     const ProjectUndoHistory::Step strokeStep = requireProject()->undoHistory().undoSteps().first();
     const QString centreAfter = Harness::currentSliceFingerprint();
     QVERIFY2(centreAfter != centreBefore, "the drag changed nothing");
-    const int otherSlices = static_cast<int>(strokeStep->OtherSlices.count());
+    const int otherSlices = static_cast<int>(strokeStep->otherSlices.count());
     QVERIFY2(otherSlices > 0, "the stroke reached no other slice");
 
     qint64 undoMs = 0;
     qint64 redoMs = 0;
-    const bool undoProgress = timed("Undo", &undoMs);
+    const bool undoProgress = timed("undo", &undoMs);
     QVERIFY2(Harness::currentSliceFingerprint() == centreBefore, "Undo did not restore the slice");
-    const bool redoProgress = timed("Redo", &redoMs);
+    const bool redoProgress = timed("redo", &redoMs);
     QVERIFY2(Harness::currentSliceFingerprint() == centreAfter, "Redo did not redo the slice");
 
     // The slices reached were painted; then back to the stroke and undo it
@@ -1001,17 +1035,17 @@ void TestRealData::longThreeDDragOnLargeData()
     for (int presses = 0; requireProject()->undoHistory().undoSteps().first() != strokeStep; presses++)
     {
         QVERIFY2(presses < 2 * samples.count() + 4, "Undo did not get back to the stroke");
-        invoke("Undo");
+        invoke("undo");
     }
     QCOMPARE(requireProject()->currentFile(), centre);
     qint64 secondUndoMs = 0;
-    const bool secondUndoProgress = timed("Undo", &secondUndoMs);
+    const bool secondUndoProgress = timed("undo", &secondUndoMs);
     QVERIFY2(Harness::currentSliceFingerprint() == centreBefore, "the second Undo did not restore the slice");
     for (int slice : std::as_const(samples))
     {
         QVERIFY2(fingerprintOf(slice) == before.value(slice), qPrintable(QStringLiteral("Undo left slice %1 painted").arg(slice)));
     }
-    setAction(window->action3D_Brush, false);
+    setAction(window->action3DBrush, false);
 
     const ProjectGeometry geometry = requireProject()->geometry();
     auto yesNo = [](bool shown)
@@ -1086,11 +1120,11 @@ void TestRealData::previewWhilePainting()
         window->preview3DZMaxSpin->setValue(window->preview3DZMaxSpin->maximum());
 
         // Paint while rebuilding, with the 2D brush (a project can be saved with the 3D brush on)
-        setAction(window->action3D_Brush, false);
-        invoke("on_MaskAdd_pressed");
+        setAction(window->action3DBrush, false);
+        invoke("on_maskAdd_pressed");
         requireProject()->setSelectedMask(requireProject()->maxUsedMask());
         setAction(window->actionMask, true);
-        QMetaObject::invokeMethod(window, "BrushChanged", Qt::DirectConnection, Q_ARG(int, 11));
+        QMetaObject::invokeMethod(window, "brushChanged", Qt::DirectConnection, Q_ARG(int, 11));
         QList<int> painted;
         QList<int> unchanged;
         QStringList afterPaint;
@@ -1148,7 +1182,7 @@ void TestRealData::exportEverything()
     MainWindow *window = Harness::window();
     const int count = requireProject()->slices().fileCount;
 
-    invoke("on_Curve_Add_pressed");
+    invoke("on_curveAdd_pressed");
     const int curve = requireProject()->curveCount() - 1;
     selectCurve(curve);
     QCOMPARE(requireProject()->selectedCurve(), curve);
@@ -1162,9 +1196,9 @@ void TestRealData::exportEverything()
             addCurveNode(node);
         }
     }
-    requireProject()->curves()[curve]->Closed = true;
-    requireProject()->curves()[curve]->Filled = true;
-    requireProject()->curves()[curve]->Segment = 1;
+    requireProject()->curves()[curve]->closed = true;
+    requireProject()->curves()[curve]->filled = true;
+    requireProject()->curves()[curve]->segment = 1;
     requireProject()->setCurvesDirty(true);
     setAction(window->actionBright, true);
     Harness::gotoSlice(0);
@@ -1173,13 +1207,13 @@ void TestRealData::exportEverything()
     {
         const QString path = m_exportRoot + QLatin1Char('/') + name;
         QFile::remove(path);
-        window->actionUse_Old_Exporting_Code->setChecked(legacy);
+        window->actionUseOldExportingCode->setChecked(legacy);
         DialogResponder::instance()->answerNextFileDialog(path);
         QElapsedTimer timer;
         timer.start();
-        QMetaObject::invokeMethod(window, "on_actionOutput_SPIERSview_triggered", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_actionOutputSPIERSview_triggered");
         Harness::processEvents();
-        window->actionUse_Old_Exporting_Code->setChecked(false);
+        window->actionUseOldExportingCode->setChecked(false);
         qInfo().noquote() << QStringLiteral("%1 export took %2, %3 bytes").arg(name, seconds(timer)).arg(QFileInfo(path).size());
         QFile file(path);
         return file.open(QIODevice::ReadOnly) ? shortHash(file.readAll()) : QString();
@@ -1193,17 +1227,17 @@ void TestRealData::exportEverything()
     // DXF export: the dialog has no settings and writes nothing yet; it must open and close cleanly
     DialogResponder::instance()->pushHandler([](QWidget *widget)
     {
-        if (!widget->inherits("ExportDXF"))
+        if (!widget->inherits("ExportDXFDialog"))
         {
             return false;
         }
         static_cast<QDialog *>(widget)->reject();
         return true;
     });
-    invoke("on_actionExport_DXF_triggered");
+    invoke("on_actionExportDXF_triggered");
 
     DialogResponder::instance()->reset();
-    invoke("on_actionMeasure_Volumes_triggered");
+    invoke("on_actionMeasureVolumes_triggered");
     QVERIFY2(!DialogResponder::instance()->messages().isEmpty(), "Measure Volumes showed no result");
     const QString volumes = DialogResponder::instance()->messages().join(QStringLiteral(" | "));
     qInfo().noquote() << QStringLiteral("Measure Volumes: ") + volumes.left(300);
@@ -1223,11 +1257,11 @@ void TestRealData::exportEverything()
         if (QDir(imageFolder).entryList({QStringLiteral("*.png")}, QDir::Files).count() >= 15)
         {
             cancel.stop();
-            QMetaObject::invokeMethod(window, "on_actionOutput_visible_image_set_triggered", Qt::DirectConnection);
+            Harness::invokeWindowSlot("on_actionOutputVisibleImageSet_triggered");
         }
     });
     cancel.start(20);
-    invoke("on_actionOutput_visible_image_set_triggered");
+    invoke("on_actionOutputVisibleImageSet_triggered");
     cancel.stop();
     const int images = QDir(imageFolder).entryList({QStringLiteral("*.png")}, QDir::Files).count();
     qInfo().noquote() << QStringLiteral("image set: %1 images written before cancel").arg(images);
@@ -1277,7 +1311,7 @@ void TestRealData::idleTimers()
     setAction(window->actionMask, true);
     for (int round = 0; round < 10; round++)
     {
-        invoke("UndoTimer");
+        invoke("undoTimer");
         invoke("autosave");
         if (round % 3 == 0)
         {
@@ -1287,4 +1321,109 @@ void TestRealData::idleTimers()
     }
     QVERIFY2(DialogResponder::instance()->messages().isEmpty(),
              qPrintable(QStringLiteral("timers reported: ") + DialogResponder::instance()->messages().join(QStringLiteral(" | "))));
+}
+
+/**
+ *
+ * File > Import SPIERSedit 1.1 on every mirrored SPIERS 1.1 dataset (a folder
+ * with imed/settings.dat and no .spe; the import writes only the copy in
+ * _work, which the next run's mirror removes). The settings file must be read
+ * whole, every slice must load and show the same data when the editor comes
+ * back to it, and the imported dataset must reopen as it was saved.
+ *
+ **/
+void TestRealData::importLegacyDatasets()
+{
+    const QString workRoot = realDataDir() + QStringLiteral("/_work");
+    QStringList legacyFolders;
+    const QStringList folders = QDir(workRoot).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QString &folder : folders)
+    {
+        const QString path = workRoot + QLatin1Char('/') + folder;
+        if (!folder.startsWith(QLatin1Char('_')) && QFile::exists(path + QStringLiteral("/imed/settings.dat"))
+                && QDir(path).entryList({QStringLiteral("*.spe")}, QDir::Files).isEmpty())
+        {
+            legacyFolders.append(path);
+        }
+    }
+    if (legacyFolders.isEmpty())
+    {
+        QSKIP("no SPIERS 1.1 dataset (a folder with imed/settings.dat and no .spe) under SPIERS_REALDATA_DIR");
+    }
+
+    for (const QString &folder : std::as_const(legacyFolders))
+    {
+        QStringList files;
+        const QStringList images = QDir(folder).entryList({QStringLiteral("*.bmp")}, QDir::Files, QDir::Name);
+        for (const QString &image : images)
+        {
+            files.append(folder + QLatin1Char('/') + image);
+        }
+        QVERIFY2(!files.isEmpty(), qPrintable(folder + QStringLiteral(" has no slice images")));
+
+        DialogResponder::instance()->reset();
+        Harness::answerImportDialogs(files, QStringLiteral("imported"));
+        QElapsedTimer timer;
+        timer.start();
+        Harness::invokeWindowSlot("fileImport");
+        Harness::processEvents();
+        const QString messages = DialogResponder::instance()->messages().join(QStringLiteral(" | "));
+        QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+        QVERIFY2(!DialogResponder::instance()->messages().filter(QStringLiteral("successfully converted")).isEmpty(), qPrintable(messages));
+        QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("read errors")).isEmpty(), qPrintable(messages));
+        QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("ends early")).isEmpty(), qPrintable(messages));
+        QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported"));
+        QCOMPARE(requireProject()->slices().fileCount, files.count());
+
+        QStringList segmentNames;
+        for (const Segment *segment : requireProject()->segments())
+        {
+            segmentNames.append(segment->name);
+        }
+        QStringList maskNames;
+        const QList<Mask *> masks = requireProject()->maskSettings();
+        for (int i = 0; i <= requireProject()->maxUsedMask() && i < masks.count(); i++)
+        {
+            maskNames.append(masks.at(i)->name);
+        }
+        const ProjectGeometry geometry = requireProject()->geometry();
+        qInfo().noquote() << QStringLiteral("%1: imported %2 slices, %3 x %4 working, segments [%5], masks [%6], %7 curves, %8 pixels/mm, %9 slices/mm, in %10")
+                          .arg(QFileInfo(folder).fileName()).arg(files.count()).arg(geometry.fwidth).arg(geometry.fheight)
+                          .arg(segmentNames.join(QStringLiteral(", ")), maskNames.join(QStringLiteral(", ")))
+                          .arg(requireProject()->curveCount()).arg(requireProject()->pixPerMM()).arg(requireProject()->slicePerMM()).arg(seconds(timer));
+
+        // Every slice loads, and shows the same data when the editor comes back to it
+        const int count = requireProject()->slices().fileCount;
+        QStringList first;
+        for (int slice = 0; slice < count; slice++)
+        {
+            first.append(fingerprintOf(slice));
+        }
+        for (int slice = count - 1; slice >= 0; slice -= qMax(1, count / 7))
+        {
+            QCOMPARE(fingerprintOf(slice), first.at(slice));
+        }
+
+        // Saved, it reopens as it was
+        Harness::gotoSlice(count / 2);
+        Harness::saveProject();
+        const QString speFile = Harness::settingsFile();
+        const QStringList saved = dumpPersistentSettings(Harness::projectRoot());
+        QString error;
+        QVERIFY2(Harness::openProject(m_projects.first(), &error), qPrintable(error));
+        QVERIFY2(Harness::openProject(speFile, &error), qPrintable(error));
+        const QStringList reopened = dumpPersistentSettings(Harness::projectRoot());
+        QCOMPARE(reopened.count(), saved.count());
+        for (int i = 0; i < saved.count(); i++)
+        {
+            if (!saved.at(i).startsWith(QStringLiteral("SelectedCurve =")))  // reopening selects no curve
+            {
+                QCOMPARE(reopened.at(i), saved.at(i));
+            }
+        }
+        for (int slice = 0; slice < count; slice += qMax(1, count / 7))
+        {
+            QCOMPARE(fingerprintOf(slice), first.at(slice));
+        }
+    }
 }

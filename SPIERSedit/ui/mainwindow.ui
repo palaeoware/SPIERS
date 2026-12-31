@@ -45,11 +45,11 @@
      <verstretch>0</verstretch>
     </sizepolicy>
    </property>
-   <layout class="QHBoxLayout" name="horizontalLayout_4">
+   <layout class="QHBoxLayout" name="horizontalLayout4">
     <item>
-     <layout class="QVBoxLayout" name="verticalLayout_5">
+     <layout class="QVBoxLayout" name="verticalLayout5">
       <item>
-       <widget class="QLabel" name="label_21">
+       <widget class="QLabel" name="label21">
         <property name="enabled">
          <bool>true</bool>
         </property>
@@ -80,7 +80,7 @@
        </widget>
       </item>
       <item>
-       <widget class="KeysafeSpinBox" name="ZoomSpinBox">
+       <widget class="KeysafeSpinBox" name="zoomSpinBox">
         <property name="minimumSize">
          <size>
           <width>40</width>
@@ -125,7 +125,7 @@
        </widget>
       </item>
       <item>
-       <widget class="QSlider" name="ZoomSlider">
+       <widget class="QSlider" name="zoomSlider">
         <property name="minimumSize">
          <size>
           <width>24</width>
@@ -173,7 +173,7 @@
      </layout>
     </item>
     <item>
-     <layout class="QVBoxLayout" name="verticalLayout_4">
+     <layout class="QVBoxLayout" name="verticalLayout4">
       <item>
        <widget class="SliceView" name="graphicsView">
         <property name="cursor" stdset="0">
@@ -214,9 +214,9 @@
        </widget>
       </item>
       <item>
-       <layout class="QHBoxLayout" name="_2">
+       <layout class="QHBoxLayout" name="sliderPosLayout">
         <item>
-         <widget class="QSlider" name="SliderPos">
+         <widget class="QSlider" name="sliderPos">
           <property name="enabled">
            <bool>false</bool>
           </property>
@@ -232,14 +232,14 @@
          </widget>
         </item>
         <item>
-         <widget class="QLabel" name="LabelImage">
+         <widget class="QLabel" name="labelImage">
           <property name="text">
            <string>Image:</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="KeysafeSpinBox" name="PosSpinBox">
+         <widget class="KeysafeSpinBox" name="posSpinBox">
           <property name="enabled">
            <bool>false</bool>
           </property>
@@ -267,7 +267,7 @@
     <property name="title">
      <string>File</string>
     </property>
-    <widget class="QMenu" name="menuOpen_Recent">
+    <widget class="QMenu" name="menuOpenRecent">
      <property name="title">
       <string>Open Recent</string>
      </property>
@@ -277,11 +277,11 @@
     <addaction name="actionNew"/>
     <addaction name="actionImport"/>
     <addaction name="actionOpen"/>
-    <addaction name="menuOpen_Recent"/>
-    <addaction name="actionSave_As"/>
-    <addaction name="actionSave_Settings"/>
+    <addaction name="menuOpenRecent"/>
+    <addaction name="actionSaveAs"/>
+    <addaction name="actionSaveSettings"/>
     <addaction name="separator"/>
-    <addaction name="actionChange_downsampling"/>
+    <addaction name="actionChangeDownsampling"/>
     <addaction name="separator"/>
     <addaction name="actionSettings"/>
     <addaction name="separator"/>
@@ -303,16 +303,16 @@
     <addaction name="actionCurve"/>
     <addaction name="actionLock"/>
     <addaction name="actionMask"/>
-    <addaction name="actionCycle_Bright_Segment_Mask"/>
+    <addaction name="actionCycleBrightSegmentMask"/>
     <addaction name="separator"/>
-    <addaction name="actionToggle_Source"/>
+    <addaction name="actionToggleSource"/>
     <addaction name="actionThreshold"/>
     <addaction name="separator"/>
     <addaction name="actionShowMasks"/>
     <addaction name="actionShowSegs"/>
     <addaction name="separator"/>
-    <addaction name="actionInvert_locking_for_this_slice"/>
-    <addaction name="actionHistogram_shows_selected"/>
+    <addaction name="actionInvertLockingForThisSlice"/>
+    <addaction name="actionHistogramShowsSelected"/>
    </widget>
    <widget class="QMenu" name="menuWindow">
     <property name="enabled">
@@ -321,8 +321,8 @@
     <property name="title">
      <string>Window</string>
     </property>
-    <addaction name="actionMain_Toolbox"/>
-    <addaction name="actionSlice_Selector"/>
+    <addaction name="actionMainToolbox"/>
+    <addaction name="actionSliceSelector"/>
     <addaction name="separator"/>
     <addaction name="actionGeneration"/>
     <addaction name="actionMasks"/>
@@ -342,25 +342,25 @@
     <property name="title">
      <string>Brush</string>
     </property>
-    <addaction name="action1_x_1"/>
-    <addaction name="action2_x_2"/>
-    <addaction name="action3_x_3"/>
-    <addaction name="action4_x_4"/>
-    <addaction name="action5_x_5"/>
-    <addaction name="action8_x_8"/>
-    <addaction name="action15_x_15"/>
-    <addaction name="action30_x_30"/>
-    <addaction name="action50_x_50"/>
-    <addaction name="action200_x_200"/>
+    <addaction name="action1X1"/>
+    <addaction name="action2X2"/>
+    <addaction name="action3X3"/>
+    <addaction name="action4X4"/>
+    <addaction name="action5X5"/>
+    <addaction name="action8X8"/>
+    <addaction name="action15X15"/>
+    <addaction name="action30X30"/>
+    <addaction name="action50X50"/>
+    <addaction name="action200X200"/>
     <addaction name="separator"/>
-    <addaction name="actionIncrease_Size"/>
-    <addaction name="actionDecrease_Size"/>
+    <addaction name="actionIncreaseSize"/>
+    <addaction name="actionDecreaseSize"/>
     <addaction name="separator"/>
     <addaction name="actionSquare"/>
-    <addaction name="action3D_Brush"/>
+    <addaction name="action3DBrush"/>
     <addaction name="separator"/>
-    <addaction name="actionSegment_brush_applies_masks"/>
-    <addaction name="actionSegment_brush_applies_locks"/>
+    <addaction name="actionSegmentBrushAppliesMasks"/>
+    <addaction name="actionSegmentBrushAppliesLocks"/>
    </widget>
    <widget class="QMenu" name="menuSegments">
     <property name="enabled">
@@ -369,45 +369,45 @@
     <property name="title">
      <string>Segments</string>
     </property>
-    <addaction name="actionCreate_new_segment"/>
-    <addaction name="actionDelete_selected_segments"/>
-    <addaction name="actionSwap_Segments"/>
+    <addaction name="actionCreateNewSegment"/>
+    <addaction name="actionDeleteSelectedSegments"/>
+    <addaction name="actionSwapSegments"/>
     <addaction name="separator"/>
-    <addaction name="actionCopy_segment_from_next_slice"/>
-    <addaction name="actionCopy_segment_from_previous_slice"/>
+    <addaction name="actionCopySegmentFromNextSlice"/>
+    <addaction name="actionCopySegmentFromPreviousSlice"/>
     <addaction name="separator"/>
-    <addaction name="actionLock_selected_segments"/>
-    <addaction name="actionUnlock_selected_segments"/>
-    <addaction name="actionActivate_selected_segments"/>
-    <addaction name="actionDeactivate_selected_segments"/>
+    <addaction name="actionLockSelectedSegments"/>
+    <addaction name="actionUnlockSelectedSegments"/>
+    <addaction name="actionActivateSelectedSegments"/>
+    <addaction name="actionDeactivateSelectedSegments"/>
     <addaction name="separator"/>
-    <addaction name="actionDistribute_over_range"/>
+    <addaction name="actionDistributeOverRange"/>
    </widget>
    <widget class="QMenu" name="menuMasks">
     <property name="enabled">
-     <bool>true</bool>
+     <bool>false</bool>
     </property>
     <property name="title">
      <string>Masks</string>
     </property>
-    <addaction name="actionNew_mask"/>
-    <addaction name="actionDelete_selected_mask_s"/>
+    <addaction name="actionNewMask"/>
+    <addaction name="actionDeleteSelectedMaskS"/>
     <addaction name="separator"/>
-    <addaction name="actionMaskCopy_selected_from_Previous"/>
-    <addaction name="actionMaskCopy_all_from_previous"/>
-    <addaction name="actionMaskCopy_selected_from_next"/>
-    <addaction name="actionMaskCopy_all_from_next"/>
-    <addaction name="actionMask_Advance_slice_after_copy_operation"/>
-    <addaction name="actionMaskGo_back_one_slice_after_copy"/>
+    <addaction name="actionMaskCopySelectedFromPrevious"/>
+    <addaction name="actionMaskCopyAllFromPrevious"/>
+    <addaction name="actionMaskCopySelectedFromNext"/>
+    <addaction name="actionMaskCopyAllFromNext"/>
+    <addaction name="actionMaskAdvanceSliceAfterCopyOperation"/>
+    <addaction name="actionMaskGoBackOneSliceAfterCopy"/>
     <addaction name="separator"/>
-    <addaction name="actionHidden_masks_locked_for_generation"/>
+    <addaction name="actionHiddenMasksLockedForGeneration"/>
     <addaction name="separator"/>
-    <addaction name="actionLock_Selected_Masks"/>
-    <addaction name="actionUnlock_Selected_Masks"/>
-    <addaction name="actionShow_Selected_Masks"/>
-    <addaction name="actionUnShow_Selected_Masks"/>
+    <addaction name="actionLockSelectedMasks"/>
+    <addaction name="actionUnlockSelectedMasks"/>
+    <addaction name="actionShowSelectedMasks"/>
+    <addaction name="actionUnShowSelectedMasks"/>
     <addaction name="separator"/>
-    <addaction name="actionCreate_mask_from_curve"/>
+    <addaction name="actionCreateMaskFromCurve"/>
    </widget>
    <widget class="QMenu" name="menuCurves">
     <property name="enabled">
@@ -417,40 +417,40 @@
      <string>Curves</string>
     </property>
     <addaction name="actionCopyCurvesFromPrevious"/>
-    <addaction name="actionCopy_from_current_slice_to_selected"/>
+    <addaction name="actionCopyFromCurrentSliceToSelected"/>
     <addaction name="actionCopyCurvesFromNext"/>
     <addaction name="actionCopyCurvesToCurrent"/>
     <addaction name="separator"/>
-    <addaction name="actionCurve_markers_as_crosses"/>
-    <addaction name="actionLock_curve_shape"/>
-    <addaction name="actionResize_keeping_curve_shape"/>
+    <addaction name="actionCurveMarkersAsCrosses"/>
+    <addaction name="actionLockCurveShape"/>
+    <addaction name="actionResizeKeepingCurveShape"/>
     <addaction name="separator"/>
-    <addaction name="actionAdd_new_point"/>
-    <addaction name="actionRemove_node_under_cursor"/>
-    <addaction name="actionRemove_selected_curves_from_selected_slices"/>
+    <addaction name="actionAddNewPoint"/>
+    <addaction name="actionRemoveNodeUnderCursor"/>
+    <addaction name="actionRemoveSelectedCurvesFromSelectedSlices"/>
     <addaction name="separator"/>
-    <addaction name="actionInterpolate_over_selected_slices"/>
+    <addaction name="actionInterpolateOverSelectedSlices"/>
     <addaction name="separator"/>
-    <addaction name="actionAutomate_curve_over_selected_slices"/>
-    <addaction name="actionStop_automatic_curve_interpolation"/>
-    <addaction name="actionMake_node_under_cursor_calculated"/>
-    <addaction name="actionMake_current_slice_nodes_calculated"/>
+    <addaction name="actionAutomateCurveOverSelectedSlices"/>
+    <addaction name="actionStopAutomaticCurveInterpolation"/>
+    <addaction name="actionMakeNodeUnderCursorCalculated"/>
+    <addaction name="actionMakeCurrentSliceNodesCalculated"/>
     <addaction name="separator"/>
-    <addaction name="actionGrey_out_curves_not_no_current_slice"/>
+    <addaction name="actionGreyOutCurvesNotNoCurrentSlice"/>
     <addaction name="separator"/>
-    <addaction name="actionExport_Curves_as_CSV"/>
-    <addaction name="actionImport_Curves_as_CSV"/>
+    <addaction name="actionExportCurvesAsCSV"/>
+    <addaction name="actionImportCurvesAsCSV"/>
    </widget>
    <widget class="QMenu" name="menuHelp">
     <property name="title">
      <string>Help</string>
     </property>
     <addaction name="actionManual"/>
-    <addaction name="actionCode_on_GitHub"/>
+    <addaction name="actionCodeOnGitHub"/>
     <addaction name="actionBugIssueFeatureRequest"/>
     <addaction name="separator"/>
-    <addaction name="actionCheck_for_Updates"/>
-    <addaction name="actionAb_out"/>
+    <addaction name="actionCheckForUpdates"/>
+    <addaction name="actionAbout"/>
    </widget>
    <widget class="QMenu" name="menuTest">
     <property name="title">
@@ -475,30 +475,30 @@
     <property name="title">
      <string>Output</string>
     </property>
-    <addaction name="actionNew_Output_Object"/>
-    <addaction name="actionDelete_Output_Object"/>
-    <addaction name="actionMove_item_to_Group"/>
-    <addaction name="actionNew_Output_Object_Group"/>
+    <addaction name="actionNewOutputObject"/>
+    <addaction name="actionDeleteOutputObject"/>
+    <addaction name="actionMoveItemToGroup"/>
+    <addaction name="actionNewOutputObjectGroup"/>
     <addaction name="actionUngroup"/>
     <addaction name="separator"/>
-    <addaction name="actionOutput_SPIERSview"/>
-    <addaction name="actionUse_Old_Exporting_Code"/>
-    <addaction name="actionExport_SPIERSview_and_Launch"/>
-    <addaction name="actionView_in_SPIERSview"/>
-    <addaction name="actionMeasure_Volumes"/>
+    <addaction name="actionOutputSPIERSview"/>
+    <addaction name="actionUseOldExportingCode"/>
+    <addaction name="actionExportSPIERSviewAndLaunch"/>
+    <addaction name="actionViewInSPIERSview"/>
+    <addaction name="actionMeasureVolumes"/>
     <addaction name="separator"/>
-    <addaction name="actionOutput_visible_image_set"/>
+    <addaction name="actionOutputVisibleImageSet"/>
    </widget>
-   <widget class="QMenu" name="menuSlice_Spacing">
+   <widget class="QMenu" name="menuSliceSpacing">
     <property name="enabled">
      <bool>false</bool>
     </property>
     <property name="title">
      <string>Slice Spacing</string>
     </property>
-    <addaction name="actionShow_position_slice_selector"/>
-    <addaction name="actionChange_slice_spacing"/>
-    <addaction name="actionSet_slice_position"/>
+    <addaction name="actionShowPositionSliceSelector"/>
+    <addaction name="actionChangeSliceSpacing"/>
+    <addaction name="actionSetSlicePosition"/>
    </widget>
    <widget class="QMenu" name="menuML">
     <property name="enabled">
@@ -507,26 +507,26 @@
     <property name="title">
      <string>ML</string>
     </property>
-    <widget class="QMenu" name="menuFeature_presets">
+    <widget class="QMenu" name="menuFeaturePresets">
      <property name="title">
       <string>Feature presets</string>
      </property>
-     <addaction name="actionCT_simpl"/>
-     <addaction name="actionCT_complex"/>
-     <addaction name="actionColour_simple"/>
-     <addaction name="actionColour_complex"/>
+     <addaction name="actionCtSimple"/>
+     <addaction name="actionCtComplex"/>
+     <addaction name="actionColourSimple"/>
+     <addaction name="actionColourComplex"/>
     </widget>
-    <addaction name="actionCalculate_Features"/>
-    <addaction name="actionRemove_feature_files"/>
+    <addaction name="actionCalculateFeatures"/>
+    <addaction name="actionRemoveFeatureFiles"/>
     <addaction name="separator"/>
-    <addaction name="actionSave_feature_set"/>
-    <addaction name="actionLoad_feature_set"/>
-    <addaction name="menuFeature_presets"/>
+    <addaction name="actionSaveFeatureSet"/>
+    <addaction name="actionLoadFeatureSet"/>
+    <addaction name="menuFeaturePresets"/>
     <addaction name="separator"/>
-    <addaction name="actionIncremental_sampling"/>
-    <addaction name="actionClear_sample"/>
+    <addaction name="actionIncrementalSampling"/>
+    <addaction name="actionClearSample"/>
     <addaction name="separator"/>
-    <addaction name="actionMLAuto_Update"/>
+    <addaction name="actionMLAutoUpdate"/>
    </widget>
    <addaction name="menuFile"/>
    <addaction name="menuUndo"/>
@@ -535,7 +535,7 @@
    <addaction name="menuMasks"/>
    <addaction name="menuSegments"/>
    <addaction name="menuCurves"/>
-   <addaction name="menuSlice_Spacing"/>
+   <addaction name="menuSliceSpacing"/>
    <addaction name="menuOutput"/>
    <addaction name="menuWindow"/>
    <addaction name="menuML"/>
@@ -581,7 +581,7 @@
    <attribute name="dockWidgetArea">
     <number>1</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents">
+   <widget class="MainToolboxPanel" name="mainToolboxPanel">
     <property name="sizePolicy">
      <sizepolicy hsizetype="MinimumExpanding" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -600,551 +600,6 @@
       <height>16777215</height>
      </size>
     </property>
-    <layout class="QVBoxLayout">
-     <property name="spacing">
-      <number>0</number>
-     </property>
-     <property name="leftMargin">
-      <number>0</number>
-     </property>
-     <property name="topMargin">
-      <number>0</number>
-     </property>
-     <property name="rightMargin">
-      <number>0</number>
-     </property>
-     <property name="bottomMargin">
-      <number>0</number>
-     </property>
-     <item>
-      <layout class="QVBoxLayout">
-       <property name="leftMargin">
-        <number>2</number>
-       </property>
-       <property name="topMargin">
-        <number>2</number>
-       </property>
-       <property name="rightMargin">
-        <number>2</number>
-       </property>
-       <property name="bottomMargin">
-        <number>2</number>
-       </property>
-       <item>
-        <widget class="QGroupBox" name="groupBox_7">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Minimum">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>120</width>
-           <height>100</height>
-          </size>
-         </property>
-         <property name="title">
-          <string>Brightness Mode</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignCenter</set>
-         </property>
-         <property name="flat">
-          <bool>false</bool>
-         </property>
-         <layout class="QGridLayout">
-          <property name="leftMargin">
-           <number>2</number>
-          </property>
-          <property name="topMargin">
-           <number>2</number>
-          </property>
-          <property name="rightMargin">
-           <number>2</number>
-          </property>
-          <property name="bottomMargin">
-           <number>2</number>
-          </property>
-          <property name="spacing">
-           <number>2</number>
-          </property>
-          <item row="0" column="0">
-           <widget class="QLabel" name="label_6">
-            <property name="text">
-             <string>Up</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignmentFlag::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="1">
-           <widget class="QLabel" name="label_7">
-            <property name="text">
-             <string>Down</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignmentFlag::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="2">
-           <widget class="QLabel" name="label_8">
-            <property name="text">
-             <string>Soft</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignmentFlag::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="0">
-           <widget class="QSlider" name="verticalSlider">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Minimum" vsizetype="Expanding">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="layoutDirection">
-             <enum>Qt::LayoutDirection::RightToLeft</enum>
-            </property>
-            <property name="minimum">
-             <number>1</number>
-            </property>
-            <property name="value">
-             <number>10</number>
-            </property>
-            <property name="orientation">
-             <enum>Qt::Orientation::Vertical</enum>
-            </property>
-            <property name="invertedAppearance">
-             <bool>true</bool>
-            </property>
-            <property name="invertedControls">
-             <bool>false</bool>
-            </property>
-            <property name="tickPosition">
-             <enum>QSlider::TickPosition::TicksBothSides</enum>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="1">
-           <widget class="QSlider" name="verticalSlider_2">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Minimum" vsizetype="Expanding">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="layoutDirection">
-             <enum>Qt::LayoutDirection::RightToLeft</enum>
-            </property>
-            <property name="minimum">
-             <number>1</number>
-            </property>
-            <property name="value">
-             <number>10</number>
-            </property>
-            <property name="orientation">
-             <enum>Qt::Orientation::Vertical</enum>
-            </property>
-            <property name="invertedAppearance">
-             <bool>true</bool>
-            </property>
-            <property name="invertedControls">
-             <bool>false</bool>
-            </property>
-            <property name="tickPosition">
-             <enum>QSlider::TickPosition::TicksBothSides</enum>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="2">
-           <widget class="QSlider" name="verticalSlider_3">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Minimum" vsizetype="Expanding">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="layoutDirection">
-             <enum>Qt::LayoutDirection::RightToLeft</enum>
-            </property>
-            <property name="minimum">
-             <number>0</number>
-            </property>
-            <property name="maximum">
-             <number>10</number>
-            </property>
-            <property name="pageStep">
-             <number>1</number>
-            </property>
-            <property name="value">
-             <number>0</number>
-            </property>
-            <property name="orientation">
-             <enum>Qt::Orientation::Vertical</enum>
-            </property>
-            <property name="invertedAppearance">
-             <bool>true</bool>
-            </property>
-            <property name="invertedControls">
-             <bool>false</bool>
-            </property>
-            <property name="tickPosition">
-             <enum>QSlider::TickPosition::TicksBothSides</enum>
-            </property>
-           </widget>
-          </item>
-          <item row="2" column="0">
-           <widget class="KeysafeSpinBox" name="SpinUp">
-            <property name="enabled">
-             <bool>true</bool>
-            </property>
-            <property name="focusPolicy">
-             <enum>Qt::FocusPolicy::WheelFocus</enum>
-            </property>
-            <property name="readOnly">
-             <bool>false</bool>
-            </property>
-            <property name="buttonSymbols">
-             <enum>QAbstractSpinBox::ButtonSymbols::UpDownArrows</enum>
-            </property>
-            <property name="keyboardTracking">
-             <bool>false</bool>
-            </property>
-            <property name="minimum">
-             <number>1</number>
-            </property>
-            <property name="value">
-             <number>10</number>
-            </property>
-           </widget>
-          </item>
-          <item row="2" column="1">
-           <widget class="KeysafeSpinBox" name="SpinDown">
-            <property name="enabled">
-             <bool>true</bool>
-            </property>
-            <property name="focusPolicy">
-             <enum>Qt::FocusPolicy::WheelFocus</enum>
-            </property>
-            <property name="keyboardTracking">
-             <bool>false</bool>
-            </property>
-            <property name="minimum">
-             <number>1</number>
-            </property>
-            <property name="value">
-             <number>10</number>
-            </property>
-           </widget>
-          </item>
-          <item row="2" column="2">
-           <widget class="KeysafeSpinBox" name="SpinSoft">
-            <property name="enabled">
-             <bool>true</bool>
-            </property>
-            <property name="focusPolicy">
-             <enum>Qt::FocusPolicy::WheelFocus</enum>
-            </property>
-            <property name="keyboardTracking">
-             <bool>false</bool>
-            </property>
-            <property name="minimum">
-             <number>0</number>
-            </property>
-            <property name="maximum">
-             <number>10</number>
-            </property>
-            <property name="value">
-             <number>0</number>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="groupBox_5">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>158</width>
-           <height>81</height>
-          </size>
-         </property>
-         <property name="title">
-          <string>Masks</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignCenter</set>
-         </property>
-         <layout class="QHBoxLayout">
-          <property name="spacing">
-           <number>2</number>
-          </property>
-          <property name="leftMargin">
-           <number>2</number>
-          </property>
-          <property name="topMargin">
-           <number>2</number>
-          </property>
-          <property name="rightMargin">
-           <number>2</number>
-          </property>
-          <property name="bottomMargin">
-           <number>2</number>
-          </property>
-          <item>
-           <layout class="QGridLayout">
-            <item row="0" column="0">
-             <widget class="QLabel" name="label">
-              <property name="text">
-               <string>L</string>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1">
-             <widget class="QComboBox" name="MaskBoxLeft">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="0">
-             <widget class="QLabel" name="label_2">
-              <property name="text">
-               <string>R</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="1">
-             <widget class="QComboBox" name="MaskBoxRight"/>
-            </item>
-           </layout>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="groupBox_6">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>158</width>
-           <height>81</height>
-          </size>
-         </property>
-         <property name="title">
-          <string>Segments</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignCenter</set>
-         </property>
-         <layout class="QHBoxLayout">
-          <property name="spacing">
-           <number>2</number>
-          </property>
-          <property name="leftMargin">
-           <number>2</number>
-          </property>
-          <property name="topMargin">
-           <number>2</number>
-          </property>
-          <property name="rightMargin">
-           <number>2</number>
-          </property>
-          <property name="bottomMargin">
-           <number>2</number>
-          </property>
-          <item>
-           <layout class="QGridLayout">
-            <item row="0" column="0">
-             <widget class="QLabel" name="label_4">
-              <property name="text">
-               <string>L</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="0">
-             <widget class="QLabel" name="label_5">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Maximum" vsizetype="Preferred">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-              <property name="text">
-               <string>R</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </item>
-          <item>
-           <layout class="QGridLayout">
-            <item row="0" column="0">
-             <widget class="QComboBox" name="SegBoxLeft"/>
-            </item>
-            <item row="1" column="0">
-             <widget class="QComboBox" name="SegBoxRight"/>
-            </item>
-           </layout>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="groupBox_2">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>158</width>
-           <height>68</height>
-          </size>
-         </property>
-         <property name="title">
-          <string>Source Min/Max levels</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignCenter</set>
-         </property>
-         <layout class="QVBoxLayout">
-          <property name="spacing">
-           <number>2</number>
-          </property>
-          <property name="leftMargin">
-           <number>2</number>
-          </property>
-          <property name="topMargin">
-           <number>2</number>
-          </property>
-          <property name="rightMargin">
-           <number>2</number>
-          </property>
-          <property name="bottomMargin">
-           <number>2</number>
-          </property>
-          <item>
-           <widget class="QScrollBar" name="MinSlider">
-            <property name="maximum">
-             <number>255</number>
-            </property>
-            <property name="pageStep">
-             <number>20</number>
-            </property>
-            <property name="value">
-             <number>0</number>
-            </property>
-            <property name="orientation">
-             <enum>Qt::Orientation::Horizontal</enum>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QScrollBar" name="MaxSlider">
-            <property name="maximum">
-             <number>255</number>
-            </property>
-            <property name="pageStep">
-             <number>20</number>
-            </property>
-            <property name="value">
-             <number>255</number>
-            </property>
-            <property name="orientation">
-             <enum>Qt::Orientation::Horizontal</enum>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="groupBox_3">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>158</width>
-           <height>51</height>
-          </size>
-         </property>
-         <property name="title">
-          <string>Source transparency</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignCenter</set>
-         </property>
-         <layout class="QHBoxLayout">
-          <property name="spacing">
-           <number>2</number>
-          </property>
-          <property name="leftMargin">
-           <number>2</number>
-          </property>
-          <property name="topMargin">
-           <number>2</number>
-          </property>
-          <property name="rightMargin">
-           <number>2</number>
-          </property>
-          <property name="bottomMargin">
-           <number>2</number>
-          </property>
-          <item>
-           <widget class="QSlider" name="TransSlider">
-            <property name="minimum">
-             <number>0</number>
-            </property>
-            <property name="maximum">
-             <number>15</number>
-            </property>
-            <property name="pageStep">
-             <number>4</number>
-            </property>
-            <property name="orientation">
-             <enum>Qt::Orientation::Horizontal</enum>
-            </property>
-            <property name="invertedAppearance">
-             <bool>false</bool>
-            </property>
-            <property name="tickPosition">
-             <enum>QSlider::TickPosition::TicksAbove</enum>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
-      </layout>
-     </item>
-    </layout>
    </widget>
   </widget>
   <widget class="QDockWidget" name="dockWidget_Generate">
@@ -1184,7 +639,7 @@
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_2">
+   <widget class="GenerationPanel" name="generationPanel">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -1203,1184 +658,6 @@
       <height>16777215</height>
      </size>
     </property>
-    <layout class="QVBoxLayout">
-     <item>
-      <widget class="QTabWidget" name="tabWidget">
-       <property name="enabled">
-        <bool>true</bool>
-       </property>
-       <property name="currentIndex">
-        <number>0</number>
-       </property>
-       <widget class="QWidget" name="tabLinear">
-        <attribute name="title">
-         <string>Linear</string>
-        </attribute>
-        <layout class="QHBoxLayout">
-         <property name="sizeConstraint">
-          <enum>QLayout::SizeConstraint::SetDefaultConstraint</enum>
-         </property>
-         <property name="leftMargin">
-          <number>2</number>
-         </property>
-         <property name="topMargin">
-          <number>2</number>
-         </property>
-         <property name="rightMargin">
-          <number>2</number>
-         </property>
-         <property name="bottomMargin">
-          <number>2</number>
-         </property>
-         <item>
-          <layout class="QVBoxLayout">
-           <item>
-            <layout class="QHBoxLayout">
-             <item>
-              <layout class="QVBoxLayout">
-               <item>
-                <widget class="KeysafeSpinBox" name="LinearRedSpinBox">
-                 <property name="keyboardTracking">
-                  <bool>false</bool>
-                 </property>
-                 <property name="prefix">
-                  <string>R: </string>
-                 </property>
-                 <property name="maximum">
-                  <number>255</number>
-                 </property>
-                 <property name="value">
-                  <number>100</number>
-                 </property>
-                </widget>
-               </item>
-              </layout>
-             </item>
-             <item>
-              <layout class="QVBoxLayout">
-               <item>
-                <widget class="KeysafeSpinBox" name="LinearGreenSpinBox">
-                 <property name="keyboardTracking">
-                  <bool>false</bool>
-                 </property>
-                 <property name="prefix">
-                  <string>G: </string>
-                 </property>
-                 <property name="maximum">
-                  <number>255</number>
-                 </property>
-                 <property name="value">
-                  <number>100</number>
-                 </property>
-                </widget>
-               </item>
-              </layout>
-             </item>
-             <item>
-              <layout class="QVBoxLayout">
-               <item>
-                <widget class="KeysafeSpinBox" name="LinearBlueSpinBox">
-                 <property name="keyboardTracking">
-                  <bool>false</bool>
-                 </property>
-                 <property name="prefix">
-                  <string>B: </string>
-                 </property>
-                 <property name="maximum">
-                  <number>255</number>
-                 </property>
-                 <property name="value">
-                  <number>100</number>
-                 </property>
-                </widget>
-               </item>
-              </layout>
-             </item>
-            </layout>
-           </item>
-           <item>
-            <layout class="QHBoxLayout">
-             <item>
-              <widget class="QLabel" name="label_23">
-               <property name="text">
-                <string>Global</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QSlider" name="LinearGlobalSlider">
-               <property name="minimum">
-                <number>1</number>
-               </property>
-               <property name="maximum">
-                <number>500</number>
-               </property>
-               <property name="pageStep">
-                <number>30</number>
-               </property>
-               <property name="orientation">
-                <enum>Qt::Orientation::Horizontal</enum>
-               </property>
-               <property name="tickPosition">
-                <enum>QSlider::TickPosition::TicksBothSides</enum>
-               </property>
-               <property name="tickInterval">
-                <number>50</number>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="KeysafeSpinBox" name="LinearGlobalSpinBox">
-               <property name="sizePolicy">
-                <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                 <horstretch>0</horstretch>
-                 <verstretch>0</verstretch>
-                </sizepolicy>
-               </property>
-               <property name="keyboardTracking">
-                <bool>false</bool>
-               </property>
-               <property name="minimum">
-                <number>1</number>
-               </property>
-               <property name="maximum">
-                <number>500</number>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-          </layout>
-         </item>
-        </layout>
-       </widget>
-       <widget class="QWidget" name="tabML">
-        <attribute name="title">
-         <string>ML</string>
-        </attribute>
-        <layout class="QVBoxLayout" name="verticalLayout_11">
-         <item>
-          <layout class="QVBoxLayout" name="verticalLayout_12">
-           <item>
-            <widget class="QTableWidget" name="tblMLFeatureList">
-             <property name="font">
-              <font>
-               <pointsize>8</pointsize>
-               <bold>false</bold>
-              </font>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <layout class="QHBoxLayout" name="horizontalLayout_17">
-             <item>
-              <widget class="QPushButton" name="btnMLAddFeature">
-               <property name="text">
-                <string>New</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="btnMLRemoveFeature">
-               <property name="text">
-                <string>Delete</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="btnMLActivateFeature">
-               <property name="text">
-                <string>Active</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="btnMLDeactivateFeature">
-               <property name="text">
-                <string>Inactive</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-          </layout>
-         </item>
-         <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_15">
-           <item>
-            <widget class="QSpinBox" name="spinBoxMinSampleCount">
-             <property name="font">
-              <font>
-               <pointsize>9</pointsize>
-              </font>
-             </property>
-             <property name="prefix">
-              <string>min sample count: </string>
-             </property>
-             <property name="minimum">
-              <number>2</number>
-             </property>
-             <property name="maximum">
-              <number>22</number>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QSpinBox" name="spinBoxMLTrees">
-             <property name="font">
-              <font>
-               <pointsize>9</pointsize>
-              </font>
-             </property>
-             <property name="prefix">
-              <string>Trees: </string>
-             </property>
-             <property name="minimum">
-              <number>50</number>
-             </property>
-             <property name="maximum">
-              <number>500</number>
-             </property>
-             <property name="singleStep">
-              <number>10</number>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QSpinBox" name="spinBoxMLDepth">
-             <property name="font">
-              <font>
-               <pointsize>9</pointsize>
-              </font>
-             </property>
-             <property name="prefix">
-              <string>Depth: </string>
-             </property>
-             <property name="minimum">
-              <number>10</number>
-             </property>
-             <property name="maximum">
-              <number>40</number>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-         <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_18"/>
-         </item>
-         <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_16">
-           <item>
-            <widget class="QSpinBox" name="spinBoxMLSampling">
-             <property name="font">
-              <font>
-               <pointsize>8</pointsize>
-              </font>
-             </property>
-             <property name="suffix">
-              <string>%</string>
-             </property>
-             <property name="prefix">
-              <string/>
-             </property>
-             <property name="minimum">
-              <number>1</number>
-             </property>
-             <property name="maximum">
-              <number>100</number>
-             </property>
-             <property name="singleStep">
-              <number>5</number>
-             </property>
-             <property name="value">
-              <number>100</number>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QPushButton" name="trainML">
-             <property name="minimumSize">
-              <size>
-               <width>0</width>
-               <height>0</height>
-              </size>
-             </property>
-             <property name="text">
-              <string>Sample/Train</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QLabel" name="lblMLStatus">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="font">
-              <font>
-               <pointsize>7</pointsize>
-              </font>
-             </property>
-             <property name="text">
-              <string>Trained on xxx samples</string>
-             </property>
-             <property name="wordWrap">
-              <bool>true</bool>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-        </layout>
-       </widget>
-       <widget class="QWidget" name="tabRange">
-        <attribute name="title">
-         <string>Range</string>
-        </attribute>
-        <layout class="QVBoxLayout" name="verticalLayout">
-         <item>
-          <layout class="QVBoxLayout" name="verticalLayoutRange"/>
-         </item>
-         <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_2">
-           <item>
-            <widget class="KeysafeSpinBox" name="SpinBoxRangeBase">
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="prefix">
-              <string>Base: </string>
-             </property>
-             <property name="maximum">
-              <number>255</number>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="KeysafeSpinBox" name="SpinBoxRangeTop">
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="prefix">
-              <string>Top: </string>
-             </property>
-             <property name="maximum">
-              <number>255</number>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-         <item>
-          <layout class="QHBoxLayout" name="horizontalLayout">
-           <item>
-            <widget class="QCheckBox" name="CheckBoxRangeSelectedOnly">
-             <property name="text">
-              <string>Selected only</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QCheckBox" name="CheckBoxRangeHardFill">
-             <property name="text">
-              <string>Hard Fill</string>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-        </layout>
-       </widget>
-       <widget class="QWidget" name="tabLCE">
-        <attribute name="title">
-         <string>LCE</string>
-        </attribute>
-        <layout class="QGridLayout" name="gridLayout_2">
-         <item row="0" column="0">
-          <widget class="QLabel" name="label_30">
-           <property name="text">
-            <string>Boost:</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item row="0" column="2">
-          <widget class="KeysafeSpinBox" name="BoostSpinBox">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="keyboardTracking">
-            <bool>false</bool>
-           </property>
-           <property name="minimum">
-            <number>0</number>
-           </property>
-           <property name="maximum">
-            <number>50</number>
-           </property>
-           <property name="value">
-            <number>10</number>
-           </property>
-          </widget>
-         </item>
-         <item row="1" column="1">
-          <widget class="QSlider" name="SliderBoostRadius">
-           <property name="minimum">
-            <number>1</number>
-           </property>
-           <property name="maximum">
-            <number>100</number>
-           </property>
-           <property name="value">
-            <number>5</number>
-           </property>
-           <property name="orientation">
-            <enum>Qt::Orientation::Horizontal</enum>
-           </property>
-           <property name="tickPosition">
-            <enum>QSlider::TickPosition::TicksBothSides</enum>
-           </property>
-           <property name="tickInterval">
-            <number>10</number>
-           </property>
-          </widget>
-         </item>
-         <item row="1" column="2">
-          <widget class="KeysafeSpinBox" name="BoostRadiusSpinBox">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="keyboardTracking">
-            <bool>false</bool>
-           </property>
-           <property name="minimum">
-            <number>1</number>
-           </property>
-           <property name="maximum">
-            <number>100</number>
-           </property>
-           <property name="value">
-            <number>5</number>
-           </property>
-          </widget>
-         </item>
-         <item row="0" column="1">
-          <widget class="QSlider" name="SliderBoost">
-           <property name="minimum">
-            <number>0</number>
-           </property>
-           <property name="maximum">
-            <number>50</number>
-           </property>
-           <property name="value">
-            <number>10</number>
-           </property>
-           <property name="orientation">
-            <enum>Qt::Orientation::Horizontal</enum>
-           </property>
-           <property name="tickPosition">
-            <enum>QSlider::TickPosition::TicksBothSides</enum>
-           </property>
-           <property name="tickInterval">
-            <number>5</number>
-           </property>
-          </widget>
-         </item>
-         <item row="1" column="0">
-          <widget class="QLabel" name="label_29">
-           <property name="text">
-            <string>Radius</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item row="2" column="1">
-          <widget class="QSlider" name="SliderBoostAdjust">
-           <property name="minimum">
-            <number>-100</number>
-           </property>
-           <property name="maximum">
-            <number>100</number>
-           </property>
-           <property name="value">
-            <number>0</number>
-           </property>
-           <property name="orientation">
-            <enum>Qt::Orientation::Horizontal</enum>
-           </property>
-           <property name="tickPosition">
-            <enum>QSlider::TickPosition::TicksBothSides</enum>
-           </property>
-           <property name="tickInterval">
-            <number>10</number>
-           </property>
-          </widget>
-         </item>
-         <item row="2" column="0">
-          <widget class="QLabel" name="label_31">
-           <property name="text">
-            <string>Adjust</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item row="2" column="2">
-          <widget class="KeysafeSpinBox" name="BoostAdjustSpinBox">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="keyboardTracking">
-            <bool>false</bool>
-           </property>
-           <property name="minimum">
-            <number>-100</number>
-           </property>
-           <property name="maximum">
-            <number>100</number>
-           </property>
-           <property name="value">
-            <number>0</number>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </widget>
-       <widget class="QWidget" name="tabBeamHardening">
-        <attribute name="title">
-         <string>Radial</string>
-        </attribute>
-        <layout class="QVBoxLayout" name="verticalLayout_8">
-         <item>
-          <layout class="QVBoxLayout" name="verticalLayout_7">
-           <item>
-            <layout class="QHBoxLayout" name="horizontalLayout_6">
-             <item>
-              <widget class="QCheckBox" name="ShowCenter">
-               <property name="text">
-                <string>Show Details</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="SetCentre">
-               <property name="text">
-                <string>Set to Image Centre</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="Measure">
-               <property name="text">
-                <string>Measure Sample</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-           <item>
-            <layout class="QHBoxLayout" name="horizontalLayout_5">
-             <item>
-              <widget class="KeysafeSpinBox" name="CentreX">
-               <property name="keyboardTracking">
-                <bool>false</bool>
-               </property>
-               <property name="prefix">
-                <string>Centre X: </string>
-               </property>
-               <property name="maximum">
-                <number>9999</number>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="KeysafeSpinBox" name="CentreY">
-               <property name="keyboardTracking">
-                <bool>false</bool>
-               </property>
-               <property name="prefix">
-                <string>Centre Y: </string>
-               </property>
-               <property name="maximum">
-                <number>9999</number>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-           <item>
-            <widget class="QLabel" name="labelHardeningData">
-             <property name="text">
-              <string>No measurements made</string>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-         <item>
-          <spacer name="verticalSpacer_4">
-           <property name="orientation">
-            <enum>Qt::Orientation::Vertical</enum>
-           </property>
-           <property name="sizeHint" stdset="0">
-            <size>
-             <width>20</width>
-             <height>11</height>
-            </size>
-           </property>
-          </spacer>
-         </item>
-         <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_8">
-           <item>
-            <widget class="QLabel" name="label_32">
-             <property name="text">
-              <string>Min Radius</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QSlider" name="SliderHardeningRadius">
-             <property name="minimum">
-              <number>0</number>
-             </property>
-             <property name="maximum">
-              <number>2000</number>
-             </property>
-             <property name="value">
-              <number>5</number>
-             </property>
-             <property name="orientation">
-              <enum>Qt::Orientation::Horizontal</enum>
-             </property>
-             <property name="tickPosition">
-              <enum>QSlider::TickPosition::TicksBothSides</enum>
-             </property>
-             <property name="tickInterval">
-              <number>10</number>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="KeysafeSpinBox" name="HardeningRadiusSpinBox">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="minimum">
-              <number>0</number>
-             </property>
-             <property name="maximum">
-              <number>2000</number>
-             </property>
-             <property name="value">
-              <number>5</number>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-         <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_9">
-           <item>
-            <widget class="QLabel" name="label_33">
-             <property name="text">
-              <string>Adjust</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QSlider" name="SliderBoostAdjust_2">
-             <property name="minimum">
-              <number>-100</number>
-             </property>
-             <property name="maximum">
-              <number>100</number>
-             </property>
-             <property name="value">
-              <number>0</number>
-             </property>
-             <property name="orientation">
-              <enum>Qt::Orientation::Horizontal</enum>
-             </property>
-             <property name="tickPosition">
-              <enum>QSlider::TickPosition::TicksBothSides</enum>
-             </property>
-             <property name="tickInterval">
-              <number>10</number>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="KeysafeSpinBox" name="AdjustRadialSpinBox">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="minimum">
-              <number>-100</number>
-             </property>
-             <property name="maximum">
-              <number>100</number>
-             </property>
-             <property name="value">
-              <number>0</number>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-        </layout>
-       </widget>
-       <widget class="QWidget" name="tabGradients">
-        <attribute name="title">
-         <string>Gradients</string>
-        </attribute>
-        <layout class="QVBoxLayout" name="verticalLayout_10">
-         <item>
-          <layout class="QVBoxLayout" name="verticalLayout_9">
-           <item>
-            <layout class="QHBoxLayout" name="horizontalLayout_7">
-             <item>
-              <widget class="QLabel" name="label_36">
-               <property name="text">
-                <string>Effect (dist min)</string>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QSlider" name="SliderBoost_4">
-               <property name="minimum">
-                <number>-100</number>
-               </property>
-               <property name="maximum">
-                <number>100</number>
-               </property>
-               <property name="value">
-                <number>10</number>
-               </property>
-               <property name="orientation">
-                <enum>Qt::Orientation::Horizontal</enum>
-               </property>
-               <property name="tickPosition">
-                <enum>QSlider::TickPosition::TicksBothSides</enum>
-               </property>
-               <property name="tickInterval">
-                <number>5</number>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="KeysafeSpinBox" name="spinGradientsDistMinEffect">
-               <property name="sizePolicy">
-                <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                 <horstretch>0</horstretch>
-                 <verstretch>0</verstretch>
-                </sizepolicy>
-               </property>
-               <property name="keyboardTracking">
-                <bool>false</bool>
-               </property>
-               <property name="minimum">
-                <number>-100</number>
-               </property>
-               <property name="maximum">
-                <number>100</number>
-               </property>
-               <property name="value">
-                <number>0</number>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-           <item>
-            <layout class="QHBoxLayout" name="horizontalLayout_10">
-             <item>
-              <widget class="QLabel" name="label_37">
-               <property name="text">
-                <string>Effect (dist max)</string>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QSlider" name="SliderBoost_5">
-               <property name="minimum">
-                <number>-100</number>
-               </property>
-               <property name="maximum">
-                <number>100</number>
-               </property>
-               <property name="value">
-                <number>10</number>
-               </property>
-               <property name="orientation">
-                <enum>Qt::Orientation::Horizontal</enum>
-               </property>
-               <property name="tickPosition">
-                <enum>QSlider::TickPosition::TicksBothSides</enum>
-               </property>
-               <property name="tickInterval">
-                <number>5</number>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="KeysafeSpinBox" name="spinGradientsDistMaxEffect">
-               <property name="sizePolicy">
-                <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                 <horstretch>0</horstretch>
-                 <verstretch>0</verstretch>
-                </sizepolicy>
-               </property>
-               <property name="keyboardTracking">
-                <bool>false</bool>
-               </property>
-               <property name="minimum">
-                <number>-100</number>
-               </property>
-               <property name="maximum">
-                <number>100</number>
-               </property>
-               <property name="value">
-                <number>10</number>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-           <item>
-            <spacer name="verticalSpacer_3">
-             <property name="orientation">
-              <enum>Qt::Orientation::Vertical</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>20</width>
-               <height>40</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
-           <item>
-            <layout class="QHBoxLayout" name="horizontalLayout_11">
-             <item>
-              <widget class="QLabel" name="label_38">
-               <property name="text">
-                <string>Dist min</string>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QSlider" name="SliderBoost_6">
-               <property name="minimum">
-                <number>0</number>
-               </property>
-               <property name="maximum">
-                <number>5000</number>
-               </property>
-               <property name="value">
-                <number>0</number>
-               </property>
-               <property name="orientation">
-                <enum>Qt::Orientation::Horizontal</enum>
-               </property>
-               <property name="tickPosition">
-                <enum>QSlider::TickPosition::NoTicks</enum>
-               </property>
-               <property name="tickInterval">
-                <number>5</number>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="KeysafeSpinBox" name="spinGradientsDistMin">
-               <property name="sizePolicy">
-                <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                 <horstretch>0</horstretch>
-                 <verstretch>0</verstretch>
-                </sizepolicy>
-               </property>
-               <property name="keyboardTracking">
-                <bool>false</bool>
-               </property>
-               <property name="minimum">
-                <number>0</number>
-               </property>
-               <property name="maximum">
-                <number>5000</number>
-               </property>
-               <property name="value">
-                <number>0</number>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-           <item>
-            <layout class="QHBoxLayout" name="horizontalLayout_12">
-             <item>
-              <widget class="QLabel" name="label_39">
-               <property name="text">
-                <string>Dist max</string>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QSlider" name="SliderBoost_7">
-               <property name="minimum">
-                <number>0</number>
-               </property>
-               <property name="maximum">
-                <number>5000</number>
-               </property>
-               <property name="value">
-                <number>100</number>
-               </property>
-               <property name="orientation">
-                <enum>Qt::Orientation::Horizontal</enum>
-               </property>
-               <property name="tickPosition">
-                <enum>QSlider::TickPosition::NoTicks</enum>
-               </property>
-               <property name="tickInterval">
-                <number>5</number>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="KeysafeSpinBox" name="spinGradientsDistMax">
-               <property name="sizePolicy">
-                <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                 <horstretch>0</horstretch>
-                 <verstretch>0</verstretch>
-                </sizepolicy>
-               </property>
-               <property name="keyboardTracking">
-                <bool>false</bool>
-               </property>
-               <property name="minimum">
-                <number>0</number>
-               </property>
-               <property name="maximum">
-                <number>5000</number>
-               </property>
-               <property name="value">
-                <number>100</number>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-           <item>
-            <spacer name="verticalSpacer_2">
-             <property name="orientation">
-              <enum>Qt::Orientation::Vertical</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>20</width>
-               <height>40</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
-           <item>
-            <layout class="QHBoxLayout" name="horizontalLayout_14">
-             <item>
-              <widget class="QLabel" name="label_40">
-               <property name="text">
-                <string>Point Density</string>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QSlider" name="SliderBoost_8">
-               <property name="minimum">
-                <number>0</number>
-               </property>
-               <property name="maximum">
-                <number>20</number>
-               </property>
-               <property name="value">
-                <number>0</number>
-               </property>
-               <property name="orientation">
-                <enum>Qt::Orientation::Horizontal</enum>
-               </property>
-               <property name="tickPosition">
-                <enum>QSlider::TickPosition::NoTicks</enum>
-               </property>
-               <property name="tickInterval">
-                <number>5</number>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="KeysafeSpinBox" name="spinGradientsPointDensity">
-               <property name="sizePolicy">
-                <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                 <horstretch>0</horstretch>
-                 <verstretch>0</verstretch>
-                </sizepolicy>
-               </property>
-               <property name="keyboardTracking">
-                <bool>false</bool>
-               </property>
-               <property name="minimum">
-                <number>0</number>
-               </property>
-               <property name="maximum">
-                <number>20</number>
-               </property>
-               <property name="value">
-                <number>3</number>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-           <item>
-            <spacer name="verticalSpacer_5">
-             <property name="orientation">
-              <enum>Qt::Orientation::Vertical</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>20</width>
-               <height>40</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
-           <item>
-            <layout class="QHBoxLayout" name="horizontalLayout_13">
-             <item>
-              <widget class="QLabel" name="lblGradientsWarning">
-               <property name="sizePolicy">
-                <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-                 <horstretch>0</horstretch>
-                 <verstretch>0</verstretch>
-                </sizepolicy>
-               </property>
-               <property name="maximumSize">
-                <size>
-                 <width>16777215</width>
-                 <height>16777215</height>
-                </size>
-               </property>
-               <property name="text">
-                <string>Select ONE curve to apply gradient.</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QCheckBox" name="chkGradientsPreview">
-               <property name="sizePolicy">
-                <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-                 <horstretch>0</horstretch>
-                 <verstretch>0</verstretch>
-                </sizepolicy>
-               </property>
-               <property name="text">
-                <string>Preview</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-          </layout>
-         </item>
-        </layout>
-       </widget>
-      </widget>
-     </item>
-     <item>
-      <layout class="QHBoxLayout">
-       <property name="leftMargin">
-        <number>2</number>
-       </property>
-       <property name="topMargin">
-        <number>2</number>
-       </property>
-       <property name="rightMargin">
-        <number>2</number>
-       </property>
-       <property name="bottomMargin">
-        <number>2</number>
-       </property>
-       <item>
-        <widget class="QCheckBox" name="GenInvert">
-         <property name="text">
-          <string>Invert</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QCheckBox" name="GenerateAuto">
-         <property name="text">
-          <string>Auto</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="GenerateButton">
-         <property name="text">
-          <string>Generate</string>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </item>
-    </layout>
    </widget>
   </widget>
   <widget class="QDockWidget" name="DockOutputSettings">
@@ -2420,7 +697,7 @@
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_8">
+   <widget class="QWidget" name="dockWidgetContents8">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -2441,7 +718,7 @@
     </property>
     <layout class="QVBoxLayout">
      <item>
-      <widget class="QTabWidget" name="OutputTabs">
+      <widget class="QTabWidget" name="outputTabs">
        <property name="sizePolicy">
         <sizepolicy hsizetype="MinimumExpanding" vsizetype="MinimumExpanding">
          <horstretch>0</horstretch>
@@ -2466,545 +743,15 @@
        <property name="currentIndex">
         <number>0</number>
        </property>
-       <widget class="QWidget" name="tabSettings">
+       <widget class="OutputSettingsPanel" name="outputSettingsPanel">
         <attribute name="title">
          <string>Settings</string>
         </attribute>
-        <layout class="QHBoxLayout">
-         <item>
-          <layout class="QGridLayout" name="gridLayout_3" columnstretch="0,1">
-           <item row="4" column="0">
-            <widget class="QLabel" name="label_12">
-             <property name="layoutDirection">
-              <enum>Qt::LayoutDirection::LeftToRight</enum>
-             </property>
-             <property name="text">
-              <string>Sequence front to back?</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="4" column="1">
-            <widget class="QCheckBox" name="CheckMirror">
-             <property name="layoutDirection">
-              <enum>Qt::LayoutDirection::LeftToRight</enum>
-             </property>
-             <property name="text">
-              <string/>
-             </property>
-            </widget>
-           </item>
-           <item row="2" column="0">
-            <widget class="QLabel" name="label_11">
-             <property name="text">
-              <string>mm/slice Left:</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="6" column="0">
-            <widget class="QLabel" name="label_16">
-             <property name="text">
-              <string>Files: First</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="0">
-            <widget class="QLabel" name="label_9">
-             <property name="text">
-              <string>Slices/mm:</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="3" column="0">
-            <widget class="QLabel" name="label_10">
-             <property name="text">
-              <string>mm/slice Down:</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="8" column="1">
-            <widget class="KeysafeSpinBox" name="DownsampleXY">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="minimum">
-              <number>1</number>
-             </property>
-             <property name="maximum">
-              <number>10</number>
-             </property>
-            </widget>
-           </item>
-           <item row="5" column="0">
-            <widget class="QLabel" name="label_17">
-             <property name="text">
-              <string>Files: Last</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="9" column="0">
-            <widget class="QLabel" name="label_14">
-             <property name="text">
-              <string>Bin: Z</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="9" column="1">
-            <widget class="KeysafeSpinBox" name="DownsampleZ">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="minimum">
-              <number>1</number>
-             </property>
-             <property name="maximum">
-              <number>10</number>
-             </property>
-            </widget>
-           </item>
-           <item row="7" column="0">
-            <widget class="QLabel" name="label_15">
-             <property name="text">
-              <string>Pixel Sens.:</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="8" column="0">
-            <widget class="QLabel" name="label_13">
-             <property name="text">
-              <string>Bin: XY</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="1">
-            <widget class="QDoubleSpinBox" name="Pixels_Per_MM">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="decimals">
-              <number>6</number>
-             </property>
-             <property name="maximum">
-              <double>1000000.000000000000000</double>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="1">
-            <widget class="QDoubleSpinBox" name="Slices_Per_MM">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="buttonSymbols">
-              <enum>QAbstractSpinBox::ButtonSymbols::UpDownArrows</enum>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="decimals">
-              <number>6</number>
-             </property>
-             <property name="maximum">
-              <double>1000000.000000000000000</double>
-             </property>
-            </widget>
-           </item>
-           <item row="2" column="1">
-            <widget class="QDoubleSpinBox" name="Edge_Left_MM">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="decimals">
-              <number>6</number>
-             </property>
-             <property name="minimum">
-              <double>-10000.000000000000000</double>
-             </property>
-             <property name="maximum">
-              <double>10000.000000000000000</double>
-             </property>
-            </widget>
-           </item>
-           <item row="3" column="1">
-            <widget class="QDoubleSpinBox" name="Edge_Down_MM">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="decimals">
-              <number>6</number>
-             </property>
-             <property name="minimum">
-              <double>-10000.000000000000000</double>
-             </property>
-             <property name="maximum">
-              <double>10000.000000000000000</double>
-             </property>
-            </widget>
-           </item>
-           <item row="7" column="1">
-            <widget class="KeysafeSpinBox" name="PixelSensitivity">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="minimum">
-              <number>1</number>
-             </property>
-             <property name="maximum">
-              <number>10000</number>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="0">
-            <widget class="QLabel" name="label_3">
-             <property name="text">
-              <string>Pixels/mm:</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="5" column="1">
-            <widget class="KeysafeSpinBox" name="FirstFile">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="minimum">
-              <number>1</number>
-             </property>
-            </widget>
-           </item>
-           <item row="6" column="1">
-            <widget class="KeysafeSpinBox" name="LastFile">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="minimum">
-              <number>1</number>
-             </property>
-            </widget>
-           </item>
-           <item row="10" column="0">
-            <spacer name="verticalSpacer">
-             <property name="orientation">
-              <enum>Qt::Orientation::Vertical</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>20</width>
-               <height>40</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
-          </layout>
-         </item>
-        </layout>
        </widget>
-       <widget class="QWidget" name="tabObjects">
+       <widget class="OutputObjectsPanel" name="outputObjectsPanel">
         <attribute name="title">
          <string>Objects</string>
         </attribute>
-        <layout class="QVBoxLayout">
-         <item>
-          <widget class="QTreeWidget" name="OOTreeWidget">
-           <property name="mouseTracking">
-            <bool>true</bool>
-           </property>
-           <property name="acceptDrops">
-            <bool>true</bool>
-           </property>
-           <property name="dragEnabled">
-            <bool>true</bool>
-           </property>
-           <property name="dragDropMode">
-            <enum>QAbstractItemView::DragDropMode::InternalMove</enum>
-           </property>
-           <property name="selectionMode">
-            <enum>QAbstractItemView::SelectionMode::ExtendedSelection</enum>
-           </property>
-           <property name="animated">
-            <bool>false</bool>
-           </property>
-           <column>
-            <property name="text">
-             <string>Object Name</string>
-            </property>
-           </column>
-           <column>
-            <property name="text">
-             <string>Col</string>
-            </property>
-           </column>
-           <column>
-            <property name="text">
-             <string>Key</string>
-            </property>
-           </column>
-           <column>
-            <property name="text">
-             <string>Fidelity</string>
-            </property>
-           </column>
-           <column>
-            <property name="text">
-             <string/>
-            </property>
-           </column>
-           <column>
-            <property name="text">
-             <string>Merge</string>
-            </property>
-           </column>
-          </widget>
-         </item>
-         <item>
-          <layout class="QHBoxLayout">
-           <item>
-            <widget class="QLabel" name="label_18">
-             <property name="text">
-              <string>Fidelity</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="KeysafeSpinBox" name="OOResample">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignCenter</set>
-             </property>
-             <property name="keyboardTracking">
-              <bool>false</bool>
-             </property>
-             <property name="suffix">
-              <string>%</string>
-             </property>
-             <property name="minimum">
-              <number>1</number>
-             </property>
-             <property name="maximum">
-              <number>100</number>
-             </property>
-             <property name="value">
-              <number>100</number>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <spacer>
-             <property name="orientation">
-              <enum>Qt::Orientation::Horizontal</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>40</width>
-               <height>20</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
-           <item>
-            <widget class="QCheckBox" name="DirectCurves">
-             <property name="text">
-              <string>Direct Curves</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <spacer>
-             <property name="orientation">
-              <enum>Qt::Orientation::Horizontal</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>16</width>
-               <height>23</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
-           <item>
-            <widget class="QLabel" name="label_19">
-             <property name="text">
-              <string>Next Key</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignmentFlag::AlignCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QComboBox" name="NextKey">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="minimumSize">
-              <size>
-               <width>40</width>
-               <height>0</height>
-              </size>
-             </property>
-             <property name="maximumSize">
-              <size>
-               <width>40</width>
-               <height>16777215</height>
-              </size>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-         <item>
-          <layout class="QHBoxLayout">
-           <item>
-            <widget class="QPushButton" name="OONew">
-             <property name="minimumSize">
-              <size>
-               <width>50</width>
-               <height>16</height>
-              </size>
-             </property>
-             <property name="text">
-              <string>New</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QPushButton" name="OOGroup">
-             <property name="text">
-              <string>Group</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QPushButton" name="OODelete">
-             <property name="minimumSize">
-              <size>
-               <width>50</width>
-               <height>16</height>
-              </size>
-             </property>
-             <property name="text">
-              <string>Delete</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QPushButton" name="OOUp">
-             <property name="minimumSize">
-              <size>
-               <width>50</width>
-               <height>16</height>
-              </size>
-             </property>
-             <property name="text">
-              <string>Up</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QPushButton" name="OODown">
-             <property name="minimumSize">
-              <size>
-               <width>50</width>
-               <height>16</height>
-              </size>
-             </property>
-             <property name="text">
-              <string>Down</string>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-        </layout>
        </widget>
       </widget>
      </item>
@@ -3045,7 +792,7 @@
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_7">
+   <widget class="QWidget" name="dockWidgetContents7">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -3103,7 +850,7 @@
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_6">
+   <widget class="SegmentsPanel" name="segmentsPanel">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -3122,113 +869,6 @@
       <height>16777215</height>
      </size>
     </property>
-    <layout class="QVBoxLayout">
-     <item>
-      <widget class="QTreeWidget" name="SegmentsTreeWidget">
-       <property name="editTriggers">
-        <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
-       </property>
-       <property name="selectionMode">
-        <enum>QAbstractItemView::SelectionMode::ExtendedSelection</enum>
-       </property>
-       <property name="textElideMode">
-        <enum>Qt::TextElideMode::ElideMiddle</enum>
-       </property>
-       <property name="rootIsDecorated">
-        <bool>false</bool>
-       </property>
-       <property name="uniformRowHeights">
-        <bool>true</bool>
-       </property>
-       <column>
-        <property name="text">
-         <string/>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Segment Name</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Col</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string/>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string/>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string/>
-        </property>
-       </column>
-      </widget>
-     </item>
-     <item>
-      <layout class="QHBoxLayout">
-       <item>
-        <widget class="QPushButton" name="SegmentAdd">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>New</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="SegmentDelete">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Delete</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="SegmentMoveUp">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Up</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="SegmentMoveDown">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Down</string>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </item>
-    </layout>
    </widget>
   </widget>
   <widget class="QDockWidget" name="DockInfo">
@@ -3262,7 +902,7 @@
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_9">
+   <widget class="QWidget" name="dockWidgetContents9">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -3281,13 +921,13 @@
       <height>16777215</height>
      </size>
     </property>
-    <layout class="QVBoxLayout" name="verticalLayout_3">
+    <layout class="QVBoxLayout" name="verticalLayout3">
      <item>
-      <layout class="QVBoxLayout" name="verticalLayout_2">
+      <layout class="QVBoxLayout" name="verticalLayout2">
        <item>
-        <layout class="QHBoxLayout" name="horizontalLayout_3">
+        <layout class="QHBoxLayout" name="horizontalLayout3">
          <item>
-          <widget class="QLabel" name="label_20">
+          <widget class="QLabel" name="label20">
            <property name="text">
             <string>Pos (Source) [Interp.]:
 Mask (Seg) [Lock/Sel]:
@@ -3303,7 +943,7 @@ Interpreted Images:</string>
           </widget>
          </item>
          <item>
-          <widget class="QLabel" name="InfoLabel">
+          <widget class="QLabel" name="infoLabel">
            <property name="text">
             <string>TextLabel</string>
            </property>
@@ -3359,7 +999,7 @@ Interpreted Images:</string>
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_5">
+   <widget class="MasksPanel" name="masksPanel">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -3378,125 +1018,6 @@ Interpreted Images:</string>
       <height>16777215</height>
      </size>
     </property>
-    <layout class="QVBoxLayout">
-     <item>
-      <widget class="QTreeWidget" name="MasksTreeWidget">
-       <property name="editTriggers">
-        <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
-       </property>
-       <property name="alternatingRowColors">
-        <bool>false</bool>
-       </property>
-       <property name="selectionMode">
-        <enum>QAbstractItemView::SelectionMode::ExtendedSelection</enum>
-       </property>
-       <property name="selectionBehavior">
-        <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
-       </property>
-       <property name="textElideMode">
-        <enum>Qt::TextElideMode::ElideMiddle</enum>
-       </property>
-       <property name="rootIsDecorated">
-        <bool>false</bool>
-       </property>
-       <property name="uniformRowHeights">
-        <bool>true</bool>
-       </property>
-       <property name="columnCount">
-        <number>6</number>
-       </property>
-       <attribute name="headerMinimumSectionSize">
-        <number>28</number>
-       </attribute>
-       <column>
-        <property name="text">
-         <string>Bnt.</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Mask Name</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Off Col.</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>On Col.</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Show</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Lock</string>
-        </property>
-       </column>
-      </widget>
-     </item>
-     <item>
-      <layout class="QHBoxLayout">
-       <item>
-        <widget class="QPushButton" name="MaskAdd">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>New</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="MaskDelete">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Delete</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="MaskMoveUp">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Up</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="MaskMoveDown">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Down</string>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </item>
-    </layout>
    </widget>
   </widget>
   <widget class="QDockWidget" name="DockCurvesSettings">
@@ -3536,7 +1057,7 @@ Interpreted Images:</string>
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_4">
+   <widget class="CurvesPanel" name="curvesPanel">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -3555,115 +1076,6 @@ Interpreted Images:</string>
       <height>16777215</height>
      </size>
     </property>
-    <layout class="QVBoxLayout">
-     <item>
-      <widget class="QTreeWidget" name="CurvesTreeWidget">
-       <property name="selectionMode">
-        <enum>QAbstractItemView::SelectionMode::ExtendedSelection</enum>
-       </property>
-       <property name="textElideMode">
-        <enum>Qt::TextElideMode::ElideMiddle</enum>
-       </property>
-       <property name="rootIsDecorated">
-        <bool>false</bool>
-       </property>
-       <property name="uniformRowHeights">
-        <bool>true</bool>
-       </property>
-       <column>
-        <property name="text">
-         <string>Curve Name</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Col</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Mode</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Segment</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Start Slice</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>End Slice</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Auto</string>
-        </property>
-       </column>
-      </widget>
-     </item>
-     <item>
-      <layout class="QHBoxLayout">
-       <item>
-        <widget class="QPushButton" name="Curve_Add">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>New</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="CurveDelete">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Delete</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="CurveMoveUp">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Up</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="CurveMoveDown">
-         <property name="minimumSize">
-          <size>
-           <width>50</width>
-           <height>16</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Down</string>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </item>
-    </layout>
    </widget>
   </widget>
   <widget class="QDockWidget" name="SliceSelector">
@@ -3703,7 +1115,7 @@ Interpreted Images:</string>
    <attribute name="dockWidgetArea">
     <number>1</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_3">
+   <widget class="QWidget" name="dockWidgetContents3">
     <property name="sizePolicy">
      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
       <horstretch>0</horstretch>
@@ -3722,9 +1134,9 @@ Interpreted Images:</string>
       <height>16777215</height>
      </size>
     </property>
-    <layout class="QVBoxLayout" name="verticalLayout_6">
+    <layout class="QVBoxLayout" name="verticalLayout6">
      <item>
-      <widget class="QListWidget" name="SliceSelectorList">
+      <widget class="QListWidget" name="sliceSelectorList">
        <property name="sizePolicy">
         <sizepolicy hsizetype="MinimumExpanding" vsizetype="MinimumExpanding">
          <horstretch>0</horstretch>
@@ -3737,7 +1149,7 @@ Interpreted Images:</string>
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="SliceSelectAll">
+      <widget class="QPushButton" name="sliceSelectAll">
        <property name="text">
         <string>Select All</string>
        </property>
@@ -3770,7 +1182,7 @@ Interpreted Images:</string>
    <addaction name="actionRedo"/>
    <addaction name="separator"/>
    <addaction name="actionSquare"/>
-   <addaction name="action3D_Brush"/>
+   <addaction name="action3DBrush"/>
   </widget>
   <widget class="QDockWidget" name="DockPreview3D">
    <property name="enabled">
@@ -3791,8 +1203,8 @@ Interpreted Images:</string>
    <attribute name="dockWidgetArea">
     <number>2</number>
    </attribute>
-   <widget class="QWidget" name="dockWidgetContents_Preview3D">
-    <layout class="QVBoxLayout" name="verticalLayout_Preview3D">
+   <widget class="QWidget" name="dockWidgetContentsPreview3D">
+    <layout class="QVBoxLayout" name="verticalLayoutPreview3D">
      <property name="spacing">
       <number>2</number>
      </property>
@@ -4112,12 +1524,12 @@ Interpreted Images:</string>
     <number>2</number>
    </attribute>
   </widget>
-  <action name="actionA_command">
+  <action name="actionACommand">
    <property name="text">
     <string>Open...</string>
    </property>
   </action>
-  <action name="actionMain_Toolbox">
+  <action name="actionMainToolbox">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -4178,7 +1590,7 @@ Interpreted Images:</string>
     <string>F6</string>
    </property>
   </action>
-  <action name="actionSlice_Selector">
+  <action name="actionSliceSelector">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -4189,7 +1601,7 @@ Interpreted Images:</string>
     <string>F2</string>
    </property>
   </action>
-  <action name="actionSave_Settings">
+  <action name="actionSaveSettings">
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -4200,7 +1612,7 @@ Interpreted Images:</string>
     <string>Ctrl+V</string>
    </property>
   </action>
-  <action name="actionOutput_and_Render">
+  <action name="actionOutputAndRender">
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -4362,7 +1774,7 @@ Interpreted Images:</string>
     <string>Ctrl+M</string>
    </property>
   </action>
-  <action name="action1_x_1">
+  <action name="action1X1">
    <property name="enabled">
     <bool>true</bool>
    </property>
@@ -4373,7 +1785,7 @@ Interpreted Images:</string>
     <string>Ctrl+1</string>
    </property>
   </action>
-  <action name="action2_x_2">
+  <action name="action2X2">
    <property name="text">
     <string>2 x 2</string>
    </property>
@@ -4381,7 +1793,7 @@ Interpreted Images:</string>
     <string>Ctrl+2</string>
    </property>
   </action>
-  <action name="action3_x_3">
+  <action name="action3X3">
    <property name="text">
     <string>3 x 3</string>
    </property>
@@ -4389,7 +1801,7 @@ Interpreted Images:</string>
     <string>Ctrl+3</string>
    </property>
   </action>
-  <action name="action4_x_4">
+  <action name="action4X4">
    <property name="text">
     <string>4 x 4</string>
    </property>
@@ -4397,7 +1809,7 @@ Interpreted Images:</string>
     <string>Ctrl+4</string>
    </property>
   </action>
-  <action name="action5_x_5">
+  <action name="action5X5">
    <property name="text">
     <string>5 x 5</string>
    </property>
@@ -4405,7 +1817,7 @@ Interpreted Images:</string>
     <string>Ctrl+5</string>
    </property>
   </action>
-  <action name="action8_x_8">
+  <action name="action8X8">
    <property name="text">
     <string>8 x 8</string>
    </property>
@@ -4413,7 +1825,7 @@ Interpreted Images:</string>
     <string>Ctrl+6</string>
    </property>
   </action>
-  <action name="action15_x_15">
+  <action name="action15X15">
    <property name="text">
     <string>15 x 15</string>
    </property>
@@ -4421,7 +1833,7 @@ Interpreted Images:</string>
     <string>Ctrl+7</string>
    </property>
   </action>
-  <action name="action30_x_30">
+  <action name="action30X30">
    <property name="text">
     <string>30 x 30</string>
    </property>
@@ -4429,7 +1841,7 @@ Interpreted Images:</string>
     <string>Ctrl+8</string>
    </property>
   </action>
-  <action name="action50_x_50">
+  <action name="action50X50">
    <property name="text">
     <string>50 x 50</string>
    </property>
@@ -4437,7 +1849,7 @@ Interpreted Images:</string>
     <string>Ctrl+9</string>
    </property>
   </action>
-  <action name="action200_x_200">
+  <action name="action200X200">
    <property name="text">
     <string>200 x 200</string>
    </property>
@@ -4470,7 +1882,7 @@ Interpreted Images:</string>
     <string>Return</string>
    </property>
   </action>
-  <action name="actionToggle_Source">
+  <action name="actionToggleSource">
    <property name="text">
     <string>Toggle Source</string>
    </property>
@@ -4514,12 +1926,12 @@ Interpreted Images:</string>
     <string>Always Show Segments</string>
    </property>
   </action>
-  <action name="actionAb_out">
+  <action name="actionAbout">
    <property name="text">
     <string>About</string>
    </property>
   </action>
-  <action name="actionCheck_for_Updates">
+  <action name="actionCheckForUpdates">
    <property name="text">
     <string>Check for Updates...</string>
    </property>
@@ -4529,12 +1941,12 @@ Interpreted Images:</string>
     <string>Test Crash Handler</string>
    </property>
   </action>
-  <action name="actionKeyboard_Commands">
+  <action name="actionKeyboardCommands">
    <property name="text">
     <string>Keyboard Commands</string>
    </property>
   </action>
-  <action name="actionMaskCopy_selected_from_Previous">
+  <action name="actionMaskCopySelectedFromPrevious">
    <property name="text">
     <string>Copy from previous slice to selected</string>
    </property>
@@ -4542,7 +1954,7 @@ Interpreted Images:</string>
     <string>Ctrl+F1</string>
    </property>
   </action>
-  <action name="actionMaskCopy_all_from_previous">
+  <action name="actionMaskCopyAllFromPrevious">
    <property name="text">
     <string>Copy from current slice to selected</string>
    </property>
@@ -4550,7 +1962,7 @@ Interpreted Images:</string>
     <string>Ctrl+F2</string>
    </property>
   </action>
-  <action name="actionMaskCopy_selected_from_next">
+  <action name="actionMaskCopySelectedFromNext">
    <property name="text">
     <string>Copy from next slice to selected</string>
    </property>
@@ -4558,7 +1970,7 @@ Interpreted Images:</string>
     <string>Ctrl+F3</string>
    </property>
   </action>
-  <action name="actionMaskCopy_all_from_next">
+  <action name="actionMaskCopyAllFromNext">
    <property name="text">
     <string>Copy from selected slice to current</string>
    </property>
@@ -4566,7 +1978,7 @@ Interpreted Images:</string>
     <string>Ctrl+F4</string>
    </property>
   </action>
-  <action name="actionCopy_selected_on_and_advance">
+  <action name="actionCopySelectedOnAndAdvance">
    <property name="text">
     <string>Copy selected on and advance</string>
    </property>
@@ -4574,7 +1986,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+F1</string>
    </property>
   </action>
-  <action name="actionCopy_all_on_and_advance">
+  <action name="actionCopyAllOnAndAdvance">
    <property name="text">
     <string>Copy all on and advance</string>
    </property>
@@ -4582,7 +1994,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+F2</string>
    </property>
   </action>
-  <action name="actionCopy_selected_back_and_advance">
+  <action name="actionCopySelectedBackAndAdvance">
    <property name="text">
     <string>Copy selected back and advance</string>
    </property>
@@ -4590,7 +2002,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+F12</string>
    </property>
   </action>
-  <action name="actionCopy_all_back_and_adance">
+  <action name="actionCopyAllBackAndAdvance">
    <property name="text">
     <string>Copy all back and advance</string>
    </property>
@@ -4598,7 +2010,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+F11</string>
    </property>
   </action>
-  <action name="actionHidden_masks_locked_for_generation">
+  <action name="actionHiddenMasksLockedForGeneration">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -4609,7 +2021,7 @@ Interpreted Images:</string>
     <string>Ctrl+H</string>
    </property>
   </action>
-  <action name="actionSegment_brush_applies_masks">
+  <action name="actionSegmentBrushAppliesMasks">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -4620,12 +2032,12 @@ Interpreted Images:</string>
     <string>Ctrl+A</string>
    </property>
   </action>
-  <action name="actionInvert_locking_for_this_slice">
+  <action name="actionInvertLockingForThisSlice">
    <property name="text">
     <string>Invert lock / selection</string>
    </property>
   </action>
-  <action name="actionLock_mask_under_cursor">
+  <action name="actionLockMaskUnderCursor">
    <property name="text">
     <string>Lock mask under cursor</string>
    </property>
@@ -4633,7 +2045,7 @@ Interpreted Images:</string>
     <string>Ctrl+K</string>
    </property>
   </action>
-  <action name="actionUnlock_mask_under_cursor">
+  <action name="actionUnlockMaskUnderCursor">
    <property name="text">
     <string>Unlock mask under cursor</string>
    </property>
@@ -4641,7 +2053,7 @@ Interpreted Images:</string>
     <string>Ctrl+U</string>
    </property>
   </action>
-  <action name="actionCreate_mask_from_curve">
+  <action name="actionCreateMaskFromCurve">
    <property name="text">
     <string>Mask from curve</string>
    </property>
@@ -4649,7 +2061,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+F</string>
    </property>
   </action>
-  <action name="actionSwap_Segments">
+  <action name="actionSwapSegments">
    <property name="text">
     <string>Swap left/right segments</string>
    </property>
@@ -4660,7 +2072,7 @@ Interpreted Images:</string>
     <bool>false</bool>
    </property>
   </action>
-  <action name="actionLock_segments">
+  <action name="actionLockSegments">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -4671,7 +2083,7 @@ Interpreted Images:</string>
     <string>Ctrl+L</string>
    </property>
   </action>
-  <action name="actionCopy_segment_from_next_slice">
+  <action name="actionCopySegmentFromNextSlice">
    <property name="text">
     <string>Copy selected from next slice</string>
    </property>
@@ -4679,7 +2091,7 @@ Interpreted Images:</string>
     <string>Ctrl+F5</string>
    </property>
   </action>
-  <action name="actionCopy_segment_from_previous_slice">
+  <action name="actionCopySegmentFromPreviousSlice">
    <property name="text">
     <string>Copy selected from previous slice</string>
    </property>
@@ -4698,7 +2110,7 @@ Interpreted Images:</string>
     <string>Ctrl+F7</string>
    </property>
   </action>
-  <action name="actionCopy_selected_from_next_slice">
+  <action name="actionCopySelectedFromNextSlice">
    <property name="text">
     <string>Copy selected from next slice</string>
    </property>
@@ -4706,7 +2118,7 @@ Interpreted Images:</string>
     <string>Ctrl+N</string>
    </property>
   </action>
-  <action name="actionCopy_all_from_previous_slice">
+  <action name="actionCopyAllFromPreviousSlice">
    <property name="text">
     <string>Copy all from previous slice</string>
    </property>
@@ -4730,7 +2142,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+F8</string>
    </property>
   </action>
-  <action name="actionCurve_markers_as_crosses">
+  <action name="actionCurveMarkersAsCrosses">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -4741,7 +2153,7 @@ Interpreted Images:</string>
     <string>Ctrl+X</string>
    </property>
   </action>
-  <action name="actionCreate_curve_as_simple_circle">
+  <action name="actionCreateCurveAsSimpleCircle">
    <property name="text">
     <string>Create curve as simple circle</string>
    </property>
@@ -4749,7 +2161,7 @@ Interpreted Images:</string>
     <string>Ctrl+I</string>
    </property>
   </action>
-  <action name="actionLock_curve_shape">
+  <action name="actionLockCurveShape">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -4760,7 +2172,7 @@ Interpreted Images:</string>
     <string>Ctrl+E</string>
    </property>
   </action>
-  <action name="actionResize_keeping_curve_shape">
+  <action name="actionResizeKeepingCurveShape">
    <property name="text">
     <string>Resize curves on selected slices...</string>
    </property>
@@ -4775,7 +2187,7 @@ Interpreted Images:</string>
     <string>Import SPIERSedit 1.1...</string>
    </property>
   </action>
-  <action name="actionSave_As">
+  <action name="actionSaveAs">
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -4829,7 +2241,7 @@ Interpreted Images:</string>
     <string>F7</string>
    </property>
   </action>
-  <action name="actionSave_Objects">
+  <action name="actionSaveObjects">
    <property name="enabled">
     <bool>true</bool>
    </property>
@@ -4837,17 +2249,17 @@ Interpreted Images:</string>
     <string>Save Output Configuration</string>
    </property>
   </action>
-  <action name="actionLoad_Objects">
+  <action name="actionLoadObjects">
    <property name="text">
     <string>Load Output Configuration</string>
    </property>
   </action>
-  <action name="actionOutput_SPIERSview">
+  <action name="actionOutputSPIERSview">
    <property name="text">
     <string>Export SPIERSview</string>
    </property>
   </action>
-  <action name="actionExport_DXF">
+  <action name="actionExportDXF">
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -4858,67 +2270,67 @@ Interpreted Images:</string>
     <string>F11</string>
    </property>
   </action>
-  <action name="actionAuto_Update">
+  <action name="actionAutoUpdate">
    <property name="text">
     <string>Auto Update</string>
    </property>
   </action>
-  <action name="actionUpdate_View">
+  <action name="actionUpdateView">
    <property name="text">
     <string>Update View</string>
    </property>
   </action>
-  <action name="actionLock_Selected_Masks">
+  <action name="actionLockSelectedMasks">
    <property name="text">
     <string>Lock Selected Masks</string>
    </property>
   </action>
-  <action name="actionUnlock_Selected_Masks">
+  <action name="actionUnlockSelectedMasks">
    <property name="text">
     <string>Unlock Selected Masks</string>
    </property>
   </action>
-  <action name="actionShow_Selected_Masks">
+  <action name="actionShowSelectedMasks">
    <property name="text">
     <string>Show Selected Masks</string>
    </property>
   </action>
-  <action name="actionUnShow_Selected_Masks">
+  <action name="actionUnShowSelectedMasks">
    <property name="text">
     <string>Hide Selected Masks</string>
    </property>
   </action>
-  <action name="actionWrite_Selected_Masks">
+  <action name="actionWriteSelectedMasks">
    <property name="text">
     <string>Write Selected Masks</string>
    </property>
   </action>
-  <action name="actionUnWrite_Selected_Masks">
+  <action name="actionUnWriteSelectedMasks">
    <property name="text">
     <string>UnWrite Selected Masks</string>
    </property>
   </action>
-  <action name="actionLock_selected_segments">
+  <action name="actionLockSelectedSegments">
    <property name="text">
     <string>Lock selected segments</string>
    </property>
   </action>
-  <action name="actionUnlock_selected_segments">
+  <action name="actionUnlockSelectedSegments">
    <property name="text">
     <string>Unlock selected segments</string>
    </property>
   </action>
-  <action name="actionActivate_selected_segments">
+  <action name="actionActivateSelectedSegments">
    <property name="text">
     <string>Activate selected segments</string>
    </property>
   </action>
-  <action name="actionDeactivate_selected_segments">
+  <action name="actionDeactivateSelectedSegments">
    <property name="text">
     <string>Deactivate selected segments</string>
    </property>
   </action>
-  <action name="actionNew_mask">
+  <action name="actionNewMask">
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -4926,17 +2338,17 @@ Interpreted Images:</string>
     <string>New mask</string>
    </property>
   </action>
-  <action name="actionDelete_selected_mask_s">
+  <action name="actionDeleteSelectedMaskS">
    <property name="text">
     <string>Delete selected mask(s)</string>
    </property>
   </action>
-  <action name="actionCreate_new_segment">
+  <action name="actionCreateNewSegment">
    <property name="text">
     <string>Create new segment</string>
    </property>
   </action>
-  <action name="actionDelete_selected_segments">
+  <action name="actionDeleteSelectedSegments">
    <property name="text">
     <string>Delete selected segment(s)</string>
    </property>
@@ -4957,7 +2369,7 @@ Interpreted Images:</string>
     <string>F8</string>
    </property>
   </action>
-  <action name="actionHistogram_shows_selected">
+  <action name="actionHistogramShowsSelected">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -4971,7 +2383,7 @@ Interpreted Images:</string>
     <string>Histogram shows selected</string>
    </property>
   </action>
-  <action name="actionAdd_new_point">
+  <action name="actionAddNewPoint">
    <property name="text">
     <string>Add new node under cursor</string>
    </property>
@@ -4979,7 +2391,7 @@ Interpreted Images:</string>
     <string>=</string>
    </property>
   </action>
-  <action name="actionRemove_node_under_cursor">
+  <action name="actionRemoveNodeUnderCursor">
    <property name="text">
     <string>Remove node under cursor</string>
    </property>
@@ -4987,7 +2399,7 @@ Interpreted Images:</string>
     <string>-</string>
    </property>
   </action>
-  <action name="actionCopy_from_current_slice_to_selected">
+  <action name="actionCopyFromCurrentSliceToSelected">
    <property name="text">
     <string>Copy from current slice to selected</string>
    </property>
@@ -4995,12 +2407,12 @@ Interpreted Images:</string>
     <string>Ctrl+F8</string>
    </property>
   </action>
-  <action name="actionRemove_selected_curves_from_selected_slices">
+  <action name="actionRemoveSelectedCurvesFromSelectedSlices">
    <property name="text">
     <string>Remove curves from selected slices</string>
    </property>
   </action>
-  <action name="actionNew_Output_Object">
+  <action name="actionNewOutputObject">
    <property name="enabled">
     <bool>true</bool>
    </property>
@@ -5008,7 +2420,7 @@ Interpreted Images:</string>
     <string>New Output Object</string>
    </property>
   </action>
-  <action name="actionNew_Output_Object_Group">
+  <action name="actionNewOutputObjectGroup">
    <property name="text">
     <string>Group</string>
    </property>
@@ -5016,7 +2428,7 @@ Interpreted Images:</string>
     <string>Ctrl+G</string>
    </property>
   </action>
-  <action name="actionDelete_Output_Object">
+  <action name="actionDeleteOutputObject">
    <property name="text">
     <string>Delete Output Object</string>
    </property>
@@ -5029,12 +2441,12 @@ Interpreted Images:</string>
     <string>Ctrl+U</string>
    </property>
   </action>
-  <action name="actionMove_item_to_Group">
+  <action name="actionMoveItemToGroup">
    <property name="text">
     <string>Move Selected to Group</string>
    </property>
   </action>
-  <action name="actionMask_Advance_slice_after_copy_operation">
+  <action name="actionMaskAdvanceSliceAfterCopyOperation">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -5042,7 +2454,7 @@ Interpreted Images:</string>
     <string>Advance one slice after copy</string>
    </property>
   </action>
-  <action name="actionMaskGo_back_one_slice_after_copy">
+  <action name="actionMaskGoBackOneSliceAfterCopy">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -5086,7 +2498,7 @@ Interpreted Images:</string>
     <string>Generate Test Data</string>
    </property>
   </action>
-  <action name="actionShow_position_slice_selector">
+  <action name="actionShowPositionSliceSelector">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -5097,12 +2509,12 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+P</string>
    </property>
   </action>
-  <action name="actionChange_slice_spacing">
+  <action name="actionChangeSliceSpacing">
    <property name="text">
     <string>Change slice spacing</string>
    </property>
   </action>
-  <action name="actionSet_slice_position">
+  <action name="actionSetSlicePosition">
    <property name="text">
     <string>Set slice position</string>
    </property>
@@ -5110,12 +2522,12 @@ Interpreted Images:</string>
     <string>Ctrl+P</string>
    </property>
   </action>
-  <action name="actionDistribute_over_range">
+  <action name="actionDistributeOverRange">
    <property name="text">
     <string>Distribute over range</string>
    </property>
   </action>
-  <action name="actionChange_downsampling">
+  <action name="actionChangeDownsampling">
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -5123,12 +2535,12 @@ Interpreted Images:</string>
     <string>Change downsampling...</string>
    </property>
   </action>
-  <action name="actionMeasure_Volumes">
+  <action name="actionMeasureVolumes">
    <property name="text">
     <string>Measure Volumes</string>
    </property>
   </action>
-  <action name="actionExport_SPIERSview_and_Launch">
+  <action name="actionExportSPIERSviewAndLaunch">
    <property name="text">
     <string>Export SPIERSview and Launch</string>
    </property>
@@ -5138,7 +2550,7 @@ Interpreted Images:</string>
     <string>Refresh</string>
    </property>
   </action>
-  <action name="actionInterpolate_over_selected_slices">
+  <action name="actionInterpolateOverSelectedSlices">
    <property name="text">
     <string>Interpolate over selected slices</string>
    </property>
@@ -5146,17 +2558,17 @@ Interpreted Images:</string>
     <string>Ctrl+I</string>
    </property>
   </action>
-  <action name="actionAutomate_curve_over_selected_slices">
+  <action name="actionAutomateCurveOverSelectedSlices">
    <property name="text">
     <string>Automate curve over selected slices</string>
    </property>
   </action>
-  <action name="actionStop_automatic_curve_interpolation">
+  <action name="actionStopAutomaticCurveInterpolation">
    <property name="text">
     <string>Stop automatic interpolation</string>
    </property>
   </action>
-  <action name="actionMake_node_under_cursor_calculated">
+  <action name="actionMakeNodeUnderCursorCalculated">
    <property name="text">
     <string>Make node under cursor calculated</string>
    </property>
@@ -5164,12 +2576,12 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+X</string>
    </property>
   </action>
-  <action name="actionMake_current_slice_nodes_calculated">
+  <action name="actionMakeCurrentSliceNodesCalculated">
    <property name="text">
     <string>Make all nodes on current slice calculated</string>
    </property>
   </action>
-  <action name="action3D_Brush">
+  <action name="action3DBrush">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -5180,7 +2592,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+D</string>
    </property>
   </action>
-  <action name="actionView_in_SPIERSview">
+  <action name="actionViewInSPIERSview">
    <property name="text">
     <string>View in SPIERSview</string>
    </property>
@@ -5188,7 +2600,7 @@ Interpreted Images:</string>
     <string>F12</string>
    </property>
   </action>
-  <action name="actionUse_Old_Exporting_Code">
+  <action name="actionUseOldExportingCode">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -5201,7 +2613,7 @@ Interpreted Images:</string>
     <string>Online Manual</string>
    </property>
   </action>
-  <action name="actionGrey_out_curves_not_no_current_slice">
+  <action name="actionGreyOutCurvesNotNoCurrentSlice">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -5209,7 +2621,7 @@ Interpreted Images:</string>
     <string>Grey-out curves not on current slice</string>
    </property>
   </action>
-  <action name="actionExport_Curves_as_CSV">
+  <action name="actionExportCurvesAsCSV">
    <property name="text">
     <string>Export Curves as CSV</string>
    </property>
@@ -5217,7 +2629,7 @@ Interpreted Images:</string>
     <bool>false</bool>
    </property>
   </action>
-  <action name="actionImport_Curves_as_CSV">
+  <action name="actionImportCurvesAsCSV">
    <property name="text">
     <string>Import Curves as CSV</string>
    </property>
@@ -5225,7 +2637,7 @@ Interpreted Images:</string>
     <bool>false</bool>
    </property>
   </action>
-  <action name="actionOutput_visible_image_set">
+  <action name="actionOutputVisibleImageSet">
    <property name="text">
     <string>Export Working Image Set...</string>
    </property>
@@ -5240,12 +2652,12 @@ Interpreted Images:</string>
     <string>Report Bug/Issue/Feature Request</string>
    </property>
   </action>
-  <action name="actionCode_on_GitHub">
+  <action name="actionCodeOnGitHub">
    <property name="text">
     <string>Code on GitHub</string>
    </property>
   </action>
-  <action name="actionCycle_Bright_Segment_Mask">
+  <action name="actionCycleBrightSegmentMask">
    <property name="text">
     <string>Cycle Bright/Segment/Mask</string>
    </property>
@@ -5253,7 +2665,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+C</string>
    </property>
   </action>
-  <action name="actionIncrease_Size">
+  <action name="actionIncreaseSize">
    <property name="text">
     <string>Increase Size</string>
    </property>
@@ -5261,7 +2673,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+=</string>
    </property>
   </action>
-  <action name="actionDecrease_Size">
+  <action name="actionDecreaseSize">
    <property name="text">
     <string>Decrease Size</string>
    </property>
@@ -5269,7 +2681,7 @@ Interpreted Images:</string>
     <string>Ctrl+Shift+-</string>
    </property>
   </action>
-  <action name="actionSegment_brush_applies_locks">
+  <action name="actionSegmentBrushAppliesLocks">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -5277,47 +2689,47 @@ Interpreted Images:</string>
     <string>Segment brush applies locks</string>
    </property>
   </action>
-  <action name="actionCalculate_Features">
+  <action name="actionCalculateFeatures">
    <property name="text">
     <string>Precalculate features</string>
    </property>
   </action>
-  <action name="actionSave_feature_set">
+  <action name="actionSaveFeatureSet">
    <property name="text">
     <string>Save feature set...</string>
    </property>
   </action>
-  <action name="actionLoad_feature_set">
+  <action name="actionLoadFeatureSet">
    <property name="text">
     <string>Load feature set...</string>
    </property>
   </action>
-  <action name="actionCT_simpl">
+  <action name="actionCtSimple">
    <property name="text">
     <string>CT simple</string>
    </property>
   </action>
-  <action name="actionCT_complex">
+  <action name="actionCtComplex">
    <property name="text">
     <string>CT complex</string>
    </property>
   </action>
-  <action name="actionColour_simple">
+  <action name="actionColourSimple">
    <property name="text">
     <string>Colour simple</string>
    </property>
   </action>
-  <action name="actionColour_complex">
+  <action name="actionColourComplex">
    <property name="text">
     <string>Colour complex</string>
    </property>
   </action>
-  <action name="actionRemove_feature_files">
+  <action name="actionRemoveFeatureFiles">
    <property name="text">
     <string>Remove feature files</string>
    </property>
   </action>
-  <action name="actionIncremental_sampling">
+  <action name="actionIncrementalSampling">
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -5325,12 +2737,12 @@ Interpreted Images:</string>
     <string>Incremental sampling</string>
    </property>
   </action>
-  <action name="actionClear_sample">
+  <action name="actionClearSample">
    <property name="text">
     <string>Clear sample</string>
    </property>
   </action>
-  <action name="actionMLAuto_Update">
+  <action name="actionMLAutoUpdate">
    <property name="text">
     <string>Train/Generate this slice</string>
    </property>
@@ -5344,17 +2756,59 @@ Interpreted Images:</string>
   <customwidget>
    <class>KeysafeSpinBox</class>
    <extends>QSpinBox</extends>
-   <header>src/keysafespinbox.h</header>
+   <header>gui/widgets/keysafespinbox.h</header>
   </customwidget>
   <customwidget>
    <class>SliceView</class>
    <extends>QGraphicsView</extends>
-   <header>src/sliceview.h</header>
+   <header>gui/views/sliceview.h</header>
   </customwidget>
   <customwidget>
    <class>PreviewWidget</class>
    <extends>QWidget</extends>
-   <header>src/previewwidget.h</header>
+   <header>gui/views/previewwidget.h</header>
+  </customwidget>
+  <customwidget>
+   <class>MainToolboxPanel</class>
+   <extends>QWidget</extends>
+   <header>gui/panels/maintoolboxpanel.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>MasksPanel</class>
+   <extends>QWidget</extends>
+   <header>gui/panels/maskspanel.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>SegmentsPanel</class>
+   <extends>QWidget</extends>
+   <header>gui/panels/segmentspanel.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>CurvesPanel</class>
+   <extends>QWidget</extends>
+   <header>gui/panels/curvespanel.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>OutputObjectsPanel</class>
+   <extends>QWidget</extends>
+   <header>gui/panels/outputobjectspanel.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>OutputSettingsPanel</class>
+   <extends>QWidget</extends>
+   <header>gui/panels/outputsettingspanel.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>GenerationPanel</class>
+   <extends>QWidget</extends>
+   <header>gui/panels/generationpanel.h</header>
+   <container>1</container>
   </customwidget>
  </customwidgets>
  <resources>
@@ -5363,137 +2817,9 @@ Interpreted Images:</string>
  </resources>
  <connections>
   <connection>
-   <sender>verticalSlider</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SpinUp</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>33</x>
-     <y>230</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>60</x>
-     <y>922</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SpinUp</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>verticalSlider</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>60</x>
-     <y>922</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>32</x>
-     <y>218</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SpinDown</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>verticalSlider_2</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>116</x>
-     <y>922</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>110</x>
-     <y>357</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>verticalSlider_2</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SpinDown</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>110</x>
-     <y>357</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>116</x>
-     <y>922</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>verticalSlider_3</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SpinSoft</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>164</x>
-     <y>357</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>172</x>
-     <y>922</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SpinSoft</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>verticalSlider_3</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>172</x>
-     <y>922</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>164</x>
-     <y>357</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>LinearGlobalSlider</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>LinearGlobalSpinBox</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>910</x>
-     <y>273</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>949</x>
-     <y>273</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>LinearGlobalSpinBox</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>LinearGlobalSlider</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>949</x>
-     <y>273</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>910</x>
-     <y>273</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliceSelectAll</sender>
+   <sender>sliceSelectAll</sender>
    <signal>clicked()</signal>
-   <receiver>SliceSelectorList</receiver>
+   <receiver>sliceSelectorList</receiver>
    <slot>selectAll()</slot>
    <hints>
     <hint type="sourcelabel">
@@ -5503,326 +2829,6 @@ Interpreted Images:</string>
     <hint type="destinationlabel">
      <x>105</x>
      <y>1816</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderBoost</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>BoostSpinBox</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>904</x>
-     <y>154</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>938</x>
-     <y>154</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderBoostRadius</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>BoostRadiusSpinBox</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>904</x>
-     <y>216</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>943</x>
-     <y>216</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>BoostSpinBox</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderBoost</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>938</x>
-     <y>154</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>904</x>
-     <y>154</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>BoostRadiusSpinBox</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderBoostRadius</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>943</x>
-     <y>216</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>904</x>
-     <y>216</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderBoostAdjust</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>BoostAdjustSpinBox</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>904</x>
-     <y>278</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>947</x>
-     <y>278</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>BoostAdjustSpinBox</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderBoostAdjust</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>947</x>
-     <y>278</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>904</x>
-     <y>278</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderHardeningRadius</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>HardeningRadiusSpinBox</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>902</x>
-     <y>287</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>946</x>
-     <y>287</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>HardeningRadiusSpinBox</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderHardeningRadius</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>946</x>
-     <y>287</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>902</x>
-     <y>287</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderBoostAdjust_2</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>AdjustRadialSpinBox</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>903</x>
-     <y>314</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>946</x>
-     <y>314</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>AdjustRadialSpinBox</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderBoostAdjust_2</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>946</x>
-     <y>314</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>903</x>
-     <y>314</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderBoost_4</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>spinGradientsDistMinEffect</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>902</x>
-     <y>119</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>945</x>
-     <y>119</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>spinGradientsDistMinEffect</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderBoost_4</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>945</x>
-     <y>119</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>902</x>
-     <y>119</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderBoost_8</sender>
-   <signal>sliderMoved(int)</signal>
-   <receiver>spinGradientsPointDensity</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>784</x>
-     <y>260</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>925</x>
-     <y>263</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>spinGradientsPointDensity</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderBoost_8</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>930</x>
-     <y>248</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>822</x>
-     <y>253</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderBoost_7</sender>
-   <signal>sliderMoved(int)</signal>
-   <receiver>spinGradientsDistMax</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>758</x>
-     <y>209</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>911</x>
-     <y>220</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>spinGradientsDistMax</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderBoost_7</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>921</x>
-     <y>204</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>832</x>
-     <y>211</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderBoost_6</sender>
-   <signal>sliderMoved(int)</signal>
-   <receiver>spinGradientsDistMin</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>783</x>
-     <y>180</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>925</x>
-     <y>185</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>spinGradientsDistMin</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderBoost_6</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>937</x>
-     <y>175</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>791</x>
-     <y>188</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>SliderBoost_5</sender>
-   <signal>sliderMoved(int)</signal>
-   <receiver>spinGradientsDistMaxEffect</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>808</x>
-     <y>138</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>921</x>
-     <y>140</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>spinGradientsDistMaxEffect</sender>
-   <signal>valueChanged(int)</signal>
-   <receiver>SliderBoost_5</receiver>
-   <slot>setValue(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>923</x>
-     <y>129</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>796</x>
-     <y>143</y>
     </hint>
    </hints>
   </connection>

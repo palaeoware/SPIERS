@@ -1,0 +1,144 @@
+file 0, cache 0, not tuned:
+  written: masks raw, locks raw, segments bmp
+  cached after saving: colour image, masks raw, locks raw, segments image
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour image, masks raw, locks raw, segments image
+file 0, cache 0, tuned for rendering:
+  written: masks raw, locks raw, segments bmp
+  cached after saving: colour none, masks raw, locks none, segments image
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour none, masks raw, locks none, segments image
+file 0, cache 1, not tuned:
+  written: masks raw, locks raw, segments bmp
+  cached after saving: colour png, masks compressed, locks compressed, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour png, masks compressed, locks compressed, segments png
+file 0, cache 1, tuned for rendering:
+  written: masks raw, locks raw, segments bmp
+  cached after saving: colour none, masks compressed, locks none, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour none, masks compressed, locks none, segments png
+file 0, cache 9, not tuned:
+  written: masks raw, locks raw, segments bmp
+  cached after saving: colour jpg, masks compressed, locks compressed, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour jpg, masks compressed, locks compressed, segments png
+file 0, cache 9, tuned for rendering:
+  written: masks raw, locks raw, segments bmp
+  cached after saving: colour none, masks compressed, locks none, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour none, masks compressed, locks none, segments png
+file 1, cache 0, not tuned:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour image, masks raw, locks raw, segments image
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour image, masks raw, locks raw, segments image
+file 1, cache 0, tuned for rendering:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour none, masks raw, locks none, segments image
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour none, masks raw, locks none, segments image
+file 1, cache 1, not tuned:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour png, masks compressed, locks compressed, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour png, masks compressed, locks compressed, segments png
+file 1, cache 1, tuned for rendering:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour none, masks compressed, locks none, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour none, masks compressed, locks none, segments png
+file 1, cache 9, not tuned:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour jpg, masks compressed, locks compressed, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour jpg, masks compressed, locks compressed, segments png
+file 1, cache 9, tuned for rendering:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour none, masks compressed, locks none, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour none, masks compressed, locks none, segments png
+file 9, cache 0, not tuned:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour image, masks raw, locks raw, segments image
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour image, masks raw, locks raw, segments image
+file 9, cache 0, tuned for rendering:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour none, masks raw, locks none, segments image
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour none, masks raw, locks none, segments image
+file 9, cache 1, not tuned:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour png, masks compressed, locks compressed, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour png, masks compressed, locks compressed, segments png
+file 9, cache 1, tuned for rendering:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour none, masks compressed, locks none, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour none, masks compressed, locks none, segments png
+file 9, cache 9, not tuned:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour jpg, masks compressed, locks compressed, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour jpg, masks compressed, locks compressed, segments png
+file 9, cache 9, tuned for rendering:
+  written: masks compressed, locks compressed, segments png
+  cached after saving: colour none, masks compressed, locks none, segments png
+  read back after saving: same
+  direct reads: masks same, locks same, segment same
+  preview thread reads: masks same, segment same
+  read back from the files: same
+  cached after reading the files: colour none, masks compressed, locks none, segments png

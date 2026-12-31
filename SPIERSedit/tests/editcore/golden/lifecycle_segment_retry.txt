@@ -1,0 +1,5 @@
+Problem opening file: Couldn't load segment image, oh dear!  <file>\nWill try again - perhaps you can fix the file?
+Problem opening file: Couldn't load segment image, oh dear!  <file>\nWill try again - perhaps you can fix the file?
+answers left = 0
+warnings = 2
+slice matches = 1

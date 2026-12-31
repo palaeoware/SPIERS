@@ -15,17 +15,18 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "appsettings.h"
-#include "guistate.h"
-#include "paintbrush.h"
+#include "app/appsettings.h"
+#include "app/guistate.h"
+#include "gui/views/paintbrush.h"
 #include "editcoretests.h"
-#include "fileio.h"
-#include "globals.h"
-#include "mainwindow.h"
-#include "previewwidget.h"
-#include "projectmanager.h"
-#include "settingsdialog.h"
-#include "slicewriter.h"
+#include "io/slices/slicefiles.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "gui/views/previewwidget.h"
+#include "project/projectmanager.h"
+#include "project/segment.h"
+#include "gui/dialogs/settingsdialog.h"
+#include "project/slicewriter.h"
 #include "statedump.h"
 #include "testharness.h"
 
@@ -70,7 +71,7 @@ bool concurrencyProject(const QString &name, QString *error)
  **/
 void runEditScript(bool withPreviewBuilds)
 {
-    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(6, PaintBrush::Shape::Square, 0);
@@ -86,7 +87,7 @@ void runEditScript(bool withPreviewBuilds)
         QCoreApplication::processEvents();
     }
     Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS);
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
 }
 
 /**
@@ -131,7 +132,7 @@ QStringList runBrightenScript(bool withPreviewBuilds)
         fingerprints.append(QStringLiteral("slice %1 %2").arg(slice).arg(Harness::currentSliceFingerprint()));
     }
     Harness::window()->preview3DAutoRenderChk->setChecked(true);
-    WriteAllData(requireProject()->currentFile());
+    saveChangedSliceData(*requireProject(), requireProject()->currentFile());
     return fingerprints;
 }
 
@@ -244,8 +245,7 @@ void TestConcurrency::previewRebuildWaitsWhileEditing()
     QVERIFY(!requireProject()->editorBusy());
 }
 
-namespace
-{
+namespace {
 
 /// True while a 3D preview build thread is running
 bool previewBuilding()
@@ -307,21 +307,21 @@ void TestConcurrency::previewPrioritySetting()
     appSettings().setPreviewPriority(0);
     {
         SettingsDialog dialog;
-        QCOMPARE(dialog.PreviewPriorityCombo->count(), 3);
-        QCOMPARE(dialog.PreviewPriorityCombo->currentIndex(), 0);
-        dialog.PreviewPriorityCombo->setCurrentIndex(1);
+        QCOMPARE(dialog.previewPriorityCombo->count(), 3);
+        QCOMPARE(dialog.previewPriorityCombo->currentIndex(), 0);
+        dialog.previewPriorityCombo->setCurrentIndex(1);
         QMetaObject::invokeMethod(&dialog, "on_buttonBox_accepted", Qt::DirectConnection);
     }
     QCOMPARE(appSettings().previewPriority(), 1);
 
     appSettings().setPreviewPriority(2);
-    WriteSuperGlobals();
+    saveAppSettings();
     appSettings().setPreviewPriority(0);
-    ReadSuperGlobals();
+    loadAppSettings();
     const int reread = appSettings().previewPriority();
 
     appSettings().setPreviewPriority(0);
-    WriteSuperGlobals();
+    saveAppSettings();
     Harness::applyDeterministicPreferences();
     QCOMPARE(reread, 2);
 }
@@ -445,8 +445,8 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
     for (int round = 0; round < rounds; round++)
     {
         QVERIFY2(concurrencyProject(QStringLiteral("concurrency_segment_delete_%1").arg(round), &error), qPrintable(error));
-        QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
-        QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_segmentAdd_pressed");
+        Harness::invokeWindowSlot("on_segmentAdd_pressed");
         Harness::fixRandomColours();
         QCOMPARE(requireProject()->segmentCount(), 3);
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
@@ -459,13 +459,13 @@ void TestConcurrency::segmentDeleteDuringPreviewBuild()
         const QList<Segment *> segments = requireProject()->segments();
         for (int i = 0; i < segments.count(); i++)
         {
-            segments.at(i)->widgetitem->setSelected(i == 2);
+            Harness::window()->segmentsPanel->item(i)->setSelected(i == 2);
         }
-        QMetaObject::invokeMethod(Harness::window(), "on_SegmentDelete_pressed", Qt::DirectConnection);
+        Harness::invokeWindowSlot("on_segmentDelete_pressed");
         QVERIFY(Harness::waitForPreviewIdle(PREVIEW_TIMEOUT_MS));
         QCOMPARE(requireProject()->segmentCount(), 2);
         QCOMPARE(requireProject()->segments().count(), 2);
-        PixelBuffersLocker pixelsLocker;
+        PixelBuffersLocker pixelsLocker(*requireProject());
         QCOMPARE(requireProject()->greyArrays().count(), 2);
     }
 }
@@ -514,8 +514,8 @@ void TestConcurrency::previewWorkerSlices()
 {
     QString error;
     QVERIFY2(concurrencyProject(QStringLiteral("concurrency_worker_slices"), &error), qPrintable(error));
-    QMetaObject::invokeMethod(Harness::window(), "on_SegmentAdd_pressed", Qt::DirectConnection);
-    QMetaObject::invokeMethod(Harness::window(), "on_MaskAdd_pressed", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_segmentAdd_pressed");
+    Harness::invokeWindowSlot("on_maskAdd_pressed");
     Harness::fixRandomColours();
     requireProject()->setSelectedMask(1);
     guiState().brush().resize(8, PaintBrush::Shape::Square, 0);
@@ -534,7 +534,7 @@ void TestConcurrency::previewWorkerSlices()
     const int segmentCount = requireProject()->segmentCount();
     const PreviewWidget::RenderMode modes[] = {PreviewWidget::RenderMode::SegmentMode, PreviewWidget::RenderMode::OutputMode};
     const int steps[] = {1, 3};
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QList<QImage> greySnapshot;
     for (QImage *grey : requireProject()->greyArrays())
     {
@@ -620,7 +620,7 @@ void TestConcurrency::readsSeeQueuedSliceWrites()
     const bool savedRenderCache = appSettings().renderCache();
     appSettings().setCacheMemoryMB(0);
     appSettings().setRenderCache(true);
-    ClearCache();
+    clearSliceCache(*requireProject());
     writer.setWriteDelay(300);
 
     Harness::gotoSlice(3);
@@ -642,13 +642,13 @@ void TestConcurrency::readsSeeQueuedSliceWrites()
     Harness::gotoSlice(0);
     const QString onDisk = [&]
     {
-        ClearCache();
+        clearSliceCache(*requireProject());
         Harness::gotoSlice(3);
         return Harness::currentSliceFingerprint();
     }();
     appSettings().setCacheMemoryMB(savedCacheMemory);
     appSettings().setRenderCache(savedRenderCache);
-    ClearCache();
+    clearSliceCache(*requireProject());
     Harness::gotoSlice(0);
 
     QVERIFY2(pendingAtRead > 0, "slice 3's files were already written, so this test checks nothing");

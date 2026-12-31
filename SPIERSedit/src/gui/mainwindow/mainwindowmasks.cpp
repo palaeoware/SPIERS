@@ -1,0 +1,374 @@
+/**
+ * @file
+ * Source: Main Window: mask commands (the Masks panel is MasksPanel)
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Mark D. Sutton, Russell J. Garwood,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "gui/mainwindow/mainwindow.h"
+#include "gui/mainwindow/commandstep.h"
+#include "../../../../SPIERScommon/src/colourswatchlabel.h"
+#include "../../../../SPIERScommon/src/customstyletheme.h"
+#include "gui/dialogs/contrastdialog.h"
+#include "gui/dialogs/deletemaskdialog.h"
+#include "processing/display.h"
+#include "processing/maskcopy.h"
+#include "gui/views/sliceimage.h"
+#include "app/guistate.h"
+#include "project/mask.h"
+#include "gui/panels/maskspanel.h"
+#include "gui/dialogs/progressdialog.h"
+#include "gui/views/rangehistogramscene.h"
+#include "project/segment.h"
+#include "undo/undo.h"
+#include "ml/mlinterface.h"
+
+#include <QApplication>
+#include <QColorDialog>
+#include <QInputDialog>
+#include <QTextStream>
+#include <QTime>
+
+bool MainWindow::applyMaskFloodFill(int x, int y, int maskId)
+{
+    const ProjectPtr project = requireProject();
+    if (m_mlInterface == nullptr)
+    {
+        showMessageBox(QStringLiteral("Mask flood fill is unavailable"));
+        return false;
+    }
+
+    makeUndo(QString());
+
+    QString errorMessage;
+    const bool changed = m_mlInterface->floodFillMask(
+                             x,
+                             y,
+                             maskId,
+                             project->brushSettings().size,
+                             maskFloodFillSegmentationInfluenceSpinBox->value(),
+                             maskFloodFillGrabCutIterationsSpinBox->value(),
+                             maskFloodFillFillHolesCheckBox->isChecked(),
+                             &errorMessage);
+    if (!changed && !errorMessage.isEmpty())
+    {
+        showMessageBox(errorMessage);
+    }
+    return changed;
+}
+
+bool MainWindow::maskFloodFillForAllClicks() const
+{
+    return maskFloodFillAllClicksAction != nullptr
+           && maskFloodFillAllClicksAction->isChecked();
+}
+
+void MainWindow::on_actionLockSelectedMasks_triggered()
+{
+    const ProjectPtr project = requireProject();
+    CommandStep undoStep(this, QStringLiteral("Lock masks"));
+    const QList<Mask *> maskSettings = project->maskSettings();
+    for (int i : masksPanel->selectedMasks())
+    {
+        maskSettings[i]->lock = true;
+        masksPanel->refreshMask(i);
+    }
+}
+
+void MainWindow::on_actionUnlockSelectedMasks_triggered()
+{
+    const ProjectPtr project = requireProject();
+    CommandStep undoStep(this, QStringLiteral("Unlock masks"));
+    const QList<Mask *> maskSettings = project->maskSettings();
+    for (int i : masksPanel->selectedMasks())
+    {
+        maskSettings[i]->lock = false;
+        masksPanel->refreshMask(i);
+    }
+}
+
+void MainWindow::on_actionShowSelectedMasks_triggered()
+{
+    const ProjectPtr project = requireProject();
+    CommandStep undoStep(this, QStringLiteral("Show masks"));
+    const QList<Mask *> maskSettings = project->maskSettings();
+    for (int i : masksPanel->selectedMasks())
+    {
+        maskSettings[i]->show = true;
+        masksPanel->refreshMask(i);
+    }
+    showImage(graphicsView);
+}
+
+void MainWindow::on_actionUnShowSelectedMasks_triggered()
+{
+    const ProjectPtr project = requireProject();
+    CommandStep undoStep(this, QStringLiteral("Hide masks"));
+    const QList<Mask *> maskSettings = project->maskSettings();
+    for (int i : masksPanel->selectedMasks())
+    {
+        maskSettings[i]->show = false;
+        masksPanel->refreshMask(i);
+    }
+    showImage(graphicsView);
+}
+
+void MainWindow::on_actionWriteSelectedMasks_triggered()
+{
+    const ProjectPtr project = requireProject();
+    CommandStep undoStep(this, QStringLiteral("Allow writing to masks"));
+    const QList<Mask *> maskSettings = project->maskSettings();
+    for (int i : masksPanel->selectedMasks())
+    {
+        maskSettings[i]->write = true;
+        masksPanel->refreshMask(i);
+    }
+}
+
+void MainWindow::on_actionUnWriteSelectedMasks_triggered()
+{
+    const ProjectPtr project = requireProject();
+    CommandStep undoStep(this, QStringLiteral("Stop writing to masks"));
+    const QList<Mask *> maskSettings = project->maskSettings();
+    for (int i : masksPanel->selectedMasks())
+    {
+        maskSettings[i]->write = false;
+        masksPanel->refreshMask(i);
+    }
+}
+
+//These are menu equivs to my buttons in mask/seg toolboxes - passthrough slots
+void MainWindow::on_actionNewMask_triggered()
+{
+    masksPanel->on_maskAdd_pressed();
+}
+
+void MainWindow::on_actionDeleteSelectedMaskS_triggered()
+{
+    masksPanel->on_maskDelete_pressed();
+}
+
+void MainWindow::applyUndoMaskSegmentChanges(const UndoEvent &event, bool after)
+{
+    const ProjectPtr project = requireProject();
+    if (event.maskChanges.isEmpty() && event.segmentChanges.isEmpty()) return;
+    const QList<Mask *> masks = project->maskSettings();
+    for (const UndoMaskChange &change : event.maskChanges)
+    {
+        Mask *mask = nullptr;
+        for (Mask *candidate : masks) if (candidate->id == change.id) mask = candidate;
+        if (mask == nullptr) continue; //no longer there
+        const UndoMaskProperties &properties = after ? change.after : change.before;
+        mask->name = properties.name;
+        for (int c = 0; c < 3; c++)
+        {
+            mask->foreColour[c] = properties.foreColour[c];
+            mask->backColour[c] = properties.backColour[c];
+        }
+        mask->show = properties.show;
+        mask->write = properties.write;
+        mask->contrast = properties.contrast;
+        mask->lock = properties.lock;
+        mask->listOrder = properties.listOrder;
+    }
+    const QList<Segment *> segments = project->segments();
+    bool activationChanged = false;
+    bool previewChanged = false;
+    for (const UndoSegmentChange &change : event.segmentChanges)
+    {
+        Segment *segment = nullptr;
+        for (Segment *candidate : segments) if (candidate->id == change.id) segment = candidate;
+        if (segment == nullptr) continue; //no longer there
+        const UndoSegmentProperties &properties = after ? change.after : change.before;
+        if (segment->activated != properties.activated) activationChanged = true;
+        if (segment->activated != properties.activated || segment->colour[0] != properties.colour[0] || segment->colour[1] != properties.colour[1]
+                || segment->colour[2] != properties.colour[2])
+        {
+            previewChanged = true;
+        }
+        segment->name = properties.name;
+        for (int c = 0; c < 3; c++) segment->colour[c] = properties.colour[c];
+        segment->locked = properties.locked;
+        segment->activated = properties.activated;
+        segment->listOrder = properties.listOrder;
+    }
+    // What the panels' own commands do
+    if (!event.maskChanges.isEmpty())
+    {
+        masksPanel->refresh();
+        mainToolboxPanel->refreshMaskBoxes();
+    }
+    if (!event.segmentChanges.isEmpty())
+    {
+        segmentsPanel->refresh();
+        mainToolboxPanel->refreshSegmentBoxes();
+        curvesPanel->refresh(); //curve rows name their segment
+    }
+    if (activationChanged)
+    {
+        project->resetFilesDirty();
+        guiState().rangeScene()->refresh();
+    }
+    outputObjectsPanel->refresh(); //output object names come from masks and segments
+    showImage(graphicsView);
+    if (previewChanged) previewWidget3D->rebuildAll();
+}
+
+/*Now mask copying stuff*/
+
+void MainWindow::on_actionMaskCopySelectedFromPrevious_triggered()
+{
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
+    ProgressDialog cop;
+    if (project->currentFile() == 0) showMessageBox("This is the first slice image in the dataset");
+    else
+    {
+        if (copyMasksToSlices(*project, cop, project->currentFile() - 1, selectedSlices(), masksPanel->selectedMasks())) showImage(graphicsView);
+        resetUndo();
+        //do advance/back
+        if (project->editingOptions().masksMoveForward)
+        {
+            if (project->currentFile() == slices.fileCount - 1) showMessageBox ("This is the last file - can't move forward!");
+            else sliderPos->setValue(project->currentFile() + 2);
+        }
+        else if (project->editingOptions().masksMoveBack)
+        {
+            if (project->currentFile() == 0) showMessageBox ("This is the first file - can't move back!");
+            else sliderPos->setValue(project->currentFile());
+        }
+    }
+}
+
+void MainWindow::on_actionMaskCopyAllFromPrevious_triggered() //from current actually
+{
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
+    ProgressDialog cop;
+    if (copyMasksToSlices(*project, cop, project->currentFile(), selectedSlices(), masksPanel->selectedMasks())) showImage(graphicsView);
+    resetUndo();
+    //do advance/back
+    if (project->editingOptions().masksMoveForward)
+    {
+        if (project->currentFile() == slices.fileCount - 1) showMessageBox ("This is the last file - can't move forward!");
+        else sliderPos->setValue(project->currentFile() + 2);
+    }
+    else if (project->editingOptions().masksMoveBack)
+    {
+        if (project->currentFile() == 0) showMessageBox ("This is the first file - can't move back!");
+        else sliderPos->setValue(project->currentFile());
+    }
+}
+
+void MainWindow::on_actionMaskCopySelectedFromNext_triggered() //from next actually
+{
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
+    ProgressDialog cop;
+    if (project->currentFile() == slices.fileCount - 1) showMessageBox("This is the last slice image in the dataset");
+    else
+    {
+        if (copyMasksToSlices(*project, cop, project->currentFile() + 1, selectedSlices(), masksPanel->selectedMasks())) showImage(graphicsView);
+
+        //do advance/back
+        if (project->editingOptions().masksMoveForward)
+        {
+            if (project->currentFile() == slices.fileCount - 1) showMessageBox ("This is the last file - can't move forward!");
+            else sliderPos->setValue(project->currentFile() + 2);
+        }
+        else if (project->editingOptions().masksMoveBack)
+        {
+            if (project->currentFile() == 0) showMessageBox ("This is the first file - can't move back!");
+            else sliderPos->setValue(project->currentFile());
+        }
+
+        resetUndo();
+    }
+}
+
+void MainWindow::on_actionMaskCopyAllFromNext_triggered() //actually copy from selected to current
+{
+    const ProjectPtr project = requireProject();
+    const ProjectSlices slices = project->slices();
+    if (sliceSelectorList->selectedItems().count() == 0 || sliceSelectorList->selectedItems().count() > 1 || (sliceSelectorList->selectedItems().count() == 1
+                                                                                                              && sliceSelectorList->item(project->currentFile())->isSelected()))
+        showMessageBox("Select ONE other slice to copy from");
+    else
+        for (int i = 0; i < slices.fileCount; i++)
+            if (sliceSelectorList->item(i)->isSelected())
+            {
+                if (copyMasksToCurrentSlice(*project, i, masksPanel->selectedMasks())) showImage(graphicsView);
+
+                //do advance/back
+                if (project->editingOptions().masksMoveForward)
+                {
+                    if (project->currentFile() == slices.fileCount - 1) showMessageBox ("This is the last file - can't move forward!");
+                    else sliderPos->setValue(project->currentFile() + 2);
+                }
+                else if (project->editingOptions().masksMoveBack)
+                {
+                    if (project->currentFile() == 0) showMessageBox ("This is the first file - can't move back!");
+                    else sliderPos->setValue(project->currentFile());
+                }
+                resetUndo();
+            }
+}
+
+void MainWindow::on_actionMaskAdvanceSliceAfterCopyOperation_toggled(bool )
+{
+    const ProjectPtr project = requireProject();
+    if (actionMaskAdvanceSliceAfterCopyOperation->isChecked() )
+    {
+        project->updateEditingOptions([](ProjectEditingOptions &options)
+        {
+            options.masksMoveBack = false;
+            options.masksMoveForward = true;
+        });
+        actionMaskGoBackOneSliceAfterCopy->setChecked(false);
+    }
+    else
+    {
+        project->updateEditingOptions([](ProjectEditingOptions &options)
+        {
+            options.masksMoveForward = false;
+        });
+    }
+}
+
+void MainWindow::on_actionMaskGoBackOneSliceAfterCopy_toggled(bool )
+{
+    const ProjectPtr project = requireProject();
+    if (actionMaskGoBackOneSliceAfterCopy->isChecked() )
+    {
+        project->updateEditingOptions([](ProjectEditingOptions &options)
+        {
+            options.masksMoveForward = false;
+            options.masksMoveBack = true;
+        });
+        actionMaskAdvanceSliceAfterCopyOperation->setChecked(false);
+    }
+    else
+    {
+        project->updateEditingOptions([](ProjectEditingOptions &options)
+        {
+            options.masksMoveBack = false;
+        });
+    }
+}
+
+void MainWindow::on_actionCreateMaskFromCurve_triggered()
+{
+    const ProjectPtr project = requireProject();
+    ProgressDialog cop;
+    if (masksFromCurves(*project, cop, selectedSlices(), curvesPanel->selectedCurves())) showImage(graphicsView);
+}

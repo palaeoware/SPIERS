@@ -49,7 +49,7 @@ Storage: `QSettings("Palaeoware", "SPIERS")` key `"Theme"` (int).
 - Theme assets come in two copies, `:/customstyle/light/` and `:/customstyle/dark/`; load them with
   `CustomStyleTheme::themedIconPath(QStringLiteral("icon_eye_open.svg"))` (it picks the folder of the active theme).
 - SPIERSedit's menu and toolbar icons (editing modes, Undo, Redo) are its own `.bmp` files, recoloured per theme at
-  run time by `themedActionIcon()` (`SPIERSedit/src/actionicons.cpp`). `MainWindow::SetThemedActionIcons()` sets them
+  run time by `themedActionIcon()` (`SPIERSedit/src/gui/widgets/actionicons.cpp`). `MainWindow::setThemedActionIcons()` sets them
   at start and again on `QEvent::StyleChange` (a live theme switch), whether or not a project is open.
 - `currentApplicationMode()` is never `System`: it is resolved to Dark or Light before it is stored.
 
@@ -63,6 +63,9 @@ Storage: `QSettings("Palaeoware", "SPIERS")` key `"Theme"` (int).
   (`#D6E6F7`) with a `#1F5799` border and dark text, not solid `palette(highlight)`, so the dark icons stay visible.
   The tint alone is too close to the background (1.2:1); the border carries the state. Rules that add a border on
   hover or selection give the normal state a `1px solid transparent` border, so nothing shifts.
+- A checked menu item with an icon (SPIERSedit's editing modes) shows no tick: both stylesheets need a
+  `QMenu::icon:checked` rule that frames the icon (light: the tint and blue border). `TestEditing::checkedMenuItemsShowAMark`
+  checks the tick, the dot and the frame in both themes.
 - `QPalette::Highlight` (selection in lists, trees, text) is unchanged in both themes.
 
 ## QSS Hard Rules — DO NOT VIOLATE

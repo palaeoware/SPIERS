@@ -26,7 +26,7 @@
       </widget>
      </item>
      <item row="0" column="1" >
-      <widget class="QDoubleSpinBox" name="Relative" >
+      <widget class="QDoubleSpinBox" name="relativeSpinBox" >
        <property name="suffix" >
         <string>%</string>
        </property>
@@ -42,7 +42,7 @@
       </widget>
      </item>
      <item row="1" column="0" >
-      <widget class="QLabel" name="label_2" >
+      <widget class="QLabel" name="label2" >
        <property name="text" >
         <string>Absolute Spacing</string>
        </property>
@@ -52,7 +52,7 @@
       </widget>
      </item>
      <item row="1" column="1" >
-      <widget class="QDoubleSpinBox" name="Absolute" >
+      <widget class="QDoubleSpinBox" name="absoluteSpinBox" >
        <property name="suffix" >
         <string>mm</string>
        </property>

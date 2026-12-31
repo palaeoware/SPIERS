@@ -1,0 +1,1169 @@
+/**
+ * @file
+ * Source: Paint Brush
+ *
+ * All SPIERS code is released under the GNU General Public License.
+ * See LICENSE.md files in the programme directory.
+ *
+ * All SPIERS code is Copyright 2008-2026 by Mark D. Sutton, Russell J. Garwood,
+ * and Alan R.T. Spencer.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or (at
+ * your option) any later version. This program is distributed in the
+ * hope that it will be useful, but WITHOUT ANY WARRANTY.
+ */
+
+#include "app/failurereport.h"
+#include "project/mask.h"
+#include "gui/views/paintbrush.h"
+#include "app/guistate.h"
+#include "project/projectmanager.h"
+#include "app/globals.h"
+#include "processing/display.h"
+#include "project/segment.h"
+#include "stdlib.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "ml/mlinterface.h"
+#include <math.h>
+#include "gui/views/slicescene.h"  //for the scene
+#include <QPen>
+#include <QGraphicsView>
+#include <QInputDialog>
+
+
+/**
+ *
+ * GuiState's brush: one for the run, made on first use (the GuiState
+ * instance is made the same way). Defined here so that guistate.cpp, which
+ * the unit tests build without Qt Widgets, needs no widget headers.
+ *
+ **/
+PaintBrush &GuiState::brush()
+{
+    static PaintBrush brush;
+    return brush;
+}
+
+PaintBrush::PaintBrush()
+{
+    resize(5, PaintBrush::Shape::Square, 0);
+}
+
+PaintBrush::~PaintBrush()
+//destructor - probably not needed
+{
+    return;
+}
+
+PaintBrush::Shape PaintBrush::shapeFor(bool square, bool threeD)
+{
+    if (threeD) return square ? Shape::Cube : Shape::Ball;
+    return square ? Shape::Square : Shape::Round;
+}
+
+void PaintBrush::resize(int size, Shape shape, double offset)
+//set up the brush - size is radius
+{
+    const ProjectPtr project = requireProject();
+    // On the slice being edited a round 3D brush paints what the 2D round brush does. From size 4 up the 2D rule
+    // (pixel centres inside the radius) gives the same pixels as the 3D rule (half a pixel or more inside); at
+    // sizes 2 and 3 the 2D brush has hand-drawn shapes, which suit a small brush, so use them here too.
+    if (shape == Shape::Ball && offset == 0.0 && size <= 3)
+    {
+        resize(size, Shape::Round, 0.0);
+        for (int i = 0; i < dist.count(); i++) dist[i] = 0; //no soft edge in 3D, as below
+        return;
+    }
+
+    int x, y;
+    int d = size * size;
+    int d2;
+    bool flag;
+    radius = size;
+    //clear everything
+    xPos.clear();
+    yPos.clear();
+    soft.clear();
+    pixelCount = 0;
+    leftLinesX.clear();
+    rightLinesX.clear();
+    topLinesX.clear();
+    bottomLinesX.clear();
+    leftLinesY.clear();
+    rightLinesY.clear();
+    topLinesY.clear();
+    bottomLinesY.clear();
+    leftLinesCount = 0;
+    rightLinesCount = 0;
+    topLinesCount = 0;
+    bottomLinesCount = 0;
+
+    if (shape == Shape::Square)
+    {
+        for (x = 0 - (size - 1); x < size; x++)
+            for (y = 0 - (size - 1); y < size; y++)
+            {
+                if (x == (0 - (size - 1)))
+                {
+                    leftLinesX << x;
+                    leftLinesY << y;
+                    leftLinesCount++;
+                }
+                if (x >= (size - 1))
+                {
+                    rightLinesX << x;
+                    rightLinesY << y;
+                    rightLinesCount++;
+                }
+                xPos << x;
+                yPos << y;
+                pixelCount++;
+            }
+
+        //now put in tops and bottoms
+        for (x = 0 - (size - 1); x < size; x++)
+        {
+            topLinesX << x;
+            topLinesY << (0 - (size - 1));
+            topLinesCount++;
+            bottomLinesX << x;
+            bottomLinesY << (size - 1);
+            bottomLinesCount++;
+        }
+
+        //soft edge dist array
+        dist.clear();
+        for (int i = 0; i < pixelCount; i++)
+            dist.append(qMax(qAbs(xPos[i]), qAbs(yPos[i])));
+
+    }
+    else if (shape == Shape::Round)
+    {
+        //do special cases
+        if (size == 2)
+        {
+            //cross
+            leftLinesX << -1;
+            leftLinesY << 0;
+            leftLinesCount++;
+            leftLinesX << 0;
+            leftLinesY << 1;
+            leftLinesCount++;
+            leftLinesX << 0;
+            leftLinesY << -1;
+            leftLinesCount++;
+            rightLinesX << 1;
+            rightLinesY << 0;
+            rightLinesCount++;
+            rightLinesX << 0;
+            rightLinesY << 1;
+            rightLinesCount++;
+            rightLinesX << 0;
+            rightLinesY << -1;
+            rightLinesCount++;
+            topLinesX << 0;
+            topLinesY << -1;
+            topLinesCount++;
+            topLinesX << -1;
+            topLinesY << 0;
+            topLinesCount++;
+            topLinesX << 1;
+            topLinesY << 0;
+            topLinesCount++;
+            bottomLinesX << 0;
+            bottomLinesY << 1;
+            bottomLinesCount++;
+            bottomLinesX << -1;
+            bottomLinesY << 0;
+            bottomLinesCount++;
+            bottomLinesX << 1;
+            bottomLinesY << 0;
+            bottomLinesCount++;
+            xPos << 0;
+            yPos << -1;
+            xPos << 0;
+            yPos << 0;
+            xPos << 0;
+            yPos << 1;
+            xPos << -1;
+            yPos << 0;
+            xPos << 1;
+            yPos << 0;
+            pixelCount = 5;
+        }
+        else if (size == 3)
+        {
+            //cross
+            leftLinesX << -1;
+            leftLinesY << -2;
+            leftLinesCount++;
+            leftLinesX << -2;
+            leftLinesY << -1;
+            leftLinesCount++;
+            leftLinesX << -2;
+            leftLinesY << 0;
+            leftLinesCount++;
+            leftLinesX << -2;
+            leftLinesY << 1;
+            leftLinesCount++;
+            leftLinesX << -1;
+            leftLinesY << 2;
+            leftLinesCount++;
+
+            rightLinesX << 1;
+            rightLinesY << -2;
+            rightLinesCount++;
+            rightLinesX << 2;
+            rightLinesY << -1;
+            rightLinesCount++;
+            rightLinesX << 2;
+            rightLinesY << 0;
+            rightLinesCount++;
+            rightLinesX << 2;
+            rightLinesY << 1;
+            rightLinesCount++;
+            rightLinesX << 1;
+            rightLinesY << 2;
+            rightLinesCount++;
+
+            topLinesX << -2;
+            topLinesY << -1;
+            topLinesCount++;
+            topLinesX << -1;
+            topLinesY << -2;
+            topLinesCount++;
+            topLinesX << 0;
+            topLinesY << -2;
+            topLinesCount++;
+            topLinesX << 1;
+            topLinesY << -2;
+            topLinesCount++;
+            topLinesX << 2;
+            topLinesY << -1;
+            topLinesCount++;
+
+            bottomLinesX << -2;
+            bottomLinesY << 1;
+            bottomLinesCount++;
+            bottomLinesX << -1;
+            bottomLinesY << 2;
+            bottomLinesCount++;
+            bottomLinesX << 0;
+            bottomLinesY << 2;
+            bottomLinesCount++;
+            bottomLinesX << 1;
+            bottomLinesY << 2;
+            bottomLinesCount++;
+            bottomLinesX << 2;
+            bottomLinesY << 1;
+            bottomLinesCount++;
+
+            xPos << -2;
+            yPos << -1;
+            xPos << -2;
+            yPos << 0;
+            xPos << -2;
+            yPos << 1;
+            xPos << 2;
+            yPos << -1;
+            xPos << 2;
+            yPos << 0;
+            xPos << 2;
+            yPos << 1;
+            for (int i = 0; i < 5; i++)
+            {
+                xPos << 1;
+                yPos << i - 2;
+                xPos << 0;
+                yPos << i - 2;
+                xPos << -1;
+                yPos << i - 2;
+            }
+            pixelCount = 21;
+        }
+
+        else
+        {
+            for (y = 0 - (size - 1); y < size; y++)
+            {
+                flag = false;
+                for (x = 0 - (size - 1); x < size; x++)
+                {
+                    //work out distance
+                    d2 = y * y + x * x;
+                    if (d2 < d)   //inside
+                    {
+                        if (!flag)   //first one
+                        {
+                            leftLinesX << x;
+                            leftLinesY << y;
+                            leftLinesCount++;
+                            flag = true;
+                        }
+                        xPos << x;
+                        yPos << y;
+                        pixelCount++;
+                    }
+                    else if (flag)     //run off end - LAST pixel should be edge
+                    {
+                        flag = false;
+                        rightLinesX << (x - 1);
+                        rightLinesY << y;
+                        rightLinesCount++;
+                    }
+                }
+                //if flag is still true need to set right still
+                if (flag)
+                {
+                    rightLinesX << (x - 1);
+                    rightLinesY << y;
+                    rightLinesCount++;
+                    flag = true;
+                }
+
+            }
+
+            //run loop again other way round to do top and bottom
+            for (x = 0 - (size - 1); x < size; x++)
+            {
+                flag = false;
+                for (y = 0 - (size - 1); y < size; y++)
+                {
+                    //work out distance
+                    d2 = y * y + x * x;
+                    if (d2 < d)   //inside
+                    {
+                        if (!flag)   //first one
+                        {
+                            topLinesX << x;
+                            topLinesY << y;
+                            topLinesCount++;
+                            flag = true;
+                        }
+                    }
+                    else if (flag)     //run off end - LAST pixel should be edge
+                    {
+                        flag = false;
+                        bottomLinesX << x;
+                        bottomLinesY << (y - 1);
+                        bottomLinesCount++;
+                    }
+                }
+                //if flag is still true need to set right still
+                if (flag)
+                {
+                    bottomLinesX << x;
+                    bottomLinesY << (y - 1);
+                    bottomLinesCount++;
+                    flag = true;
+                }
+
+            }
+        }
+
+        //soft edge dist array
+        dist.clear();
+        for (int i = 0; i < pixelCount; i++)
+            dist.append(sqrt(static_cast<double>(xPos[i]*xPos[i] + yPos[i]*yPos[i])));
+
+    }
+    else if (shape == Shape::Cube || shape == Shape::Ball)
+    {
+        //3d shapes
+        threeDBrushPixels(&xPos, &yPos, &pixelCount, offset, shape);
+
+        const ProjectBrushSettings brushSettings = project->brushSettings();
+        int max = qMax(qMax(brushSettings.size, brushSettings.sizeY), brushSettings.sizeZ);
+
+        //do vertical sweeps first
+        for (int x = 0 - max; x < max; x++)
+        {
+            QList <int> ty;
+            int i = -1;
+            while ((i = xPos.indexOf(x, i + 1)) != -1) ty.append(yPos[i]);
+
+            if (ty.count())
+            {
+                std::sort(ty.begin(), ty.end()); //replaced qSort
+                bool on = false;
+                int last = ty[0] - 2;
+                foreach (int y, ty)
+                {
+                    if (y != last + 1)
+                    {
+                        //top line
+                        topLinesX << x;
+                        topLinesY << y;
+                        topLinesCount++;
+                        if (on)   //also need to close last one
+                        {
+                            bottomLinesX << x;
+                            bottomLinesY << last;
+                            bottomLinesCount++;
+                        }
+                    }
+                    last = y;
+                    on = true;
+                }
+                //and closing line
+                bottomLinesX << x;
+                bottomLinesY << last;
+                bottomLinesCount++;
+            }
+        }
+
+        //Now horizontal
+        for (int y = 0 - max; y < max; y++)
+        {
+            QList <int> tx;
+            int i = -1;
+            while ((i = yPos.indexOf(y, i + 1)) != -1) tx.append(xPos[i]);
+
+            if (tx.count())
+            {
+                std::sort(tx.begin(), tx.end());
+
+                bool on = false;
+                int last = tx[0] - 2;
+                foreach (int x, tx)
+                {
+                    if (x != last + 1)
+                    {
+                        //left line
+                        leftLinesX << x;
+                        leftLinesY << y;
+                        leftLinesCount++;
+                        if (on)   //also need to close last one
+                        {
+                            rightLinesX << last;
+                            rightLinesY << y;
+                            rightLinesCount++;
+                        }
+                    }
+                    last = x;
+                    on = true;
+                }
+                //and closing
+                rightLinesX << last;
+                rightLinesY << y;
+                rightLinesCount++;
+            }
+        }
+
+        //soft edge dist array
+        dist.clear();
+        for (int i = 0; i < pixelCount; i++)
+            dist.append(0); //might have to be a high number - but essentially we want to disable soft brushing
+
+    }
+    else
+    {
+        reportProgramError(QStringLiteral("Resize brush: unknown brush shape. The brush paints nothing."));
+    }
+
+}
+
+namespace {
+constexpr int COVERAGE_STEPS = 256; /// Strips used to measure a pixel's area inside a disc
+
+/// Length of [low, high] inside [-half, half]
+double overlap(double low, double high, double half)
+{
+    return qMax(0.0, qMin(high, half) - qMax(low, -half));
+}
+
+/**
+ *
+ * The fraction of the pixel centred at (x, y), a unit square, that lies
+ * inside the disc of @p radius centred on (0, 0): 1 or 0 when the pixel is
+ * wholly inside or outside, otherwise measured in thin vertical strips.
+ *
+ **/
+double discCoverage(int x, int y, double radius)
+{
+    const double radiusSquared = radius * radius;
+    const double nearX = qMax(0.0, qAbs(x) - 0.5);
+    const double nearY = qMax(0.0, qAbs(y) - 0.5);
+    const double farX = qAbs(x) + 0.5;
+    const double farY = qAbs(y) + 0.5;
+    if (farX * farX + farY * farY <= radiusSquared) return 1.0;
+    if (nearX * nearX + nearY * nearY >= radiusSquared) return 0.0;
+    double area = 0.0;
+    for (int step = 0; step < COVERAGE_STEPS; step++)
+    {
+        const double stripX = x - 0.5 + (step + 0.5) / COVERAGE_STEPS;
+        const double rest = radiusSquared - stripX * stripX;
+        if (rest > 0.0) area += overlap(y - 0.5, y + 0.5, sqrt(rest));
+    }
+    return area / COVERAGE_STEPS;
+}
+
+/**
+ *
+ * True for the pixels of the 2D round brush's hand-drawn shapes: a cross at
+ * size 2, a 5 x 5 square without its corners at size 3 (and everything at
+ * other sizes, which have none).
+ *
+ **/
+bool insideSmallRound(int x, int y, int size)
+{
+    if (size == 2) return qAbs(x) + qAbs(y) <= 1;
+    if (size == 3) return qAbs(x) <= 2 && qAbs(y) <= 2 && !(qAbs(x) == 2 && qAbs(y) == 2);
+    return true;
+}
+
+/// The fraction of the pixel centred at (x, y) inside the square of half-width @p half centred on (0, 0)
+double squareCoverage(int x, int y, double half)
+{
+    return overlap(x - 0.5, x + 0.5, half) * overlap(y - 0.5, y + 0.5, half);
+}
+}
+
+/**
+ *
+ * The 3D brush is centred on the clicked pixel's centre. The ball's radius is
+ * the brush size in working pixels; the cube's half-width is size - 0.5 (and
+ * it is as deep as it is wide). On the clicked slice each paints what the 2D
+ * brush of that shape paints. This gives the section of the shape on a slice
+ * @p offset slices away (in stretch units), in working pixels: the disc's
+ * radius, or the square's half-width; 0 or less when the slice is outside
+ * the shape. Distances across slices are compared in mm: pixPerMM is source
+ * pixels per mm (a working pixel is colMonoScale source pixels) and
+ * slicePerMM is slices per mm. (This used to multiply by pixPerMM where it
+ * divides, which made the ball pixPerMM squared times too deep.)
+ *
+ **/
+double PaintBrush::threeDBrushSection(double offset, Shape shape) const
+{
+    const ProjectPtr project = requireProject();
+    const ProjectGeometry geometry = project->geometry();
+    // An uncalibrated value (0 or less) counts as 1 per mm
+    const double pixelsPerMM = project->pixPerMM() > 0.0 ? project->pixPerMM() : 1.0;
+    const double slicesPerMM = project->slicePerMM() > 0.0 ? project->slicePerMM() : 1.0;
+    const double mmPerWorkingPixel = static_cast<double>(geometry.colMonoScale) / pixelsPerMM;
+    const double distance = qAbs(offset) / slicesPerMM;                            // mm
+    const int size = project->brushSettings().size;
+    if (shape == Shape::Cube)
+    {
+        const double half = size - 0.5;                                            // working pixels
+        // A slice exactly on the cube's face is inside (allow for rounding in the mm conversion)
+        return distance <= half * mmPerWorkingPixel * (1.0 + 1e-9) ? half : 0.0;
+    }
+    const double radiusMm = static_cast<double>(size) * mmPerWorkingPixel;         // mm
+    if (distance >= radiusMm)
+    {
+        return 0.0;
+    }
+    return sqrt(radiusMm * radiusMm - distance * distance) / mmPerWorkingPixel;
+}
+
+/// The fraction of the pixel (x, y) from the centre inside a 3D brush section of the given size
+static double sectionCoverage(int x, int y, double section, PaintBrush::Shape shape)
+{
+    return shape == PaintBrush::Shape::Cube ? squareCoverage(x, y, section) : discCoverage(x, y, section);
+}
+
+bool PaintBrush::threeDBrushReaches(double offset, Shape shape) const
+{
+    // The slice gets a pixel if half or more of the centre pixel is inside the section
+    const double section = threeDBrushSection(offset, shape);
+    return section > 0.0 && sectionCoverage(0, 0, section, shape) >= 0.5;
+}
+
+void PaintBrush::threeDBrushPixels(QList <int> *pixelsX, QList <int> *pixelsY, int *pointCount, double offset, Shape shape)
+{
+    const ProjectPtr project = requireProject();
+    //returns the pixels of the 3D brush's section on a slice offset slices away (in stretch units), about the
+    //clicked pixel: those with half or more of their area inside the section, so the footprint is symmetric.
+    //A small ball (sizes 2 and 3) paints its hand-drawn shape on the clicked slice (see resize()), and no
+    //other slice paints beyond it
+    const double section = threeDBrushSection(offset, shape);
+    const int size = project->brushSettings().size;
+    if (section > 0.0)
+    {
+        const int reach = static_cast<int>(ceil(section)) + 1;
+        for (int y = -reach; y <= reach; y++)
+        {
+            for (int x = -reach; x <= reach; x++)
+            {
+                if (sectionCoverage(x, y, section, shape) >= 0.5 && (shape != Shape::Ball || insideSmallRound(x, y, size)))
+                {
+                    *pixelsX << x;
+                    *pixelsY << y;
+                }
+            }
+        }
+    }
+
+    *pointCount = pixelsX->count();
+}
+
+
+void PaintBrush::brushFlagRestart()
+{
+    restartFlag = true;
+}
+
+
+bool PaintBrush::draw(int x, int y)
+//Draw the lines onto the graphicsscene
+//returns true if anything drawn, otherwise false (allows cursor to change)
+{
+    const ProjectPtr project = requireProject();
+    const ProjectGeometry geometry = project->geometry();
+    int n;
+    bool noRecreateFlag = false;
+    QPen pen;
+    qreal rcms = static_cast<qreal>(geometry.colMonoScale);
+    qreal rx1, rx2, ry1, ry2;
+    int lx, ly;
+
+    if (guiState().active() == false) return false;
+    QGraphicsLineItem *temp;
+    pen.setCosmetic(true);
+    pen.setColor(QColor(102, 153, 255));
+    pen.setWidth(2);
+
+    //first check to see if we need to recreate or just move lines
+    if (lineList.count() == topLinesCount + bottomLinesCount + leftLinesCount + rightLinesCount) noRecreateFlag = true;
+    if (restartFlag) noRecreateFlag = false; //on a reload you need to redo it all - no lines left!
+
+    if (noRecreateFlag) for (n = 0; n < lineList.count(); n++) lineList[n]->setVisible(false);
+
+
+    //remove list
+    if (!noRecreateFlag)
+    {
+        if (!restartFlag) qDeleteAll(lineList.begin(), lineList.end());
+        lineList.clear();
+        //remove all line items from scene
+        if (!restartFlag) foreach (temp, lineList)
+            {
+                guiState().scene()->removeItem(temp);
+            }
+    }
+    restartFlag = false;
+
+    int counter = 0;
+    for (n = 0; n < leftLinesCount; n++)
+    {
+        lx = leftLinesX[n] + (x / geometry.colMonoScale);
+        ly = leftLinesY[n] + (y / geometry.colMonoScale);
+
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
+        {
+            rx1 = static_cast<qreal>(lx) * rcms;
+            rx2 = rx1;
+            ry1 = static_cast<qreal>(ly) * rcms;
+            ry2 = (static_cast<qreal>(ly) + 1) * rcms;
+            if (noRecreateFlag)
+            {
+                lineList[counter]->setLine (rx1, ry1, rx2, ry2);
+                lineList[counter++]->setVisible(true);
+            }
+            else
+            {
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, pen);
+                temp->setZValue(1);
+                lineList.append(temp);
+            }
+        }
+    }
+
+    for (n = 0; n < rightLinesCount; n++)
+    {
+        lx = rightLinesX[n] + (x / geometry.colMonoScale);
+        ly = rightLinesY[n] + (y / geometry.colMonoScale);
+
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
+        {
+            rx1 = (static_cast<qreal>(lx) + 1) * rcms;
+            rx2 = rx1;
+            ry1 = static_cast<qreal>(ly) * rcms;
+            ry2 = (static_cast<qreal>(ly) + 1) * rcms;
+            if (noRecreateFlag)
+            {
+                lineList[counter]->setLine (rx1, ry1, rx2, ry2);
+                lineList[counter++]->setVisible(true);
+            }
+            else
+            {
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, pen);
+                temp->setZValue(1);
+                lineList.append(temp);
+            }
+        }
+    }
+
+    for (n = 0; n < bottomLinesCount; n++)
+    {
+        lx = bottomLinesX[n] + (x / geometry.colMonoScale);
+        ly = bottomLinesY[n] + (y / geometry.colMonoScale);
+
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
+        {
+            rx1 = static_cast<qreal>(lx) * rcms;
+            rx2 = (static_cast<qreal>(lx) + 1) * rcms;
+            ry1 = (static_cast<qreal>(ly) + 1) * rcms;
+            ry2 = ry1;
+            if (noRecreateFlag)
+            {
+                lineList[counter]->setLine (rx1, ry1, rx2, ry2);
+                lineList[counter++]->setVisible(true);
+            }
+            else
+            {
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, pen);
+                temp->setZValue(1);
+                lineList.append(temp);
+            }
+        }
+    }
+
+    for (n = 0; n < topLinesCount; n++)
+    {
+        lx = topLinesX[n] + (x / geometry.colMonoScale);
+        ly = topLinesY[n] + (y / geometry.colMonoScale);
+
+        if (lx >= 0 && lx < (geometry.fwidth) && ly >= 0 && ly < (geometry.fheight))   //pixel is in range
+        {
+            rx1 = static_cast<qreal>(lx) * rcms;
+            rx2 = (static_cast<qreal>(lx) + 1) * rcms;
+            ry1 = (static_cast<qreal>(ly)) * rcms;
+            ry2 = ry1;
+            if (noRecreateFlag)
+            {
+                lineList[counter]->setLine (rx1, ry1, rx2, ry2);
+                lineList[counter++]->setVisible(true);
+            }
+            else
+            {
+                temp = guiState().scene()->addLine( rx1, ry1, rx2, ry2, pen);
+                temp->setZValue(1);
+                lineList.append(temp);
+            }
+        }
+    }
+
+    return true;
+
+}
+
+void PaintBrush::brighten(int x, int y, int segment, int effect)
+{
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &dirtyBuffer = project->dirtyPixels();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
+    const ProjectGeometry geometry = project->geometry();
+    int n;
+    int softEffect = 10 - g_mainWindow->mainToolboxPanel->spinSoft->value();
+    //work out real values for this
+    int softStart = static_cast<int>((static_cast<double>(softEffect)   * static_cast<double>(radius) / 10.0));
+    //softStart is distance out if pixels for softing to start
+    uchar *data;
+    int pos;
+    int val;
+    int xoff, yoff;
+    int ax, ay;
+    int high, seg, temp;
+    double divisor = static_cast<double>(radius) - static_cast<double>(softStart);
+    int actEffect = effect; // won't get changed if no soft-brushing
+
+    if (segments[segment]->locked) return;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+    data = greyArrays[segment]->bits();
+    bool flag = false;
+    for (n = 0; n < segmentCount; n++) if (segments[n]->locked)flag = true;
+    for (n = 0; n < pixelCount; n++)
+    {
+        ay = yPos[n] + yoff;
+        if (ay >= 0)
+            if (ay < geometry.fheight)
+            {
+                ax = xPos[n] + xoff;
+                if (ax >= 0)
+                    if (ax < geometry.fwidth)
+                    {
+                        pos = ay * geometry.fwidth + ax;
+                        int pos4 = ay * geometry.fwidth4 + ax;
+                        //work out distance
+
+                        if (softEffect != 10)
+                        {
+                            if (dist[n] > softStart) //Will be a softEffect
+                                actEffect = static_cast<int>(static_cast<double>(effect) * (static_cast<double>(divisor - (dist[n] - softStart))) / divisor);
+                            else
+                                actEffect = effect;
+                        }
+
+                        if (dirtyBuffer.at(pos) < qAbs(actEffect))
+                        {
+                            if (flag)
+                            {
+                                //this stuff checks for locked segments - can't do brightening if there's a locked segment assigned to here!
+                                high = 128;
+                                seg = -1;
+                                bool sflag = false;
+                                for (int i = 0; i < segmentCount; i++)
+                                {
+                                    if (segments[i]->activated)
+                                    {
+                                        temp = static_cast<int>(*((greyArrays[i]->bits()) + pos4));
+                                        if (temp >= high)
+                                        {
+                                            high = temp;
+                                            seg = i;
+                                            sflag = segments[seg]->locked;
+                                        }
+                                    }
+                                }
+                                if (sflag) dirtyBuffer[pos] = effect;
+                                else
+                                {
+                                    val = static_cast<int>(data[pos4]);
+                                    if (actEffect < 0)
+                                    {
+                                        val += actEffect + dirtyBuffer.at(pos);
+                                        if (val < 0) val = 0;
+                                    }
+                                    else
+                                    {
+                                        val += actEffect - dirtyBuffer.at(pos);
+                                        if (val > 255) val = 255;
+                                    }
+                                    data[pos4] = static_cast<uchar>(val);
+                                    dirtyBuffer[pos] = static_cast<uchar>(qAbs(actEffect));
+                                }
+                            }
+                            else
+                            {
+                                val = static_cast<int>(data[pos4]);
+                                if (actEffect < 0)
+                                    val += actEffect + dirtyBuffer.at(pos);
+                                else
+                                    val += actEffect - dirtyBuffer.at(pos);
+                                if (val > 255) val = 255;
+                                else if (val < 0) val = 0;
+                                data[pos4] = static_cast<uchar>(val);
+                                dirtyBuffer[pos] = static_cast<uchar>(qAbs(actEffect));
+                            }
+                        }
+                    }
+            }
+    }
+    segments[project->currentSegment()]->dirty = true;
+    segments[project->currentSegment()]->undoDirty = true;
+}
+
+void PaintBrush::recalcForML(int x, int y, QByteArray *locks)
+{
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &dirtyBuffer = project->dirtyPixels();
+    const QList<Segment *> segments = project->segments();
+    const int segmentCount = project->segmentCount();
+    const ProjectGeometry geometry = project->geometry();
+    const int currentFile = project->currentFile();
+    int n;
+    int pos;
+    int xoff, yoff;
+    int ax, ay;
+
+    //segBuffer is a fixed-size array
+    if (segmentCount > static_cast<int>(std::size(segBuffer))) return;
+
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+
+    for (n = 0; n < pixelCount; n++)
+    {
+        ay = yPos[n] + yoff;
+        if (ay >= 0)
+            if (ay < geometry.fheight)
+            {
+                ax = xPos[n] + xoff;
+                if (ax >= 0)
+                    if (ax < geometry.fwidth)
+                    {
+                        pos = ay * geometry.fwidth + ax;
+                        int pos4 = ay * geometry.fwidth4 + ax;
+                        if (locks->at(pos) == 0)
+                        {
+                            //no model, failed prediction or visibility changed since training - leave pixel alone
+                            if (!g_mainWindow->mlInterface()->getProbabilitiesAllSegments(ax, ay, currentFile, segBuffer, geometry, segments, segmentCount))
+                                continue;
+                            for (int i = 0; i < segmentCount; i++)
+                            {
+                                if (!segments[i]->locked)
+                                {
+                                    greyArrays[i]->bits()[pos4] = static_cast<uchar>(segBuffer[i]);
+                                    segments[i]->dirty = true;
+                                    segments[i]->undoDirty = true;
+                                }
+                            }
+                            dirtyBuffer[pos] = 1;
+                        }
+                    }
+            }
+    }
+    ;
+
+}
+
+void PaintBrush::recalc(int x, int y, int segment, QVector<uchar> *sample, QByteArray *locks)
+{
+    const ProjectPtr project = requireProject();
+    const ProjectGenerationSettings generation = project->generationSettings(); // read once, not per pixel
+    PixelBuffersLocker pixelsLocker(*project);
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &dirtyBuffer = project->dirtyPixels();
+    const QList<Segment *> segments = project->segments();
+    const ProjectGeometry geometry = project->geometry();
+    QImage &colourImage = project->colourArray();
+    int n;
+    uchar *data;
+    int pos;
+    int xoff, yoff;
+    int ax, ay;
+
+    const GenerationMethod method = g_mainWindow->generationPanel->method(); // read once, not per pixel
+    if (method == GenerationMethod::MachineLearning) //Special case - recalc for ML - affects all segments
+    {
+        recalcForML(x, y, locks);
+        return;
+    }
+
+    if (segments[segment]->locked) return;
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+    data = greyArrays[segment]->bits();
+    // Recalc does not skip locked segments
+    for (n = 0; n < pixelCount; n++)
+    {
+        ay = yPos[n] + yoff;
+        if (ay >= 0)
+            if (ay < geometry.fheight)
+            {
+                ax = xPos[n] + xoff;
+                if (ax >= 0)
+                    if (ax < geometry.fwidth)
+                    {
+                        pos = ay * geometry.fwidth + ax;
+                        int pos4 = ay * geometry.fwidth4 + ax;
+                        if (locks->at(pos) == 0)
+                        {
+                            data[pos4] = genPixel(method, ax, ay, segment, sample, locks, geometry, segments, colourImage, generation);
+                            dirtyBuffer[pos] = 1;
+                        }
+                    }
+            }
+    }
+    segments[segment]->dirty = true;
+    segments[segment]->undoDirty = true;
+}
+
+
+void PaintBrush::mask(int x, int y, int mask)
+{
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QByteArray &maskBuffer = project->masks();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const int maxUsedMask = project->maxUsedMask();
+    const ProjectGeometry geometry = project->geometry();
+    int n;
+    uchar *data;
+    int pos;
+    int xoff, yoff;
+    int ax, ay;
+    uchar m = static_cast<uchar>(mask);
+    uchar tmp;
+
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+    data = reinterpret_cast<uchar *>(maskBuffer.data());
+    for (n = 0; n < pixelCount; n++)
+    {
+        ay = yPos[n] + yoff;
+        if (ay >= 0)
+            if (ay < geometry.fheight)
+            {
+                ax = xPos[n] + xoff;
+                if (ax >= 0)
+                    if (ax < geometry.fwidth)
+                    {
+                        pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
+                        tmp = data[pos];
+                        if (tmp <= maxUsedMask) if ((maskSettings[static_cast<int>(tmp)]->lock) == false) data[pos] = m;
+                    }
+            }
+    }
+    project->setMasksDirty(true);
+    project->setMasksUndoDirty(true);
+}
+
+
+void PaintBrush::lock(int x, int y, int effect)
+{
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    QByteArray &lockBuffer = project->locks();
+    const ProjectGeometry geometry = project->geometry();
+    int n;
+    uchar *data;
+    int pos;
+    int xoff, yoff;
+    int ax, ay;
+
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+    data = reinterpret_cast<uchar *>(lockBuffer.data());
+
+    for (n = 0; n < pixelCount; n++)
+    {
+        ay = yPos[n] + yoff;
+        if (ay >= 0)
+            if (ay < geometry.fheight)
+            {
+                ax = xPos[n] + xoff;
+                if (ax >= 0)
+                    if (ax < geometry.fwidth)
+                    {
+                        pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax) * 2;
+                        if (effect) data[pos] = 255;
+                        else data[pos] = 0;
+                    }
+            }
+    }
+    project->setLocksDirty(true);
+    project->setLocksUndoDirty(true);
+}
+
+
+void PaintBrush::segment(int x, int y, int effect)
+{
+    const ProjectPtr project = requireProject();
+    PixelBuffersLocker pixelsLocker(*project);
+    const ProjectBrushSettings brushSettings = project->brushSettings(); // read once, not per pixel
+    QList<QImage *> &greyArrays = project->greyArrays();
+    QByteArray &lockBuffer = project->locks();
+    QByteArray &maskBuffer = project->masks();
+    const QList<Mask *> maskSettings = project->maskSettings();
+    const QList<Segment *> segments = project->segments();
+    const int maxUsedMask = project->maxUsedMask();
+    const int segmentCount = project->segmentCount();
+    const ProjectGeometry geometry = project->geometry();
+    int n, i, smax;
+    uchar max;
+    int pos;
+    int xoff, yoff;
+    int ax, ay;
+    uchar tmp;
+    uchar *mdata = reinterpret_cast<uchar *>(maskBuffer.data()); //for seg applies mask case
+    uchar *ldata = reinterpret_cast<uchar *>(lockBuffer.data()); //ditto locks
+    int m, s; //will be mask to apply
+    QList <uchar *> data;
+
+    for (n = 0; n < segmentCount; n++) data.append(greyArrays[n]->bits()); //get pointers to grey arrays
+
+    if (effect) m = project->selectedMask();
+    else m = project->selectedRightMask();
+    xoff = x / geometry.colMonoScale;
+    yoff = y / geometry.colMonoScale;
+
+    if (effect) s = project->currentSegment();
+    else s = project->currentRightSegment();
+
+    for (i = 0; i < pixelCount; i++)
+    {
+        ay = yPos[i] + yoff;
+        if (ay >= 0)
+            if (ay < geometry.fheight)
+            {
+                ax = xPos[i] + xoff;
+                if (ax >= 0)
+                    if (ax < geometry.fwidth)
+                    {
+
+
+                        if (brushSettings.segmentAppliesMasks)
+                        {
+                            pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax);
+                            tmp = mdata[pos];
+                            if (tmp <= maxUsedMask)
+                                if ((maskSettings[static_cast<int>(tmp)]->lock) == false)
+                                    mdata[pos] = static_cast<uchar>(m);
+                        }
+                        //now do actual segmentation effect
+
+                        if (s == -2)   //delete mode
+                        {
+                            pos = (ay * geometry.fwidth4 + ax);
+                            for (n = 0; n < segmentCount; n++) if (!(segments[n]->locked))(data[n])[pos] = 0; // all segments blank
+                        }
+                        else     //not delete - normal segment mode
+                        {
+                            pos = (ay * geometry.fwidth4 + ax);
+                            max = 128;
+                            smax = 0;
+                            bool flag = false;
+                            for (n = 0; n < segmentCount; n++)
+                                if (segments[n]->activated)
+                                {
+                                    if ((data[n])[pos] >= max)
+                                    {
+                                        smax = n + 1;
+                                        max = (data[n])[pos];
+                                        flag = segments[n]->locked;
+                                    }
+                                }
+                            //max now has maximum, smax the segment (+1 - 0 means none), flag is true if our max seg is locked
+                            if (!flag)
+                            {
+                                if (!(segments[s]->locked))
+                                {
+                                    if (smax == 0)
+                                    {
+                                        (data[s])[pos] = static_cast<uchar>(255);
+
+                                    }
+                                    else
+                                    {
+                                        for (n = 0; n < segmentCount; n++)
+                                            if ((data[n])[pos] == 255)
+                                                if (!(segments[n]->locked))
+                                                    (data[n])[pos] = static_cast<uchar>(254); // all segments capped at 254
+                                        (data[s])[pos] = static_cast<uchar>(255);
+                                    }
+
+                                    if (brushSettings.segmentAppliesLocks)
+                                    {
+
+                                        pos = ((geometry.fheight - ay - 1) * geometry.fwidth + ax) * 2;
+                                        if (s == -2)
+                                            ldata[pos] = 0;
+                                        else
+                                            ldata[pos] = 255;
+                                    }
+                                }
+                            }
+                        }
+                    }
+            }
+    }
+    foreach (Segment *s, segments)
+    {
+        s->dirty = true;
+        s->undoDirty = true;
+    }
+    if (brushSettings.segmentAppliesMasks) project->setMasksDirty(true);
+    if (brushSettings.segmentAppliesLocks) project->setLocksDirty(true);
+}
+

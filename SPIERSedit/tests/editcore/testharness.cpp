@@ -15,18 +15,21 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "appsettings.h"
-#include "guistate.h"
+#include "app/appsettings.h"
+#include "app/guistate.h"
 #include "testharness.h"
 
-#include "../../SPIERScommon/src/customstyletheme.h"
-#include "curves.h"
-#include "globals.h"
-#include "mainwindow.h"
-#include "mlinterface.h"
-#include "slicescene.h"
-#include "newprojectdialog.h"
-#include "previewwidget.h"
+#include "../../../SPIERScommon/src/customstyletheme.h"
+#include "project/curve.h"
+#include "processing/curves.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "project/mask.h"
+#include "ml/mlinterface.h"
+#include "gui/views/slicescene.h"
+#include "gui/dialogs/newprojectdialog.h"
+#include "gui/views/previewwidget.h"
+#include "project/segment.h"
 #include "statedump.h"
 
 #include <QAbstractButton>
@@ -36,19 +39,33 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMenuBar>
 #include <QGraphicsSceneMouseEvent>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
+#include <QTest>
+#include <QWindow>
+#include <qpa/qwindowsysteminterface.h>
 #include <QThread>
+
+#ifdef Q_OS_WIN
+#define NOMINMAX
+#include <windows.h>
+#endif
 
 static constexpr int TEST_WINDOW_MARGIN = 20;              /// Gap between the screen corner and the test window
 static constexpr QSize TEST_WINDOW_SIZE = QSize(1840, 1000); /// The test window's size on every screen
 static MainWindow *s_window = nullptr;
+static QStringList s_enabledBeforeAnyProject;
 static QString s_workRoot;
 
 // ---------------------------------------------------------------------------
@@ -110,6 +127,36 @@ int DialogResponder::pendingHandlers() const
     return m_handlers.count();
 }
 
+ProgressInterrupter::ProgressInterrupter(bool closeButton)
+    : m_closeButton(closeButton)
+{
+    connect(&m_timer, &QTimer::timeout, this, [this]()
+    {
+        QWidget *modal = QApplication::activeModalWidget();
+        if (m_sent || !modal || !modal->inherits("ProgressDialog") || !modal->isVisible() || !modal->windowHandle())
+        {
+            return;
+        }
+        QWindow *window = modal->windowHandle();
+        if (m_closeButton)
+        {
+            QWindowSystemInterface::handleCloseEvent<QWindowSystemInterface::AsynchronousDelivery>(window);
+        }
+        else
+        {
+            QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(window, QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+            QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::AsynchronousDelivery>(window, QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
+        }
+        m_sent = true;
+    });
+    m_timer.start(1);
+}
+
+bool ProgressInterrupter::sent() const
+{
+    return m_sent;
+}
+
 void DialogResponder::poll()
 {
     QWidget *modal = QApplication::activeModalWidget();
@@ -120,7 +167,7 @@ void DialogResponder::poll()
 
     // SPIERSedit's progress windows (copying.ui) are window-modal while they
     // work; closing one would cancel the operation under test.
-    if (modal->inherits("ProgressDialog") || modal->inherits("ExportSPV") || modal->inherits("QProgressDialog")
+    if (modal->inherits("ProgressDialog") || modal->inherits("ExportSPVDialog") || modal->inherits("QProgressDialog")
             || modal->inherits("MLUpdateBlockingDialog"))
     {
         return;
@@ -233,7 +280,7 @@ SettingsGuard::SettingsGuard()
         backup.sync();
     }
 
-    // Fixed values, read by ReadSuperGlobals() when the MainWindow is built.
+    // Fixed values, read by loadAppSettings() when the MainWindow is built.
     QSettings live(QStringLiteral("Palaeoware"), QStringLiteral("SPIERSedit"));
     live.clear();
     live.setValue(QStringLiteral("Cache Memory (Mb)"), cacheMemoryMB());
@@ -315,12 +362,26 @@ MainWindow *Harness::window()
 
     // Mirrors main(): theme, ML start-up, then the window itself.
     QApplication::setStyle(new CustomStyleTheme(CustomStyleTheme::readThemeSetting()));
-    MLInterface::TestML();
+    MLInterface::testML();
     guiState().setLaunchFile(QString());
 
     // Deliberately never deleted: ~MainWindow() writes the settings file and
     // the global preferences, which the tests must not do behind their back.
     s_window = new MainWindow();
+    for (const QAction *action : s_window->menuBar()->actions())
+    {
+        if (action->menu() != nullptr && action->isEnabled() && action->menu()->isEnabled())
+        {
+            s_enabledBeforeAnyProject << action->menu()->objectName();
+        }
+    }
+    for (const QDockWidget *dock : s_window->findChildren<QDockWidget *>())
+    {
+        if (dock->isEnabled())
+        {
+            s_enabledBeforeAnyProject << dock->objectName();
+        }
+    }
     // The window opens maximized, so its size would follow the screen the tests run on (layout and
     // scroll results with it): give it the same size everywhere, small enough for a 1920 x 1080 screen
     s_window->setWindowState(Qt::WindowNoState);
@@ -330,6 +391,12 @@ MainWindow *Harness::window()
     stopBackgroundTimers();
     processEvents(50);
     return s_window;
+}
+
+QStringList Harness::enabledBeforeAnyProject()
+{
+    window();
+    return s_enabledBeforeAnyProject;
 }
 
 void Harness::stopBackgroundTimers()
@@ -367,7 +434,6 @@ void Harness::processEvents(int milliseconds)
 
 bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *errorMessage)
 {
-    MainWindow *mainWindow = window();
 
     const QString root = workRoot() + QLatin1Char('/') + spec.name;
     QDir(root).removeRecursively();
@@ -401,7 +467,7 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
     });
 
     const int messagesBefore = DialogResponder::instance()->messages().count();
-    QMetaObject::invokeMethod(mainWindow, "Menu_File_New", Qt::DirectConnection);
+    Harness::invokeWindowSlot("fileNew");
     stopBackgroundTimers();
     processEvents();
 
@@ -431,9 +497,8 @@ bool Harness::createProject(const DatasetSpec &spec, int colMonoScale, QString *
 
 bool Harness::openProject(const QString &speFile, QString *errorMessage)
 {
-    MainWindow *mainWindow = window();
     DialogResponder::instance()->answerNextFileDialog(speFile);
-    QMetaObject::invokeMethod(mainWindow, "FileOpen", Qt::DirectConnection);
+    Harness::invokeWindowSlot("fileOpen");
     stopBackgroundTimers();
     processEvents();
 
@@ -450,20 +515,45 @@ bool Harness::openProject(const QString &speFile, QString *errorMessage)
 
 void Harness::saveProject()
 {
-    QMetaObject::invokeMethod(window(), "SaveSettings", Qt::DirectConnection);
+    Harness::invokeWindowSlot("saveSettings");
     processEvents();
+}
+
+void Harness::answerImportDialogs(const QStringList &files, const QString &name)
+{
+    DialogResponder::instance()->pushHandler([files](QWidget *widget) -> bool
+    {
+        QFileDialog *fileDialog = qobject_cast<QFileDialog *>(widget);
+        if (fileDialog == nullptr) return false;
+        fileDialog->setDirectory(QFileInfo(files.first()).absolutePath());
+        QStringList quoted;
+        for (const QString &file : files) quoted << QStringLiteral("\"%1\"").arg(QFileInfo(file).fileName());
+        QLineEdit *edit = fileDialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+        if (edit == nullptr) return false;
+        edit->setText(quoted.join(QLatin1Char(' ')));
+        static_cast<QDialog *>(fileDialog)->accept();
+        return true;
+    });
+    DialogResponder::instance()->pushHandler([name](QWidget *widget) -> bool
+    {
+        NewProjectDialog *dialog = qobject_cast<NewProjectDialog *>(widget);
+        if (dialog == nullptr) return false;
+        dialog->lineEdit->setText(name);
+        dialog->buttonBox->button(QDialogButtonBox::Ok)->click();
+        return true;
+    });
 }
 
 void Harness::gotoSlice(int slice)
 {
-    window()->PosSpinBox->setValue(slice + 1);
+    window()->posSpinBox->setValue(slice + 1);
     processEvents();
 }
 
 void Harness::endStroke()
 {
-    // The stroke buffer (global "dirty") is only zeroed in SliceScene::MouseUp(); after
-    // Start() it holds whatever memory resize() left, so a test must end a stroke
+    // The stroke buffer (global "dirty") is only zeroed in SliceScene::mouseUp(); after
+    // start() it holds whatever memory resize() left, so a test must end a stroke
     // before brightening, exactly as a user's earlier click would have.
     QGraphicsSceneMouseEvent release(QEvent::GraphicsSceneMouseRelease);
     QCoreApplication::sendEvent(guiState().scene(), &release);
@@ -473,46 +563,78 @@ void Harness::fixRandomColours()
 {
     for (int i = 0; i < requireProject()->curves().count(); i++)
     {
-        requireProject()->curves()[i]->Colour[0] = 40 + i * 50;
-        requireProject()->curves()[i]->Colour[1] = 220;
-        requireProject()->curves()[i]->Colour[2] = (i * 90) % 256;
+        requireProject()->curves()[i]->colour[0] = 40 + i * 50;
+        requireProject()->curves()[i]->colour[1] = 220;
+        requireProject()->curves()[i]->colour[2] = (i * 90) % 256;
     }
     for (int i = 1; i < requireProject()->segments().count(); i++)
     {
-        requireProject()->segments()[i]->Colour[0] = (i * 70) % 256;
-        requireProject()->segments()[i]->Colour[1] = (i * 130) % 256;
-        requireProject()->segments()[i]->Colour[2] = 200;
+        requireProject()->segments()[i]->colour[0] = (i * 70) % 256;
+        requireProject()->segments()[i]->colour[1] = (i * 130) % 256;
+        requireProject()->segments()[i]->colour[2] = 200;
     }
     for (int i = 1; i < requireProject()->maskSettings().count(); i++)
     {
-        requireProject()->maskSettings()[i]->ForeColour[0] = 255;
-        requireProject()->maskSettings()[i]->ForeColour[1] = (i * 60) % 256;
-        requireProject()->maskSettings()[i]->ForeColour[2] = (i * 110) % 256;
-        requireProject()->maskSettings()[i]->BackColour[0] = 90;
-        requireProject()->maskSettings()[i]->BackColour[1] = (i * 20) % 256;
-        requireProject()->maskSettings()[i]->BackColour[2] = (i * 35) % 256;
+        requireProject()->maskSettings()[i]->foreColour[0] = 255;
+        requireProject()->maskSettings()[i]->foreColour[1] = (i * 60) % 256;
+        requireProject()->maskSettings()[i]->foreColour[2] = (i * 110) % 256;
+        requireProject()->maskSettings()[i]->backColour[0] = 90;
+        requireProject()->maskSettings()[i]->backColour[1] = (i * 20) % 256;
+        requireProject()->maskSettings()[i]->backColour[2] = (i * 35) % 256;
     }
 }
 
 void Harness::selectAllSlices()
 {
-    window()->SliceSelectorList->selectAll();
+    window()->sliceSelectorList->selectAll();
     processEvents();
+}
+
+bool Harness::invokeWindowSlot(const char *slot)
+{
+    MainWindow *mainWindow = window();
+    const QByteArray signature = QMetaObject::normalizedSignature(QByteArray(slot) + "()");
+    QObject *target = nullptr;
+    if (mainWindow->metaObject()->indexOfSlot(signature.constData()) >= 0)
+    {
+        target = mainWindow;
+    }
+    else
+    {
+        const QList<QWidget *> children = mainWindow->findChildren<QWidget *>();
+        for (QWidget *child : children)
+        {
+            if (!QByteArray(child->metaObject()->className()).endsWith("Panel")) continue;
+            if (child->metaObject()->indexOfSlot(signature.constData()) < 0) continue;
+            if (target != nullptr)
+            {
+                QTest::qFail(qPrintable(QStringLiteral("slot %1 is on more than one panel").arg(QLatin1String(slot))), __FILE__, __LINE__);
+                return false;
+            }
+            target = child;
+        }
+    }
+    if (target == nullptr)
+    {
+        QTest::qFail(qPrintable(QStringLiteral("no slot %1 on the main window or its panels").arg(QLatin1String(slot))), __FILE__, __LINE__);
+        return false;
+    }
+    return QMetaObject::invokeMethod(target, slot, Qt::DirectConnection);
 }
 
 void Harness::pressGenerate(int tab)
 {
     MainWindow *mainWindow = window();
-    mainWindow->tabWidget->setCurrentIndex(tab);
+    mainWindow->generationPanel->tabWidget->setCurrentIndex(tab);
     processEvents();
     selectAllSlices();
-    QMetaObject::invokeMethod(mainWindow, "on_GenerateButton_clicked", Qt::DirectConnection);
+    Harness::invokeWindowSlot("on_generateButton_clicked");
     processEvents();
 }
 
 QString Harness::currentSliceFingerprint()
 {
-    PixelBuffersLocker pixelsLocker;
+    PixelBuffersLocker pixelsLocker(*requireProject());
     QStringList parts;
     for (int i = 0; i < requireProject()->segmentCount() && i < requireProject()->greyArrays().count(); i++)
     {
@@ -567,4 +689,36 @@ QString Harness::projectRoot()
 {
     const QString settings = settingsFile();
     return settings.left(settings.lastIndexOf(QLatin1Char('/')));
+}
+
+ExclusiveHold::ExclusiveHold(const QString &path)
+{
+#ifdef Q_OS_WIN
+    HANDLE handle = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(path).utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING,
+                                FILE_ATTRIBUTE_NORMAL, nullptr);
+    m_handle = handle == INVALID_HANDLE_VALUE ? nullptr : handle;
+#else
+    Q_UNUSED(path);
+#endif
+}
+
+ExclusiveHold::~ExclusiveHold()
+{
+    release();
+}
+
+bool ExclusiveHold::held() const
+{
+    return m_handle != nullptr;
+}
+
+void ExclusiveHold::release()
+{
+#ifdef Q_OS_WIN
+    if (m_handle != nullptr)
+    {
+        CloseHandle(static_cast<HANDLE>(m_handle));
+        m_handle = nullptr;
+    }
+#endif
 }
