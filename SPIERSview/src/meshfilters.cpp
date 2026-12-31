@@ -20,6 +20,7 @@
 
 #include <QHash>
 #include <QSet>
+#include <QVarLengthArray>
 #include <QtConcurrent/QtConcurrent>
 #include <climits>
 #include <cmath>
@@ -68,79 +69,126 @@ static QVector<Range> makeRanges(int total, int minChunkSize = 1000)
 // ============================================================================
 
 /**
- * @brief MeshAdjacency::build
- * Builds vertex->triangle, vertex->neighbour adjacency lists, and boundary
- * vertex flags for a mesh.
+ * @brief listNeighbours
+ * Lists the vertices sharing an edge with a vertex, in the order its triangles' edges
+ * first name them, and finds whether any of those edges is used only once.
  *
- * The fill pass (pass 2) is sequential because addIfAbsent neighbour
- * deduplication has per-vertex write contention that isn't worth locking.
- * The pre-reservation from pass 1 avoids repeated QVector resizing.
+ * vertexTriangles: the vertex's triangles in ascending order. One naming the vertex twice
+ * is there twice, and read once.
+ */
+static void listNeighbours(int vertex, const int *triangles, const int *vertexTriangles, int triangleCount,
+                           QVarLengthArray<int, 32> &neighbours, QVarLengthArray<int, 32> &edgeUses, bool &onBoundary)
+{
+    neighbours.clear();
+    edgeUses.clear();
+
+    for (int i = 0; i < triangleCount; i++)
+    {
+        if (i > 0 && vertexTriangles[i] == vertexTriangles[i - 1]) continue;
+
+        const int *corners = triangles + static_cast<qsizetype>(vertexTriangles[i]) * 3;
+        for (int corner = 0; corner < 3; corner++)
+        {
+            const int from = corners[corner];
+            const int to = corners[(corner + 1) % 3];
+            if (from != vertex && to != vertex) continue;
+
+            const int neighbour = (from == vertex) ? to : from;
+            const qsizetype known = neighbours.indexOf(neighbour);
+            if (known >= 0)
+            {
+                edgeUses[known]++;
+            }
+            else
+            {
+                neighbours.append(neighbour);
+                edgeUses.append(1);
+            }
+        }
+    }
+
+    onBoundary = edgeUses.contains(1);
+}
+
+/**
+ * @brief MeshAdjacency::build
+ * Builds the table of each vertex's neighbours, and the boundary vertex flags.
+ *
+ * Sorts the triangles by vertex, then works on the vertices in parallel: each thread reads
+ * shared tables and writes only its own vertices' entries. The neighbours are listed twice,
+ * to count them and then to store them, so the table is allocated once at its final size.
  */
 void MeshAdjacency::build(const MeshData &mesh)
 {
-    int nVerts = mesh.vertexCount();
-    int nTris  = mesh.triangleCount();
+    const int nVerts = mesh.vertexCount();
+    const int nTris  = mesh.triangleCount();
+    const int *triangles = mesh.triangles.constData();
+    const qsizetype cornerCount = static_cast<qsizetype>(nTris) * 3;
 
-    vertexTriangles.clear();
-    vertexTriangles.resize(nVerts);
-    vertexNeighbours.clear();
-    vertexNeighbours.resize(nVerts);
-    isBoundary.fill(false, nVerts);
-
-    // Pre-reservation pass (sequential) — avoids repeated QVector resizing
-    // in the fill pass below. Simple triangle scan, very fast.
+    // Sort the triangles by vertex (sequential): count each vertex's, then place them
+    QVector<int> triangleStart(static_cast<qsizetype>(nVerts) + 1, 0);
+    QVector<int> vertexTriangles(cornerCount);
     {
-        QVector<int> triRefCount(nVerts, 0);
-        for (int t = 0; t < nTris; t++)
+        int *start = triangleStart.data();
+        for (qsizetype corner = 0; corner < cornerCount; corner++)
         {
-            triRefCount[mesh.triangles[t * 3]]++;
-            triRefCount[mesh.triangles[t * 3 + 1]]++;
-            triRefCount[mesh.triangles[t * 3 + 2]]++;
+            start[triangles[corner] + 1]++;
         }
         for (int v = 0; v < nVerts; v++)
         {
-            vertexTriangles[v].reserve(triRefCount[v]);
-            vertexNeighbours[v].reserve(triRefCount[v]);
+            start[v + 1] += start[v];
         }
-    }
 
-    // Pass 2 (sequential): fill adjacency and detect boundary edges
-    QHash<QPair<int,int>, int> edgeCount;
-    edgeCount.reserve(nTris * 3);
-
-    auto addIfAbsent = [](QVector<int> &list, int val) {
-        if (!list.contains(val)) list.append(val);
-    };
-
-    for (int t = 0; t < nTris; t++)
-    {
-        int v[3] = {
-            mesh.triangles[t * 3],
-            mesh.triangles[t * 3 + 1],
-            mesh.triangles[t * 3 + 2]
-        };
-
-        for (int i = 0; i < 3; i++)
+        QVector<int> nextFree = triangleStart;
+        int *next = nextFree.data();
+        int *sorted = vertexTriangles.data();
+        for (qsizetype corner = 0; corner < cornerCount; corner++)
         {
-            vertexTriangles[v[i]].append(t);
-
-            int a = v[i], b = v[(i + 1) % 3];
-            addIfAbsent(vertexNeighbours[a], b);
-            addIfAbsent(vertexNeighbours[b], a);
-
-            QPair<int,int> edge(qMin(a,b), qMax(a,b));
-            edgeCount[edge]++;
+            sorted[next[triangles[corner]]++] = static_cast<int>(corner / 3);
         }
     }
 
-    for (auto it = edgeCount.constBegin(); it != edgeCount.constEnd(); ++it)
-    {
-        if (it.value() == 1)
+    neighbourStart.fill(0, static_cast<qsizetype>(nVerts) + 1);
+    isBoundary.fill(false, nVerts);
+
+    // Raw pointers, taken before the threads start: a QVector may detach when written through
+    const int *firstTriangle = triangleStart.constData();
+    const int *sortedTriangles = vertexTriangles.constData();
+    int *starts = neighbourStart.data();
+    bool *boundary = isBoundary.data();
+    QVector<Range> ranges = makeRanges(nVerts);
+
+    // Count the neighbours (parallel)
+    QtConcurrent::blockingMap(ranges, [&](const Range &r) {
+        QVarLengthArray<int, 32> found;
+        QVarLengthArray<int, 32> edgeUses;
+        for (int v = r.begin; v < r.end; v++)
         {
-            isBoundary[it.key().first]  = true;
-            isBoundary[it.key().second] = true;
+            listNeighbours(v, triangles, sortedTriangles + firstTriangle[v], firstTriangle[v + 1] - firstTriangle[v],
+                           found, edgeUses, boundary[v]);
+            starts[v + 1] = static_cast<int>(found.size());
         }
+    });
+
+    for (int v = 0; v < nVerts; v++)
+    {
+        starts[v + 1] += starts[v];
     }
+
+    // Store them (parallel)
+    neighbours.resize(starts[nVerts]);
+    int *stored = neighbours.data();
+    QtConcurrent::blockingMap(ranges, [&](const Range &r) {
+        QVarLengthArray<int, 32> found;
+        QVarLengthArray<int, 32> edgeUses;
+        bool onBoundary = false;
+        for (int v = r.begin; v < r.end; v++)
+        {
+            listNeighbours(v, triangles, sortedTriangles + firstTriangle[v], firstTriangle[v + 1] - firstTriangle[v],
+                           found, edgeUses, onBoundary);
+            std::copy(found.cbegin(), found.cend(), stored + starts[v]);
+        }
+    });
 }
 
 // ============================================================================
@@ -348,6 +396,9 @@ static void taubinPass(QVector<float> &vertices, QVector<float> &delta,
                        const QVector<Range> &ranges)
 {
     Q_UNUSED(nVerts)
+    const int *neighbourStart = adj.neighbourStart.constData();
+    const int *neighbours = adj.neighbours.constData();
+
     // Pass 1: compute deltas (parallel, read-only access to vertices[])
     // No need to zero delta first — boundary vertices are skipped in pass 2,
     // so stale values for those entries are never read.
@@ -356,13 +407,15 @@ static void taubinPass(QVector<float> &vertices, QVector<float> &delta,
         {
             if (adj.isBoundary[v]) continue;
 
-            const QVector<int> &neighbours = adj.vertexNeighbours[v];
-            int degree = neighbours.size();
+            const int first = neighbourStart[v];
+            const int end = neighbourStart[v + 1];
+            const int degree = end - first;
             if (degree == 0) continue;
 
             float sumX = 0.0f, sumY = 0.0f, sumZ = 0.0f;
-            for (int n : neighbours)
+            for (int i = first; i < end; i++)
             {
+                const int n = neighbours[i];
                 sumX += vertices[n * 3];
                 sumY += vertices[n * 3 + 1];
                 sumZ += vertices[n * 3 + 2];
