@@ -523,19 +523,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
                 }
                 else
                 {
-                    QString fname;
-                    fname = QString(QString(TESTDUMPLOCATION) + "cdump_%1_%2_a")
-                            .arg(p, 3, 10, QChar('0')).arg(SlicePointer, 3, 10, QChar('0'));
-                    thisobj->compressedslices[SlicePointer]->dump(fname);
-                    fname = QString(QString(TESTDUMPLOCATION) + "cdump_%1_%2_b")
-                            .arg(p, 3, 10, QChar('0')).arg(SlicePointer, 3, 10, QChar('0'));
-                    s->dump(fname);
-                    fname = QString(QString(TESTDUMPLOCATION) + "cdump_%1_%2_d")
-                            .arg(p, 3, 10, QChar('0')).arg(SlicePointer, 3, 10, QChar('0'));
-                    thisobj->compressedslices[SlicePointer]->merge(s, fname);
-                    fname = QString(QString(TESTDUMPLOCATION) + "cdump_%1_%2_c")
-                            .arg(p, 3, 10, QChar('0')).arg(SlicePointer, 3, 10, QChar('0'));
-                    thisobj->compressedslices[SlicePointer]->dump(fname);
+                    thisobj->compressedslices[SlicePointer]->merge(s);
                     delete s;
                 }
                 SlicePointer++;
@@ -1004,7 +992,7 @@ void SPVReader::version6Plus(QString filename)
                             }
                             else
                             {
-                                o->compressedslices[ThisSlice]->merge(newslice, QString(TESTDUMPLOCATION) + "test.bmp");
+                                o->compressedslices[ThisSlice]->merge(newslice);
                                 delete newslice;
                                 //qDebug() << "h2";
                             }

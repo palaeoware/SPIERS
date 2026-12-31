@@ -45,9 +45,6 @@ class MainWindow;
 
 #define READTHEDOCS "https://spiersview.readthedocs.io/"
 
-// Test file location
-#define TESTDUMPLOCATION "C:/SPIERSview_test/"
-
 //SPIERSview defines
 #define GRIDSIZE 32
 #define SCALE 2

@@ -31,8 +31,7 @@ public:
     CompressedSlice(SVObject *parent, bool isEmpty);
     ~CompressedSlice();
 
-    void merge(CompressedSlice *slice, QString filename);
-    void dump(QString filename);
+    void merge(CompressedSlice *slice);
     void getFullData(unsigned char *);
 
     unsigned char *data;
