@@ -16,6 +16,7 @@
  */
 
 #include <QtWidgets/QApplication>
+#include "livelink.h"
 #include "../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../SPIERScommon/src/customstyletheme.h"
 #include "settingsimpl.h"
@@ -324,6 +325,16 @@ void MainWindow::StartTimer_fired()
 
     //Get Filename
     DisableRenderCommands();
+
+    if (!linkName.isEmpty()) // started by SPIERSedit, which sends the model
+    {
+        ui->OutputLabelOverall->setText("Waiting for SPIERSedit");
+        m_liveLink = new LiveLink(this);
+        if (m_liveLink->open(linkName)) return;
+        QMessageBox::warning(this, "Can't connect", "SPIERSedit could not be reached. It may have been closed.");
+        QCoreApplication::quit();
+        return;
+    }
 
     if (fname == "") //no filename provided
     {
@@ -2028,7 +2039,14 @@ void MainWindow::EnableRenderCommands()
     ui->action8x->setEnabled(true);
     ui->action16x->setEnabled(true);
 
+    m_isEnablingRenderCommands = true;
     qApp->processEvents();
+    m_isEnablingRenderCommands = false;
+}
+
+bool MainWindow::isEnablingRenderCommands() const
+{
+    return m_isEnablingRenderCommands;
 }
 
 /**

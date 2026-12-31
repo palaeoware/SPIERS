@@ -146,7 +146,7 @@ dataset, such as `examples/SPIERSedit/TestCube_1pxTo1mm.zip`, and check each ste
 10. Leave the program idle for 5 minutes with a project open: autosave and the undo timer run without errors.
 
 `SPIERSedit/tests/slicecomposer/slicecomposer.pro` builds `tst_slicecomposer` (no widgets, about two seconds) the way shown below for
-`tst_surfacing`: acceptance tests of `SliceComposer` and `OutputModel`, what the SPV export is made of.
+`tst_surfacing`: acceptance tests of `SliceComposer` and `OutputModel`, what the SPV export and the live link are made of.
 
 ## SPIERSview Surfacing Tests
 
@@ -160,7 +160,7 @@ mkdir -p ~/spiers-build/surfacing && cd ~/spiers-build/surfacing
 cmd //c "$Q" qmake "$PRO" && cmd //c "$Q" spiersmake 8 && PATH="$(cygpath -u "$QTDIR")/bin:$PATH" bin/tst_surfacing.exe -o result.txt,txt; cat result.txt
 ```
 
-What must hold: vertices belong to slabs, in-plane ones numbered first (a later live link splices edited slices in by relying on it).
+What must hold: vertices belong to slabs, in-plane ones numbered first (the live link splices edited slices in by relying on it).
 
 `SPIERSview/tests/surfacepatches/surfacepatches.pro` builds `tst_surfacepatches` in the same way: tests of `SurfacePatches`, which works out the normals and cuts
 the surface into patches for the graphics card. The normals must be bit-identical to one thread going through the triangles in order. An object keeps

@@ -35,7 +35,6 @@
 #include "processing/curves.h"
 
 #include <QtConcurrent/QtConcurrentMap>
-#include <QFileInfo>
 #include <QProcess>
 #include <QMutexLocker>
 #include <QVarLengthArray>
@@ -587,7 +586,7 @@ void ExportSPV::run(Project &project, int flag)
         showMessageBox("Nothing to Export!");
         return;
     }
-    const QString outputfile = flag < 2 ? m_progress.askOutputFile() : QFileInfo(project.slices().files.at(0)).path() + QStringLiteral("/") + project.settingsFileName() + QStringLiteral("/temp.spv");
+    const QString outputfile = m_progress.askOutputFile();
     if (outputfile == "" || !writeTo(project, outputfile, true)) return;
 
     if (flag > 0)

@@ -122,6 +122,7 @@ int main(int argc, char **argv)
     TestEditing editing;
     TestGeneration generation;
     TestExport exportTests;
+    TestLiveLink liveLink;
     TestSpeFile speFile;
     TestFailures failureTests;
     TestConcurrency concurrency;
@@ -140,6 +141,7 @@ int main(int argc, char **argv)
         {QStringLiteral("Editing"), &editing, true},
         {QStringLiteral("Generation"), &generation, true},
         {QStringLiteral("Export"), &exportTests, true},
+        {QStringLiteral("LiveLink"), &liveLink, true},
         {QStringLiteral("SpeFile"), &speFile, true},
         {QStringLiteral("Failures"), &failureTests, true},
         {QStringLiteral("Concurrency"), &concurrency, true},

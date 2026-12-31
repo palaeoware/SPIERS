@@ -19,6 +19,8 @@
 #define SPVREADER_H
 
 #include <QString>
+
+#include <functional>
 #include <QProgressBar>
 #include <QLabel>
 
@@ -36,6 +38,9 @@ public:
     SPVReader();
     bool processFile(QString filename);
     int processFileReplacement(QString filename, int spvIndex);
+
+    /// Called with the piece being read from an export of SPIERSedit, once its objects are there and before they are surfaced
+    std::function<void(SPV *)> objectsMade;
 
 private:
     bool m_isOpeningPart; /// The file is cut short and the user chose to open what is there

@@ -435,7 +435,10 @@ to SPIERSview for viewing in three dimensions. At the simplest level
 this is done by using the *View in SPIERSview* command on the *Output*
 menu - *F12* is the keyboard shortcut. This command initiates an export
 (which may take an appreciable amount of time), then launches SPIERSview
-on the exported file. SPIERSview has a separate manual.
+on the exported file. SPIERSview has a separate manual. For as long as
+both programs stay open the model in SPIERSview then follows your work:
+it is updated after each brush stroke (see *Live link* in the *Output*
+section).
 
 For a much faster, in-editor check of a reconstruction's shape - without
 performing a full export - see the *3D Preview* panel (*F10*), introduced

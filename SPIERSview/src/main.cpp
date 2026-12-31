@@ -139,7 +139,11 @@ int main(int argc, char *argv[])
 
     QStringList args = app.arguments();
     fname = "";
-    if (args.count() > 1)
+    if (args.count() > 2 && args[1] == "--link")
+    {
+        linkName = args[2];
+    }
+    else if (args.count() > 1)
     {
         fname = args[1];
     }
@@ -163,7 +167,8 @@ int main(int argc, char *argv[])
                      &mainWindow, &MainWindow::releaseStartup,
                      Qt::QueuedConnection);
     QTimer::singleShot(15000, &mainWindow, &MainWindow::releaseStartup);
-    netModule->checkForNew();
+    if (linkName.isEmpty()) netModule->checkForNew();
+    else QTimer::singleShot(0, &mainWindow, &MainWindow::releaseStartup); // SPIERSedit is waiting, and has checked itself
 
     return app.exec();
 }
@@ -291,6 +296,8 @@ int main(int argc, char *argv[])
         }
     }
 
+    if (argc == 3 && QString(argv[1]) == "--link") linkName = argv[2];
+
     app.processEvents();
     app.processEvents();
 
@@ -315,7 +322,8 @@ int main(int argc, char *argv[])
                      &mainWindow, &MainWindow::releaseStartup,
                      Qt::QueuedConnection);
     QTimer::singleShot(15000, &mainWindow, &MainWindow::releaseStartup);
-    netModule->checkForNew();
+    if (linkName.isEmpty()) netModule->checkForNew();
+    else QTimer::singleShot(0, &mainWindow, &MainWindow::releaseStartup); // SPIERSedit is waiting, and has checked itself
 
     return app.exec();
 }

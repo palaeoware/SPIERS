@@ -284,6 +284,36 @@ private:
 
 /**
  *
+ * The live link to SPIERSview (F12), with a stand-in for SPIERSview in this
+ * process: what it holds must be what an export would write.
+ *
+ **/
+class TestLiveLink : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+    void editsArrive_data();
+    void editsArrive();
+    void changesCollectWhileTheViewerIsBusy();
+    void looksAndActivation();
+    void newBuildIsExported();
+    void largeUpdatesAreSentInParts();
+    void exportWaitsForTheFile();
+    void linkEnds();
+    void otherVersionIsRefused();
+    void channelKeepsMessagesWhole();
+    void messagesReadBack();
+
+private:
+    int m_projects = 0; /// Projects made so far, for their names
+};
+
+/**
+ *
  * Stress tests for the background threads that read the project globals:
  * the 3D preview builder thread and the QtConcurrent export workers.
  *

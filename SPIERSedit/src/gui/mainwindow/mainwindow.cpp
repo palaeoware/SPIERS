@@ -16,6 +16,7 @@
  */
 
 #include "project/curve.h"
+#include "gui/mainwindow/livelink.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/mainwindow/commandstep.h"
 #include "../../../../SPIERScommon/src/crashdetector.h"
@@ -127,6 +128,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
         QMessageBox::warning(this, "Problem opening file", "Couldn't load segment image, oh dear!  " + file + "\nWill try again - perhaps you can fix the file?");
     });
     setupUi(this);
+    m_liveLink = new LiveLink(this);
     mainToolboxPanel->setMainWindow(this);
     masksPanel->setMainWindow(this);
     segmentsPanel->setMainWindow(this);
@@ -758,6 +760,8 @@ MainWindow::~MainWindow()
 {
     const ProjectPtr project = requireProject();
     if (guiState().active()) writeProjectFile(*project);
+    delete m_liveLink; //its timer and thread stop before the project goes
+    m_liveLink = nullptr;
     saveAppSettings();
     saveChangedSliceData(*project, project->currentFile());
     resolveHeldWrites();

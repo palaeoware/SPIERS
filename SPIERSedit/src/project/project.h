@@ -452,6 +452,15 @@ public:
     void clearAllDirtyFlags();
     /// One dirty flag per working slice file, all set: every slice is redrawn
     void resetFilesDirty();
+    /**
+     *
+     * The working slices marked by setFileDirty() since the last call: their
+     * own contents changed (the live link to SPIERSview sends them).
+     * resetFilesDirty() is not among them: it says that how slices are shown
+     * or exported changed.
+     *
+     **/
+    QSet<int> takeChangedSlices();
 
     // ---- Count Accessors (objects group) ----
 
@@ -769,6 +778,7 @@ private:
     ProjectSlices m_slices;
     /// Dirty flags for each slice file (true if needs re-rendering)
     QList<bool> m_filesDirty;
+    QSet<int> m_changedSlices; /// See takeChangedSlices()
     /// Current slice being edited (index into Files list)
     int m_currentFile;
 

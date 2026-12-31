@@ -120,7 +120,7 @@ SPIERS_TEST_WRITE_DELAY_MS=20 SPIERS_TEST_CACHE_MB=0 $S/runtests.sh slow --suite
 SPIERS_STRESS_ROUNDS=10 $S/runtests.sh soak --suite Concurrency
 $S/runtests.sh bench --suite Benchmarks -iterations 10
 ```
-The suites are `ProjectLifecycle`, `Editing`, `Generation`, `Export`, `SpeFile`, `Failures`, `Concurrency` (all run
+The suites are `ProjectLifecycle`, `Editing`, `Generation`, `Export`, `LiveLink`, `SpeFile`, `Failures`, `Concurrency` (all run
 by default), `Benchmarks` and `RealData` (only when named). `tst_projectunit` is run from
 `$SPIERS_BUILD_DIR/tests/projectunit/bin`.
 
@@ -151,6 +151,8 @@ git status SPIERSedit/tests/editcore/golden    # keep only the new file; git che
 
 ## Test pitfalls
 
+- Run one `tst_editcore` at a time: every run swaps the developer's settings and puts them back from the same backup file, so two at once
+  can leave test values in the real settings.
 - `makeUndo()` stores a step only if something is marked dirty: set the dirty flag (for example
   `setMasksUndoDirty(true)`) before the action a test wants to see in the undo history.
 - Mouse panning in a test does nothing at the default zoom: zoom in first so the view can scroll.

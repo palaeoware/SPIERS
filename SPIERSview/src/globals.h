@@ -118,6 +118,7 @@ extern QSurfaceFormat surfaceFormat;
 extern QOpenGLBuffer cubeBuffer;
 extern QScreen *currentScreen;
 extern QString fname;
+extern QString linkName;
 extern QString currentfile;
 extern QStringList infoComments;
 extern QStringList infoReference;

@@ -496,6 +496,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
 
         thisspv->ComponentObjects[i]->gotdefaultmatrix = true;
     }
+    if (objectsMade) objectsMade(thisspv);
 
     // Handle stretch array (v2+ only)
     double *stretches = reinterpret_cast<double *>(malloc((static_cast<unsigned long long>(filesused) + 1) * sizeof(double)));

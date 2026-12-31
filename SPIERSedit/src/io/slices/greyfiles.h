@@ -31,7 +31,8 @@ extern void loadSegmentImage(Project &project, int fnum, int seg);
 extern void saveSegmentImage(Project &project, int fnum, int seg);
 /// Segment @p seg of slice @p fnum of @p project as a separate image, without touching its grey arrays.
 /// For other threads: @p workingFolder is the project's settings file name, read on the GUI thread; no dialogs
-extern QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum, int seg);
+/// With @p askUser (GUI thread only) a file that cannot be read is reported and tried again, as in loadSegmentImage(); otherwise it is blank
+extern QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum, int seg, bool askUser = false);
 /// Called when a segment image of the shown slice cannot be read, with its file; the loader then reads it again, until it loads. Without one, the segment is blank.
 void setSegmentImageLoadFailedHandler(const std::function<void(const QString &file)> &handler);
 /// Writes @p greydata as segment @p seg of source slice @p fnum at once (.bmp, or .png when compressed), without the cache

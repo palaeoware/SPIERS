@@ -72,6 +72,7 @@ QSurfaceFormat surfaceFormat;
 QOpenGLBuffer cubeBuffer;
 QScreen *currentScreen;
 QString fname; //filename passed in argv
+QString linkName; //name of the live link, if SPIERSedit started the program with "--link NAME"
 QString currentfile; //SPV file being processed at moment (used for status)
 QString stlHash;
 QStringList infoComments;

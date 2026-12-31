@@ -10,7 +10,7 @@ SPIERSview uses a single-document model - it only views one file at
 once. To view another files you simply open multiple copies of the
 program, and to close a file you close the program.
 
-SPIERSview can be launched in one of two ways
+SPIERSview can be launched in one of three ways
 
 1) Launching the SPIERSview program directly: this will bring up a
 dialog allowing you to select the file you want to load. If you cancel
@@ -18,6 +18,13 @@ the load dialog, the program will close.
 
 2) (Recommended) Double-clicking a '.spv', '.spvf', '.vaxml' or '.sp2'
 file will launch SPIERSview on this data.
+
+3) The *View in SPIERSview* command (*F12*) of SPIERSedit: this opens
+the dataset being edited, and links the two programs. The model in
+SPIERSview is then updated as you work in SPIERSedit (see the *Output*
+section of the SPIERSedit manual). While linked, *Save Memory* is not
+available. When SPIERSedit is closed the model stays open, as if it had
+been opened from a file.
 
 Initial processing
 ------------------

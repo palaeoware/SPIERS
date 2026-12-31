@@ -481,8 +481,30 @@ The current `.spe` format lives in `io/spe/`:
 See the "SPE File Format Compatibility Policy" in `CLAUDE.md` / `AGENTS.md`: new data in a tagged chunk, never
 reorder, a file without chunks written as before.
 
+## SPV export and the live link to SPIERSview
+
+- `OutputModel` (`io/outputmodel`) is a copy of what an export is made of (output objects, settings, geometry, which segments are
+  on), free of `Project`; it also writes the file. `SliceComposer` (`io/slicecomposer`) works out one output slice from copies of its
+  working slices: `compose()` may run on any thread, `setWorkingSlice()` uses `blockingMap` and must not run on a pool thread.
+  Export and link share both, at the same compression, so an unchanged slice has equal bytes. The legacy exporter does not.
+- `OutputObject::exportedSlices` holds the slices from the last export; the next one makes only those whose working slices are dirty.
+- F12 (`MainWindow::liveLink()`, `gui/mainwindow/livelink`): starts SPIERSview with `--link NAME`, exports to `temp.spv`, then every
+  150 ms looks for changes unless the editor is busy. `Project::setFileDirty(n, true)` notes a changed slice for
+  `takeChangedSlices()`; `resetFilesDirty()` does not (it means "redraw or export all again"). New code that changes a slice's
+  images, masks or segment curves must mark it with `setFileDirty()`, or SPIERSview misses it.
+- A different `OutputModel::isSameBuildAs()` exports the whole again once it has stayed the same for a second, without saving the
+  project. Switching segments on or off is not a new build (user's decision): new slices use the segments that were on.
+- The GUI thread reads a changed slice, a thread of its own composes it. One message is unanswered at a time; meanwhile changed
+  slices collect, each once, so nothing queues up however long SPIERSview takes. `temp.spv` is never written while SPIERSview reads it.
+- Messages: `SPIERScommon/src/linkmessages.h`. Change `LINK_PROTOCOL_VERSION` when they change. SPIERSview's end is
+  `SPIERSview/src/livelink`: it deals with a message only when idle, since many of its commands process events part-way.
+- Tests: the `LiveLink` suite (a stand-in viewer in the test process must hold what a fresh export writes) and
+  `tests/slicecomposer` (`tst_slicecomposer`, written from the specification by someone other than the author).
+
 ## Known pre-existing quirks (do not fix silently)
 
 These are left unfixed on purpose. Fixing one changes behaviour (and, where a test is named, a golden file),
 so agree it with the user first and fix it in its own commit:
+- Exported slices have a blank border so that surfaces are closed, but the last row but one is blanked instead of the last
+  (`SliceComposer::compose()`): an object touching the bottom edge is open there. Every golden export file would change.
 - The polynomial colour code (`calcPoly`) has an RGB slip; it only runs for old projects with a fitted polynomial.

@@ -51,6 +51,7 @@ SOURCES += src/main.cpp \
     src/scalegridoverlay.cpp \
     src/spvfilecheck.cpp \
     src/spvreader.cpp \
+    src/livelink.cpp \
     src/svobject.cpp \
     src/spv.cpp \
     src/blenderbridge.cpp \
@@ -69,6 +70,8 @@ SOURCES += src/main.cpp \
     src/aboutdialog.cpp \
     src/gl3widget.cpp \
     ../SPIERScommon/src/netmodule.cpp \
+    ../SPIERScommon/src/linkchannel.cpp \
+    ../SPIERScommon/src/linkmessages.cpp \
     ../SPIERScommon/src/updatedialog.cpp \
     ../SPIERScommon/src/semanticversion.cpp \
     ../SPIERScommon/src/prereleasecomponent.cpp \
@@ -103,6 +106,7 @@ HEADERS += src/mainwindow.h \
     src/scalegridoverlay.h \
     src/spvfilecheck.h \
     src/spvreader.h \
+    src/livelink.h \
     src/svobject.h \
     src/spv.h \
     src/blenderbridge.h \
@@ -122,6 +126,8 @@ HEADERS += src/mainwindow.h \
     src/gl3widget.h \
     src/main.h \
     ../SPIERScommon/src/netmodule.h \
+    ../SPIERScommon/src/linkchannel.h \
+    ../SPIERScommon/src/linkmessages.h \
     ../SPIERScommon/src/updatedialog.h \
     ../SPIERScommon/src/semanticversion.h \
     ../SPIERScommon/src/prereleasecomponent.h \

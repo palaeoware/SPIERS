@@ -30,7 +30,7 @@ extern void loadMasks(Project &project, int fnum);
 /// Queues the project's mask buffer for writing as working slice @p fnum's masks and caches it
 extern void saveMasks(Project &project, int fnum);
 /// The masks of slice @p fnum of @p project as a separate array, without touching its mask buffer (as readSegmentImage())
-extern QByteArray readMasks(Project &project, const QString &workingFolder, int fnum);
+extern QByteArray readMasks(Project &project, const QString &workingFolder, int fnum, bool askUser = false);
 /// Reads the masks file of source slice @p fnum into @p array, without the cache (expected @p expectedsize bytes uncompressed)
 extern WorkingFileRead readMasksFileDirect(Project &project, int fnum, int expectedsize, QByteArray *array);
 /// Writes @p array as the masks file of source slice @p fnum at once, without the cache

@@ -179,6 +179,32 @@ option, and the normal one to use, as once the file has been rendered by
 SPIERSview the latter program can then save a copy elsewhere if this is
 required.
 
+*Live link*: The SPIERSview window opened by *View in SPIERSview* stays
+linked to SPIERSedit until either program is closed, or another dataset
+is opened in SPIERSedit.
+
+- After each brush stroke, *Undo*, *Redo* or generation, only the slices
+  that changed are sent, and only the surface near them is made again.
+  You can carry on painting while SPIERSview catches up.
+- Changes to the names, keys and colours of output objects are passed on
+  too.
+- A change to what the output is made of (adding, deleting, showing or
+  hiding output objects, changing their masks or segments, or the
+  settings in the *Settings* tab) exports the whole model again, about a
+  second after the last such change. If you stop that export (*Escape*),
+  it is not tried again until the output is changed again or you use
+  *View in SPIERSview*.
+- Turning segments on or off does not change the linked model. Use *View
+  in SPIERSview* again to see it with the segments that are on now.
+- Using *View in SPIERSview* again refreshes the whole model in the same
+  window, and brings that window to the front.
+- Objects keep the position, visibility, transparency, smoothing and
+  island removal you gave them in SPIERSview. Updates are quickest for
+  objects with no smoothing, island removal or reduced fidelity:
+  otherwise the whole object has to be processed after every stroke.
+
+The link is not available with the old export code (below).
+
 *Old export code*: An older version of the Export system is available;
 this can be activated (for all three of the above commands) by ticking
 the *Use Old Exporting Code* option in the *Output* menu. With this

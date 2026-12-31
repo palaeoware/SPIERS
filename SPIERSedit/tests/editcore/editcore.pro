@@ -55,6 +55,7 @@ SOURCES += \
     tst_export.cpp \
     tst_failures.cpp \
     tst_generation.cpp \
+    tst_livelink.cpp \
     tst_projectlifecycle.cpp \
     tst_realdata.cpp \
     tst_spefile.cpp

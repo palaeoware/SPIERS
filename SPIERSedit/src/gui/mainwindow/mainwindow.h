@@ -37,6 +37,7 @@
 
 #include <memory>
 
+class LiveLink;
 class MLInterface;
 class UndoEvent;
 class UndoHistoryPanel;
@@ -116,6 +117,8 @@ public:
     /// The pixel work of the CommandStep that is open (empty when none is)
     CommandSliceWork &commandSliceWork();
     MLInterface *mlInterface() const;
+    /// The live link to SPIERSview (F12)
+    LiveLink *liveLink() const;
 
     bool applyMaskFloodFill(int x, int y, int maskId);
     bool maskFloodFillForAllClicks() const;
@@ -626,6 +629,7 @@ private:
     CommandSliceWork m_commandSliceWork;    /// Pixel work of the open CommandStep (see commandSliceWork())
 
     ProjectManager *m_projectManager;    /// Project manager singleton — owns current project data.
+    LiveLink *m_liveLink = nullptr; /// See liveLink()
     std::unique_ptr<MLInterface> m_mlInterface; /// Machine-learning generation, made in the constructor if OpenCV works
 
 private:

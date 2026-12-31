@@ -29,6 +29,8 @@
 #include <QThread>
 #include <QWriteLocker>
 
+#include <utility>
+
 /**
  *
  * Constructor: defaults match the initial values of the matching globals.
@@ -294,7 +296,14 @@ void Project::setFileDirty(int fileIndex, bool dirty)
     if (fileIndex >= 0 && fileIndex < m_filesDirty.size())
     {
         m_filesDirty[fileIndex] = dirty;
+        if (dirty) m_changedSlices.insert(fileIndex);
     }
+}
+
+QSet<int> Project::takeChangedSlices()
+{
+    QWriteLocker locker(&m_filesLock);
+    return std::exchange(m_changedSlices, {});
 }
 
 void Project::clearAllDirtyFlags()
@@ -1014,6 +1023,7 @@ void Project::clearLocked(QList<Segment *> *segments, QList<Mask *> *maskSetting
     QWriteLocker viewLocker(&m_viewLock);
 
     m_slices = ProjectSlices();
+    m_changedSlices.clear();
     m_filesDirty.clear();
     m_currentFile = 0;
 

@@ -114,18 +114,22 @@ public:
     bool buggedData;
     bool isSurfacing;
     bool isApplyingSlices = false; // applyQueuedSlices() is at work, perhaps processing events
+    int linkEntry = -1;    // its place in the list of the model SPIERSedit sent over the live link, or -1
+    int linkId = 0;        // SPIERSedit's number for it, the same from one model to the next
+    int linkResample = 0;  // its fidelity as SPIERSedit sent it
 
     MeshData localMesh;   // surface, before filters, of an object with no surfaceSlabs: imported, stored in the file, or from an old one
     MeshData finalMesh;   // surface after filters, for the OBJ, FBX and Blender exports only: GetFinalPolyData() makes it
 
     void GetFinalPolyData();
 
+    bool isDrawnFromSlabs() const;
+
 private:
     MeshData unfilteredMesh() const;
     void keepOnlyCompressed();
     MeshData makeFinalMesh();
     SurfacePatches::VertexPlacer vertexPlacer() const;
-    bool isDrawnFromSlabs() const;
     void updateSurface(const QVector<int> &changedSlices);
     void showBounds(const double *limits);
     void MakePolyVerts(const int *surfaceVertices, int count, float *meshVertices) const;
