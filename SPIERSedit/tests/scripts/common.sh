@@ -8,6 +8,7 @@
 #                     tests are built in $SPIERS_BUILD_DIR/tests, the application in .../edit
 #   SPIERS_JOBS       parallel compile jobs [number of processors]
 #   QTDIR             Qt kit folder, the one holding bin/qmake [qmake found on PATH]
+#   SPIERS_PYTHON     Python 3 for the slot check [python on Windows, python3 elsewhere]
 # Windows (Git Bash) only, passed on to qtenv.bat:
 #   SPIERS_VCVARS     vcvars64.bat of Visual Studio [VS 2022 Community]
 #   SPIERS_JOM_DIR    folder holding jom.exe [C:/Qt/Tools/QtCreator/bin/jom]; nmake if missing
@@ -26,6 +27,11 @@ case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) SPIERS_WINDOWS=1 ;;
     *) SPIERS_WINDOWS=0 ;;
 esac
+
+# Python 3 for the checks in tools/refactor (python on Windows, python3 elsewhere)
+if [ -z "$SPIERS_PYTHON" ]; then
+    if [ "$SPIERS_WINDOWS" = 1 ]; then SPIERS_PYTHON=python; else SPIERS_PYTHON=python3; fi
+fi
 
 if [ -z "$SPIERS_JOBS" ]; then
     SPIERS_JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"

@@ -11,6 +11,7 @@
 # Steps, each printing one summary line (0 is success):
 #   build-tests    builds tst_projectunit and tst_editcore
 #   guard          no project lookup (requireProject(), currentProject()) outside gui/
+#   slots          every on_<object>_<signal>() slot names an object in a form (needs Python 3)
 #   unit           tst_projectunit
 #   NAME1, NAME2   tst_editcore twice (catches order and timing effects)
 #   NAMEcc         tst_editcore with SPIERS_CACHE_COMPRESSION=1
@@ -21,7 +22,7 @@
 #   eol            changed files that are not LF (must list nothing)
 # Set SPIERS_SKIP_BENCHMARKS=1 to leave the benchmarks out. Settings: see common.sh.
 #
-# A clean run shows build-tests=0, guard=0, unit=0, five exit=0 lines, build-app=0 and eol=0,
+# A clean run shows build-tests=0, guard=0, slots=0, unit=0, five exit=0 lines, build-app=0 and eol=0,
 # with no FAIL lines. Golden files must not change: `git status` afterwards shows only your edits.
 #------------------------------------------------------------------------------------------------
 
@@ -49,6 +50,16 @@ if [ -n "$LOOKUPS" ]; then
     FAILED=1
 else
     echo "guard=0"
+fi
+
+# 2b. Every automatic slot on_<object>_<signal>() still names an object in a form (a renamed object
+# disconnects its slot silently)
+SLOTS=$("$SPIERS_PYTHON" "$SPIERS_ROOT/tools/refactor/check_slot_names.py" "$SPIERS_ROOT/SPIERSedit/src" "$SPIERS_ROOT/SPIERSedit/ui" 2>&1)
+SLOTS_RC=$?
+echo "slots=$SLOTS_RC"
+if [ $SLOTS_RC -ne 0 ]; then
+    echo "$SLOTS" | grep -v "^note:"
+    FAILED=1
 fi
 
 # 3. Unit tests

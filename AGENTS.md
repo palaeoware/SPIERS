@@ -36,6 +36,7 @@ SPIERS/
 ├── resources/               # Root-level logos and icons
 ├── docs/                    # Sphinx documentation (per-app + root)
 ├── inno/                    # Windows installer scripts
+├── tools/refactor/          # Scripts for large mechanical changes (renames, naming passes, clean-ups)
 └── examples/                # Linux .desktop entry examples
 ```
 
@@ -150,7 +151,8 @@ Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
 - Class and file names match (`PaintBrush` in `paintbrush.h`, `SettingsDialog` in `settingsdialog.h`); dialogs end in `Dialog`, not `Impl`.
 - SPIERSedit sources are listed in `SPIERSedit/spierseditsources.pri`, shared by the application and the tests.
 - Regression tests: `SPIERSedit/tests/` (`tst_projectunit`, `tst_editcore` with golden files). See `.claude/rules/qmake-build.md`.
-  Build and run them with the scripts in `SPIERSedit/tests/scripts/` (`fullcheck.sh` is the full check; see `.claude/rules/spiersedit-testing.md`).
+  Build and run them with the scripts in `SPIERSedit/tests/scripts/` (`fullcheck.sh` is the full check; see `SPIERSedit/tests/README.md`
+  and `.claude/rules/spiersedit-testing.md`). Large mechanical changes use `tools/refactor/` (its README; skill `spiers-refactor-tools`).
 - Every window takes the program icon from the application (`qApp->setWindowIcon()` in the `MainWindow` constructor); dialogs need no icon of their own.
 
 ---

@@ -33,10 +33,15 @@ Run all of these after each change; a refactor passes only if all pass with no g
 - no project lookup outside `gui/` (the rule in `spiersedit-architecture.md`, "Pass the project in"). From
   `SPIERSedit/src` this prints nothing:
   `grep -rn "requireProject()\|currentProject()" app io processing undo ml project | grep -v ":[0-9]*: *\(//\|\*\)" | grep -v "^project/projectmanager\.\(h\|cpp\):"`;
+- every automatic slot `on_<object>_<signal>()` names an object in a form:
+  `python tools/refactor/check_slot_names.py SPIERSedit/src SPIERSedit/ui` (a renamed object silently disconnects
+  its slot);
 - the benchmarks twice. They swing with the machine's state (the second figure between about 55 and 110 ms);
   compare A/B runs on the same machine before blaming the code.
 
-`SPIERSedit/tests/scripts/fullcheck.sh` runs all of it (below).
+`SPIERSedit/tests/scripts/fullcheck.sh` runs all of it (below). People start from `SPIERSedit/tests/README.md`;
+this section has the detail. Large mechanical changes use the scripts in `tools/refactor/` (its README; the skill
+`spiers-refactor-tools`).
 
 ## The test scripts
 
@@ -82,6 +87,7 @@ A clean run prints, in order (the benchmark figures vary):
 ```
 build-tests=0
 guard=0
+slots=0
 unit=0
 Totals: N passed, 0 failed, 0 skipped, ...   (tst_projectunit)
 exit=0            (tst_editcore, first run)
@@ -122,6 +128,13 @@ Real datasets (`RealData`, never in the full check; 15-30 minutes):
 SPIERS_REALDATA_DIR='D:\datasets' QTEST_FUNCTION_TIMEOUT=3600000 SPIERS_TEST_TIMEOUT=7200 \
     SPIERSedit/tests/scripts/runtests.sh real --suite RealData
 ```
+
+On Windows qmake prints "'vswhere.exe' is not recognized" while configuring: harmless (it looks for Visual
+Studio itself; `vcvars64.bat` has already set it up).
+
+Every summary line comes from the real exit code: a build that fails prints `build-tests=2` (not 0) and the
+errors. `qtenv.bat` keeps the command outside any `( )` block for that reason; cmd lost the exit code there
+until 2026-12-31, when a broken build printed `build-tests=0`.
 
 Names hiding names (after renaming locals or members; MSVC only):
 ```bash

@@ -80,9 +80,13 @@ with the reasons.
 
 - **Delete the declaration to find the uses.** To move a global: add the accessor, delete the `extern`, let the
   compiler list every use, convert them. The same for renames and for making a member private.
-- **Scripted edits for repetitive changes**, with a compile-and-fix loop: a short Python script renames a name in
-  every file (skipping comments and strings), the build lists what it missed or broke, repeat. Keep each script's
-  map of old to new names in the commit message or the session notes.
+- **The tools are in `tools/refactor/`** (README with worked examples; Claude Code skill
+  `spiers-refactor-tools`): renaming by a map, renaming class members with a build-and-fix loop, the
+  clang-tidy naming chain, making members private, casts, commented-out code, logging categories and the
+  slot name check, with `selftest.py`. The points below say what each technique is for.
+- **Scripted edits for repetitive changes**, with a compile-and-fix loop: rename a name in every file (skipping
+  comments and strings), the build lists what it missed or broke, repeat. Keep each map of old to new names in
+  the commit message or the session notes.
 - **clang-tidy for local variable and parameter names.** `readability-identifier-naming` with `LocalVariableCase`
   and `ParameterCase` set to `camelBack` (prefixes `m_` and `g_` ignored), run per folder with `--export-fixes`, then
   the fixes merged, de-duplicated and applied a folder per commit. A `compile_commands.json` can be made from a qmake
@@ -99,7 +103,10 @@ with the reasons.
 - **Real data as an opt-in suite.** `RealData` runs the manual checklist on the user's datasets, copied first so the
   originals are never written. Found what synthetic data could not (an SPIERS 1.1 import, ML on a large stack).
 - **Test scripts**: `SPIERSedit/tests/scripts/` (`build.sh`, `runtests.sh`, `fullcheck.sh`), described in
-  `spiersedit-testing.md`. Copy and adapt them for the other programs.
+  `SPIERSedit/tests/README.md` and `spiersedit-testing.md`. Copy and adapt them for the other programs.
+- **Check that a check can fail.** A broken setup reports nothing too: the clang-tidy chain once reported no
+  names because clang-tidy never started, and `build.sh` once printed `build-tests=0` for a broken build.
+  Before trusting a new check, feed it something it must catch (a badly named local, a line of non-C++).
 
 ## 5. Pitfalls (each cost time once)
 

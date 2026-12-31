@@ -60,3 +60,7 @@ bin*/
 .DS_Store
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc

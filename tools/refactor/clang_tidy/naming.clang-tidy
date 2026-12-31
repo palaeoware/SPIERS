@@ -1,0 +1,8 @@
+# clang-tidy configuration for the naming pass: local variables and parameters in camelCase
+# (Palaeoware conventions). Members (m_...) and globals (g_...) are not touched.
+# Used by run_clang_tidy.sh through --config-file; see tools/refactor/README.md.
+Checks: '-*,readability-identifier-naming'
+CheckOptions:
+  readability-identifier-naming.LocalVariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.LocalVariableIgnoredRegexp: '^(m_|g_).*'
