@@ -174,10 +174,6 @@ QByteArray ExportSPV::expandGrid(QByteArray *grid, int awidth, int aheight)
     return newGrid;
 }
 
-// ============================================================
-// Legacy path helpers (used by RunLegacy / MeasureVols)
-// ============================================================
-
 void ExportSPV::makeMergeObject(Project &project, int *fullOutArrayCount, QByteArray *fullOutArray, QVector<double> *trigArray, int *trigCount, int parent, long long int asize, int filesused,
                                 int awidth,
                                 int aheight, QDataStream *out, QList<double> *stretches)

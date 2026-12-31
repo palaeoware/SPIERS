@@ -432,11 +432,15 @@ the window. A new panel created in code must be made before that loop runs, or b
 With no project open, the menus and panels that work on one are disabled (the form, and the end of the
 `MainWindow` constructor); `start()` enables them. A new one is disabled the same way
 (`TestProjectLifecycle::projectControlsWaitForAProject` lists them).
-A panel's width in its form (350 px, 180 px on the left) is a minimum only, raised to what its controls need
+A panel's width in its form (350 px, 120 px on the left) is a minimum only, raised to what its controls need
 (the larger font on wide screens): `makeDockScrollable()` removes the maximum from the dock and its contents, so the
 panels of a side share its width and fill it, and the user can drag a side wider (saved with the window layout in
 the `.spe`). Do not give a dock or its contents a maximum width again: a side widened by another panel then leaves
 a gap beside it (`TestProjectLifecycle::dockPanelsFillTheirColumn`).
+A side's minimum is the largest of its panels' minimums, tabbed ones included, so every panel on it must be able to
+go as narrow as its controls: keep form widths low (120 px on the left), no fixed minimum widths on group boxes, and
+no `MinimumExpanding` horizontal policy on a list or tree (it makes the list's preferred width, about 256 px, its
+minimum: the Slice Selector held the left side at 286 px until 2026; `TestProjectLifecycle::leftSideShrinksToItsWidestControls`).
 The separators between the sides and the slice view are drawn, show the resize cursor and are dragged by
 `QMainWindow::event()`: `MainWindow` must not override `event()` without passing events on to it (an override
 that called `QWidget::event()` left the sides fixed until 2026; `TestProjectLifecycle::dockSidesCanBeDraggedWiderAndNarrower`).

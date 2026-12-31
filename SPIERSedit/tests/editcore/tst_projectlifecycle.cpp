@@ -58,6 +58,7 @@
 #include <QDialogButtonBox>
 #include <QApplication>
 #include <QDockWidget>
+#include <QKeySequence>
 #include <QMouseEvent>
 #include <QMutexLocker>
 #include <QStyle>
@@ -82,6 +83,7 @@
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QScopeGuard>
 #include <QSettings>
 #include <QSlider>
@@ -474,6 +476,84 @@ void TestProjectLifecycle::dockSidesCanBeDraggedWiderAndNarrower()
         settle();
     }
     QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
+/**
+ *
+ * The left side can be made as narrow as the widest controls on it need
+ * (the Main Toolbox's), however many panels share it. Before, it stopped at
+ * 286 px: the slice list of the Slice Selector (tabbed behind the toolbox)
+ * would not go below its preferred width, and the toolbox and Undo History
+ * kept the 180 px of the form though their controls needed less.
+ *
+ **/
+void TestProjectLifecycle::leftSideShrinksToItsWidestControls()
+{
+    QString error;
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_left_side_width");
+    spec.slices = 3;
+    spec.seed = 101;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    MainWindow *window = Harness::window();
+    auto settle = []()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            QCoreApplication::processEvents();
+        }
+    };
+    settle();
+    QDockWidget *toolbox = window->dockWidget_Main;
+    QVERIFY(toolbox->isVisible() && window->dockWidgetArea(toolbox) == Qt::LeftDockWidgetArea);
+    QScrollArea *scrollArea = qobject_cast<QScrollArea *>(toolbox->widget());
+    QVERIFY(scrollArea != nullptr);
+    // What the toolbox's controls need, beside the scroll bar and the scroll area's frame
+    const int controlsNeed = scrollArea->widget()->minimumSizeHint().width() + scrollArea->verticalScrollBar()->sizeHint().width()
+                             + 2 * scrollArea->frameWidth();
+    // The panel on screen on the side (a panel tabbed behind another keeps an old width)
+    QDockWidget *shown = nullptr;
+    for (QDockWidget *dock : window->findChildren<QDockWidget *>())
+    {
+        if (dock->isVisible() && !dock->isFloating() && window->dockWidgetArea(dock) == Qt::LeftDockWidgetArea && !dock->visibleRegion().isEmpty())
+        {
+            shown = dock;
+            break;
+        }
+    }
+    QVERIFY(shown != nullptr);
+    const int startWidth = shown->width();
+    window->resizeDocks({shown}, {1}, Qt::Horizontal);
+    settle();
+    const int narrowest = shown->width();
+    window->resizeDocks({shown}, {startWidth}, Qt::Horizontal);
+    settle();
+    QVERIFY2(narrowest <= controlsNeed, qPrintable(QStringLiteral("the left side stops at %1 px; the toolbox's controls need %2 px")
+                                                     .arg(narrowest).arg(controlsNeed)));
+}
+
+/**
+ *
+ * Alt+F1 shows and hides the Undo History panel, as F1 to F9 do the other
+ * panels, and no other command has it.
+ *
+ **/
+void TestProjectLifecycle::undoHistoryPanelHasItsOwnShortcut()
+{
+    MainWindow *window = Harness::window();
+    const QKeySequence altF1(Qt::ALT | Qt::Key_F1);
+    QDockWidget *undoDock = window->findChild<QDockWidget *>(QStringLiteral("DockUndoHistory"));
+    QVERIFY(undoDock != nullptr);
+    QVERIFY(undoDock->toggleViewAction()->shortcuts().contains(altF1));
+    QStringList others;
+    for (QAction *action : window->findChildren<QAction *>())
+    {
+        if (action != undoDock->toggleViewAction() && action->shortcuts().contains(altF1))
+        {
+            others << action->text();
+        }
+    }
+    QVERIFY2(others.isEmpty(), qPrintable(QStringLiteral("Alt+F1 is also on: ") + others.join(QStringLiteral(", "))));
 }
 
 /**

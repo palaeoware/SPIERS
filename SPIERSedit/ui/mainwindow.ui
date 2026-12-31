@@ -559,13 +559,13 @@
    </property>
    <property name="minimumSize">
     <size>
-     <width>180</width>
+     <width>120</width>
      <height>428</height>
     </size>
    </property>
    <property name="maximumSize">
     <size>
-     <width>180</width>
+     <width>120</width>
      <height>524287</height>
     </size>
    </property>
@@ -590,13 +590,13 @@
     </property>
     <property name="minimumSize">
      <size>
-      <width>180</width>
+      <width>120</width>
       <height>400</height>
      </size>
     </property>
     <property name="maximumSize">
      <size>
-      <width>180</width>
+      <width>120</width>
       <height>16777215</height>
      </size>
     </property>
@@ -1090,13 +1090,13 @@ Interpreted Images:</string>
    </property>
    <property name="minimumSize">
     <size>
-     <width>180</width>
+     <width>120</width>
      <height>68</height>
     </size>
    </property>
    <property name="maximumSize">
     <size>
-     <width>180</width>
+     <width>120</width>
      <height>524287</height>
     </size>
    </property>
@@ -1124,13 +1124,13 @@ Interpreted Images:</string>
     </property>
     <property name="minimumSize">
      <size>
-      <width>180</width>
+      <width>120</width>
       <height>40</height>
      </size>
     </property>
     <property name="maximumSize">
      <size>
-      <width>180</width>
+      <width>120</width>
       <height>16777215</height>
      </size>
     </property>
@@ -1138,7 +1138,7 @@ Interpreted Images:</string>
      <item>
       <widget class="QListWidget" name="sliceSelectorList">
        <property name="sizePolicy">
-        <sizepolicy hsizetype="MinimumExpanding" vsizetype="MinimumExpanding">
+        <sizepolicy hsizetype="Expanding" vsizetype="MinimumExpanding">
          <horstretch>0</horstretch>
          <verstretch>0</verstretch>
         </sizepolicy>

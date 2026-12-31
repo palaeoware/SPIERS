@@ -42,7 +42,7 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>120</width>
+         <width>0</width>
          <height>100</height>
         </size>
        </property>
@@ -279,7 +279,7 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>158</width>
+         <width>0</width>
          <height>81</height>
         </size>
        </property>
@@ -349,7 +349,7 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>158</width>
+         <width>0</width>
          <height>81</height>
         </size>
        </property>
@@ -422,7 +422,7 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>158</width>
+         <width>0</width>
          <height>68</height>
         </size>
        </property>
@@ -493,7 +493,7 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>158</width>
+         <width>0</width>
          <height>51</height>
         </size>
        </property>

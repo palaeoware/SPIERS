@@ -92,6 +92,8 @@ private slots:
     void dockPanelsScrollRatherThanSquash();
     void dockPanelsFillTheirColumn();
     void dockSidesCanBeDraggedWiderAndNarrower();
+    void leftSideShrinksToItsWidestControls();
+    void undoHistoryPanelHasItsOwnShortcut();
     void projectControlsWaitForAProject();
     void panelTreeNameColumnsFillTheTree();
     void panelGetsItsHeightBackWhenShownAgain();
