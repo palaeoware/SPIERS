@@ -44,6 +44,13 @@ SPV::SPV(int Index, int version, int x, int y, int z)
     //qDebug()<<"Grid size is "<<GridSize;
     fullarray = nullptr;
     stretches = nullptr;
+    // Set by the SPV readers; a VAXML or SPVF model's piece keeps these
+    PixPerMM = 1.0;
+    SlicePerMM = 1.0;
+    SkewDown = 0.0;
+    SkewLeft = 0.0;
+    MirrorFlag = false;
+    bright = 0.0f;
 }
 
 /**

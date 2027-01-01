@@ -159,16 +159,8 @@ QStringList dumpModel(const QString &workFolder)
     {
         lines << QStringLiteral("piece %1: %2, version %3").arg(spv->index).arg(neutral(spv->filenamenopath)).arg(spv->FileVersion);
         lines << QStringLiteral("  dims %1 x %2 x %3, grid %4, size %5").arg(spv->iDim).arg(spv->jDim).arg(spv->kDim).arg(spv->GridSize).arg(spv->size);
-        if (isVaxmlMode)
-        {
-            // The VAXML reader's piece never sets these (uninitialised memory, a known bug): left out until fixed
-            lines << QStringLiteral("  pixPerMM, slicePerMM, skew and mirror not set (VAXML)");
-        }
-        else
-        {
-            lines << QStringLiteral("  pixPerMM %1, slicePerMM %2, skewDown %3, skewLeft %4, mirror %5")
-                  .arg(rounded(spv->PixPerMM), rounded(spv->SlicePerMM), rounded(spv->SkewDown), rounded(spv->SkewLeft), yesNo(spv->MirrorFlag));
-        }
+        lines << QStringLiteral("  pixPerMM %1, slicePerMM %2, skewDown %3, skewLeft %4, mirror %5")
+              .arg(rounded(spv->PixPerMM), rounded(spv->SlicePerMM), rounded(spv->SkewDown), rounded(spv->SkewLeft), yesNo(spv->MirrorFlag));
         QStringList stretches;
         if (spv->stretches != nullptr)
         {

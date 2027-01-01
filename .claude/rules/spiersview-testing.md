@@ -79,16 +79,13 @@ least three times before trusting a new golden: uninitialised memory shows up as
 
 ## Known pre-existing bugs (do not fix silently)
 
-Found by the first runs of `tst_viewcore`; left out of the goldens until the user agrees a fix (each in its own commit,
-with the golden change it brings):
+Found by the first runs of `tst_viewcore`. A bug found is left out of the goldens until the user agrees a fix (each in
+its own commit, with the golden change it brings). None is open.
 
 Fixed: a group's `SVObject::Colour` was never set (groups saved whatever was in memory); it starts at 0 0 0 since
 2027-01-01. Files saved before then (`tests/data/viewer/groups_v11.spv`, `groups_presurfaced.spv`) keep the random
-bytes they were saved with.
-
-Still open:
-- `SPV`'s constructor leaves `PixPerMM`, `SlicePerMM`, `SkewDown`, `SkewLeft`, `MirrorFlag` and `bright` unset; the
-  VAXML and SPVF readers never set them. The dump leaves them out in VAXML mode.
+bytes they were saved with. `SPV`'s constructor left `PixPerMM`, `SlicePerMM`, `SkewDown`, `SkewLeft`, `MirrorFlag` and
+`bright` unset, and the VAXML and SPVF readers never set them; since 2027-01-01 they start at 1, 1, 0, 0, no and 0.
 
 Behaviour the goldens pin that may be unintended (ask before changing): Import Replacement refuses any file read by
 `SPVReader::version5Below()` (SPIERSedit exports, version 1000 and up) as "format too old".

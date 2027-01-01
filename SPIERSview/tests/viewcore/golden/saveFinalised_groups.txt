@@ -74,7 +74,7 @@ quadric reduction no, show ball no, save memory no, auto resurface no
 [pieces] 1
 piece 0: , version 0
   dims 0 x 0 x 0, grid 1, size 0
-  pixPerMM, slicePerMM, skew and mirror not set (VAXML)
+  pixPerMM 1.0000, slicePerMM 1.0000, skewDown 0.0000, skewLeft 0.0000, mirror no
   stretches 
   objects 0 1 2 3
 [objects] 4

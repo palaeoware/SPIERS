@@ -75,7 +75,6 @@ connections (4 `SIGNAL()` left); `...Impl` to `...Dialog`; enums for int codes; 
 
 ## Open items for the user
 
-- The pre-existing bugs in `spiersview-testing.md` (uninitialised group colour and SPV fields): fix each in its own commit?
 - Whether Import Replacement should accept SPIERSedit exports (version 1000 and up), which it refuses as "too old".
 - Whether the shared test helpers (dialog responder, golden comparison) move to `SPIERScommon` (then SPIERSedit's full
   check runs too) or stay copied.
