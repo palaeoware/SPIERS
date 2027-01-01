@@ -1,0 +1,23 @@
+SPV fixtures written by SPIERSedit/tests/spvfixtures (make_spv_fixtures) with SPIERSedit's SPV writer.
+Voxel counts are of the voxels written, after downsampling.
+
+shapes.spv: A 16 voxel cube and a sphere of radius 7.5, one mm a voxel, no downsampling
+  48 x 40 voxels, 24 slices
+  object 0 "Cube": 4096 voxels
+  object 1 "Sphere": 1791 voxels
+
+groups.spv: A group (two separate blobs, a closed hollow box at 50% fidelity), a merged group (rod and plate), a hidden object
+  48 x 40 voxels, 20 slices
+  object 0 "Blobs": 250 voxels
+  object 1 "Hollow": 1360 voxels
+  object 2 "Merged": 576 voxels
+
+scaled.spv: 10 pixels and 4 slices a mm, skewed, uneven slice spacing, mirrored, XY downsampled by 2, slices 3 to 26 of 30 exported
+  30 x 22 voxels, 24 slices
+  object 0 "Box": 3300 voxels
+  object 1 "Ball": 564 voxels
+
+segments.spv: Objects made by segments rather than masks: a slab in the left half and a cylinder that outranks it; a switched off segment that would fill everything; Z downsampled by 2
+  48 x 40 voxels, 8 slices
+  object 0 "Slab": 4976 voxels
+  object 1 "Cylinder": 1182 voxels
