@@ -13,6 +13,11 @@ Decisions marked **(ask)** are the user's; ask with a recommendation before star
 - `SPIERSview/spiersviewsources.pri` shared by the application and the tests.
 - `tst_viewcore` (a scenario a process, golden files), fixtures written by SPIERSview itself (v11, presurfaced, SPVF,
   SP2, VAXML, a cut file), the scripts in `SPIERSview/tests/scripts`, `spiersview-testing.md`.
+- The dump watches every global that is not about the screen; `viewSettings` sets the saved view globals (colours,
+  grid, lighting, menu switches) away from their defaults and saves and reopens. Checked that the net fails: flipping
+  the mirror in `MakePolyVerts` and swapping two writer fields failed 45 of 52 rows.
+- Still to add before stage 2: a row for SPIERSview's end of the live link (`livelink.cpp`, which stage 2 rewrites):
+  play SPIERSedit through `LinkChannel` and `linkmessages` (send a model, then an edited slice) and dump.
 
 ## Stage 1: source folders **(ask: now or later)**
 
