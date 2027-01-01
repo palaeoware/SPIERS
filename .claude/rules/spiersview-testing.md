@@ -1,6 +1,6 @@
 # Changing SPIERSview Safely: Tests, Fixtures and Golden Files
 
-The SPIERSview safety net, made at the start of its refactor (branch `spiersview-foundation`, 2027). The method is
+The SPIERSview safety net, made at the start of its refactor (branch `foundation-cleanup`, 2027). The method is
 SPIERSedit's (`spiersedit-testing.md`, `refactoring-playbook.md`): baseline test first, golden files never change in a
 refactor, one coherent change per commit, the full check before every commit.
 

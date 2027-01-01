@@ -3,7 +3,7 @@
 Goal (user, 2027-01-01): refactor SPIERSview as SPIERSedit was (`refactoring-playbook.md`): one open project held by a
 project manager, almost every global replaced by a class that is passed in or reached through its owner, and a source
 folder layout like SPIERSedit's. Behaviour does not change: each stage is proved by `tst_viewcore` and its golden files
-(`spiersview-testing.md`). Branch: `spiersview-foundation` (from `foundation-cleanup`).
+(`spiersview-testing.md`). Branch: `foundation-cleanup` (stage 0 and 1 were made on `spiersview-foundation` and fast-forwarded into it).
 
 Decisions marked **(ask)** are the user's; ask with a recommendation before starting that stage.
 
@@ -54,6 +54,16 @@ scale ball, quadric reduction, the view matrix). One project can hold several pi
 one file a run today; the manager makes a fresh project for it (and for any later File > Open).
 Then move the globals in one group per commit, lowest risk first, baseline row first where no row sets a non-default
 value. Code outside `gui/` takes `Project &project`; GUI code looks it up once per function.
+
+Done so far:
+- `Project` (`project/project.h`, GUI thread only, no locks: SPIERSview's pool work is `blockingMap` waited for by the
+  GUI thread), `ProjectManager` (`project/projectmanager.h`, made by `MainWindow`'s constructor with a fresh project)
+  and `requireProject()`. `tst_projectunit` (`tests/projectunit`, no window) tests them.
+- The information fields (`ProjectInformation`, `Project::information()`), after the `information` baseline row.
+- Pass the project in, as SPIERSedit (user, 2027-01-01): a class or function outside `gui/` that needs the project takes
+  `Project &project` (`SPVReader`, `SPVWriter` and `VAXML` in their constructors, kept as `m_project`); only `gui/` code
+  calls `requireProject()`, once at the top of a function, and passes `*project` down.
+- The live link (`LiveLink`) drives the window throughout, so it moves to `gui/mainwindow/livelink`, as SPIERSedit's.
 
 ## Stage 3: view state and preferences **(ask: homes)**
 
