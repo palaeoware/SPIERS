@@ -221,9 +221,7 @@ QStringList dumpObjects()
     lines << QStringLiteral("[objects] %1").arg(SVObjects.count());
     for (SVObject *object : std::as_const(SVObjects))
     {
-        // A group's colour is never set (uninitialised memory, a known bug): left out until fixed
-        const QString colour = object->IsGroup ? QStringLiteral("(group: not set)")
-                               : QStringLiteral("%1 %2 %3").arg(object->Colour[0]).arg(object->Colour[1]).arg(object->Colour[2]);
+        const QString colour = QStringLiteral("%1 %2 %3").arg(object->Colour[0]).arg(object->Colour[1]).arg(object->Colour[2]);
         lines << QStringLiteral("object %1 \"%2\" key %3 colour %4%5").arg(object->Index).arg(object->Name, keyText(object->Key), colour,
                                                                            object->IsGroup ? QStringLiteral(" group") : QString());
         lines << QStringLiteral("  piece %1, inGroup %2, position %3, visible %4, expanded %5")

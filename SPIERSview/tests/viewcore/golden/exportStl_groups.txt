@@ -44,7 +44,7 @@ piece 0: , version 0
   stretches 
   objects 0 1 2 3
 [objects] 4
-object 0 "Pair" key none colour (group: not set) group
+object 0 "Pair" key none colour 0 0 0 group
   piece -1, inGroup -1, position 0, visible yes, expanded no
   resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
   dirty yes, triangles 0, voxels 0, buggedData no, polyDataCompressed no

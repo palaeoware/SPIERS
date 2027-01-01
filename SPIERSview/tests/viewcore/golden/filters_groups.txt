@@ -35,7 +35,7 @@ object 2 "Merged" key none colour 150 90 200
   slabs 22: 712 vertices (360 in plane), 1416 triangles, 576 voxels, vertices 26f8151872d527f5, triangles b8419f8dd4425b7c
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
   final mesh 358 vertices, 708 triangles, vertices 42789bf27b6da23a, normals da39a3ee5e6b4b0d, triangles 8722a90e4ed8a84c
-object 3 "Pair" key none colour (group: not set) group
+object 3 "Pair" key none colour 0 0 0 group
   piece -1, inGroup -1, position 0, visible yes, expanded no
   resample 50 type 0, smoothing 2, islands 2, transparency 0, shininess 2, scale 1.0000
   dirty yes, triangles 0, voxels 0, buggedData no, polyDataCompressed no

@@ -24,7 +24,7 @@ object 1 "Sphere" key S colour 60 200 60
   slabs 26: 1062 vertices (708 in plane), 2120 triangles, 1791 voxels, vertices c063783ad2953bfc, triangles 4337eb97b48b5b16
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
   final mesh 1062 vertices, 2120 triangles, vertices 384fdfb9bee8731d, normals da39a3ee5e6b4b0d, triangles 64ef1a3dc7eafa42
-object 2 "Group" key none colour (group: not set) group
+object 2 "Group" key none colour 0 0 0 group
   piece -1, inGroup -1, position 2, visible yes, expanded no
   resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
   dirty yes, triangles 0, voxels 0, buggedData no, polyDataCompressed no

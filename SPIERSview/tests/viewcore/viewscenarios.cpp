@@ -178,21 +178,7 @@ QStringList saveThrough(const char *slot, const QString &fileName)
         lines << QStringLiteral("slot not found");
         return lines;
     }
-    bool hasGroup = false;
-    for (const SVObject *object : std::as_const(SVObjects))
-    {
-        hasGroup = hasGroup || object->IsGroup;
-    }
-    if (hasGroup && (fileName.endsWith(QStringLiteral(".spv")) || fileName.endsWith(QStringLiteral(".spvf"))))
-    {
-        // A group's colour is never set (uninitialised memory, a known bug), and these files store it
-        lines << QStringLiteral("%1: %2").arg(fileName, QFile::exists(path) ? QStringLiteral("written (not hashed: holds a group's colour)")
-                                                                            : QStringLiteral("missing"));
-    }
-    else
-    {
-        lines << QStringLiteral("%1: %2").arg(fileName, fileHash(path));
-    }
+    lines << QStringLiteral("%1: %2").arg(fileName, fileHash(path));
     return lines;
 }
 

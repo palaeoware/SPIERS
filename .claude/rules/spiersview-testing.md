@@ -81,8 +81,12 @@ least three times before trusting a new golden: uninitialised memory shows up as
 
 Found by the first runs of `tst_viewcore`; left out of the goldens until the user agrees a fix (each in its own commit,
 with the golden change it brings):
-- A group's `SVObject::Colour` is never set: groups show and save whatever was in memory. The dump prints
-  `colour (group: not set)`, and SPV and SPVF files written from a model with groups are not hashed.
+
+Fixed: a group's `SVObject::Colour` was never set (groups saved whatever was in memory); it starts at 0 0 0 since
+2027-01-01. Files saved before then (`tests/data/viewer/groups_v11.spv`, `groups_presurfaced.spv`) keep the random
+bytes they were saved with.
+
+Still open:
 - `SPV`'s constructor leaves `PixPerMM`, `SlicePerMM`, `SkewDown`, `SkewLeft`, `MirrorFlag` and `bright` unset; the
   VAXML and SPVF readers never set them. The dump leaves them out in VAXML mode.
 

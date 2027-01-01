@@ -1,5 +1,5 @@
 [on_actionSave_As_triggered]
-saved.spv: written (not hashed: holds a group's colour)
+saved.spv: 247d061dc739786c (2739 bytes)
 [model]
 fname = <work>/saved.spv
 window title = SPIERSview - Version <version> - saved.spv
@@ -114,7 +114,7 @@ object 2 "Merged" key none colour 150 90 200
   slabs 22: 712 vertices (360 in plane), 1416 triangles, 576 voxels, vertices 26f8151872d527f5, triangles b8419f8dd4425b7c
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
   final mesh 712 vertices, 1416 triangles, vertices 233de1fce2a0ae5f, normals da39a3ee5e6b4b0d, triangles 51b8b482beaaeb63
-object 3 "Pair" key none colour (group: not set) group
+object 3 "Pair" key none colour 175 244 10 group
   piece 0, inGroup -1, position 0, visible yes, expanded no
   resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
   dirty yes, triangles 0, voxels 0, buggedData no, polyDataCompressed no

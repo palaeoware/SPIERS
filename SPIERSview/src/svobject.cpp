@@ -55,6 +55,9 @@ SVObject::SVObject(int index)
     Position = index;
     InGroup = -1;
     IsGroup = false;
+    Colour[0] = 0; // groups never get a colour of their own; objects are given theirs when read
+    Colour[1] = 0;
+    Colour[2] = 0;
     Transparency = 0;
     Visible = true;
     widgetitem = nullptr;
