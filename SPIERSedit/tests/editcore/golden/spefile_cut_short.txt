@@ -56,7 +56,7 @@
 194-489: 7bf6dda6270d237f (8202 bytes)
 490-490: 5c4a9fe0f935dd1c (8204 bytes)
 491-572: 882497690587c9f4 (8205 bytes)
-573-609: d33efaced891288e (8202 bytes)
+573-797: d33efaced891288e (8202 bytes)
 SettingsFileName = spefile
 FullSettingsFileName = <root>/spefile.spe
 FileNotes = File notes\nline two

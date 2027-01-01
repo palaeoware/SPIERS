@@ -21,13 +21,16 @@
 #include "processing/display.h"
 #include "processing/generation.h"
 #include "gui/views/sliceimage.h"
+#include "io/datasetcheck.h"
 #include "io/datasetcopy.h"
 #include "io/fileio.h"
 #include "io/slices/slicefiles.h"
 #include "io/spe/legacysettings.h"
 #include "app/guistate.h"
+#include "gui/dialogs/datasetcheckdialog.h"
 #include "gui/dialogs/moredialog.h"
 #include "gui/dialogs/newprojectdialog.h"
+#include "project/mask.h"
 #include "project/outputobject.h"
 #include "gui/views/paintbrush.h"
 #include "gui/dialogs/progressdialog.h"
@@ -39,12 +42,19 @@
 #include "undo/undo.h"
 #include "ml/mlinterface.h"
 
+#include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QInputDialog>
+#include <QLabel>
+#include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTextStream>
+
+#include <memory>
+
+static QStringList allDatasetCheckNames();
 
 void MainWindow::saveSettings()
 {
@@ -75,11 +85,14 @@ void MainWindow::fileOpen()
     //Now we do a whole load of initialisation!
     if (file.isNull()) return; //if nothing there, cancel
     if (!checkSettingsFile(file)) return; //refused: keep the open project as it is
+    DatasetFix datasetFix;
+    if (!checkDatasetBeforeOpening(file, datasetFix)) return; //stopped: keep the open project as it is
     if (guiState().active()) writeProjectFile(*requireProject());
     replaceWithFreshProject();
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
     project->setFullSettingsFileName(file);
     readProjectFile(*project);
+    applyDatasetFixWhileOpening(datasetFix); //before any slice is loaded
 
     //Now do set up - same as for
     if (guiState().active())
@@ -93,6 +106,7 @@ void MainWindow::fileOpen()
     addRecentFile(*project, file);
 
     start();
+    saveDatasetCheckAfterOpening(datasetFix);
 
 }
 
@@ -108,11 +122,14 @@ void MainWindow::openRecentFile()
     if (fi.exists())
     {
         if (!checkSettingsFile(fname)) return; //refused: keep the open project as it is
+        DatasetFix datasetFix;
+        if (!checkDatasetBeforeOpening(fname, datasetFix)) return; //stopped: keep the open project as it is
         if (guiState().active()) writeProjectFile(*requireProject());
         replaceWithFreshProject();
         const ProjectPtr project = requireProject(); //the fresh project: take it only now
         project->setFullSettingsFileName(fname);
         readProjectFile(*project);
+        applyDatasetFixWhileOpening(datasetFix); //before any slice is loaded
 
         if (guiState().active())
         {
@@ -125,6 +142,7 @@ void MainWindow::openRecentFile()
         addRecentFile(*project, fname);
 
         start();
+        saveDatasetCheckAfterOpening(datasetFix);
     }
     else
     {
@@ -142,6 +160,8 @@ void MainWindow::openMore()
     //do some error checking and ways out!
     if (mdialog.cancelled == true) return;
     if (!checkSettingsFile(mdialog.fname)) return; //refused: keep the open project as it is
+    DatasetFix datasetFix;
+    if (!checkDatasetBeforeOpening(mdialog.fname, datasetFix)) return; //stopped: keep the open project as it is
 
     //Got filename - go as per file open (code copied!)
 
@@ -149,6 +169,7 @@ void MainWindow::openMore()
     const ProjectPtr project = requireProject(); //the fresh project: take it only now
     project->setFullSettingsFileName(mdialog.fname);
     readProjectFile(*project);
+    applyDatasetFixWhileOpening(datasetFix); //before any slice is loaded
     if (guiState().active())
     {
         guiState().setActive(false);
@@ -160,6 +181,7 @@ void MainWindow::openMore()
     addRecentFile(*project, mdialog.fname);
 
     start();
+    saveDatasetCheckAfterOpening(datasetFix);
 }
 
 /**
@@ -578,6 +600,26 @@ void MainWindow::fileImport()
         }
     }
 
+    // The copy is checked while the open project is still open too: Stop removes the copy and keeps that project
+    DatasetFix datasetFix;
+    {
+        const std::unique_ptr<Project> scratch(new Project());
+        scratch->setFullSettingsFileName(newFullSettingsFileName);
+        scratch->setSettingsFileName(newSettingsFileName);
+        scratch->updateSlices([&files](ProjectSlices &slices)
+        {
+            slices.files = files;
+            slices.fullFiles = files;
+            slices.fileCount = static_cast<int>(files.count());
+        });
+        getSettingsQuietly(*scratch, fromdir);
+        if (!checkDatasetOf(*scratch, datasetFix))
+        {
+            QDir(todir.absolutePath()).removeRecursively();
+            return;
+        }
+    }
+
     //Now do set up
     if (guiState().active())
     {
@@ -601,6 +643,7 @@ void MainWindow::fileImport()
 
     ProgressDialog cop;
     importLegacyCurves(*project, cop, fromdir); //the curves getSettings(*project) made, from the old curve files
+    applyDatasetFixWhileOpening(datasetFix); //before any slice is loaded
 
 
     setUpGUIFromSettings();
@@ -616,6 +659,7 @@ void MainWindow::fileImport()
     guiState().setCurrentOpenFileName(project->fullSettingsFileName());
 
     start();
+    saveDatasetCheckAfterOpening(datasetFix);
 
 
     saveAppSettings();
@@ -723,6 +767,15 @@ void MainWindow::fileNew()  //create from scratch
 
 
     applyDefaultSettings(*project); //applies defaults, tries to load
+    {
+        // A new project's working files are all made by this build: nothing for a check to find
+        QMap<QString, bool> passed;
+        for (const QString &check : allDatasetCheckNames())
+        {
+            passed.insert(check, true);
+        }
+        project->setHealthChecks(withChecksRecorded(QList<ProjectHealthCheck>(), passed));
+    }
 
     // Apply user-specified pixel spacing
     project->setPixPerMM(impdialog.pixPerMM());
@@ -938,4 +991,320 @@ void MainWindow::on_actionSetSlicePosition_triggered()
         });
     }
     fixUpStretches();
+}
+
+/**
+ *
+ * The names of every check this build runs.
+ *
+ **/
+static QStringList allDatasetCheckNames()
+{
+    QStringList names;
+    for (const DatasetCheckInfo &check : datasetChecks())
+    {
+        names.append(check.name);
+    }
+    return names;
+}
+
+/**
+ *
+ * Tells the user the working folder of @p files is missing. Returns whether
+ * to go on (open anyway); @p opening says whether a project is being opened.
+ *
+ **/
+static bool goOnWithoutWorkingFolder(QWidget *parent, const DatasetFiles &files, bool opening)
+{
+    QMessageBox box(QMessageBox::Warning, QStringLiteral("Working folder missing"),
+                    QStringLiteral("The working folder of this project is missing:\n\n%1\n\nIt holds every mask, lock and segment. Without it "
+                                   "every slice shows blank masks, locks and segments, and editing starts a new working folder. If it "
+                                   "was moved or renamed, put it back beside the .spe file first.")
+                    .arg(QDir::toNativeSeparators(datasetWorkingFolderPath(files))),
+                    QMessageBox::NoButton, parent);
+    if (!opening)
+    {
+        box.addButton(QMessageBox::Ok);
+        box.exec();
+        return false;
+    }
+    QPushButton *open = box.addButton(QStringLiteral("Open anyway"), QMessageBox::AcceptRole);
+    QPushButton *stop = box.addButton(QStringLiteral("Stop"), QMessageBox::RejectRole);
+    box.setDefaultButton(open);
+    box.setEscapeButton(stop);
+    box.exec();
+    return box.clickedButton() == open;
+}
+
+/**
+ *
+ * Runs before a project opens (Open, Open Recent, More, a launch file): reads
+ * @p speFile on its own and, if a check of its files is due, asks whether to
+ * check it now. Check now scans every file and shows what it found; the
+ * user's choices come back in @p fix, to apply once the project is open
+ * (applyDatasetFixWhileOpening()). Returns false to stop opening: the open
+ * project stays open and nothing has changed. Open without checking (the
+ * default) returns true with @p fix empty: nothing is recorded, and the
+ * question comes again at the next opening.
+ *
+ **/
+bool MainWindow::checkDatasetBeforeOpening(const QString &speFile, DatasetFix &fix)
+{
+    fix = DatasetFix();
+    const std::unique_ptr<Project> scratch(new Project()); // read on its own: the open project stays as it is (too big for the stack)
+    if (!readProjectFileQuietly(*scratch, speFile))
+    {
+        return true; // readProjectFile() says what is wrong
+    }
+    return checkDatasetOf(*scratch, fix);
+}
+
+/**
+ *
+ * checkDatasetBeforeOpening() once the project to open is read into
+ * @p scratch (Import reads the legacy settings into one itself).
+ *
+ **/
+bool MainWindow::checkDatasetOf(const Project &scratch, DatasetFix &fix)
+{
+    fix = DatasetFix();
+    const DatasetFiles files = datasetFilesOf(scratch);
+    if (files.sourceFiles.isEmpty())
+    {
+        return true;
+    }
+    if (!QDir(datasetWorkingFolderPath(files)).exists())
+    {
+        return goOnWithoutWorkingFolder(this, files, true);
+    }
+    const QStringList due = dueDatasetChecks(scratch.healthChecks());
+    if (due.isEmpty())
+    {
+        return true;
+    }
+
+    QMessageBox box(QMessageBox::Question, QStringLiteral("Check this dataset?"),
+                    QStringLiteral("This project's files have not had every check yet:\n\n%1\n\n"
+                                   "A one-off check looks through every masks, locks and segment file and every source image for problems "
+                                   "SPIERSedit otherwise meets only a slice at a time, or does not see at all: mask numbers the project "
+                                   "does not have (shown and saved as mask 0), files of the wrong size or damaged, source images missing. "
+                                   "It reads %2 slices of %3 x %4 pixels, which should take %5. You decide what to do about anything it "
+                                   "finds; nothing changes without your say. The result is saved in the project, so this is asked once.")
+                    .arg(dueDatasetCheckReasons(scratch.healthChecks(), due).join(QLatin1Char('\n')))
+                    .arg(files.sourceFiles.size()).arg(files.sliceSize.width()).arg(files.sliceSize.height())
+                    .arg(datasetCheckTimeEstimate(files, due)),
+                    QMessageBox::NoButton, this);
+    QPushButton *checkNow = box.addButton(QStringLiteral("Check now"), QMessageBox::AcceptRole);
+    QPushButton *openWithout = box.addButton(QStringLiteral("Open without checking"), QMessageBox::RejectRole);
+    QPushButton *stop = box.addButton(QStringLiteral("Stop"), QMessageBox::DestructiveRole);
+    box.setDefaultButton(openWithout);
+    box.setEscapeButton(stop);
+    box.exec();
+    if (box.clickedButton() == openWithout)
+    {
+        return true;
+    }
+    if (box.clickedButton() != checkNow)
+    {
+        return false;
+    }
+
+    // Reopening the project that is open: its queued writes must be in the files first
+    if (guiState().active())
+    {
+        requireProject()->sliceWriter().flush();
+    }
+    ProgressDialog progress;
+    DatasetCheckResult result;
+    if (!checkDatasetFiles(files, due, progress, result))
+    {
+        return false; // Escape: as Stop
+    }
+    if (!result.anyProblem())
+    {
+        for (const QString &check : due)
+        {
+            fix.passed.insert(check, true);
+        }
+        return true;
+    }
+    QStringList maskNames;
+    for (const Mask *mask : scratch.maskSettings())
+    {
+        maskNames.append(mask->name);
+    }
+    DatasetCheckDialog dialog(result, maskNames, DatasetCheckDialog::Purpose::Opening, this);
+    if (dialog.exec() != QDialog::Accepted)
+    {
+        return false;
+    }
+    fix = dialog.chosenFix(static_cast<qsizetype>(files.sliceSize.width()) * files.sliceSize.height());
+    return true;
+}
+
+/**
+ *
+ * Applies @p fix (from checkDatasetBeforeOpening()) to the project just
+ * read, before any slice of it is loaded (setUpGUIFromSettings(), start()).
+ * The project is saved afterwards by saveDatasetCheckAfterOpening().
+ *
+ **/
+void MainWindow::applyDatasetFixWhileOpening(const DatasetFix &fix)
+{
+    const ProjectPtr project = requireProject();
+    if (fix.passed.isEmpty() || project->slices().files.isEmpty())
+    {
+        return; // nothing to apply, or the .spe could not be read (readProjectFile() said so; the project has no slices)
+    }
+    ProgressDialog progress;
+    QStringList failed;
+    applyDatasetFix(*project, fix, progress, &failed);
+    reportDatasetFixFailures(failed);
+}
+
+/**
+ *
+ * Saves the project once it is open if a check ran while opening it, so the
+ * checks (and a fix's new masks) are in the .spe. readProjectFile() made a
+ * backup of the .spe as it was.
+ *
+ **/
+void MainWindow::saveDatasetCheckAfterOpening(const DatasetFix &fix)
+{
+    if (fix.passed.isEmpty() || !guiState().active())
+    {
+        return;
+    }
+    writeProjectFile(*requireProject());
+}
+
+/// Tells the user which files a fix could not change (empty: nothing)
+void MainWindow::reportDatasetFixFailures(const QStringList &failed)
+{
+    if (failed.isEmpty())
+    {
+        return;
+    }
+    QStringList shown = failed.mid(0, 20);
+    for (QString &file : shown)
+    {
+        file = QDir::toNativeSeparators(file);
+    }
+    if (failed.size() > shown.size())
+    {
+        shown.append(QStringLiteral("... and %1 more").arg(failed.size() - shown.size()));
+    }
+    showMessageBox(QStringLiteral("These files could not be changed, so they are as they were and the check runs again next time the project opens:\n\n%1")
+                   .arg(shown.join(QLatin1Char('\n'))));
+}
+
+/**
+ *
+ * File > Check dataset files: runs every check on the open project and
+ * applies what the user chooses (Cancel changes nothing). The current
+ * slice is saved first and read again afterwards, and a fix that changes
+ * files clears the undo history: its steps hold the files as they were.
+ *
+ **/
+void MainWindow::on_actionCheckDatasetFiles_triggered()
+{
+    if (m_projectReplacementBlocked || !guiState().active()) return;
+    const ProjectPtr project = requireProject();
+    saveChangedSliceData(*project, project->currentFile());
+    project->sliceWriter().flush();
+    const DatasetFiles files = datasetFilesOf(*project);
+    if (!QDir(datasetWorkingFolderPath(files)).exists())
+    {
+        goOnWithoutWorkingFolder(this, files, false);
+        return;
+    }
+    const QStringList checks = allDatasetCheckNames();
+    ProgressDialog progress;
+    DatasetCheckResult result;
+    if (!checkDatasetFiles(files, checks, progress, result))
+    {
+        return;
+    }
+    DatasetFix fix;
+    if (!result.anyProblem())
+    {
+        for (const QString &check : checks)
+        {
+            fix.passed.insert(check, true);
+        }
+        showMessageBox(QStringLiteral("The check found no problems in this project's %1 slices.").arg(files.sourceFiles.size()));
+    }
+    else
+    {
+        QStringList maskNames;
+        for (const Mask *mask : project->maskSettings())
+        {
+            maskNames.append(mask->name);
+        }
+        DatasetCheckDialog dialog(result, maskNames, DatasetCheckDialog::Purpose::Checking, this);
+        if (dialog.exec() != QDialog::Accepted)
+        {
+            return;
+        }
+        fix = dialog.chosenFix(static_cast<qsizetype>(files.sliceSize.width()) * files.sliceSize.height());
+    }
+
+    const bool changesFiles = fix.changesFiles();
+    const bool addsMasks = !fix.newMaskNames.isEmpty();
+    const auto timersPaused = pauseTimersForWork();
+    QStringList failed;
+    applyDatasetFix(*project, fix, progress, &failed);
+    if (changesFiles)
+    {
+        loadSliceData(*project, project->currentFile()); // the fixed files, not the buffers read before
+        clearUndoHistory(QStringLiteral("dataset files fixed"));
+        project->resetFilesDirty();
+        if (addsMasks)
+        {
+            masksPanel->refresh();
+            mainToolboxPanel->refreshMaskBoxes();
+        }
+        outputObjectsPanel->refresh();
+        showImage(graphicsView);
+        previewWidget3D->rebuildAll();
+    }
+    writeProjectFile(*project);
+    showHealthChecks();
+    reportDatasetFixFailures(failed);
+}
+
+/**
+ *
+ * Shows in the Info panel which checks of the project's files have run:
+ * each with whether it passed, its version and when it ran.
+ *
+ **/
+void MainWindow::showHealthChecks()
+{
+    const ProjectPtr project = currentProject();
+    if (!project || m_healthChecksLabel == nullptr)
+    {
+        return;
+    }
+    const QList<ProjectHealthCheck> done = project->healthChecks();
+    QStringList lines;
+    lines.append(QStringLiteral("Dataset checks (File > Check dataset files):"));
+    for (const DatasetCheckInfo &check : datasetChecks())
+    {
+        QString state = QStringLiteral("not run");
+        for (const ProjectHealthCheck &ran : done)
+        {
+            if (ran.name != check.name)
+            {
+                continue;
+            }
+            state = QStringLiteral("%1, version %2%3, %4")
+                    .arg(ran.passed ? QStringLiteral("passed") : QStringLiteral("problems left"))
+                    .arg(ran.version)
+                    .arg(ran.version < check.version ? QStringLiteral(" (now %1)").arg(check.version) : QString())
+                    .arg(ran.when.isValid() ? QLocale().toString(ran.when.toLocalTime(), QLocale::ShortFormat) : QStringLiteral("date not known"));
+        }
+        lines.append(QStringLiteral("  %1: %2").arg(check.title, state));
+    }
+    m_healthChecksLabel->setText(lines.join(QLatin1Char('\n')));
 }

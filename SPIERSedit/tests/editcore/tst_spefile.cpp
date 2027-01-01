@@ -34,10 +34,12 @@
 #include <QAction>
 #include <QBuffer>
 #include <QDataStream>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QSpinBox>
 #include <QTest>
+#include <QTimeZone>
 
 namespace {
 
@@ -189,6 +191,14 @@ void TestSpeFile::initTestCase()
     QString error;
     QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
     MainWindow *window = Harness::window();
+    // File > New dates its checks now: a fixed date keeps the pinned bytes the same on every run
+    QList<ProjectHealthCheck> checks = requireProject()->healthChecks();
+    QVERIFY(!checks.isEmpty());
+    for (ProjectHealthCheck &check : checks)
+    {
+        check.when = QDateTime(QDate(2027, 1, 1), QTime(12, 0), QTimeZone::UTC);
+    }
+    requireProject()->setHealthChecks(checks);
 
     Harness::invokeWindowSlot("on_segmentAdd_pressed");
     Harness::invokeWindowSlot("on_segmentAdd_pressed");
@@ -490,13 +500,14 @@ void TestSpeFile::unknownChunksSafeToCopyAreSavedAgain()
     const QString speFile = Harness::settingsFile();
     const QByteArray keptChunk = speEncoded(static_cast<quint32>(SPE_CHUNK_COPY_SAFE | 0x1234)) + speEncoded(quint32(4)) + QByteArray("keep");
     const QByteArray droppedChunk = speEncoded(quint32(0x1235)) + speEncoded(quint32(3)) + QByteArray("abc");
-    const QByteArray marker = speEncoded(static_cast<quint32>(SPE_CHUNK_AREA_MARKER));
-    readSpeBytes(speFile, saved + marker + droppedChunk + keptChunk);
+    // The project's file has a chunk area already (its dataset checks): the chunks go on after them
+    QVERIFY(!requireProject()->healthChecks().isEmpty());
+    readSpeBytes(speFile, saved + droppedChunk + keptChunk);
     QCOMPARE(requireProject()->keptSpeChunks().size(), 1);
     writeProjectFile(*requireProject());
     const QByteArray resaved = savedSpeBytes();
-    QVERIFY(resaved.endsWith(marker + keptChunk));
-    QCOMPARE(machineIndependent(resaved.left(resaved.size() - marker.size() - keptChunk.size())), machineIndependent(saved));
+    QVERIFY(resaved.endsWith(keptChunk));
+    QCOMPARE(machineIndependent(resaved.left(resaved.size() - keptChunk.size())), machineIndependent(saved));
 
     readSpeBytes(speFile, saved);
     QVERIFY(requireProject()->keptSpeChunks().isEmpty());

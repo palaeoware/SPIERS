@@ -179,7 +179,8 @@ static QString unsupportedVersionMessage(int storedVersion)
     }
 }
 
-static void getSettingsMinus6(Project &project, QDataStream *in)
+/// Reads a SPIERS 1.1 settings file from @p in; with @p report, says how many reads went past its end
+static void getSettingsMinus6(Project &project, QDataStream *in, bool report)
 {
 
     //Import from last VB version of SPIERS. This is a painful series of bodges, but if it works it works!
@@ -634,7 +635,7 @@ static void getSettingsMinus6(Project &project, QDataStream *in)
         slices.fullStretches = slices.stretches;
     });
 
-    if (readErrors > 0)
+    if (readErrors > 0 && report)
     {
         QString message = QString::asprintf("Warning - %d read errors encountered in settings file", readErrors);
         showMessageBox(message);
@@ -644,13 +645,25 @@ static void getSettingsMinus6(Project &project, QDataStream *in)
     return;
 }
 
-bool getSettings(Project &project, QDir srcdir)
-//This is old Vb import one
+/**
+ *
+ * Reads imed/settings.dat in @p srcdir into @p project over the defaults;
+ * with @p report, as Import does (messages, the run state reset), else
+ * quietly (project settings only). False if there is no settings file.
+ *
+ **/
+static bool readLegacySettings(Project &project, QDir srcdir, bool report)
 {
-    //returns false if it can't find a settings file
     int tempint;
 
-    applyDefaultSettings(project); //will be overridden by anything we can read in
+    if (report)
+    {
+        applyDefaultSettings(project); //will be overridden by anything we can read in
+    }
+    else
+    {
+        applyDefaultProjectSettings(project);
+    }
 
     QString fname = srcdir.canonicalPath() + "/" +  "settings.dat";
 
@@ -658,7 +671,7 @@ bool getSettings(Project &project, QDir srcdir)
     QFile file(fname);
     if (!file.open(QIODevice::ReadOnly))
     {
-        showMessageBox("No settings file - using defaults");
+        if (report) showMessageBox("No settings file - using defaults");
         return false;
     }
 
@@ -671,12 +684,23 @@ bool getSettings(Project &project, QDir srcdir)
     const QString unsupported = unsupportedVersionMessage(tempint);
     if (!unsupported.isEmpty())
     {
-        showMessageBox(unsupported);
+        if (report) showMessageBox(unsupported);
         return true;
     }
-    getSettingsMinus6(project, &in);
+    getSettingsMinus6(project, &in, report);
     file.close();
     return true;
+}
+
+bool getSettings(Project &project, QDir srcdir)
+//This is old Vb import one
+{
+    return readLegacySettings(project, srcdir, true);
+}
+
+bool getSettingsQuietly(Project &project, QDir srcdir)
+{
+    return readLegacySettings(project, srcdir, false);
 }
 
 QString legacySettingsUnsupported(const QString &fileName)

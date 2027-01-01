@@ -159,6 +159,14 @@ void createTieredSpeBackup(const QString &fullSettingsFileName, const QString &s
 
 void applyDefaultSettings(Project &project)
 {
+    applyDefaultProjectSettings(project);
+    guiState().setLastMouseX(-1); //no cursor yet
+    guiState().setGradientPreview(false);
+    appSettings().setBackgroundCacheFilling(QThread::idealThreadCount() > 1);
+}
+
+void applyDefaultProjectSettings(Project &project)
+{
     project.setNotes(QString());
     project.updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
@@ -193,7 +201,6 @@ void applyDefaultSettings(Project &project)
     qDeleteAll(project.takeOutputObjects());
     project.undoHistory().clear();
     project.setOutputObjectsCount(0);
-    guiState().setLastMouseX(-1); //no cursor yet
     project.updateBrushSettings([&](ProjectBrushSettings &brushSettings)
     {
         brushSettings.square = true;
@@ -218,7 +225,6 @@ void applyDefaultSettings(Project &project)
     {
         generation.gradientMaxDistValue = 10;
     });
-    guiState().setGradientPreview(false);
     project.setCurrentFile(0);
     project.updateDisplaySettings([&](ProjectDisplaySettings &display)
     {
@@ -227,7 +233,6 @@ void applyDefaultSettings(Project &project)
         display.contrastMin = 0;
         display.transparency = 0;
     });
-    appSettings().setBackgroundCacheFilling(QThread::idealThreadCount() > 1);
     project.setSegmentCount(1);
     project.addSegment(new Segment(project, "Default"));
     project.segments()[0]->colour[0] = 255;
@@ -528,6 +533,32 @@ bool checkSettingsFile(const QString &fullPath)
     setUpSpeStream(in);
     int version = 0;
     return readSettingsHeader(in, settingsName, version);
+}
+
+bool readProjectFileQuietly(Project &project, const QString &fullPath)
+{
+    const int lastsep = qMax(fullPath.lastIndexOf("\\"), fullPath.lastIndexOf("/"));
+    const QString sfname = fullPath.mid(lastsep + 1);
+    project.setFullSettingsFileName(fullPath);
+    project.setSettingsFileName(sfname.left(sfname.lastIndexOf(".")));
+    QFile file(fullPath);
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        return false;
+    }
+    QDataStream in(&file);
+    setUpSpeStream(in);
+    int version = 0;
+    if (!readSpeHeader(in, version) || version > SPEFILEVERSION)
+    {
+        return false;
+    }
+    SpeData data = speDataFromProject(project);
+    data.version = version;
+    readSpe(in, data);
+    dropMasksPastTheLimit(data);
+    applySpeData(project, data, fullPath.left(lastsep));
+    return true;
 }
 
 void readProjectFile(Project &project)

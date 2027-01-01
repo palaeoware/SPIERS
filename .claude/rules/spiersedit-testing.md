@@ -120,7 +120,7 @@ SPIERS_TEST_WRITE_DELAY_MS=20 SPIERS_TEST_CACHE_MB=0 $S/runtests.sh slow --suite
 SPIERS_STRESS_ROUNDS=10 $S/runtests.sh soak --suite Concurrency
 $S/runtests.sh bench --suite Benchmarks -iterations 10
 ```
-The suites are `ProjectLifecycle`, `Editing`, `Generation`, `Export`, `SpeFile`, `Failures`, `Concurrency` (all run
+The suites are `ProjectLifecycle`, `Editing`, `Generation`, `Export`, `SpeFile`, `Failures`, `DatasetCheck`, `Concurrency` (all run
 by default), `Benchmarks` and `RealData` (only when named). `tst_projectunit` is run from
 `$SPIERS_BUILD_DIR/tests/projectunit/bin`.
 
@@ -160,6 +160,13 @@ git status SPIERSedit/tests/editcore/golden    # keep only the new file; git che
   golden and restore the others with `git checkout`.
 - `tests/projectunit` builds `project.cpp`, `guistate.cpp` and friends without Qt Widgets: keep widget headers out
   of those files.
+- Never run two test programs at once (two build folders, a worktree and the main tree): each swaps the same
+  `QSettings("Palaeoware", "SPIERSedit")` for fixed values and puts the developer's back, so they overwrite each
+  other's (`lifecycle_app_settings` then fails) and can end with a fatal error. Run them one after the other.
+- No test source may share a file name with a SPIERSedit or SPIERScommon source. The MSVC makefiles qmake writes find
+  each source by name in every source folder (jom inference rules), so the test program's `main.cpp` once built
+  `src/app/main.cpp` instead in a fresh build folder: the tests then ran the application, which took `-o` as a
+  file to open and hung on "File -o does not exist". The test program's main is `editcoremain.cpp` since 2027-01-01.
 - An out-of-line destructor is needed when a class holds a `std::unique_ptr` to a type that is only
   forward-declared in its header.
 - The harness swaps the developer's `QSettings("Palaeoware", "SPIERSedit")` for fixed values and restores them;

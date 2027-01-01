@@ -37,7 +37,11 @@ void setSettingsWriteHandler(const std::function<void()> &handler);
 void setMlFeaturesForSaving(const std::function<QByteArray()> &features);
 extern bool checkSettingsFile(const QString &fullPath);
 extern void readProjectFile(Project &project);
+/// Reads the .spe @p fullPath into @p project as readProjectFile() would, quietly: no message, no backup, no GUI state; whether it was read
+extern bool readProjectFileQuietly(Project &project, const QString &fullPath);
 extern void dumpSettings(Project &project);
 extern void applyDefaultSettings(Project &project);
+/// The project part of applyDefaultSettings(): a new project's settings, without the run state (cursor, gradient preview, background cache filling)
+extern void applyDefaultProjectSettings(Project &project);
 
 #endif // __FILEIO_H__

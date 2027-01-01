@@ -32,6 +32,7 @@
 #include "io/recompression.h"
 #include "io/spe/legacysettings.h"
 #include "app/globals.h"
+#include "gui/dialogs/datasetcheckdialog.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/panels/generationpanel.h"
 #include "gui/panels/outputobjectspanel.h"
@@ -51,6 +52,7 @@
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
@@ -1292,7 +1294,9 @@ void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
 /**
  *
  * A segment image that cannot be read when its slice is shown: the user is
- * told, may fix the file, and it is read again until it loads.
+ * asked (Retry now, or Continue without it), may fix the file, and Retry now
+ * reads it again until it loads. (Until 2027 a warning said it would try
+ * again, with no way out; the Failures suite covers Continue without it.)
  *
  **/
 void TestProjectLifecycle::segmentImageThatFailsToLoadIsRetried()
@@ -1322,7 +1326,7 @@ void TestProjectLifecycle::segmentImageThatFailsToLoadIsRetried()
 
     QStringList lines;
     int warnings = 0;
-    // Answers a warning; with @p repair, the user fixes the file first
+    // Answers the question with Retry now; with @p repair, the user fixes the file first
     const auto answer = [&](bool repair)
     {
         DialogResponder::instance()->pushHandler([ &, repair](QWidget *widget) -> bool
@@ -1339,7 +1343,15 @@ void TestProjectLifecycle::segmentImageThatFailsToLoadIsRetried()
                     repaired.write(good);
                 }
             }
-            box->accept();
+            for (QAbstractButton *button : box->buttons())
+            {
+                if (button->text() == QStringLiteral("Retry now"))
+                {
+                    button->click();
+                    return true;
+                }
+            }
+            box->reject();
             return true;
         });
     };
@@ -4069,4 +4081,132 @@ void TestProjectLifecycle::panelsStartDockedInTheForm()
         }
     }
     QVERIFY2(floating.isEmpty(), qPrintable(QStringLiteral("floating in the form: ") + floating.join(QStringLiteral(", "))));
+}
+
+/**
+ *
+ * Import checks the copied dataset before the open project closes: a SPIERS
+ * 1.1 dataset whose masks files hold numbers its settings lack (it has mask
+ * 0 only; slice 1 holds 9). Stop leaves that project open and removes the
+ * copied folder, with no message from reading the settings quietly; Apply
+ * imports it with the number as a new mask 1 and every check recorded.
+ *
+ **/
+void TestProjectLifecycle::importChecksTheCopyBeforeTheOpenProjectCloses()
+{
+    const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_unknown_masks");
+    const QStringList files = writeLegacyDataset(folder, 3);
+    QCOMPARE(files.count(), 3);
+    const qsizetype pixels = 37 * 29;
+    {
+        QByteArray masks(pixels, 0);
+        masks[0] = static_cast<char>(9);
+        QFile file(folder + QStringLiteral("/imed/m_slice001.bmp"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(masks), pixels);
+    }
+    const auto answer = [](bool fix, QStringList *rows)
+    {
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr) return false;
+            for (QAbstractButton *candidate : box->buttons())
+            {
+                if (candidate->text() == QStringLiteral("Check now")) candidate->click();
+            }
+            return true;
+        });
+        DialogResponder::instance()->pushHandler([fix, rows](QWidget *widget) -> bool
+        {
+            DatasetCheckDialog *dialog = qobject_cast<DatasetCheckDialog *>(widget);
+            if (dialog == nullptr) return false;
+            QTableWidget *table = dialog->maskNumbersTable();
+            for (int row = 0; table != nullptr && row < table->rowCount(); row++)
+            {
+                rows->append(table->item(row, 0)->text() + QLatin1Char(' ') + table->item(row, 1)->text());
+            }
+            (fix ? dialog->applyButton() : dialog->stopButton())->click();
+            return true;
+        });
+    };
+
+    const QString openBefore = requireProject()->fullSettingsFileName();
+    QStringList rows;
+    Harness::answerImportDialogs(files, QStringLiteral("imported_masks"));
+    answer(false, &rows);
+    Harness::invokeWindowSlot("fileImport");
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(rows, QStringList({QStringLiteral("9 1")}));
+    QCOMPARE(requireProject()->fullSettingsFileName(), openBefore);
+    QVERIFY(guiState().active());
+    QVERIFY(!QDir(folder + QStringLiteral("/imported_masks")).exists());
+    QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("read errors")).isEmpty(), "the quiet read shows nothing");
+
+    rows.clear();
+    Harness::answerImportDialogs(files, QStringLiteral("imported_masks"));
+    answer(true, &rows);
+    Harness::invokeWindowSlot("fileImport");
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(rows, QStringList({QStringLiteral("9 1")}));
+    QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported_masks"));
+    QCOMPARE(requireProject()->maskSettings().size(), 2);
+    QCOMPARE(requireProject()->maskSettings().at(1)->name, QStringLiteral("Unknown mask 9"));
+    QVERIFY(dueDatasetChecks(requireProject()->healthChecks()).isEmpty());
+    QFile renumbered(folder + QStringLiteral("/imported_masks/m_slice001.bmp"));
+    QVERIFY(renumbered.open(QIODevice::ReadOnly));
+    const QByteArray stored = renumbered.readAll();
+    const QByteArray numbers = stored.size() == pixels ? stored : qUncompress(stored);
+    QCOMPARE(static_cast<int>(static_cast<uchar>(numbers.at(0))), 1);
+}
+
+/**
+ *
+ * An output object that names a mask, segment or curve the project does not
+ * have (a damaged or hand-edited .spe) neither crashes the Output panel nor
+ * its selection: the row names the missing one by its number, and selecting
+ * the object selects the components that exist. (The panel read past the end
+ * of the list until 2027.)
+ *
+ **/
+void TestProjectLifecycle::outputObjectWithMissingComponentsDoesNotCrash()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_missing_components");
+    spec.slices = 2;
+    spec.seed = 61;
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const ProjectPtr project = requireProject();
+    QVERIFY(!project->outputObjects().isEmpty());
+    OutputObject *object = project->outputObjects().first();
+    object->componentMasks = {0, 200};
+    object->componentSegments = {0, 50};
+    object->curveComponents = {30};
+
+    MainWindow *window = Harness::window();
+    window->outputObjectsPanel->refresh();
+    Harness::processEvents();
+    QTreeWidget *tree = window->outputObjectsPanel->outputObjectsTreeWidget;
+    QVERIFY(tree->topLevelItemCount() > 0);
+    const QString tip = tree->topLevelItem(0)->toolTip(0);
+    QVERIFY2(tip.contains(QStringLiteral("Mask: 200 (not in this project)")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Segment: 50 (not in this project)")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Curve: 30 (not in this project)")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Mask: ") + project->maskSettings().first()->name), qPrintable(tip));
+
+    tree->clearSelection();
+    tree->topLevelItem(0)->setSelected(true);
+    Harness::processEvents();
+    QVERIFY(window->masksPanel->item(0)->isSelected());
+    QVERIFY(window->segmentsPanel->item(0)->isSelected());
+
+    tree->clearSelection();
+    object->componentMasks = {0};
+    object->componentSegments = {0};
+    object->curveComponents.clear();
+    window->outputObjectsPanel->refresh();
+    Harness::processEvents();
 }

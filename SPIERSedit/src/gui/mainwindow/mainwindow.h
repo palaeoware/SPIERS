@@ -29,6 +29,7 @@
 
 #include "ui_mainwindow.h"
 #include "gui/views/beamhardeningcentericon.h"
+#include "io/datasetcheck.h"
 #include "processing/beamhardening.h"
 #include "project/projectmanager.h"
 #include "undo/threedstroke.h"
@@ -192,6 +193,16 @@ public:
     /// While @p blocked, the commands that replace the project (New, Open, Open Recent, More, Import) are disabled and do
     /// nothing: for work that lets the user use the window meanwhile (Output visible image set). Restores their states after
     void blockProjectReplacement(bool blocked);
+    /// Before a project opens: asks to check its files if a check is due, and checks them; false: stop opening (see mainwindowfile.cpp)
+    bool checkDatasetBeforeOpening(const QString &speFile, DatasetFix &fix);
+    /// checkDatasetBeforeOpening() for a project already read into @p scratch
+    bool checkDatasetOf(const Project &scratch, DatasetFix &fix);
+    /// Applies a fix checkDatasetBeforeOpening() chose to the project just read, before any slice is loaded
+    void applyDatasetFixWhileOpening(const DatasetFix &fix);
+    /// Saves the project once open if a check ran while opening it
+    void saveDatasetCheckAfterOpening(const DatasetFix &fix);
+    /// Shows in the Info panel which checks of the project's files have run
+    void showHealthChecks();
 
     /**
      *
@@ -327,6 +338,7 @@ private slots:
     void on_zoomSpinBox_valueChanged(int);                /// Responds to direct zoom spin box edits.
     void on_posSpinBox_valueChanged(int);                 /// Responds to the slice-position spin box changing value.
     void on_actionChangeDownsampling_triggered();        /// Opens the downsampling change dialog.
+    void on_actionCheckDatasetFiles_triggered();          /// Checks every file of the open project, and fixes what the user chooses.
     void on_actionRefresh_triggered();                    /// Reloads and redraws the current slice from disk.
 
     // ── Brightness / contrast presets ────────────────────────────────────
@@ -629,6 +641,9 @@ private:
     std::unique_ptr<MLInterface> m_mlInterface; /// Machine-learning generation, made in the constructor if OpenCV works
 
 private:
+    /// Tells the user which files a dataset fix could not change
+    void reportDatasetFixFailures(const QStringList &failed);
+    QLabel *m_healthChecksLabel = nullptr; /// The Info panel's list of dataset checks run (showHealthChecks())
     /// Copies what only the window holds (notes, layout, ML settings) into the project; writeProjectFile() calls it first
     void captureSettingsForSaving();
     /**

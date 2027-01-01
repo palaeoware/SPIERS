@@ -154,6 +154,7 @@ struct SpeData
     QList<SpeCurve> curves;
     QList<SpeOutputObject> outputObjects;
     QList<SpeChunk> keptChunks;    /// Unknown chunks safe to copy: read from the file, written back (see speformat.h)
+    QList<ProjectHealthCheck> healthChecks; /// The checks of the project's files that have run (chunk SPE_CHUNK_HEALTH_CHECKS)
 };
 
 #endif // SPEDATA_H

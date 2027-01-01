@@ -337,6 +337,34 @@ learning asks the same question for a source image it cannot read (`MLFileIO::lo
 source image is unreadable it writes and removes no cache file (3D features of other slices may use the black one);
 once one reads again, the next run forgets everything it worked out meanwhile (`dropStandInsIfFilesReadAgain()`).
 
+## The dataset check
+
+`io/datasetcheck` looks through every file of a project once (`checkDatasetFiles()`, on up to `DATASET_CHECK_THREADS`
+pool threads, files read with no project): mask numbers the project lacks in its masks files (the slice loader quietly
+reads them as mask 0, `clampMaskNumbers()`), masks and locks files of the wrong size or damaged, segment images of the
+wrong size or format (header only), source images missing, unreadable, of the wrong size or format (header only;
+reported, never fixed). Each check has a name (saved: never change it) and a version in `datasetChecks()`; raise the
+version when a check looks for more, and projects checked before are asked again. What ran is
+`Project::healthChecks()` (the `.spe` chunk `SPE_CHUNK_HEALTH_CHECKS`), shown in the Info panel (`showHealthChecks()`).
+- Opening (Open, Open Recent, More, a launch file, Import) asks first when `dueDatasetChecks()` is not empty, before
+  the open project closes: the new `.spe` is read on its own (`readProjectFileQuietly()`; Import: `getSettingsQuietly()`)
+  into a scratch `Project` on the heap (it is too big for the stack). Check now, Open without checking (the default:
+  today's behaviour, nothing recorded) or Stop (nothing changes; Import removes its copy). A missing working folder is
+  reported instead, and nothing is recorded (every file would read as missing and pass).
+- `DatasetCheckDialog` shows what was found, a section each, with a Fix tick box: renumber unknown mask numbers
+  (a new mask, one of the project's, or mask 0), set damaged masks, locks and segment files aside (`name.damaged`, they
+  then read as blank). Left problems are recorded as not passed. `applyDatasetFix()` runs on the fresh project before
+  any slice is loaded (`applyDatasetFixWhileOpening()`); the project is saved after `start()`.
+- File > Check dataset files runs every check on the open project: it saves the current slice and flushes first, and
+  a fix that changes files reloads the slice, clears the undo history (its steps hold the files as they were) and
+  rebuilds the panels and the preview.
+- File > New records every check passed: it made every working file itself.
+- zlib decompresses in 256 KB pieces: a separate zlib if `spierseditsources.pri` finds one (`SPIERS_ZLIB_SYSTEM`),
+  else Qt's own copy (`QT += zlib-private`, `SPIERS_ZLIB_QT`), else `qUncompress()`. Only the Windows routes are built so far.
+- Output objects come from the `.spe` with the masks, so they never name an unknown number. One that names a mask,
+  segment or curve the project does not have (a damaged or hand-edited `.spe`) is shown by number in the Output panel
+  and skipped when selecting its components (it read past the lists until 2027).
+
 ## Source folders
 
 `SPIERSedit/src` is split into folders by area. Includes name the folder from `src`
@@ -348,7 +376,7 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals`, the failure reports (`failurereport`), `WorkProgress` (how long work shows progress; `ProgressDialog` is the GUI's) |
 | `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
 | `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke`, `SliceChangeRecorder` (how generation records other slices for its step) |
-| `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer`, the slice files (`io/slices/`, below: source images, segment images, masks, locks, their names and the slice cache), copying a dataset (`datasetcopy`), recompressing every working or source file (`recompression`), creating and deleting segment files (`segmentfiles`); work moved out of `ProgressDialog` takes a `WorkProgress &` |
+| `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer`, the slice files (`io/slices/`, below: source images, segment images, masks, locks, their names and the slice cache), copying a dataset (`datasetcopy`), the dataset check (`datasetcheck`), recompressing every working or source file (`recompression`), creating and deleting segment files (`segmentfiles`); work moved out of `ProgressDialog` takes a `WorkProgress &` |
 | `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction, mask copying and masks from curves (`maskcopy`: selections come in as index lists, the caller redraws), generation over the selected slices (`generation`) |
 | `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list); `MLProgress` (`mlprogress.h`) and `MLInterfaceListener` (`mlinterfacelistener.h`), how ML work shows progress and its model without knowing the GUI |
 | `ml/features/` | `MLFeature` and one class per feature |
@@ -372,7 +400,9 @@ its questions through callbacks (`doPreset()`, `generate()`, `removeAllCacheFile
 as in a new project, leaves the window as it is). Before writing, `writeProjectFile()` calls the handler `MainWindow` sets
 (`setSettingsWriteHandler()` → `captureSettingsForSaving()`), which copies what only the window holds into `Project`;
 the ML features come from `MLInterface` through `setMlFeaturesForSaving()` (`mlFeatureList()` stays the list read from the file).
-An unreadable segment image is reported through `setSegmentImageLoadFailedHandler()` (the warning box, then read again).
+A segment image that cannot be read, or is not the slice's size and one byte a pixel, asks through `retryRead()` as masks and
+locks do (Retry now, or Continue without it: a blank segment, never written over the file); it used to ask again in a loop
+until the file read, with no way out (until 2027).
 Only `app/main.cpp` reaches the window from outside `gui/`. Do not add more.
 
 ## Source layout of MainWindow
@@ -458,13 +488,16 @@ The current `.spe` format lives in `io/spe/`:
   table, `TAIL_FIELDS`: each entry writes, reads and says what a file that ends before it means (`absent`; none:
   the value is kept). The table is closed: new data goes in a chunk (below), never in a new entry.
 - The chunk area follows the tail when there are chunks: `SPE_CHUNK_AREA_MARKER`, then chunks (quint32 id, quint32
-  length, bytes) to the end of the file. No chunk is known yet. Unknown chunks whose id has `SPE_CHUNK_COPY_SAFE` set
+  length, bytes) to the end of the file. One chunk is known: `SPE_CHUNK_HEALTH_CHECKS` (copy-safe;
+  `SpeData::healthChecks`, `Project::healthChecks()`): the checks of the project's files that have run, each a
+  `ProjectHealthCheck` (name, version, passed, when). Checks this build does not know are kept as read. Unknown chunks whose id has `SPE_CHUNK_COPY_SAFE` set
   are kept (`SpeData::keptChunks`, `Project::keptSpeChunks()`) and written back; the others are skipped. Reading
   stops quietly at anything that is not a whole chunk. The unit tests (`tst_projectunit`, `spe*`) build
   `speformat.cpp` without widgets: it may use the project's value types (`project.h`), but never `requireProject()`,
-  `Segment`/`Curve` objects or widgets. The first real chunk must also change `writeChunks()` (it writes nothing
-  while `keptChunks` is empty) and be read in `readChunks()` before the copy-safe branch, so it never lands in
-  `keptChunks`.
+  `Segment`/`Curve` objects or widgets. A new known chunk is written in `writeChunks()` (which writes the area only
+  when there is a chunk to write) and read in `readChunks()` before the copy-safe branch, so it never lands in
+  `keptChunks`; reset its field at the start of `readChunks()`, so a file without it clears it. Tests use ids from
+  101 up for unknown chunks.
 - `speproject.h/.cpp`: `speDataFromProject()` and `applySpeData()`, between `SpeData` and `Project`.
   `readProjectFile()` reads over the project as it is (`speDataFromProject()` first), so a field an older file does
   not reach keeps its value, as it always did.

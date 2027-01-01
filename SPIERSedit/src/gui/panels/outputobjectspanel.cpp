@@ -187,15 +187,21 @@ void OutputObjectsPanel::refreshItem(QTreeWidgetItem *item, int i)
     else show->setPixmap(QPixmap(":/icons/not_merged.bmp"));
     outputObjectsTreeWidget->setItemWidget (item, 5, show);
 
+    // A component the project does not have (a damaged or hand-edited .spe) is named by its number, not looked up
+    auto componentName = [](const auto &list, int index) -> QString
+    {
+        if (index < 0 || index >= list.count()) return QStringLiteral("%1 (not in this project)").arg(index);
+        return list[index]->name;
+    };
     QString text = project->outputObjects()[i]->name + " components:";
     for (int j = 0; j < project->outputObjects()[i]->componentMasks.count(); j++)
-        text += "\nMask: " + maskSettings[project->outputObjects()[i]->componentMasks[j]]->name;
+        text += "\nMask: " + componentName(maskSettings, project->outputObjects()[i]->componentMasks[j]);
     for (int j = 0; j < project->outputObjects()[i]->componentSegments.count(); j++)
     {
-        text += "\nSegment: " + segments[project->outputObjects()[i]->componentSegments[j]]->name;
+        text += "\nSegment: " + componentName(segments, project->outputObjects()[i]->componentSegments[j]);
     }
     for (int j = 0; j < project->outputObjects()[i]->curveComponents.count(); j++)
-        text += "\nCurve: " + curves[project->outputObjects()[i]->curveComponents[j]]->name;
+        text += "\nCurve: " + componentName(curves, project->outputObjects()[i]->curveComponents[j]);
 
     item->setToolTip(0, text);
 
@@ -870,13 +876,18 @@ void OutputObjectsPanel::on_outputObjectsTreeWidget_itemSelectionChanged()
                 //single selection - alter selections of other stuff
                 guiState().setNoSelectionUpdate(true); //stops selections changing the working mask
 
+                // A component the project does not have has no row (item() gives null): it is skipped
+                auto select = [](QTreeWidgetItem *row)
+                {
+                    if (row) row->setSelected(true);
+                };
                 for (int j = 0; j <= maxUsedMask; j++) if (m_window->masksPanel->item(j)) m_window->masksPanel->item(j)->setSelected(false);
                 for (int j = 0; j < project->outputObjects()[i]->componentMasks.count(); j++)
-                    m_window->masksPanel->item(project->outputObjects()[i]->componentMasks[j])->setSelected(true);
+                    select(m_window->masksPanel->item(project->outputObjects()[i]->componentMasks[j]));
 
                 for (int j = 0; j < segmentCount; j++) if (m_window->segmentsPanel->item(j)) m_window->segmentsPanel->item(j)->setSelected(false);
                 for (int j = 0; j < project->outputObjects()[i]->componentSegments.count(); j++)
-                    m_window->segmentsPanel->item(project->outputObjects()[i]->componentSegments[j])->setSelected(true);
+                    select(m_window->segmentsPanel->item(project->outputObjects()[i]->componentSegments[j]));
 
 
                 for (int j = 0; j < curveCount; j++)
@@ -884,7 +895,7 @@ void OutputObjectsPanel::on_outputObjectsTreeWidget_itemSelectionChanged()
                     if (m_window->curvesPanel->item(j)) m_window->curvesPanel->item(j)->setSelected(false);
                 }
                 for (int j = 0; j < project->outputObjects()[i]->curveComponents.count(); j++)
-                    m_window->curvesPanel->item(project->outputObjects()[i]->curveComponents[j])->setSelected(true);
+                    select(m_window->curvesPanel->item(project->outputObjects()[i]->curveComponents[j]));
 
                 guiState().setNoSelectionUpdate(false);
 

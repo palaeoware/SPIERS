@@ -31,11 +31,25 @@
 #include <QMutexLocker>
 #include <QVector>
 
-static std::function<void(const QString &)> s_segmentImageLoadFailedHandler; /// See setSegmentImageLoadFailedHandler()
-
-void setSegmentImageLoadFailedHandler(const std::function<void(const QString &file)> &handler)
+/// An empty segment image of a slice of @p geometry: every pixel 0, with a grey colour table
+static QImage blankSegmentImage(const ProjectGeometry &geometry)
 {
-    s_segmentImageLoadFailedHandler = handler;
+    QImage image(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
+    QVector<QRgb> clut(256);
+    for (int i = 0; i < 256; i++)
+    {
+        clut[i] = qRgb(i, i, i);
+    }
+    image.setColorTable(clut);
+    image.fill(0);
+    return image;
+}
+
+/// Whether @p image can be a segment image of a slice of @p geometry: the slice's size, one byte a pixel
+static bool segmentImageFits(const QImage &image, const ProjectGeometry &geometry)
+{
+    return !image.isNull() && image.width() == geometry.fwidth && image.height() == geometry.fheight
+           && (image.format() == QImage::Format_Indexed8 || image.format() == QImage::Format_Grayscale8);
 }
 
 bool readSegmentFileDirect(Project &project, int fnum, int seg, QImage *greydata)
@@ -141,34 +155,30 @@ static void loadGreyInto(Project &project, const QString &workingFolder, bool in
         {
             if (slot == nullptr) slot = new QImage;
 
-            bool r = slot->load(sfname);
-
-            if ((!interactive || !s_segmentImageLoadFailedHandler) && (r == false || slot->isNull()))
+            // Damaged, or not the slice's size or one byte a pixel (the code reads it as such): ask, as for masks and locks
+            const QString message = QStringLiteral("Could not read the segment image %1, or it is not a %2 x %3 greyscale image. "
+                                                   "Check it is not open in another program. If you continue without it, this slice's "
+                                                   "segment shows blank and is not saved until the file can be read again.")
+                                    .arg(sfname).arg(geometry.fwidth).arg(geometry.fheight);
+            while (!slot->load(sfname) || !segmentImageFits(*slot, geometry))
             {
-                //no dialogs off the GUI thread (or no GUI): give a blank image, and cache nothing
-                *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
-                slot->fill(0);
-                return;
+                // No dialogs off the GUI thread: blank, cached nowhere
+                if (!interactive || !retryRead(project, sfname, message))
+                {
+                    *slot = blankSegmentImage(geometry);
+                    return;
+                }
             }
-            //if it fails - just try again!
-            while (r == false || slot->isNull())
+            if (interactive)
             {
-                s_segmentImageLoadFailedHandler(sfname);
-                r = slot->load(sfname);
+                project.setFileUnreadable(sfname, false);
             }
         }
         else
         {
             // No file: an empty segment (every pixel 0), as missing masks and locks are
             if (slot == nullptr) slot = new QImage;
-            *slot = QImage(geometry.fwidth, geometry.fheight, QImage::Format_Indexed8);
-            //set up the CLUT
-            QVector <QRgb> clut(256);
-
-            for (int i = 0; i < 256; i++)
-                clut[i] = qRgb(i, i, i);
-            slot->setColorTable(clut);
-            slot->fill(0);
+            *slot = blankSegmentImage(geometry);
         }
     }
 
@@ -246,10 +256,10 @@ void saveSegmentImage(Project &project, int fnum, int seg)
     const ProjectSlices slices = project.slices();
     QString fname = slices.files.at(fnum);
     QString sfname = segmentFileStem(fname, project.settingsFileName(), seg);
-    if (project.fileUnreadable(fname))
+    if (project.fileUnreadable(fname) || project.fileUnreadable(sfname + ".bmp") || project.fileUnreadable(sfname + ".png"))
     {
         cacheMutex.unlock();
-        return; // generated from the black stand-in for an unreadable source image: never written over the segment
+        return; // generated from the black stand-in for an unreadable source image, or the user went on without this file: never written over it
     }
 
     //the file is written in the background (.bmp uncompressed, .png compressed)

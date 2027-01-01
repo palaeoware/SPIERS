@@ -19,6 +19,7 @@
 #include "app/logging.h"
 
 #include <QIODevice>
+#include <QTimeZone>
 #include <QtDebug>
 
 /// Marks the curve interpolation block at the end of the tail (version 4): "CAUT"
@@ -782,11 +783,28 @@ void readCurveAutomation(QDataStream &in, SpeData &data)
  **/
 static void writeChunks(QDataStream &out, const SpeData &data)
 {
-    if (data.keptChunks.isEmpty())
+    if (data.keptChunks.isEmpty() && data.healthChecks.isEmpty())
     {
         return;
     }
     out << static_cast<quint32>(SPE_CHUNK_AREA_MARKER);
+    if (!data.healthChecks.isEmpty())
+    {
+        QByteArray payload;
+        QDataStream checks(&payload, QIODevice::WriteOnly);
+        setUpSpeStream(checks);
+        checks << static_cast<quint32>(data.healthChecks.size());
+        for (const ProjectHealthCheck &check : data.healthChecks)
+        {
+            checks << check.name;
+            checks << static_cast<qint32>(check.version);
+            checks << check.passed;
+            checks << static_cast<qint64>(check.when.isValid() ? check.when.toMSecsSinceEpoch() : -1);
+        }
+        out << static_cast<quint32>(SPE_CHUNK_HEALTH_CHECKS);
+        out << static_cast<quint32>(payload.size());
+        out.writeRawData(payload.constData(), static_cast<int>(payload.size()));
+    }
     for (const SpeChunk &chunk : data.keptChunks)
     {
         out << chunk.id;
@@ -804,9 +822,38 @@ static void writeChunks(QDataStream &out, const SpeData &data)
  * leaves the stream elsewhere) or at a chunk cut short.
  *
  **/
+/// The checks in the payload of chunk SPE_CHUNK_HEALTH_CHECKS; stops at the first that is not whole
+static QList<ProjectHealthCheck> readHealthChecks(const QByteArray &payload)
+{
+    QList<ProjectHealthCheck> checks;
+    QDataStream in(payload);
+    setUpSpeStream(in);
+    quint32 count = 0;
+    in >> count;
+    for (quint32 i = 0; i < count && in.status() == QDataStream::Ok; i++)
+    {
+        ProjectHealthCheck check;
+        qint32 version = 0;
+        qint64 when = -1;
+        in >> check.name;
+        in >> version;
+        in >> check.passed;
+        in >> when;
+        if (in.status() != QDataStream::Ok)
+        {
+            break;
+        }
+        check.version = version;
+        check.when = when < 0 ? QDateTime() : QDateTime::fromMSecsSinceEpoch(when, QTimeZone::UTC);
+        checks.append(check);
+    }
+    return checks;
+}
+
 static void readChunks(QDataStream &in, SpeData &data)
 {
     data.keptChunks.clear();
+    data.healthChecks.clear();
     if (in.atEnd())
     {
         return;
@@ -838,8 +885,13 @@ static void readChunks(QDataStream &in, SpeData &data)
             continue; // the first of the same id is used
         }
         seenIds.append(id);
-        // No chunk is known yet: a known id would be read here from its own stream (setUpSpeStream()), before the
-        // copy-safe branch so it never lands in keptChunks; writeChunks() must then write it even with no kept chunks
+        // A known id is read here, from its own stream (setUpSpeStream()) if it has bytes, before the copy-safe
+        // branch so it never lands in keptChunks
+        if (id == SPE_CHUNK_HEALTH_CHECKS)
+        {
+            data.healthChecks = readHealthChecks(payload);
+            continue;
+        }
         if ((id & SPE_CHUNK_COPY_SAFE) != 0)
         {
             data.keptChunks.append({id, payload});

@@ -43,6 +43,8 @@ private slots:
     void imageSetExportBlocksReplacingTheProject();
     void notesFollowTheProject();
     void machineLearningSettingsAndLayoutFollowTheProject();
+    void importChecksTheCopyBeforeTheOpenProjectCloses();
+    void outputObjectWithMissingComponentsDoesNotCrash();
     void segmentImageThatFailsToLoadIsRetried();
     void fileNotesFollowTheProject();
     void sampleArrayFollowsTheProject();
@@ -351,9 +353,40 @@ private slots:
     void directMaskWriteFailureCanBeRetriedOrStopped();
     void segmentFileRenameFailureCanBeRetried();
     void sourceImageReadFailureCanBeRetriedOrSkipped();
+    void segmentImageReadFailureCanBeRetriedOrSkipped();
     void workingFileReadFailureProtectsTheFile_data();
     void workingFileReadFailureProtectsTheFile();
     void unknownMaskNumbersReadAsMaskZero();
+};
+
+/**
+ *
+ * The check for mask numbers a project lacks in its masks files: the scan,
+ * the dialog when opening (Stop and Fix), the "checked" flag in the .spe and
+ * the Masks menu command that checks again.
+ *
+ **/
+class TestDatasetCheck : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void cleanup();
+    void newProjectsHaveEveryCheckPassed();
+    void checksAreDueUntilTheCurrentVersionPassed();
+    void scanFindsEveryKindOfProblem();
+    void openingAsksBeforeChecking();
+    void stopWhileOpeningKeepsTheOpenProject();
+    void fixWhileOpeningRenumbersAndSaves();
+    void leftProblemsAreAskedAboutAgain();
+    void checkCommandFixesAnOpenProject();
+
+private:
+    void plantUnknownNumbers(bool keepChecks);
+
+    QString m_speFile;          /// The checked project's .spe
+    qsizetype m_pixelCount = 0; /// Pixels of its slices
 };
 
 /**

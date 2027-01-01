@@ -1,5 +1,5 @@
-Problem opening file: Couldn't load segment image, oh dear!  <file>\nWill try again - perhaps you can fix the file?
-Problem opening file: Couldn't load segment image, oh dear!  <file>\nWill try again - perhaps you can fix the file?
+Could not read a file: Could not read the segment image <file>, or it is not a 98 x 75 greyscale image. Check it is not open in another program. If you continue without it, this slice's segment shows blank and is not saved until the file can be read again.
+Could not read a file: Could not read the segment image <file>, or it is not a 98 x 75 greyscale image. Check it is not open in another program. If you continue without it, this slice's segment shows blank and is not saved until the file can be read again.
 answers left = 0
 warnings = 2
 slice matches = 1

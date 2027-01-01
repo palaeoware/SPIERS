@@ -54,6 +54,7 @@
 #include <QHeaderView>
 #include <QImageReader>
 #include <QImageWriter>
+#include <QLabel>
 #include <QSpinBox>
 #include <QScrollBar>
 #include <QStandardItemModel>
@@ -121,12 +122,11 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
             return m_mlInterface->dumpFeaturesToByteArray();
         });
     }
-    // A segment image that cannot be read: the user may fix the file before it is read again
-    setSegmentImageLoadFailedHandler([this](const QString &file)
-    {
-        QMessageBox::warning(this, "Problem opening file", "Couldn't load segment image, oh dear!  " + file + "\nWill try again - perhaps you can fix the file?");
-    });
     setupUi(this);
+    m_healthChecksLabel = new QLabel(dockWidgetContents9);
+    m_healthChecksLabel->setObjectName(QStringLiteral("healthChecksLabel"));
+    m_healthChecksLabel->setWordWrap(true);
+    verticalLayout3->insertWidget(1, m_healthChecksLabel);
     mainToolboxPanel->setMainWindow(this);
     masksPanel->setMainWindow(this);
     segmentsPanel->setMainWindow(this);
@@ -594,17 +594,22 @@ void MainWindow::screenUpdate()
                 guiState().setLaunchFile("");
                 return;
             }
+            guiState().setLaunchFile(""); //the check below shows dialogs, and this runs on every tick
+            DatasetFix datasetFix;
+            if (!checkDatasetBeforeOpening(launchFile, datasetFix)) return; //stopped: open nothing
             launchFile.replace("\\", "/");
             guiState().setLaunchFile(launchFile);
             replaceWithFreshProject();
             const ProjectPtr project = requireProject(); //the fresh project: take it only now
             project->setFullSettingsFileName(launchFile);
             readProjectFile(*project);
+            applyDatasetFixWhileOpening(datasetFix); //before any slice is loaded
 
             setUpGUIFromSettings();
             addRecentFile(*project, launchFile);
 
             start();
+            saveDatasetCheckAfterOpening(datasetFix);
 
             guiState().setCurrentOpenFileName(launchFile);
             guiState().setLaunchFile("");
@@ -1191,6 +1196,7 @@ void MainWindow::setUpGUIFromSettings()
     //Enable Everything
     actionSaveSettings->setEnabled(true);
     actionChangeDownsampling->setEnabled(true);
+    actionCheckDatasetFiles->setEnabled(true);
     actionSaveAs->setEnabled(true);
     actionOutputAndRender->setEnabled(true);
     menuMode->setEnabled(true);
@@ -1203,6 +1209,7 @@ void MainWindow::setUpGUIFromSettings()
     menuCurves->setEnabled(true);
     menuWindow->setEnabled(true);
     setWindowMenuState(true);  // Enable window menu items when project is opened
+    showHealthChecks();
     dockWidget_Main->setEnabled(true);
     dockWidget_Generate->setEnabled(true);
     SliceSelector->setEnabled(true);
