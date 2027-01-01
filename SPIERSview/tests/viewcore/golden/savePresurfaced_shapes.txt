@@ -1,0 +1,95 @@
+[on_actionSave_Presurfaced_triggered]
+presurfaced.spv: 01f7391d68708d4e (35534 bytes)
+[model]
+fname = <work>/presurfaced.spv
+window title = SPIERSview - Version <version> - presurfaced.spv
+isFileLoaded = yes
+isFileDirty = no
+isSP2 = no, sp2Lock = no
+isVaxmlMode = no
+containsPresurfaced = yes, containsNonPresurfaced = no
+globalRescale = 1.0000, mmPerUnit = 24.0000
+limits x -0.8542 0.7292, y -0.4792 0.6875, z -0.3542 0.3125
+scaleBallScale = 0.0000, scaleMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+rotation 0.0000 0.0000 0.0000, transform 0.0000 0.0000 0.0000
+globalMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+totalTriangles = 5188, modelKTr = 5188
+stlHash = 
+info title = (none)
+info author = (none)
+info specimen = (none)
+info provenance = (none)
+info classification = (none) / (none)
+info reference = (none)
+info comments = (none)
+scale grid = no, minor values = no, minor lines = yes
+[pieces] 1
+piece 0: shapes.spv, version 1010
+  dims 48 x 40 x 26, grid 4, size 1920
+  pixPerMM 1.0000, slicePerMM 1.0000, skewDown 0.0000, skewLeft 0.0000, mirror yes
+  stretches 0.0000 0.0000 1.0000 2.0000 3.0000 4.0000 5.0000 6.0000 7.0000 8.0000 9.0000 10.0000 11.0000 12.0000 13.0000 14.0000 15.0000 16.0000 17.0000 18.0000 19.0000 20.0000 21.0000 22.0000 23.0000 24.0000
+  objects 0 1
+[dialogs]
+quit requested = no
+[reopened presurfaced.spv]
+[model]
+fname = <work>/presurfaced.spv
+window title = SPIERSview - Version <version> - presurfaced.spv
+isFileLoaded = yes
+isFileDirty = no
+isSP2 = no, sp2Lock = no
+isVaxmlMode = no
+containsPresurfaced = yes, containsNonPresurfaced = no
+globalRescale = 1.0000, mmPerUnit = 24.0000
+limits x -0.8542 0.7292, y -0.4792 0.6875, z -0.3542 0.3125
+scaleBallScale = 0.0000, scaleMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+rotation 0.0000 0.0000 0.0000, transform 0.0000 0.0000 0.0000
+globalMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+totalTriangles = 0, modelKTr = 5188
+stlHash = 
+info title = (none)
+info author = (none)
+info specimen = (none)
+info provenance = (none)
+info classification = (none) / (none)
+info reference = (none)
+info comments = (none)
+scale grid = no, minor values = no, minor lines = yes
+[pieces] 1
+piece 0: shapes.spv, version 11
+  dims 48 x 40 x 26, grid 4, size 1920
+  pixPerMM 1.0000, slicePerMM 1.0000, skewDown 0.0000, skewLeft 0.0000, mirror yes
+  stretches 0.0000 0.0000 1.0000 2.0000 3.0000 4.0000 5.0000 6.0000 7.0000 8.0000 9.0000 10.0000 11.0000 12.0000 13.0000 14.0000 15.0000 16.0000 17.0000 18.0000 19.0000 20.0000 21.0000 22.0000 23.0000 24.0000
+  objects 0 1
+[objects] 2
+object 0 "Cube" key C colour 200 60 60
+  piece 0, inGroup -1, position 0, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 3068, voxels 0, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  surface limits -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  compressed slices 26 (10 empty) 7a728582882a1761
+  slabs none
+  local mesh 1536 vertices, 3068 triangles, vertices 31de4e20ebc4b123, triangles eefe138ebc3e0151
+  final mesh 1536 vertices, 3068 triangles, vertices 31de4e20ebc4b123, normals da39a3ee5e6b4b0d, triangles eefe138ebc3e0151
+object 1 "Sphere" key S colour 60 200 60
+  piece 0, inGroup -1, position 1, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 2120, voxels 0, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  surface limits 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  compressed slices 26 (11 empty) 9580319cf18489f4
+  slabs none
+  local mesh 1062 vertices, 2120 triangles, vertices 384fdfb9bee8731d, triangles 64ef1a3dc7eafa42
+  final mesh 1062 vertices, 2120 triangles, vertices 384fdfb9bee8731d, normals da39a3ee5e6b4b0d, triangles 64ef1a3dc7eafa42
+[tree] 2
+- Cube |  | C |  | 100% | Off | Off | Off | Default
+- Sphere |  | S |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: shapes.spv
+[dialogs]
+quit requested = no

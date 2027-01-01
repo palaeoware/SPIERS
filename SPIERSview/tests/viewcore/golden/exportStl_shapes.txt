@@ -1,0 +1,68 @@
+[STL]
+model.vaxml: 4561d92c9b6a320d (631 bytes)
+model_stl/1-Cube.stl: 7f481bd988af98b5 (153484 bytes)
+model_stl/2-Sphere.stl: c434934352243eb6 (106084 bytes)
+[dialogs]
+quit requested = no
+[reopened stl/model.vaxml]
+[model]
+fname = <work>/stl/model.vaxml
+window title = SPIERSview - Version <version> - shapes.spv
+isFileLoaded = yes
+isFileDirty = no
+isSP2 = no, sp2Lock = no
+isVaxmlMode = yes
+containsPresurfaced = no, containsNonPresurfaced = no
+globalRescale = 1.0000, mmPerUnit = 24.0000
+limits x -0.8542 0.7292, y -0.4792 0.6875, z -0.3542 0.3125
+scaleBallScale = 0.0000, scaleMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+rotation 0.0000 0.0000 0.0000, transform 0.0000 0.0000 0.0000
+globalMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0625 -0.1042 0.3208 1.0000
+totalTriangles = 0, modelKTr = 5188
+stlHash = bee5f0756e322d2512291fa8007ffbc2
+info title = [shapes.spv]
+info author = (none)
+info specimen = (none)
+info provenance = (none)
+info classification = (none) / (none)
+info reference = (none)
+info comments = (none)
+scale grid = no, minor values = no, minor lines = yes
+[pieces] 1
+piece 0: , version 0
+  dims 0 x 0 x 0, grid 1, size 0
+  pixPerMM, slicePerMM, skew and mirror not set (VAXML)
+  stretches 
+  objects 0 1
+[objects] 2
+object 0 "Cube" key C colour 200 60 60
+  piece 0, inGroup -1, position 0, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 3068, voxels 0, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix no 
+  box -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  surface limits -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  compressed slices 0 (0 empty) da39a3ee5e6b4b0d
+  slabs none
+  local mesh 1536 vertices, 3068 triangles, vertices 7df2dd0939eea933, triangles 6ca8a8775e103158
+  final mesh 1536 vertices, 3068 triangles, vertices 7df2dd0939eea933, normals da39a3ee5e6b4b0d, triangles 6ca8a8775e103158
+object 1 "Sphere" key S colour 60 200 60
+  piece 0, inGroup -1, position 1, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 2120, voxels 0, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix no 
+  box 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  surface limits 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  compressed slices 0 (0 empty) da39a3ee5e6b4b0d
+  slabs none
+  local mesh 1062 vertices, 2120 triangles, vertices cf35be1a6399e297, triangles 37457b30fa5a6bfd
+  final mesh 1062 vertices, 2120 triangles, vertices cf35be1a6399e297, normals da39a3ee5e6b4b0d, triangles 37457b30fa5a6bfd
+[tree] 2
+- Cube |  | C |  | 100% | Off | Off | Off | Default
+- Sphere |  | S |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: 
+[dialogs]
+quit requested = no

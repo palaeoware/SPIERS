@@ -1,0 +1,4 @@
+[on_actionDXF_triggered]
+model.dxf: b2a0f0ea10997edb (656186 bytes)
+[dialogs]
+quit requested = no

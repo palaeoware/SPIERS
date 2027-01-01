@@ -1,0 +1,5 @@
+[OBJ]
+model.mtl: 2ef164013f7257b5 (388 bytes)
+model.obj: 0d5433243f3d27a3 (218202 bytes)
+[dialogs]
+quit requested = no

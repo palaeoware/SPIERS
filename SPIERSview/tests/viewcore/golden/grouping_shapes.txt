@@ -1,0 +1,90 @@
+[grouped]
+[objects] 3
+object 0 "Cube" key C colour 200 60 60
+  piece 0, inGroup 2, position 0, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 3068, voxels 4096, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  surface limits -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  compressed slices 26 (10 empty) 7a728582882a1761
+  slabs 26: 1536 vertices (1024 in plane), 3068 triangles, 4096 voxels, vertices 55ad433938097b20, triangles ca61d9de36c23425
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 1536 vertices, 3068 triangles, vertices 31de4e20ebc4b123, normals da39a3ee5e6b4b0d, triangles eefe138ebc3e0151
+object 1 "Sphere" key S colour 60 200 60
+  piece 0, inGroup 2, position 1, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 2120, voxels 1791, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  surface limits 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  compressed slices 26 (11 empty) 9580319cf18489f4
+  slabs 26: 1062 vertices (708 in plane), 2120 triangles, 1791 voxels, vertices c063783ad2953bfc, triangles 4337eb97b48b5b16
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 1062 vertices, 2120 triangles, vertices 384fdfb9bee8731d, normals da39a3ee5e6b4b0d, triangles 64ef1a3dc7eafa42
+object 2 "Group" key none colour (group: not set) group
+  piece -1, inGroup -1, position 2, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty yes, triangles 0, voxels 0, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix no 
+  box none
+  surface limits none
+  compressed slices 0 (0 empty) da39a3ee5e6b4b0d
+  slabs none
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+[tree] 1
+- Group |  | [-] |  |  |  |  |  | 
+  - Cube |  | C |  | 100% | Off | Off | Off | Default (selected)
+  - Sphere |  | S |  | 100% | Off | Off | Off | Default (selected)
+[pieces list] 1
+- 1: shapes.spv
+[moved up]
+[tree] 1
+- Group |  | [-] |  |  |  |  |  |  (selected)
+  - Cube |  | C |  | 100% | Off | Off | Off | Default
+  - Sphere |  | S |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: shapes.spv
+[moved down]
+[tree] 1
+- Group |  | [-] |  |  |  |  |  |  (selected)
+  - Cube |  | C |  | 100% | Off | Off | Off | Default
+  - Sphere |  | S |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: shapes.spv
+[ungrouped]
+[objects] 2
+object 0 "Cube" key C colour 200 60 60
+  piece 0, inGroup -1, position 0, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 3068, voxels 4096, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  surface limits -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  compressed slices 26 (10 empty) 7a728582882a1761
+  slabs 26: 1536 vertices (1024 in plane), 3068 triangles, 4096 voxels, vertices 55ad433938097b20, triangles ca61d9de36c23425
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 1536 vertices, 3068 triangles, vertices 31de4e20ebc4b123, normals da39a3ee5e6b4b0d, triangles eefe138ebc3e0151
+object 1 "Sphere" key S colour 60 200 60
+  piece 0, inGroup -1, position 1, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 2120, voxels 1791, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  surface limits 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  compressed slices 26 (11 empty) 9580319cf18489f4
+  slabs 26: 1062 vertices (708 in plane), 2120 triangles, 1791 voxels, vertices c063783ad2953bfc, triangles 4337eb97b48b5b16
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 1062 vertices, 2120 triangles, vertices 384fdfb9bee8731d, normals da39a3ee5e6b4b0d, triangles 64ef1a3dc7eafa42
+[tree] 2
+- Cube |  | C |  | 100% | Off | Off | Off | Default
+- Sphere |  | S |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: shapes.spv
+[dialogs]
+quit requested = no

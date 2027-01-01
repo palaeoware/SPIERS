@@ -1,0 +1,62 @@
+[model]
+fname = <work>/shapes.spv
+window title = SPIERSview - Version <version> - shapes.spv
+isFileLoaded = yes
+isFileDirty = yes
+isSP2 = no, sp2Lock = no
+isVaxmlMode = no
+containsPresurfaced = no, containsNonPresurfaced = no
+globalRescale = 1.0000, mmPerUnit = 24.0000
+limits x -0.9792 0.7292, y -0.6458 0.6875, z -0.3542 0.4792
+scaleBallScale = 0.0000, scaleMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+rotation 0.0000 0.0000 0.0000, transform 0.0000 0.0000 0.0000
+globalMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+totalTriangles = 12432, modelKTr = 12432
+stlHash = 
+info title = (none)
+info author = (none)
+info specimen = (none)
+info provenance = (none)
+info classification = (none) / (none)
+info reference = (none)
+info comments = (none)
+scale grid = no, minor values = no, minor lines = yes
+[pieces] 1
+piece 1: segments.spv, version 1010
+  dims 48 x 40 x 10, grid 4, size 1920
+  pixPerMM 1.0000, slicePerMM 1.0000, skewDown 0.0000, skewLeft 0.0000, mirror yes
+  stretches 0.0000 0.0000 2.0000 4.0000 6.0000 8.0000 10.0000 12.0000 14.0000 16.0000
+  objects 0 1
+[objects] 2
+object 0 "Slab" key none colour 220 220 220
+  piece 1, inGroup -1, position 2, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 5644, voxels 4976, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -0.9792 -0.6458 -0.1667 to -0.0208 0.6875 0.4792
+  surface limits -0.9792 -0.6458 -0.1667 to -0.0208 0.6875 0.4792
+  compressed slices 10 (2 empty) e3b1508dc971b549
+  slabs 10: 2824 vertices (1048 in plane), 5644 triangles, 4976 voxels, vertices 9cda88dcb8b08810, triangles 90c7d93fa9065440
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 2824 vertices, 5644 triangles, vertices 80219b3bbdb90658, normals da39a3ee5e6b4b0d, triangles 94da3a41f271b9c1
+object 1 "Cylinder" key Y colour 250 120 0
+  piece 1, inGroup -1, position 3, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 1600, voxels 1182, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -0.5208 -0.3542 -0.0833 to 0.1875 0.3542 0.4167
+  surface limits -0.5208 -0.3542 -0.0833 to 0.1875 0.3542 0.4167
+  compressed slices 10 (4 empty) 84956a630bf48338
+  slabs 10: 802 vertices (408 in plane), 1600 triangles, 1182 voxels, vertices 7cfe0c71c945ade1, triangles ba1100631143860a
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 802 vertices, 1600 triangles, vertices e6165f4ecf3d8b3d, normals da39a3ee5e6b4b0d, triangles 8445a4e7cf588f4e
+[tree] 2
+- Slab |  | [-] |  | 100% | Off | Off | Off | Default
+- Cylinder |  | Y |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: segments.spv
+[dialogs]
+message: : Delete a Piece
+quit requested = no

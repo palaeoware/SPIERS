@@ -1,0 +1,28 @@
+[open failed]
+[dialogs]
+message: File Error: shapes_cut.spv is damaged.\n\nThe file ends too early, so part of the model is missing. It may be an incomplete copy or download.\n\nYou can open what is there: the missing slices will be blank.
+quit requested = yes
+[model]
+fname = <work>/shapes_cut.spv
+window title = SPIERSview - Version <version> - shapes_cut.spv
+isFileLoaded = no
+isFileDirty = no
+isSP2 = no, sp2Lock = no
+isVaxmlMode = no
+containsPresurfaced = no, containsNonPresurfaced = no
+globalRescale = 1.0000, mmPerUnit = 1.0000
+limits x 0.0000 0.0000, y 0.0000 0.0000, z 0.0000 0.0000
+scaleBallScale = 0.0000, scaleMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+rotation 0.0000 0.0000 0.0000, transform 0.0000 0.0000 0.0000
+globalMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+totalTriangles = 0, modelKTr = 0
+stlHash = 
+info title = (none)
+info author = (none)
+info specimen = (none)
+info provenance = (none)
+info classification = (none) / (none)
+info reference = (none)
+info comments = (none)
+scale grid = no, minor values = no, minor lines = yes
+[pieces] 0

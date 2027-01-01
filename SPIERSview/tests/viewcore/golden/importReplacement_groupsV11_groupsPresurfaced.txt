@@ -1,0 +1,86 @@
+[model]
+fname = <work>/groups_v11.spv
+window title = SPIERSview - Version <version> - groups_v11.spv
+isFileLoaded = yes
+isFileDirty = yes
+isSP2 = no, sp2Lock = no
+isVaxmlMode = no
+containsPresurfaced = yes, containsNonPresurfaced = yes
+globalRescale = 1.0000, mmPerUnit = 24.0000
+limits x -0.8542 0.7292, y -0.6458 0.6875, z -0.3542 0.3125
+scaleBallScale = 0.0000, scaleMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+rotation 0.0000 0.0000 0.0000, transform 0.0000 0.0000 0.0000
+globalMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+totalTriangles = 4784, modelKTr = 6792
+stlHash = 
+info title = (none)
+info author = (none)
+info specimen = (none)
+info provenance = (none)
+info classification = (none) / (none)
+info reference = (none)
+info comments = (none)
+scale grid = no, minor values = no, minor lines = yes
+[pieces] 1
+piece 1: groups.spv, version 11
+  dims 48 x 40 x 22, grid 4, size 1920
+  pixPerMM 1.0000, slicePerMM 1.0000, skewDown 0.0000, skewLeft 0.0000, mirror yes
+  stretches 0.0000 0.0000 1.0000 2.0000 3.0000 4.0000 5.0000 6.0000 7.0000 8.0000 9.0000 10.0000 11.0000 12.0000 13.0000 14.0000 15.0000 16.0000 17.0000 18.0000 19.0000 20.0000
+  objects 1 2 3
+[objects] 4
+object 0 "Pair" key none colour (group: not set) group
+  piece 0, inGroup -1, position 0, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty yes, triangles 0, voxels 0, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box none
+  surface limits none
+  compressed slices 0 (0 empty) da39a3ee5e6b4b0d
+  slabs none
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+object 1 "Blobs" key B colour 230 180 40
+  piece 1, inGroup 0, position 1, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 592, voxels 0, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -0.8542 0.4792 -0.2708 to -0.2292 0.6875 0.1875
+  surface limits -0.8542 0.4792 -0.2708 to -0.2292 0.6875 0.1875
+  compressed slices 22 (12 empty) 2480b048d056759d
+  slabs none
+  local mesh 300 vertices, 592 triangles, vertices dc52796ab2232f53, triangles 13f8f77f9f45bfdc
+  final mesh 300 vertices, 592 triangles, vertices dc52796ab2232f53, normals da39a3ee5e6b4b0d, triangles 13f8f77f9f45bfdc
+object 2 "Hollow" key none colour 40 120 230
+  piece 1, inGroup 0, position 2, visible yes, expanded no
+  resample 50 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 1388, voxels 0, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box 0.1458 -0.5625 -0.2292 to 0.7292 0.0208 0.1875
+  surface limits 0.1458 -0.5625 -0.2292 to 0.7292 0.0208 0.1875
+  compressed slices 22 (12 empty) 2e1367bc36d86c7d
+  slabs none
+  local mesh 1392 vertices, 2776 triangles, vertices 7b831db96110f43b, triangles 48baa7565e3952a4
+  final mesh 698 vertices, 1388 triangles, vertices 255f394dd3c4b45c, normals da39a3ee5e6b4b0d, triangles 019762e85029eda6
+object 3 "Merged" key none colour 150 90 200
+  piece 1, inGroup -1, position 3, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 1416, voxels 0, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -0.8542 -0.6458 -0.3542 to 0.0625 -0.2292 0.3125
+  surface limits -0.8542 -0.6458 -0.3542 to 0.0625 -0.2292 0.3125
+  compressed slices 22 (6 empty) b1e58e8ca5d7952a
+  slabs none
+  local mesh 712 vertices, 1416 triangles, vertices 233de1fce2a0ae5f, triangles 51b8b482beaaeb63
+  final mesh 712 vertices, 1416 triangles, vertices 233de1fce2a0ae5f, normals da39a3ee5e6b4b0d, triangles 51b8b482beaaeb63
+[tree] 2
+- Pair |  | [-] |  |  |  |  |  |  (selected)
+  - Blobs |  | B |  | 100% | Off | Off | Off | Default
+  - Hollow |  | [-] |  | 50% | Off | Off | Off | Default
+- Merged |  | [-] |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: groups.spv
+[dialogs]
+quit requested = no

@@ -1,0 +1,32 @@
+[objects] 2
+object 0 "Cube" key C colour 200 60 60
+  piece 0, inGroup -1, position 0, visible yes, expanded no
+  resample 50 type 0, smoothing 2, islands 2, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 1534, voxels 4096, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  surface limits -0.8653 0.0097 -0.3653 to -0.1764 0.6986 0.3236
+  compressed slices 26 (10 empty) 7a728582882a1761
+  slabs 26: 1536 vertices (1024 in plane), 3068 triangles, 4096 voxels, vertices 55ad433938097b20, triangles ca61d9de36c23425
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 769 vertices, 1534 triangles, vertices a2a6b8265b4fb0fc, normals da39a3ee5e6b4b0d, triangles 04556420eeabfd25
+object 1 "Sphere" key S colour 60 200 60
+  piece 0, inGroup -1, position 1, visible yes, expanded no
+  resample 50 type 0, smoothing 2, islands 2, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 1060, voxels 1791, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  surface limits 0.0974 -0.4859 -0.3192 to 0.7359 0.1526 0.3192
+  compressed slices 26 (11 empty) 9580319cf18489f4
+  slabs 26: 1062 vertices (708 in plane), 2120 triangles, 1791 voxels, vertices c063783ad2953bfc, triangles 4337eb97b48b5b16
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 532 vertices, 1060 triangles, vertices f2d5aca38a91798b, normals da39a3ee5e6b4b0d, triangles 0e094178b2de2727
+[tree] 2
+- Cube |  | C |  | 50% | Off | Remove Small | Weak | Default (selected)
+- Sphere |  | S |  | 50% | Off | Remove Small | Weak | Default (selected)
+[pieces list] 1
+- 1: shapes.spv
+[dialogs]
+quit requested = no

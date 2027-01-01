@@ -1,0 +1,95 @@
+[on_actionSave_As_triggered]
+saved.spv: e9aadbb7787ce0b8 (2146 bytes)
+[model]
+fname = <work>/saved.spv
+window title = SPIERSview - Version <version> - saved.spv
+isFileLoaded = yes
+isFileDirty = no
+isSP2 = no, sp2Lock = no
+isVaxmlMode = no
+containsPresurfaced = no, containsNonPresurfaced = no
+globalRescale = 1.0000, mmPerUnit = 3.0000
+limits x 0.0000 9.0521, y 0.0000 4.3875, z -0.2833 2.4875
+scaleBallScale = 0.0000, scaleMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+rotation 0.0000 0.0000 0.0000, transform 0.0000 0.0000 0.0000
+globalMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+totalTriangles = 3772, modelKTr = 3772
+stlHash = 
+info title = (none)
+info author = (none)
+info specimen = (none)
+info provenance = (none)
+info classification = (none) / (none)
+info reference = (none)
+info comments = (none)
+scale grid = no, minor values = no, minor lines = yes
+[pieces] 1
+piece 0: scaled.spv, version 1010
+  dims 30 x 22 x 26, grid 1, size 660
+  pixPerMM 5.0000, slicePerMM 4.0000, skewDown -1.2500, skewLeft 2.5000, mirror yes
+  stretches 0.0000 3.7500 5.0000 6.0000 8.0000 9.7500 11.2500 12.5000 13.5000 15.5000 17.2500 18.7500 20.0000 21.0000 23.0000 24.7500 26.2500 27.5000 28.5000 30.5000 32.2500 33.7500 35.0000 36.0000 38.0000 39.7500
+  objects 0 1
+[dialogs]
+quit requested = no
+[reopened saved.spv]
+[model]
+fname = <work>/saved.spv
+window title = SPIERSview - Version <version> - saved.spv
+isFileLoaded = yes
+isFileDirty = no
+isSP2 = no, sp2Lock = no
+isVaxmlMode = no
+containsPresurfaced = no, containsNonPresurfaced = yes
+globalRescale = 1.0000, mmPerUnit = 3.0000
+limits x -10.4354 0.0000, y -4.5260 0.0000, z -0.2833 2.4875
+scaleBallScale = 0.0000, scaleMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+rotation 0.0000 0.0000 0.0000, transform 0.0000 0.0000 0.0000
+globalMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+totalTriangles = 3772, modelKTr = 3772
+stlHash = 
+info title = (none)
+info author = (none)
+info specimen = (none)
+info provenance = (none)
+info classification = (none) / (none)
+info reference = (none)
+info comments = (none)
+scale grid = no, minor values = no, minor lines = yes
+[pieces] 1
+piece 0: scaled.spv, version 11
+  dims 30 x 22 x 26, grid 1, size 660
+  pixPerMM 5.0000, slicePerMM 4.0000, skewDown 1.2500, skewLeft -3.1250, mirror yes
+  stretches 0.0000 3.7500 5.0000 6.0000 8.0000 9.7500 11.2500 12.5000 13.5000 15.5000 17.2500 18.7500 20.0000 21.0000 23.0000 24.7500 26.2500 27.5000 28.5000 30.5000 32.2500 33.7500 35.0000 36.0000 38.0000 39.7500
+  objects 0 1
+[objects] 2
+object 0 "Box" key 1 colour 180 140 100
+  piece 0, inGroup -1, position 0, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 2736, voxels 3300, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -10.4354 -3.9875 -0.2833 to -1.6896 -0.1958 2.2167
+  surface limits -10.4354 -3.9875 -0.2833 to -1.6896 -0.1958 2.2167
+  compressed slices 26 (6 empty) 639016fe335ad066
+  slabs 26: 1370 vertices (1040 in plane), 2736 triangles, 3300 voxels, vertices dfa8b606d80803f6, triangles 5f6b0b4933ffa6af
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 1370 vertices, 2736 triangles, vertices 990c319c32702c87, normals da39a3ee5e6b4b0d, triangles cfed93f651387af5
+object 1 "Ball" key 2 colour 100 140 180
+  piece 0, inGroup -1, position 1, visible yes, expanded no
+  resample 100 type 0, smoothing 0, islands 0, transparency 0, shininess 2, scale 1.0000
+  dirty no, triangles 1036, voxels 564, buggedData no, polyDataCompressed no
+  matrix 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+  box -10.0151 -4.5260 0.6333 to -4.0208 -2.0083 2.4875
+  surface limits -10.0151 -4.5260 0.6333 to -4.0208 -2.0083 2.4875
+  compressed slices 26 (11 empty) 2193919cecd5fda9
+  slabs 26: 520 vertices (416 in plane), 1036 triangles, 564 voxels, vertices 122cbb3d6aefec03, triangles c159161abf0a63cc
+  local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
+  final mesh 520 vertices, 1036 triangles, vertices e0ba010daafd2a34, normals da39a3ee5e6b4b0d, triangles 4b86eb2d3ebe4b87
+[tree] 2
+- Box |  | 1 |  | 100% | Off | Off | Off | Default
+- Ball |  | 2 |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: scaled.spv
+[dialogs]
+quit requested = no

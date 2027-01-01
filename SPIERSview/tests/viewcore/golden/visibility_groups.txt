@@ -1,0 +1,26 @@
+[hide all]
+[tree] 2
+- Pair |  | [-] |  |  |  |  |  | 
+  - Blobs |  | B |  | 100% | Off | Off | Off | Default
+  - Hollow |  | [-] |  | 50% | Off | Off | Off | Default
+- Merged |  | [-] |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: groups.spv
+[invert]
+[tree] 2
+- Pair |  | [-] |  |  |  |  |  | 
+  - Blobs |  | B |  | 100% | Off | Off | Off | Default
+  - Hollow |  | [-] |  | 50% | Off | Off | Off | Default
+- Merged |  | [-] |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: groups.spv
+[show all]
+[tree] 2
+- Pair |  | [-] |  |  |  |  |  | 
+  - Blobs |  | B |  | 100% | Off | Off | Off | Default (selected)
+  - Hollow |  | [-] |  | 50% | Off | Off | Off | Default
+- Merged |  | [-] |  | 100% | Off | Off | Off | Default
+[pieces list] 1
+- 1: groups.spv
+[dialogs]
+quit requested = no
