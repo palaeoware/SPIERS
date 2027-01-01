@@ -402,11 +402,12 @@ QOpenGLShaderProgram *GlWidget::selectOITShader()
  **/
 void GlWidget::findVisibleSphere(QVector3D &centre, float &radius)
 {
+    const ProjectPtr project = requireProject();
     const float margin = 0.2f;
     QVector<QVector3D> corners;
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        const SVObject *object = SVObjects.at(i);
+        const SVObject *object = project->objects().at(i);
         if (object->IsGroup || object->isSurfacing || !object->hasSurfaceLimits || !CanISee(i)) continue;
         QMatrix4x4 objMatrix; // as in renderShadowPass()
         objMatrix.translate(0, 0, -1);
@@ -456,6 +457,7 @@ QMatrix4x4 GlWidget::computeLightSpaceMatrix(QVector3D lightDir)
 
 void GlWidget::renderShadowPass(int lightIndex, QVector3D lightDir, QMatrix4x4 &lightSpaceMatrixOut)
 {
+    const ProjectPtr project = requireProject();
     lightSpaceMatrixOut = computeLightSpaceMatrix(lightDir);
     glextrafunctions->glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO[lightIndex]);
     glViewport(0, 0, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
@@ -465,18 +467,18 @@ void GlWidget::renderShadowPass(int lightIndex, QVector3D lightDir, QMatrix4x4 &
     glEnable(GL_CULL_FACE);
     glCullFace(GL_FRONT);
     shadowDepthShaderProgram.bind();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->IsGroup || SVObjects[i]->isSurfacing) continue;
+        if (project->objects()[i]->IsGroup || project->objects()[i]->isSurfacing) continue;
         if (!CanISee(i)) continue;
-        if (SVObjects[i]->Transparency != 0) continue;
+        if (project->objects()[i]->Transparency != 0) continue;
         QMatrix4x4 objMatrix;
         objMatrix.translate(0, 0, -1);
-        objMatrix *= QMatrix4x4(SVObjects[i]->matrix);
+        objMatrix *= QMatrix4x4(project->objects()[i]->matrix);
         objMatrix *= globalMatrix;
         shadowDepthShaderProgram.setUniformValue("lightSpaceMatrix",
                                                   lightSpaceMatrixOut * objMatrix);
-        SVObjects[i]->surfaceBuffers.draw(shadowDepthShaderProgram, false);
+        project->objects()[i]->surfaceBuffers.draw(shadowDepthShaderProgram, false);
     }
     shadowDepthShaderProgram.release();
     glDisable(GL_CULL_FACE);
@@ -581,6 +583,7 @@ void GlWidget::paintGL()
 // ---------------------------------------------------------------------------
 void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
 {
+    const ProjectPtr project = requireProject();
     Q_UNUSED(rightview)
     // Copy opaque depth buffer into OIT depth renderbuffer so transparent
     // fragments are correctly discarded behind opaque geometry
@@ -618,13 +621,13 @@ void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
     QVector3D secondaryLightCol       = GetLightColour(secondaryLightPower - 5, secondaryLightColour);
     QVector3D headlightCol            = GetLightColour(headlightPower - 4, headlightColour);
 
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->IsGroup || SVObjects[i]->isSurfacing) continue;
+        if (project->objects()[i]->IsGroup || project->objects()[i]->isSurfacing) continue;
         if (!CanISee(i)) continue;
-        if (SVObjects[i]->Transparency == 0) continue;  // opaque handled elsewhere
+        if (project->objects()[i]->Transparency == 0) continue;  // opaque handled elsewhere
 
-        QMatrix4x4 mMatrix(SVObjects[i]->matrix);
+        QMatrix4x4 mMatrix(project->objects()[i]->matrix);
         QMatrix4x4 mvMatrix = vMatrix;
         mvMatrix.translate(0, 0, -1);
         mvMatrix *= mMatrix;
@@ -645,35 +648,35 @@ void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
 
         // Roughness
         GLfloat roughness = 0.6f;
-        if      (SVObjects[i]->Shininess == 3) roughness = 0.15f;
-        else if (SVObjects[i]->Shininess == 2) roughness = 0.35f;
-        else if (SVObjects[i]->Shininess == 1) roughness = 0.55f;
-        else if (SVObjects[i]->Shininess == 0) roughness = 0.75f;
-        else if (SVObjects[i]->Shininess < 0)
-            roughness = 1.0f - (static_cast<GLfloat>(0 - SVObjects[i]->Shininess) / 100.0f);
+        if      (project->objects()[i]->Shininess == 3) roughness = 0.15f;
+        else if (project->objects()[i]->Shininess == 2) roughness = 0.35f;
+        else if (project->objects()[i]->Shininess == 1) roughness = 0.55f;
+        else if (project->objects()[i]->Shininess == 0) roughness = 0.75f;
+        else if (project->objects()[i]->Shininess < 0)
+            roughness = 1.0f - (static_cast<GLfloat>(0 - project->objects()[i]->Shininess) / 100.0f);
 
         // Alpha
         float t = 1.0f;
-        if      (SVObjects[i]->Transparency == 4) t = 0.40f;
-        else if (SVObjects[i]->Transparency == 3) t = 0.20f;
-        else if (SVObjects[i]->Transparency == 2) t = 0.10f;
-        else if (SVObjects[i]->Transparency == 1) t = 0.05f;
-        else if (SVObjects[i]->Transparency < 0)
-            t = static_cast<float>(abs(SVObjects[i]->Transparency)) / 100.0f;
+        if      (project->objects()[i]->Transparency == 4) t = 0.40f;
+        else if (project->objects()[i]->Transparency == 3) t = 0.20f;
+        else if (project->objects()[i]->Transparency == 2) t = 0.10f;
+        else if (project->objects()[i]->Transparency == 1) t = 0.05f;
+        else if (project->objects()[i]->Transparency < 0)
+            t = static_cast<float>(abs(project->objects()[i]->Transparency)) / 100.0f;
 
         // Colour
         float mcolor[3];
         if (mainWindow->ui->actionMute_Colours->isChecked())
         {
-            mcolor[0] = static_cast<GLfloat>(SVObjects[i]->Colour[0] / 3 + 170);
-            mcolor[1] = static_cast<GLfloat>(SVObjects[i]->Colour[1] / 3 + 170);
-            mcolor[2] = static_cast<GLfloat>(SVObjects[i]->Colour[2] / 3 + 170);
+            mcolor[0] = static_cast<GLfloat>(project->objects()[i]->Colour[0] / 3 + 170);
+            mcolor[1] = static_cast<GLfloat>(project->objects()[i]->Colour[1] / 3 + 170);
+            mcolor[2] = static_cast<GLfloat>(project->objects()[i]->Colour[2] / 3 + 170);
         }
         else
         {
-            mcolor[0] = static_cast<GLfloat>(SVObjects[i]->Colour[0]);
-            mcolor[1] = static_cast<GLfloat>(SVObjects[i]->Colour[1]);
-            mcolor[2] = static_cast<GLfloat>(SVObjects[i]->Colour[2]);
+            mcolor[0] = static_cast<GLfloat>(project->objects()[i]->Colour[0]);
+            mcolor[1] = static_cast<GLfloat>(project->objects()[i]->Colour[1]);
+            mcolor[2] = static_cast<GLfloat>(project->objects()[i]->Colour[2]);
         }
 
         accumShader->bind();
@@ -689,7 +692,7 @@ void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
         setLightAndShadowUniforms(accumShader, shadowsActive, objMatrix,
                                    lightCount, directions, colors);
 
-        SVObjects[i]->surfaceBuffers.draw(*accumShader, true);
+        project->objects()[i]->surfaceBuffers.draw(*accumShader, true);
         accumShader->release();
     }
 
@@ -772,14 +775,14 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
     glDepthMask(true);
     glfunctions->glDisable(GL_BLEND);
 
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
         project->fileState().isFileLoaded = true;
-        if (SVObjects[i]->IsGroup || SVObjects[i]->isSurfacing) continue;
+        if (project->objects()[i]->IsGroup || project->objects()[i]->isSurfacing) continue;
         if (!CanISee(i)) continue;
-        if (SVObjects[i]->Transparency != 0) continue;  // skip transparent
+        if (project->objects()[i]->Transparency != 0) continue;  // skip transparent
 
-        QMatrix4x4 mMatrix(SVObjects[i]->matrix);
+        QMatrix4x4 mMatrix(project->objects()[i]->matrix);
         QMatrix4x4 mvMatrix = vMatrix;
         mvMatrix.translate(0, 0, -1);
         mvMatrix *= mMatrix;
@@ -799,25 +802,25 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
         if (secondaryLightActive) { directions[lightCount] = secondaryLightDirection; colors[lightCount] = secondaryLightCol; lightCount++; }
 
         GLfloat roughness = 0.6f;
-        if      (SVObjects[i]->Shininess == 3) roughness = 0.15f;
-        else if (SVObjects[i]->Shininess == 2) roughness = 0.35f;
-        else if (SVObjects[i]->Shininess == 1) roughness = 0.55f;
-        else if (SVObjects[i]->Shininess == 0) roughness = 0.75f;
-        else if (SVObjects[i]->Shininess < 0)
-            roughness = 1.0f - (static_cast<GLfloat>(0 - SVObjects[i]->Shininess) / 100.0f);
+        if      (project->objects()[i]->Shininess == 3) roughness = 0.15f;
+        else if (project->objects()[i]->Shininess == 2) roughness = 0.35f;
+        else if (project->objects()[i]->Shininess == 1) roughness = 0.55f;
+        else if (project->objects()[i]->Shininess == 0) roughness = 0.75f;
+        else if (project->objects()[i]->Shininess < 0)
+            roughness = 1.0f - (static_cast<GLfloat>(0 - project->objects()[i]->Shininess) / 100.0f);
 
         float mcolor[3];
         if (mainWindow->ui->actionMute_Colours->isChecked())
         {
-            mcolor[0] = static_cast<GLfloat>(SVObjects[i]->Colour[0] / 3 + 170);
-            mcolor[1] = static_cast<GLfloat>(SVObjects[i]->Colour[1] / 3 + 170);
-            mcolor[2] = static_cast<GLfloat>(SVObjects[i]->Colour[2] / 3 + 170);
+            mcolor[0] = static_cast<GLfloat>(project->objects()[i]->Colour[0] / 3 + 170);
+            mcolor[1] = static_cast<GLfloat>(project->objects()[i]->Colour[1] / 3 + 170);
+            mcolor[2] = static_cast<GLfloat>(project->objects()[i]->Colour[2] / 3 + 170);
         }
         else
         {
-            mcolor[0] = static_cast<GLfloat>(SVObjects[i]->Colour[0]);
-            mcolor[1] = static_cast<GLfloat>(SVObjects[i]->Colour[1]);
-            mcolor[2] = static_cast<GLfloat>(SVObjects[i]->Colour[2]);
+            mcolor[0] = static_cast<GLfloat>(project->objects()[i]->Colour[0]);
+            mcolor[1] = static_cast<GLfloat>(project->objects()[i]->Colour[1]);
+            mcolor[2] = static_cast<GLfloat>(project->objects()[i]->Colour[2]);
         }
 
         useshader->bind();
@@ -836,23 +839,23 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
 
         if (mainWindow->ui->actionBounding_Box->isChecked())
         {
-            if (SVObjects[i]->boundingBoxBuffer.isCreated())
+            if (project->objects()[i]->boundingBoxBuffer.isCreated())
             {
                 useshader->setUniformValue("albedo",          QVector3D(mcolor[0]/255.0f, mcolor[1]/255.0f, mcolor[2]/255.0f));
                 useshader->setUniformValue("roughness",       static_cast<GLfloat>(1.0f));
                 useshader->setUniformValue("ambientStrength", static_cast<GLfloat>(0.02f));
-                SVObjects[i]->boundingBoxBuffer.bind();
+                project->objects()[i]->boundingBoxBuffer.bind();
                 useshader->setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
                 useshader->enableAttributeArray("vertex");
                 useshader->setAttributeBuffer("normal", GL_FLOAT, 12 * 6 * sizeof(GLfloat), 3, 0);
                 useshader->enableAttributeArray("normal");
-                SVObjects[i]->boundingBoxBuffer.release();
+                project->objects()[i]->boundingBoxBuffer.release();
                 glfunctions->glDrawArrays(GL_LINES, 0, 24);
             }
         }
         else
         {
-            SVObjects[i]->surfaceBuffers.draw(*useshader, true);
+            project->objects()[i]->surfaceBuffers.draw(*useshader, true);
         }
         useshader->release();
     }
@@ -861,9 +864,9 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
     // OIT transparent pass — only if any transparent objects exist
     // ------------------------------------------------------------------
     bool anyTransparent = false;
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!SVObjects[i]->IsGroup && !SVObjects[i]->isSurfacing
-            && CanISee(i) && SVObjects[i]->Transparency != 0)
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!project->objects()[i]->IsGroup && !project->objects()[i]->isSurfacing
+            && CanISee(i) && project->objects()[i]->Transparency != 0)
             { anyTransparent = true; break; }
 
     if (anyTransparent)
@@ -882,10 +885,11 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
 // ---------------------------------------------------------------------------
 bool GlWidget::CanISee(int index)
 {
-    if (SVObjects[index]->Visible == false) return false;
-    if (SVObjects[index]->InGroup == -1) return true;
+    const ProjectPtr project = requireProject();
+    if (project->objects()[index]->Visible == false) return false;
+    if (project->objects()[index]->InGroup == -1) return true;
 
-    const int parent = SVObjects[index]->Parent();
+    const int parent = project->objects()[index]->Parent();
     if (parent == -1) return true; // its group is not there yet: a file is being read
     return CanISee(parent);
 }
@@ -903,18 +907,18 @@ void GlWidget::SetClip(int Start, int Depth, int Angle)
 void GlWidget::Rotate(double angle)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
         bool f = false;
-        if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
+        if (mainWindow->ui->actionReposition_Selected->isChecked() && project->objects()[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
         if (f)
         {
             QMatrix4x4 rotmatrix; rotmatrix.setToIdentity();
             rotmatrix.rotate(static_cast<float>(angle), 0.0f, 0.0f, 1.0f);
             if (i == 0) rotationZ += angle;
-            QMatrix4x4 svmatrix(SVObjects[i]->matrix);
-            if (!project->fileState().sp2Lock) { rotmatrix *= svmatrix; rotmatrix.copyDataTo(SVObjects[i]->matrix); project->fileState().isFileDirty = true; }
+            QMatrix4x4 svmatrix(project->objects()[i]->matrix);
+            if (!project->fileState().sp2Lock) { rotmatrix *= svmatrix; rotmatrix.copyDataTo(project->objects()[i]->matrix); project->fileState().isFileDirty = true; }
         }
     }
 }
@@ -942,18 +946,18 @@ void GlWidget::mouseMoveEvent(QMouseEvent *event)
     {
         float yangle = (static_cast<float>(qRound(event->position().x()) - LastMouseXpos)) / SENSITIVITY;
         float xangle = (static_cast<float>(qRound(event->position().y()) - LastMouseYpos)) / SENSITIVITY;
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
             bool f = false;
-            if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
+            if (mainWindow->ui->actionReposition_Selected->isChecked() && project->objects()[i]->widgetitem->isSelected()) f = true;
             if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
             if (f)
             {
                 QMatrix4x4 r; r.setToIdentity();
                 r.rotate(xangle, 1,0,0); r.rotate(yangle, 0,1,0);
                 if (i==0) { rotationX += xangle; rotationY += yangle; }
-                QMatrix4x4 s(SVObjects[i]->matrix);
-                if (!project->fileState().sp2Lock) { r *= s; r.copyDataTo(SVObjects[i]->matrix); donesomething = true; project->fileState().isFileDirty = true; }
+                QMatrix4x4 s(project->objects()[i]->matrix);
+                if (!project->fileState().sp2Lock) { r *= s; r.copyDataTo(project->objects()[i]->matrix); donesomething = true; project->fileState().isFileDirty = true; }
             }
         }
     }
@@ -962,17 +966,17 @@ void GlWidget::mouseMoveEvent(QMouseEvent *event)
     {
         float ObjXpos =   static_cast<float>(qRound(event->position().x()) - LastMouseXpos) / (SENSITIVITY*100);
         float ObjYpos = -(static_cast<float>(qRound(event->position().y()) - LastMouseYpos) / (SENSITIVITY*100));
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
             bool f = false;
-            if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
+            if (mainWindow->ui->actionReposition_Selected->isChecked() && project->objects()[i]->widgetitem->isSelected()) f = true;
             if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
             if (f)
             {
                 QMatrix4x4 r; r.setToIdentity(); r.translate(ObjXpos, ObjYpos, 0);
                 if (i==0) { transformX += ObjXpos; transformY += ObjYpos; }
-                QMatrix4x4 s(SVObjects[i]->matrix);
-                if (!project->fileState().sp2Lock) { r *= s; r.copyDataTo(SVObjects[i]->matrix); donesomething = true; project->fileState().isFileDirty = true; }
+                QMatrix4x4 s(project->objects()[i]->matrix);
+                if (!project->fileState().sp2Lock) { r *= s; r.copyDataTo(project->objects()[i]->matrix); donesomething = true; project->fileState().isFileDirty = true; }
             }
         }
     }
@@ -985,80 +989,81 @@ void GlWidget::moveCameraZ(double value) { cameraZ += value; update(); }
 void GlWidget::ZRotate(float angle)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
         bool f = false;
-        if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
+        if (mainWindow->ui->actionReposition_Selected->isChecked() && project->objects()[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,0,0,1); if(i==0) rotationZ+=angle; QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);project->fileState().isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,0,0,1); if(i==0) rotationZ+=angle; QMatrix4x4 s(project->objects()[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(project->objects()[i]->matrix);project->fileState().isFileDirty=true;} }
     }
 }
 
 void GlWidget::YRotate(float angle)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
         bool f = false;
-        if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
+        if (mainWindow->ui->actionReposition_Selected->isChecked() && project->objects()[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,0,1,0); if(i==0) rotationY+=angle; QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);project->fileState().isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,0,1,0); if(i==0) rotationY+=angle; QMatrix4x4 s(project->objects()[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(project->objects()[i]->matrix);project->fileState().isFileDirty=true;} }
     }
 }
 
 void GlWidget::XRotate(float angle)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
         bool f = false;
-        if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
+        if (mainWindow->ui->actionReposition_Selected->isChecked() && project->objects()[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,1,0,0); if(i==0) rotationX+=angle; QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);project->fileState().isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,1,0,0); if(i==0) rotationX+=angle; QMatrix4x4 s(project->objects()[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(project->objects()[i]->matrix);project->fileState().isFileDirty=true;} }
     }
 }
 
 void GlWidget::Translate(float x, float y, float z)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
         bool f = false;
-        if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
+        if (mainWindow->ui->actionReposition_Selected->isChecked() && project->objects()[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.translate(x/10.0f,y/10.0f,z/10.0f); if(i==0){transformX+=x;transformY+=y;transformZ+=z;} QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);project->fileState().isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.translate(x/10.0f,y/10.0f,z/10.0f); if(i==0){transformX+=x;transformY+=y;transformZ+=z;} QMatrix4x4 s(project->objects()[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(project->objects()[i]->matrix);project->fileState().isFileDirty=true;} }
     }
 }
 
 void GlWidget::Resize(float value)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
         bool f = false;
-        if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
+        if (mainWindow->ui->actionReposition_Selected->isChecked() && project->objects()[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.scale(value,value,value); SVObjects[i]->scale*=static_cast<double>(value); QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);project->fileState().isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.scale(value,value,value); project->objects()[i]->scale*=static_cast<double>(value); QMatrix4x4 s(project->objects()[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(project->objects()[i]->matrix);project->fileState().isFileDirty=true;} }
     }
 }
 
 void GlWidget::ResetSize()
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
         bool f = false;
-        if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
+        if (mainWindow->ui->actionReposition_Selected->isChecked() && project->objects()[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { float inv=1.0f/static_cast<float>(SVObjects[i]->scale); QMatrix4x4 r; r.setToIdentity(); r.scale(inv,inv,inv); QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);} SVObjects[i]->scale=1.0; project->fileState().isFileDirty=true; }
+        if (f) { float inv=1.0f/static_cast<float>(project->objects()[i]->scale); QMatrix4x4 r; r.setToIdentity(); r.scale(inv,inv,inv); QMatrix4x4 s(project->objects()[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(project->objects()[i]->matrix);} project->objects()[i]->scale=1.0; project->fileState().isFileDirty=true; }
     }
 }
 
 void GlWidget::ResetToDefault()
 {
-    for (int j = 0; j < SVObjects.count(); j++)
-        if (SVObjects[j]->gotdefaultmatrix)
-            for (int i = 0; i < 16; i++) SVObjects[j]->matrix[i] = SVObjects[j]->defaultmatrix[i];
+    const ProjectPtr project = requireProject();
+    for (int j = 0; j < project->objects().count(); j++)
+        if (project->objects()[j]->gotdefaultmatrix)
+            for (int i = 0; i < 16; i++) project->objects()[j]->matrix[i] = project->objects()[j]->defaultmatrix[i];
     ClipAngle = defaultClipAngle;
     rotationX = rotationY = rotationZ = transformX = transformY = transformZ = 0;
     mainWindow->ui->ClipAngle->setValue(static_cast<int>(ClipAngle) * 10);
@@ -1066,10 +1071,11 @@ void GlWidget::ResetToDefault()
 
 void GlWidget::NewDefault()
 {
-    if (SVObjects.count() > 0)
+    const ProjectPtr project = requireProject();
+    if (project->objects().count() > 0)
     {
-        for (int j = 0; j < SVObjects.count(); j++)
-            for (int i = 0; i < 16; i++) { SVObjects[j]->defaultmatrix[i]=SVObjects[j]->matrix[i]; SVObjects[j]->gotdefaultmatrix=true; }
+        for (int j = 0; j < project->objects().count(); j++)
+            for (int i = 0; i < 16; i++) { project->objects()[j]->defaultmatrix[i]=project->objects()[j]->matrix[i]; project->objects()[j]->gotdefaultmatrix=true; }
         defaultClipAngle = ClipAngle;
         rotationX = rotationY = rotationZ = transformX = transformY = transformZ = 0;
     }
@@ -1145,6 +1151,7 @@ void GlWidget::glDebug(QString string)
 
 void GlWidget::mousePressEvent(QMouseEvent *event)
 {
+    const ProjectPtr project = requireProject();
     // Only handle ctrl+left click
     if (!(event->button() == Qt::MiddleButton))
         return;
@@ -1217,8 +1224,8 @@ void GlWidget::mousePressEvent(QMouseEvent *event)
     // Pick which object was hit
     int objectIndex = pickObject(mouseX, mouseY);
     /*
-    if (objectIndex >= 0 && objectIndex < SVObjects.count())
-        qDebug() << "Hit object:" << objectIndex << SVObjects[objectIndex]->Name;
+    if (objectIndex >= 0 && objectIndex < project->objects().count())
+        qDebug() << "Hit object:" << objectIndex << project->objects()[objectIndex]->Name;
     else
         qDebug() << "No object hit (background)";
     */
@@ -1275,6 +1282,7 @@ void GlWidget::resizePickFBO(int w, int h)
 // ---------------------------------------------------------------------------
 int GlWidget::pickObject(int mouseX, int mouseY)
 {
+    const ProjectPtr project = requireProject();
     if (!pickFBO) return -1;
 
     // Build view matrix — same as main render
@@ -1296,9 +1304,9 @@ int GlWidget::pickObject(int mouseX, int mouseY)
 
     pickShaderProgram.bind();
 
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->IsGroup || SVObjects[i]->isSurfacing) continue;
+        if (project->objects()[i]->IsGroup || project->objects()[i]->isSurfacing) continue;
         if (!CanISee(i)) continue;
 
         // Encode (i+1) as RGB — 1-based so background stays black (0)
@@ -1308,14 +1316,14 @@ int GlWidget::pickObject(int mouseX, int mouseY)
         float b = static_cast<float>((encoded >> 16) & 0xFF) / 255.0f;
         pickShaderProgram.setUniformValue("pickColour", QVector4D(r, g, b, 1.0f));
 
-        QMatrix4x4 mMatrix(SVObjects[i]->matrix);
+        QMatrix4x4 mMatrix(project->objects()[i]->matrix);
         QMatrix4x4 mvMatrix = vMatrix;
         mvMatrix.translate(0, 0, -1);
         mvMatrix *= mMatrix;
         mvMatrix *= globalMatrix;
         pickShaderProgram.setUniformValue("mvpMatrix", pMatrix * mvMatrix);
 
-        SVObjects[i]->surfaceBuffers.draw(pickShaderProgram, false);
+        project->objects()[i]->surfaceBuffers.draw(pickShaderProgram, false);
     }
 
     pickShaderProgram.release();
@@ -1340,11 +1348,12 @@ int GlWidget::pickObject(int mouseX, int mouseY)
                 | (static_cast<int>(pixel[2]) << 16);
 
     if (encoded == 0) return -1;  // background
-    return encoded - 1;           // convert back to 0-based SVObjects index
+    return encoded - 1;           // convert back to 0-based project->objects() index
 }
 
 void GlWidget::mouseDoubleClickEvent(QMouseEvent *event)
 {
+    const ProjectPtr project = requireProject();
     if (event->button() != Qt::LeftButton) return;
     if (mainWindow->ui->actionSplit_Stereo->isChecked())    return;
     if (mainWindow->ui->actionAnaglyph_Stereo->isChecked()) return;
@@ -1360,29 +1369,29 @@ void GlWidget::mouseDoubleClickEvent(QMouseEvent *event)
     {
         // Plain double-click — clear selection, select hit object only
         mainWindow->ui->treeWidget->clearSelection();
-        if (objectIndex >= 0 && objectIndex < SVObjects.count())
+        if (objectIndex >= 0 && objectIndex < project->objects().count())
         {
-            SVObjects[objectIndex]->widgetitem->setSelected(true);
+            project->objects()[objectIndex]->widgetitem->setSelected(true);
             mainWindow->ui->treeWidget->scrollToItem(
-                SVObjects[objectIndex]->widgetitem);
+                project->objects()[objectIndex]->widgetitem);
         }
     }
     else if (shift)
     {
         // Shift — add hit object to existing selection
-        if (objectIndex >= 0 && objectIndex < SVObjects.count())
+        if (objectIndex >= 0 && objectIndex < project->objects().count())
         {
-            SVObjects[objectIndex]->widgetitem->setSelected(true);
+            project->objects()[objectIndex]->widgetitem->setSelected(true);
             mainWindow->ui->treeWidget->scrollToItem(
-                SVObjects[objectIndex]->widgetitem);
+                project->objects()[objectIndex]->widgetitem);
         }
     }
     else if (ctrl)
     {
         // Ctrl — toggle selection of hit object, leave others unchanged
-        if (objectIndex >= 0 && objectIndex < SVObjects.count())
+        if (objectIndex >= 0 && objectIndex < project->objects().count())
         {
-            QTreeWidgetItem *item = SVObjects[objectIndex]->widgetitem;
+            QTreeWidgetItem *item = project->objects()[objectIndex]->widgetitem;
             item->setSelected(!item->isSelected());
             if (item->isSelected())
                 mainWindow->ui->treeWidget->scrollToItem(item);

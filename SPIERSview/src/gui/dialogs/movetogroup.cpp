@@ -16,6 +16,7 @@
  */
 #include "gui/dialogs/movetogroup.h"
 #include "project/svobject.h"
+#include "project/projectmanager.h"
 #include <QTreeWidgetItem>
 
 /**
@@ -25,9 +26,10 @@
  */
 bool MoveToGroup::IsGroupOrParentsSelected(int i)
 {
-    if (SVObjects[i]->widgetitem->isSelected()) return true;
-    if (SVObjects[i]->InGroup == -1) return false;
-    return IsGroupOrParentsSelected(SVObjects[i]->Parent());
+    const ProjectPtr project = requireProject();
+    if (project->objects()[i]->widgetitem->isSelected()) return true;
+    if (project->objects()[i]->InGroup == -1) return false;
+    return IsGroupOrParentsSelected(project->objects()[i]->Parent());
 }
 
 /**
@@ -37,18 +39,19 @@ bool MoveToGroup::IsGroupOrParentsSelected(int i)
  */
 MoveToGroup::MoveToGroup(QWidget *parent, Qt::WindowFlags f) : QDialog(parent, f)
 {
+    const ProjectPtr project = requireProject();
     setupUi(this);
     valid = false;
     comboBox->addItem("[No Group]");
     items.append(-1);
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (SVObjects[i]->IsGroup)
+    for (int i = 0; i < project->objects().count(); i++)
+        if (project->objects()[i]->IsGroup)
         {
             if (!(IsGroupOrParentsSelected(i)))
                 //first - is this group selected?
             {
                 //second  - are any of it's parents selected?
-                comboBox->addItem(SVObjects[i]->Name);
+                comboBox->addItem(project->objects()[i]->Name);
                 items.append(i);
                 valid = true;
             }

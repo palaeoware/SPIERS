@@ -90,9 +90,10 @@ void LiveLink::ended()
 /// Whether nothing else is at work on the objects. Many commands process events part-way through.
 bool LiveLink::isIdle() const
 {
+    const ProjectPtr project = requireProject();
     if (m_isWorking || m_window->isEnablingRenderCommands() || !m_window->ui->actionSave_As->isEnabled()) return false;
     if (QApplication::activeModalWidget() || QApplication::activePopupWidget()) return false;
-    return std::none_of(SVObjects.cbegin(), SVObjects.cend(), [](const SVObject *object) { return object->isSurfacing || object->isApplyingSlices; });
+    return std::none_of(project->objects().cbegin(), project->objects().cend(), [](const SVObject *object) { return object->isSurfacing || object->isApplyingSlices; });
 }
 
 void LiveLink::work()
@@ -104,7 +105,7 @@ void LiveLink::work()
         return;
     }
     // Nothing is open before the first model, and its commands are off
-    const bool isFirst = SVObjects.isEmpty() && m_waiting.first().first == LinkMessage::Load && !m_isWorking && !QApplication::activeModalWidget();
+    const bool isFirst = project->objects().isEmpty() && m_waiting.first().first == LinkMessage::Load && !m_isWorking && !QApplication::activeModalWidget();
     if (!isFirst && !isIdle()) return;
 
     m_isWorking = true;
@@ -171,7 +172,7 @@ bool LiveLink::load(const LinkLoad &message)
 {
     const ProjectPtr project = requireProject();
     SPV *old = project->spvs().contains(m_piece) ? m_piece : nullptr;
-    const bool isFirst = SVObjects.isEmpty();
+    const bool isFirst = project->objects().isEmpty();
 
     const auto oldObject = [old](int id) -> SVObject *
     {
@@ -215,7 +216,7 @@ bool LiveLink::load(const LinkLoad &message)
     };
     if (!reader.processFile(message.path) || !project->spvs().contains(piece))
     {
-        if (SVObjects.isEmpty()) m_window->DisableRenderCommands(); // still nothing open
+        if (project->objects().isEmpty()) m_window->DisableRenderCommands(); // still nothing open
         return false;
     }
 
@@ -276,7 +277,7 @@ bool LiveLink::applySlices(const LinkSlices &message)
     // An object with filters is surfaced whole, which processes events: nothing may be deleted or opened meanwhile
     const bool isSlow = std::any_of(changed.cbegin(), changed.cend(), [](const SVObject *object) { return !object->isDrawnFromSlabs(); });
     if (isSlow) m_window->DisableRenderCommands();
-    for (SVObject *object : changed) if (SVObjects.contains(object)) object->applyQueuedSlices();
+    for (SVObject *object : changed) if (project->objects().contains(object)) object->applyQueuedSlices();
     if (isSlow) m_window->EnableRenderCommands();
     m_window->UpdateGL();
     return isAllUsed;

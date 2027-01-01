@@ -670,7 +670,7 @@ bool VAXML::readSPVF(QString fname)
     {
         SVObject *svo = new SVObject(m_project, i);
         spv->ComponentObjects.append(svo);
-        SVObjects.append(svo);
+        m_project.objects().append(svo);
         svo->IsGroup = true;
         svo->Visible = groups[i]->visible;
         svo->Name = groups[i]->name;
@@ -693,7 +693,7 @@ bool VAXML::readSPVF(QString fname)
     {
         SVObject *svo = new SVObject(m_project, i + firstrealobj);
         spv->ComponentObjects.append(svo);
-        SVObjects.append(svo);
+        m_project.objects().append(svo);
         svo->IsGroup = false;
         svo->Visible = objects[i]->visible;
         svo->Name = objects[i]->name;
@@ -712,7 +712,7 @@ bool VAXML::readSPVF(QString fname)
     //surface them. Two loops needed as matrices must be in place before I start buggering with this!
     for (int i = 0; i < objects.count(); i++)
     {
-        SVObject *svo = SVObjects[(i + firstrealobj)];
+        SVObject *svo = m_project.objects()[(i + firstrealobj)];
         svo->MakeDlists();
         mainWindow->UpdateGL();
         f += (100.0 / objects.count());
@@ -1221,7 +1221,7 @@ bool VAXML::readVAXML(QString fname)
     {
         SVObject *svo = new SVObject(m_project, i);
         spv->ComponentObjects.append(svo);
-        SVObjects.append(svo);
+        m_project.objects().append(svo);
         svo->IsGroup = true;
         svo->Visible = groups[i]->visible;
         svo->Name = groups[i]->name;
@@ -1245,7 +1245,7 @@ bool VAXML::readVAXML(QString fname)
     {
         SVObject *svo = new SVObject(m_project, i + firstrealobj);
         spv->ComponentObjects.append(svo);
-        SVObjects.append(svo);
+        m_project.objects().append(svo);
         svo->IsGroup = false;
         svo->Visible = objects[i]->visible;
         svo->Name = objects[i]->name;
@@ -1267,7 +1267,7 @@ bool VAXML::readVAXML(QString fname)
     {
         if (i == 0) m_project.geometry().isFirstObject = true;
         else m_project.geometry().isFirstObject = false;
-        SVObject *svo = SVObjects[(i + firstrealobj)];
+        SVObject *svo = m_project.objects()[(i + firstrealobj)];
         svo->MakeDlists();
         mainWindow->UpdateGL();
         f += (100.0 / objects.count());
@@ -1318,12 +1318,12 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
 
     //check no repeated group names
     bool groups = false;
-    foreach (SVObject *o, SVObjects)
+    foreach (SVObject *o, m_project.objects())
     {
         if (o->IsGroup )
         {
             groups = true;
-            foreach (SVObject *o2, SVObjects)
+            foreach (SVObject *o2, m_project.objects())
             {
                 if (o->Name == o2->Name && o2 != o && o2->IsGroup)
                 {
@@ -1342,7 +1342,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
         }
     }
 
-    foreach (SVObject *o, SVObjects)
+    foreach (SVObject *o, m_project.objects())
     {
         if (o->Name.length() < 1)
         {
@@ -1386,7 +1386,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
 
     //do groups
     if (groups) out << "<groups>\n";
-    foreach (SVObject *o, SVObjects)
+    foreach (SVObject *o, m_project.objects())
     {
         if (o->IsGroup)
         {
@@ -1395,7 +1395,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
             if (o->Key != nullptr) out << "<key>" << o->Key << "</key>\n";
             if (o->Visible) out << "<visible>1</visible>\n";
             else out << "<visible>0</visible>\n";
-            if (o->InGroup != -1) out << "<ingroup>" + encode(SVObjects[o->Parent()]->Name) + "</ingroup>\n";
+            if (o->InGroup != -1) out << "<ingroup>" + encode(m_project.objects()[o->Parent()]->Name) + "</ingroup>\n";
             out << "<position>" << o->Position << "</position>\n";
             out << "</group>\n";
         }
@@ -1404,7 +1404,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
 
     //now objects
     out << "<objects>\n";
-    foreach (SVObject *o, SVObjects)
+    foreach (SVObject *o, m_project.objects())
     {
         if (!(o->IsGroup) && (o->Visible || mainWindow->ui->actionExport_Hidden_Objects->isChecked()))
         {
@@ -1414,7 +1414,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
             if (o->Visible) out << "<visible>1</visible>\n";
             else out << "<visible>0</visible>\n";
 
-            if (o->InGroup != -1) out << "<ingroup>" + encode(SVObjects[o->Parent()]->Name) + "</ingroup>\n";
+            if (o->InGroup != -1) out << "<ingroup>" + encode(m_project.objects()[o->Parent()]->Name) + "</ingroup>\n";
             out << "<position>" << o->Position << "</position>\n";
 
 

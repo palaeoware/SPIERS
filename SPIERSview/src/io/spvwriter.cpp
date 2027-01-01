@@ -213,7 +213,7 @@ void SPVWriter::writeSPV(bool withPolydata)
 
     //Now the orphan objects - which can only be groups
     QList <SVObject *> AllObs;
-    AllObs = SVObjects;
+    AllObs = m_project.objects();
     for (int i = 0; i < m_project.spvs().count(); i++)
         for (int j = 0; j < m_project.spvs()[i]->ComponentObjects.count(); j++)
         {

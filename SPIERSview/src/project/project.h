@@ -24,6 +24,7 @@
 #include <QStringList>
 
 class SPV;
+class SVObject;
 
 /**
  *
@@ -128,12 +129,18 @@ public:
     QList<SPV *> &spvs();
     const QList<SPV *> &spvs() const;
 
+    /// Every object and group of every piece, in the order the object tree shows them.
+    /// Not owned, as spvs(): KillSPV() and the commands that remove objects delete them
+    QList<SVObject *> &objects();
+    const QList<SVObject *> &objects() const;
+
 private:
     ProjectInformation m_information;
     ProjectFileState m_fileState;
     ProjectGeometry m_geometry;
     ProjectTriangleCounts m_triangleCounts;
     QList<SPV *> m_spvs;
+    QList<SVObject *> m_objects;
 };
 
 typedef QSharedPointer<Project> ProjectPtr;

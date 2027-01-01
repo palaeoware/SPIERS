@@ -143,6 +143,5 @@ private:
 
 };
 
-extern QList <SVObject *> SVObjects;
 
 #endif // SVOBJECT_H

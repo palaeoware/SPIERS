@@ -45,8 +45,6 @@ const qsizetype TRIANGLES_PER_PATCH = 100000; /// Most triangles drawn with one 
 
 }
 
-QList <SVObject *> SVObjects;
-
 /**
  * @brief SVObject::SVObject
  */
@@ -105,8 +103,8 @@ SVObject::~SVObject()
  */
 int SVObject::Parent()
 {
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (SVObjects[i]->Index == InGroup) return i;
+    for (int i = 0; i < m_project.objects().count(); i++)
+        if (m_project.objects()[i]->Index == InGroup) return i;
     return -1;
 }
 
@@ -778,8 +776,8 @@ int SVObject::WriteDXFfaces(QFile *outfile)
     QString header, name;
 
     int ocount = 1;
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!(SVObjects[i]->IsGroup) && i < Index) ocount++;
+    for (int i = 0; i < m_project.objects().count(); i++)
+        if (!(m_project.objects()[i]->IsGroup) && i < Index) ocount++;
 
     QTextStream ts(&header);
     name = Name.isEmpty() ? QString("%1").arg(ocount) : Name;

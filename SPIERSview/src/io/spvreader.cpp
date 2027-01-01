@@ -106,12 +106,12 @@ bool SPVReader::processFile(QString filename)
 void SPVReader::fixKeyCodeData()
 {
     //Fix any odd characters in keys
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < m_project.objects().count(); i++)
     {
-        int key = static_cast<int>(SVObjects[i]->Key.toLatin1());
-        if (key >= 97 && key <= 122) SVObjects[i]->Key = (QChar(key - 64)); //to Upper
-        if (key < 48 || key > 90) SVObjects[i]->Key = QChar(0);
-        if (key >= 58 && key <= 64) SVObjects[i]->Key = QChar(0);
+        int key = static_cast<int>(m_project.objects()[i]->Key.toLatin1());
+        if (key >= 97 && key <= 122) m_project.objects()[i]->Key = (QChar(key - 64)); //to Upper
+        if (key < 48 || key > 90) m_project.objects()[i]->Key = QChar(0);
+        if (key >= 58 && key <= 64) m_project.objects()[i]->Key = QChar(0);
     }
 }
 
@@ -463,11 +463,11 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
     // Create and append all the SVObjects
     for (int i = 0; i < items; i++)
     {
-        SVObject *newobj = new SVObject(m_project, SVObjects.count());
+        SVObject *newobj = new SVObject(m_project, m_project.objects().count());
         newobj->spv = thisspv; //pointer in object to SPV
         thisspv->ComponentObjects.append(newobj); //pointer in SPV to object
-        SVObjects.append(newobj); //put it in my general list
-        newobj->Index = SVObjects.count() - 1;
+        m_project.objects().append(newobj); //put it in my general list
+        newobj->Index = m_project.objects().count() - 1;
     }
 
     // Keys array - currently there are 201
@@ -700,7 +700,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
 
     // Now ready to read panel arrays
     int ttrig = 0;
-    for (int i = 0; i < SVObjects.count(); i++) ttrig += SVObjects[i]->Triangles;
+    for (int i = 0; i < m_project.objects().count(); i++) ttrig += m_project.objects()[i]->Triangles;
     QString status;
     status = QString::asprintf("Completed");
     mainWindow->ui->OutputLabelOverall->setText(status);
@@ -730,9 +730,9 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
         //Extra objects (must be groups)
         for (int i = thisspv->ComponentObjects.count(); i < ListCount; i++)
         {
-            SVObject *group = new SVObject(m_project, SVObjects.count());
+            SVObject *group = new SVObject(m_project, m_project.objects().count());
             group->IsGroup = true;
-            SVObjects.append(group);
+            m_project.objects().append(group);
             thisspv->ComponentObjects.append(group);
         }
 
@@ -866,13 +866,13 @@ void SPVReader::version6Plus(QString filename)
     }
 
     BaseIndex = -1;
-    for (int i = 0; i < SVObjects.count(); i++) //non 0 for imports
-        if (SVObjects[i]->Index > BaseIndex) BaseIndex = SVObjects[i]->Index;
+    for (int i = 0; i < m_project.objects().count(); i++) //non 0 for imports
+        if (m_project.objects()[i]->Index > BaseIndex) BaseIndex = m_project.objects()[i]->Index;
 
     // qDebug() << "[Where I'm I?] In version6Plus | BaseIndex = " << BaseIndex;
 
     BaseIndex++; //will now be first free index number
-    const int firstNewObject = SVObjects.count();
+    const int firstNewObject = m_project.objects().count();
     const int firstNewPiece = static_cast<int>(m_project.spvs().count());
 
     QDataStream in(&InputFile);
@@ -943,11 +943,11 @@ void SPVReader::version6Plus(QString filename)
         // Create and append all the SVObjects
         for (int i = 0; i < objectcount; i++)
         {
-            SVObject *newobj = new SVObject(m_project, SVObjects.count());
+            SVObject *newobj = new SVObject(m_project, m_project.objects().count());
             newobj->spv = thisspv; //pointer in object to SPV
             thisspv->ComponentObjects.append(newobj); //pointer in SPV to object
-            SVObjects.append(newobj); //put it in my general list
-            newobj->Index = SVObjects.count() - 1;
+            m_project.objects().append(newobj); //put it in my general list
+            newobj->Index = m_project.objects().count() - 1;
         }
 
         // Mirrow flag
@@ -1183,7 +1183,7 @@ void SPVReader::version6Plus(QString filename)
             o->Index += BaseIndex;
             o->Position += BaseIndex;
             if (o->InGroup >= 0) o->InGroup += BaseIndex;
-            SVObjects.append(o);
+            m_project.objects().append(o);
         }
     }
 
@@ -1192,10 +1192,10 @@ void SPVReader::version6Plus(QString filename)
     if (m_isOpeningPart)
     {
         QList<int> oldNumbers;
-        for (int i = firstNewObject; i < SVObjects.count(); i++) oldNumbers.append(SVObjects[i]->Index);
-        for (int i = firstNewObject; i < SVObjects.count(); i++)
+        for (int i = firstNewObject; i < m_project.objects().count(); i++) oldNumbers.append(m_project.objects()[i]->Index);
+        for (int i = firstNewObject; i < m_project.objects().count(); i++)
         {
-            SVObject *o = SVObjects[i];
+            SVObject *o = m_project.objects()[i];
             o->Index = BaseIndex + i - firstNewObject;
             if (o->InGroup < BaseIndex) continue; // in no group, or (a replacement) in one that was already open
             const int place = oldNumbers.indexOf(o->InGroup);
@@ -1312,36 +1312,36 @@ void SPVReader::version6Plus(QString filename)
     mainWindow->RefreshUIFromData();
 
     int items = 0;
-    for (int z = firstNewObject; z < SVObjects.count(); z++) // not BaseIndex: ungrouping leaves gaps in the numbers
-        if (!(SVObjects[z]->IsGroup))
+    for (int z = firstNewObject; z < m_project.objects().count(); z++) // not BaseIndex: ungrouping leaves gaps in the numbers
+        if (!(m_project.objects()[z]->IsGroup))
             items++;
 
     int icount = 1;
 
     //Now do all the processing
     //qDebug() << "[Where I'm I?] In version6Plus starting processing...";
-    for (int i = firstNewObject; i < SVObjects.count(); i++)
+    for (int i = firstNewObject; i < m_project.objects().count(); i++)
     {
-        if (!(SVObjects[i]->IsGroup))
+        if (!(m_project.objects()[i]->IsGroup))
         {
             QString status;
             QTextStream ts(&status);
 
             //qDebug() << "Processing...'" << SVObjects[i]->Name << "', " << icount << " of " << items;
-            ts << "Processing '" << SVObjects[i]->Name << "', " << icount << " of " << items;
+            ts << "Processing '" << m_project.objects()[i]->Name << "', " << icount << " of " << items;
 
             mainWindow->ui->OutputLabelOverall->setText(status);
             mainWindow->ui->ProgBarOverall->setValue((icount++ * 100) / items);
-            if (SVObjects[i]->SurfaceMe)
+            if (m_project.objects()[i]->SurfaceMe)
             {
-                MarchingCubes surfacer(m_project, SVObjects[i]); //create surfacer object
+                MarchingCubes surfacer(m_project, m_project.objects()[i]); //create surfacer object
 
                 unsigned char *fullarray = nullptr;
-                if (SVObjects[i]->AllSlicesCompressed)
+                if (m_project.objects()[i]->AllSlicesCompressed)
                 {
 
-                    int size = SVObjects[i]->spv->size;
-                    if ((fullarray = static_cast<unsigned char *>(calloc(static_cast<size_t>(size), static_cast<size_t>(SVObjects[i]->spv->kDim)))) == nullptr)
+                    int size = m_project.objects()[i]->spv->size;
+                    if ((fullarray = static_cast<unsigned char *>(calloc(static_cast<size_t>(size), static_cast<size_t>(m_project.objects()[i]->spv->kDim)))) == nullptr)
                     {
                         QMessageBox::warning(static_cast<QWidget *>(mainWindow), "Memory Error", "Fatal Error - could not obtain enough memory to reconstruct volume.\nTry exporting from a newer version of SPIERSview");
                         QCoreApplication::quit();
@@ -1351,17 +1351,17 @@ void SPVReader::version6Plus(QString filename)
                     for (int z = 0; z < size; z++)
                         fullarray[z] = 0;
 
-                    unsigned char *endfullarray = fullarray + (SVObjects[i]->spv->size) * (SVObjects[i]->spv->kDim - 1);
+                    unsigned char *endfullarray = fullarray + (m_project.objects()[i]->spv->size) * (m_project.objects()[i]->spv->kDim - 1);
 
                     for (int z = 0; z < size; z++)
                         endfullarray[z] = 0;
 
-                    SVObjects[i]->spv->fullarray = fullarray;
-                    uLongf s = static_cast<uLongf>(size * SVObjects[i]->spv->kDim);
-                    uncompress(fullarray, &s, SVObjects[i]->AllSlicesCompressed, static_cast<uLong>(SVObjects[i]->AllSlicesSize));
+                    m_project.objects()[i]->spv->fullarray = fullarray;
+                    uLongf s = static_cast<uLongf>(size * m_project.objects()[i]->spv->kDim);
+                    uncompress(fullarray, &s, m_project.objects()[i]->AllSlicesCompressed, static_cast<uLong>(m_project.objects()[i]->AllSlicesSize));
 
                     int count = 0;
-                    for (int iii = 0; iii < size * SVObjects[i]->spv->kDim; iii++)
+                    for (int iii = 0; iii < size * m_project.objects()[i]->spv->kDim; iii++)
                         if (fullarray[iii]) count++;
 
                 }
@@ -1369,22 +1369,22 @@ void SPVReader::version6Plus(QString filename)
                 if (fullarray)
                 {
                     free(fullarray);
-                    SVObjects[i]->spv->fullarray = nullptr;
+                    m_project.objects()[i]->spv->fullarray = nullptr;
                 }
 
                 //qDebug() << "[Where I'm I?] In version6Plus - calling MakePolyData()";
-                SVObjects[i]->MakePolyData();
+                m_project.objects()[i]->MakePolyData();
             }
 
             //Next job - do isosurface stretching and convert into VTK format
-            SVObjects[i]->ForceUpdates(-1, -1);
+            m_project.objects()[i]->ForceUpdates(-1, -1);
             mainWindow->UpdateGL();
         }
     }
 
     int ttrig = 0;
-    for (int i = 0; i < SVObjects.count(); i++)
-        ttrig += SVObjects[i]->Triangles;
+    for (int i = 0; i < m_project.objects().count(); i++)
+        ttrig += m_project.objects()[i]->Triangles;
 
     //qDebug() << "[Where I'm I?] In version6Plus - Completed " << (ttrig / 1000);
     QString status = QString("Completed");

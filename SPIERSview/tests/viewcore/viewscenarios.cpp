@@ -81,6 +81,12 @@ const QString LINK_NAME = QStringLiteral("spiersview-viewcore-link");
 /// The link name the window is started with, as SPIERSedit's "--link NAME" (empty: no link)
 QString startupLinkName;
 
+/// The open project's objects (the manager keeps the project alive)
+QList<SVObject *> &openObjects()
+{
+    return requireProject()->objects();
+}
+
 /**
  *
  * SPIERSedit's end of the live link, played by the scenario process: listens before the window
@@ -242,7 +248,7 @@ void selectAllObjects()
 void selectObjects(const QStringList &names)
 {
     mainWindow->ui->treeWidget->clearSelection();
-    for (SVObject *object : std::as_const(SVObjects))
+    for (SVObject *object : std::as_const(openObjects()))
     {
         if (object->widgetitem != nullptr && names.contains(object->Name))
         {
@@ -300,7 +306,7 @@ QList<NamedScenario> scenarios()
     list.append({QStringLiteral("saveChanges"), [](const ScenarioRun &run)
     {
         // Saves over the file opened, after a change
-        selectObjects({SVObjects.isEmpty() ? QString() : SVObjects.first()->Name});
+        selectObjects({openObjects().isEmpty() ? QString() : openObjects().first()->Name});
         invoke("on_actionWeak_triggered");
         QStringList lines;
         lines << QStringLiteral("[on_actionSave_Changes_triggered]");
@@ -375,7 +381,7 @@ QList<NamedScenario> scenarios()
         lines << QStringLiteral("[hide all]") << dumpPanels();
         invoke("on_actionInvert_Show_triggered");
         lines << QStringLiteral("[invert]") << dumpPanels();
-        selectObjects({SVObjects.isEmpty() ? QString() : SVObjects.first()->Name});
+        selectObjects({openObjects().isEmpty() ? QString() : openObjects().first()->Name});
         invoke("on_actionHide_All_triggered");
         invoke("on_actionShow_All_triggered");
         lines << QStringLiteral("[show all]") << dumpPanels();
@@ -386,7 +392,7 @@ QList<NamedScenario> scenarios()
     {
         // Group the last two objects, move the group up, then ungroup it
         QStringList names;
-        for (const SVObject *object : std::as_const(SVObjects))
+        for (const SVObject *object : std::as_const(openObjects()))
         {
             if (!object->IsGroup && object->InGroup == -1)
             {
@@ -398,9 +404,9 @@ QList<NamedScenario> scenarios()
         invoke("on_actionGroup_triggered");
         lines << QStringLiteral("[grouped]") << dumpObjects() << dumpPanels();
         mainWindow->ui->treeWidget->clearSelection();
-        if (!SVObjects.isEmpty() && SVObjects.last()->widgetitem != nullptr)
+        if (!openObjects().isEmpty() && openObjects().last()->widgetitem != nullptr)
         {
-            SVObjects.last()->widgetitem->setSelected(true); // the new group
+            openObjects().last()->widgetitem->setSelected(true); // the new group
         }
         invoke("on_action_Move_Up_triggered");
         lines << QStringLiteral("[moved up]") << dumpPanels();
@@ -469,7 +475,7 @@ QList<NamedScenario> scenarios()
         const auto linkState = []()
         {
             QStringList states;
-            for (const SVObject *object : std::as_const(SVObjects))
+            for (const SVObject *object : std::as_const(openObjects()))
             {
                 states << QStringLiteral("link: \"%1\" entry %2, id %3, resample %4").arg(object->Name).arg(object->linkEntry).arg(object->linkId).arg(object->linkResample);
             }
@@ -501,7 +507,7 @@ QList<NamedScenario> scenarios()
         lines << windowState() << linkState() << dumpEverything(workFolder);
 
         // The cube's slice 12 becomes the sphere's, its slice 8 empty
-        SVObject *sphereObject = SVObjects.value(1);
+        SVObject *sphereObject = openObjects().value(1);
         LinkSlices slices;
         slices.model = 1;
         const CompressedSlice *source = sphereObject != nullptr ? sphereObject->compressedslices.value(12) : nullptr;

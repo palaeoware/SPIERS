@@ -212,9 +212,10 @@ QStringList dumpView()
 
 QStringList dumpObjects()
 {
+    const ProjectPtr project = requireProject();
     QStringList lines;
-    lines << QStringLiteral("[objects] %1").arg(SVObjects.count());
-    for (SVObject *object : std::as_const(SVObjects))
+    lines << QStringLiteral("[objects] %1").arg(project->objects().count());
+    for (SVObject *object : std::as_const(project->objects()))
     {
         const QString colour = QStringLiteral("%1 %2 %3").arg(object->Colour[0]).arg(object->Colour[1]).arg(object->Colour[2]);
         lines << QStringLiteral("object %1 \"%2\" key %3 colour %4%5").arg(object->Index).arg(object->Name, keyText(object->Key), colour,

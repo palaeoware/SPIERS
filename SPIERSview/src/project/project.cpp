@@ -70,3 +70,13 @@ const QList<SPV *> &Project::spvs() const
 {
     return m_spvs;
 }
+
+QList<SVObject *> &Project::objects()
+{
+    return m_objects;
+}
+
+const QList<SVObject *> &Project::objects() const
+{
+    return m_objects;
+}

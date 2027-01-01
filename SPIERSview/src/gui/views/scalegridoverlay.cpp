@@ -43,17 +43,18 @@ ScaleGridOverlay::ScaleGridOverlay(GlWidget *glWidget, QWidget *parent)
 // ---------------------------------------------------------------------------
 void ScaleGridOverlay::setMarker(int index, QVector3D worldPos, int objectIndex)
 {
+    const ProjectPtr project = requireProject();
     if (index < 0 || index > 1) return;
     markers[index].worldPos    = worldPos;
     markers[index].objectIndex = objectIndex;
     markers[index].valid       = true;
 
     // Store position in object local space so marker tracks rotation/translation
-    if (objectIndex >= 0 && objectIndex < SVObjects.count())
+    if (objectIndex >= 0 && objectIndex < project->objects().count())
     {
         QMatrix4x4 objMatrix;
         objMatrix.translate(0, 0, -1);
-        objMatrix *= QMatrix4x4(SVObjects[objectIndex]->matrix);
+        objMatrix *= QMatrix4x4(project->objects()[objectIndex]->matrix);
         objMatrix *= globalMatrix;
         bool invertible = false;
         QMatrix4x4 inv = objMatrix.inverted(&invertible);
@@ -102,12 +103,13 @@ QPointF ScaleGridOverlay::worldToScreen(const QVector3D &worldPos) const
 // ---------------------------------------------------------------------------
 QPointF ScaleGridOverlay::markerToScreen(const Marker &marker) const
 {
+    const ProjectPtr project = requireProject();
     QVector3D pos;
-    if (marker.objectIndex >= 0 && marker.objectIndex < SVObjects.count())
+    if (marker.objectIndex >= 0 && marker.objectIndex < project->objects().count())
     {
         QMatrix4x4 objMatrix;
         objMatrix.translate(0, 0, -1);
-        objMatrix *= QMatrix4x4(SVObjects[marker.objectIndex]->matrix);
+        objMatrix *= QMatrix4x4(project->objects()[marker.objectIndex]->matrix);
         objMatrix *= globalMatrix;
         pos = objMatrix.map(marker.localPos);
     }

@@ -266,8 +266,9 @@ MainWindow::MainWindow(QWidget *parent)
  */
 void MainWindow::ActionKey(QChar C)
 {
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (SVObjects[i]->Key.toLatin1() == C.toLatin1()) SVObjects[i]->Visible = !SVObjects[i]->Visible;
+    const ProjectPtr project = requireProject();
+    for (int i = 0; i < project->objects().count(); i++)
+        if (project->objects()[i]->Key.toLatin1() == C.toLatin1()) project->objects()[i]->Visible = !project->objects()[i]->Visible;
     UpdateGL();
     RefreshObjects();
 }
@@ -636,22 +637,22 @@ void MainWindow::SpinTimer_fired()
     double Volume = 0.0; //in mm cubed
     int ObjCount = 0;
 
-    for (int j = 0; j < SVObjects.count(); j++)
+    for (int j = 0; j < project->objects().count(); j++)
     {
-        if (SVObjects[j]->widgetitem && SVObjects[j]->spv)
+        if (project->objects()[j]->widgetitem && project->objects()[j]->spv)
         {
-            if (SVObjects[j]->widgetitem->isSelected())
+            if (project->objects()[j]->widgetitem->isSelected())
             {
                 //qDebug()<<"j,SVJ"<<j<<SVObjects[j];
                 //qDebug()<<"SVJ"<<SVObjects[j]->spv;
                 //qDebug()<<"SVJ"<<SVObjects[j]->spv->PixPerMM;
                 if (!project->fileState().isVaxmlMode)
                 {
-                    double spvscale = (1.0 / SVObjects[j]->spv->PixPerMM) * SVObjects[j]->scale;
-                    spvscale = spvscale * spvscale * (1.0 / SVObjects[j]->spv->SlicePerMM) * SVObjects[j]->scale; //square it, multiply by slice spacing
-                    Volume += static_cast<double>(SVObjects[j]->voxels) * spvscale;
+                    double spvscale = (1.0 / project->objects()[j]->spv->PixPerMM) * project->objects()[j]->scale;
+                    spvscale = spvscale * spvscale * (1.0 / project->objects()[j]->spv->SlicePerMM) * project->objects()[j]->scale; //square it, multiply by slice spacing
+                    Volume += static_cast<double>(project->objects()[j]->voxels) * spvscale;
                 }
-                totalTriangles += SVObjects[j]->Triangles;
+                totalTriangles += project->objects()[j]->Triangles;
                 ObjCount++;
             }
         }
@@ -963,6 +964,7 @@ void MainWindow::on_actionVery_High_triggered()
  */
 void MainWindow::RefreshOneItem(QTreeWidgetItem *item, int i)
 {
+    const ProjectPtr project = requireProject();
     if (i < 0) return;
     //We need
     //0 - Name
@@ -976,9 +978,9 @@ void MainWindow::RefreshOneItem(QTreeWidgetItem *item, int i)
     //8 - Shininess
 
     //Sort out colour box (2)
-    QLabel *test = new ColourSwatchLabel(QColor(SVObjects[i]->Colour[0], SVObjects[i]->Colour[1], SVObjects[i]->Colour[2]));
+    QLabel *test = new ColourSwatchLabel(QColor(project->objects()[i]->Colour[0], project->objects()[i]->Colour[1], project->objects()[i]->Colour[2]));
 
-    if (SVObjects[i]->IsGroup)
+    if (project->objects()[i]->IsGroup)
     {
         QLabel *l = new QLabel("");
         ui->treeWidget->setItemWidget (item, 3, l);
@@ -986,24 +988,24 @@ void MainWindow::RefreshOneItem(QTreeWidgetItem *item, int i)
     else
         ui->treeWidget->setItemWidget (item, 3, test);
 
-    QString KeySt(SVObjects[i]->Key);
-    if (SVObjects[i]->Key == nullptr)
+    QString KeySt(project->objects()[i]->Key);
+    if (project->objects()[i]->Key == nullptr)
     {
         KeySt = "[-]";
     }
 
     QString ResampleSt;
     QTextStream rs(&ResampleSt);
-    rs << SVObjects[i]->Resample << "%";
+    rs << project->objects()[i]->Resample << "%";
 
     // This forces models with blank or missing object names to have something
-    if (SVObjects[i]->Name.isEmpty() || SVObjects[i]->Name.isNull())
+    if (project->objects()[i]->Name.isEmpty() || project->objects()[i]->Name.isNull())
     {
         item->setText(0, QString ("Unknown %1").arg(i));
     }
     else
     {
-        item->setText(0, SVObjects[i]->Name);
+        item->setText(0, project->objects()[i]->Name);
     }
 
     auto themedPixmap = [](const QString &iconName) -> QPixmap {
@@ -1012,7 +1014,7 @@ void MainWindow::RefreshOneItem(QTreeWidgetItem *item, int i)
 
     QLabel *show = new QLabel();
     show->setAlignment(Qt::AlignCenter);
-    if (SVObjects[i]->Visible)
+    if (project->objects()[i]->Visible)
         show->setPixmap(themedPixmap(QStringLiteral("icon_eye_open.svg")).scaled(18, 18, Qt::KeepAspectRatio));
     else
         show->setPixmap(themedPixmap(QStringLiteral("icon_eye_closed.svg")).scaled(18, 18, Qt::KeepAspectRatio));
@@ -1020,7 +1022,7 @@ void MainWindow::RefreshOneItem(QTreeWidgetItem *item, int i)
 
     item->setText(2, KeySt);
 
-    if (SVObjects[i]->IsGroup)
+    if (project->objects()[i]->IsGroup)
     {
         item->setText(4, "");
         item->setText(5, "");
@@ -1035,38 +1037,38 @@ void MainWindow::RefreshOneItem(QTreeWidgetItem *item, int i)
 
         //Transparency
         QString t;
-        if (SVObjects[i]->Transparency == 0) t = "Off";
-        if (SVObjects[i]->Transparency == 1) t = "Low";
-        if (SVObjects[i]->Transparency == 2) t = "Lowish";
-        if (SVObjects[i]->Transparency == 3) t = "Med";
-        if (SVObjects[i]->Transparency == 4) t = "High";
-        if (SVObjects[i]->Transparency < 0) t = QString::asprintf("Custom (%d%%)", 0 - SVObjects[i]->Transparency);
+        if (project->objects()[i]->Transparency == 0) t = "Off";
+        if (project->objects()[i]->Transparency == 1) t = "Low";
+        if (project->objects()[i]->Transparency == 2) t = "Lowish";
+        if (project->objects()[i]->Transparency == 3) t = "Med";
+        if (project->objects()[i]->Transparency == 4) t = "High";
+        if (project->objects()[i]->Transparency < 0) t = QString::asprintf("Custom (%d%%)", 0 - project->objects()[i]->Transparency);
         item->setText(5, t);
 
-        if (SVObjects[i]->IslandRemoval == 0) t = "Off";
-        if (SVObjects[i]->IslandRemoval == 1) t = "Remove Tiny";
-        if (SVObjects[i]->IslandRemoval == 2) t = "Remove Small";
-        if (SVObjects[i]->IslandRemoval == 3) t = "Remove Medium";
-        if (SVObjects[i]->IslandRemoval == 4) t = "Remove Large";
-        if (SVObjects[i]->IslandRemoval == 5) t = "Remove All";
-        if (SVObjects[i]->IslandRemoval < 0) t = QString::asprintf("Custom (%d)", 0 - SVObjects[i]->IslandRemoval);
+        if (project->objects()[i]->IslandRemoval == 0) t = "Off";
+        if (project->objects()[i]->IslandRemoval == 1) t = "Remove Tiny";
+        if (project->objects()[i]->IslandRemoval == 2) t = "Remove Small";
+        if (project->objects()[i]->IslandRemoval == 3) t = "Remove Medium";
+        if (project->objects()[i]->IslandRemoval == 4) t = "Remove Large";
+        if (project->objects()[i]->IslandRemoval == 5) t = "Remove All";
+        if (project->objects()[i]->IslandRemoval < 0) t = QString::asprintf("Custom (%d)", 0 - project->objects()[i]->IslandRemoval);
         item->setText(6, t);
 
-        if (SVObjects[i]->Smoothing == 0) t = "Off";
-        if (SVObjects[i]->Smoothing == 1) t = "Very weak";
-        if (SVObjects[i]->Smoothing == 2) t = "Weak";
-        if (SVObjects[i]->Smoothing == 3) t = "Medium";
-        if (SVObjects[i]->Smoothing == 4) t = "Strongish";
-        if (SVObjects[i]->Smoothing == 5) t = "Strong";
-        if (SVObjects[i]->Smoothing == 6) t = "Strongest";
-        if (SVObjects[i]->Smoothing < 0) t = QString::asprintf("Custom (%d)", 0 - SVObjects[i]->Smoothing);
+        if (project->objects()[i]->Smoothing == 0) t = "Off";
+        if (project->objects()[i]->Smoothing == 1) t = "Very weak";
+        if (project->objects()[i]->Smoothing == 2) t = "Weak";
+        if (project->objects()[i]->Smoothing == 3) t = "Medium";
+        if (project->objects()[i]->Smoothing == 4) t = "Strongish";
+        if (project->objects()[i]->Smoothing == 5) t = "Strong";
+        if (project->objects()[i]->Smoothing == 6) t = "Strongest";
+        if (project->objects()[i]->Smoothing < 0) t = QString::asprintf("Custom (%d)", 0 - project->objects()[i]->Smoothing);
         item->setText(7, t);
 
-        if (SVObjects[i]->Shininess == 0) t = "Off";
-        if (SVObjects[i]->Shininess == 1) t = "Less";
-        if (SVObjects[i]->Shininess == 2) t = "Default";
-        if (SVObjects[i]->Shininess == 3) t = "Full";
-        if (SVObjects[i]->Shininess < 0) t = QString::asprintf("Custom (%d%%)", 0 - SVObjects[i]->Shininess);
+        if (project->objects()[i]->Shininess == 0) t = "Off";
+        if (project->objects()[i]->Shininess == 1) t = "Less";
+        if (project->objects()[i]->Shininess == 2) t = "Default";
+        if (project->objects()[i]->Shininess == 3) t = "Full";
+        if (project->objects()[i]->Shininess < 0) t = QString::asprintf("Custom (%d%%)", 0 - project->objects()[i]->Shininess);
         item->setText(8, t);
     }
 
@@ -1081,21 +1083,22 @@ void MainWindow::RefreshOneItem(QTreeWidgetItem *item, int i)
  */
 void MainWindow::DrawChildObjects(QList <bool> selflags, int parent)
 {
+    const ProjectPtr project = requireProject();
     QTreeWidgetItem *item;
 
     //first find lowest Position in list...
     QList <bool> usedflags;
-    for (int i = 0; i < SVObjects.count(); i++) usedflags.append(false);
-    for (int kloop = 0; kloop < SVObjects.count(); kloop++)
+    for (int i = 0; i < project->objects().count(); i++) usedflags.append(false);
+    for (int kloop = 0; kloop < project->objects().count(); kloop++)
     {
         //find lowest
         int lowestval = 999999;
         int lowestindex = -1;
-        for (int j = 0; j < SVObjects.count(); j++)
+        for (int j = 0; j < project->objects().count(); j++)
         {
-            if (SVObjects[j]->Position < lowestval && usedflags[j] == false && SVObjects[j]->Parent() == parent)
+            if (project->objects()[j]->Position < lowestval && usedflags[j] == false && project->objects()[j]->Parent() == parent)
             {
-                lowestval = SVObjects[j]->Position;
+                lowestval = project->objects()[j]->Position;
                 lowestindex = j;
             }
         }
@@ -1110,12 +1113,12 @@ void MainWindow::DrawChildObjects(QList <bool> selflags, int parent)
             item = new QTreeWidgetItem(strings);
             item->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEnabled);
             if (parent == -1) ui->treeWidget->addTopLevelItem(item);
-            else SVObjects[parent]->widgetitem->addChild(item);
+            else project->objects()[parent]->widgetitem->addChild(item);
 
             RefreshOneItem(item, i);
             if (selflags[i]) item->setSelected(true);
-            SVObjects[i]->widgetitem = item; //store pointer
-            if (SVObjects[i]->IsGroup) DrawChildObjects(selflags, i);
+            project->objects()[i]->widgetitem = item; //store pointer
+            if (project->objects()[i]->IsGroup) DrawChildObjects(selflags, i);
         }
     }
     return;
@@ -1127,7 +1130,7 @@ void MainWindow::DrawChildObjects(QList <bool> selflags, int parent)
 void MainWindow::RefreshObjects()
 {
     const ProjectPtr project = requireProject();
-    if (SVObjects.count() == 0)
+    if (project->objects().count() == 0)
     {
         ui->treeWidget->clear();
         return;
@@ -1147,18 +1150,18 @@ void MainWindow::RefreshObjects()
 
     ui->treeWidget->setUpdatesEnabled(false);
 
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
         bool sf;
         sf = false;
-        if (SVObjects[i]->widgetitem)
+        if (project->objects()[i]->widgetitem)
         {
-            if ((SVObjects[i]->widgetitem)->isSelected())
+            if ((project->objects()[i]->widgetitem)->isSelected())
                 sf = true;
-            if ((SVObjects[i]->widgetitem)->isExpanded())
-                SVObjects[i]->Expanded = true;
+            if ((project->objects()[i]->widgetitem)->isExpanded())
+                project->objects()[i]->Expanded = true;
             else
-                SVObjects[i]->Expanded = false;
+                project->objects()[i]->Expanded = false;
         }
         selflags.append(sf);
     }
@@ -1166,12 +1169,12 @@ void MainWindow::RefreshObjects()
     ui->treeWidget->clear();
     DrawChildObjects(selflags, -1); //start by drawing root children
 
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->widgetitem && SVObjects[i]->IsGroup)
+        if (project->objects()[i]->widgetitem && project->objects()[i]->IsGroup)
         {
-            if (SVObjects[i]->Expanded) SVObjects[i]->widgetitem->setExpanded(true);
-            else SVObjects[i]->widgetitem->setExpanded(false);
+            if (project->objects()[i]->Expanded) project->objects()[i]->widgetitem->setExpanded(true);
+            else project->objects()[i]->widgetitem->setExpanded(false);
         }
     }
 
@@ -1581,20 +1584,20 @@ void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int colu
     //Currently not handled for everything else
 
     //First find index of item
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (item == SVObjects[i]->widgetitem) //found it
+        if (item == project->objects()[i]->widgetitem) //found it
         {
             if (column == 0)
             {
                 FilterKeys = false;
                 QString temp =
-                    QInputDialog::getText (this, "", "", QLineEdit::Normal, SVObjects[i]->Name);
+                    QInputDialog::getText (this, "", "", QLineEdit::Normal, project->objects()[i]->Name);
                 FilterKeys = true;
 
                 if (temp != "")
                 {
-                    SVObjects[i]->Name = temp;
+                    project->objects()[i]->Name = temp;
                     project->fileState().isFileDirty = true;
                 }
 
@@ -1603,7 +1606,7 @@ void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int colu
 
             if (column == 1)
             {
-                SVObjects[i]->Visible = !(SVObjects[i]->Visible);
+                project->objects()[i]->Visible = !(project->objects()[i]->Visible);
                 project->fileState().isFileDirty = true;
                 RefreshOneItem(item, i);
                 UpdateGL();
@@ -1617,7 +1620,7 @@ void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int colu
 
                 bool ok;
 
-                int asc = static_cast<char>((SVObjects[i]->Key).toLatin1());
+                int asc = static_cast<char>((project->objects()[i]->Key).toLatin1());
                 if (asc >= 65 && asc <= 90) asc -= 64;
                 else if (asc >= 48 && asc <= 57) asc -= 21;
                 FilterKeys = false;
@@ -1629,28 +1632,28 @@ void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int colu
                 if (ok && !qitem.isEmpty())
                 {
                     project->fileState().isFileDirty = true;
-                    if (qitem == "[None]") SVObjects[i]->Key = QChar(0);
-                    else SVObjects[i]->Key = QChar(qitem.toLatin1()[0]);
+                    if (qitem == "[None]") project->objects()[i]->Key = QChar(0);
+                    else project->objects()[i]->Key = QChar(qitem.toLatin1()[0]);
                 }
                 RefreshOneItem(item, i);
             }
 
             //Is this a group?
-            if (SVObjects[i]->IsGroup) return; //don't check colour or resample
+            if (project->objects()[i]->IsGroup) return; //don't check colour or resample
             if (column == 3) //colour
             {
                 QColor newcol;
                 FilterKeys = false;
 
-                newcol = QColorDialog::getColor(QColor(SVObjects[i]->Colour[0], SVObjects[i]->Colour[1], SVObjects[i]->Colour[2]));
+                newcol = QColorDialog::getColor(QColor(project->objects()[i]->Colour[0], project->objects()[i]->Colour[1], project->objects()[i]->Colour[2]));
                 FilterKeys = true;
 
                 if (newcol.isValid())
                 {
                     project->fileState().isFileDirty = true;
-                    SVObjects[i]->Colour[0] = static_cast<uchar>(newcol.red());
-                    SVObjects[i]->Colour[1] = static_cast<uchar>(newcol.green());
-                    SVObjects[i]->Colour[2] = static_cast<uchar>(newcol.blue());
+                    project->objects()[i]->Colour[0] = static_cast<uchar>(newcol.red());
+                    project->objects()[i]->Colour[1] = static_cast<uchar>(newcol.green());
+                    project->objects()[i]->Colour[2] = static_cast<uchar>(newcol.blue());
                     RefreshOneItem(item, i);
                     UpdateGL();
                 }
@@ -1678,12 +1681,12 @@ void MainWindow::SetResample()
     FilterKeys = true;
     if (flag)
     {
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
-            if (SVObjects[i]->widgetitem->isSelected())
+            if (project->objects()[i]->widgetitem->isSelected())
             {
-                SVObjects[i]->Resample = temp;
-                SVObjects[i]->Dirty = true;
+                project->objects()[i]->Resample = temp;
+                project->objects()[i]->Dirty = true;
                 project->fileState().isFileDirty = true;
             }
         }
@@ -1836,13 +1839,13 @@ void MainWindow::on_actionIsland_Removal_Custom_triggered()
 void MainWindow::SetSmoothing(int v)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->widgetitem->isSelected())
+        if (project->objects()[i]->widgetitem->isSelected())
         {
-            SVObjects[i]->Smoothing = v;
+            project->objects()[i]->Smoothing = v;
             project->fileState().isFileDirty = true;
-            SVObjects[i]->Dirty = true;
+            project->objects()[i]->Dirty = true;
         }
     }
     RefreshObjects();
@@ -1856,13 +1859,13 @@ void MainWindow::SetSmoothing(int v)
 void MainWindow::SetIslands(int v)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->widgetitem->isSelected())
+        if (project->objects()[i]->widgetitem->isSelected())
         {
-            SVObjects[i]->IslandRemoval = v;
+            project->objects()[i]->IslandRemoval = v;
             project->fileState().isFileDirty = true;
-            SVObjects[i]->Dirty = true;
+            project->objects()[i]->Dirty = true;
         }
     }
     RefreshObjects();
@@ -1876,12 +1879,12 @@ void MainWindow::SetIslands(int v)
 void MainWindow::SetTrans(int v)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->widgetitem->isSelected())
+        if (project->objects()[i]->widgetitem->isSelected())
         {
             project->fileState().isFileDirty = true;
-            SVObjects[i]->Transparency = v;
+            project->objects()[i]->Transparency = v;
         }
     }
     RefreshObjects();
@@ -1895,12 +1898,12 @@ void MainWindow::SetTrans(int v)
 void MainWindow::SetShininess(int s)
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->widgetitem->isSelected())
+        if (project->objects()[i]->widgetitem->isSelected())
         {
             project->fileState().isFileDirty = true;
-            SVObjects[i]->Shininess = s;
+            project->objects()[i]->Shininess = s;
         }
     }
     RefreshObjects();
@@ -1923,26 +1926,26 @@ void MainWindow::on_actionResurface_Now_triggered()
         if (project->fileState().isVaxmlMode == false) mainWindow->DisableRenderCommands();
         //How many to change?
         int ObjectsRedoing = 0;
-        for (int i = 0; i < SVObjects.count(); i++) if (SVObjects[i]->Dirty && SVObjects[i]->IsGroup == false) ObjectsRedoing++;
+        for (int i = 0; i < project->objects().count(); i++) if (project->objects()[i]->Dirty && project->objects()[i]->IsGroup == false) ObjectsRedoing++;
 
         int ThisObject = 0;
 
         //have to clear VBOs first or there are problems
         gl3widget->makeCurrent();
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
-            if (SVObjects[i]->Dirty)
+            if (project->objects()[i]->Dirty)
             {
-                SVObjects[i]->surfaceBuffers.clear();
-                SVObjects[i]->boundingBoxBuffer.destroy();
+                project->objects()[i]->surfaceBuffers.clear();
+                project->objects()[i]->boundingBoxBuffer.destroy();
             }
         }
 
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
-            if (SVObjects[i]->Dirty)
+            if (project->objects()[i]->Dirty)
             {
-                SVObjects[i]->ForceUpdates(ThisObject++, ObjectsRedoing);
+                project->objects()[i]->ForceUpdates(ThisObject++, ObjectsRedoing);
                 UpdateGL();
             }
         }
@@ -2405,6 +2408,7 @@ void MainWindow::on_actionSave_Presurfaced_triggered()
  */
 void MainWindow::on_actionDXF_triggered()
 {
+    const ProjectPtr project = requireProject();
     FilterKeys = false;
 
     QString filename = QFileDialog::getSaveFileName(
@@ -2436,13 +2440,13 @@ void MainWindow::on_actionDXF_triggered()
         //layer header
         dxf << "TABLE\n2\nLAYER\n70\n6\n0\n";
         int counto = 1;
-        for (int i = 0; i < SVObjects.count(); i++)
-            if (!(SVObjects[i]->IsGroup))
+        for (int i = 0; i < project->objects().count(); i++)
+            if (!(project->objects()[i]->IsGroup))
             {
                 counto++;
                 QString name;
-                if (SVObjects[i]->Name.isEmpty()) name = QString::asprintf("%d", counto);
-                else name = SVObjects[i]->Name;
+                if (project->objects()[i]->Name.isEmpty()) name = QString::asprintf("%d", counto);
+                else name = project->objects()[i]->Name;
                 dxf << "LAYER\n2\n" << name.toLatin1() << "\n70\n64\n62\n7\n6\nCONTINUOUS\n0\n";
             }
 
@@ -2458,15 +2462,15 @@ void MainWindow::on_actionDXF_triggered()
         dxf.flush();
         //now do all the objects
         long count = 0;
-        for (int i = 0; i < SVObjects.count(); i++)
-            if (!(SVObjects[i]->IsGroup) && (SVObjects[i]->Visible || ui->actionExport_Hidden_Objects->isChecked()))
+        for (int i = 0; i < project->objects().count(); i++)
+            if (!(project->objects()[i]->IsGroup) && (project->objects()[i]->Visible || ui->actionExport_Hidden_Objects->isChecked()))
             {
                 QString status;
-                status = QString::asprintf("Exporting object %d of %f", i + 1, SVObjects.count());
+                status = QString::asprintf("Exporting object %d of %f", i + 1, project->objects().count());
                 ui->OutputLabelOverall->setText(status);
-                ui->ProgBarOverall->setValue((i * 100) / SVObjects.count());
+                ui->ProgBarOverall->setValue((i * 100) / project->objects().count());
                 //find name
-                count += static_cast<long>(SVObjects[i]->WriteDXFfaces(&dxffile));
+                count += static_cast<long>(project->objects()[i]->WriteDXFfaces(&dxffile));
             }
 
         ui->OutputLabelOverall->setText("DXF export complete");
@@ -2500,8 +2504,8 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
     DisableRenderCommands();
 
     int objcount = 0;
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!(SVObjects[i]->IsGroup && (SVObjects[i]->Visible || ui->actionExport_Hidden_Objects->isChecked()))) objcount++;
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!(project->objects()[i]->IsGroup && (project->objects()[i]->Visible || ui->actionExport_Hidden_Objects->isChecked()))) objcount++;
 
     VAXML v(*project);
     if (v.writeVAXML(project->fileState().fileName, true) == false)
@@ -2511,8 +2515,8 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
     }
 
     long count = 0;
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!(SVObjects[i]->IsGroup && (SVObjects[i]->Visible || ui->actionExport_Hidden_Objects->isChecked())))
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!(project->objects()[i]->IsGroup && (project->objects()[i]->Visible || ui->actionExport_Hidden_Objects->isChecked())))
         {
             QString status;
             status = QString::asprintf("Saving object %d of %d", i + 1, objcount);
@@ -2521,15 +2525,15 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
 
             //find name
             QString fname2;
-            fname2 = QString::asprintf("%d", SVObjects[i]->Index + 1);
-            if (!(SVObjects[i]->Name.isEmpty()))
+            fname2 = QString::asprintf("%d", project->objects()[i]->Index + 1);
+            if (!(project->objects()[i]->Name.isEmpty()))
             {
                 fname2.append("-");
-                fname2.append(SVObjects[i]->Name);
+                fname2.append(project->objects()[i]->Name);
             }
             fname2.append(".stl");
 
-            count += static_cast<long>(SVObjects[i]->AppendCompressedFaces(project->fileState().fileName, fname2, &(v.dataout)));
+            count += static_cast<long>(project->objects()[i]->AppendCompressedFaces(project->fileState().fileName, fname2, &(v.dataout)));
         }
 
     ui->OutputLabelOverall->setText("SPVF export complete");
@@ -2564,8 +2568,8 @@ void MainWindow::on_actionSTL_triggered()
 
     DisableRenderCommands();
     int objcount = 0;
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!(SVObjects[i]->IsGroup)) objcount++;
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!(project->objects()[i]->IsGroup)) objcount++;
 
     //    //qDebug()<<fname;
     //Now write the vaxml file - use current file name - do first to avoid finding problems after long STL export!
@@ -2580,8 +2584,8 @@ void MainWindow::on_actionSTL_triggered()
         ui->OutputLabelOverall->setText("VAXML export complete, exporting STL component objects");
 
     long count = 0;
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!(SVObjects[i]->IsGroup))
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!(project->objects()[i]->IsGroup))
         {
             QString status;
             status = QString::asprintf("Exporting object %d of %d", i + 1, objcount);
@@ -2590,11 +2594,11 @@ void MainWindow::on_actionSTL_triggered()
             //find name
 
             QString fname2;
-            fname2 = QString::asprintf("%d", SVObjects[i]->Index + 1);
-            if (!(SVObjects[i]->Name.isEmpty()))
+            fname2 = QString::asprintf("%d", project->objects()[i]->Index + 1);
+            if (!(project->objects()[i]->Name.isEmpty()))
             {
                 fname2.append("-");
-                fname2.append(SVObjects[i]->Name);
+                fname2.append(project->objects()[i]->Name);
             }
             fname2.append(".stl");
 
@@ -2602,7 +2606,7 @@ void MainWindow::on_actionSTL_triggered()
 
             fname2 = fi.dir().absolutePath() + "/" + fi.baseName() + "_stl/" + fname2;
             // //qDebug()<<"Outputting"<<fname2<<fi.dir().absolutePath() + "/" + fi.baseName() + "_stl";
-            count += static_cast<long>(SVObjects[i]->WriteSTLfaces(fi.dir().absolutePath() + "/" + fi.baseName() + "_stl", fname2));
+            count += static_cast<long>(project->objects()[i]->WriteSTLfaces(fi.dir().absolutePath() + "/" + fi.baseName() + "_stl", fname2));
         }
 
     ui->OutputLabelOverall->setText("VAXML / STL export complete");
@@ -2626,7 +2630,7 @@ void MainWindow::on_actionAuto_Resurface_triggered()
 void MainWindow::on_actionShow_All_triggered()
 {
     const ProjectPtr project = requireProject();
-    for (int i = 0; i < SVObjects.count(); i++)   SVObjects[i]->Visible = true;
+    for (int i = 0; i < project->objects().count(); i++)   project->objects()[i]->Visible = true;
     project->fileState().isFileDirty = true;
     RefreshObjects();
     UpdateGL();
@@ -2639,7 +2643,7 @@ void MainWindow::on_actionHide_All_triggered()
 {
     const ProjectPtr project = requireProject();
     //hide everything except groups
-    for (int i = 0; i < SVObjects.count(); i++)  if (SVObjects[i]->IsGroup == false) SVObjects[i]->Visible = false;
+    for (int i = 0; i < project->objects().count(); i++)  if (project->objects()[i]->IsGroup == false) project->objects()[i]->Visible = false;
     project->fileState().isFileDirty = true;
     RefreshObjects();
     UpdateGL();
@@ -2653,14 +2657,14 @@ void MainWindow::on_actionInvert_Show_triggered()
     const ProjectPtr project = requireProject();
     //First - note what is visible
     QList <bool> visible;
-    for (int i = 0; i < SVObjects.count(); i++) if (SVObjects[i]->IsGroup) visible.append(false);
+    for (int i = 0; i < project->objects().count(); i++) if (project->objects()[i]->IsGroup) visible.append(false);
         else visible.append(gl3widget->CanISee(i));
 
     //then go through - turn ON all groups, everything else as in visible list
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->IsGroup) SVObjects[i]->Visible = true;
-        else SVObjects[i]->Visible = !visible[i];
+        if (project->objects()[i]->IsGroup) project->objects()[i]->Visible = true;
+        else project->objects()[i]->Visible = !visible[i];
     }
     project->fileState().isFileDirty = true;
     RefreshObjects();
@@ -2675,7 +2679,7 @@ void MainWindow::on_actionSave_Memory_triggered()
     const ProjectPtr project = requireProject();
     project->fileState().isFileDirty = true;
     if (ui->actionSave_Memory->isChecked())
-        for (int i = 0; i < SVObjects.count(); i++) SVObjects[i]->CompressPolyData(false);
+        for (int i = 0; i < project->objects().count(); i++) project->objects()[i]->CompressPolyData(false);
 }
 
 /**
@@ -2749,7 +2753,7 @@ void MainWindow::KillSPV(int retcode)
 
     //Second, go through the main object list and remove anything flagged(use mutable iterator), deleting it too.
     //Don't have to bother removing stuff from SPVs list, as entire SPV is going to be deleted
-    QMutableListIterator<SVObject *> it(SVObjects);
+    QMutableListIterator<SVObject *> it(project->objects());
     while (it.hasNext())
     {
         SVObject *o = it.next();
@@ -2764,16 +2768,16 @@ void MainWindow::KillSPV(int retcode)
     delete project->spvs().takeAt(retcode);
 
     //remove any empty groups (for each group do a trawl for children. Mark any with none.
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->IsGroup)
+        if (project->objects()[i]->IsGroup)
         {
             int children = 0; //now count children
-            for (int j = 0; j < SVObjects.count(); j++)
+            for (int j = 0; j < project->objects().count(); j++)
             {
-                if (SVObjects[j]->InGroup == SVObjects[i]->Index) children++;
+                if (project->objects()[j]->InGroup == project->objects()[i]->Index) children++;
             }
-            if (children == 0) SVObjects[i]->killme = true;
+            if (children == 0) project->objects()[i]->killme = true;
         }
     }
 
@@ -2793,7 +2797,7 @@ void MainWindow::KillSPV(int retcode)
     }
 
     //Now from overall item list, this time deleting object
-    QMutableListIterator<SVObject *> it2(SVObjects);
+    QMutableListIterator<SVObject *> it2(project->objects());
     while (it2.hasNext())
     {
         SVObject *o = it2.next();
@@ -2812,23 +2816,23 @@ void MainWindow::KillSPV(int retcode)
     QList <int> indices;
 
     //work out my lookuptable
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        int ind = SVObjects[i]->Index;
+        int ind = project->objects()[i]->Index;
         //does it exist?
         if (indices.indexOf(ind) == -1) //didn't find item
             indices.append(ind);
     }
 
     //go through and correct
-    for (int i = 0; i < SVObjects.count(); i++)
-        SVObjects[i]->Index = indices.indexOf(SVObjects[i]->Index);
+    for (int i = 0; i < project->objects().count(); i++)
+        project->objects()[i]->Index = indices.indexOf(project->objects()[i]->Index);
 
     //now go through and correct the InGroups
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->InGroup != -1)
-            SVObjects[i]->InGroup = indices.indexOf(SVObjects[i]->InGroup);
+        if (project->objects()[i]->InGroup != -1)
+            project->objects()[i]->InGroup = indices.indexOf(project->objects()[i]->InGroup);
     }
 
     project->fileState().isFileDirty = true;
@@ -2899,8 +2903,8 @@ void MainWindow::on_PiecesList_itemSelectionChanged()
     {
         if (ui->PiecesList->item(i)->isSelected())
         {
-            for (int j = 0; j < SVObjects.count(); j++)
-                SVObjects[j]->widgetitem->setSelected(false);
+            for (int j = 0; j < project->objects().count(); j++)
+                project->objects()[j]->widgetitem->setSelected(false);
 
             for (int j = 0; j < project->spvs()[i]->ComponentObjects.count(); j++)
             {
@@ -2915,8 +2919,9 @@ void MainWindow::on_PiecesList_itemSelectionChanged()
  */
 void MainWindow::on_actionSelect_All_triggered()
 {
-    for (int j = 0; j < SVObjects.count(); j++)
-        SVObjects[j]->widgetitem->setSelected(true);
+    const ProjectPtr project = requireProject();
+    for (int j = 0; j < project->objects().count(); j++)
+        project->objects()[j]->widgetitem->setSelected(true);
 }
 
 /**
@@ -2924,8 +2929,9 @@ void MainWindow::on_actionSelect_All_triggered()
  */
 void MainWindow::on_actionSelect_None_triggered()
 {
-    for (int j = 0; j < SVObjects.count(); j++)
-        SVObjects[j]->widgetitem->setSelected(false);
+    const ProjectPtr project = requireProject();
+    for (int j = 0; j < project->objects().count(); j++)
+        project->objects()[j]->widgetitem->setSelected(false);
 }
 
 /**
@@ -3054,19 +3060,19 @@ void MainWindow::on_action_Move_Up_triggered()
     if (selected.count() != 1) QMessageBox::information(this, "", "Select a single item to move up");
     else
     {
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
-            if (SVObjects[i]->widgetitem == selected[0])
+            if (project->objects()[i]->widgetitem == selected[0])
             {
                 //i is now the correct index
                 //find  one to swap with
                 int highestval = -1;
                 int highindex = -1;
-                for (int j = 0; j < SVObjects.count(); j++)
+                for (int j = 0; j < project->objects().count(); j++)
                 {
-                    if ((SVObjects[j]->Position) > highestval && (SVObjects[j]->Position) < SVObjects[i]->Position && (SVObjects[j]->InGroup) == (SVObjects[i]->InGroup))
+                    if ((project->objects()[j]->Position) > highestval && (project->objects()[j]->Position) < project->objects()[i]->Position && (project->objects()[j]->InGroup) == (project->objects()[i]->InGroup))
                     {
-                        highestval = SVObjects[j]->Position;
+                        highestval = project->objects()[j]->Position;
                         highindex = j;
                     }
                 }
@@ -3074,9 +3080,9 @@ void MainWindow::on_action_Move_Up_triggered()
                 if (highindex >= 0)
                 {
                     //do the swap
-                    int temp = SVObjects[highindex]->Position;
-                    SVObjects[highindex]->Position = SVObjects[i]->Position;
-                    SVObjects[i]->Position = temp;
+                    int temp = project->objects()[highindex]->Position;
+                    project->objects()[highindex]->Position = project->objects()[i]->Position;
+                    project->objects()[i]->Position = temp;
                     project->fileState().isFileDirty = true;
                 }
             }
@@ -3095,19 +3101,19 @@ void MainWindow::on_actionMove_Down_triggered()
     if (selected.count() != 1) QMessageBox::information(this, "", "Select a single item to move down");
     else
     {
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
-            if (SVObjects[i]->widgetitem == selected[0])
+            if (project->objects()[i]->widgetitem == selected[0])
             {
                 //i is now the correct index
                 //find  one to swap with
                 int lowestval = 9999999;
                 int lowestindex = -1;
-                for (int j = 0; j < SVObjects.count(); j++)
+                for (int j = 0; j < project->objects().count(); j++)
                 {
-                    if ((SVObjects[j]->Position) < lowestval && (SVObjects[j]->Position) > SVObjects[i]->Position && (SVObjects[j]->InGroup) == (SVObjects[i]->InGroup))
+                    if ((project->objects()[j]->Position) < lowestval && (project->objects()[j]->Position) > project->objects()[i]->Position && (project->objects()[j]->InGroup) == (project->objects()[i]->InGroup))
                     {
-                        lowestval = SVObjects[j]->Position;
+                        lowestval = project->objects()[j]->Position;
                         lowestindex = j;
                     }
                 }
@@ -3115,9 +3121,9 @@ void MainWindow::on_actionMove_Down_triggered()
                 if (lowestindex >= 0)
                 {
                     //do the swap
-                    int temp = SVObjects[lowestindex]->Position;
-                    SVObjects[lowestindex]->Position = SVObjects[i]->Position;
-                    SVObjects[i]->Position = temp;
+                    int temp = project->objects()[lowestindex]->Position;
+                    project->objects()[lowestindex]->Position = project->objects()[i]->Position;
+                    project->objects()[i]->Position = temp;
                     project->fileState().isFileDirty = true;
                 }
             }
@@ -3136,8 +3142,8 @@ void MainWindow::on_actionGroup_triggered()
     int oldparent = -2;
     bool flag = false;
     int nextindex = -1;
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (SVObjects[i]->Index > nextindex) nextindex = SVObjects[i]->Index;
+    for (int i = 0; i < project->objects().count(); i++)
+        if (project->objects()[i]->Index > nextindex) nextindex = project->objects()[i]->Index;
     nextindex++;
     if (selected.count() == 0)
         QMessageBox::warning(this, "", "Select objects to group");
@@ -3145,12 +3151,12 @@ void MainWindow::on_actionGroup_triggered()
     {
         //OK, do grouping
         for (int i = 0; i < selected.count(); i++)
-            for (int j = 0; j < SVObjects.count(); j++)
-                if (SVObjects[j]->widgetitem == selected[i])
+            for (int j = 0; j < project->objects().count(); j++)
+                if (project->objects()[j]->widgetitem == selected[i])
                 {
-                    if (oldparent == -2) oldparent = SVObjects[j]->InGroup;
-                    if (oldparent != SVObjects[j]->InGroup) flag = true; //this will have to be root level
-                    SVObjects[j]->InGroup = nextindex; //reparents if necessary of course
+                    if (oldparent == -2) oldparent = project->objects()[j]->InGroup;
+                    if (oldparent != project->objects()[j]->InGroup) flag = true; //this will have to be root level
+                    project->objects()[j]->InGroup = nextindex; //reparents if necessary of course
                 }
 
         SVObject *o = new SVObject(*project, nextindex);
@@ -3161,11 +3167,11 @@ void MainWindow::on_actionGroup_triggered()
         if (flag) o->InGroup = -1;
         else o->InGroup = oldparent;
         int max = -1;
-        for (int i = 0; i < SVObjects.count(); i++)
-            if (SVObjects[i]->Position > max) max = SVObjects[i]->Position;
+        for (int i = 0; i < project->objects().count(); i++)
+            if (project->objects()[i]->Position > max) max = project->objects()[i]->Position;
 
         o->Position = max + 1;
-        SVObjects.append(o);
+        project->objects().append(o);
         project->fileState().isFileDirty = true;
         RefreshObjects();
     }
@@ -3179,25 +3185,25 @@ void MainWindow::on_actionUngroup_triggered()
     const ProjectPtr project = requireProject();
     //Ungroup command
     //For all selected objects:
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->widgetitem->isSelected())
+        if (project->objects()[i]->widgetitem->isSelected())
         {
-            if (SVObjects[i]->InGroup != -1)
+            if (project->objects()[i]->InGroup != -1)
             {
-                SVObjects[i]->InGroup = SVObjects[SVObjects[i]->Parent()]->InGroup;
+                project->objects()[i]->InGroup = project->objects()[project->objects()[i]->Parent()]->InGroup;
             }
         }
     }
 
     //Also - any groups selected should simply reparent all their offspring (might already be done)
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->widgetitem->isSelected() && SVObjects[i]->IsGroup)
+        if (project->objects()[i]->widgetitem->isSelected() && project->objects()[i]->IsGroup)
         {
-            for (int j = 0; j < SVObjects.count(); j++)
+            for (int j = 0; j < project->objects().count(); j++)
             {
-                if (SVObjects[j]->InGroup == SVObjects[i]->Index) SVObjects[j]->InGroup = SVObjects[i]->InGroup;
+                if (project->objects()[j]->InGroup == project->objects()[i]->Index) project->objects()[j]->InGroup = project->objects()[i]->InGroup;
             }
         }
     }
@@ -3205,16 +3211,16 @@ void MainWindow::on_actionUngroup_triggered()
     //Now - are there any emtpty groups, and if so are they selected? If so we can delete them
 
     //remove any empty groups (for each group do a trawl for children. Mark any with none.
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (SVObjects[i]->IsGroup)
+        if (project->objects()[i]->IsGroup)
         {
             int children = 0; //now count children
-            for (int j = 0; j < SVObjects.count(); j++)
+            for (int j = 0; j < project->objects().count(); j++)
             {
-                if (SVObjects[j]->InGroup == SVObjects[i]->Index) children++;
+                if (project->objects()[j]->InGroup == project->objects()[i]->Index) children++;
             }
-            if (children == 0 && SVObjects[i]->widgetitem->isSelected()) SVObjects[i]->killme = true;
+            if (children == 0 && project->objects()[i]->widgetitem->isSelected()) project->objects()[i]->killme = true;
         }
     }
 
@@ -3235,7 +3241,7 @@ void MainWindow::on_actionUngroup_triggered()
     }
 
     //Now from overall item list, this time deleting object
-    QMutableListIterator<SVObject *> it2(SVObjects);
+    QMutableListIterator<SVObject *> it2(project->objects());
     while (it2.hasNext())
     {
         SVObject *o = it2.next();
@@ -3261,18 +3267,18 @@ void MainWindow::on_actionMove_to_group_triggered()
     if (mov.valid)
     {
         flag = false;
-        for (int i = 0; i < SVObjects.count(); i++)
-            if (SVObjects[i]->widgetitem->isSelected()) flag = true;
+        for (int i = 0; i < project->objects().count(); i++)
+            if (project->objects()[i]->widgetitem->isSelected()) flag = true;
         if (flag)
         {
             int parent = -2;
             flag = true;
-            for (int i = 0; i < SVObjects.count(); i++)
-                if (SVObjects[i]->widgetitem->isSelected())
+            for (int i = 0; i < project->objects().count(); i++)
+                if (project->objects()[i]->widgetitem->isSelected())
                 {
                     if (parent == -2)
-                        parent = SVObjects[i]->InGroup;
-                    else if (parent != SVObjects[i]->InGroup) flag = false;
+                        parent = project->objects()[i]->InGroup;
+                    else if (parent != project->objects()[i]->InGroup) flag = false;
                 }
 
             if (flag)
@@ -3282,11 +3288,11 @@ void MainWindow::on_actionMove_to_group_triggered()
                 int Group;
                 if (mov.Group == -2) return;
                 if (mov.Group == -1) Group = -1;
-                else Group = SVObjects[mov.Group]->Index;
+                else Group = project->objects()[mov.Group]->Index;
 
-                for (int i = 0; i < SVObjects.count(); i++)
-                    if (SVObjects[i]->widgetitem->isSelected())
-                        SVObjects[i]->InGroup = Group;
+                for (int i = 0; i < project->objects().count(); i++)
+                    if (project->objects()[i]->widgetitem->isSelected())
+                        project->objects()[i]->InGroup = Group;
 
                 RefreshObjects();
                 project->fileState().isFileDirty = true;
@@ -3328,16 +3334,17 @@ void MainWindow::UnsetAllAA()
  */
 void MainWindow::setSamples(int i)
 {
+    const ProjectPtr project = requireProject();
     Q_UNUSED(i)
     //qDebug()<<"InSS";
     //have to delete widget and recreate
 
     //first clear all VBOs or they try to redraw during widget creation
     gl3widget->makeCurrent();
-    for (int i = 0; i < SVObjects.count(); i++) //have to clear VBOs first or there are problems
+    for (int i = 0; i < project->objects().count(); i++) //have to clear VBOs first or there are problems
     {
-        SVObjects[i]->surfaceBuffers.clear();
-        SVObjects[i]->boundingBoxBuffer.destroy();
+        project->objects()[i]->surfaceBuffers.clear();
+        project->objects()[i]->boundingBoxBuffer.destroy();
     }
 
     // (Qt6: QGLFormat removed; fmt was already commented out of GlWidget constructor)
@@ -3365,10 +3372,11 @@ void MainWindow::setSamples(int i)
  */
 void MainWindow::on_actionAANone_triggered()
 {
+    const ProjectPtr project = requireProject();
     setSamples(1);
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!SVObjects[i]->IsGroup)
-            SVObjects[i]->Dirty = true;
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!project->objects()[i]->IsGroup)
+            project->objects()[i]->Dirty = true;
 
     UnsetAllAA();
     ui->actionAANone->setChecked(true);
@@ -3380,10 +3388,11 @@ void MainWindow::on_actionAANone_triggered()
  */
 void MainWindow::on_action2x_triggered()
 {
+    const ProjectPtr project = requireProject();
     setSamples(2);
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!SVObjects[i]->IsGroup)
-            SVObjects[i]->Dirty = true;
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!project->objects()[i]->IsGroup)
+            project->objects()[i]->Dirty = true;
     UnsetAllAA();
     ui->action2x->setChecked(true);
     on_actionResurface_Now_triggered();
@@ -3394,10 +3403,11 @@ void MainWindow::on_action2x_triggered()
  */
 void MainWindow::on_action4x_triggered()
 {
+    const ProjectPtr project = requireProject();
     setSamples(4);
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!SVObjects[i]->IsGroup)
-            SVObjects[i]->Dirty = true;
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!project->objects()[i]->IsGroup)
+            project->objects()[i]->Dirty = true;
 
     UnsetAllAA();
     ui->action4x->setChecked(true);
@@ -3406,10 +3416,11 @@ void MainWindow::on_action4x_triggered()
 
 void MainWindow::on_action8x_triggered()
 {
+    const ProjectPtr project = requireProject();
     setSamples(8);
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!SVObjects[i]->IsGroup)
-            SVObjects[i]->Dirty = true;
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!project->objects()[i]->IsGroup)
+            project->objects()[i]->Dirty = true;
     UnsetAllAA();
     ui->action8x->setChecked(true);
     on_actionResurface_Now_triggered();
@@ -3420,10 +3431,11 @@ void MainWindow::on_action8x_triggered()
  */
 void MainWindow::on_action16x_triggered()
 {
+    const ProjectPtr project = requireProject();
     setSamples(16);
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!SVObjects[i]->IsGroup)
-            SVObjects[i]->Dirty = true;
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!project->objects()[i]->IsGroup)
+            project->objects()[i]->Dirty = true;
     UnsetAllAA();
     ui->action16x->setChecked(true);
     on_actionResurface_Now_triggered();
@@ -4316,9 +4328,10 @@ void MainWindow::on_actionReset_Scale_Grid_to_Defaults_triggered()
  */
 void MainWindow::on_actionQuadric_Fidelity_Reduction_triggered()
 {
-    for (int i = 0; i < SVObjects.count(); i++)
-        if (!SVObjects[i]->IsGroup)
-            SVObjects[i]->Dirty = true;
+    const ProjectPtr project = requireProject();
+    for (int i = 0; i < project->objects().count(); i++)
+        if (!project->objects()[i]->IsGroup)
+            project->objects()[i]->Dirty = true;
     if (ui->actionAuto_Resurface->isChecked() && ui->actionResurface_Now->isEnabled())
         on_actionResurface_Now_triggered();
 }
@@ -4533,9 +4546,9 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
 
     // Check if any visible objects need surfacing
     bool needsSurfacing = false;
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (!SVObjects[i]->IsGroup && SVObjects[i]->Visible && SVObjects[i]->Dirty)
+        if (!project->objects()[i]->IsGroup && project->objects()[i]->Visible && project->objects()[i]->Dirty)
         {
             needsSurfacing = true;
             break;
@@ -4551,18 +4564,18 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
 
         // Run marching cubes on objects that need surfacing
         int objcount = 0;
-        for (int i = 0; i < SVObjects.count(); i++)
-            if (SVObjects[i]->Dirty && !SVObjects[i]->IsGroup) objcount++;
+        for (int i = 0; i < project->objects().count(); i++)
+            if (project->objects()[i]->Dirty && !project->objects()[i]->IsGroup) objcount++;
 
         int objindex = 0;
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
-            if (SVObjects[i]->Dirty && !SVObjects[i]->IsGroup)
+            if (project->objects()[i]->Dirty && !project->objects()[i]->IsGroup)
             {
-                MarchingCubes surfacer(*project, SVObjects[i]);
+                MarchingCubes surfacer(*project, project->objects()[i]);
                 surfacer.surfaceObject();
-                SVObjects[i]->MakePolyData();
-                SVObjects[i]->ForceUpdates(objindex, objcount);
+                project->objects()[i]->MakePolyData();
+                project->objects()[i]->ForceUpdates(objindex, objcount);
                 objindex++;
                 qApp->processEvents();
             }
@@ -4575,9 +4588,9 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
     qApp->processEvents();
 
     // Collect objects with geometry - must call GetFinalPolyData() first
-    const auto freeFinalMeshes = qScopeGuard([] { for (SVObject *obj : std::as_const(SVObjects)) obj->finalMesh = MeshData(); });
+    const auto freeFinalMeshes = qScopeGuard([project] { for (SVObject *obj : std::as_const(project->objects())) obj->finalMesh = MeshData(); });
     QList<SVObject*> visibleObjects;
-    for (SVObject *obj : SVObjects)
+    for (SVObject *obj : project->objects())
     {
         if (!obj->IsGroup)
         {
@@ -4641,9 +4654,9 @@ void MainWindow::on_actionExport_as_FBX_triggered()
 
     // Check if any visible objects need surfacing
     bool needsSurfacing = false;
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (!SVObjects[i]->IsGroup && SVObjects[i]->Visible && SVObjects[i]->Dirty)
+        if (!project->objects()[i]->IsGroup && project->objects()[i]->Visible && project->objects()[i]->Dirty)
         {
             needsSurfacing = true;
             break;
@@ -4659,18 +4672,18 @@ void MainWindow::on_actionExport_as_FBX_triggered()
 
         // Run marching cubes on objects that need surfacing
         int objcount = 0;
-        for (int i = 0; i < SVObjects.count(); i++)
-            if (SVObjects[i]->Dirty && !SVObjects[i]->IsGroup) objcount++;
+        for (int i = 0; i < project->objects().count(); i++)
+            if (project->objects()[i]->Dirty && !project->objects()[i]->IsGroup) objcount++;
 
         int objindex = 0;
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
-            if (SVObjects[i]->Dirty && !SVObjects[i]->IsGroup)
+            if (project->objects()[i]->Dirty && !project->objects()[i]->IsGroup)
             {
-                MarchingCubes surfacer(*project, SVObjects[i]);
+                MarchingCubes surfacer(*project, project->objects()[i]);
                 surfacer.surfaceObject();
-                SVObjects[i]->MakePolyData();
-                SVObjects[i]->ForceUpdates(objindex, objcount);
+                project->objects()[i]->MakePolyData();
+                project->objects()[i]->ForceUpdates(objindex, objcount);
                 objindex++;
                 qApp->processEvents();
             }
@@ -4683,9 +4696,9 @@ void MainWindow::on_actionExport_as_FBX_triggered()
     qApp->processEvents();
 
     // Collect objects with geometry - must call GetFinalPolyData() first
-    const auto freeFinalMeshes = qScopeGuard([] { for (SVObject *obj : std::as_const(SVObjects)) obj->finalMesh = MeshData(); });
+    const auto freeFinalMeshes = qScopeGuard([project] { for (SVObject *obj : std::as_const(project->objects())) obj->finalMesh = MeshData(); });
     QList<SVObject*> visibleObjects;
-    for (SVObject *obj : SVObjects)
+    for (SVObject *obj : project->objects())
     {
         if (!obj->IsGroup)
         {
@@ -4751,9 +4764,9 @@ void MainWindow::on_actionExport_as_Blend_triggered()
 
     // Check if any visible objects need surfacing
     bool needsSurfacing = false;
-    for (int i = 0; i < SVObjects.count(); i++)
+    for (int i = 0; i < project->objects().count(); i++)
     {
-        if (!SVObjects[i]->IsGroup && SVObjects[i]->Visible && SVObjects[i]->Dirty)
+        if (!project->objects()[i]->IsGroup && project->objects()[i]->Visible && project->objects()[i]->Dirty)
         {
             needsSurfacing = true;
             break;
@@ -4769,18 +4782,18 @@ void MainWindow::on_actionExport_as_Blend_triggered()
 
         // Run marching cubes on objects that need surfacing
         int objcount = 0;
-        for (int i = 0; i < SVObjects.count(); i++)
-            if (SVObjects[i]->Dirty && !SVObjects[i]->IsGroup) objcount++;
+        for (int i = 0; i < project->objects().count(); i++)
+            if (project->objects()[i]->Dirty && !project->objects()[i]->IsGroup) objcount++;
 
         int objindex = 0;
-        for (int i = 0; i < SVObjects.count(); i++)
+        for (int i = 0; i < project->objects().count(); i++)
         {
-            if (SVObjects[i]->Dirty && !SVObjects[i]->IsGroup)
+            if (project->objects()[i]->Dirty && !project->objects()[i]->IsGroup)
             {
-                MarchingCubes surfacer(*project, SVObjects[i]);
+                MarchingCubes surfacer(*project, project->objects()[i]);
                 surfacer.surfaceObject();
-                SVObjects[i]->MakePolyData();
-                SVObjects[i]->ForceUpdates(objindex, objcount);
+                project->objects()[i]->MakePolyData();
+                project->objects()[i]->ForceUpdates(objindex, objcount);
                 objindex++;
                 qApp->processEvents();
             }
@@ -4793,9 +4806,9 @@ void MainWindow::on_actionExport_as_Blend_triggered()
     qApp->processEvents();
 
     // Collect objects with geometry - must call GetFinalPolyData() first
-    const auto freeFinalMeshes = qScopeGuard([] { for (SVObject *obj : std::as_const(SVObjects)) obj->finalMesh = MeshData(); });
+    const auto freeFinalMeshes = qScopeGuard([project] { for (SVObject *obj : std::as_const(project->objects())) obj->finalMesh = MeshData(); });
     QList<SVObject*> visibleObjects;
-    for (SVObject *obj : SVObjects)
+    for (SVObject *obj : project->objects())
     {
         if (!obj->IsGroup)
         {
