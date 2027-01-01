@@ -86,6 +86,7 @@ object 0 "Blobs" key B colour 230 180 40
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box -0.8542 0.4792 -0.2708 to -0.2292 0.6875 0.1875
   surface limits -0.8542 0.4792 -0.2708 to -0.2292 0.6875 0.1875
+  uploaded 1 groups 0-0: 1 patches, 1776 indices, 300 vertices, bounds -0.8542 -0.2292 0.4792 0.6875 -0.2708 0.1875, box buffer yes
   compressed slices 22 (12 empty) 2480b048d056759d
   slabs none
   local mesh 300 vertices, 592 triangles, vertices dc52796ab2232f53, triangles 13f8f77f9f45bfdc
@@ -98,6 +99,7 @@ object 1 "Hollow" key none colour 40 120 230
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box 0.1458 -0.5625 -0.2292 to 0.7292 0.0208 0.1875
   surface limits 0.1458 -0.5625 -0.2292 to 0.7292 0.0208 0.1875
+  uploaded 1 groups 0-0: 1 patches, 4164 indices, 698 vertices, bounds 0.1458 0.7292 -0.5625 0.0208 -0.2292 0.1875, box buffer yes
   compressed slices 22 (12 empty) 2e1367bc36d86c7d
   slabs none
   local mesh 1392 vertices, 2776 triangles, vertices 7b831db96110f43b, triangles 48baa7565e3952a4
@@ -110,6 +112,7 @@ object 2 "Merged" key none colour 150 90 200
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box -0.8542 -0.6458 -0.3542 to 0.0625 -0.2292 0.3125
   surface limits -0.8542 -0.6458 -0.3542 to 0.0625 -0.2292 0.3125
+  uploaded 1 groups 0-0: 1 patches, 4248 indices, 712 vertices, bounds -0.8542 0.0625 -0.6458 -0.2292 -0.3542 0.3125, box buffer yes
   compressed slices 22 (6 empty) b1e58e8ca5d7952a
   slabs none
   local mesh 712 vertices, 1416 triangles, vertices 233de1fce2a0ae5f, triangles 51b8b482beaaeb63
@@ -122,6 +125,7 @@ object 3 "Pair" key none colour 0 0 0 group
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box none
   surface limits none
+  uploaded 0 groups, bounds none, box buffer no
   compressed slices 0 (0 empty) da39a3ee5e6b4b0d
   slabs none
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d

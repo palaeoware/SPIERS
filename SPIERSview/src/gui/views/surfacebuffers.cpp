@@ -88,6 +88,7 @@ SurfaceBuffers::PatchBuffers SurfaceBuffers::upload(const SurfacePatch &patch)
 {
     PatchBuffers buffers;
     buffers.indexCount = static_cast<int>(patch.indices.size());
+    buffers.vertexCount = static_cast<int>(patch.vertices.size() / 6);
     std::copy_n(patch.lowest, 3, buffers.lowest);
     std::copy_n(patch.highest, 3, buffers.highest);
 
@@ -193,4 +194,28 @@ void SurfaceBuffers::draw(QOpenGLShaderProgram &program, bool isUsingNormals)
             patch.indices.release();
         }
     }
+}
+
+/**
+ *
+ * Each group's slabs and how many patches, indices and vertices it sent to the graphics card. Needs no context.
+ *
+ **/
+QVector<SurfaceBuffers::GroupSummary> SurfaceBuffers::summary() const
+{
+    QVector<GroupSummary> groups;
+    for (const GroupBuffers &group : m_groups)
+    {
+        GroupSummary summary;
+        summary.firstSlab = group.firstSlab;
+        summary.endSlab = group.endSlab;
+        summary.patchCount = static_cast<int>(group.patches.size());
+        for (const PatchBuffers &patch : group.patches)
+        {
+            summary.indexCount += patch.indexCount;
+            summary.vertexCount += patch.vertexCount;
+        }
+        groups.append(summary);
+    }
+    return groups;
 }

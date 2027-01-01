@@ -44,6 +44,7 @@ object 0 "Sphere" key A colour 255 255 255
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box -0.5078 -0.4896 -0.4879 to 0.4796 0.4978 0.5079
   surface limits -0.5078 -0.4896 -0.4879 to 0.4796 0.4978 0.5079
+  uploaded 1 groups 0-0: 1 patches, 279528 indices, 46590 vertices, bounds -0.5078 0.4796 -0.4896 0.4978 -0.4879 0.5079, box buffer yes
   compressed slices 202 (103 empty) 2eba11ea0cd3a594
   slabs 202: 46590 vertices (30940 in plane), 93176 triangles, 520887 voxels, vertices f0ba0f2d20e9b0a6, triangles b13d7a8104129006
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d

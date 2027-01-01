@@ -86,6 +86,7 @@ object 0 "Cube" key C colour 200 60 60
   default matrix no 
   box -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
   surface limits -0.8542 0.0208 -0.3542 to -0.1875 0.6875 0.3125
+  uploaded 1 groups 0-0: 1 patches, 9204 indices, 1536 vertices, bounds -0.8542 -0.1875 0.0208 0.6875 -0.3542 0.3125, box buffer yes
   compressed slices 0 (0 empty) da39a3ee5e6b4b0d
   slabs none
   local mesh 1536 vertices, 3068 triangles, vertices 31de4e20ebc4b123, triangles eefe138ebc3e0151
@@ -98,6 +99,7 @@ object 1 "Sphere" key S colour 60 200 60
   default matrix no 
   box 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
   surface limits 0.1042 -0.4792 -0.3125 to 0.7292 0.1458 0.3125
+  uploaded 1 groups 0-0: 1 patches, 6360 indices, 1062 vertices, bounds 0.1042 0.7292 -0.4792 0.1458 -0.3125 0.3125, box buffer yes
   compressed slices 0 (0 empty) da39a3ee5e6b4b0d
   slabs none
   local mesh 1062 vertices, 2120 triangles, vertices 384fdfb9bee8731d, triangles 64ef1a3dc7eafa42

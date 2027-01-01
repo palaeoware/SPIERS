@@ -68,6 +68,16 @@ QString roundedList(const float *values, int count)
     return texts.join(QLatin1Char(' '));
 }
 
+QString roundedList(const double *values, int count)
+{
+    QStringList texts;
+    for (int i = 0; i < count; i++)
+    {
+        texts.append(rounded(values[i]));
+    }
+    return texts.join(QLatin1Char(' '));
+}
+
 /// Hash of floats rounded to 3 decimals
 QString roundedHash(const QVector<float> &values)
 {
@@ -249,6 +259,19 @@ QStringList dumpObjects()
         {
             lines << QStringLiteral("  surface limits none");
         }
+
+        // What was sent to the graphics card: the surface's groups and the bounding box
+        QStringList groups;
+        for (const SurfaceBuffers::GroupSummary &group : object->surfaceBuffers.summary())
+        {
+            groups << QStringLiteral("%1-%2: %3 patches, %4 indices, %5 vertices").arg(group.firstSlab).arg(group.endSlab)
+                      .arg(group.patchCount).arg(group.indexCount).arg(group.vertexCount);
+        }
+        double uploadedLimits[6] = {};
+        const bool hasUploaded = object->surfaceBuffers.bounds(uploadedLimits);
+        lines << QStringLiteral("  uploaded %1 groups%2%3, bounds %4, box buffer %5").arg(groups.size())
+              .arg(groups.isEmpty() ? QString() : QStringLiteral(" "), groups.join(QStringLiteral("; ")))
+              .arg(hasUploaded ? roundedList(uploadedLimits, 6) : QStringLiteral("none"), yesNo(object->boundingBoxBuffer.isCreated()));
 
         // The stored voxels
         int emptySlices = 0;

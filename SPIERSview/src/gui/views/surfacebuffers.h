@@ -38,6 +38,16 @@ struct SurfacePatch;
 class SurfaceBuffers
 {
 public:
+    /// What one group holds on the graphics card (for the tests' dump)
+    struct GroupSummary
+    {
+        qsizetype firstSlab = 0;
+        qsizetype endSlab = 0;
+        int patchCount = 0;
+        qint64 indexCount = 0;
+        qint64 vertexCount = 0;
+    };
+
     void setGroups(const QVector<qsizetype> &groupStarts);
     void add(qsizetype group, const SurfacePatch &patch);
     void replaceGroup(qsizetype group, const QVector<SlabGroup> &newGroups);
@@ -46,6 +56,7 @@ public:
     qsizetype slabCount() const;
     bool bounds(double *limits) const;
     void draw(QOpenGLShaderProgram &program, bool isUsingNormals);
+    QVector<GroupSummary> summary() const;
 
 private:
     struct PatchBuffers
@@ -53,6 +64,7 @@ private:
         QOpenGLBuffer vertices = QOpenGLBuffer(QOpenGLBuffer::VertexBuffer); /// Position and normal of each vertex
         QOpenGLBuffer indices = QOpenGLBuffer(QOpenGLBuffer::IndexBuffer);   /// Three vertex numbers a triangle
         int indexCount = 0;
+        int vertexCount = 0;
         float lowest[3] = {};  /// Lowest x, y and z of its vertices
         float highest[3] = {}; /// Highest x, y and z of its vertices
     };

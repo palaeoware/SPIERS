@@ -86,6 +86,7 @@ object 0 "Slab" key none colour 220 220 220
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box -0.9792 -0.6458 -0.1667 to -0.0208 0.6875 0.4792
   surface limits -0.9792 -0.6458 -0.1667 to -0.0208 0.6875 0.4792
+  uploaded 1 groups 0-10: 1 patches, 16932 indices, 2824 vertices, bounds -0.9792 -0.0208 -0.6458 0.6875 -0.1667 0.4792, box buffer yes
   compressed slices 10 (2 empty) e3b1508dc971b549
   slabs 10: 2824 vertices (1048 in plane), 5644 triangles, 4976 voxels, vertices 9cda88dcb8b08810, triangles 90c7d93fa9065440
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
@@ -98,6 +99,7 @@ object 1 "Cylinder" key Y colour 250 120 0
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box -0.5208 -0.3542 -0.0833 to 0.1875 0.3542 0.4167
   surface limits -0.5208 -0.3542 -0.0833 to 0.1875 0.3542 0.4167
+  uploaded 1 groups 0-10: 1 patches, 4800 indices, 802 vertices, bounds -0.5208 0.1875 -0.3542 0.3542 -0.0833 0.4167, box buffer yes
   compressed slices 10 (4 empty) 84956a630bf48338
   slabs 10: 802 vertices (408 in plane), 1600 triangles, 1182 voxels, vertices 7cfe0c71c945ade1, triangles ba1100631143860a
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d

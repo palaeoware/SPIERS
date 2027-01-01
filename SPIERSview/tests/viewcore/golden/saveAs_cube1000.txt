@@ -86,6 +86,7 @@ object 0 "Cube" key B colour 255 255 255
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box -0.5050 -0.4950 -0.5050 to 0.4950 0.5050 0.4950
   surface limits -0.5050 -0.4950 -0.5050 to 0.4950 0.5050 0.4950
+  uploaded 2 groups 0-150: 1 patches, 298794 indices, 50000 vertices; 150-202: 1 patches, 61194 indices, 10400 vertices, bounds -0.5050 0.4950 -0.4950 0.5050 -0.5050 0.4950, box buffer yes
   compressed slices 202 (102 empty) 7c5604dc3a6a0786
   slabs 202: 60000 vertices (40000 in plane), 119996 triangles, 1000000 voxels, vertices dbc4a5c3c0c7195e, triangles b73865a58c31a89a
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d

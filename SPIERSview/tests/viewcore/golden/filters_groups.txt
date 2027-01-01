@@ -7,6 +7,7 @@ object 0 "Blobs" key B colour 230 180 40
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box -0.8542 0.4792 -0.2708 to -0.2292 0.6875 0.1875
   surface limits -0.8701 0.4617 -0.2883 to -0.2133 0.7050 0.2034
+  uploaded 1 groups 0-0: 1 patches, 888 indices, 152 vertices, bounds -0.8701 -0.2133 0.4617 0.7050 -0.2883 0.2034, box buffer yes
   compressed slices 22 (12 empty) 2480b048d056759d
   slabs 22: 300 vertices (200 in plane), 592 triangles, 250 voxels, vertices 00c1546920efd079, triangles a3aa50d42b831a14
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
@@ -19,6 +20,7 @@ object 1 "Hollow" key none colour 40 120 230
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box 0.1458 -0.5625 -0.2292 to 0.7292 0.0208 0.1875
   surface limits 0.1347 -0.5736 -0.2403 to 0.7403 0.0320 0.1986
+  uploaded 1 groups 0-0: 1 patches, 4164 indices, 698 vertices, bounds 0.1347 0.7403 -0.5736 0.0320 -0.2403 0.1986, box buffer yes
   compressed slices 22 (12 empty) 2e1367bc36d86c7d
   slabs 22: 1392 vertices (800 in plane), 2776 triangles, 1360 voxels, vertices 655abc2ee809ca5a, triangles bfc8f04fe8d17ddf
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
@@ -31,6 +33,7 @@ object 2 "Merged" key none colour 150 90 200
   default matrix yes 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
   box -0.8542 -0.6458 -0.3542 to 0.0625 -0.2292 0.3125
   surface limits -0.8684 -0.6484 -0.3676 to 0.0648 -0.2266 0.3260
+  uploaded 1 groups 0-0: 1 patches, 2124 indices, 358 vertices, bounds -0.8684 0.0648 -0.6484 -0.2266 -0.3676 0.3260, box buffer yes
   compressed slices 22 (6 empty) b1e58e8ca5d7952a
   slabs 22: 712 vertices (360 in plane), 1416 triangles, 576 voxels, vertices 26f8151872d527f5, triangles b8419f8dd4425b7c
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
@@ -43,6 +46,7 @@ object 3 "Pair" key none colour 0 0 0 group
   default matrix no 
   box none
   surface limits none
+  uploaded 0 groups, bounds none, box buffer no
   compressed slices 0 (0 empty) da39a3ee5e6b4b0d
   slabs none
   local mesh 0 vertices, 0 triangles, vertices da39a3ee5e6b4b0d, triangles da39a3ee5e6b4b0d
