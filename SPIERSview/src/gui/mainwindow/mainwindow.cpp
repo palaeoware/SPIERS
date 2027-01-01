@@ -1934,6 +1934,7 @@ void MainWindow::on_actionResurface_Now_triggered()
             if (project->objects()[i]->Dirty)
             {
                 project->objects()[i]->surfaceBuffers.clear();
+                project->objects()[i]->drawnLayout.clear();
                 project->objects()[i]->boundingBoxBuffer.destroy();
             }
         }
@@ -3341,6 +3342,7 @@ void MainWindow::setSamples(int i)
     for (int i = 0; i < project->objects().count(); i++) //have to clear VBOs first or there are problems
     {
         project->objects()[i]->surfaceBuffers.clear();
+        project->objects()[i]->drawnLayout.clear();
         project->objects()[i]->boundingBoxBuffer.destroy();
     }
 

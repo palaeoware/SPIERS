@@ -38,6 +38,7 @@
 #include "surfacing/meshfilters.h"
 #include "surfacing/slicesurfacer.h"
 #include "gui/views/surfacebuffers.h"
+#include "surfacing/surfacelayout.h"
 #include "surfacing/surfacepatches.h"
 
 class Project;
@@ -97,6 +98,7 @@ public:
     QTreeWidgetItem *widgetitem;
     bool Expanded;
     SurfaceBuffers surfaceBuffers;      // the surface as drawn, on the graphics card
+    SurfaceLayout drawnLayout;          // its groups and bounds, as plain data: what the model reads, kept in step with surfaceBuffers
 
     double objectxmin, objectymin, objectzmin, objectxmax, objectymax, objectzmax;
     bool donebox;

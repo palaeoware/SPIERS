@@ -314,6 +314,7 @@ void SVObject::MakeVBOs()
 
     mainWindow->gl3widget->makeCurrent();
     surfaceBuffers.clear();
+    drawnLayout.clear();
 
     // Without filters the triangles are still in slab order, so the patches can follow the slabs. Settled
     // before the mesh is made: events are processed from then on, and the user may change a filter
@@ -358,6 +359,7 @@ void SVObject::MakeVBOs()
 
     const QVector<qsizetype> starts = SurfacePatches::patchStarts(tcount, slabStarts, TRIANGLES_PER_PATCH);
     surfaceBuffers.setGroups(groupStarts);
+    drawnLayout.setGroups(groupStarts);
     qsizetype group = 0; // the group of the next patch
 
     const qsizetype patchCount = starts.size() - 1;
@@ -378,6 +380,7 @@ void SVObject::MakeVBOs()
             // Every patch is inside one group: go on to the group its first triangle is in
             while (hasGroups && starts.at(first + i) >= slabStarts.at(groupStarts.at(group + 1))) group++;
             surfaceBuffers.add(group, patches.at(i));
+            drawnLayout.add(group, patches.at(i));
         }
 
         mainWindow->setSpecificProgress(static_cast<int>((first * 100) / patchCount));
@@ -480,7 +483,7 @@ void SVObject::applyQueuedSlices()
 bool SVObject::isDrawnFromSlabs() const
 {
     const bool isFiltered = IslandRemoval != 0 || Smoothing != 0 || Resample != 100;
-    return !Dirty && !isSurfacing && !polyDataCompressed && !isFiltered && !surfaceSlabs.isEmpty() && surfaceBuffers.slabCount() == surfaceSlabs.size();
+    return !Dirty && !isSurfacing && !polyDataCompressed && !isFiltered && !surfaceSlabs.isEmpty() && drawnLayout.slabCount() == surfaceSlabs.size();
 }
 
 /**
@@ -508,7 +511,7 @@ void SVObject::updateSurface(const QVector<int> &changedSlices)
     // Split the groups that have grown too large first, so that none is a job of unlimited size: an object that was
     // empty is one group. The new ones have no patches yet
     mainWindow->gl3widget->makeCurrent();
-    const QVector<qsizetype> oldStarts = surfaceBuffers.groupStarts();
+    const QVector<qsizetype> oldStarts = drawnLayout.groupStarts();
     QVector<qsizetype> groups;
     qsizetype addedGroups = 0;
     for (const qsizetype oldGroup : SurfacePatches::groupsToRemake(oldStarts, rebuiltSlabs))
@@ -521,12 +524,16 @@ void SVObject::updateSurface(const QVector<int> &changedSlices)
             newGroups[i].endSlab = newStarts.at(i + 1);
             groups.append(oldGroup + addedGroups + i);
         }
-        if (newGroups.size() > 1) surfaceBuffers.replaceGroup(oldGroup + addedGroups, newGroups);
+        if (newGroups.size() > 1)
+        {
+            surfaceBuffers.replaceGroup(oldGroup + addedGroups, newGroups);
+            drawnLayout.replaceGroup(oldGroup + addedGroups, newGroups);
+        }
         addedGroups += newGroups.size() - 1;
     }
 
     // Remake their patches, some at a time
-    const QVector<qsizetype> groupStarts = surfaceBuffers.groupStarts();
+    const QVector<qsizetype> groupStarts = drawnLayout.groupStarts();
     const SurfacePatches::VertexPlacer placeVertices = vertexPlacer();
     while (!groups.isEmpty())
     {
@@ -550,11 +557,14 @@ void SVObject::updateSurface(const QVector<int> &changedSlices)
             remadeGroups[number] = SurfacePatches::remakeGroup(surfaceSlabs, groupStarts.at(group), groupStarts.at(group + 1), placeVertices, TRIANGLES_PER_PATCH);
         });
         for (qsizetype i = 0; i < batch.size(); i++)
+        {
             surfaceBuffers.replaceGroup(batch.at(i), remade.at(i));
+            drawnLayout.replaceGroup(batch.at(i), remade.at(i));
+        }
     }
 
     double limits[6] = {};
-    if (surfaceBuffers.bounds(limits))
+    if (drawnLayout.bounds(limits))
     {
         donebox = false; // the box follows the edits
         showBounds(limits);

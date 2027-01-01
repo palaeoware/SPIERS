@@ -12,7 +12,9 @@ OBJECTS_DIR = build
 
 INCLUDEPATH += $$PWD/../../src
 
-HEADERS += ../../src/surfacing/surfacepatches.h
+HEADERS += ../../src/surfacing/surfacelayout.h \
+    ../../src/surfacing/surfacepatches.h
 
-SOURCES += ../../src/surfacing/surfacepatches.cpp \
+SOURCES += ../../src/surfacing/surfacelayout.cpp \
+    ../../src/surfacing/surfacepatches.cpp \
     tst_surfacepatches.cpp

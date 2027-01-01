@@ -49,6 +49,7 @@ SOURCES += \
     $$PWD/src/surfacing/marchingcubestables.cpp \
     $$PWD/src/surfacing/slicesurfacer.cpp \
     $$PWD/src/gui/views/surfacebuffers.cpp \
+    $$PWD/src/surfacing/surfacelayout.cpp \
     $$PWD/src/surfacing/surfacepatches.cpp \
     $$PWD/src/surfacing/dataconnectivityfilter.cpp \
     $$PWD/src/io/objexporter.cpp \
@@ -108,6 +109,7 @@ HEADERS += \
     $$PWD/src/surfacing/marchingcubestables.h \
     $$PWD/src/surfacing/slicesurfacer.h \
     $$PWD/src/gui/views/surfacebuffers.h \
+    $$PWD/src/surfacing/surfacelayout.h \
     $$PWD/src/surfacing/surfacepatches.h \
     $$PWD/src/surfacing/dataconnectivityfilter.h \
     $$PWD/src/io/objexporter.h \

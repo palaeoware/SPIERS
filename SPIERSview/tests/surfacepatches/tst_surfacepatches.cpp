@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "surfacing/surfacelayout.h"
 #include "surfacing/surfacepatches.h"
 
 #include <QFuture>
@@ -325,6 +326,8 @@ private slots:
     void makePatchEmptyRanges();
     void makePatchPartitionsCoverWholeMesh();
     void makePatchWidelySpreadVerticesAndConcurrentCalls();
+    void layoutFollowsGroupsAndBounds();
+    void layoutReplacesAGroupWithSeveral();
 };
 
 void SurfacePatchesTest::normalsEmptyTriangleAndUnusedVertices()
@@ -563,6 +566,73 @@ void SurfacePatchesTest::makePatchWidelySpreadVerticesAndConcurrentCalls()
     QVERIFY(sameBits(mesh.vertices, originalVertices));
     QVERIFY(sameBits(normals, originalNormals));
     QCOMPARE(mesh.triangles, originalTriangles);
+}
+
+namespace {
+
+/// A patch whose vertices lie between low and high on every axis
+SurfacePatch boxPatch(float low, float high)
+{
+    SurfacePatch patch;
+    for (int axis = 0; axis < 3; axis++)
+    {
+        patch.lowest[axis] = low;
+        patch.highest[axis] = high;
+    }
+    return patch;
+}
+
+}
+
+void SurfacePatchesTest::layoutFollowsGroupsAndBounds()
+{
+    SurfaceLayout layout;
+    double limits[6] = {};
+    QCOMPARE(layout.slabCount(), qsizetype(0));
+    QVERIFY(layout.groupStarts().isEmpty());
+    QVERIFY(!layout.bounds(limits));
+
+    layout.setGroups({0, 3, 7});
+    QCOMPARE(layout.groupStarts(), QVector<qsizetype>({0, 3, 7}));
+    QCOMPARE(layout.slabCount(), qsizetype(7));
+    QVERIFY(!layout.bounds(limits)); // groups with no patches have no bounds
+
+    layout.add(0, boxPatch(-1.0f, 2.0f));
+    layout.add(1, boxPatch(0.5f, 4.0f));
+    QVERIFY(layout.bounds(limits));
+    for (int axis = 0; axis < 3; axis++)
+    {
+        QCOMPARE(limits[axis * 2], -1.0);
+        QCOMPARE(limits[axis * 2 + 1], 4.0);
+    }
+
+    layout.setGroups({0, 0}); // a surface that does not follow the slabs
+    QCOMPARE(layout.slabCount(), qsizetype(0));
+    QCOMPARE(layout.groupStarts(), QVector<qsizetype>({0, 0}));
+    layout.clear();
+    QVERIFY(layout.groupStarts().isEmpty());
+}
+
+void SurfacePatchesTest::layoutReplacesAGroupWithSeveral()
+{
+    SurfaceLayout layout;
+    layout.setGroups({0, 4, 9});
+    layout.add(0, boxPatch(0.0f, 1.0f));
+    layout.add(1, boxPatch(5.0f, 6.0f));
+
+    QVector<SlabGroup> split(2);
+    split[0].firstSlab = 0;
+    split[0].endSlab = 2;
+    split[0].patches = {boxPatch(-3.0f, 0.0f)};
+    split[1].firstSlab = 2;
+    split[1].endSlab = 4;
+    layout.replaceGroup(0, split);
+    QCOMPARE(layout.groupStarts(), QVector<qsizetype>({0, 2, 4, 9}));
+
+    double limits[6] = {};
+    QVERIFY(layout.bounds(limits));
+    QCOMPARE(limits[0], -3.0); // the replaced group's patch is gone, the new one's counts
+    QCOMPARE(limits[1], 6.0);
 }
 
 QTEST_GUILESS_MAIN(SurfacePatchesTest)
