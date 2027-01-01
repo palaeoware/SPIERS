@@ -16,7 +16,7 @@
  */
 
 #include <QtWidgets/QApplication>
-#include "io/livelink.h"
+#include "gui/mainwindow/livelink.h"
 #include "../SPIERScommon/src/colourswatchlabel.h"
 #include "../SPIERScommon/src/customstyletheme.h"
 #include "gui/dialogs/settingsimpl.h"

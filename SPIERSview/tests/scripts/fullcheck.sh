@@ -1,10 +1,11 @@
 #!/bin/bash
 #------------------------------------------------------------------------------------------------
 # The full check of a SPIERSview change: build the test programs and the application, run the
-# unit tests, tst_viewcore twice (order and timing effects), and check line ends.
+# unit tests, tst_viewcore twice (order and timing effects), check that only gui/ looks the
+# project up, and check line ends.
 #
 # Usage: fullcheck.sh NAME [--qmake]
-# A clean run prints build-viewtests=0, unit=0, viewcore=0 twice, build-viewapp=0 and eol=0.
+# A clean run prints build-viewtests=0, unit=0, viewcore=0 twice, build-viewapp=0, guard=0 and eol=0.
 # Afterwards `git status` must show only your own edits: a changed golden file is a failure too.
 #------------------------------------------------------------------------------------------------
 
@@ -21,6 +22,18 @@ RC=0
 "$S/runtests.sh" "${NAME}1" viewcore || RC=1
 "$S/runtests.sh" "${NAME}2" viewcore || RC=1
 "$S/build.sh" app $QMAKE_ARG || RC=1
+
+# Pass the project in: code outside gui/ takes a Project & and never looks the project up
+# (projectmanager.h defines the lookup; comments are skipped)
+GUARD=$(cd "$SPIERS_ROOT/SPIERSview/src" && grep -rn "requireProject()\|ProjectManager::current()" app io project surfacing \
+    | grep -v ":[0-9]*: *\(//\|\*\)" | grep -v "^project/projectmanager\.\(h\|cpp\):")
+if [ -n "$GUARD" ]; then
+    echo "guard=1"
+    echo "$GUARD"
+    RC=1
+else
+    echo "guard=0"
+fi
 
 # Line ends of the files changed since HEAD (and new ones): every source is LF. Test data keeps its
 # bytes (SPIERSview/tests/data/.gitattributes), and with core.autocrlf=true git converts CRLF on commit.

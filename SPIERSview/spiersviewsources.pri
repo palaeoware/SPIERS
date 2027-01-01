@@ -37,7 +37,7 @@ SOURCES += \
     $$PWD/src/gui/views/scalegridoverlay.cpp \
     $$PWD/src/io/spvfilecheck.cpp \
     $$PWD/src/io/spvreader.cpp \
-    $$PWD/src/io/livelink.cpp \
+    $$PWD/src/gui/mainwindow/livelink.cpp \
     $$PWD/src/project/svobject.cpp \
     $$PWD/src/project/spv.cpp \
     $$PWD/src/project/project.cpp \
@@ -96,7 +96,7 @@ HEADERS += \
     $$PWD/src/gui/views/scalegridoverlay.h \
     $$PWD/src/io/spvfilecheck.h \
     $$PWD/src/io/spvreader.h \
-    $$PWD/src/io/livelink.h \
+    $$PWD/src/gui/mainwindow/livelink.h \
     $$PWD/src/project/svobject.h \
     $$PWD/src/project/spv.h \
     $$PWD/src/project/project.h \

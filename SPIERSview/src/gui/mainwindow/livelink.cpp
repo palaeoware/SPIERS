@@ -15,7 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "io/livelink.h"
+#include "gui/mainwindow/livelink.h"
 #include "../SPIERScommon/src/linkchannel.h"
 #include "project/compressedslice.h"
 #include "app/globals.h"
