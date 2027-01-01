@@ -115,6 +115,7 @@ DatasetCheckDialog::DatasetCheckDialog(const DatasetCheckResult &result, const Q
     m_stopButton->setDefault(true); // Enter changes nothing
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    layout->addStretch(); // spare height goes below the sections, not into their texts
     layout->addWidget(buttons);
 
     relabelNewMasks();
@@ -160,7 +161,11 @@ void DatasetCheckDialog::addMaskNumbersSection(QVBoxLayout *layout)
         m_table->setCellWidget(row, WRITE_AS_COLUMN, choice);
     }
     m_table->resizeColumnsToContents();
-    m_table->setMaximumHeight(m_table->horizontalHeader()->height() + ROWS_SHOWN * m_table->verticalHeader()->defaultSectionSize() + 4);
+    m_table->resizeRowsToContents();
+    // As tall as its rows (the choice boxes make them taller than text), up to ROWS_SHOWN; more scroll
+    int tableHeight = m_table->horizontalHeader()->sizeHint().height() + 2 * m_table->frameWidth();
+    for (int row = 0; row < qMin(static_cast<int>(m_numbers.size()), ROWS_SHOWN); row++) tableHeight += m_table->rowHeight(row);
+    m_table->setFixedHeight(tableHeight);
     inside->addWidget(m_table);
 
     m_fixNumbers = new QCheckBox(QStringLiteral("Rewrite the masks files as chosen"), box);
@@ -189,7 +194,9 @@ QCheckBox *DatasetCheckDialog::addFilesSection(QVBoxLayout *layout, const QStrin
         QListWidgetItem *item = new QListWidgetItem(QStringLiteral("%1 %2").arg(QFileInfo(problem.file).fileName(), problem.what), list);
         item->setToolTip(problem.file);
     }
-    list->setMaximumHeight(ROWS_SHOWN * list->fontMetrics().height() * 3 / 2);
+    // As tall as its lines, up to ROWS_SHOWN; more scroll
+    const int lines = qBound(1, static_cast<int>(problems.size()), ROWS_SHOWN);
+    list->setFixedHeight(lines * qMax(list->sizeHintForRow(0), list->fontMetrics().height()) + 2 * list->frameWidth() + 2);
     inside->addWidget(list);
     QCheckBox *fix = nullptr;
     if (!fixText.isEmpty())
