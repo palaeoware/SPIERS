@@ -19,6 +19,7 @@
 #define PROJECT_H
 
 #include <QSharedPointer>
+#include <QString>
 #include <QStringList>
 
 /**
@@ -37,6 +38,21 @@ struct ProjectInformation
     QStringList provenances;
     QStringList classificationNames;
     QStringList classificationRanks;
+};
+
+/**
+ *
+ * What kind of files the model was opened from.
+ *
+ **/
+struct ProjectFileState
+{
+    bool isSP2 = false;                  /// Opened from an .sp2 file (a list of SPV files): Save Changes is off
+    bool sp2Lock = false;                /// While an .sp2 file's pieces are read: the mouse does not move objects
+    bool containsPresurfaced = false;    /// A piece holds surfaces stored in the file
+    bool containsNonPresurfaced = false; /// A piece holds slices to surface
+    bool isVaxmlMode = false;            /// Opened from a VAXML file or a finalised SPVF: the surfaces are all there is
+    QString stlHash;                     /// What the VAXML reader worked out over the STL files it read
 };
 
 /**
@@ -63,9 +79,12 @@ public:
 
     ProjectInformation &information();
     const ProjectInformation &information() const;
+    ProjectFileState &fileState();
+    const ProjectFileState &fileState() const;
 
 private:
     ProjectInformation m_information;
+    ProjectFileState m_fileState;
 };
 
 typedef QSharedPointer<Project> ProjectPtr;

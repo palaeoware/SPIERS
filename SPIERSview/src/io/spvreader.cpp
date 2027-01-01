@@ -62,10 +62,10 @@ int SPVReader::processFileReplacement(QString filename, int spvIndex)
     mainWindow->DisableRenderCommands();
 
     replaceIndex = spvIndex;
-    const bool wasSP2 = isSP2;
+    const bool wasSP2 = m_project.fileState().isSP2;
     if (!internalProcessFile(currentFilename))
     {
-        isSP2 = wasSP2; // what is open stays as it was
+        m_project.fileState().isSP2 = wasSP2; // what is open stays as it was
         replaceIndex = -4;
     }
     mainWindow->EnableRenderCommands();
@@ -87,12 +87,12 @@ bool SPVReader::processFile(QString filename)
     mainWindow->DisableRenderCommands();
 
     //call internal version with messier interface
-    const bool wasSP2 = isSP2;
+    const bool wasSP2 = m_project.fileState().isSP2;
     const bool isRead = internalProcessFile(currentFilename);
     if (!isRead) // what is open stays as it was
     {
-        isSP2 = wasSP2;
-        sp2Lock = false;
+        m_project.fileState().isSP2 = wasSP2;
+        m_project.fileState().sp2Lock = false;
     }
 
     mainWindow->EnableRenderCommands();
@@ -192,8 +192,8 @@ bool SPVReader::internalProcessFile(QString filename)
     QString path = fi.absolutePath();
     QString fname = fi.fileName();
 
-    isSP2 = (fi.suffix() == "sp2");
-    if (!isSP2)
+    m_project.fileState().isSP2 = (fi.suffix() == "sp2");
+    if (!m_project.fileState().isSP2)
     {
         //qDebug() << "[Where I'm I?] In internalProcessFile - about to call processSPV with NON .sp2 file | filecount = 0 | matrix = nullptr";
         return processSPV(filename, nullptr);
@@ -201,7 +201,7 @@ bool SPVReader::internalProcessFile(QString filename)
     else
     {
         char buffer[1024];
-        sp2Lock = true; //lock all interactions
+        m_project.fileState().sp2Lock = true; //lock all interactions
         QFile in(filename);
         if (!in.open(QIODevice::ReadOnly | QIODevice::Text))
         {
@@ -218,7 +218,7 @@ bool SPVReader::internalProcessFile(QString filename)
             {
                 if (in.readLine(buffer, 200) <= 0) //get line - error if nothing returned
                 {
-                    sp2Lock = false;
+                    m_project.fileState().sp2Lock = false;
                     if (filecount == 0) sp2IsEmpty(filename);
                     return isAnyRead;
                 }
@@ -262,7 +262,7 @@ bool SPVReader::internalProcessFile(QString filename)
         }
         while (strcmp(buffer, "END"));
 
-        sp2Lock = false;
+        m_project.fileState().sp2Lock = false;
         if (!isAnyRead) return false; // each file has had its own message
 
         //work out proper scale - from FIRST Spv (maybe this one, maybe not)
@@ -463,7 +463,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
     // Create and append all the SVObjects
     for (int i = 0; i < items; i++)
     {
-        SVObject *newobj = new SVObject(SVObjects.count());
+        SVObject *newobj = new SVObject(m_project, SVObjects.count());
         newobj->spv = thisspv; //pointer in object to SPV
         thisspv->ComponentObjects.append(newobj); //pointer in SPV to object
         SVObjects.append(newobj); //put it in my general list
@@ -730,7 +730,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
         //Extra objects (must be groups)
         for (int i = thisspv->ComponentObjects.count(); i < ListCount; i++)
         {
-            SVObject *group = new SVObject(SVObjects.count());
+            SVObject *group = new SVObject(m_project, SVObjects.count());
             group->IsGroup = true;
             SVObjects.append(group);
             thisspv->ComponentObjects.append(group);
@@ -943,7 +943,7 @@ void SPVReader::version6Plus(QString filename)
         // Create and append all the SVObjects
         for (int i = 0; i < objectcount; i++)
         {
-            SVObject *newobj = new SVObject(SVObjects.count());
+            SVObject *newobj = new SVObject(m_project, SVObjects.count());
             newobj->spv = thisspv; //pointer in object to SPV
             thisspv->ComponentObjects.append(newobj); //pointer in SPV to object
             SVObjects.append(newobj); //put it in my general list
@@ -1140,14 +1140,14 @@ void SPVReader::version6Plus(QString filename)
                 in >> withpd;
                 if (withpd && o->ReadPD(&InputFile)) // a stored surface that is cut short is made again from the slices
                 {
-                    containsPresurfaced = true;
+                    m_project.fileState().containsPresurfaced = true;
                     o->Dirty = true;
                     o->SurfaceMe = false;
 
                 }
                 else
                 {
-                    containsNonPresurfaced = true;
+                    m_project.fileState().containsNonPresurfaced = true;
                     o->SurfaceMe = true;
 
                 }
@@ -1165,7 +1165,7 @@ void SPVReader::version6Plus(QString filename)
         in >> newobs;
         for (int i = 0; i < newobs; i++)
         {
-            SVObject *o = new SVObject(0);
+            SVObject *o = new SVObject(m_project, 0);
             in >> o->Name;
             in >> o->Key;
             in >> o->IsGroup;

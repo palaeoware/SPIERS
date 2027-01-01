@@ -21,6 +21,7 @@
 #include "project/spv.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "ui_mainwindow.h"
+#include "project/projectmanager.h"
 
 #include <QMouseEvent>
 #include <QWheelEvent>
@@ -900,6 +901,7 @@ void GlWidget::SetClip(int Start, int Depth, int Angle)
 
 void GlWidget::Rotate(double angle)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         bool f = false;
@@ -911,13 +913,14 @@ void GlWidget::Rotate(double angle)
             rotmatrix.rotate(static_cast<float>(angle), 0.0f, 0.0f, 1.0f);
             if (i == 0) rotationZ += angle;
             QMatrix4x4 svmatrix(SVObjects[i]->matrix);
-            if (!sp2Lock) { rotmatrix *= svmatrix; rotmatrix.copyDataTo(SVObjects[i]->matrix); isFileDirty = true; }
+            if (!project->fileState().sp2Lock) { rotmatrix *= svmatrix; rotmatrix.copyDataTo(SVObjects[i]->matrix); isFileDirty = true; }
         }
     }
 }
 
 void GlWidget::mouseMoveEvent(QMouseEvent *event)
 {
+    const ProjectPtr project = requireProject();
     bool donesomething = false, rotmode = false;
     if (event->buttons() & Qt::RightButton
         || ((event->buttons() & Qt::LeftButton) && event->modifiers() == Qt::CTRL)
@@ -949,7 +952,7 @@ void GlWidget::mouseMoveEvent(QMouseEvent *event)
                 r.rotate(xangle, 1,0,0); r.rotate(yangle, 0,1,0);
                 if (i==0) { rotationX += xangle; rotationY += yangle; }
                 QMatrix4x4 s(SVObjects[i]->matrix);
-                if (!sp2Lock) { r *= s; r.copyDataTo(SVObjects[i]->matrix); donesomething = true; isFileDirty = true; }
+                if (!project->fileState().sp2Lock) { r *= s; r.copyDataTo(SVObjects[i]->matrix); donesomething = true; isFileDirty = true; }
             }
         }
     }
@@ -968,7 +971,7 @@ void GlWidget::mouseMoveEvent(QMouseEvent *event)
                 QMatrix4x4 r; r.setToIdentity(); r.translate(ObjXpos, ObjYpos, 0);
                 if (i==0) { transformX += ObjXpos; transformY += ObjYpos; }
                 QMatrix4x4 s(SVObjects[i]->matrix);
-                if (!sp2Lock) { r *= s; r.copyDataTo(SVObjects[i]->matrix); donesomething = true; isFileDirty = true; }
+                if (!project->fileState().sp2Lock) { r *= s; r.copyDataTo(SVObjects[i]->matrix); donesomething = true; isFileDirty = true; }
             }
         }
     }
@@ -980,67 +983,73 @@ void GlWidget::moveCameraZ(double value) { cameraZ += value; update(); }
 
 void GlWidget::ZRotate(float angle)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         bool f = false;
         if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,0,0,1); if(i==0) rotationZ+=angle; QMatrix4x4 s(SVObjects[i]->matrix); if(!sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,0,0,1); if(i==0) rotationZ+=angle; QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
     }
 }
 
 void GlWidget::YRotate(float angle)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         bool f = false;
         if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,0,1,0); if(i==0) rotationY+=angle; QMatrix4x4 s(SVObjects[i]->matrix); if(!sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,0,1,0); if(i==0) rotationY+=angle; QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
     }
 }
 
 void GlWidget::XRotate(float angle)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         bool f = false;
         if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,1,0,0); if(i==0) rotationX+=angle; QMatrix4x4 s(SVObjects[i]->matrix); if(!sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.rotate(angle,1,0,0); if(i==0) rotationX+=angle; QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
     }
 }
 
 void GlWidget::Translate(float x, float y, float z)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         bool f = false;
         if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.translate(x/10.0f,y/10.0f,z/10.0f); if(i==0){transformX+=x;transformY+=y;transformZ+=z;} QMatrix4x4 s(SVObjects[i]->matrix); if(!sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.translate(x/10.0f,y/10.0f,z/10.0f); if(i==0){transformX+=x;transformY+=y;transformZ+=z;} QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
     }
 }
 
 void GlWidget::Resize(float value)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         bool f = false;
         if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { QMatrix4x4 r; r.setToIdentity(); r.scale(value,value,value); SVObjects[i]->scale*=static_cast<double>(value); QMatrix4x4 s(SVObjects[i]->matrix); if(!sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
+        if (f) { QMatrix4x4 r; r.setToIdentity(); r.scale(value,value,value); SVObjects[i]->scale*=static_cast<double>(value); QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);isFileDirty=true;} }
     }
 }
 
 void GlWidget::ResetSize()
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         bool f = false;
         if (mainWindow->ui->actionReposition_Selected->isChecked() && SVObjects[i]->widgetitem->isSelected()) f = true;
         if (!mainWindow->ui->actionReposition_Selected->isChecked()) f = true;
-        if (f) { float inv=1.0f/static_cast<float>(SVObjects[i]->scale); QMatrix4x4 r; r.setToIdentity(); r.scale(inv,inv,inv); QMatrix4x4 s(SVObjects[i]->matrix); if(!sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);} SVObjects[i]->scale=1.0; isFileDirty=true; }
+        if (f) { float inv=1.0f/static_cast<float>(SVObjects[i]->scale); QMatrix4x4 r; r.setToIdentity(); r.scale(inv,inv,inv); QMatrix4x4 s(SVObjects[i]->matrix); if(!project->fileState().sp2Lock){r*=s;r.copyDataTo(SVObjects[i]->matrix);} SVObjects[i]->scale=1.0; isFileDirty=true; }
     }
 }
 

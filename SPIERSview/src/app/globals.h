@@ -63,13 +63,8 @@ class MainWindow;
 // SPIERSview extrerns
 extern MainWindow *mainWindow;
 
-extern bool isSP2;
 extern bool validprogbar;
 extern bool isFileDirty;
-extern bool sp2Lock;
-extern bool containsPresurfaced;
-extern bool containsNonPresurfaced;
-extern bool isVaxmlMode;
 extern bool isFirstObject;
 extern bool showScaleGrid;
 extern bool showMinorGridValues;
@@ -120,7 +115,6 @@ extern QScreen *currentScreen;
 extern QString fname;
 extern QString linkName;
 extern QString currentfile;
-extern QString stlHash;
 
 //Lighting panel
 extern int mainLightXYAngle;

@@ -135,9 +135,9 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("window title = %1").arg(neutral(mainWindow->windowTitle()));
     lines << QStringLiteral("isFileLoaded = %1").arg(yesNo(isFileLoaded));
     lines << QStringLiteral("isFileDirty = %1").arg(yesNo(isFileDirty));
-    lines << QStringLiteral("isSP2 = %1, sp2Lock = %2").arg(yesNo(isSP2), yesNo(sp2Lock));
-    lines << QStringLiteral("isVaxmlMode = %1").arg(yesNo(isVaxmlMode));
-    lines << QStringLiteral("containsPresurfaced = %1, containsNonPresurfaced = %2").arg(yesNo(containsPresurfaced), yesNo(containsNonPresurfaced));
+    lines << QStringLiteral("isSP2 = %1, sp2Lock = %2").arg(yesNo(project->fileState().isSP2), yesNo(project->fileState().sp2Lock));
+    lines << QStringLiteral("isVaxmlMode = %1").arg(yesNo(project->fileState().isVaxmlMode));
+    lines << QStringLiteral("containsPresurfaced = %1, containsNonPresurfaced = %2").arg(yesNo(project->fileState().containsPresurfaced), yesNo(project->fileState().containsNonPresurfaced));
     lines << QStringLiteral("globalRescale = %1, mmPerUnit = %2").arg(rounded(globalRescale), rounded(mmPerUnit));
     lines << QStringLiteral("limits x %1 %2, y %3 %4, z %5 %6").arg(rounded(minX), rounded(maxX), rounded(minY), rounded(maxY), rounded(minZ), rounded(maxZ));
     lines << QStringLiteral("scaleBallScale = %1, scaleMatrix = %2").arg(rounded(scaleBallScale), roundedList(scaleMatrix, 16));
@@ -145,7 +145,7 @@ QStringList dumpModel(const QString &workFolder)
           .arg(rounded(transformX), rounded(transformY), rounded(transformZ));
     lines << QStringLiteral("globalMatrix = %1").arg(roundedList(globalMatrix.constData(), 16));
     lines << QStringLiteral("totalTriangles = %1, modelKTr = %2").arg(totalTriangles).arg(modelKTr);
-    lines << QStringLiteral("stlHash = %1").arg(stlHash);
+    lines << QStringLiteral("stlHash = %1").arg(project->fileState().stlHash);
     lines << QStringLiteral("info title = %1").arg(list(project->information().titles));
     lines << QStringLiteral("info author = %1").arg(list(project->information().authors));
     lines << QStringLiteral("info specimen = %1").arg(list(project->information().specimens));

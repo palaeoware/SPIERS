@@ -18,14 +18,9 @@
 
 MainWindow *mainWindow;
 
-bool isSP2;
 bool validprogbar;
 bool isFileDirty = false;
-bool sp2Lock = false;
-bool containsPresurfaced = false;
-bool containsNonPresurfaced = false;
 bool isFirstObject;
-bool isVaxmlMode;
 bool showScaleGrid = false;
 bool showMinorGridValues = false;
 bool showMinorGridLines = true;
@@ -74,7 +69,6 @@ QScreen *currentScreen;
 QString fname; //filename passed in argv
 QString linkName; //name of the live link, if SPIERSedit started the program with "--link NAME"
 QString currentfile; //SPV file being processed at moment (used for status)
-QString stlHash;
 QMatrix4x4 globalMatrix;
 
 int mainLightXYAngle = 120;

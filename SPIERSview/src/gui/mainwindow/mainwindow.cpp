@@ -77,7 +77,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     // The open project, before anything uses it
     m_projectManager = new ProjectManager(this);
-    m_projectManager->replaceWithFreshProject();
+    const ProjectPtr project = m_projectManager->replaceWithFreshProject();
 
     // Get available screen info and store
     availableScreens = QApplication::screens();
@@ -192,7 +192,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     gl3widget->SetClip(ui->ClipStart->value(), ui->ClipDepth->value(), ui->ClipAngle->value());
 
-    isVaxmlMode = false;
+    project->fileState().isVaxmlMode = false;
     scaleMatrix[0] = 1.0;
     scaleMatrix[1] = 0.0;
     scaleMatrix[2] = 0.0;
@@ -246,8 +246,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     globalMatrix.setToIdentity();
 
-    containsPresurfaced = false;
-    containsNonPresurfaced = false;
+    project->fileState().containsPresurfaced = false;
+    project->fileState().containsNonPresurfaced = false;
 
     mainLightPower = 5;
     mainLightColour = Qt::white;
@@ -520,6 +520,7 @@ QString MainWindow::TransConvert(float trans)
  */
 void MainWindow::SpinTimer_fired()
 {
+    const ProjectPtr project = requireProject();
     int millisecs = time->elapsed();
     time->restart();
 
@@ -608,7 +609,7 @@ void MainWindow::SpinTimer_fired()
                 //qDebug()<<"j,SVJ"<<j<<SVObjects[j];
                 //qDebug()<<"SVJ"<<SVObjects[j]->spv;
                 //qDebug()<<"SVJ"<<SVObjects[j]->spv->PixPerMM;
-                if (!isVaxmlMode)
+                if (!project->fileState().isVaxmlMode)
                 {
                     double spvscale = (1.0 / SVObjects[j]->spv->PixPerMM) * SVObjects[j]->scale;
                     spvscale = spvscale * spvscale * (1.0 / SVObjects[j]->spv->SlicePerMM) * SVObjects[j]->scale; //square it, multiply by slice spacing
@@ -627,7 +628,7 @@ void MainWindow::SpinTimer_fired()
         QString oc;
         if (ObjCount == 1) oc = "object";
         else oc = "objects";
-        if (isVaxmlMode)
+        if (project->fileState().isVaxmlMode)
         {
             mess = QString("%1 %3: %2 KTr ").arg(ObjCount).arg(totalTriangles / 1000).arg(oc);
         }
@@ -1081,6 +1082,7 @@ void MainWindow::DrawChildObjects(QList <bool> selflags, int parent)
  */
 void MainWindow::RefreshObjects()
 {
+    const ProjectPtr project = requireProject();
     if (SVObjects.count() == 0)
     {
         ui->treeWidget->clear();
@@ -1090,7 +1092,7 @@ void MainWindow::RefreshObjects()
     //set columwidths
     ui->treeWidget->setUniformRowHeights(true);
 
-    if (isVaxmlMode)
+    if (project->fileState().isVaxmlMode)
     {
         ui->treeWidget->setColumnHidden(6, true);
         ui->treeWidget->setColumnHidden(7, true);
@@ -1306,7 +1308,7 @@ void MainWindow::on_infoTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int 
     const ProjectPtr project = requireProject();
     Q_UNUSED(column)
 
-    if (isVaxmlMode) return; //disabled in VAXML mode
+    if (project->fileState().isVaxmlMode) return; //disabled in VAXML mode
     isFileDirty = true;
 
     //work out if this is a root or child item
@@ -1418,7 +1420,7 @@ void MainWindow::deleteinfo()
     const ProjectPtr project = requireProject();
     if (ui->infoTreeWidget->isVisible() == false) return;
     if (ui->infoTreeWidget->selectedItems().count() != 1) return;
-    if (isVaxmlMode) return;
+    if (project->fileState().isVaxmlMode) return;
     QTreeWidgetItem *item = ui->infoTreeWidget->selectedItems().at(0);
 
     QString oldtext = item->text(0);
@@ -1860,14 +1862,15 @@ void MainWindow::SetShininess(int s)
  */
 void MainWindow::on_actionResurface_Now_triggered()
 {
+    const ProjectPtr project = requireProject();
     {
         //show prog bars if needbe
-        if (ui->actionProgress_Bars->isChecked() == false && isVaxmlMode == true)
+        if (ui->actionProgress_Bars->isChecked() == false && project->fileState().isVaxmlMode == true)
         {
             ui->actionProgress_Bars->setEnabled(false);
             ui->ProgressDock->setVisible(true);
         }
-        if (isVaxmlMode == false) mainWindow->DisableRenderCommands();
+        if (project->fileState().isVaxmlMode == false) mainWindow->DisableRenderCommands();
         //How many to change?
         int ObjectsRedoing = 0;
         for (int i = 0; i < SVObjects.count(); i++) if (SVObjects[i]->Dirty && SVObjects[i]->IsGroup == false) ObjectsRedoing++;
@@ -1897,8 +1900,8 @@ void MainWindow::on_actionResurface_Now_triggered()
         ui->OutputLabelOverall->setText("Complete");
         ui->ProgBarOverall->setValue(100);
 
-        if (isVaxmlMode == false) mainWindow->EnableRenderCommands();
-        if (ui->actionProgress_Bars->isChecked() == false && isVaxmlMode == true)
+        if (project->fileState().isVaxmlMode == false) mainWindow->EnableRenderCommands();
+        if (ui->actionProgress_Bars->isChecked() == false && project->fileState().isVaxmlMode == true)
         {
             ui->actionProgress_Bars->setEnabled(true);
             ui->ProgressDock->setVisible(false);
@@ -2007,6 +2010,7 @@ void  MainWindow::on_actionShininessCustom_triggered()
  */
 void MainWindow::EnableRenderCommands()
 {
+    const ProjectPtr project = requireProject();
     //qDebug()<<"Here";
     ui->actionAuto_Resurface->setEnabled(true);
     ui->actionResurface_Now->setEnabled(true);
@@ -2032,7 +2036,7 @@ void MainWindow::EnableRenderCommands()
     ui->actionSave_Presurfaced->setEnabled(true);
     ui->actionSave_Finalised_As->setEnabled(true);
 
-    if (isSP2) ui->actionSave_Changes->setEnabled(false);
+    if (project->fileState().isSP2) ui->actionSave_Changes->setEnabled(false);
     else ui->actionSave_Changes->setEnabled(true);
     ui->actionSave_As->setEnabled(true);
     ui->actionSTL->setEnabled(true);
@@ -2257,9 +2261,9 @@ void MainWindow::on_actionSave_Changes_triggered()
 {
     const ProjectPtr project = requireProject();
     bool flag = false;
-    if (containsPresurfaced && !containsNonPresurfaced) flag = true;
-    if (!containsPresurfaced && containsNonPresurfaced) flag = false;
-    if (containsPresurfaced && containsNonPresurfaced)
+    if (project->fileState().containsPresurfaced && !project->fileState().containsNonPresurfaced) flag = true;
+    if (!project->fileState().containsPresurfaced && project->fileState().containsNonPresurfaced) flag = false;
+    if (project->fileState().containsPresurfaced && project->fileState().containsNonPresurfaced)
     {
         if (QMessageBox::question(
                 this,
@@ -2338,8 +2342,8 @@ void MainWindow::on_actionSave_Presurfaced_triggered()
     SPVWriter w(*project);
     w.writeFile(true); //with polydata structures tagged on
 
-    containsPresurfaced = true;
-    containsNonPresurfaced = false;
+    project->fileState().containsPresurfaced = true;
+    project->fileState().containsNonPresurfaced = false;
     isFileDirty = false;
 
     ui->OutputLabelOverall->setText("Saved");
@@ -2920,7 +2924,8 @@ void MainWindow::on_actionReset_Size_triggered()
  */
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    if (isVaxmlMode == true)
+    const ProjectPtr project = requireProject();
+    if (project->fileState().isVaxmlMode == true)
     {
         event->accept();
         QCoreApplication::quit();
@@ -3062,6 +3067,7 @@ void MainWindow::on_actionMove_Down_triggered()
  */
 void MainWindow::on_actionGroup_triggered()
 {
+    const ProjectPtr project = requireProject();
     QList <QTreeWidgetItem *> selected = ui->treeWidget->selectedItems();
     int oldparent = -2;
     bool flag = false;
@@ -3083,7 +3089,7 @@ void MainWindow::on_actionGroup_triggered()
                     SVObjects[j]->InGroup = nextindex; //reparents if necessary of course
                 }
 
-        SVObject *o = new SVObject(nextindex);
+        SVObject *o = new SVObject(*project, nextindex);
         o->Key = QChar(0); //no key
         o->Visible = true;
         o->Name = "Group";

@@ -30,3 +30,13 @@ const ProjectInformation &Project::information() const
 {
     return m_information;
 }
+
+ProjectFileState &Project::fileState()
+{
+    return m_fileState;
+}
+
+const ProjectFileState &Project::fileState() const
+{
+    return m_fileState;
+}

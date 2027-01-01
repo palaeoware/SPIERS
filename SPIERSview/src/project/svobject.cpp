@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "project/svobject.h"
+#include "project/project.h"
 #include "app/globals.h"
 #include "project/spv.h"
 #include "project/compressedslice.h"
@@ -49,7 +50,8 @@ QList <SVObject *> SVObjects;
 /**
  * @brief SVObject::SVObject
  */
-SVObject::SVObject(int index)
+SVObject::SVObject(Project &project, int index)
+    : m_project(project)
 {
     Index = index;
     Position = index;
@@ -588,7 +590,7 @@ void SVObject::MakeDlists()
 void SVObject::CompressPolyData(bool flag)
 {
     if (IsGroup) return;
-    if (isVaxmlMode) return;
+    if (m_project.fileState().isVaxmlMode) return;
     if (polyDataCompressed == true) return;
     if (flag == false && !(mainWindow->ui->actionSave_Memory->isChecked()))
         return;
@@ -657,7 +659,7 @@ void SVObject::keepOnlyCompressed()
 void SVObject::UnCompressPolyData()
 {
     if (polyDataCompressed == false) return;
-    if (isVaxmlMode) return;
+    if (m_project.fileState().isVaxmlMode) return;
 
     mainWindow->setSpecificLabel("Decompressing...");
     mainWindow->setSpecificProgress(0);

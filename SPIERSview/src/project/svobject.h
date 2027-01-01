@@ -40,6 +40,8 @@
 #include "gui/views/surfacebuffers.h"
 #include "surfacing/surfacepatches.h"
 
+class Project;
+
 /**
  * @brief The SVObject class
  */
@@ -47,7 +49,7 @@ class SVObject
 {
 
 public:
-    SVObject(int index);
+    SVObject(Project &project, int index);
     ~SVObject();
     void MakePolyData();
     void WritePD(QFile *outfile);
@@ -126,6 +128,7 @@ public:
     bool isDrawnFromSlabs() const;
 
 private:
+    Project &m_project; /// The project whose object it is
     MeshData unfilteredMesh() const;
     void keepOnlyCompressed();
     MeshData makeFinalMesh();

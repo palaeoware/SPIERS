@@ -648,7 +648,7 @@ bool VAXML::readSPVF(QString fname)
     }
 
 
-    isVaxmlMode = true;
+    m_project.fileState().isVaxmlMode = true;
 
     //All OK - create the local objects
     //Create a 'dummy' spv
@@ -668,7 +668,7 @@ bool VAXML::readSPVF(QString fname)
 
     for (int i = 0; i < groups.count(); i++)
     {
-        SVObject *svo = new SVObject(i);
+        SVObject *svo = new SVObject(m_project, i);
         spv->ComponentObjects.append(svo);
         SVObjects.append(svo);
         svo->IsGroup = true;
@@ -691,7 +691,7 @@ bool VAXML::readSPVF(QString fname)
     //set em up
     for (int i = 0; i < objects.count(); i++)
     {
-        SVObject *svo = new SVObject(i + firstrealobj);
+        SVObject *svo = new SVObject(m_project, i + firstrealobj);
         spv->ComponentObjects.append(svo);
         SVObjects.append(svo);
         svo->IsGroup = false;
@@ -1191,7 +1191,7 @@ bool VAXML::readVAXML(QString fname)
         else xmlError("File '" + file.fileName() + "' is not STL or PLY format");
     }
 
-    isVaxmlMode = true;
+    m_project.fileState().isVaxmlMode = true;
 
     //All OK - create the local objects
     //Create a 'dummy' spv
@@ -1213,13 +1213,13 @@ bool VAXML::readVAXML(QString fname)
 
     //store for messaging
     QString t(h1.result().toHex());
-    stlHash = t;
+    m_project.fileState().stlHash = t;
 
     mmPerUnit = scale;
 
     for (int i = 0; i < groups.count(); i++)
     {
-        SVObject *svo = new SVObject(i);
+        SVObject *svo = new SVObject(m_project, i);
         spv->ComponentObjects.append(svo);
         SVObjects.append(svo);
         svo->IsGroup = true;
@@ -1243,7 +1243,7 @@ bool VAXML::readVAXML(QString fname)
     //set em up
     for (int i = 0; i < objects.count(); i++)
     {
-        SVObject *svo = new SVObject(i + firstrealobj);
+        SVObject *svo = new SVObject(m_project, i + firstrealobj);
         spv->ComponentObjects.append(svo);
         SVObjects.append(svo);
         svo->IsGroup = false;

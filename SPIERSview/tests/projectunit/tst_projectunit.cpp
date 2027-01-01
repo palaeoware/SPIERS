@@ -34,6 +34,7 @@ class TestProjectUnit : public QObject
 private slots:
     void freshProjectHasNoInformation();
     void informationIsKeptAsSet();
+    void freshProjectIsNotFromAnyFileKind();
     void managerStartsWithNoProject();
     void firstManagerIsTheInstance();
     void freshProjectReplacesTheOld();
@@ -64,6 +65,18 @@ void TestProjectUnit::informationIsKeptAsSet()
     QCOMPARE(constant.information().titles, QStringList{QStringLiteral("Title")});
     QCOMPARE(constant.information().classificationRanks, QStringList{QStringLiteral("Order")});
     QCOMPARE(constant.information().classificationNames, QStringList{QStringLiteral("Cubida")});
+}
+
+void TestProjectUnit::freshProjectIsNotFromAnyFileKind()
+{
+    const Project project;
+    const ProjectFileState &state = project.fileState();
+    QVERIFY(!state.isSP2);
+    QVERIFY(!state.sp2Lock);
+    QVERIFY(!state.containsPresurfaced);
+    QVERIFY(!state.containsNonPresurfaced);
+    QVERIFY(!state.isVaxmlMode);
+    QVERIFY(state.stlHash.isEmpty());
 }
 
 void TestProjectUnit::managerStartsWithNoProject()
