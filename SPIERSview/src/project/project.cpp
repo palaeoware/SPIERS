@@ -40,3 +40,13 @@ const ProjectFileState &Project::fileState() const
 {
     return m_fileState;
 }
+
+ProjectGeometry &Project::geometry()
+{
+    return m_geometry;
+}
+
+const ProjectGeometry &Project::geometry() const
+{
+    return m_geometry;
+}

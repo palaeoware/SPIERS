@@ -20,6 +20,7 @@
 #include "project/svobject.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "ui_mainwindow.h"
+#include "project/projectmanager.h"
 
 #include <QPainter>
 #include <QPen>
@@ -204,6 +205,7 @@ static void drawLabelWithBackground(QPainter &painter,
 // ---------------------------------------------------------------------------
 void ScaleGridOverlay::paintEvent(QPaintEvent *event)
 {
+    const ProjectPtr project = requireProject();
     Q_UNUSED(event)
     if (!glWidget) return;
 
@@ -237,8 +239,8 @@ void ScaleGridOverlay::paintEvent(QPaintEvent *event)
 
             // Distance — use original worldPos values (measurement fixed at click time)
             float sceneUnits = (markers[1].worldPos - markers[0].worldPos).length();
-            float distMm = sceneUnits * static_cast<float>(mmPerUnit)
-                           / static_cast<float>(globalRescale);
+            float distMm = sceneUnits * static_cast<float>(project->geometry().mmPerUnit)
+                           / static_cast<float>(project->geometry().globalRescale);
 
             QString distLabel;
             if (distMm >= 10000.0f)

@@ -18,6 +18,7 @@
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/views/scalegridoverlay.h"
+#include "project/projectmanager.h"
 
 PositionClickHandler::PositionClickHandler(ScaleGridOverlay *overlay, QObject *parent)
     : QObject(parent)
@@ -40,10 +41,11 @@ void PositionClickHandler::ClickHandler(QVector3D pos, bool hit, int objectIndex
 
 float PositionClickHandler::worldDistanceMm(const QVector3D &a, const QVector3D &b)
 {
+    const ProjectPtr project = requireProject();
     // Distance in post-globalMatrix scene units
     float sceneUnits = (b - a).length();
 
     // Convert to mm: scene units are scaled by globalRescale relative to
     // raw model units, and raw model units convert to mm via mmPerUnit
-    return sceneUnits * mmPerUnit / globalRescale;
+    return sceneUnits * project->geometry().mmPerUnit / project->geometry().globalRescale;
 }

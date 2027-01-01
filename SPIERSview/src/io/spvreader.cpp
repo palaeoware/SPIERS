@@ -266,7 +266,7 @@ bool SPVReader::internalProcessFile(QString filename)
         if (!isAnyRead) return false; // each file has had its own message
 
         //work out proper scale - from FIRST Spv (maybe this one, maybe not)
-        mmPerUnit = (static_cast<float>(SPVs[0]->iDim) / static_cast<float>(SCALE)) / static_cast<float>(SPVs[0]->PixPerMM);
+        m_project.geometry().mmPerUnit = (static_cast<float>(SPVs[0]->iDim) / static_cast<float>(SCALE)) / static_cast<float>(SPVs[0]->PixPerMM);
 
         return true;
     }
@@ -458,7 +458,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
     thisspv->SkewDown = -p3 * p1;
     thisspv->SkewLeft = -p4 * p1;
 
-    mmPerUnit = (static_cast<float>(fwidth) / static_cast<float>(SCALE)) / static_cast<float>(thisspv->PixPerMM);
+    m_project.geometry().mmPerUnit = (static_cast<float>(fwidth) / static_cast<float>(SCALE)) / static_cast<float>(thisspv->PixPerMM);
 
     // Create and append all the SVObjects
     for (int i = 0; i < items; i++)
@@ -938,7 +938,7 @@ void SPVReader::version6Plus(QString filename)
         thisspv->SlicePerMM = SlicePerMM;
         thisspv->SkewDown = -SkewDown * PixPerMM;
         thisspv->SkewLeft = -SkewLeft * PixPerMM;
-        mmPerUnit = ((static_cast<float>(SPVs[0]->iDim) / static_cast<float>(SCALE)) / static_cast<float>(SPVs[0]->PixPerMM));
+        m_project.geometry().mmPerUnit = ((static_cast<float>(SPVs[0]->iDim) / static_cast<float>(SCALE)) / static_cast<float>(SPVs[0]->PixPerMM));
 
         // Create and append all the SVObjects
         for (int i = 0; i < objectcount; i++)

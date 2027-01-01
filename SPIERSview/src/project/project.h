@@ -61,6 +61,25 @@ struct ProjectFileState
 
 /**
  *
+ * The model's size and where it sits: the scale between scene units, model
+ * units and millimetres, and the box around every object.
+ *
+ **/
+struct ProjectGeometry
+{
+    float globalRescale = 0.0f; /// Scene units per model unit (VAXML fits the model to the view)
+    float mmPerUnit = 0.0f;     /// Millimetres per model unit
+    float minX = 0.0f;          /// The box around the objects, as the VAXML reader works it out
+    float maxX = 0.0f;
+    float minY = 0.0f;
+    float maxY = 0.0f;
+    float minZ = 0.0f;
+    float maxZ = 0.0f;
+    bool isFirstObject = false; /// While the box is worked out: the object is the first, so it starts the box
+};
+
+/**
+ *
  * Everything about the model SPIERSview has open: the pieces (SPV files) and
  * their objects, the file, and what the SPV file saves with the model. Being
  * filled from the old globals a group at a time (see
@@ -85,10 +104,13 @@ public:
     const ProjectInformation &information() const;
     ProjectFileState &fileState();
     const ProjectFileState &fileState() const;
+    ProjectGeometry &geometry();
+    const ProjectGeometry &geometry() const;
 
 private:
     ProjectInformation m_information;
     ProjectFileState m_fileState;
+    ProjectGeometry m_geometry;
 };
 
 typedef QSharedPointer<Project> ProjectPtr;

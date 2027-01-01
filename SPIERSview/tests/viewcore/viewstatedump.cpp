@@ -138,8 +138,8 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("isSP2 = %1, sp2Lock = %2").arg(yesNo(project->fileState().isSP2), yesNo(project->fileState().sp2Lock));
     lines << QStringLiteral("isVaxmlMode = %1").arg(yesNo(project->fileState().isVaxmlMode));
     lines << QStringLiteral("containsPresurfaced = %1, containsNonPresurfaced = %2").arg(yesNo(project->fileState().containsPresurfaced), yesNo(project->fileState().containsNonPresurfaced));
-    lines << QStringLiteral("globalRescale = %1, mmPerUnit = %2").arg(rounded(globalRescale), rounded(mmPerUnit));
-    lines << QStringLiteral("limits x %1 %2, y %3 %4, z %5 %6").arg(rounded(minX), rounded(maxX), rounded(minY), rounded(maxY), rounded(minZ), rounded(maxZ));
+    lines << QStringLiteral("globalRescale = %1, mmPerUnit = %2").arg(rounded(project->geometry().globalRescale), rounded(project->geometry().mmPerUnit));
+    lines << QStringLiteral("limits x %1 %2, y %3 %4, z %5 %6").arg(rounded(project->geometry().minX), rounded(project->geometry().maxX), rounded(project->geometry().minY), rounded(project->geometry().maxY), rounded(project->geometry().minZ), rounded(project->geometry().maxZ));
     lines << QStringLiteral("scaleBallScale = %1, scaleMatrix = %2").arg(rounded(scaleBallScale), roundedList(scaleMatrix, 16));
     lines << QStringLiteral("rotation %1 %2 %3, transform %4 %5 %6").arg(rounded(rotationX), rounded(rotationY), rounded(rotationZ))
           .arg(rounded(transformX), rounded(transformY), rounded(transformZ));
@@ -202,7 +202,7 @@ QStringList dumpView()
     lines << QStringLiteral("headlight %1, power %2, colour %3, shadows %4")
           .arg(yesNo(headlightActive)).arg(headlightPower).arg(headlightColour.name()).arg(static_cast<int>(headlightShadows));
     lines << QStringLiteral("linkName = %1, currentfile = %2, isFirstObject = %3, nextActualDlist = %4, validprogbar = %5")
-          .arg(mainWindow->linkName(), neutral(QDir::fromNativeSeparators(project->fileState().currentFile)), yesNo(isFirstObject)).arg(nextActualDlist).arg(yesNo(validprogbar));
+          .arg(mainWindow->linkName(), neutral(QDir::fromNativeSeparators(project->fileState().currentFile)), yesNo(project->geometry().isFirstObject)).arg(nextActualDlist).arg(yesNo(validprogbar));
     const Ui::MainWindow *ui = mainWindow->ui;
     lines << QStringLiteral("quadric reduction %1, show ball %2, save memory %3, auto resurface %4")
           .arg(yesNo(ui->actionQuadric_Fidelity_Reduction->isChecked()), yesNo(ui->actionShow_Ball_2->isChecked()),

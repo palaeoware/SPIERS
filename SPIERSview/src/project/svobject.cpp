@@ -298,12 +298,12 @@ void SVObject::showBounds(const double *limits)
     QVector3D v1t = mat.mapVector(v1);
     QVector3D v2t = mat.mapVector(v2);
 
-    if (v1t.x() < minX || isFirstObject) minX = v1t.x();
-    if (v2t.x() > maxX || isFirstObject) maxX = v2t.x();
-    if (v1t.y() < minY || isFirstObject) minY = v1t.y();
-    if (v2t.y() > maxY || isFirstObject) maxY = v2t.y();
-    if (v1t.z() < minZ || isFirstObject) minZ = v1t.z();
-    if (v2t.z() > maxZ || isFirstObject) maxZ = v2t.z();
+    if (v1t.x() < m_project.geometry().minX || m_project.geometry().isFirstObject) m_project.geometry().minX = v1t.x();
+    if (v2t.x() > m_project.geometry().maxX || m_project.geometry().isFirstObject) m_project.geometry().maxX = v2t.x();
+    if (v1t.y() < m_project.geometry().minY || m_project.geometry().isFirstObject) m_project.geometry().minY = v1t.y();
+    if (v2t.y() > m_project.geometry().maxY || m_project.geometry().isFirstObject) m_project.geometry().maxY = v2t.y();
+    if (v1t.z() < m_project.geometry().minZ || m_project.geometry().isFirstObject) m_project.geometry().minZ = v1t.z();
+    if (v2t.z() > m_project.geometry().maxZ || m_project.geometry().isFirstObject) m_project.geometry().maxZ = v2t.z();
 }
 
 /**

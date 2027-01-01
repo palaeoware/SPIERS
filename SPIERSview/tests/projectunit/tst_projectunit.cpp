@@ -35,6 +35,7 @@ private slots:
     void freshProjectHasNoInformation();
     void informationIsKeptAsSet();
     void freshProjectIsNotFromAnyFileKind();
+    void freshProjectHasNoScaleOrBox();
     void managerStartsWithNoProject();
     void firstManagerIsTheInstance();
     void freshProjectReplacesTheOld();
@@ -81,6 +82,21 @@ void TestProjectUnit::freshProjectIsNotFromAnyFileKind()
     QVERIFY(state.currentFile.isEmpty());
     QVERIFY(!state.isFileDirty);
     QVERIFY(!state.isFileLoaded);
+}
+
+void TestProjectUnit::freshProjectHasNoScaleOrBox()
+{
+    const Project project;
+    const ProjectGeometry &geometry = project.geometry();
+    QCOMPARE(geometry.globalRescale, 0.0f);
+    QCOMPARE(geometry.mmPerUnit, 0.0f);
+    QCOMPARE(geometry.minX, 0.0f);
+    QCOMPARE(geometry.maxX, 0.0f);
+    QCOMPARE(geometry.minY, 0.0f);
+    QCOMPARE(geometry.maxY, 0.0f);
+    QCOMPARE(geometry.minZ, 0.0f);
+    QCOMPARE(geometry.maxZ, 0.0f);
+    QVERIFY(!geometry.isFirstObject);
 }
 
 void TestProjectUnit::managerStartsWithNoProject()

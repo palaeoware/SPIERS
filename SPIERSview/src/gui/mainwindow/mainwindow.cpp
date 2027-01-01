@@ -210,8 +210,8 @@ MainWindow::MainWindow(QWidget *parent)
     scaleMatrix[14] = 0.0;
     scaleMatrix[15] = 1.0;
 
-    mmPerUnit = 1.0;
-    globalRescale = 1.0;
+    project->geometry().mmPerUnit = 1.0;
+    project->geometry().globalRescale = 1.0;
 
     scalelabel = new QLabel(this);
     ui->statusBar->addPermanentWidget(scalelabel);

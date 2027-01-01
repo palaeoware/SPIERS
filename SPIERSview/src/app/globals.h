@@ -64,7 +64,6 @@ class MainWindow;
 extern MainWindow *mainWindow;
 
 extern bool validprogbar;
-extern bool isFirstObject;
 extern bool showScaleGrid;
 extern bool showMinorGridValues;
 extern bool showMinorGridLines;
@@ -73,14 +72,6 @@ extern double applicationScaleX;
 extern double applicationScaleY;
 extern double currentFOV;
 
-extern float globalRescale;
-extern float mmPerUnit;
-extern float minX;
-extern float maxX;
-extern float minY;
-extern float maxY;
-extern float minZ;
-extern float maxZ;
 extern float rotationX;
 extern float rotationY;
 extern float rotationZ;

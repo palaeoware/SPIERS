@@ -663,7 +663,7 @@ bool VAXML::readSPVF(QString fname)
     m_project.information().comments = comments;
     m_project.information().references = reference;
 
-    mmPerUnit = scale;
+    m_project.geometry().mmPerUnit = scale;
 
 
     for (int i = 0; i < groups.count(); i++)
@@ -1215,7 +1215,7 @@ bool VAXML::readVAXML(QString fname)
     QString t(h1.result().toHex());
     m_project.fileState().stlHash = t;
 
-    mmPerUnit = scale;
+    m_project.geometry().mmPerUnit = scale;
 
     for (int i = 0; i < groups.count(); i++)
     {
@@ -1265,8 +1265,8 @@ bool VAXML::readVAXML(QString fname)
     //surface them. Two loops needed as matrices must be in place before I start buggering with this!
     for (int i = 0; i < objects.count(); i++)
     {
-        if (i == 0) isFirstObject = true;
-        else isFirstObject = false;
+        if (i == 0) m_project.geometry().isFirstObject = true;
+        else m_project.geometry().isFirstObject = false;
         SVObject *svo = SVObjects[(i + firstrealobj)];
         svo->MakeDlists();
         mainWindow->UpdateGL();
@@ -1282,18 +1282,18 @@ bool VAXML::readVAXML(QString fname)
 
     //work out rescale
     qreal rescale = 1;
-    float biggestsize = qMax(maxX - minX, qMax(maxY - minY, maxZ - minZ));
+    float biggestsize = qMax(m_project.geometry().maxX - m_project.geometry().minX, qMax(m_project.geometry().maxY - m_project.geometry().minY, m_project.geometry().maxZ - m_project.geometry().minZ));
     if (biggestsize > 3 || biggestsize < 1 ) rescale = 3 / (static_cast<qreal>(biggestsize));
 
 
     //work out translate
-    float midx = static_cast<float>(static_cast<float>(rescale) * (maxX + minX) / 2);
-    float midy = static_cast<float>(static_cast<float>(rescale) * (maxY + minY) / 2);
-    float midz = static_cast<float>(static_cast<float>(rescale) * (maxZ + minZ) / 2);
+    float midx = static_cast<float>(static_cast<float>(rescale) * (m_project.geometry().maxX + m_project.geometry().minX) / 2);
+    float midy = static_cast<float>(static_cast<float>(rescale) * (m_project.geometry().maxY + m_project.geometry().minY) / 2);
+    float midz = static_cast<float>(static_cast<float>(rescale) * (m_project.geometry().maxZ + m_project.geometry().minZ) / 2);
 
     globalMatrix.translate(0 - midx, 0 - midy, static_cast<float>(0.3) - midz);
     globalMatrix.scale(static_cast<float>(rescale));
-    globalRescale = static_cast<float>(rescale);
+    m_project.geometry().globalRescale = static_cast<float>(rescale);
 
     //In theory now have a transform matrix to apply to EVERYTHING
     //qDebug()<<"Global matrix is "<<globalMatrix;
@@ -1370,7 +1370,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
     if (m_project.information().titles.count() == 0) out << "<title>" + SPVs[0]->filenamenopath + "</title>\n";
     else out << "<title>" + encode(m_project.information().titles[0]) + "</title>\n";
 
-    out << "<scale>" << mmPerUnit << "</scale>\n";
+    out << "<scale>" << m_project.geometry().mmPerUnit << "</scale>\n";
 
     foreach(QString comment, m_project.information().comments) out << "<comments>" << encode(comment) << "</comments>\n";
     foreach(QString comment, m_project.information().references) out << "<reference>" << encode(comment) << "</reference>\n";

@@ -1116,9 +1116,10 @@ double   GlWidget::getFOV() { return currentFOV; }
 
 void GlWidget::updateFOV()
 {
-    float scale=1.0f/static_cast<float>(mmPerUnit); float divider=(this->height()*globalRescale)/30.0f; currentFOV=static_cast<double>(ClipAngle/(divider*scale));
-    realOrthoWidthMm = (ClipAngle * xdim * mmPerUnit) / (6500.0f * globalRescale);
-    realOrthoHeightMm = (ClipAngle * ydim * mmPerUnit) / (6500.0f * globalRescale);
+    const ProjectPtr project = requireProject();
+    float scale=1.0f/static_cast<float>(project->geometry().mmPerUnit); float divider=(this->height()*project->geometry().globalRescale)/30.0f; currentFOV=static_cast<double>(ClipAngle/(divider*scale));
+    realOrthoWidthMm = (ClipAngle * xdim * project->geometry().mmPerUnit) / (6500.0f * project->geometry().globalRescale);
+    realOrthoHeightMm = (ClipAngle * ydim * project->geometry().mmPerUnit) / (6500.0f * project->geometry().globalRescale);
 }
 
 void GlWidget::glDebug(QString string)

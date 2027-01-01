@@ -19,7 +19,6 @@
 MainWindow *mainWindow;
 
 bool validprogbar;
-bool isFirstObject;
 bool showScaleGrid = false;
 bool showMinorGridValues = false;
 bool showMinorGridLines = true;
@@ -28,7 +27,6 @@ double applicationScaleX;
 double applicationScaleY;
 double currentFOV = 0.0;
 
-float globalRescale;
 float rotationX;
 float rotationY;
 float rotationZ;
@@ -36,15 +34,8 @@ float transformX;
 float transformY;
 float transformZ;
 float scaleBallScale;
-float mmPerUnit;
 float scaleMatrix[16];
 float defaultClipAngle;
-float minX;
-float maxX;
-float minY;
-float maxY;
-float minZ;
-float maxZ;
 
 int colorBackgroundRed;
 int colorBackgroundGreen;
