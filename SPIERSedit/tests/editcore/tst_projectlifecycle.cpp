@@ -32,6 +32,7 @@
 #include "io/recompression.h"
 #include "io/spe/legacysettings.h"
 #include "app/globals.h"
+#include "gui/dialogs/datasetcheckdialog.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "gui/panels/generationpanel.h"
 #include "gui/panels/outputobjectspanel.h"
@@ -51,6 +52,7 @@
 #include "statedump.h"
 #include "testharness.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
@@ -4079,4 +4081,83 @@ void TestProjectLifecycle::panelsStartDockedInTheForm()
         }
     }
     QVERIFY2(floating.isEmpty(), qPrintable(QStringLiteral("floating in the form: ") + floating.join(QStringLiteral(", "))));
+}
+
+/**
+ *
+ * Import checks the copied dataset before the open project closes: a SPIERS
+ * 1.1 dataset whose masks files hold numbers its settings lack (it has mask
+ * 0 only; slice 1 holds 9). Stop leaves that project open and removes the
+ * copied folder, with no message from reading the settings quietly; Apply
+ * imports it with the number as a new mask 1 and every check recorded.
+ *
+ **/
+void TestProjectLifecycle::importChecksTheCopyBeforeTheOpenProjectCloses()
+{
+    const QString folder = Harness::workRoot() + QStringLiteral("/lifecycle_import_unknown_masks");
+    const QStringList files = writeLegacyDataset(folder, 3);
+    QCOMPARE(files.count(), 3);
+    const qsizetype pixels = 37 * 29;
+    {
+        QByteArray masks(pixels, 0);
+        masks[0] = static_cast<char>(9);
+        QFile file(folder + QStringLiteral("/imed/m_slice001.bmp"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(masks), pixels);
+    }
+    const auto answer = [](bool fix, QStringList *rows)
+    {
+        DialogResponder::instance()->pushHandler([](QWidget *widget) -> bool
+        {
+            QMessageBox *box = qobject_cast<QMessageBox *>(widget);
+            if (box == nullptr) return false;
+            for (QAbstractButton *candidate : box->buttons())
+            {
+                if (candidate->text() == QStringLiteral("Check now")) candidate->click();
+            }
+            return true;
+        });
+        DialogResponder::instance()->pushHandler([fix, rows](QWidget *widget) -> bool
+        {
+            DatasetCheckDialog *dialog = qobject_cast<DatasetCheckDialog *>(widget);
+            if (dialog == nullptr) return false;
+            QTableWidget *table = dialog->maskNumbersTable();
+            for (int row = 0; table != nullptr && row < table->rowCount(); row++)
+            {
+                rows->append(table->item(row, 0)->text() + QLatin1Char(' ') + table->item(row, 1)->text());
+            }
+            (fix ? dialog->applyButton() : dialog->stopButton())->click();
+            return true;
+        });
+    };
+
+    const QString openBefore = requireProject()->fullSettingsFileName();
+    QStringList rows;
+    Harness::answerImportDialogs(files, QStringLiteral("imported_masks"));
+    answer(false, &rows);
+    Harness::invokeWindowSlot("fileImport");
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(rows, QStringList({QStringLiteral("9 1")}));
+    QCOMPARE(requireProject()->fullSettingsFileName(), openBefore);
+    QVERIFY(guiState().active());
+    QVERIFY(!QDir(folder + QStringLiteral("/imported_masks")).exists());
+    QVERIFY2(DialogResponder::instance()->messages().filter(QStringLiteral("read errors")).isEmpty(), "the quiet read shows nothing");
+
+    rows.clear();
+    Harness::answerImportDialogs(files, QStringLiteral("imported_masks"));
+    answer(true, &rows);
+    Harness::invokeWindowSlot("fileImport");
+    Harness::processEvents();
+    QCOMPARE(DialogResponder::instance()->pendingHandlers(), 0);
+    QCOMPARE(rows, QStringList({QStringLiteral("9 1")}));
+    QCOMPARE(requireProject()->settingsFileName(), QStringLiteral("imported_masks"));
+    QCOMPARE(requireProject()->maskSettings().size(), 2);
+    QCOMPARE(requireProject()->maskSettings().at(1)->name, QStringLiteral("Unknown mask 9"));
+    QVERIFY(dueDatasetChecks(requireProject()->healthChecks()).isEmpty());
+    QFile renumbered(folder + QStringLiteral("/imported_masks/m_slice001.bmp"));
+    QVERIFY(renumbered.open(QIODevice::ReadOnly));
+    const QByteArray stored = renumbered.readAll();
+    const QByteArray numbers = stored.size() == pixels ? stored : qUncompress(stored);
+    QCOMPARE(static_cast<int>(static_cast<uchar>(numbers.at(0))), 1);
 }

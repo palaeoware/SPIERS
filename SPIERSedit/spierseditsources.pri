@@ -20,6 +20,37 @@ RESOURCES += $$PWD/SPIERSedit.qrc \
 INCLUDEPATH += $$PWD \
     $$PWD/src
 
+# zlib, for the dataset check to decompress masks and locks files in pieces (io/datasetcheck.cpp).
+# A separate zlib if one is found, else the copy inside Qt Core, else qUncompress() (slower, whole files).
+# Only the Windows route (ZLIB_DIR, then Qt's copy) has been built so far.
+SPIERS_ZLIB_FOUND = 0
+win32 {
+    isEmpty(ZLIB_DIR): ZLIB_DIR = $$(ZLIB_DIR)
+    !isEmpty(ZLIB_DIR):exists($$ZLIB_DIR/include/zlib.h) {
+        INCLUDEPATH += $$ZLIB_DIR/include
+        LIBS += -L$$ZLIB_DIR/lib -lzlib
+        DEFINES += SPIERS_ZLIB_SYSTEM
+        SPIERS_ZLIB_FOUND = 1
+    }
+}
+macx {
+    LIBS += -lz
+    DEFINES += SPIERS_ZLIB_SYSTEM
+    SPIERS_ZLIB_FOUND = 1
+}
+unix:!macx {
+    packagesExist(zlib) {
+        CONFIG += link_pkgconfig
+        PKGCONFIG += zlib
+        DEFINES += SPIERS_ZLIB_SYSTEM
+        SPIERS_ZLIB_FOUND = 1
+    }
+}
+equals(SPIERS_ZLIB_FOUND, 0):qtHaveModule(zlib-private) {
+    QT += zlib-private
+    DEFINES += SPIERS_ZLIB_QT
+}
+
 # Load the SPIERS version number
 include($$PWD/../version.pri)
 
@@ -58,6 +89,7 @@ HEADERS += \
     $$PWD/src/gui/views/paintbrush.h \
     $$PWD/src/project/bytearray2d.h \
     $$PWD/src/processing/curves.h \
+    $$PWD/src/io/datasetcheck.h \
     $$PWD/src/io/datasetcopy.h \
     $$PWD/src/io/fileio.h \
     $$PWD/src/io/slices/greyfiles.h \
@@ -118,6 +150,7 @@ HEADERS += \
     $$PWD/src/io/exportspv.h \
     $$PWD/src/io/exportprogress.h \
     $$PWD/src/gui/dialogs/exportspvdialog.h \
+    $$PWD/src/gui/dialogs/datasetcheckdialog.h \
     $$PWD/src/gui/dialogs/moredialog.h \
     $$PWD/src/undo/undo.h \
     $$PWD/src/gui/dialogs/contrastdialog.h \
@@ -189,6 +222,7 @@ SOURCES += \
     $$PWD/src/gui/views/paintbrush.cpp \
     $$PWD/src/project/bytearray2d.cpp \
     $$PWD/src/processing/curves.cpp \
+    $$PWD/src/io/datasetcheck.cpp \
     $$PWD/src/io/datasetcopy.cpp \
     $$PWD/src/io/fileio.cpp \
     $$PWD/src/io/slices/greyfiles.cpp \
@@ -244,6 +278,7 @@ SOURCES += \
     $$PWD/src/gui/dialogs/progressdialog.cpp \
     $$PWD/src/io/exportspv.cpp \
     $$PWD/src/gui/dialogs/exportspvdialog.cpp \
+    $$PWD/src/gui/dialogs/datasetcheckdialog.cpp \
     $$PWD/src/gui/dialogs/moredialog.cpp \
     $$PWD/src/undo/undo.cpp \
     $$PWD/src/gui/dialogs/contrastdialog.cpp \

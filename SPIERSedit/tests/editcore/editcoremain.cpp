@@ -20,7 +20,7 @@
  * Usage: tst_editcore [--suite NAME]... [--benchmarks] [Qt Test options]
  *
  *   --suite NAME   run only the named suite (repeatable): ProjectLifecycle,
- *                  Editing, Generation, Export, SpeFile, Failures, Concurrency,
+ *                  Editing, Generation, Export, SpeFile, Failures, DatasetCheck, Concurrency,
  *                  Benchmarks, RealData (the last two only when named)
  *   --benchmarks   also run the Benchmarks suite (left out by default)
  *
@@ -124,6 +124,7 @@ int main(int argc, char **argv)
     TestExport exportTests;
     TestSpeFile speFile;
     TestFailures failureTests;
+    TestDatasetCheck datasetCheck;
     TestConcurrency concurrency;
     TestBenchmarks benchmarkTests;
     TestRealData realData;
@@ -142,6 +143,7 @@ int main(int argc, char **argv)
         {QStringLiteral("Export"), &exportTests, true},
         {QStringLiteral("SpeFile"), &speFile, true},
         {QStringLiteral("Failures"), &failureTests, true},
+        {QStringLiteral("DatasetCheck"), &datasetCheck, true},
         {QStringLiteral("Concurrency"), &concurrency, true},
         {QStringLiteral("Benchmarks"), &benchmarkTests, false},
         {QStringLiteral("RealData"), &realData, false},

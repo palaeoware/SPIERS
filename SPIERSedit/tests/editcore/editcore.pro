@@ -55,6 +55,7 @@ SOURCES += \
     testharness.cpp \
     tst_benchmarks.cpp \
     tst_concurrency.cpp \
+    tst_datasetcheck.cpp \
     tst_editing.cpp \
     tst_export.cpp \
     tst_failures.cpp \

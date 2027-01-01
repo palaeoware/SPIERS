@@ -337,6 +337,33 @@ learning asks the same question for a source image it cannot read (`MLFileIO::lo
 source image is unreadable it writes and removes no cache file (3D features of other slices may use the black one);
 once one reads again, the next run forgets everything it worked out meanwhile (`dropStandInsIfFilesReadAgain()`).
 
+## The dataset check
+
+`io/datasetcheck` looks through every file of a project once (`checkDatasetFiles()`, on up to `DATASET_CHECK_THREADS`
+pool threads, files read with no project): mask numbers the project lacks in its masks files (the slice loader quietly
+reads them as mask 0, `clampMaskNumbers()`), masks and locks files of the wrong size or damaged, segment images of the
+wrong size or format (header only), source images missing, unreadable, of the wrong size or format (header only;
+reported, never fixed). Each check has a name (saved: never change it) and a version in `datasetChecks()`; raise the
+version when a check looks for more, and projects checked before are asked again. What ran is
+`Project::healthChecks()` (the `.spe` chunk `SPE_CHUNK_HEALTH_CHECKS`), shown in the Info panel (`showHealthChecks()`).
+- Opening (Open, Open Recent, More, a launch file, Import) asks first when `dueDatasetChecks()` is not empty, before
+  the open project closes: the new `.spe` is read on its own (`readProjectFileQuietly()`; Import: `getSettingsQuietly()`)
+  into a scratch `Project` on the heap (it is too big for the stack). Check now, Open without checking (the default:
+  today's behaviour, nothing recorded) or Stop (nothing changes; Import removes its copy). A missing working folder is
+  reported instead, and nothing is recorded (every file would read as missing and pass).
+- `DatasetCheckDialog` shows what was found, a section each, with a Fix tick box: renumber unknown mask numbers
+  (a new mask, one of the project's, or mask 0), set damaged masks, locks and segment files aside (`name.damaged`, they
+  then read as blank). Left problems are recorded as not passed. `applyDatasetFix()` runs on the fresh project before
+  any slice is loaded (`applyDatasetFixWhileOpening()`); the project is saved after `start()`.
+- File > Check dataset files runs every check on the open project: it saves the current slice and flushes first, and
+  a fix that changes files reloads the slice, clears the undo history (its steps hold the files as they were) and
+  rebuilds the panels and the preview.
+- File > New records every check passed: it made every working file itself.
+- zlib decompresses in 256 KB pieces: a separate zlib if `spierseditsources.pri` finds one (`SPIERS_ZLIB_SYSTEM`),
+  else Qt's own copy (`QT += zlib-private`, `SPIERS_ZLIB_QT`), else `qUncompress()`. Only the Windows routes are built so far.
+- Output objects come from the `.spe` with the masks, so they never name an unknown number. (An output object that
+  names a mask the project does not have reads past the mask list in `OutputObjectsPanel::refreshItem()`.)
+
 ## Source folders
 
 `SPIERSedit/src` is split into folders by area. Includes name the folder from `src`
@@ -348,7 +375,7 @@ widget's `<header>` in a form is written the same way (`gui/panels/maskspanel.h`
 | `app/` | `main.cpp`, `SpiersEditApplication` (macOS), `AppSettings`, `GuiState`, `globals`, the failure reports (`failurereport`), `WorkProgress` (how long work shows progress; `ProgressDialog` is the GUI's) |
 | `project/` | the data model: `Project`, `ProjectManager`, `Segment`, `Mask`, `Curve`, `OutputObject`, the slice cache and writer, `ByteArray2D`, `LabelledPoint` |
 | `undo/` | `UndoEvent` and the undo baselines (`undo.h`), `ProjectUndoHistory`, `ThreeDStroke`, `SliceChangeRecorder` (how generation records other slices for its step) |
-| `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer`, the slice files (`io/slices/`, below: source images, segment images, masks, locks, their names and the slice cache), copying a dataset (`datasetcopy`), recompressing every working or source file (`recompression`), creating and deleting segment files (`segmentfiles`); work moved out of `ProgressDialog` takes a `WorkProgress &` |
+| `io/` | `.spe` reading and writing (`fileio`; the format itself in `io/spe/`, below), SPV export (`ExportSPV`, which shows its progress through `ExportProgress`: `ExportSPVDialog` in `gui/dialogs`), the output array (`output`), `SourceImageNormalizer`, the slice files (`io/slices/`, below: source images, segment images, masks, locks, their names and the slice cache), copying a dataset (`datasetcopy`), the dataset check (`datasetcheck`), recompressing every working or source file (`recompression`), creating and deleting segment files (`segmentfiles`); work moved out of `ProgressDialog` takes a `WorkProgress &` |
 | `processing/` | generation and drawing of the slice image (`display`), curve maths and drawing (`curves`), radial (beam hardening) correction, mask copying and masks from curves (`maskcopy`: selections come in as index lists, the caller redraws), generation over the selected slices (`generation`) |
 | `ml/` | machine-learning generation (`MLInterface`, the forest, caches, presets, the feature list); `MLProgress` (`mlprogress.h`) and `MLInterfaceListener` (`mlinterfacelistener.h`), how ML work shows progress and its model without knowing the GUI |
 | `ml/features/` | `MLFeature` and one class per feature |

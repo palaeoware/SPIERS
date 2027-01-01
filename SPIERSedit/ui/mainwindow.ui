@@ -282,6 +282,7 @@
     <addaction name="actionSaveSettings"/>
     <addaction name="separator"/>
     <addaction name="actionChangeDownsampling"/>
+    <addaction name="actionCheckDatasetFiles"/>
     <addaction name="separator"/>
     <addaction name="actionSettings"/>
     <addaction name="separator"/>
@@ -2525,6 +2526,17 @@ Interpreted Images:</string>
   <action name="actionDistributeOverRange">
    <property name="text">
     <string>Distribute over range</string>
+   </property>
+  </action>
+  <action name="actionCheckDatasetFiles">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Check dataset files...</string>
+   </property>
+   <property name="toolTip">
+    <string>Look through every masks, locks and segment file and every source image for problems, and fix what you choose</string>
    </property>
   </action>
   <action name="actionChangeDownsampling">
