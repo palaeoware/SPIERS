@@ -219,7 +219,7 @@ MainWindow::MainWindow(QWidget *parent)
     ktrlabel = new QLabel(this);
     ui->statusBar->addPermanentWidget(ktrlabel);
 
-    modelKTr = 0;
+    project->triangleCounts().modelKTr = 0;
 
     ui->ZoomSlider->setVisible(false);
     ui->label_7->setVisible(false);
@@ -658,7 +658,7 @@ void MainWindow::SpinTimer_fired()
     }
 
     if (ObjCount == 0)
-        mess = QString::asprintf("Whole Model: %d KTr  ", modelKTr / 1000);
+        mess = QString::asprintf("Whole Model: %d KTr  ", project->triangleCounts().modelKTr / 1000);
     else
     {
         QString oc;
@@ -4555,7 +4555,7 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
         {
             if (SVObjects[i]->Dirty && !SVObjects[i]->IsGroup)
             {
-                MarchingCubes surfacer(SVObjects[i]);
+                MarchingCubes surfacer(*project, SVObjects[i]);
                 surfacer.surfaceObject();
                 SVObjects[i]->MakePolyData();
                 SVObjects[i]->ForceUpdates(objindex, objcount);
@@ -4663,7 +4663,7 @@ void MainWindow::on_actionExport_as_FBX_triggered()
         {
             if (SVObjects[i]->Dirty && !SVObjects[i]->IsGroup)
             {
-                MarchingCubes surfacer(SVObjects[i]);
+                MarchingCubes surfacer(*project, SVObjects[i]);
                 surfacer.surfaceObject();
                 SVObjects[i]->MakePolyData();
                 SVObjects[i]->ForceUpdates(objindex, objcount);
@@ -4773,7 +4773,7 @@ void MainWindow::on_actionExport_as_Blend_triggered()
         {
             if (SVObjects[i]->Dirty && !SVObjects[i]->IsGroup)
             {
-                MarchingCubes surfacer(SVObjects[i]);
+                MarchingCubes surfacer(*project, SVObjects[i]);
                 surfacer.surfaceObject();
                 SVObjects[i]->MakePolyData();
                 SVObjects[i]->ForceUpdates(objindex, objcount);

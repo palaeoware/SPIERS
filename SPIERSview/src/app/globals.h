@@ -83,7 +83,6 @@ extern float transformZ;
 extern float defaultClipAngle;
 
 extern int nextActualDlist;
-extern qint64 totalTriangles;
 extern int colorBackgroundRed;
 extern int colorBackgroundGreen;
 extern int colorBackgroundBlue;
@@ -94,7 +93,6 @@ extern int colorGridMinorRed;
 extern int colorGridMinorGreen;
 extern int colorGridMinorBlue;
 extern int scaleBallColour[3];
-extern int modelKTr;
 
 extern QList<QScreen *> availableScreens;
 extern QMatrix4x4 globalMatrix;

@@ -144,7 +144,7 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("rotation %1 %2 %3, transform %4 %5 %6").arg(rounded(rotationX), rounded(rotationY), rounded(rotationZ))
           .arg(rounded(transformX), rounded(transformY), rounded(transformZ));
     lines << QStringLiteral("globalMatrix = %1").arg(roundedList(globalMatrix.constData(), 16));
-    lines << QStringLiteral("totalTriangles = %1, modelKTr = %2").arg(totalTriangles).arg(modelKTr);
+    lines << QStringLiteral("totalTriangles = %1, modelKTr = %2").arg(project->triangleCounts().totalTriangles).arg(project->triangleCounts().modelKTr);
     lines << QStringLiteral("stlHash = %1").arg(project->fileState().stlHash);
     lines << QStringLiteral("info title = %1").arg(list(project->information().titles));
     lines << QStringLiteral("info author = %1").arg(list(project->information().authors));

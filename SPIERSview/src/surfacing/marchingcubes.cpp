@@ -24,6 +24,7 @@
 
 #include "surfacing/marchingcubes.h"
 #include "project/compressedslice.h"
+#include "project/project.h"
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "surfacing/marchingcubestables.h"
@@ -57,6 +58,7 @@
  * by Lorensen and Cline. It is an algorithm for extracting a polygonal mesh of an
  * isosurface from a three-dimensional discrete scalar field.
  *
+ * @param project The project the object belongs to (its triangle counts)
  * @param object Pointer to the SVObject whose scalar field will be processed
  *
  * @see Lorensen, W. E. and Cline, H. E., "Marching Cubes: A High Resolution 3D
@@ -66,7 +68,7 @@
  *      Proceedings of the 6th conference on Visualization '95, pp. 368-373, 1994.
  *
  **/
-MarchingCubes::MarchingCubes(SVObject *object)
+MarchingCubes::MarchingCubes(Project &project, SVObject *object) : m_project(project)
 {
     this->object = object;
     iDim = object->spv->iDim;
@@ -159,7 +161,7 @@ void MarchingCubes::surfaceNonChunked()
     {
         QString text;
         QTextStream s(&text);
-        s << "Surfacing: slice " << k << "  - Ktr " << (totalTriangles + iso->nTriangles) / 1000;
+        s << "Surfacing: slice " << k << "  - Ktr " << (m_project.triangleCounts().totalTriangles + iso->nTriangles) / 1000;
         mainWindow->setSpecificLabel(text);
         mainWindow->setSpecificProgress(((k + 1) * 100) / kDim);
         if (k % 10 == 0) qApp->processEvents();
@@ -188,7 +190,7 @@ void MarchingCubes::surfaceNonChunked()
         marchNonChunked(dataset, layer, k, 128, iso);
     }
 
-    totalTriangles += iso->nTriangles;
+    m_project.triangleCounts().totalTriangles += iso->nTriangles;
 
     /* clean up */
     free(layer->edges);
@@ -532,7 +534,7 @@ void MarchingCubes::surfaceChunked()
 {
     SliceSurfacer surfacer(iDim, jDim, kDim);
 
-    const qint64 trianglesBefore = totalTriangles;
+    const qint64 trianglesBefore = m_project.triangleCounts().totalTriangles;
     auto showProgress = [this, trianglesBefore](int slicesDone, qint64 triangles)
     {
         mainWindow->setSpecificLabel(QString("Surfacing: slice %1  - Ktr %2").arg(slicesDone).arg((trianglesBefore + triangles) / 1000));
@@ -542,7 +544,7 @@ void MarchingCubes::surfaceChunked()
 
     surfacer.surface(object->sliceLoader(), showProgress);
 
-    totalTriangles += surfacer.triangleCount();
+    m_project.triangleCounts().totalTriangles += surfacer.triangleCount();
     pointcount = surfacer.voxelCount();
     object->surfaceSlabs = surfacer.takeSlabs();
 }

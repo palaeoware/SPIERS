@@ -682,7 +682,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
         else TrigCount = 0;
 
         //Make isosurface
-        MarchingCubes surfacer(thisobj); //create surfacer object
+        MarchingCubes surfacer(m_project, thisobj); //create surfacer object
         surfacer.surfaceObject();
 
         //Next job - do isosurface stretching and convert into VTK format
@@ -1334,7 +1334,7 @@ void SPVReader::version6Plus(QString filename)
             mainWindow->ui->ProgBarOverall->setValue((icount++ * 100) / items);
             if (SVObjects[i]->SurfaceMe)
             {
-                MarchingCubes surfacer(SVObjects[i]); //create surfacer object
+                MarchingCubes surfacer(m_project, SVObjects[i]); //create surfacer object
 
                 unsigned char *fullarray = nullptr;
                 if (SVObjects[i]->AllSlicesCompressed)

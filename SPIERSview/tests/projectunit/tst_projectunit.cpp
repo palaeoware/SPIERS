@@ -36,6 +36,7 @@ private slots:
     void informationIsKeptAsSet();
     void freshProjectIsNotFromAnyFileKind();
     void freshProjectHasNoScaleOrBox();
+    void freshProjectCountsNoTriangles();
     void managerStartsWithNoProject();
     void firstManagerIsTheInstance();
     void freshProjectReplacesTheOld();
@@ -97,6 +98,13 @@ void TestProjectUnit::freshProjectHasNoScaleOrBox()
     QCOMPARE(geometry.minZ, 0.0f);
     QCOMPARE(geometry.maxZ, 0.0f);
     QVERIFY(!geometry.isFirstObject);
+}
+
+void TestProjectUnit::freshProjectCountsNoTriangles()
+{
+    const Project project;
+    QCOMPARE(project.triangleCounts().totalTriangles, qint64(0));
+    QCOMPARE(project.triangleCounts().modelKTr, 0);
 }
 
 void TestProjectUnit::managerStartsWithNoProject()

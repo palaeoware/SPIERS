@@ -80,6 +80,17 @@ struct ProjectGeometry
 
 /**
  *
+ * How many triangles the surfaces hold, for the status bar.
+ *
+ **/
+struct ProjectTriangleCounts
+{
+    qint64 totalTriangles = 0; /// Added by the marching cubes each time an object is surfaced (never taken off)
+    int modelKTr = 0;          /// In every object's current surface (in triangles, despite the name)
+};
+
+/**
+ *
  * Everything about the model SPIERSview has open: the pieces (SPV files) and
  * their objects, the file, and what the SPV file saves with the model. Being
  * filled from the old globals a group at a time (see
@@ -106,11 +117,14 @@ public:
     const ProjectFileState &fileState() const;
     ProjectGeometry &geometry();
     const ProjectGeometry &geometry() const;
+    ProjectTriangleCounts &triangleCounts();
+    const ProjectTriangleCounts &triangleCounts() const;
 
 private:
     ProjectInformation m_information;
     ProjectFileState m_fileState;
     ProjectGeometry m_geometry;
+    ProjectTriangleCounts m_triangleCounts;
 };
 
 typedef QSharedPointer<Project> ProjectPtr;

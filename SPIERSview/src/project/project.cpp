@@ -50,3 +50,13 @@ const ProjectGeometry &Project::geometry() const
 {
     return m_geometry;
 }
+
+ProjectTriangleCounts &Project::triangleCounts()
+{
+    return m_triangleCounts;
+}
+
+const ProjectTriangleCounts &Project::triangleCounts() const
+{
+    return m_triangleCounts;
+}

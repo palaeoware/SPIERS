@@ -24,6 +24,8 @@
 #include "surfacing/scalarfieldlayer.h"
 #include "project/svobject.h"
 
+class Project;
+
 /**
  *
  * Implements the Marching Cubes algorithm for extracting polygonal isosurfaces
@@ -38,10 +40,11 @@ public:
      *
      * Construct a MarchingCubes processor for the given SVObject.
      *
+     * @param project The project the object belongs to (its triangle counts)
      * @param object Pointer to the SVObject whose scalar field will be processed
      *
      **/
-    MarchingCubes(SVObject *object);
+    MarchingCubes(Project &project, SVObject *object);
 
     /**
      *
@@ -65,6 +68,7 @@ private:
     qint64 pointcount;
 
     /// Pointer to the SVObject being processed
+    Project &m_project;
     SVObject *object;
 
     // --- Private helper methods ---

@@ -391,9 +391,9 @@ void SVObject::MakeVBOs()
     qApp->processEvents();
 
     Dirty = false;
-    modelKTr -= object_ktr;
+    m_project.triangleCounts().modelKTr -= object_ktr;
     object_ktr = tcount;
-    modelKTr += tcount;
+    m_project.triangleCounts().modelKTr += tcount;
     isSurfacing = false;
 }
 
@@ -468,7 +468,7 @@ void SVObject::applyQueuedSlices()
         return;
     }
 
-    MarchingCubes surfacer(this);
+    MarchingCubes surfacer(m_project, this);
     surfacer.surfaceObject();
     MakePolyData();
     donebox = false;
@@ -504,7 +504,7 @@ void SVObject::updateSurface(const QVector<int> &changedSlices)
         voxels += slab.voxelCount;
     }
     Triangles = static_cast<int>(triangleCount);
-    modelKTr += Triangles - object_ktr;
+    m_project.triangleCounts().modelKTr += Triangles - object_ktr;
     object_ktr = Triangles;
 
     // Split the groups that have grown too large first, so that none is a job of unlimited size: an object that was
