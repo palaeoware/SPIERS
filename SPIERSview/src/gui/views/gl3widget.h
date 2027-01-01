@@ -55,6 +55,9 @@ public:
     int xdim, ydim;
 
     ViewState &viewState();
+    void setScreenRatio(double scaleX, double scaleY);
+    double applicationScaleX() const;
+    double applicationScaleY() const;
 
     QOpenGLVertexArrayObject vao;
     QOpenGLFunctions      *glfunctions;
@@ -157,6 +160,8 @@ private:
 
 private:
     ViewState m_viewState; /// The camera counters, kept when setSamples() makes a new widget
+    double m_applicationScaleX = 0.0; /// Framebuffer pixels per widget pixel (the screen's device pixel ratio), set by MainWindow
+    double m_applicationScaleY = 0.0;
 };
 
 #endif // GL3WIDGET_H

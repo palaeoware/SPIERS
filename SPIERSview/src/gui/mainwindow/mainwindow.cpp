@@ -80,7 +80,6 @@ MainWindow::MainWindow(QWidget *parent)
     const ProjectPtr project = m_projectManager->replaceWithFreshProject();
 
     // Get available screen info and store
-    availableScreens = QApplication::screens();
 
     specificprogress = 0;
     ui->setupUi(this);
@@ -133,6 +132,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->actionNo_Stereo->setChecked(true);
 
     gl3widget = new GlWidget(ui->frameVTK);
+    gl3widget->setScreenRatio(m_screenRatio, m_screenRatio);
     gridOverlay = new ScaleGridOverlay(gl3widget, ui->frameVTK);
     gridOverlay->setGeometry(gl3widget->geometry());
     gridOverlay->show();
@@ -3361,6 +3361,7 @@ void MainWindow::setSamples(int i)
     gl3widget2->cameraZ = gl3widget->cameraZ;
     gl3widget2->StereoSeparation = gl3widget->StereoSeparation;
     gl3widget2->viewState() = gl3widget->viewState();
+    gl3widget2->setScreenRatio(gl3widget->applicationScaleX(), gl3widget->applicationScaleY());
 
     gllayout->removeWidget(gl3widget);
     delete gl3widget;
@@ -4175,11 +4176,11 @@ void MainWindow::updateScreenRatio()
 {
     //qDebug() << "[SCREEN UPDATE] Main Window has been resized.";
 
-    currentScreen = this->screen();
+    QScreen *currentScreen = this->screen();
 
     double ratio = currentScreen->devicePixelRatio();
-    applicationScaleX = ratio;
-    applicationScaleY = ratio;
+    m_screenRatio = ratio;
+    if (gl3widget) gl3widget->setScreenRatio(ratio, ratio); // resize events come before the view is made
 
     if (mainWindowReady)
     {

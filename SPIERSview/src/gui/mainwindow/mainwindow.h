@@ -68,7 +68,7 @@ public:
     QString openFileName() const;
 
     Ui::MainWindow *ui;
-    GlWidget *gl3widget;
+    GlWidget *gl3widget = nullptr;
     ScaleGridOverlay *gridOverlay;
 
     QHBoxLayout *gllayout;
@@ -107,6 +107,7 @@ private:
     ProjectManager *m_projectManager = nullptr; // holds the open project (requireProject())
     QString m_startupFileName; // the file to open at start, from the command line (empty: ask)
     QString m_linkName; // the live link's name, if SPIERSedit started the program with "--link NAME"
+    double m_screenRatio = 0.0; // the screen's device pixel ratio, passed on to the 3D view
     bool m_isStartTimerFired = false;
     QTimer *StartTimer;
     QTimer *SpinTimer;

@@ -20,16 +20,11 @@ MainWindow *mainWindow;
 
 bool validprogbar;
 
-double applicationScaleX;
-double applicationScaleY;
 
 float defaultClipAngle;
 
 int nextActualDlist = 1;
 
-QList<QScreen *> availableScreens;
 QSurfaceFormat surfaceFormat;
-QOpenGLBuffer cubeBuffer;
-QScreen *currentScreen;
 QMatrix4x4 globalMatrix;
 

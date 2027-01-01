@@ -65,17 +65,12 @@ extern MainWindow *mainWindow;
 
 extern bool validprogbar;
 
-extern double applicationScaleX;
-extern double applicationScaleY;
 
 extern float defaultClipAngle;
 
 extern int nextActualDlist;
 
-extern QList<QScreen *> availableScreens;
 extern QMatrix4x4 globalMatrix;
 extern QSurfaceFormat surfaceFormat;
-extern QOpenGLBuffer cubeBuffer;
-extern QScreen *currentScreen;
 
 #endif // GLOBALS_H

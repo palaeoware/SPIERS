@@ -494,8 +494,8 @@ void GlWidget::renderShadowPass(int lightIndex, QVector3D lightDir, QMatrix4x4 &
 void GlWidget::resizeGL(int width, int height)
 {
     if (height == 0) height = 1;
-    xdim = static_cast<int>(static_cast<double>(width)  * applicationScaleX);
-    ydim = static_cast<int>(static_cast<double>(height) * applicationScaleY);
+    xdim = static_cast<int>(static_cast<double>(width)  * m_applicationScaleX);
+    ydim = static_cast<int>(static_cast<double>(height) * m_applicationScaleY);
     DoPMatrix(xdim, ydim);
     glViewport(0, 0, xdim, ydim);
     // OIT textures must match viewport size
@@ -1129,6 +1129,28 @@ ViewState &GlWidget::viewState()
     return m_viewState;
 }
 
+/**
+ *
+ * The screen's device pixel ratio, from MainWindow: framebuffer pixels per
+ * widget pixel, across and down.
+ *
+ **/
+void GlWidget::setScreenRatio(double scaleX, double scaleY)
+{
+    m_applicationScaleX = scaleX;
+    m_applicationScaleY = scaleY;
+}
+
+double GlWidget::applicationScaleX() const
+{
+    return m_applicationScaleX;
+}
+
+double GlWidget::applicationScaleY() const
+{
+    return m_applicationScaleY;
+}
+
 void GlWidget::updateFOV()
 {
     const ProjectPtr project = requireProject();
@@ -1176,8 +1198,8 @@ void GlWidget::mousePressEvent(QMouseEvent *event)
     int mouseY = qRound(event->position().y());
 
     // Scale to actual framebuffer pixels (handles HiDPI)
-    int fbX = static_cast<int>(mouseX * applicationScaleX);
-    int fbY = static_cast<int>(mouseY * applicationScaleY);
+    int fbX = static_cast<int>(mouseX * m_applicationScaleX);
+    int fbY = static_cast<int>(mouseY * m_applicationScaleY);
 
     // Flip Y for OpenGL
     int glX = fbX;
@@ -1339,8 +1361,8 @@ int GlWidget::pickObject(int mouseX, int mouseY)
 
     // Read back the pixel at the click position
     // HiDPI scaling and Y flip — same as world position unproject
-    int fbX = static_cast<int>(mouseX * applicationScaleX);
-    int fbY = ydim - static_cast<int>(mouseY * applicationScaleY) - 1;
+    int fbX = static_cast<int>(mouseX * m_applicationScaleX);
+    int fbY = ydim - static_cast<int>(mouseY * m_applicationScaleY) - 1;
 
     // Clamp to framebuffer bounds
     fbX = qBound(0, fbX, xdim - 1);

@@ -94,7 +94,7 @@ QPointF ScaleGridOverlay::worldToScreen(const QVector3D &worldPos) const
 
     float fbX = (ndc.x() + 1.0f) * 0.5f * glWidget->xdim;
     float fbY = (1.0f - ndc.y()) * 0.5f * glWidget->ydim;
-    return QPointF(fbX / applicationScaleX, fbY / applicationScaleY);
+    return QPointF(fbX / glWidget->applicationScaleX(), fbY / glWidget->applicationScaleY());
 }
 
 // ---------------------------------------------------------------------------
