@@ -160,6 +160,10 @@ git status SPIERSedit/tests/editcore/golden    # keep only the new file; git che
   golden and restore the others with `git checkout`.
 - `tests/projectunit` builds `project.cpp`, `guistate.cpp` and friends without Qt Widgets: keep widget headers out
   of those files.
+- No test source may share a file name with a SPIERSedit or SPIERScommon source. The MSVC makefiles qmake writes find
+  each source by name in every source folder (jom inference rules), so the test program's `main.cpp` once built
+  `src/app/main.cpp` instead in a fresh build folder: the tests then ran the application, which took `-o` as a
+  file to open and hung on "File -o does not exist". The test program's main is `editcoremain.cpp` since 2027-01-01.
 - An out-of-line destructor is needed when a class holds a `std::unique_ptr` to a type that is only
   forward-declared in its header.
 - The harness swaps the developer's `QSettings("Palaeoware", "SPIERSedit")` for fixed values and restores them;
