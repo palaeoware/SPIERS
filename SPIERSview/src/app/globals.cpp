@@ -22,14 +22,7 @@ bool validprogbar;
 
 double applicationScaleX;
 double applicationScaleY;
-double currentFOV = 0.0;
 
-float rotationX;
-float rotationY;
-float rotationZ;
-float transformX;
-float transformY;
-float transformZ;
 float defaultClipAngle;
 
 int nextActualDlist = 1;

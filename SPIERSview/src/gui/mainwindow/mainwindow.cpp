@@ -580,13 +580,13 @@ void MainWindow::SpinTimer_fired()
             int framerate = static_cast<int>(1000.0 / tot);
 
 
-            QString XrotS = DegConvert(rotationX);
-            QString YrotS = DegConvert(rotationY);
-            QString ZrotS = DegConvert(rotationZ);
+            QString XrotS = DegConvert(gl3widget->viewState().rotationX);
+            QString YrotS = DegConvert(gl3widget->viewState().rotationY);
+            QString ZrotS = DegConvert(gl3widget->viewState().rotationZ);
 
-            QString XtransS = TransConvert(transformX);
-            QString YtransS = TransConvert(transformY);
-            QString ZtransS = TransConvert(transformZ);
+            QString XtransS = TransConvert(gl3widget->viewState().transformX);
+            QString YtransS = TransConvert(gl3widget->viewState().transformY);
+            QString ZtransS = TransConvert(gl3widget->viewState().transformZ);
 
             string << "Frame rate: " << framerate;
             string << "  Rotations: X = " << XrotS;
@@ -3360,6 +3360,7 @@ void MainWindow::setSamples(int i)
     gl3widget2->ydim = gl3widget->ydim;
     gl3widget2->cameraZ = gl3widget->cameraZ;
     gl3widget2->StereoSeparation = gl3widget->StereoSeparation;
+    gl3widget2->viewState() = gl3widget->viewState();
 
     gllayout->removeWidget(gl3widget);
     delete gl3widget;

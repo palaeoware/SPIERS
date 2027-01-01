@@ -116,6 +116,7 @@ HEADERS += \
     $$PWD/src/gui/dialogs/quickhelpbox.h \
     $$PWD/src/gui/dialogs/aboutdialog.h \
     $$PWD/src/gui/views/gl3widget.h \
+    $$PWD/src/gui/views/viewstate.h \
     $$PWD/src/app/main.h \
     $$PWD/../SPIERScommon/src/netmodule.h \
     $$PWD/../SPIERScommon/src/linkchannel.h \

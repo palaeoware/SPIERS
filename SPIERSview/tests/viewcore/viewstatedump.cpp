@@ -141,8 +141,8 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("globalRescale = %1, mmPerUnit = %2").arg(rounded(project->geometry().globalRescale), rounded(project->geometry().mmPerUnit));
     lines << QStringLiteral("limits x %1 %2, y %3 %4, z %5 %6").arg(rounded(project->geometry().minX), rounded(project->geometry().maxX), rounded(project->geometry().minY), rounded(project->geometry().maxY), rounded(project->geometry().minZ), rounded(project->geometry().maxZ));
     lines << QStringLiteral("scaleBallScale = %1, scaleMatrix = %2").arg(rounded(project->viewSettings().scaleBallScale), roundedList(project->viewSettings().scaleMatrix, 16));
-    lines << QStringLiteral("rotation %1 %2 %3, transform %4 %5 %6").arg(rounded(rotationX), rounded(rotationY), rounded(rotationZ))
-          .arg(rounded(transformX), rounded(transformY), rounded(transformZ));
+    lines << QStringLiteral("rotation %1 %2 %3, transform %4 %5 %6").arg(rounded(mainWindow->gl3widget->viewState().rotationX), rounded(mainWindow->gl3widget->viewState().rotationY), rounded(mainWindow->gl3widget->viewState().rotationZ))
+          .arg(rounded(mainWindow->gl3widget->viewState().transformX), rounded(mainWindow->gl3widget->viewState().transformY), rounded(mainWindow->gl3widget->viewState().transformZ));
     lines << QStringLiteral("globalMatrix = %1").arg(roundedList(globalMatrix.constData(), 16));
     lines << QStringLiteral("totalTriangles = %1, modelKTr = %2").arg(project->triangleCounts().totalTriangles).arg(project->triangleCounts().modelKTr);
     lines << QStringLiteral("stlHash = %1").arg(project->fileState().stlHash);

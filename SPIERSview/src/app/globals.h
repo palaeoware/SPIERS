@@ -67,14 +67,7 @@ extern bool validprogbar;
 
 extern double applicationScaleX;
 extern double applicationScaleY;
-extern double currentFOV;
 
-extern float rotationX;
-extern float rotationY;
-extern float rotationZ;
-extern float transformX;
-extern float transformY;
-extern float transformZ;
 extern float defaultClipAngle;
 
 extern int nextActualDlist;

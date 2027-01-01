@@ -29,6 +29,7 @@
 #include <QOpenGLExtraFunctions>
 
 #include "app/globals.h"
+#include "gui/views/viewstate.h"
 
 #define SHADOW_MAP_SIZE 2048
 
@@ -52,6 +53,8 @@ public:
     float StereoSeparation;
     int LastMouseXpos, LastMouseYpos;
     int xdim, ydim;
+
+    ViewState &viewState();
 
     QOpenGLVertexArrayObject vao;
     QOpenGLFunctions      *glfunctions;
@@ -151,6 +154,9 @@ private:
     GLuint pickFBO;
     GLuint pickColourTexture;  // RGBA8 — encoded object index
     GLuint pickDepthRBO;       // depth for correct front-surface selection
+
+private:
+    ViewState m_viewState; /// The camera counters, kept when setSamples() makes a new widget
 };
 
 #endif // GL3WIDGET_H
