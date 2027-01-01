@@ -18,10 +18,10 @@
 #include "viewstatedump.h"
 #include "viewgolden.h"
 
-#include "globals.h"
-#include "mainwindow.h"
-#include "spv.h"
-#include "svobject.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "project/spv.h"
+#include "project/svobject.h"
 #include "ui_mainwindow.h"
 
 #include <QCryptographicHash>

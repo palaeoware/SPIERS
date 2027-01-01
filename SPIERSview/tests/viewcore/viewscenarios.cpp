@@ -20,9 +20,9 @@
 #include "viewgolden.h"
 #include "viewstatedump.h"
 
-#include "globals.h"
-#include "mainwindow.h"
-#include "svobject.h"
+#include "app/globals.h"
+#include "gui/mainwindow/mainwindow.h"
+#include "project/svobject.h"
 #include "ui_mainwindow.h"
 #include "../SPIERScommon/src/customstyletheme.h"
 

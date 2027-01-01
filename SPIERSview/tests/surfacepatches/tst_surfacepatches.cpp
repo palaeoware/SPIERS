@@ -15,7 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "surfacepatches.h"
+#include "surfacing/surfacepatches.h"
 
 #include <QFuture>
 #include <QRandomGenerator>

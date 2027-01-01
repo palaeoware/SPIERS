@@ -6,7 +6,7 @@
 #
 # The test program's main() is in viewcoremain.cpp: no source here may share a file name with a
 # SPIERSview or SPIERScommon source. The MSVC makefiles find a source by name in each source folder,
-# so a second main.cpp could build src/main.cpp instead.
+# so a second main.cpp could build src/app/main.cpp instead.
 #------------------------------------------------------------------------------------------------
 
 TARGET = tst_viewcore

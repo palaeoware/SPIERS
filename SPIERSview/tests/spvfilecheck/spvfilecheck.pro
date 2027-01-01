@@ -12,7 +12,7 @@ OBJECTS_DIR = build
 
 INCLUDEPATH += $$PWD/../../src
 
-HEADERS += ../../src/spvfilecheck.h
+HEADERS += ../../src/io/spvfilecheck.h
 
-SOURCES += ../../src/spvfilecheck.cpp \
+SOURCES += ../../src/io/spvfilecheck.cpp \
     tst_spvfilecheck.cpp

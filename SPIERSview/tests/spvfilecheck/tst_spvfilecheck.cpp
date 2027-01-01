@@ -15,7 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "spvfilecheck.h"
+#include "io/spvfilecheck.h"
 
 #include <QBuffer>
 #include <QByteArray>

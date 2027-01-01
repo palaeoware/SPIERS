@@ -15,8 +15,8 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "marchingcubestables.h"
-#include "slicesurfacer.h"
+#include "surfacing/marchingcubestables.h"
+#include "surfacing/slicesurfacer.h"
 
 #include <QByteArray>
 #include <QMap>

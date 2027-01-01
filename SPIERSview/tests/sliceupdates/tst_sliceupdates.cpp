@@ -15,9 +15,9 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
-#include "meshdata.h"
-#include "slicesurfacer.h"
-#include "surfacepatches.h"
+#include "project/meshdata.h"
+#include "surfacing/slicesurfacer.h"
+#include "surfacing/surfacepatches.h"
 
 #include <QByteArray>
 #include <QMutex>

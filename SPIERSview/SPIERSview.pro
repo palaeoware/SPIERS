@@ -30,7 +30,7 @@ MOC_DIR += build
 
 OBJECTS_DIR += build
 
-SOURCES += src/main.cpp
+SOURCES += src/app/main.cpp
 
 # Every other source, form and resource, shared with the tests
 include(spiersviewsources.pri)

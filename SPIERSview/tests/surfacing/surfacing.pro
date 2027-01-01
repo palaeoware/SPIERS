@@ -12,9 +12,9 @@ OBJECTS_DIR = build
 
 INCLUDEPATH += $$PWD/../../src
 
-HEADERS += ../../src/slicesurfacer.h \
-    ../../src/marchingcubestables.h
+HEADERS += ../../src/surfacing/slicesurfacer.h \
+    ../../src/surfacing/marchingcubestables.h
 
-SOURCES += ../../src/slicesurfacer.cpp \
-    ../../src/marchingcubestables.cpp \
+SOURCES += ../../src/surfacing/slicesurfacer.cpp \
+    ../../src/surfacing/marchingcubestables.cpp \
     tst_surfacing.cpp
