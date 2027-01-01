@@ -530,7 +530,7 @@ reorder, a file without chunks written as before.
 - The GUI thread reads a changed slice, a thread of its own composes it. One message is unanswered at a time; meanwhile changed
   slices collect, each once, so nothing queues up however long SPIERSview takes. `temp.spv` is never written while SPIERSview reads it.
 - Messages: `SPIERScommon/src/linkmessages.h`. Change `LINK_PROTOCOL_VERSION` when they change. SPIERSview's end is
-  `SPIERSview/src/io/livelink`: it deals with a message only when idle, since many of its commands process events part-way.
+  `SPIERSview/src/gui/mainwindow/livelink`: it deals with a message only when idle, since many of its commands process events part-way.
 - Tests: the `LiveLink` suite (a stand-in viewer in the test process must hold what a fresh export writes) and
   `tests/slicecomposer` (`tst_slicecomposer`, written from the specification by someone other than the author).
 

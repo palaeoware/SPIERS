@@ -34,9 +34,9 @@ changed source line is an `#include`. The layout under `SPIERSview/src`, include
 |--------|-------|
 | `app/` | `main`, `globals` (until empty), `staticfunctions` |
 | `project/` | `spv`, `svobject`, `compressedslice`, `meshdata`, later `project`, `projectmanager` |
-| `io/` | `spvreader`, `spvwriter`, `spvfilecheck`, `vaxml`, `vaxmlgroup`, `vaxmlobject`, `objexporter`, `fbxexporter`, `blenderbridge`, `livelink` |
+| `io/` | `spvreader`, `spvwriter`, `spvfilecheck`, `vaxml`, `vaxmlgroup`, `vaxmlobject`, `objexporter`, `fbxexporter`, `blenderbridge` |
 | `surfacing/` | `marchingcubes`, `marchingcubestables`, `slicesurfacer`, `surfacepatches`, `meshfilters`, `dataconnectivityfilter`, `isosurface`, `scalarfieldlayer` |
-| `gui/mainwindow/` | `mainwindow` (split by topic in stage 5) |
+| `gui/mainwindow/` | `mainwindow` (split by topic in stage 5), `livelink` (moved from `io/` in stage 2) |
 | `gui/dialogs/` | `aboutdialog`, `settingsimpl` (later `SettingsDialog`), `movetogroup` (later `MoveToGroupDialog`), `quickhelpbox`, `quickhelpdialog` |
 | `gui/views/` | `gl3widget`, `surfacebuffers`, `scalegridoverlay`, `fullscreenwindow`, `positionclickhandler` |
 | `zlib/` | unchanged (embedded zlib stays, CLAUDE.md) |
@@ -63,7 +63,8 @@ Done so far:
 - Pass the project in, as SPIERSedit (user, 2027-01-01): a class or function outside `gui/` that needs the project takes
   `Project &project` (`SPVReader`, `SPVWriter` and `VAXML` in their constructors, kept as `m_project`); only `gui/` code
   calls `requireProject()`, once at the top of a function, and passes `*project` down.
-- The live link (`LiveLink`) drives the window throughout, so it moves to `gui/mainwindow/livelink`, as SPIERSedit's.
+- The live link (`LiveLink`) drives the window throughout, so it moved to `gui/mainwindow/livelink`, as SPIERSedit's.
+  `fullcheck.sh` prints `guard=0` when nothing outside `gui/` looks the project up.
 
 ## Stage 3: view state and preferences **(ask: homes)**
 

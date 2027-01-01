@@ -77,7 +77,8 @@ $S/runtests.sh one viewcore scenario:open_groups     # one row
 $S/fullcheck.sh mychange     # the full check, about 5 minutes
 ```
 
-A clean full check prints `build-viewtests=0`, `unit=0`, `viewcore=0` twice, `build-viewapp=0` and `eol=0`. Afterwards
+A clean full check prints `build-viewtests=0`, `unit=0`, `viewcore=0` twice, `build-viewapp=0`, `guard=0` (no project
+lookup outside `gui/`) and `eol=0`. Afterwards
 `git status` must show only your own edits. Recording a golden for a new row (only on code known to be right):
 `SPIERS_UPDATE_GOLDEN=1 $S/runtests.sh gold viewcore scenario:NEWROW`, then keep only the new file. Run the rows at
 least three times before trusting a new golden: uninitialised memory shows up as a golden that changes between runs.

@@ -161,9 +161,10 @@ Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
 ## SPIERSview Structure (summary)
 
 Being refactored as SPIERSedit was (`.claude/rules/spiersview-refactor-plan.md`). `SPIERSview/src` has folders by area:
-`app/`, `project/` (the loaded model: `SPV`, `SVObject`), `io/` (SPV, VAXML, exporters, the live link), `surfacing/`
-(marching cubes, mesh filters), `gui/` (`mainwindow/`, `dialogs/`, `views/`) and the embedded `zlib/`. Include headers by
-their path from `src`. Sources are listed in `SPIERSview/spiersviewsources.pri`; tests in `SPIERSview/tests/`
+`app/`, `project/` (the loaded model: `SPV`, `SVObject`), `io/` (SPV, VAXML, exporters), `surfacing/`
+(marching cubes, mesh filters), `gui/` (`mainwindow/` with the live link, `dialogs/`, `views/`) and the embedded `zlib/`.
+Include headers by their path from `src`. The open model is `Project`, held by `ProjectManager`: code outside `gui/` takes a
+`Project &`, only `gui/` calls `requireProject()`. Sources are listed in `SPIERSview/spiersviewsources.pri`; tests in `SPIERSview/tests/`
 (`.claude/rules/spiersview-testing.md`).
 
 ---
