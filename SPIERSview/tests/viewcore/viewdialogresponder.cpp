@@ -85,6 +85,21 @@ void ViewDialogResponder::answerNextIntegerDialog(int value)
     });
 }
 
+void ViewDialogResponder::answerNextTextDialog(const QString &text)
+{
+    pushHandler([text](QWidget *widget) -> bool
+    {
+        QInputDialog *inputDialog = qobject_cast<QInputDialog *>(widget);
+        if (inputDialog == nullptr)
+        {
+            return false;
+        }
+        inputDialog->setTextValue(text);
+        inputDialog->accept();
+        return true;
+    });
+}
+
 void ViewDialogResponder::answerNextColourDialog(const QColor &colour)
 {
     pushHandler([colour](QWidget *widget) -> bool

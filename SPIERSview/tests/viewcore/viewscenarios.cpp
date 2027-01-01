@@ -35,6 +35,7 @@
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QDirIterator>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QLocalServer>
@@ -560,6 +561,77 @@ QList<NamedScenario> scenarios()
         }
         lines << QStringLiteral("[link closed]") << windowState() << dumpModel(workFolder);
         return lines;
+    }});
+
+    list.append({QStringLiteral("information"), [](const ScenarioRun &)
+    {
+        // Every kind of information field added through the Info panel, one edited and one deleted, then saved
+        ViewDialogResponder *responder = ViewDialogResponder::instance();
+        QTreeWidget *tree = mainWindow->ui->infoTreeWidget;
+        QDockWidget *dock = nullptr;
+        for (QWidget *parent = tree->parentWidget(); parent != nullptr && dock == nullptr; parent = parent->parentWidget())
+        {
+            dock = qobject_cast<QDockWidget *>(parent);
+        }
+        if (dock != nullptr)
+        {
+            dock->show();
+            processEventsFor(50);
+        }
+        const auto category = [tree](const QString &text) -> QTreeWidgetItem *
+        {
+            for (int i = 0; i < tree->topLevelItemCount(); i++)
+            {
+                if (tree->topLevelItem(i)->text(0) == text)
+                {
+                    return tree->topLevelItem(i);
+                }
+            }
+            return nullptr;
+        };
+        const auto doubleClick = [](QTreeWidgetItem *item)
+        {
+            QMetaObject::invokeMethod(mainWindow, "on_infoTreeWidget_itemDoubleClicked", Qt::DirectConnection, Q_ARG(QTreeWidgetItem *, item), Q_ARG(int, 0));
+            processEventsFor(50);
+        };
+        QStringList lines;
+        const QList<QPair<QString, QString>> additions = {{QStringLiteral("Title"), QStringLiteral("Known shapes")},
+            {QStringLiteral("Comments"), QStringLiteral("First comment")}, {QStringLiteral("Comments"), QStringLiteral("Second comment")},
+            {QStringLiteral("Authors"), QStringLiteral("A. Author")}, {QStringLiteral("References"), QStringLiteral("A reference")},
+            {QStringLiteral("Provenance"), QStringLiteral("Made by the tests")}, {QStringLiteral("Specimen"), QStringLiteral("Specimen 1")}};
+        for (const auto &addition : additions)
+        {
+            QTreeWidgetItem *item = category(addition.first);
+            if (item == nullptr)
+            {
+                lines << QStringLiteral("no category ") + addition.first;
+                continue;
+            }
+            responder->answerNextTextDialog(addition.second);
+            doubleClick(item);
+        }
+        responder->answerNextTextDialog(QStringLiteral("Order"));
+        responder->answerNextTextDialog(QStringLiteral("Cubida"));
+        doubleClick(category(QStringLiteral("Classification")));
+        doubleClick(category(QStringLiteral("Title"))); // a second title is refused with a message
+
+        QTreeWidgetItem *comments = category(QStringLiteral("Comments"));
+        if (comments != nullptr && comments->childCount() == 2)
+        {
+            responder->answerNextTextDialog(QStringLiteral("First comment, edited"));
+            doubleClick(comments->child(0));
+        }
+        comments = category(QStringLiteral("Comments"));
+        if (comments != nullptr && comments->childCount() == 2)
+        {
+            tree->clearSelection();
+            comments->child(1)->setSelected(true);
+            responder->answerNextMessageBox(QMessageBox::Yes);
+            invoke("deleteinfo");
+        }
+        lines << QStringLiteral("info panel shown %1").arg(tree->isVisible() ? QStringLiteral("yes") : QStringLiteral("no"));
+        lines << dumpModel(workFolder);
+        return lines + saveThrough("on_actionSave_As_triggered", QStringLiteral("saved.spv"));
     }});
 
     list.append({QStringLiteral("rescale"), [](const ScenarioRun &)

@@ -58,6 +58,8 @@ public:
     void answerNextFileDialog(const QString &path);
     /// Queue an answer for the next QInputDialog asking for a number: @p value, accepted
     void answerNextIntegerDialog(int value);
+    /// Queue an answer for the next QInputDialog asking for text: @p text, accepted
+    void answerNextTextDialog(const QString &text);
     /// Queue an answer for the next QColorDialog: @p colour, accepted
     void answerNextColourDialog(const QColor &colour);
     /// Queue an answer for the next message box: its standard button @p standardButton (a QMessageBox::StandardButton);
