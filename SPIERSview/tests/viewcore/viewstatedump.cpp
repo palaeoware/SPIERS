@@ -131,10 +131,10 @@ QStringList dumpModel(const QString &workFolder)
     workFolderPrefix = QDir::fromNativeSeparators(workFolder);
     QStringList lines;
     lines << QStringLiteral("[model]");
-    lines << QStringLiteral("fname = %1").arg(neutral(QDir::fromNativeSeparators(fname)));
+    lines << QStringLiteral("fname = %1").arg(neutral(QDir::fromNativeSeparators(project->fileState().fileName)));
     lines << QStringLiteral("window title = %1").arg(neutral(mainWindow->windowTitle()));
-    lines << QStringLiteral("isFileLoaded = %1").arg(yesNo(isFileLoaded));
-    lines << QStringLiteral("isFileDirty = %1").arg(yesNo(isFileDirty));
+    lines << QStringLiteral("isFileLoaded = %1").arg(yesNo(project->fileState().isFileLoaded));
+    lines << QStringLiteral("isFileDirty = %1").arg(yesNo(project->fileState().isFileDirty));
     lines << QStringLiteral("isSP2 = %1, sp2Lock = %2").arg(yesNo(project->fileState().isSP2), yesNo(project->fileState().sp2Lock));
     lines << QStringLiteral("isVaxmlMode = %1").arg(yesNo(project->fileState().isVaxmlMode));
     lines << QStringLiteral("containsPresurfaced = %1, containsNonPresurfaced = %2").arg(yesNo(project->fileState().containsPresurfaced), yesNo(project->fileState().containsNonPresurfaced));
@@ -184,6 +184,7 @@ QStringList dumpModel(const QString &workFolder)
 
 QStringList dumpView()
 {
+    const ProjectPtr project = requireProject();
     // currentFOV and applicationScaleX/Y are left out: they follow the window's size and the screen
     QStringList lines;
     lines << QStringLiteral("[view]");
@@ -201,7 +202,7 @@ QStringList dumpView()
     lines << QStringLiteral("headlight %1, power %2, colour %3, shadows %4")
           .arg(yesNo(headlightActive)).arg(headlightPower).arg(headlightColour.name()).arg(static_cast<int>(headlightShadows));
     lines << QStringLiteral("linkName = %1, currentfile = %2, isFirstObject = %3, nextActualDlist = %4, validprogbar = %5")
-          .arg(linkName, neutral(QDir::fromNativeSeparators(currentfile)), yesNo(isFirstObject)).arg(nextActualDlist).arg(yesNo(validprogbar));
+          .arg(mainWindow->linkName(), neutral(QDir::fromNativeSeparators(project->fileState().currentFile)), yesNo(isFirstObject)).arg(nextActualDlist).arg(yesNo(validprogbar));
     const Ui::MainWindow *ui = mainWindow->ui;
     lines << QStringLiteral("quadric reduction %1, show ball %2, save memory %3, auto resurface %4")
           .arg(yesNo(ui->actionQuadric_Fidelity_Reduction->isChecked()), yesNo(ui->actionShow_Ball_2->isChecked()),

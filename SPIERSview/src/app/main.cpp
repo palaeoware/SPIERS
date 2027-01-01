@@ -138,7 +138,8 @@ int main(int argc, char *argv[])
     app.setQuitOnLastWindowClosed(true);
 
     QStringList args = app.arguments();
-    fname = "";
+    QString fname;
+    QString linkName;
     if (args.count() > 2 && args[1] == "--link")
     {
         linkName = args[2];
@@ -149,6 +150,7 @@ int main(int argc, char *argv[])
     }
 
     MainWindow mainWindow;
+    mainWindow.setStartupArguments(fname, linkName);
     app.installEventFilter(&mainWindow);
     mainWindow.show();
 
@@ -213,7 +215,7 @@ bool main::event(QEvent *event)
 
         qDebug() << "File name passed is: " << receivedFileName;
 
-        if (fname != "")
+        if (!(window ? window->openFileName() : fname).isEmpty())
         {
             QString pathToApplication = qApp->applicationFilePath();
             QString pathToWorkingDirectory = qApp->applicationDirPath();
@@ -276,10 +278,11 @@ int main(int argc, char *argv[])
 
     app.setQuitOnLastWindowClosed(true);
 
+    QString linkName;
     if (argc != 2)
     {
         qDebug() << "fname = {blank}";
-        fname = "";
+        app.fname = "";
     }
     else
     {
@@ -292,7 +295,7 @@ int main(int argc, char *argv[])
         else
         {
             qDebug() << "Setting fname to argv[1]";
-            fname = argv[1];
+            app.fname = argv[1];
         }
     }
 
@@ -304,12 +307,14 @@ int main(int argc, char *argv[])
     if (app.hasReceivedFileName)
     {
         qDebug() << "Setting fname from recieved file name by QEvent::FileOpen";
-        fname = app.receivedFileName;
+        app.fname = app.receivedFileName;
     }
 
     qDebug() << "Moving to start application mainwindow...";
 
     MainWindow mainWindow;
+    mainWindow.setStartupArguments(app.fname, linkName);
+    app.window = &mainWindow;
     app.installEventFilter(&mainWindow);
     mainWindow.show();
 

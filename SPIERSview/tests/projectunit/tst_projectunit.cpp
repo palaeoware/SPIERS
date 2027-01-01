@@ -77,6 +77,10 @@ void TestProjectUnit::freshProjectIsNotFromAnyFileKind()
     QVERIFY(!state.containsNonPresurfaced);
     QVERIFY(!state.isVaxmlMode);
     QVERIFY(state.stlHash.isEmpty());
+    QVERIFY(state.fileName.isEmpty());
+    QVERIFY(state.currentFile.isEmpty());
+    QVERIFY(!state.isFileDirty);
+    QVERIFY(!state.isFileLoaded);
 }
 
 void TestProjectUnit::managerStartsWithNoProject()

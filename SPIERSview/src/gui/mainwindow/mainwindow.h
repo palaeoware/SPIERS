@@ -63,6 +63,9 @@ public:
     void setSpecificProgress(int p);
     void setSpecificLabel(QString t);
     void updateScreenRatio();
+    void setStartupArguments(const QString &fileName, const QString &linkName);
+    QString linkName() const;
+    QString openFileName() const;
 
     Ui::MainWindow *ui;
     GlWidget *gl3widget;
@@ -102,6 +105,8 @@ private:
     bool m_isEnablingRenderCommands = false;
     LiveLink *m_liveLink = nullptr; // set if SPIERSedit started the program
     ProjectManager *m_projectManager = nullptr; // holds the open project (requireProject())
+    QString m_startupFileName; // the file to open at start, from the command line (empty: ask)
+    QString m_linkName; // the live link's name, if SPIERSedit started the program with "--link NAME"
     bool m_isStartTimerFired = false;
     QTimer *StartTimer;
     QTimer *SpinTimer;

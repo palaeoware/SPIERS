@@ -97,6 +97,7 @@ bool LiveLink::isIdle() const
 
 void LiveLink::work()
 {
+    const ProjectPtr project = requireProject();
     if (m_waiting.isEmpty())
     {
         m_timer.stop();
@@ -111,7 +112,7 @@ void LiveLink::work()
     const QPair<LinkMessage, QByteArray> message = m_waiting.takeFirst();
 
     // The model is SPIERSedit's: its changes are not ones to ask about saving
-    const bool wasFileDirty = isFileDirty;
+    const bool wasFileDirty = project->fileState().isFileDirty;
     LinkDone answer;
     bool isUnderstood = false;
     if (message.first == LinkMessage::Load)
@@ -138,7 +139,7 @@ void LiveLink::work()
         if (isUnderstood) applyLooks(looks);
         answer.isDone = isUnderstood;
     }
-    isFileDirty = wasFileDirty;
+    project->fileState().isFileDirty = wasFileDirty;
 
     // The link may have ended meanwhile
     if (!m_channel) return;
@@ -231,7 +232,7 @@ bool LiveLink::load(const LinkLoad &message)
     else m_window->RefreshObjects();
     if (isFirst)
     {
-        fname = message.path;
+        project->fileState().fileName = message.path;
         m_window->RefreshUIFromData(); // names the window after the file, always temp.spv
         m_window->setWindowTitle(message.title + QStringLiteral(" - ") + QStringLiteral(PRODUCTNAME) + tr(" (linked to SPIERSedit)"));
     }

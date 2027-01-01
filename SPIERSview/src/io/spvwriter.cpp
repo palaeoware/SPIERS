@@ -49,7 +49,7 @@ void SPVWriter::writeFile(bool withPolydata)
  */
 void SPVWriter::writeFinalised()
 {
-    QFile OutputFile(fname);
+    QFile OutputFile(m_project.fileState().fileName);
     if (OutputFile.open(QIODevice::WriteOnly) == false)
     {
         QMessageBox::warning(mainWindow, "File Error", "Can't open SPV file for writing - is it set to read-only?");
@@ -57,7 +57,7 @@ void SPVWriter::writeFinalised()
     }
 
     VAXML v(m_project);
-    if (v.writeVAXML(fname, true) == false) return;
+    if (v.writeVAXML(m_project.fileState().fileName, true) == false) return;
 
     //Add the STLs
     //2. Write VAXML in text mode
@@ -73,7 +73,7 @@ void SPVWriter::writeSPV(bool withPolydata)
 {
     bool tempbool;
 
-    QFile OutputFile(fname);
+    QFile OutputFile(m_project.fileState().fileName);
     if (OutputFile.open(QIODevice::WriteOnly) == false)
     {
         QMessageBox::warning(mainWindow, "File Error", "Can't open SPV file for writing - is it set to read-only?");

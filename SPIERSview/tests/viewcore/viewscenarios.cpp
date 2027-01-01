@@ -77,6 +77,8 @@ QString workFolder;
 
 /// The link's name; fixed, so the dump (linkName) is the same every run. The rows run one at a time.
 const QString LINK_NAME = QStringLiteral("spiersview-viewcore-link");
+/// The link name the window is started with, as SPIERSedit's "--link NAME" (empty: no link)
+QString startupLinkName;
 
 /**
  *
@@ -173,8 +175,8 @@ bool invoke(const char *slot)
 /// Makes the window, waits for its OpenGL context, and opens @p path as the program's start does. False if nothing opened.
 bool openViewer(const QString &path, QStringList *lines)
 {
-    fname = path;
     new MainWindow(); // sets the mainWindow global; never deleted: its destructor runs at exit in the application either
+    mainWindow->setStartupArguments(path, startupLinkName);
     QDeadlineTimer deadline(20000);
     while (!mainWindow->gl3widget->isValid() && !deadline.hasExpired())
     {
@@ -729,7 +731,7 @@ bool runScenario(const ScenarioRun &run, QStringList *lines)
                 *lines << QStringLiteral("cannot listen as ") + LINK_NAME;
                 return true;
             }
-            linkName = LINK_NAME;
+            startupLinkName = LINK_NAME;
         }
         QStringList opened;
         if (!openViewer(run.file, &opened))

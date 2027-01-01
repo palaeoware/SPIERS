@@ -19,12 +19,10 @@
 MainWindow *mainWindow;
 
 bool validprogbar;
-bool isFileDirty = false;
 bool isFirstObject;
 bool showScaleGrid = false;
 bool showMinorGridValues = false;
 bool showMinorGridLines = true;
-bool isFileLoaded = false;
 
 double applicationScaleX;
 double applicationScaleY;
@@ -66,9 +64,6 @@ QList<QScreen *> availableScreens;
 QSurfaceFormat surfaceFormat;
 QOpenGLBuffer cubeBuffer;
 QScreen *currentScreen;
-QString fname; //filename passed in argv
-QString linkName; //name of the live link, if SPIERSedit started the program with "--link NAME"
-QString currentfile; //SPV file being processed at moment (used for status)
 QMatrix4x4 globalMatrix;
 
 int mainLightXYAngle = 120;

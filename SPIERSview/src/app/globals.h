@@ -64,12 +64,10 @@ class MainWindow;
 extern MainWindow *mainWindow;
 
 extern bool validprogbar;
-extern bool isFileDirty;
 extern bool isFirstObject;
 extern bool showScaleGrid;
 extern bool showMinorGridValues;
 extern bool showMinorGridLines;
-extern bool isFileLoaded;
 
 extern double applicationScaleX;
 extern double applicationScaleY;
@@ -112,9 +110,6 @@ extern QMatrix4x4 globalMatrix;
 extern QSurfaceFormat surfaceFormat;
 extern QOpenGLBuffer cubeBuffer;
 extern QScreen *currentScreen;
-extern QString fname;
-extern QString linkName;
-extern QString currentfile;
 
 //Lighting panel
 extern int mainLightXYAngle;

@@ -318,13 +318,49 @@ void MainWindow::onConnectivityChanged(bool online)
 }
 
 /**
+ *
+ * What the command line asked for: the file to open at start (empty: ask for
+ * one) and the live link's name (SPIERSedit's "--link NAME"). Set before
+ * releaseStartup() starts the load.
+ *
+ **/
+void MainWindow::setStartupArguments(const QString &fileName, const QString &linkName)
+{
+    m_startupFileName = fileName;
+    m_linkName = linkName;
+}
+
+/**
+ *
+ * The live link's name; empty if the program was not started by SPIERSedit.
+ *
+ **/
+QString MainWindow::linkName() const
+{
+    return m_linkName;
+}
+
+/**
+ *
+ * The open file's name, or the start-up file's before it is opened.
+ *
+ **/
+QString MainWindow::openFileName() const
+{
+    const ProjectPtr project = ProjectManager::current();
+    const QString openName = project ? project->fileState().fileName : QString();
+    return openName.isEmpty() ? m_startupFileName : openName;
+}
+
+/**
  * @brief MainWindow::StartTimer_fired
  * start up timer should fire this only once - starts SPV load process
  */
 void MainWindow::StartTimer_fired()
 {
     const ProjectPtr project = requireProject();
-    qDebug() << "[Where I'm I?] In StartTimer_fired | fname = " << fname;
+    project->fileState().fileName = m_startupFileName;
+    qDebug() << "[Where I'm I?] In StartTimer_fired | fname = " << project->fileState().fileName;
 
     //Some General initialisation
     nextActualDlist = 1;
@@ -332,47 +368,47 @@ void MainWindow::StartTimer_fired()
     //Get Filename
     DisableRenderCommands();
 
-    if (!linkName.isEmpty()) // started by SPIERSedit, which sends the model
+    if (!m_linkName.isEmpty()) // started by SPIERSedit, which sends the model
     {
         ui->OutputLabelOverall->setText("Waiting for SPIERSedit");
         m_liveLink = new LiveLink(this);
-        if (m_liveLink->open(linkName)) return;
+        if (m_liveLink->open(m_linkName)) return;
         QMessageBox::warning(this, "Can't connect", "SPIERSedit could not be reached. It may have been closed.");
         QCoreApplication::quit();
         return;
     }
 
-    if (fname == "") //no filename provided
+    if (project->fileState().fileName == "") //no filename provided
     {
         //qDebug() << "[Where I'm I?] In StartTimer_fired - no fname provided... opening file dialog";
     agin:
         FilterKeys = false;
 
-        fname = QFileDialog::getOpenFileName(
+        project->fileState().fileName = QFileDialog::getOpenFileName(
             this,
             "Select " + QString(PRODUCTNAME) + " file",
             QStandardPaths::writableLocation(QStandardPaths::DesktopLocation),
             QString(PRODUCTNAME) + " files (*.spv *.sp2 *spvf *.xml *.vaxml)");
         FilterKeys = true;
 
-        if (macClickedNoForUpdateDownload == true && fname.isNull())
+        if (macClickedNoForUpdateDownload == true && project->fileState().fileName.isNull())
         {
             macClickedNoForUpdateDownload = false;
             goto agin;
         }
-        if (fname.isNull()) QCoreApplication::quit(); //if nothing there, cancel
+        if (project->fileState().fileName.isNull()) QCoreApplication::quit(); //if nothing there, cancel
     }
 
     //qDebug() << "[Where I'm I?] In StartTimer_fired - fname should now be set fname = " << fname;
 
-    if (fname.right(3) == "xml") //catches xml or vaxml
+    if (project->fileState().fileName.right(3) == "xml") //catches xml or vaxml
     {
         //qDebug() << "[Where I'm I?] In StartTimer_fired - file is XML or VAXML";
 
         VAXML v(*project);
-        if (v.readVAXML(fname))
+        if (v.readVAXML(project->fileState().fileName))
         {
-            QString shortfname = QString(PRODUCTNAME) + "  - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
+            QString shortfname = QString(PRODUCTNAME) + "  - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
             this->setWindowTitle(shortfname);
             EnableRenderCommands();
             RefreshObjects();
@@ -386,14 +422,14 @@ void MainWindow::StartTimer_fired()
         }
         else QCoreApplication::quit();
     }
-    else if (fname.right(4) == "spvf") //finalised files
+    else if (project->fileState().fileName.right(4) == "spvf") //finalised files
     {
         //qDebug() << "[Where I'm I?] In StartTimer_fired - file is SPVF";
 
         VAXML v(*project);
-        if (v.readSPVF(fname))
+        if (v.readSPVF(project->fileState().fileName))
         {
-            QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
+            QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
             this->setWindowTitle(shortfname);
             EnableRenderCommands();
             RefreshObjects();
@@ -411,10 +447,10 @@ void MainWindow::StartTimer_fired()
     {
         //qDebug() << "[Where I'm I?] In StartTimer_fired - file is SPV OR SP2";
 
-        QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
+        QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
         this->setWindowTitle(shortfname);
         SPVReader reader(*project);
-        if (!reader.processFile(fname))
+        if (!reader.processFile(project->fileState().fileName))
         {
             QCoreApplication::quit();
             return;
@@ -531,7 +567,7 @@ void MainWindow::SpinTimer_fired()
         QTextStream string(&message);
 
         // If there is a model loaded in the GL widget...
-        if (isFileLoaded)
+        if (project->fileState().isFileLoaded)
         {
             double tot = 0;
             for (int i = 0; i < 10; i++)
@@ -731,9 +767,10 @@ void MainWindow::on_actionMute_Colours_triggered()
  */
 void MainWindow::on_actionRotate_Clockwise_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->Rotate(-1);
     UpdateGL();
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
 }
 
 /**
@@ -741,23 +778,26 @@ void MainWindow::on_actionRotate_Clockwise_triggered()
  */
 void MainWindow::on_actionRotate_Anticlockwise_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->Rotate(1);
     UpdateGL();
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
 }
 
 void MainWindow::on_actionLarge_Rotate_Clockwise_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->Rotate(-30);
     UpdateGL();
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
 }
 
 void MainWindow::on_actionLarge_Rotate_Anticlockwise_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->Rotate(30);
     UpdateGL();
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
 }
 
 /**
@@ -765,9 +805,10 @@ void MainWindow::on_actionLarge_Rotate_Anticlockwise_triggered()
  */
 void MainWindow::on_actionMove_away_from_viewer_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->moveCameraZ(.02);
     UpdateGL();
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
 }
 
 /**
@@ -775,9 +816,10 @@ void MainWindow::on_actionMove_away_from_viewer_triggered()
  */
 void MainWindow::on_actionMove_towards_viewer_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->moveCameraZ(-.02);
     UpdateGL();
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
 }
 
 /**
@@ -785,9 +827,10 @@ void MainWindow::on_actionMove_towards_viewer_triggered()
  */
 void MainWindow::on_actionLarge_Move_Closer_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->moveCameraZ(-.5);
     UpdateGL();
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
 }
 
 /**
@@ -795,9 +838,10 @@ void MainWindow::on_actionLarge_Move_Closer_triggered()
  */
 void MainWindow::on_actionLarge_Move_Away_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->moveCameraZ(0.5);
     UpdateGL();
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
 }
 
 /**
@@ -1150,7 +1194,7 @@ void MainWindow::RefreshUIFromData()
         setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->information().titles[0]);
     else
     {
-        QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
+        QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
         setWindowTitle(shortfname);
     }
     ui->infoTreeWidget->clear();
@@ -1309,7 +1353,7 @@ void MainWindow::on_infoTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int 
     Q_UNUSED(column)
 
     if (project->fileState().isVaxmlMode) return; //disabled in VAXML mode
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
 
     //work out if this is a root or child item
     if (item->type() == QTreeWidgetItem::UserType)
@@ -1526,6 +1570,7 @@ void MainWindow::deleteinfo()
  */
 void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
+    const ProjectPtr project = requireProject();
     //We need
     //0 - Name
     //1 - Show
@@ -1550,7 +1595,7 @@ void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int colu
                 if (temp != "")
                 {
                     SVObjects[i]->Name = temp;
-                    isFileDirty = true;
+                    project->fileState().isFileDirty = true;
                 }
 
                 RefreshObjects();
@@ -1559,7 +1604,7 @@ void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int colu
             if (column == 1)
             {
                 SVObjects[i]->Visible = !(SVObjects[i]->Visible);
-                isFileDirty = true;
+                project->fileState().isFileDirty = true;
                 RefreshOneItem(item, i);
                 UpdateGL();
             }
@@ -1583,7 +1628,7 @@ void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int colu
 
                 if (ok && !qitem.isEmpty())
                 {
-                    isFileDirty = true;
+                    project->fileState().isFileDirty = true;
                     if (qitem == "[None]") SVObjects[i]->Key = QChar(0);
                     else SVObjects[i]->Key = QChar(qitem.toLatin1()[0]);
                 }
@@ -1602,7 +1647,7 @@ void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int colu
 
                 if (newcol.isValid())
                 {
-                    isFileDirty = true;
+                    project->fileState().isFileDirty = true;
                     SVObjects[i]->Colour[0] = static_cast<uchar>(newcol.red());
                     SVObjects[i]->Colour[1] = static_cast<uchar>(newcol.green());
                     SVObjects[i]->Colour[2] = static_cast<uchar>(newcol.blue());
@@ -1625,6 +1670,7 @@ void MainWindow::on_treeWidget_itemDoubleClicked(QTreeWidgetItem *item, int colu
  */
 void MainWindow::SetResample()
 {
+    const ProjectPtr project = requireProject();
     bool flag;
     FilterKeys = false;
 
@@ -1638,7 +1684,7 @@ void MainWindow::SetResample()
             {
                 SVObjects[i]->Resample = temp;
                 SVObjects[i]->Dirty = true;
-                isFileDirty = true;
+                project->fileState().isFileDirty = true;
             }
         }
         RefreshObjects();
@@ -1789,12 +1835,13 @@ void MainWindow::on_actionIsland_Removal_Custom_triggered()
  */
 void MainWindow::SetSmoothing(int v)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         if (SVObjects[i]->widgetitem->isSelected())
         {
             SVObjects[i]->Smoothing = v;
-            isFileDirty = true;
+            project->fileState().isFileDirty = true;
             SVObjects[i]->Dirty = true;
         }
     }
@@ -1808,12 +1855,13 @@ void MainWindow::SetSmoothing(int v)
  */
 void MainWindow::SetIslands(int v)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         if (SVObjects[i]->widgetitem->isSelected())
         {
             SVObjects[i]->IslandRemoval = v;
-            isFileDirty = true;
+            project->fileState().isFileDirty = true;
             SVObjects[i]->Dirty = true;
         }
     }
@@ -1827,11 +1875,12 @@ void MainWindow::SetIslands(int v)
  */
 void MainWindow::SetTrans(int v)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         if (SVObjects[i]->widgetitem->isSelected())
         {
-            isFileDirty = true;
+            project->fileState().isFileDirty = true;
             SVObjects[i]->Transparency = v;
         }
     }
@@ -1845,11 +1894,12 @@ void MainWindow::SetTrans(int v)
  */
 void MainWindow::SetShininess(int s)
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)
     {
         if (SVObjects[i]->widgetitem->isSelected())
         {
-            isFileDirty = true;
+            project->fileState().isFileDirty = true;
             SVObjects[i]->Shininess = s;
         }
     }
@@ -2275,7 +2325,7 @@ void MainWindow::on_actionSave_Changes_triggered()
 
     SPVWriter w(*project);
     w.writeFile(flag);
-    isFileDirty = false;
+    project->fileState().isFileDirty = false;
 
     ui->OutputLabelOverall->setText("Saved");
 }
@@ -2287,8 +2337,8 @@ void MainWindow::on_actionSave_As_triggered()
 {
     const ProjectPtr project = requireProject();
     QString cpath;
-    cpath = fname;
-    cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
+    cpath = project->fileState().fileName;
+    cpath = project->fileState().fileName.left(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")));
 
     FilterKeys = false;
 
@@ -2302,14 +2352,14 @@ void MainWindow::on_actionSave_As_triggered()
 
     if (f.isEmpty()) return;
     if (!f.endsWith(".spv"))f.append(".spv");
-    fname = f;
-    QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
+    project->fileState().fileName = f;
+    QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
     this->setWindowTitle(shortfname);
 
     SPVWriter w(*project);
     w.writeFile(false);
 
-    isFileDirty = false;
+    project->fileState().isFileDirty = false;
 
     ui->OutputLabelOverall->setText("Saved");
 }
@@ -2321,8 +2371,8 @@ void MainWindow::on_actionSave_Presurfaced_triggered()
 {
     const ProjectPtr project = requireProject();
     QString cpath;
-    cpath = fname;
-    cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
+    cpath = project->fileState().fileName;
+    cpath = project->fileState().fileName.left(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")));
 
     FilterKeys = false;
     QString f = QFileDialog::getSaveFileName(
@@ -2335,8 +2385,8 @@ void MainWindow::on_actionSave_Presurfaced_triggered()
 
     if (f.isEmpty()) return;
     if (!f.endsWith(".spv"))f.append(".spv");
-    fname = f;
-    QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
+    project->fileState().fileName = f;
+    QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
     this->setWindowTitle(shortfname);
 
     SPVWriter w(*project);
@@ -2344,7 +2394,7 @@ void MainWindow::on_actionSave_Presurfaced_triggered()
 
     project->fileState().containsPresurfaced = true;
     project->fileState().containsNonPresurfaced = false;
-    isFileDirty = false;
+    project->fileState().isFileDirty = false;
 
     ui->OutputLabelOverall->setText("Saved");
 
@@ -2434,8 +2484,8 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
     const ProjectPtr project = requireProject();
 
     QString cpath, oldfname;
-    oldfname = cpath = fname;
-    cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
+    oldfname = cpath = project->fileState().fileName;
+    cpath = project->fileState().fileName.left(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")));
     FilterKeys = false;
 
     QString f = QFileDialog::getSaveFileName(this, tr("Save File (Finalised Mode)"),
@@ -2445,7 +2495,7 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
 
     if (f.isEmpty()) return;
     if (!f.endsWith(".spvf"))f.append(".spvf");
-    fname = f;
+    project->fileState().fileName = f;
 
     DisableRenderCommands();
 
@@ -2454,7 +2504,7 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
         if (!(SVObjects[i]->IsGroup && (SVObjects[i]->Visible || ui->actionExport_Hidden_Objects->isChecked()))) objcount++;
 
     VAXML v(*project);
-    if (v.writeVAXML(fname, true) == false)
+    if (v.writeVAXML(project->fileState().fileName, true) == false)
     {
         EnableRenderCommands();
         return;
@@ -2479,7 +2529,7 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
             }
             fname2.append(".stl");
 
-            count += static_cast<long>(SVObjects[i]->AppendCompressedFaces(fname, fname2, &(v.dataout)));
+            count += static_cast<long>(SVObjects[i]->AppendCompressedFaces(project->fileState().fileName, fname2, &(v.dataout)));
         }
 
     ui->OutputLabelOverall->setText("SPVF export complete");
@@ -2487,9 +2537,9 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
     setSpecificProgress(100);
 
     EnableRenderCommands();
-    QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
+    QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
     this->setWindowTitle(shortfname);
-    fname = oldfname; //restore fname for use in save as
+    project->fileState().fileName = oldfname; //restore project->fileState().fileName for use in save as
 }
 
 /**
@@ -2499,8 +2549,8 @@ void MainWindow::on_actionSTL_triggered()
 {
     const ProjectPtr project = requireProject();
     QString cpath, oldfname;
-    oldfname = cpath = fname;
-    cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
+    oldfname = cpath = project->fileState().fileName;
+    cpath = project->fileState().fileName.left(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")));
     FilterKeys = false;
 
     QString f = QFileDialog::getSaveFileName(this, tr("Save VAXML File"),
@@ -2509,7 +2559,7 @@ void MainWindow::on_actionSTL_triggered()
     FilterKeys = true;
     if (f.isEmpty()) return;
     if (!f.endsWith(".vaxml"))f.append(".vaxml");
-    fname = f;
+    project->fileState().fileName = f;
 
 
     DisableRenderCommands();
@@ -2520,7 +2570,7 @@ void MainWindow::on_actionSTL_triggered()
     //    //qDebug()<<fname;
     //Now write the vaxml file - use current file name - do first to avoid finding problems after long STL export!
     VAXML v(*project);
-    if (v.writeVAXML(fname, false) == false)
+    if (v.writeVAXML(project->fileState().fileName, false) == false)
     {
         ui->OutputLabelOverall->setText("VAXML export failed");
         EnableRenderCommands();
@@ -2548,7 +2598,7 @@ void MainWindow::on_actionSTL_triggered()
             }
             fname2.append(".stl");
 
-            QFileInfo fi(fname);
+            QFileInfo fi(project->fileState().fileName);
 
             fname2 = fi.dir().absolutePath() + "/" + fi.baseName() + "_stl/" + fname2;
             // //qDebug()<<"Outputting"<<fname2<<fi.dir().absolutePath() + "/" + fi.baseName() + "_stl";
@@ -2559,7 +2609,7 @@ void MainWindow::on_actionSTL_triggered()
     ui->ProgBarOverall->setValue(100);
 
     EnableRenderCommands();
-    fname = oldfname; //restore fname for use in save as
+    project->fileState().fileName = oldfname; //restore project->fileState().fileName for use in save as
 }
 
 /**
@@ -2575,8 +2625,9 @@ void MainWindow::on_actionAuto_Resurface_triggered()
  */
 void MainWindow::on_actionShow_All_triggered()
 {
+    const ProjectPtr project = requireProject();
     for (int i = 0; i < SVObjects.count(); i++)   SVObjects[i]->Visible = true;
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
     RefreshObjects();
     UpdateGL();
 }
@@ -2586,9 +2637,10 @@ void MainWindow::on_actionShow_All_triggered()
  */
 void MainWindow::on_actionHide_All_triggered()
 {
+    const ProjectPtr project = requireProject();
     //hide everything except groups
     for (int i = 0; i < SVObjects.count(); i++)  if (SVObjects[i]->IsGroup == false) SVObjects[i]->Visible = false;
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
     RefreshObjects();
     UpdateGL();
 }
@@ -2598,6 +2650,7 @@ void MainWindow::on_actionHide_All_triggered()
  */
 void MainWindow::on_actionInvert_Show_triggered()
 {
+    const ProjectPtr project = requireProject();
     //First - note what is visible
     QList <bool> visible;
     for (int i = 0; i < SVObjects.count(); i++) if (SVObjects[i]->IsGroup) visible.append(false);
@@ -2609,7 +2662,7 @@ void MainWindow::on_actionInvert_Show_triggered()
         if (SVObjects[i]->IsGroup) SVObjects[i]->Visible = true;
         else SVObjects[i]->Visible = !visible[i];
     }
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
     RefreshObjects();
     UpdateGL();
 }
@@ -2619,7 +2672,8 @@ void MainWindow::on_actionInvert_Show_triggered()
  */
 void MainWindow::on_actionSave_Memory_triggered()
 {
-    isFileDirty = true;
+    const ProjectPtr project = requireProject();
+    project->fileState().isFileDirty = true;
     if (ui->actionSave_Memory->isChecked())
         for (int i = 0; i < SVObjects.count(); i++) SVObjects[i]->CompressPolyData(false);
 }
@@ -2676,7 +2730,7 @@ void MainWindow::on_actionImport_SPV_triggered()
     //OK, we have a file. Try
     SPVReader r(*project);
     if (!r.processFile(ifname)) return;
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
     RefreshUIFromData();
 }
 
@@ -2686,6 +2740,7 @@ void MainWindow::on_actionImport_SPV_triggered()
  */
 void MainWindow::KillSPV(int retcode)
 {
+    const ProjectPtr project = requireProject();
     SPV *s = SPVs[retcode];
     //OK. Now a horrible job. Need to remove all objects first. Perhaps go through all non-groups in this SPV and flag them for removal
     for (int i = 0; i < s->ComponentObjects.count(); i++)
@@ -2775,7 +2830,7 @@ void MainWindow::KillSPV(int retcode)
             SVObjects[i]->InGroup = indices.indexOf(SVObjects[i]->InGroup);
     }
 
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
     RefreshObjects();
 }
 
@@ -2893,8 +2948,9 @@ void MainWindow::on_PiecesList_itemDoubleClicked(QListWidgetItem *item)
  */
 void MainWindow::on_actionIncrease_Size_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->Resize(static_cast<float>(1.003));
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
     UpdateGL();
 }
 
@@ -2903,8 +2959,9 @@ void MainWindow::on_actionIncrease_Size_triggered()
  */
 void MainWindow::on_actionDecrease_Size_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->Resize(static_cast<float>(.997));
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
     UpdateGL();
 }
 
@@ -2913,8 +2970,9 @@ void MainWindow::on_actionDecrease_Size_triggered()
  */
 void MainWindow::on_actionReset_Size_triggered()
 {
+    const ProjectPtr project = requireProject();
     gl3widget->ResetSize();
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
     UpdateGL();
 }
 
@@ -2951,7 +3009,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
         return;
     }
 
-    if (isFileDirty)
+    if (project->fileState().isFileDirty)
     {
         QMessageBox msgBox;
         msgBox.setText("Data has beeen modified");
@@ -2987,6 +3045,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
  */
 void MainWindow::on_action_Move_Up_triggered()
 {
+    const ProjectPtr project = requireProject();
     QList <QTreeWidgetItem *> selected = ui->treeWidget->selectedItems();
     if (selected.count() != 1) QMessageBox::information(this, "", "Select a single item to move up");
     else
@@ -3014,7 +3073,7 @@ void MainWindow::on_action_Move_Up_triggered()
                     int temp = SVObjects[highindex]->Position;
                     SVObjects[highindex]->Position = SVObjects[i]->Position;
                     SVObjects[i]->Position = temp;
-                    isFileDirty = true;
+                    project->fileState().isFileDirty = true;
                 }
             }
         }
@@ -3027,6 +3086,7 @@ void MainWindow::on_action_Move_Up_triggered()
  */
 void MainWindow::on_actionMove_Down_triggered()
 {
+    const ProjectPtr project = requireProject();
     QList <QTreeWidgetItem *> selected = ui->treeWidget->selectedItems();
     if (selected.count() != 1) QMessageBox::information(this, "", "Select a single item to move down");
     else
@@ -3054,7 +3114,7 @@ void MainWindow::on_actionMove_Down_triggered()
                     int temp = SVObjects[lowestindex]->Position;
                     SVObjects[lowestindex]->Position = SVObjects[i]->Position;
                     SVObjects[i]->Position = temp;
-                    isFileDirty = true;
+                    project->fileState().isFileDirty = true;
                 }
             }
         }
@@ -3102,7 +3162,7 @@ void MainWindow::on_actionGroup_triggered()
 
         o->Position = max + 1;
         SVObjects.append(o);
-        isFileDirty = true;
+        project->fileState().isFileDirty = true;
         RefreshObjects();
     }
 }
@@ -3112,6 +3172,7 @@ void MainWindow::on_actionGroup_triggered()
  */
 void MainWindow::on_actionUngroup_triggered()
 {
+    const ProjectPtr project = requireProject();
     //Ungroup command
     //For all selected objects:
     for (int i = 0; i < SVObjects.count(); i++)
@@ -3181,7 +3242,7 @@ void MainWindow::on_actionUngroup_triggered()
         }
     };
 
-    isFileDirty = true;
+    project->fileState().isFileDirty = true;
     RefreshObjects();
 }
 
@@ -3190,6 +3251,7 @@ void MainWindow::on_actionUngroup_triggered()
  */
 void MainWindow::on_actionMove_to_group_triggered()
 {
+    const ProjectPtr project = requireProject();
     bool flag = false;
     MoveToGroup mov(this);
     if (mov.valid)
@@ -3223,7 +3285,7 @@ void MainWindow::on_actionMove_to_group_triggered()
                         SVObjects[i]->InGroup = Group;
 
                 RefreshObjects();
-                isFileDirty = true;
+                project->fileState().isFileDirty = true;
             }
             else
             {
@@ -3368,6 +3430,7 @@ void MainWindow::on_action16x_triggered()
  */
 void MainWindow::on_actionRescale_by_triggered()
 {
+    const ProjectPtr project = requireProject();
     bool ok;
     FilterKeys = false;
 
@@ -3376,7 +3439,7 @@ void MainWindow::on_actionRescale_by_triggered()
     if (ok)
     {
         gl3widget->Resize(static_cast<float>(d));
-        isFileDirty = true;
+        project->fileState().isFileDirty = true;
         UpdateGL();
     }
     else
@@ -3423,6 +3486,7 @@ void MainWindow::wheelEvent(QWheelEvent *event)
  */
 void MainWindow::on_actionScale_Grid_Colour_triggered()
 {
+    const ProjectPtr project = requireProject();
     FilterKeys = false;
     QColor newColor = QColorDialog::getColor(QColor(colorGridRed, colorGridGreen, colorGridBlue));
     FilterKeys = true;
@@ -3433,7 +3497,7 @@ void MainWindow::on_actionScale_Grid_Colour_triggered()
         colorGridRed = newColor.red();
         colorGridGreen = newColor.green();
         colorGridBlue = newColor.blue();
-        isFileDirty = true;
+        project->fileState().isFileDirty = true;
     }
 
     UpdateGL();
@@ -3445,6 +3509,7 @@ void MainWindow::on_actionScale_Grid_Colour_triggered()
  */
 void MainWindow::on_actionMinor_Grid_Colour_triggered()
 {
+    const ProjectPtr project = requireProject();
     FilterKeys = false;
     QColor newColor = QColorDialog::getColor(QColor(colorGridMinorRed, colorGridMinorGreen, colorGridMinorBlue));
     FilterKeys = true;
@@ -3455,7 +3520,7 @@ void MainWindow::on_actionMinor_Grid_Colour_triggered()
         colorGridMinorRed = newColor.red();
         colorGridMinorGreen = newColor.green();
         colorGridMinorBlue = newColor.blue();
-        isFileDirty = true;
+        project->fileState().isFileDirty = true;
     }
 
     UpdateGL();
@@ -4442,8 +4507,9 @@ void MainWindow::on_actionClear_Scale_Markers_triggered()
  **/
 void MainWindow::on_actionExport_as_OBJ_triggered()
 {
-    QString cpath = fname;
-    cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
+    const ProjectPtr project = requireProject();
+    QString cpath = project->fileState().fileName;
+    cpath = project->fileState().fileName.left(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")));
     FilterKeys = false;
 
     QString objPath = QFileDialog::getSaveFileName(this, tr("Export as OBJ"),
@@ -4548,8 +4614,9 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
  */
 void MainWindow::on_actionExport_as_FBX_triggered()
 {
-    QString cpath = fname;
-    cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
+    const ProjectPtr project = requireProject();
+    QString cpath = project->fileState().fileName;
+    cpath = project->fileState().fileName.left(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")));
     FilterKeys = false;
 
     QString fbxPath = QFileDialog::getSaveFileName(this, tr("Export as FBX File"),
@@ -4662,8 +4729,9 @@ void MainWindow::on_actionExport_as_FBX_triggered()
  **/
 void MainWindow::on_actionExport_as_Blend_triggered()
 {
-    QString cpath = fname;
-    cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
+    const ProjectPtr project = requireProject();
+    QString cpath = project->fileState().fileName;
+    cpath = project->fileState().fileName.left(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")));
     FilterKeys = false;
 
     QString blendPath = QFileDialog::getSaveFileName(this, tr("Export as Blender File"),

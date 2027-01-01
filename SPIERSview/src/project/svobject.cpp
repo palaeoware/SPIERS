@@ -461,7 +461,7 @@ void SVObject::applyQueuedSlices()
     queuedSlices.clear();
     if (changedSlices.isEmpty()) return;
 
-    isFileDirty = true;
+    m_project.fileState().isFileDirty = true;
     if (isDrawnFromSlabs())
     {
         updateSurface(changedSlices);

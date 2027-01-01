@@ -53,6 +53,10 @@ struct ProjectFileState
     bool containsNonPresurfaced = false; /// A piece holds slices to surface
     bool isVaxmlMode = false;            /// Opened from a VAXML file or a finalised SPVF: the surfaces are all there is
     QString stlHash;                     /// What the VAXML reader worked out over the STL files it read
+    QString fileName;                    /// The file open (while saving a finalised file, briefly the file written)
+    QString currentFile;                 /// The SPV file being processed at the moment (never set today)
+    bool isFileDirty = false;            /// Changed since opened or saved: closing asks about saving
+    bool isFileLoaded = false;           /// An object has been drawn
 };
 
 /**

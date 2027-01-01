@@ -23,6 +23,8 @@
 #include <QEvent>
 #include <QKeyEvent>
 
+class MainWindow;
+
 class main : public QApplication
 {
     Q_OBJECT
@@ -53,6 +55,18 @@ public:
      * @note This is a macOS only flag
      */
     QString receivedFileName;
+
+    /**
+     * @brief The file to open at start, from the command line or a FileOpen event
+     * @note This is a macOS only value
+     */
+    QString fname;
+
+    /**
+     * @brief The window, once made: a file opened later starts another copy if it has a file
+     * @note This is a macOS only value
+     */
+    MainWindow *window = nullptr;
 };
 
 #endif // MAIN_H
