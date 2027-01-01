@@ -121,11 +121,6 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags f)
             return m_mlInterface->dumpFeaturesToByteArray();
         });
     }
-    // A segment image that cannot be read: the user may fix the file before it is read again
-    setSegmentImageLoadFailedHandler([this](const QString &file)
-    {
-        QMessageBox::warning(this, "Problem opening file", "Couldn't load segment image, oh dear!  " + file + "\nWill try again - perhaps you can fix the file?");
-    });
     setupUi(this);
     mainToolboxPanel->setMainWindow(this);
     masksPanel->setMainWindow(this);

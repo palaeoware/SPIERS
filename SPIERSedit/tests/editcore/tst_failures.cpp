@@ -31,6 +31,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QMessageBox>
 #include <QScopeGuard>
 #include <QTest>
@@ -464,6 +465,84 @@ void TestFailures::sourceImageReadFailureCanBeRetriedOrSkipped()
     Harness::gotoSlice(2);
     QCOMPARE(seen.size(), 2);
     QVERIFY(!sourceImageIsBlank());
+}
+
+/**
+ *
+ * A segment image that cannot be read, or is not the slice's size, asks as a
+ * masks or locks file does: Retry now reads it again, Continue without it
+ * shows a blank segment that is never written over the file. It used to show
+ * a warning and read again in a loop until the file read, with no way out.
+ *
+ **/
+void TestFailures::segmentImageReadFailureCanBeRetriedOrSkipped()
+{
+    const QString bmp = workingFile(QStringLiteral("s1_"), 2, QStringLiteral(".bmp"));
+    const QString png = workingFile(QStringLiteral("s1_"), 2, QStringLiteral(".png"));
+    const QString path = QFile::exists(bmp) ? bmp : png;
+    QVERIFY(QFile::exists(path));
+    const QByteArray original = fileContents(path);
+    const auto restoreSegment = qScopeGuard([path, original]()
+    {
+        writeFile(path, original);
+        clearSliceCache(*requireProject());
+    });
+    const ProjectGeometry geometry = requireProject()->geometry();
+    const auto segmentImage = [&geometry](int size, int value)
+    {
+        QImage image(size < 0 ? geometry.fwidth : size, size < 0 ? geometry.fheight : size, QImage::Format_Indexed8);
+        QVector<QRgb> grey(256);
+        for (int i = 0; i < 256; i++) grey[i] = qRgb(i, i, i);
+        image.setColorTable(grey);
+        image.fill(uint(value));
+        return image;
+    };
+    const auto shownGrey = []()
+    {
+        PixelBuffersLocker pixelsLocker(*requireProject());
+        const QImage *grey = requireProject()->greyArrays().value(0);
+        return grey == nullptr ? -1 : int(grey->constScanLine(grey->height() / 2)[grey->width() / 2]);
+    };
+    Harness::gotoSlice(0);
+    QVERIFY(segmentImage(-1, 77).save(path));
+    const QByteArray good = fileContents(path);
+    QStringList seen;
+
+    writeFile(path, QByteArray("not an image"));
+    clearSliceCache(*requireProject());
+    answerNextBox(QStringLiteral("Retry now"), &seen, [path, good]()
+    {
+        writeFile(path, good);
+    });
+    Harness::gotoSlice(2);
+    QCOMPARE(seen.size(), 1);
+    QVERIFY2(seen[0].startsWith(QStringLiteral("Could not read a file: Could not read the segment image")), qPrintable(seen[0]));
+    QCOMPARE(shownGrey(), 77);
+
+    Harness::gotoSlice(0);
+    QVERIFY(segmentImage(3, 50).save(path)); // the wrong size: read as the slice's, it would be read past its end
+    const QByteArray wrongSize = fileContents(path);
+    clearSliceCache(*requireProject());
+    answerNextBox(QStringLiteral("Continue without it"), &seen);
+    Harness::gotoSlice(2);
+    QCOMPARE(seen.size(), 2);
+    QCOMPARE(shownGrey(), 0);
+    {
+        PixelBuffersLocker pixelsLocker(*requireProject());
+        requireProject()->greyArrays().at(0)->fill(200);
+    }
+    requireProject()->segments().at(0)->dirty = true;
+    saveChangedSliceData(*requireProject(), 2);
+    requireProject()->sliceWriter().flush();
+    QCOMPARE(fileContents(path), wrongSize);
+
+    writeFile(path, good);
+    Harness::gotoSlice(0);
+    clearSliceCache(*requireProject());
+    Harness::gotoSlice(2);
+    QCOMPARE(seen.size(), 2); // readable again: no question
+    QCOMPARE(shownGrey(), 77);
+    Harness::gotoSlice(0);
 }
 
 void TestFailures::workingFileReadFailureProtectsTheFile_data()

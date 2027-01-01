@@ -372,7 +372,9 @@ its questions through callbacks (`doPreset()`, `generate()`, `removeAllCacheFile
 as in a new project, leaves the window as it is). Before writing, `writeProjectFile()` calls the handler `MainWindow` sets
 (`setSettingsWriteHandler()` → `captureSettingsForSaving()`), which copies what only the window holds into `Project`;
 the ML features come from `MLInterface` through `setMlFeaturesForSaving()` (`mlFeatureList()` stays the list read from the file).
-An unreadable segment image is reported through `setSegmentImageLoadFailedHandler()` (the warning box, then read again).
+A segment image that cannot be read, or is not the slice's size and one byte a pixel, asks through `retryRead()` as masks and
+locks do (Retry now, or Continue without it: a blank segment, never written over the file); it used to ask again in a loop
+until the file read, with no way out (until 2027).
 Only `app/main.cpp` reaches the window from outside `gui/`. Do not add more.
 
 ## Source layout of MainWindow

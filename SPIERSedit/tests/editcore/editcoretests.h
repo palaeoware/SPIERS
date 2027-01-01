@@ -351,6 +351,7 @@ private slots:
     void directMaskWriteFailureCanBeRetriedOrStopped();
     void segmentFileRenameFailureCanBeRetried();
     void sourceImageReadFailureCanBeRetriedOrSkipped();
+    void segmentImageReadFailureCanBeRetriedOrSkipped();
     void workingFileReadFailureProtectsTheFile_data();
     void workingFileReadFailureProtectsTheFile();
     void unknownMaskNumbersReadAsMaskZero();

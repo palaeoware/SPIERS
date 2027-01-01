@@ -1292,7 +1292,9 @@ void TestProjectLifecycle::machineLearningSettingsAndLayoutFollowTheProject()
 /**
  *
  * A segment image that cannot be read when its slice is shown: the user is
- * told, may fix the file, and it is read again until it loads.
+ * asked (Retry now, or Continue without it), may fix the file, and Retry now
+ * reads it again until it loads. (Until 2027 a warning said it would try
+ * again, with no way out; the Failures suite covers Continue without it.)
  *
  **/
 void TestProjectLifecycle::segmentImageThatFailsToLoadIsRetried()
@@ -1322,7 +1324,7 @@ void TestProjectLifecycle::segmentImageThatFailsToLoadIsRetried()
 
     QStringList lines;
     int warnings = 0;
-    // Answers a warning; with @p repair, the user fixes the file first
+    // Answers the question with Retry now; with @p repair, the user fixes the file first
     const auto answer = [&](bool repair)
     {
         DialogResponder::instance()->pushHandler([ &, repair](QWidget *widget) -> bool
@@ -1339,7 +1341,15 @@ void TestProjectLifecycle::segmentImageThatFailsToLoadIsRetried()
                     repaired.write(good);
                 }
             }
-            box->accept();
+            for (QAbstractButton *button : box->buttons())
+            {
+                if (button->text() == QStringLiteral("Retry now"))
+                {
+                    button->click();
+                    return true;
+                }
+            }
+            box->reject();
             return true;
         });
     };
