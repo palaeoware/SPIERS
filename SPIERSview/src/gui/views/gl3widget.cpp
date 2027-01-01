@@ -317,6 +317,7 @@ void GlWidget::setLightAndShadowUniforms(QOpenGLShaderProgram *shader,
                                           const QVector3D *directions,
                                           const QVector3D *colors)
 {
+    const ProjectPtr project = requireProject();
     shader->setUniformValueArray("lightDirections", directions, lightCount);
     shader->setUniformValueArray("lightColors",     colors,     lightCount);
     shader->setUniformValue("lightCount", lightCount);
@@ -325,19 +326,19 @@ void GlWidget::setLightAndShadowUniforms(QOpenGLShaderProgram *shader,
 
     int castsShadow[3] = {0, 0, 0};
     int packedIndex = 0;
-    castsShadow[packedIndex++] = (mainLightShadows != ShadowMode::None) ? 1 : 0;
-    if (headlightActive)
-        castsShadow[packedIndex++] = (headlightShadows != ShadowMode::None) ? 1 : 0;
-    if (secondaryLightActive)
-        castsShadow[packedIndex++] = (secondaryLightShadows != ShadowMode::None) ? 1 : 0;
+    castsShadow[packedIndex++] = (project->viewSettings().mainLightShadows != ShadowMode::None) ? 1 : 0;
+    if (project->viewSettings().headlightActive)
+        castsShadow[packedIndex++] = (project->viewSettings().headlightShadows != ShadowMode::None) ? 1 : 0;
+    if (project->viewSettings().secondaryLightActive)
+        castsShadow[packedIndex++] = (project->viewSettings().secondaryLightShadows != ShadowMode::None) ? 1 : 0;
 
     shader->setUniformValueArray("lightCastsShadow", castsShadow, 3);
 
     int fboSlot[3] = {0, 0, 0};
     int p = 0;
     fboSlot[p++] = 0;
-    if (headlightActive)      fboSlot[p++] = 1;
-    if (secondaryLightActive) fboSlot[p++] = 2;
+    if (project->viewSettings().headlightActive)      fboSlot[p++] = 1;
+    if (project->viewSettings().secondaryLightActive) fboSlot[p++] = 2;
 
     QMatrix4x4 combinedLightMatrices[3];
     for (int s = 0; s < 3; s++)
@@ -366,12 +367,13 @@ void GlWidget::setLightAndShadowUniforms(QOpenGLShaderProgram *shader,
 // ---------------------------------------------------------------------------
 QOpenGLShaderProgram *GlWidget::selectShader()
 {
-    bool anyHard = (mainLightShadows == ShadowMode::Hard)
-                || (headlightActive      && headlightShadows      == ShadowMode::Hard)
-                || (secondaryLightActive && secondaryLightShadows == ShadowMode::Hard);
-    bool anySoft = (mainLightShadows == ShadowMode::Soft)
-                || (headlightActive      && headlightShadows      == ShadowMode::Soft)
-                || (secondaryLightActive && secondaryLightShadows == ShadowMode::Soft);
+    const ProjectPtr project = requireProject();
+    bool anyHard = (project->viewSettings().mainLightShadows == ShadowMode::Hard)
+                || (project->viewSettings().headlightActive      && project->viewSettings().headlightShadows      == ShadowMode::Hard)
+                || (project->viewSettings().secondaryLightActive && project->viewSettings().secondaryLightShadows == ShadowMode::Hard);
+    bool anySoft = (project->viewSettings().mainLightShadows == ShadowMode::Soft)
+                || (project->viewSettings().headlightActive      && project->viewSettings().headlightShadows      == ShadowMode::Soft)
+                || (project->viewSettings().secondaryLightActive && project->viewSettings().secondaryLightShadows == ShadowMode::Soft);
     if (anySoft) return &lightingShaderProgramPCF;
     if (anyHard) return &lightingShaderProgramShadow;
     return &lightingShaderProgram;
@@ -379,12 +381,13 @@ QOpenGLShaderProgram *GlWidget::selectShader()
 
 QOpenGLShaderProgram *GlWidget::selectOITShader()
 {
-    bool anyHard = (mainLightShadows == ShadowMode::Hard)
-                || (headlightActive      && headlightShadows      == ShadowMode::Hard)
-                || (secondaryLightActive && secondaryLightShadows == ShadowMode::Hard);
-    bool anySoft = (mainLightShadows == ShadowMode::Soft)
-                || (headlightActive      && headlightShadows      == ShadowMode::Soft)
-                || (secondaryLightActive && secondaryLightShadows == ShadowMode::Soft);
+    const ProjectPtr project = requireProject();
+    bool anyHard = (project->viewSettings().mainLightShadows == ShadowMode::Hard)
+                || (project->viewSettings().headlightActive      && project->viewSettings().headlightShadows      == ShadowMode::Hard)
+                || (project->viewSettings().secondaryLightActive && project->viewSettings().secondaryLightShadows == ShadowMode::Hard);
+    bool anySoft = (project->viewSettings().mainLightShadows == ShadowMode::Soft)
+                || (project->viewSettings().headlightActive      && project->viewSettings().headlightShadows      == ShadowMode::Soft)
+                || (project->viewSettings().secondaryLightActive && project->viewSettings().secondaryLightShadows == ShadowMode::Soft);
     if (anySoft) return &oitAccumShaderProgramPCF;
     if (anyHard) return &oitAccumShaderProgramShadow;
     return &oitAccumShaderProgram;
@@ -523,13 +526,13 @@ void GlWidget::paintGL()
 {
     const ProjectPtr project = requireProject();
     // Shadow passes
-    QVector3D mainLightDirection      = GetLightDirection(mainLightXYAngle, mainLightZPos);
-    QVector3D secondaryLightDirection = GetLightDirection(secondaryLightXYAngle, secondaryLightZPos);
-    if (mainLightShadows != ShadowMode::None)
+    QVector3D mainLightDirection      = GetLightDirection(project->viewSettings().mainLightXYAngle, project->viewSettings().mainLightZPos);
+    QVector3D secondaryLightDirection = GetLightDirection(project->viewSettings().secondaryLightXYAngle, project->viewSettings().secondaryLightZPos);
+    if (project->viewSettings().mainLightShadows != ShadowMode::None)
         renderShadowPass(0, mainLightDirection, lightSpaceMatrix[0]);
-    if (headlightActive && headlightShadows != ShadowMode::None)
+    if (project->viewSettings().headlightActive && project->viewSettings().headlightShadows != ShadowMode::None)
         renderShadowPass(1, QVector3D(0.0f, 0.0f, 1.0f), lightSpaceMatrix[1]);
-    if (secondaryLightActive && secondaryLightShadows != ShadowMode::None)
+    if (project->viewSettings().secondaryLightActive && project->viewSettings().secondaryLightShadows != ShadowMode::None)
         renderShadowPass(2, secondaryLightDirection, lightSpaceMatrix[2]);
 
     // Main framebuffer clear
@@ -616,11 +619,11 @@ void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
     QOpenGLShaderProgram *accumShader = selectOITShader();
     bool shadowsActive = (accumShader != &oitAccumShaderProgram);
 
-    QVector3D mainLightDirection      = GetLightDirection(mainLightXYAngle, mainLightZPos);
-    QVector3D mainLightCol            = GetLightColour(mainLightPower - 1, mainLightColour);
-    QVector3D secondaryLightDirection = GetLightDirection(secondaryLightXYAngle, secondaryLightZPos);
-    QVector3D secondaryLightCol       = GetLightColour(secondaryLightPower - 5, secondaryLightColour);
-    QVector3D headlightCol            = GetLightColour(headlightPower - 4, headlightColour);
+    QVector3D mainLightDirection      = GetLightDirection(project->viewSettings().mainLightXYAngle, project->viewSettings().mainLightZPos);
+    QVector3D mainLightCol            = GetLightColour(project->viewSettings().mainLightPower - 1, project->viewSettings().mainLightColour);
+    QVector3D secondaryLightDirection = GetLightDirection(project->viewSettings().secondaryLightXYAngle, project->viewSettings().secondaryLightZPos);
+    QVector3D secondaryLightCol       = GetLightColour(project->viewSettings().secondaryLightPower - 5, project->viewSettings().secondaryLightColour);
+    QVector3D headlightCol            = GetLightColour(project->viewSettings().headlightPower - 4, project->viewSettings().headlightColour);
 
     for (int i = 0; i < project->objects().count(); i++)
     {
@@ -644,8 +647,8 @@ void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
         QVector3D directions[3], colors[3];
         int lightCount = 0;
         directions[lightCount] = mainLightDirection; colors[lightCount] = mainLightCol; lightCount++;
-        if (headlightActive)      { directions[lightCount] = QVector3D(0,0,1); colors[lightCount] = headlightCol; lightCount++; }
-        if (secondaryLightActive) { directions[lightCount] = secondaryLightDirection; colors[lightCount] = secondaryLightCol; lightCount++; }
+        if (project->viewSettings().headlightActive)      { directions[lightCount] = QVector3D(0,0,1); colors[lightCount] = headlightCol; lightCount++; }
+        if (project->viewSettings().secondaryLightActive) { directions[lightCount] = secondaryLightDirection; colors[lightCount] = secondaryLightCol; lightCount++; }
 
         // Roughness
         GLfloat roughness = 0.6f;
@@ -747,11 +750,11 @@ void GlWidget::renderOITCompositePass()
 void GlWidget::DrawObjects(bool rightview, bool halfsize)
 {
     const ProjectPtr project = requireProject();
-    QVector3D mainLightDirection      = GetLightDirection(mainLightXYAngle, mainLightZPos);
-    QVector3D mainLightCol            = GetLightColour(mainLightPower - 1, mainLightColour);
-    QVector3D secondaryLightDirection = GetLightDirection(secondaryLightXYAngle, secondaryLightZPos);
-    QVector3D secondaryLightCol       = GetLightColour(secondaryLightPower - 5, secondaryLightColour);
-    QVector3D headlightCol            = GetLightColour(headlightPower - 4, headlightColour);
+    QVector3D mainLightDirection      = GetLightDirection(project->viewSettings().mainLightXYAngle, project->viewSettings().mainLightZPos);
+    QVector3D mainLightCol            = GetLightColour(project->viewSettings().mainLightPower - 1, project->viewSettings().mainLightColour);
+    QVector3D secondaryLightDirection = GetLightDirection(project->viewSettings().secondaryLightXYAngle, project->viewSettings().secondaryLightZPos);
+    QVector3D secondaryLightCol       = GetLightColour(project->viewSettings().secondaryLightPower - 5, project->viewSettings().secondaryLightColour);
+    QVector3D headlightCol            = GetLightColour(project->viewSettings().headlightPower - 4, project->viewSettings().headlightColour);
 
     Q_UNUSED(halfsize)
 
@@ -799,8 +802,8 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
         QVector3D directions[3], colors[3];
         int lightCount = 0;
         directions[lightCount] = mainLightDirection; colors[lightCount] = mainLightCol; lightCount++;
-        if (headlightActive)      { directions[lightCount] = QVector3D(0,0,1); colors[lightCount] = headlightCol; lightCount++; }
-        if (secondaryLightActive) { directions[lightCount] = secondaryLightDirection; colors[lightCount] = secondaryLightCol; lightCount++; }
+        if (project->viewSettings().headlightActive)      { directions[lightCount] = QVector3D(0,0,1); colors[lightCount] = headlightCol; lightCount++; }
+        if (project->viewSettings().secondaryLightActive) { directions[lightCount] = secondaryLightDirection; colors[lightCount] = secondaryLightCol; lightCount++; }
 
         GLfloat roughness = 0.6f;
         if      (project->objects()[i]->Shininess == 3) roughness = 0.15f;

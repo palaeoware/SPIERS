@@ -38,6 +38,7 @@ private slots:
     void freshProjectHasNoScaleOrBox();
     void freshProjectCountsNoTriangles();
     void freshProjectHasNoPiecesOrObjects();
+    void freshProjectHasTheStartingViewSettings();
     void managerStartsWithNoProject();
     void firstManagerIsTheInstance();
     void freshProjectReplacesTheOld();
@@ -113,6 +114,31 @@ void TestProjectUnit::freshProjectHasNoPiecesOrObjects()
     const Project project;
     QVERIFY(project.spvs().isEmpty());
     QVERIFY(project.objects().isEmpty());
+}
+
+void TestProjectUnit::freshProjectHasTheStartingViewSettings()
+{
+    const Project project;
+    const ProjectViewSettings &settings = project.viewSettings();
+    QVERIFY(!settings.showScaleGrid);
+    QVERIFY(!settings.showMinorGridValues);
+    QVERIFY(settings.showMinorGridLines);
+    QCOMPARE(settings.colorGridRed, 0); // MainWindow's constructor sets the colours
+    QCOMPARE(settings.scaleBallScale, 0.0f);
+    QCOMPARE(settings.scaleMatrix[0], 0.0f);
+    QCOMPARE(settings.mainLightXYAngle, 120);
+    QCOMPARE(settings.mainLightZPos, -20);
+    QCOMPARE(settings.mainLightPower, 5);
+    QCOMPARE(settings.mainLightColour, QColor(Qt::white));
+    QCOMPARE(settings.mainLightShadows, ShadowMode::Soft);
+    QVERIFY(settings.secondaryLightActive);
+    QCOMPARE(settings.secondaryLightXYAngle, 260);
+    QCOMPARE(settings.secondaryLightZPos, -10);
+    QCOMPARE(settings.secondaryLightPower, 4);
+    QCOMPARE(settings.secondaryLightShadows, ShadowMode::None);
+    QVERIFY(!settings.headlightActive);
+    QCOMPARE(settings.headlightPower, 3);
+    QCOMPARE(settings.headlightShadows, ShadowMode::None);
 }
 
 void TestProjectUnit::managerStartsWithNoProject()

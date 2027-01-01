@@ -249,10 +249,10 @@ MainWindow::MainWindow(QWidget *parent)
     project->fileState().containsPresurfaced = false;
     project->fileState().containsNonPresurfaced = false;
 
-    mainLightPower = 5;
-    mainLightColour = Qt::white;
-    mainLightXYAngle = 120;
-    mainLightZPos = -20;
+    project->viewSettings().mainLightPower = 5;
+    project->viewSettings().mainLightColour = Qt::white;
+    project->viewSettings().mainLightXYAngle = 120;
+    project->viewSettings().mainLightZPos = -20;
 
     AnimOutputDir = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
     mainWindowReady = true;
@@ -1306,23 +1306,23 @@ void MainWindow::RefreshUIFromData()
 
     //Lighting UI
     updateLightColourButtons();
-    ui->dialMainLightXY->setValue(mainLightXYAngle);
-    ui->mainLightZ->setValue(mainLightZPos);
-    ui->mainLightPower->setValue(mainLightPower);
-    ui->dialSecondaryLightXY->setValue(secondaryLightXYAngle);
-    ui->secondaryLightZ->setValue(secondaryLightZPos);
-    ui->secondaryLightPower->setValue(secondaryLightPower);
-    if (secondaryLightActive)
+    ui->dialMainLightXY->setValue(project->viewSettings().mainLightXYAngle);
+    ui->mainLightZ->setValue(project->viewSettings().mainLightZPos);
+    ui->mainLightPower->setValue(project->viewSettings().mainLightPower);
+    ui->dialSecondaryLightXY->setValue(project->viewSettings().secondaryLightXYAngle);
+    ui->secondaryLightZ->setValue(project->viewSettings().secondaryLightZPos);
+    ui->secondaryLightPower->setValue(project->viewSettings().secondaryLightPower);
+    if (project->viewSettings().secondaryLightActive)
         ui->chkSecondaryLightActive->setCheckState(Qt::Checked);
     else
         ui->chkSecondaryLightActive->setCheckState(Qt::Unchecked);
-    if (headlightActive)
+    if (project->viewSettings().headlightActive)
         ui->chkHeadlightActive->setCheckState(Qt::Checked);
     else
         ui->chkHeadlightActive->setCheckState(Qt::Unchecked);
 
-    ui->cmbShadowsMain->setCurrentIndex((int)mainLightShadows);
-    ui->cmbShadowsSecondary->setCurrentIndex((int)secondaryLightShadows);
+    ui->cmbShadowsMain->setCurrentIndex((int)project->viewSettings().mainLightShadows);
+    ui->cmbShadowsSecondary->setCurrentIndex((int)project->viewSettings().secondaryLightShadows);
 }
 
 /**
@@ -4350,14 +4350,15 @@ void MainWindow::on_actionLighting_Panel_triggered()
 
 void MainWindow::on_mainLightColourButton_clicked()
 {
+    const ProjectPtr project = requireProject();
     QColor chosen = QColorDialog::getColor(
-        mainLightColour,          // start from the current colour
+        project->viewSettings().mainLightColour,          // start from the current colour
         this,                   // parent — keeps it modal to this window
         "Select Colour"
         );
 
     if (chosen.isValid()) {     // user didn't cancel
-        mainLightColour = chosen;
+        project->viewSettings().mainLightColour = chosen;
         updateLightColourButtons();
         UpdateGL();
     }
@@ -4365,56 +4366,61 @@ void MainWindow::on_mainLightColourButton_clicked()
 
 void MainWindow::updateLightColourButtons()
 {
+    const ProjectPtr project = requireProject();
     ui->mainLightColourButton->setStyleSheet(
         QString("QPushButton { background-color: %1; border: 1px solid #555; border-radius: 4px; }"
                 "QPushButton:hover { border: 2px solid #000; }")
-            .arg(mainLightColour.name(QColor::HexArgb))
+            .arg(project->viewSettings().mainLightColour.name(QColor::HexArgb))
         );
 
     ui->secondaryLightColourButton->setStyleSheet(
         QString("QPushButton { background-color: %1; border: 1px solid #555; border-radius: 4px; }"
                 "QPushButton:hover { border: 2px solid #000; }")
-            .arg(secondaryLightColour.name(QColor::HexArgb))
+            .arg(project->viewSettings().secondaryLightColour.name(QColor::HexArgb))
         );
 
     ui->headlightColourButton->setStyleSheet(
         QString("QPushButton { background-color: %1; border: 1px solid #555; border-radius: 4px; }"
                 "QPushButton:hover { border: 2px solid #000; }")
-            .arg(headlightColour.name(QColor::HexArgb))
+            .arg(project->viewSettings().headlightColour.name(QColor::HexArgb))
         );
 }
 
 void MainWindow::on_dialMainLightXY_valueChanged(int value)
 {
-    mainLightXYAngle = value;
+    const ProjectPtr project = requireProject();
+    project->viewSettings().mainLightXYAngle = value;
     UpdateGL();
 }
 
 
 void MainWindow::on_mainLightZ_valueChanged(int value)
 {
-    mainLightZPos = value;
+    const ProjectPtr project = requireProject();
+    project->viewSettings().mainLightZPos = value;
     UpdateGL();
 }
 
 
 void MainWindow::on_mainLightPower_valueChanged(int value)
 {
-    mainLightPower = value;
+    const ProjectPtr project = requireProject();
+    project->viewSettings().mainLightPower = value;
     UpdateGL();
 }
 
 
 void MainWindow::on_secondaryLightColourButton_clicked()
 {
+    const ProjectPtr project = requireProject();
     QColor chosen = QColorDialog::getColor(
-        secondaryLightColour,          // start from the current colour
+        project->viewSettings().secondaryLightColour,          // start from the current colour
         this,                   // parent — keeps it modal to this window
         "Select Colour"
         );
 
     if (chosen.isValid()) {     // user didn't cancel
-        secondaryLightColour = chosen;
+        project->viewSettings().secondaryLightColour = chosen;
         updateLightColourButtons();
         UpdateGL();
     }
@@ -4422,14 +4428,15 @@ void MainWindow::on_secondaryLightColourButton_clicked()
 
 void MainWindow::on_headlightColourButton_clicked()
 {
+    const ProjectPtr project = requireProject();
     QColor chosen = QColorDialog::getColor(
-        headlightColour,          // start from the current colour
+        project->viewSettings().headlightColour,          // start from the current colour
         this,                   // parent — keeps it modal to this window
         "Select Colour"
         );
 
     if (chosen.isValid()) {     // user didn't cancel
-        headlightColour = chosen;
+        project->viewSettings().headlightColour = chosen;
         updateLightColourButtons();
         UpdateGL();
     }
@@ -4437,58 +4444,65 @@ void MainWindow::on_headlightColourButton_clicked()
 
 void MainWindow::on_dialSecondaryLightXY_valueChanged(int value)
 {
-    secondaryLightXYAngle = value;
+    const ProjectPtr project = requireProject();
+    project->viewSettings().secondaryLightXYAngle = value;
     UpdateGL();
 }
 
 
 void MainWindow::on_secondaryLightZ_valueChanged(int value)
 {
-    secondaryLightZPos = value;
+    const ProjectPtr project = requireProject();
+    project->viewSettings().secondaryLightZPos = value;
     UpdateGL();
 }
 
 
 void MainWindow::on_secondaryLightPower_valueChanged(int value)
 {
-    secondaryLightPower = value;
+    const ProjectPtr project = requireProject();
+    project->viewSettings().secondaryLightPower = value;
     UpdateGL();
 }
 
 void MainWindow::on_headlightPower_valueChanged(int value)
 {
-    headlightPower = value;
+    const ProjectPtr project = requireProject();
+    project->viewSettings().headlightPower = value;
     //qDebug()<<"Headlightpower now "<<headlightPower;
     UpdateGL();
 }
 
 void MainWindow::on_chkSecondaryLightActive_stateChanged(int newState)
 {
+    const ProjectPtr project = requireProject();
     //qDebug()<<"HERE sec"<<newState;
-    secondaryLightActive = (newState == Qt::Checked);
+    project->viewSettings().secondaryLightActive = (newState == Qt::Checked);
     UpdateGL();
 }
 
 
 void MainWindow::on_chkHeadlightActive_stateChanged(int newState)
 {
+    const ProjectPtr project = requireProject();
     //qDebug()<<"HERE headlight"<<newState;;
-    headlightActive = (newState == Qt::Checked);
+    project->viewSettings().headlightActive = (newState == Qt::Checked);
     UpdateGL();
 }
 
 void MainWindow::on_cmbShadowsMain_currentIndexChanged(int index)
 {
+    const ProjectPtr project = requireProject();
     switch (index)
     {
     case 0:
-        mainLightShadows = ShadowMode::None;
+        project->viewSettings().mainLightShadows = ShadowMode::None;
         break;
     case 1:
-        mainLightShadows = ShadowMode::Hard;
+        project->viewSettings().mainLightShadows = ShadowMode::Hard;
         break;
     case 2:
-        mainLightShadows = ShadowMode::Soft;
+        project->viewSettings().mainLightShadows = ShadowMode::Soft;
         break;
     }
     UpdateGL();
@@ -4497,16 +4511,17 @@ void MainWindow::on_cmbShadowsMain_currentIndexChanged(int index)
 
 void MainWindow::on_cmbShadowsSecondary_currentIndexChanged(int index)
 {
+    const ProjectPtr project = requireProject();
     switch (index)
     {
     case 0:
-        secondaryLightShadows = ShadowMode::None;
+        project->viewSettings().secondaryLightShadows = ShadowMode::None;
         break;
     case 1:
-        secondaryLightShadows = ShadowMode::Hard;
+        project->viewSettings().secondaryLightShadows = ShadowMode::Hard;
         break;
     case 2:
-        secondaryLightShadows = ShadowMode::Soft;
+        project->viewSettings().secondaryLightShadows = ShadowMode::Soft;
         break;
     }
     //qDebug()<<"Secondary shadow mode = "<<secondaryLightShadows;

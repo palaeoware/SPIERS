@@ -1286,21 +1286,21 @@ void SPVReader::version6Plus(QString filename)
 
     if (!(in.atEnd())) //lighting block
     {
-        in >> mainLightXYAngle;
-        in >> mainLightZPos;
-        in >> mainLightPower;
-        in >> mainLightColour;
-        in >> secondaryLightActive;
-        in >> headlightActive;
-        in >> secondaryLightXYAngle;
-        in >> secondaryLightZPos;
-        in >> secondaryLightPower;
-        in >> secondaryLightColour;
-        in >> headlightPower;
-        in >> headlightColour;
-        in >> mainLightShadows;
-        in >> secondaryLightShadows;
-        in >> headlightShadows;
+        in >> m_project.viewSettings().mainLightXYAngle;
+        in >> m_project.viewSettings().mainLightZPos;
+        in >> m_project.viewSettings().mainLightPower;
+        in >> m_project.viewSettings().mainLightColour;
+        in >> m_project.viewSettings().secondaryLightActive;
+        in >> m_project.viewSettings().headlightActive;
+        in >> m_project.viewSettings().secondaryLightXYAngle;
+        in >> m_project.viewSettings().secondaryLightZPos;
+        in >> m_project.viewSettings().secondaryLightPower;
+        in >> m_project.viewSettings().secondaryLightColour;
+        in >> m_project.viewSettings().headlightPower;
+        in >> m_project.viewSettings().headlightColour;
+        in >> m_project.viewSettings().mainLightShadows;
+        in >> m_project.viewSettings().secondaryLightShadows;
+        in >> m_project.viewSettings().headlightShadows;
     }
     //qDebug() << "[Where I'm I?] In version6Plus calling fixKeyCodeData();";
     fixKeyCodeData();

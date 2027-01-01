@@ -195,12 +195,12 @@ QStringList dumpView()
     lines << QStringLiteral("scale ball colour %1 %2 %3, defaultClipAngle %4")
           .arg(project->viewSettings().scaleBallColour[0]).arg(project->viewSettings().scaleBallColour[1]).arg(project->viewSettings().scaleBallColour[2]).arg(rounded(defaultClipAngle));
     lines << QStringLiteral("main light angle %1, z %2, power %3, colour %4, shadows %5")
-          .arg(mainLightXYAngle).arg(mainLightZPos).arg(mainLightPower).arg(mainLightColour.name()).arg(static_cast<int>(mainLightShadows));
+          .arg(project->viewSettings().mainLightXYAngle).arg(project->viewSettings().mainLightZPos).arg(project->viewSettings().mainLightPower).arg(project->viewSettings().mainLightColour.name()).arg(static_cast<int>(project->viewSettings().mainLightShadows));
     lines << QStringLiteral("secondary light %1, angle %2, z %3, power %4, colour %5, shadows %6")
-          .arg(yesNo(secondaryLightActive)).arg(secondaryLightXYAngle).arg(secondaryLightZPos).arg(secondaryLightPower)
-          .arg(secondaryLightColour.name()).arg(static_cast<int>(secondaryLightShadows));
+          .arg(yesNo(project->viewSettings().secondaryLightActive)).arg(project->viewSettings().secondaryLightXYAngle).arg(project->viewSettings().secondaryLightZPos).arg(project->viewSettings().secondaryLightPower)
+          .arg(project->viewSettings().secondaryLightColour.name()).arg(static_cast<int>(project->viewSettings().secondaryLightShadows));
     lines << QStringLiteral("headlight %1, power %2, colour %3, shadows %4")
-          .arg(yesNo(headlightActive)).arg(headlightPower).arg(headlightColour.name()).arg(static_cast<int>(headlightShadows));
+          .arg(yesNo(project->viewSettings().headlightActive)).arg(project->viewSettings().headlightPower).arg(project->viewSettings().headlightColour.name()).arg(static_cast<int>(project->viewSettings().headlightShadows));
     lines << QStringLiteral("linkName = %1, currentfile = %2, isFirstObject = %3, nextActualDlist = %4, validprogbar = %5")
           .arg(mainWindow->linkName(), neutral(QDir::fromNativeSeparators(project->fileState().currentFile)), yesNo(project->geometry().isFirstObject)).arg(nextActualDlist).arg(yesNo(validprogbar));
     const Ui::MainWindow *ui = mainWindow->ui;

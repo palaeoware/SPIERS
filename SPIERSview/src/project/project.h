@@ -23,6 +23,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <QColor>
+
 class SPV;
 class SVObject;
 
@@ -95,8 +97,16 @@ struct ProjectTriangleCounts
 
 /**
  *
+ * How a light casts shadows. Saved in SPV files as an int.
+ *
+ **/
+enum ShadowMode { None = 0, Hard = 1, Soft = 2};
+
+/**
+ *
  * How the model is shown, as the SPV file saves it with the model: the
- * background and scale grid colours, the grid switches and the scale ball.
+ * background and scale grid colours, the grid switches, the scale ball and
+ * the lighting.
  * MainWindow's constructor sets the colours and the ball's matrix; opening a
  * file that holds them sets them again.
  *
@@ -118,6 +128,22 @@ struct ProjectViewSettings
     float scaleBallScale = 0.0f;      /// Size of the scale ball
     float scaleMatrix[16] = {};       /// Where the scale ball sits
     int scaleBallColour[3] = {};      /// Colour of the scale ball
+
+    int mainLightXYAngle = 120;                          /// Main light: angle around the view, height, power, colour, shadows
+    int mainLightZPos = -20;
+    int mainLightPower = 5;
+    QColor mainLightColour = Qt::white;
+    ShadowMode mainLightShadows = ShadowMode::Soft;
+    bool secondaryLightActive = true;                    /// Secondary light: on, angle, height, power, colour, shadows
+    int secondaryLightXYAngle = 260;
+    int secondaryLightZPos = -10;
+    int secondaryLightPower = 4;
+    QColor secondaryLightColour = Qt::white;
+    ShadowMode secondaryLightShadows = ShadowMode::None;
+    bool headlightActive = false;                        /// Headlight: on, power, colour; it casts no shadows
+    int headlightPower = 3;
+    QColor headlightColour = Qt::white;
+    ShadowMode headlightShadows = ShadowMode::None;
 };
 
 /**

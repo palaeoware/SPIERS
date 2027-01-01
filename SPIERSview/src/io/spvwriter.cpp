@@ -288,21 +288,21 @@ void SPVWriter::writeSPV(bool withPolydata)
 
     //lighting block
 
-    out << mainLightXYAngle;
-    out << mainLightZPos;
-    out << mainLightPower;
-    out << mainLightColour;
-    out << secondaryLightActive;
-    out << headlightActive;
-    out << secondaryLightXYAngle;
-    out << secondaryLightZPos;
-    out << secondaryLightPower;
-    out << secondaryLightColour;
-    out << headlightPower;
-    out << headlightColour;
-    out << mainLightShadows;
-    out << secondaryLightShadows;
-    out << headlightShadows;
+    out << m_project.viewSettings().mainLightXYAngle;
+    out << m_project.viewSettings().mainLightZPos;
+    out << m_project.viewSettings().mainLightPower;
+    out << m_project.viewSettings().mainLightColour;
+    out << m_project.viewSettings().secondaryLightActive;
+    out << m_project.viewSettings().headlightActive;
+    out << m_project.viewSettings().secondaryLightXYAngle;
+    out << m_project.viewSettings().secondaryLightZPos;
+    out << m_project.viewSettings().secondaryLightPower;
+    out << m_project.viewSettings().secondaryLightColour;
+    out << m_project.viewSettings().headlightPower;
+    out << m_project.viewSettings().headlightColour;
+    out << m_project.viewSettings().mainLightShadows;
+    out << m_project.viewSettings().secondaryLightShadows;
+    out << m_project.viewSettings().headlightShadows;
 
 
     // Show saved message
