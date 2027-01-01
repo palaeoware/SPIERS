@@ -18,11 +18,8 @@
 
 MainWindow *mainWindow;
 
-bool validprogbar;
 
 
-float defaultClipAngle;
 
-int nextActualDlist = 1;
 
 

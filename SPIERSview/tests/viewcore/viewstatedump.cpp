@@ -192,8 +192,8 @@ QStringList dumpView()
           .arg(project->viewSettings().colorBackgroundRed).arg(project->viewSettings().colorBackgroundGreen).arg(project->viewSettings().colorBackgroundBlue)
           .arg(project->viewSettings().colorGridRed).arg(project->viewSettings().colorGridGreen).arg(project->viewSettings().colorGridBlue)
           .arg(project->viewSettings().colorGridMinorRed).arg(project->viewSettings().colorGridMinorGreen).arg(project->viewSettings().colorGridMinorBlue);
-    lines << QStringLiteral("scale ball colour %1 %2 %3, defaultClipAngle %4")
-          .arg(project->viewSettings().scaleBallColour[0]).arg(project->viewSettings().scaleBallColour[1]).arg(project->viewSettings().scaleBallColour[2]).arg(rounded(defaultClipAngle));
+    lines << QStringLiteral("scale ball colour %1 %2 %3")
+          .arg(project->viewSettings().scaleBallColour[0]).arg(project->viewSettings().scaleBallColour[1]).arg(project->viewSettings().scaleBallColour[2]);
     lines << QStringLiteral("main light angle %1, z %2, power %3, colour %4, shadows %5")
           .arg(project->viewSettings().mainLightXYAngle).arg(project->viewSettings().mainLightZPos).arg(project->viewSettings().mainLightPower).arg(project->viewSettings().mainLightColour.name()).arg(static_cast<int>(project->viewSettings().mainLightShadows));
     lines << QStringLiteral("secondary light %1, angle %2, z %3, power %4, colour %5, shadows %6")
@@ -201,8 +201,8 @@ QStringList dumpView()
           .arg(project->viewSettings().secondaryLightColour.name()).arg(static_cast<int>(project->viewSettings().secondaryLightShadows));
     lines << QStringLiteral("headlight %1, power %2, colour %3, shadows %4")
           .arg(yesNo(project->viewSettings().headlightActive)).arg(project->viewSettings().headlightPower).arg(project->viewSettings().headlightColour.name()).arg(static_cast<int>(project->viewSettings().headlightShadows));
-    lines << QStringLiteral("linkName = %1, currentfile = %2, isFirstObject = %3, nextActualDlist = %4, validprogbar = %5")
-          .arg(mainWindow->linkName(), neutral(QDir::fromNativeSeparators(project->fileState().currentFile)), yesNo(project->geometry().isFirstObject)).arg(nextActualDlist).arg(yesNo(validprogbar));
+    lines << QStringLiteral("linkName = %1, currentfile = %2, isFirstObject = %3")
+          .arg(mainWindow->linkName(), neutral(QDir::fromNativeSeparators(project->fileState().currentFile)), yesNo(project->geometry().isFirstObject));
     const Ui::MainWindow *ui = mainWindow->ui;
     lines << QStringLiteral("quadric reduction %1, show ball %2, save memory %3, auto resurface %4")
           .arg(yesNo(ui->actionQuadric_Fidelity_Reduction->isChecked()), yesNo(ui->actionShow_Ball_2->isChecked()),

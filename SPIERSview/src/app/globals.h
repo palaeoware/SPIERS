@@ -63,12 +63,9 @@ class MainWindow;
 // SPIERSview extrerns
 extern MainWindow *mainWindow;
 
-extern bool validprogbar;
 
 
-extern float defaultClipAngle;
 
-extern int nextActualDlist;
 
 
 #endif // GLOBALS_H

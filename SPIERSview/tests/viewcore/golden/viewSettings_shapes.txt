@@ -1,11 +1,11 @@
 [set]
 [view]
 background 10 20 30, grid 200 100 50, minor grid 40 160 80
-scale ball colour 0 0 0, defaultClipAngle 0.0000
+scale ball colour 0 0 0
 main light angle 200, z -47, power 9, colour #fff0c8, shadows 1
 secondary light no, angle 45, z 48, power 1, colour #b4c8ff, shadows 2
 headlight yes, power 10, colour #fafab4, shadows 0
-linkName = , currentfile = , isFirstObject = no, nextActualDlist = 1, validprogbar = no
+linkName = , currentfile = , isFirstObject = no
 quadric reduction yes, show ball yes, save memory no, auto resurface no
 [on_actionSave_As_triggered]
 saved.spv: 8d73e9313f0d3988 (2497 bytes)
@@ -34,11 +34,11 @@ info comments = (none)
 scale grid = yes, minor values = yes, minor lines = no
 [view]
 background 10 20 30, grid 200 100 50, minor grid 40 160 80
-scale ball colour 0 0 0, defaultClipAngle 0.0000
+scale ball colour 0 0 0
 main light angle 200, z -47, power 9, colour #fff0c8, shadows 1
 secondary light no, angle 45, z 48, power 1, colour #b4c8ff, shadows 2
 headlight yes, power 10, colour #fafab4, shadows 0
-linkName = , currentfile = , isFirstObject = no, nextActualDlist = 1, validprogbar = no
+linkName = , currentfile = , isFirstObject = no
 quadric reduction yes, show ball yes, save memory no, auto resurface no
 [pieces] 1
 piece 0: shapes.spv, version 1010
@@ -74,11 +74,11 @@ info comments = (none)
 scale grid = yes, minor values = yes, minor lines = no
 [view]
 background 10 20 30, grid 200 100 50, minor grid 40 160 80
-scale ball colour 0 0 0, defaultClipAngle 0.0000
+scale ball colour 0 0 0
 main light angle 200, z -47, power 9, colour #fff0c8, shadows 1
 secondary light no, angle 45, z 48, power 1, colour #b4c8ff, shadows 2
 headlight yes, power 10, colour #fafab4, shadows 0
-linkName = , currentfile = , isFirstObject = no, nextActualDlist = 1, validprogbar = no
+linkName = , currentfile = , isFirstObject = no
 quadric reduction yes, show ball yes, save memory no, auto resurface no
 [pieces] 1
 piece 0: shapes.spv, version 11

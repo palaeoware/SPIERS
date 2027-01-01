@@ -363,9 +363,6 @@ void MainWindow::StartTimer_fired()
     project->fileState().fileName = m_startupFileName;
     qDebug() << "[Where I'm I?] In StartTimer_fired | fname = " << project->fileState().fileName;
 
-    //Some General initialisation
-    nextActualDlist = 1;
-
     //Get Filename
     DisableRenderCommands();
 
