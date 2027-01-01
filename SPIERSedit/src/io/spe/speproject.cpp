@@ -228,6 +228,7 @@ SpeData speDataFromProject(Project &project)
     data.ml = project.mlSettings();
     data.mlFeatureList = project.mlFeatureList();
     data.keptChunks = project.keptSpeChunks();
+    data.healthChecks = project.healthChecks();
     for (const Segment *segment : project.segments())
     {
         data.segments.append(speSegment(*segment));
@@ -367,6 +368,7 @@ void applySpeData(Project &project, const SpeData &data, const QString &speFolde
     project.setMlSettings(data.ml);             // setUpGUIFromSettings() shows them
     project.setMlFeatureList(data.mlFeatureList);
     project.setKeptSpeChunks(data.keptChunks);
+    project.setHealthChecks(data.healthChecks);
 }
 
 int dropMasksPastTheLimit(SpeData &data)

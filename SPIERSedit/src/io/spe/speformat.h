@@ -57,6 +57,18 @@
 /// The top bit of a chunk id: a build that does not know the chunk may write it back unchanged
 #define SPE_CHUNK_COPY_SAFE 0x80000000u
 
+/**
+ *
+ * Chunk 1: the checks of the project's files that have run
+ * (SpeData::healthChecks): a quint32 count, then for each its name (QString),
+ * version (qint32), whether it passed (bool) and when it ran (qint64
+ * milliseconds since 1970 UTC, -1 if not known). Written only when a check
+ * has run. Safe to copy: SPIERSedit, of any version, does not make the
+ * problems the checks look for.
+ *
+ **/
+#define SPE_CHUNK_HEALTH_CHECKS (SPE_CHUNK_COPY_SAFE | 1u)
+
 /// Sets @p stream up as the .spe file is written: Qt 4.3 format, little endian
 void setUpSpeStream(QDataStream &stream);
 

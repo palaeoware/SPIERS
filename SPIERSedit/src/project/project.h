@@ -21,6 +21,7 @@
 #include "undo/projectundohistory.h"
 
 #include <QByteArray>
+#include <QDateTime>
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -152,6 +153,23 @@ struct ProjectPanelSettings
     bool histogramSelectedOnly = false; /// Histogram counts only the selected masks
     bool showInfo = false;              /// Info dock
     bool show3DPreview = false;         /// 3D preview dock
+};
+
+/**
+ *
+ * One check of a project's files (the dataset check run when a project not
+ * yet checked opens): which check, which version of it, whether the files
+ * passed (no problem found, or every one fixed) and when it ran. Saved in
+ * the .spe (chunk SPE_CHUNK_HEALTH_CHECKS). A check whose version grows (it
+ * looks for more) runs again on projects checked with an older one.
+ *
+ **/
+struct ProjectHealthCheck
+{
+    QString name;          /// Which check (see io/datasetcheck.h)
+    int version = 0;       /// The version of the check that ran
+    bool passed = false;   /// No problem was left: none found, or every one fixed
+    QDateTime when;        /// When it ran (UTC)
 };
 
 /**
@@ -718,6 +736,10 @@ public:
     QList<SpeChunk> keptSpeChunks() const;
     /// Set the unknown .spe chunks to keep
     void setKeptSpeChunks(const QList<SpeChunk> &chunks);
+    /// The checks of the project's files that have run, as saved in the .spe (including checks this build does not know)
+    QList<ProjectHealthCheck> healthChecks() const;
+    /// Set the checks of the project's files that have run
+    void setHealthChecks(const QList<ProjectHealthCheck> &checks);
 
     /// Get the machine learning settings, as stored in the .spe file
     ProjectMLSettings mlSettings() const;
@@ -878,6 +900,8 @@ private:
     ProjectMLSettings m_mlSettings;
     /// Unknown .spe chunks marked safe to copy, written back on saving
     QList<SpeChunk> m_keptSpeChunks;
+    /// The checks of the project's files that have run (saved in the .spe)
+    QList<ProjectHealthCheck> m_healthChecks;
     /// Files the user went on without when they could not be read (cleaned paths): never written until read again
     QSet<QString> m_unreadableFiles;
     /// Window layout saved in the .spe file

@@ -49,6 +49,7 @@
 #include <QTest>
 #include <QThread>
 #include <QThreadPool>
+#include <QTimeZone>
 #include <QtConcurrent>
 
 namespace {
@@ -155,6 +156,8 @@ private slots:
     void speChunkAreaCutShortKeepsTheRest();
     void speChunkLongerThanTheFileIsIgnored();
     void speFileWithoutChunksClearsKeptChunks();
+    void speHealthChecksChunkIsWrittenOnlyWithChecks();
+    void speHealthChecksAreReadAndNeverKeptAsChunks();
 };
 
 /**
@@ -1733,7 +1736,7 @@ void TestProjectUnit::speChunkAreaIsWrittenOnlyWithChunks()
 {
     SpeData data = sampleSpeData();
     const QByteArray withoutChunks = speBytes(data);
-    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 1, "kept")};
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 101, "kept")};
     const QByteArray withChunks = speBytes(data);
     QVERIFY(withChunks.size() > withoutChunks.size());
     QVERIFY(withChunks.startsWith(withoutChunks));
@@ -1750,11 +1753,11 @@ void TestProjectUnit::speChunkAreaIsWrittenOnlyWithChunks()
 void TestProjectUnit::speChunksSafeToCopyAreKeptOthersSkipped()
 {
     SpeData data = sampleSpeData();
-    data.keptChunks = {chunk(2, "skipped"), chunk(SPE_CHUNK_COPY_SAFE | 1, "kept"), chunk(SPE_CHUNK_COPY_SAFE | 1, "second"),
-                       chunk(SPE_CHUNK_COPY_SAFE | 3, "")
+    data.keptChunks = {chunk(2, "skipped"), chunk(SPE_CHUNK_COPY_SAFE | 101, "kept"), chunk(SPE_CHUNK_COPY_SAFE | 101, "second"),
+                       chunk(SPE_CHUNK_COPY_SAFE | 103, "")
                       };
     const SpeData read = readSpeBytes(speBytes(data));
-    QVERIFY(sameChunks(read.keptChunks, {chunk(SPE_CHUNK_COPY_SAFE | 1, "kept"), chunk(SPE_CHUNK_COPY_SAFE | 3, "")}));
+    QVERIFY(sameChunks(read.keptChunks, {chunk(SPE_CHUNK_COPY_SAFE | 101, "kept"), chunk(SPE_CHUNK_COPY_SAFE | 103, "")}));
     QCOMPARE(read.notes, data.notes);
     QCOMPARE(read.curves.size(), 1);
     QCOMPARE(read.curves[0].points[0].x, data.curves[0].points[0].x);
@@ -1773,7 +1776,7 @@ void TestProjectUnit::speChunkAreaCutShortKeepsTheRest()
 {
     SpeData data = sampleSpeData();
     const QByteArray withoutChunks = speBytes(data);
-    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 1, "first"), chunk(SPE_CHUNK_COPY_SAFE | 2, "second")};
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 101, "first"), chunk(SPE_CHUNK_COPY_SAFE | 102, "second")};
     const QByteArray whole = speBytes(data);
     const qsizetype firstEnds = withoutChunks.size() + 4 + 4 + 4 + 5;
     for (qsizetype length = withoutChunks.size(); length < whole.size(); length++)
@@ -1795,7 +1798,7 @@ void TestProjectUnit::speChunkLongerThanTheFileIsIgnored()
     buffer.open(QIODevice::Append);
     QDataStream out(&buffer);
     setUpSpeStream(out);
-    out << static_cast<quint32>(SPE_CHUNK_AREA_MARKER) << static_cast<quint32>(SPE_CHUNK_COPY_SAFE | 1) << static_cast<quint32>(0x7FFFFFF0);
+    out << static_cast<quint32>(SPE_CHUNK_AREA_MARKER) << static_cast<quint32>(SPE_CHUNK_COPY_SAFE | 101) << static_cast<quint32>(0x7FFFFFF0);
     out.writeRawData("abc", 3);
     buffer.close();
     const SpeData read = readSpeBytes(bytes);
@@ -1813,12 +1816,123 @@ void TestProjectUnit::speFileWithoutChunksClearsKeptChunks()
     QDataStream in(&buffer);
     setUpSpeStream(in);
     SpeData data;
-    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 1, "old")};
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 101, "old")};
     int version = 0;
     QVERIFY(readSpeHeader(in, version));
     data.version = version;
     readSpe(in, data);
     QVERIFY(data.keptChunks.isEmpty());
+}
+
+/// Two checks, one passed, one not, with dates; a third never dated
+static QList<ProjectHealthCheck> sampleHealthChecks()
+{
+    ProjectHealthCheck numbers;
+    numbers.name = QStringLiteral("maskNumbers");
+    numbers.version = 1;
+    numbers.passed = true;
+    numbers.when = QDateTime(QDate(2027, 1, 1), QTime(10, 30), QTimeZone::UTC);
+    ProjectHealthCheck sizes;
+    sizes.name = QStringLiteral("workingFileSizes");
+    sizes.version = 3;
+    sizes.passed = false;
+    sizes.when = QDateTime(QDate(2026, 12, 31), QTime(23, 59, 58, 7), QTimeZone::UTC);
+    ProjectHealthCheck future;
+    future.name = QStringLiteral("aCheckOfALaterBuild");
+    future.version = 9;
+    return {numbers, sizes, future};
+}
+
+/// Whether @p left and @p right hold the same checks in the same order
+static bool sameHealthChecks(const QList<ProjectHealthCheck> &left, const QList<ProjectHealthCheck> &right)
+{
+    if (left.size() != right.size())
+    {
+        return false;
+    }
+    for (int i = 0; i < left.size(); i++)
+    {
+        if (left[i].name != right[i].name || left[i].version != right[i].version || left[i].passed != right[i].passed || left[i].when != right[i].when)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ *
+ * The checks of the project's files are chunk SPE_CHUNK_HEALTH_CHECKS,
+ * written only when a check has run: a project never checked is written as
+ * before. The chunk is safe to copy.
+ *
+ **/
+void TestProjectUnit::speHealthChecksChunkIsWrittenOnlyWithChecks()
+{
+    SpeData data = sampleSpeData();
+    const QByteArray unchecked = speBytes(data);
+    data.healthChecks = sampleHealthChecks();
+    const QByteArray checked = speBytes(data);
+    QVERIFY(checked.startsWith(unchecked));
+    QDataStream area(checked.mid(unchecked.size()));
+    setUpSpeStream(area);
+    quint32 marker = 0;
+    quint32 id = 0;
+    quint32 length = 0;
+    area >> marker >> id >> length;
+    QCOMPARE(marker, static_cast<quint32>(SPE_CHUNK_AREA_MARKER));
+    QCOMPARE(id, static_cast<quint32>(SPE_CHUNK_HEALTH_CHECKS));
+    QCOMPARE(static_cast<qsizetype>(length), checked.size() - unchecked.size() - 12);
+    QVERIFY((SPE_CHUNK_HEALTH_CHECKS & SPE_CHUNK_COPY_SAFE) != 0);
+}
+
+/**
+ *
+ * The checks read back as written (name, version, passed, date to the
+ * millisecond, an undated one undated, checks this build does not know
+ * too), beside kept chunks and never as one; a file without the chunk clears
+ * them; a chunk cut short keeps the checks it holds whole.
+ *
+ **/
+void TestProjectUnit::speHealthChecksAreReadAndNeverKeptAsChunks()
+{
+    SpeData data = sampleSpeData();
+    data.healthChecks = sampleHealthChecks();
+    data.keptChunks = {chunk(SPE_CHUNK_COPY_SAFE | 101, "kept")};
+    const QByteArray bytes = speBytes(data);
+    SpeData read = readSpeBytes(bytes);
+    QVERIFY(sameHealthChecks(read.healthChecks, data.healthChecks));
+    QVERIFY(!read.healthChecks.at(2).when.isValid());
+    QVERIFY(sameChunks(read.keptChunks, data.keptChunks));
+    QCOMPARE(speBytes(read), bytes);
+
+    QBuffer buffer;
+    const QByteArray withoutChecks = speBytes(sampleSpeData());
+    buffer.setData(withoutChecks);
+    buffer.open(QIODevice::ReadOnly);
+    QDataStream in(&buffer);
+    setUpSpeStream(in);
+    int version = 0;
+    QVERIFY(readSpeHeader(in, version));
+    read.version = version;
+    readSpe(in, read);
+    QVERIFY(read.healthChecks.isEmpty());
+
+    // The payload cut inside the second check (the chunk's length says so): the first is kept
+    SpeData one = sampleSpeData();
+    one.healthChecks = {sampleHealthChecks().at(0)};
+    const qsizetype firstCheckEnds = speBytes(one).size();
+    SpeData two = sampleSpeData();
+    two.healthChecks = sampleHealthChecks().mid(0, 2);
+    QByteArray cut = speBytes(two);
+    const qsizetype lengthAt = speBytes(sampleSpeData()).size() + 8;
+    const qsizetype cutLength = firstCheckEnds - lengthAt - 4 + 6;
+    QDataStream patch(&cut, QIODevice::ReadWrite);
+    setUpSpeStream(patch);
+    patch.device()->seek(lengthAt);
+    patch << static_cast<quint32>(cutLength);
+    cut.truncate(lengthAt + 4 + cutLength);
+    QVERIFY(sameHealthChecks(readSpeBytes(cut).healthChecks, one.healthChecks));
 }
 
 /**

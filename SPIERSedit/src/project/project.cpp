@@ -930,6 +930,18 @@ void Project::setKeptSpeChunks(const QList<SpeChunk> &chunks)
     m_keptSpeChunks = chunks;
 }
 
+QList<ProjectHealthCheck> Project::healthChecks() const
+{
+    QReadLocker locker(&m_viewLock);
+    return m_healthChecks;
+}
+
+void Project::setHealthChecks(const QList<ProjectHealthCheck> &checks)
+{
+    QWriteLocker locker(&m_viewLock);
+    m_healthChecks = checks;
+}
+
 ProjectMLSettings Project::mlSettings() const
 {
     QReadLocker locker(&m_viewLock);
@@ -1062,6 +1074,7 @@ void Project::clearLocked(QList<Segment *> *segments, QList<Mask *> *maskSetting
     m_sampleArraySize = 0;
     m_mlFeatureList.clear();
     m_keptSpeChunks.clear();
+    m_healthChecks.clear();
     m_unreadableFiles.clear();
     m_mlSettings = ProjectMLSettings();
     m_windowLayout.clear();

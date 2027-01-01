@@ -460,13 +460,16 @@ The current `.spe` format lives in `io/spe/`:
   table, `TAIL_FIELDS`: each entry writes, reads and says what a file that ends before it means (`absent`; none:
   the value is kept). The table is closed: new data goes in a chunk (below), never in a new entry.
 - The chunk area follows the tail when there are chunks: `SPE_CHUNK_AREA_MARKER`, then chunks (quint32 id, quint32
-  length, bytes) to the end of the file. No chunk is known yet. Unknown chunks whose id has `SPE_CHUNK_COPY_SAFE` set
+  length, bytes) to the end of the file. One chunk is known: `SPE_CHUNK_HEALTH_CHECKS` (copy-safe;
+  `SpeData::healthChecks`, `Project::healthChecks()`): the checks of the project's files that have run, each a
+  `ProjectHealthCheck` (name, version, passed, when). Checks this build does not know are kept as read. Unknown chunks whose id has `SPE_CHUNK_COPY_SAFE` set
   are kept (`SpeData::keptChunks`, `Project::keptSpeChunks()`) and written back; the others are skipped. Reading
   stops quietly at anything that is not a whole chunk. The unit tests (`tst_projectunit`, `spe*`) build
   `speformat.cpp` without widgets: it may use the project's value types (`project.h`), but never `requireProject()`,
-  `Segment`/`Curve` objects or widgets. The first real chunk must also change `writeChunks()` (it writes nothing
-  while `keptChunks` is empty) and be read in `readChunks()` before the copy-safe branch, so it never lands in
-  `keptChunks`.
+  `Segment`/`Curve` objects or widgets. A new known chunk is written in `writeChunks()` (which writes the area only
+  when there is a chunk to write) and read in `readChunks()` before the copy-safe branch, so it never lands in
+  `keptChunks`; reset its field at the start of `readChunks()`, so a file without it clears it. Tests use ids from
+  101 up for unknown chunks.
 - `speproject.h/.cpp`: `speDataFromProject()` and `applySpeData()`, between `SpeData` and `Project`.
   `readProjectFile()` reads over the project as it is (`speDataFromProject()` first), so a field an older file does
   not reach keeps its value, as it always did.
