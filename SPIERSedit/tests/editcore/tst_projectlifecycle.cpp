@@ -4161,3 +4161,52 @@ void TestProjectLifecycle::importChecksTheCopyBeforeTheOpenProjectCloses()
     const QByteArray numbers = stored.size() == pixels ? stored : qUncompress(stored);
     QCOMPARE(static_cast<int>(static_cast<uchar>(numbers.at(0))), 1);
 }
+
+/**
+ *
+ * An output object that names a mask, segment or curve the project does not
+ * have (a damaged or hand-edited .spe) neither crashes the Output panel nor
+ * its selection: the row names the missing one by its number, and selecting
+ * the object selects the components that exist. (The panel read past the end
+ * of the list until 2027.)
+ *
+ **/
+void TestProjectLifecycle::outputObjectWithMissingComponentsDoesNotCrash()
+{
+    DatasetSpec spec;
+    spec.name = QStringLiteral("lifecycle_missing_components");
+    spec.slices = 2;
+    spec.seed = 61;
+    QString error;
+    QVERIFY2(Harness::createProject(spec, 1, &error), qPrintable(error));
+    const ProjectPtr project = requireProject();
+    QVERIFY(!project->outputObjects().isEmpty());
+    OutputObject *object = project->outputObjects().first();
+    object->componentMasks = {0, 200};
+    object->componentSegments = {0, 50};
+    object->curveComponents = {30};
+
+    MainWindow *window = Harness::window();
+    window->outputObjectsPanel->refresh();
+    Harness::processEvents();
+    QTreeWidget *tree = window->outputObjectsPanel->outputObjectsTreeWidget;
+    QVERIFY(tree->topLevelItemCount() > 0);
+    const QString tip = tree->topLevelItem(0)->toolTip(0);
+    QVERIFY2(tip.contains(QStringLiteral("Mask: 200 (not in this project)")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Segment: 50 (not in this project)")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Curve: 30 (not in this project)")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Mask: ") + project->maskSettings().first()->name), qPrintable(tip));
+
+    tree->clearSelection();
+    tree->topLevelItem(0)->setSelected(true);
+    Harness::processEvents();
+    QVERIFY(window->masksPanel->item(0)->isSelected());
+    QVERIFY(window->segmentsPanel->item(0)->isSelected());
+
+    tree->clearSelection();
+    object->componentMasks = {0};
+    object->componentSegments = {0};
+    object->curveComponents.clear();
+    window->outputObjectsPanel->refresh();
+    Harness::processEvents();
+}

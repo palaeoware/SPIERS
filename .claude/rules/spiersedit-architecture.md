@@ -361,8 +361,9 @@ version when a check looks for more, and projects checked before are asked again
 - File > New records every check passed: it made every working file itself.
 - zlib decompresses in 256 KB pieces: a separate zlib if `spierseditsources.pri` finds one (`SPIERS_ZLIB_SYSTEM`),
   else Qt's own copy (`QT += zlib-private`, `SPIERS_ZLIB_QT`), else `qUncompress()`. Only the Windows routes are built so far.
-- Output objects come from the `.spe` with the masks, so they never name an unknown number. (An output object that
-  names a mask the project does not have reads past the mask list in `OutputObjectsPanel::refreshItem()`.)
+- Output objects come from the `.spe` with the masks, so they never name an unknown number. One that names a mask,
+  segment or curve the project does not have (a damaged or hand-edited `.spe`) is shown by number in the Output panel
+  and skipped when selecting its components (it read past the lists until 2027).
 
 ## Source folders
 

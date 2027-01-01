@@ -44,6 +44,7 @@ private slots:
     void notesFollowTheProject();
     void machineLearningSettingsAndLayoutFollowTheProject();
     void importChecksTheCopyBeforeTheOpenProjectCloses();
+    void outputObjectWithMissingComponentsDoesNotCrash();
     void segmentImageThatFailsToLoadIsRetried();
     void fileNotesFollowTheProject();
     void sampleArrayFollowsTheProject();
