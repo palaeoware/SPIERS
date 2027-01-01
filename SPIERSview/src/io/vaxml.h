@@ -29,6 +29,8 @@
 #include "io/vaxmlgroup.h"
 #include "io/vaxmlobject.h"
 
+class Project;
+
 /**
  * @brief The VAXML class
  * Provides read and write functions for VAXML and stl interface
@@ -36,6 +38,8 @@
 class VAXML
 {
 public:
+    explicit VAXML(Project &project);
+
 
     //header info
     float matrix[16];
@@ -53,8 +57,6 @@ public:
     QStringList provenance;
     QStringList reference;
     QStringList specimen;
-
-    VAXML();
     ~VAXML();
     bool readSPVF(QString fname); //yes, in VAXML, as it's a bodged VAXML import really
     bool readVAXML(QString fname);
@@ -67,6 +69,8 @@ private:
     int findGroupFromName(SPV *spv, QString name);
     int convTrans(float t);
     QString encode(QString text);
+
+    Project &m_project;
 };
 
 #endif // VAXML_H

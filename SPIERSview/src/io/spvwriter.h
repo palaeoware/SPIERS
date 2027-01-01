@@ -19,14 +19,18 @@
 #define SPVWRITER_H
 
 
+class Project;
+
 class SPVWriter
 {
 public:
-    SPVWriter();
+    explicit SPVWriter(Project &project);
     void writeFile(bool);
     void writeFinalised();
 
 private:
+    Project &m_project;
+
     void writeSPV(bool withPolydata);
 };
 

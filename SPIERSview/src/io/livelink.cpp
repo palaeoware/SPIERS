@@ -24,6 +24,7 @@
 #include "io/spvreader.h"
 #include "project/svobject.h"
 #include "ui_mainwindow.h"
+#include "project/projectmanager.h"
 
 #include <QApplication>
 #include <QLocalSocket>
@@ -166,6 +167,7 @@ SVObject *LiveLink::linkedObject(int entry) const
  **/
 bool LiveLink::load(const LinkLoad &message)
 {
+    const ProjectPtr project = requireProject();
     SPV *old = SPVs.contains(m_piece) ? m_piece : nullptr;
     const bool isFirst = SVObjects.isEmpty();
 
@@ -198,7 +200,7 @@ bool LiveLink::load(const LinkLoad &message)
     };
 
     SPV *piece = nullptr;
-    SPVReader reader;
+    SPVReader reader(*project);
     reader.objectsMade = [&](SPV *made)
     {
         // Before they are surfaced, so that filters are in at once

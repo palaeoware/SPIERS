@@ -31,6 +31,7 @@
 #include "app/globals.h"
 #include "ui_mainwindow.h"
 #include "../SPIERScommon/src/netmodule.h"
+#include "project/project.h"
 
 
 // ---------------------------------------------------------------------------
@@ -212,7 +213,8 @@ static MeshData loadSTL(const QString &filepath)
 /**
  * @brief VAXML::VAXML
  */
-VAXML::VAXML()
+VAXML::VAXML(Project &project)
+    : m_project(project)
 {
     //set defaults
     version = 1; //default to v1, where export didn't even export a version (doh!)
@@ -310,8 +312,8 @@ bool VAXML::readSPVF(QString fname)
                             if (text.length() == 0) xmlError("invalid (empty) title");
                             if (title.length() > 0) return xmlError("multiple title tags");
                             title = text;
-                            infoTitle.clear();
-                            infoTitle.append(title);
+                            m_project.information().titles.clear();
+                            m_project.information().titles.append(title);
                         }
 
                         if (xml.name() == QLatin1String("scale"))
@@ -653,13 +655,13 @@ bool VAXML::readSPVF(QString fname)
     SPV *spv = new SPV(0, 0, 0, 0, 0);
     SPVs.append(spv);
     spv->filename = title;
-    infoClassificationName = classification_name;
-    infoClassificationRank = classification_rank;
-    infoProvenance = provenance;
-    infoSpecimen = specimen;
-    infoAuthor = author;
-    infoComments = comments;
-    infoReference = reference;
+    m_project.information().classificationNames = classification_name;
+    m_project.information().classificationRanks = classification_rank;
+    m_project.information().provenances = provenance;
+    m_project.information().specimens = specimen;
+    m_project.information().authors = author;
+    m_project.information().comments = comments;
+    m_project.information().references = reference;
 
     mmPerUnit = scale;
 
@@ -774,8 +776,8 @@ bool VAXML::readVAXML(QString fname)
                             if (text.length() == 0) xmlError("invalid (empty) title");
                             if (title.length() > 0) return xmlError("multiple title tags");
                             title = text;
-                            infoTitle.clear();
-                            infoTitle.append(title);
+                            m_project.information().titles.clear();
+                            m_project.information().titles.append(title);
                         }
 
                         if (xml.name() == QLatin1String("scale"))
@@ -1196,18 +1198,18 @@ bool VAXML::readVAXML(QString fname)
     SPV *spv = new SPV(0, 0, 0, 0, 0);
     SPVs.append(spv);
     spv->filename = title;
-    infoClassificationName = classification_name;
-    infoClassificationRank = classification_rank;
-    infoProvenance = provenance;
-    infoSpecimen = specimen;
-    infoAuthor = author;
-    infoComments = comments;
-    infoReference = reference;
+    m_project.information().classificationNames = classification_name;
+    m_project.information().classificationRanks = classification_rank;
+    m_project.information().provenances = provenance;
+    m_project.information().specimens = specimen;
+    m_project.information().authors = author;
+    m_project.information().comments = comments;
+    m_project.information().references = reference;
 
     NetModule netModule;
     QCryptographicHash h1(QCryptographicHash::Md5);
     h1.addData(shasharray);
-    netModule.checkHash(h1.result(), &infoComments);
+    netModule.checkHash(h1.result(), &m_project.information().comments);
 
     //store for messaging
     QString t(h1.result().toHex());
@@ -1365,19 +1367,19 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
     out << "<header>\n";
     out << "<version>2</version>\n";
 
-    if (infoTitle.count() == 0) out << "<title>" + SPVs[0]->filenamenopath + "</title>\n";
-    else out << "<title>" + encode(infoTitle[0]) + "</title>\n";
+    if (m_project.information().titles.count() == 0) out << "<title>" + SPVs[0]->filenamenopath + "</title>\n";
+    else out << "<title>" + encode(m_project.information().titles[0]) + "</title>\n";
 
     out << "<scale>" << mmPerUnit << "</scale>\n";
 
-    foreach(QString comment, infoComments) out << "<comments>" << encode(comment) << "</comments>\n";
-    foreach(QString comment, infoReference) out << "<reference>" << encode(comment) << "</reference>\n";
-    foreach(QString comment, infoAuthor) out << "<author>" << encode(comment) << "</author>\n";
-    foreach(QString comment, infoProvenance) out << "<provenance>" << encode(comment) << "</provenance>\n";
-    foreach(QString comment, infoSpecimen) out << "<specimen>" << encode(comment) << "</specimen>\n";
-    for (int i = 0; i < infoClassificationName.count(); i++)
+    foreach(QString comment, m_project.information().comments) out << "<comments>" << encode(comment) << "</comments>\n";
+    foreach(QString comment, m_project.information().references) out << "<reference>" << encode(comment) << "</reference>\n";
+    foreach(QString comment, m_project.information().authors) out << "<author>" << encode(comment) << "</author>\n";
+    foreach(QString comment, m_project.information().provenances) out << "<provenance>" << encode(comment) << "</provenance>\n";
+    foreach(QString comment, m_project.information().specimens) out << "<specimen>" << encode(comment) << "</specimen>\n";
+    for (int i = 0; i < m_project.information().classificationNames.count(); i++)
     {
-        out << "<classification><rank>" << encode(infoClassificationRank[i]) << "</rank><name>" << encode(infoClassificationName[i]) << "</name></classification>\n";
+        out << "<classification><rank>" << encode(m_project.information().classificationRanks[i]) << "</rank><name>" << encode(m_project.information().classificationNames[i]) << "</name></classification>\n";
     }
 
     out << "</header>\n";

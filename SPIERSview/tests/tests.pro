@@ -14,4 +14,5 @@ SUBDIRS = \
     surfacing \
     surfacepatches \
     sliceupdates \
-    spvfilecheck
+    spvfilecheck \
+    projectunit

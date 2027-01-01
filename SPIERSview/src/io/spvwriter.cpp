@@ -24,13 +24,14 @@
 #include "app/staticfunctions.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "ui_mainwindow.h"
+#include "project/project.h"
 
 /**
  * @brief SPVWriter::SPVWriter
  */
-SPVWriter::SPVWriter()
+SPVWriter::SPVWriter(Project &project)
+    : m_project(project)
 {
-
 }
 
 
@@ -55,7 +56,7 @@ void SPVWriter::writeFinalised()
         return;
     }
 
-    VAXML v;
+    VAXML v(m_project);
     if (v.writeVAXML(fname, true) == false) return;
 
     //Add the STLs
@@ -237,14 +238,14 @@ void SPVWriter::writeSPV(bool withPolydata)
 
     // Info lists
     out << QString("InfoLists");
-    out << infoComments;
-    out << infoReference;
-    out << infoAuthor;
-    out << infoSpecimen;
-    out << infoProvenance;
-    out << infoClassificationName;
-    out << infoClassificationRank;
-    out << infoTitle;
+    out << m_project.information().comments;
+    out << m_project.information().references;
+    out << m_project.information().authors;
+    out << m_project.information().specimens;
+    out << m_project.information().provenances;
+    out << m_project.information().classificationNames;
+    out << m_project.information().classificationRanks;
+    out << m_project.information().titles;
 
     // Scale ball color and matrix - this is no longer needed as scale ball has been removed
     out << scaleBallColour[0];

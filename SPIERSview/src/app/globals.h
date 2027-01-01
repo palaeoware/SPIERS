@@ -120,14 +120,6 @@ extern QScreen *currentScreen;
 extern QString fname;
 extern QString linkName;
 extern QString currentfile;
-extern QStringList infoComments;
-extern QStringList infoReference;
-extern QStringList infoAuthor;
-extern QStringList infoSpecimen;
-extern QStringList infoProvenance;
-extern QStringList infoClassificationName;
-extern QStringList infoClassificationRank;
-extern QStringList infoTitle;
 extern QString stlHash;
 
 //Lighting panel

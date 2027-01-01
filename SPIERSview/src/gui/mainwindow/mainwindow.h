@@ -30,6 +30,7 @@
 #include "gui/views/fullscreenwindow.h"
 
 class LiveLink;
+class ProjectManager;
 class QTreeWidgetItem;
 
 class SPV;
@@ -100,6 +101,7 @@ private:
 
     bool m_isEnablingRenderCommands = false;
     LiveLink *m_liveLink = nullptr; // set if SPIERSedit started the program
+    ProjectManager *m_projectManager = nullptr; // holds the open project (requireProject())
     bool m_isStartTimerFired = false;
     QTimer *StartTimer;
     QTimer *SpinTimer;

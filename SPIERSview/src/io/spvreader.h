@@ -25,6 +25,7 @@
 #include <QLabel>
 
 class CompressedSlice;
+class Project;
 class QDataStream;
 class SPV;
 class SVObject;
@@ -35,7 +36,7 @@ class SVObject;
 class SPVReader
 {
 public:
-    SPVReader();
+    explicit SPVReader(Project &project);
     bool processFile(QString filename);
     int processFileReplacement(QString filename, int spvIndex);
 
@@ -43,6 +44,7 @@ public:
     std::function<void(SPV *)> objectsMade;
 
 private:
+    Project &m_project;
     bool m_isOpeningPart; /// The file is cut short and the user chose to open what is there
     int replaceIndex;
     QString currentFilename;

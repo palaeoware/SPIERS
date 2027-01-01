@@ -75,14 +75,6 @@ QString fname; //filename passed in argv
 QString linkName; //name of the live link, if SPIERSedit started the program with "--link NAME"
 QString currentfile; //SPV file being processed at moment (used for status)
 QString stlHash;
-QStringList infoComments;
-QStringList infoReference;
-QStringList infoAuthor;
-QStringList infoSpecimen;
-QStringList infoProvenance;
-QStringList infoClassificationName;
-QStringList infoClassificationRank;
-QStringList infoTitle;
 QMatrix4x4 globalMatrix;
 
 int mainLightXYAngle = 120;

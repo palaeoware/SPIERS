@@ -23,6 +23,7 @@
 #include "project/spv.h"
 #include "project/svobject.h"
 #include "ui_mainwindow.h"
+#include "project/projectmanager.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -126,6 +127,7 @@ QString rounded(double value)
 
 QStringList dumpModel(const QString &workFolder)
 {
+    const ProjectPtr project = requireProject();
     workFolderPrefix = QDir::fromNativeSeparators(workFolder);
     QStringList lines;
     lines << QStringLiteral("[model]");
@@ -144,13 +146,13 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("globalMatrix = %1").arg(roundedList(globalMatrix.constData(), 16));
     lines << QStringLiteral("totalTriangles = %1, modelKTr = %2").arg(totalTriangles).arg(modelKTr);
     lines << QStringLiteral("stlHash = %1").arg(stlHash);
-    lines << QStringLiteral("info title = %1").arg(list(infoTitle));
-    lines << QStringLiteral("info author = %1").arg(list(infoAuthor));
-    lines << QStringLiteral("info specimen = %1").arg(list(infoSpecimen));
-    lines << QStringLiteral("info provenance = %1").arg(list(infoProvenance));
-    lines << QStringLiteral("info classification = %1 / %2").arg(list(infoClassificationName), list(infoClassificationRank));
-    lines << QStringLiteral("info reference = %1").arg(list(infoReference));
-    lines << QStringLiteral("info comments = %1").arg(list(infoComments));
+    lines << QStringLiteral("info title = %1").arg(list(project->information().titles));
+    lines << QStringLiteral("info author = %1").arg(list(project->information().authors));
+    lines << QStringLiteral("info specimen = %1").arg(list(project->information().specimens));
+    lines << QStringLiteral("info provenance = %1").arg(list(project->information().provenances));
+    lines << QStringLiteral("info classification = %1 / %2").arg(list(project->information().classificationNames), list(project->information().classificationRanks));
+    lines << QStringLiteral("info reference = %1").arg(list(project->information().references));
+    lines << QStringLiteral("info comments = %1").arg(list(project->information().comments));
     lines << QStringLiteral("scale grid = %1, minor values = %2, minor lines = %3").arg(yesNo(showScaleGrid), yesNo(showMinorGridValues), yesNo(showMinorGridLines));
     lines << dumpView();
 

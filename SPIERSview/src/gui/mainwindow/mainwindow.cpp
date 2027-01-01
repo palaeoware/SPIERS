@@ -63,6 +63,7 @@
 #include "../SPIERScommon/src/crashdetector.h"
 #include "gui/dialogs/movetogroup.h"
 #include "gui/views/positionclickhandler.h"
+#include "project/projectmanager.h"
 /**
  * @brief MainWindow::MainWindow
  * Constructor sets up VTK widget and one-shot timer to do load.
@@ -73,6 +74,10 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     //qDebug() << "[Where I'm I?] In MainWindow";
+
+    // The open project, before anything uses it
+    m_projectManager = new ProjectManager(this);
+    m_projectManager->replaceWithFreshProject();
 
     // Get available screen info and store
     availableScreens = QApplication::screens();
@@ -318,6 +323,7 @@ void MainWindow::onConnectivityChanged(bool online)
  */
 void MainWindow::StartTimer_fired()
 {
+    const ProjectPtr project = requireProject();
     qDebug() << "[Where I'm I?] In StartTimer_fired | fname = " << fname;
 
     //Some General initialisation
@@ -363,7 +369,7 @@ void MainWindow::StartTimer_fired()
     {
         //qDebug() << "[Where I'm I?] In StartTimer_fired - file is XML or VAXML";
 
-        VAXML v;
+        VAXML v(*project);
         if (v.readVAXML(fname))
         {
             QString shortfname = QString(PRODUCTNAME) + "  - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
@@ -384,7 +390,7 @@ void MainWindow::StartTimer_fired()
     {
         //qDebug() << "[Where I'm I?] In StartTimer_fired - file is SPVF";
 
-        VAXML v;
+        VAXML v(*project);
         if (v.readSPVF(fname))
         {
             QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
@@ -407,7 +413,7 @@ void MainWindow::StartTimer_fired()
 
         QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
         this->setWindowTitle(shortfname);
-        SPVReader reader;
+        SPVReader reader(*project);
         if (!reader.processFile(fname))
         {
             QCoreApplication::quit();
@@ -1133,12 +1139,13 @@ void MainWindow::RefreshObjects()
  */
 void MainWindow::RefreshUIFromData()
 {
+    const ProjectPtr project = requireProject();
     //redo the info window
     if (SPVs.count() == 0) return;
 
     //First - if there is a title use it for window title
-    if (infoTitle.count() == 1)
-        setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + infoTitle[0]);
+    if (project->information().titles.count() == 1)
+        setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->information().titles[0]);
     else
     {
         QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
@@ -1149,13 +1156,13 @@ void MainWindow::RefreshUIFromData()
     QTreeWidgetItem *title = new QTreeWidgetItem(QTreeWidgetItem::UserType);
     title->setText(0, "Title");
     QString rootdata = "";
-    for (int i = 0; i < infoTitle.count(); i++)
+    for (int i = 0; i < project->information().titles.count(); i++)
     {
         QTreeWidgetItem *titleitem = new QTreeWidgetItem();
-        titleitem->setText(0, infoTitle[i]);
-        titleitem->setData(0, Qt::UserRole, infoTitle[i]);
+        titleitem->setText(0, project->information().titles[i]);
+        titleitem->setData(0, Qt::UserRole, project->information().titles[i]);
         title->addChild(titleitem);
-        rootdata += infoTitle[i] + "\n";
+        rootdata += project->information().titles[i] + "\n";
     }
     title->setData(0, Qt::UserRole, rootdata);
     ui->infoTreeWidget->addTopLevelItem(title);
@@ -1163,13 +1170,13 @@ void MainWindow::RefreshUIFromData()
     rootdata = "";
     QTreeWidgetItem *classification = new QTreeWidgetItem(QTreeWidgetItem::UserType);
     classification->setText(0, "Classification");
-    for (int i = 0; i < infoClassificationName.count(); i++)
+    for (int i = 0; i < project->information().classificationNames.count(); i++)
     {
         QTreeWidgetItem *commentitem = new QTreeWidgetItem;
-        commentitem->setText(0, infoClassificationRank[i] + ": " + infoClassificationName[i]);
-        commentitem->setData(0, Qt::UserRole, + ": " + infoClassificationName[i]);
+        commentitem->setText(0, project->information().classificationRanks[i] + ": " + project->information().classificationNames[i]);
+        commentitem->setData(0, Qt::UserRole, + ": " + project->information().classificationNames[i]);
         classification->addChild(commentitem);
-        rootdata += infoClassificationRank[i] + ": " + infoClassificationName[i] + "\n";
+        rootdata += project->information().classificationRanks[i] + ": " + project->information().classificationNames[i] + "\n";
     }
     classification->setData(0, Qt::UserRole, rootdata);
     ui->infoTreeWidget->addTopLevelItem(classification);
@@ -1177,13 +1184,13 @@ void MainWindow::RefreshUIFromData()
     rootdata = "";
     QTreeWidgetItem *author = new QTreeWidgetItem(QTreeWidgetItem::UserType);
     author->setText(0, "Authors");
-    for (int i = 0; i < infoAuthor.count(); i++)
+    for (int i = 0; i < project->information().authors.count(); i++)
     {
         QTreeWidgetItem *commentitem = new QTreeWidgetItem;
-        commentitem->setText(0, infoAuthor[i]);
-        commentitem->setData(0, Qt::UserRole, infoAuthor[i]);
+        commentitem->setText(0, project->information().authors[i]);
+        commentitem->setData(0, Qt::UserRole, project->information().authors[i]);
         author->addChild(commentitem);
-        rootdata += infoAuthor[i] + "\n";
+        rootdata += project->information().authors[i] + "\n";
     }
     author->setData(0, Qt::UserRole, rootdata);
     ui->infoTreeWidget->addTopLevelItem(author);
@@ -1191,13 +1198,13 @@ void MainWindow::RefreshUIFromData()
     rootdata = "";
     QTreeWidgetItem *reference = new QTreeWidgetItem(QTreeWidgetItem::UserType);
     reference->setText(0, "References");
-    for (int i = 0; i < infoReference.count(); i++)
+    for (int i = 0; i < project->information().references.count(); i++)
     {
         QTreeWidgetItem *commentitem = new QTreeWidgetItem;
-        commentitem->setText(0, infoReference[i]);
-        commentitem->setData(0, Qt::UserRole, infoReference[i]);
+        commentitem->setText(0, project->information().references[i]);
+        commentitem->setData(0, Qt::UserRole, project->information().references[i]);
         reference->addChild(commentitem);
-        rootdata += infoReference[i] + "\n";
+        rootdata += project->information().references[i] + "\n";
     }
     reference->setData(0, Qt::UserRole, rootdata);
     ui->infoTreeWidget->addTopLevelItem(reference);
@@ -1205,13 +1212,13 @@ void MainWindow::RefreshUIFromData()
     rootdata = "";
     QTreeWidgetItem *specimen = new QTreeWidgetItem(QTreeWidgetItem::UserType);
     specimen->setText(0, "Specimen");
-    for (int i = 0; i < infoSpecimen.count(); i++)
+    for (int i = 0; i < project->information().specimens.count(); i++)
     {
         QTreeWidgetItem *commentitem = new QTreeWidgetItem;
-        commentitem->setText(0, infoSpecimen[i]);
-        commentitem->setData(0, Qt::UserRole, infoSpecimen[i]);
+        commentitem->setText(0, project->information().specimens[i]);
+        commentitem->setData(0, Qt::UserRole, project->information().specimens[i]);
         specimen->addChild(commentitem);
-        rootdata += infoSpecimen[i] + "\n";
+        rootdata += project->information().specimens[i] + "\n";
     }
     specimen->setData(0, Qt::UserRole, rootdata);
     ui->infoTreeWidget->addTopLevelItem(specimen);
@@ -1219,13 +1226,13 @@ void MainWindow::RefreshUIFromData()
     rootdata = "";
     QTreeWidgetItem *provenance = new QTreeWidgetItem(QTreeWidgetItem::UserType);
     provenance->setText(0, "Provenance");
-    for (int i = 0; i < infoProvenance.count(); i++)
+    for (int i = 0; i < project->information().provenances.count(); i++)
     {
         QTreeWidgetItem *commentitem = new QTreeWidgetItem;
-        commentitem->setText(0, infoProvenance[i]);
-        commentitem->setData(0, Qt::UserRole, infoProvenance[i]);
+        commentitem->setText(0, project->information().provenances[i]);
+        commentitem->setData(0, Qt::UserRole, project->information().provenances[i]);
         provenance->addChild(commentitem);
-        rootdata += infoProvenance[i] + "\n";
+        rootdata += project->information().provenances[i] + "\n";
     }
     provenance->setData(0, Qt::UserRole, rootdata);
     ui->infoTreeWidget->addTopLevelItem(provenance);
@@ -1233,13 +1240,13 @@ void MainWindow::RefreshUIFromData()
     QTreeWidgetItem *comments = new QTreeWidgetItem(QTreeWidgetItem::UserType);
     comments->setText(0, "Comments");
     rootdata = "";
-    for (int i = 0; i < infoComments.count(); i++)
+    for (int i = 0; i < project->information().comments.count(); i++)
     {
         QTreeWidgetItem *commentitem = new QTreeWidgetItem();
-        commentitem->setText(0, infoComments[i]);
-        commentitem->setData(0, Qt::UserRole, infoComments[i]);
+        commentitem->setText(0, project->information().comments[i]);
+        commentitem->setData(0, Qt::UserRole, project->information().comments[i]);
         comments->addChild(commentitem);
-        rootdata += infoComments[i] + "\n";
+        rootdata += project->information().comments[i] + "\n";
     }
     comments->setData(0, Qt::UserRole, rootdata);
     ui->infoTreeWidget->addTopLevelItem(comments);
@@ -1296,6 +1303,7 @@ void MainWindow::on_infoTreeWidget_itemSelectionChanged()
  */
 void MainWindow::on_infoTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int column)
 {
+    const ProjectPtr project = requireProject();
     Q_UNUSED(column)
 
     if (isVaxmlMode) return; //disabled in VAXML mode
@@ -1314,7 +1322,7 @@ void MainWindow::on_infoTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int 
         if (item->text(0) == "Specimen") title = "specimen note";
         if (item->text(0) == "Classification") title = "classification";
         //it's an add item
-        if (title == "title" && infoTitle.count() != 0)
+        if (title == "title" && project->information().titles.count() != 0)
         {
             QMessageBox::warning(this, "Only one title!", "Only one title is allowed", QMessageBox::Ok);
             return;
@@ -1326,8 +1334,8 @@ void MainWindow::on_infoTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int 
             QString text1 = QInputDialog::getText(this, "Classification item", "Rank:", QLineEdit::Normal, "");
             QString text2 = QInputDialog::getText(this, "Classification item", "Name:", QLineEdit::Normal, "");
             FilterKeys = true;
-            infoClassificationRank.append(text1);
-            infoClassificationName.append(text2);
+            project->information().classificationRanks.append(text1);
+            project->information().classificationNames.append(text2);
 
             RefreshUIFromData();
         }
@@ -1338,12 +1346,12 @@ void MainWindow::on_infoTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int 
             FilterKeys = true;
             if (text.length() > 0)
             {
-                if (item->text(0) == "Title") infoTitle.append(text);
-                if (item->text(0) == "Comments") infoComments.append(text);
-                if (item->text(0) == "Authors") infoAuthor.append(text);
-                if (item->text(0) == "References") infoReference.append(text);
-                if (item->text(0) == "Provenance") infoProvenance.append(text);
-                if (item->text(0) == "Specimen") infoSpecimen.append(text);
+                if (item->text(0) == "Title") project->information().titles.append(text);
+                if (item->text(0) == "Comments") project->information().comments.append(text);
+                if (item->text(0) == "Authors") project->information().authors.append(text);
+                if (item->text(0) == "References") project->information().references.append(text);
+                if (item->text(0) == "Provenance") project->information().provenances.append(text);
+                if (item->text(0) == "Specimen") project->information().specimens.append(text);
                 RefreshUIFromData();
             }
         }
@@ -1367,10 +1375,10 @@ void MainWindow::on_infoTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int 
             QString text2 = QInputDialog::getText(this, "Edit classification item", "Name:", QLineEdit::Normal, "");
             FilterKeys = true;
 
-            for (int i = 0; i < infoClassificationRank.count(); i++) if (infoClassificationRank[i] + ": " + infoClassificationName[i] == oldtext)
+            for (int i = 0; i < project->information().classificationRanks.count(); i++) if (project->information().classificationRanks[i] + ": " + project->information().classificationNames[i] == oldtext)
                 {
-                    infoClassificationRank[i] = text1;
-                    infoClassificationName[i] = text2;
+                    project->information().classificationRanks[i] = text1;
+                    project->information().classificationNames[i] = text2;
                 }
 
             RefreshUIFromData();
@@ -1384,17 +1392,17 @@ void MainWindow::on_infoTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int 
             if (text.length() > 0)
             {
                 if (item->parent()->text(0) == "Title")
-                    for (int i = 0; i < infoTitle.count(); i++) if (infoTitle[i] == oldtext) infoTitle[i] = text;
+                    for (int i = 0; i < project->information().titles.count(); i++) if (project->information().titles[i] == oldtext) project->information().titles[i] = text;
                 if (item->parent()->text(0) == "Comments")
-                    for (int i = 0; i < infoComments.count(); i++) if (infoComments[i] == oldtext) infoComments[i] = text;
+                    for (int i = 0; i < project->information().comments.count(); i++) if (project->information().comments[i] == oldtext) project->information().comments[i] = text;
                 if (item->parent()->text(0) == "Authors")
-                    for (int i = 0; i < infoAuthor.count(); i++) if (infoAuthor[i] == oldtext) infoAuthor[i] = text;
+                    for (int i = 0; i < project->information().authors.count(); i++) if (project->information().authors[i] == oldtext) project->information().authors[i] = text;
                 if (item->parent()->text(0) == "Specimen")
-                    for (int i = 0; i < infoSpecimen.count(); i++) if (infoSpecimen[i] == oldtext) infoSpecimen[i] = text;
+                    for (int i = 0; i < project->information().specimens.count(); i++) if (project->information().specimens[i] == oldtext) project->information().specimens[i] = text;
                 if (item->parent()->text(0) == "Provenance")
-                    for (int i = 0; i < infoProvenance.count(); i++) if (infoProvenance[i] == oldtext) infoProvenance[i] = text;
+                    for (int i = 0; i < project->information().provenances.count(); i++) if (project->information().provenances[i] == oldtext) project->information().provenances[i] = text;
                 if (item->parent()->text(0) == "References")
-                    for (int i = 0; i < infoReference.count(); i++) if (infoReference[i] == oldtext) infoReference[i] = text;
+                    for (int i = 0; i < project->information().references.count(); i++) if (project->information().references[i] == oldtext) project->information().references[i] = text;
 
                 RefreshUIFromData();
             }
@@ -1407,6 +1415,7 @@ void MainWindow::on_infoTreeWidget_itemDoubleClicked(QTreeWidgetItem *item, int 
  */
 void MainWindow::deleteinfo()
 {
+    const ProjectPtr project = requireProject();
     if (ui->infoTreeWidget->isVisible() == false) return;
     if (ui->infoTreeWidget->selectedItems().count() != 1) return;
     if (isVaxmlMode) return;
@@ -1435,16 +1444,16 @@ void MainWindow::deleteinfo()
 
         if (QMessageBox::question(this, "Delete", "Delete ALL " + title + "s?", QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes)
         {
-            if (item->text(0) == "Title") infoTitle.clear();
-            if (item->text(0) == "Comments") infoComments.clear();
-            if (item->text(0) == "Authors")  infoAuthor.clear();
-            if (item->text(0) == "Specimen")  infoSpecimen.clear();
-            if (item->text(0) == "Provenance")  infoProvenance.clear();
-            if (item->text(0) == "References") infoReference.clear();
+            if (item->text(0) == "Title") project->information().titles.clear();
+            if (item->text(0) == "Comments") project->information().comments.clear();
+            if (item->text(0) == "Authors")  project->information().authors.clear();
+            if (item->text(0) == "Specimen")  project->information().specimens.clear();
+            if (item->text(0) == "Provenance")  project->information().provenances.clear();
+            if (item->text(0) == "References") project->information().references.clear();
             if (item->text(0) == "Classification")
             {
-                infoClassificationName.clear();
-                infoClassificationRank.clear();
+                project->information().classificationNames.clear();
+                project->information().classificationRanks.clear();
             }
             RefreshUIFromData();
         }
@@ -1462,43 +1471,43 @@ void MainWindow::deleteinfo()
 
         if (QMessageBox::question(this, "Delete", "Really delete " + title + "?", QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes)
         {
-            if (item->parent()->text(0) == "Title") infoTitle.clear();
+            if (item->parent()->text(0) == "Title") project->information().titles.clear();
 
             if (item->parent()->text(0) == "Comments")
-                for (int i = 0; i < infoComments.count(); i++) if (infoComments[i] == oldtext)
+                for (int i = 0; i < project->information().comments.count(); i++) if (project->information().comments[i] == oldtext)
                     {
-                        infoComments.removeAt(i);
+                        project->information().comments.removeAt(i);
                         break;
                     }
             if (item->parent()->text(0) == "Authors")
-                for (int i = 0; i < infoAuthor.count(); i++) if (infoAuthor[i] == oldtext)
+                for (int i = 0; i < project->information().authors.count(); i++) if (project->information().authors[i] == oldtext)
                     {
-                        infoAuthor.removeAt(i);
+                        project->information().authors.removeAt(i);
                         break;
                     }
             if (item->parent()->text(0) == "Specimen")
-                for (int i = 0; i < infoSpecimen.count(); i++) if (infoSpecimen[i] == oldtext)
+                for (int i = 0; i < project->information().specimens.count(); i++) if (project->information().specimens[i] == oldtext)
                     {
-                        infoSpecimen.removeAt(i);
+                        project->information().specimens.removeAt(i);
                         break;
                     }
             if (item->parent()->text(0) == "Provenance")
-                for (int i = 0; i < infoProvenance.count(); i++) if (infoProvenance[i] == oldtext)
+                for (int i = 0; i < project->information().provenances.count(); i++) if (project->information().provenances[i] == oldtext)
                     {
-                        infoProvenance.removeAt(i);
+                        project->information().provenances.removeAt(i);
                         break;
                     }
             if (item->parent()->text(0) == "References")
-                for (int i = 0; i < infoReference.count(); i++) if (infoReference[i] == oldtext)
+                for (int i = 0; i < project->information().references.count(); i++) if (project->information().references[i] == oldtext)
                     {
-                        infoReference.removeAt(i);
+                        project->information().references.removeAt(i);
                         break;
                     }
             if (item->parent()->text(0) == "Classification")
-                for (int i = 0; i < infoClassificationRank.count(); i++) if (infoClassificationRank[i] + ": " + infoClassificationName[i] == oldtext)
+                for (int i = 0; i < project->information().classificationRanks.count(); i++) if (project->information().classificationRanks[i] + ": " + project->information().classificationNames[i] == oldtext)
                     {
-                        infoClassificationRank.removeAt(i);
-                        infoClassificationName.removeAt(i);
+                        project->information().classificationRanks.removeAt(i);
+                        project->information().classificationNames.removeAt(i);
                         break;
                     }
             RefreshUIFromData();
@@ -2246,6 +2255,7 @@ void MainWindow::on_actionClip_Controls_triggered()
  */
 void MainWindow::on_actionSave_Changes_triggered()
 {
+    const ProjectPtr project = requireProject();
     bool flag = false;
     if (containsPresurfaced && !containsNonPresurfaced) flag = true;
     if (!containsPresurfaced && containsNonPresurfaced) flag = false;
@@ -2259,7 +2269,7 @@ void MainWindow::on_actionSave_Changes_triggered()
                 ) != QMessageBox::Yes) return;
     }
 
-    SPVWriter w;
+    SPVWriter w(*project);
     w.writeFile(flag);
     isFileDirty = false;
 
@@ -2271,6 +2281,7 @@ void MainWindow::on_actionSave_Changes_triggered()
  */
 void MainWindow::on_actionSave_As_triggered()
 {
+    const ProjectPtr project = requireProject();
     QString cpath;
     cpath = fname;
     cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
@@ -2291,7 +2302,7 @@ void MainWindow::on_actionSave_As_triggered()
     QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
     this->setWindowTitle(shortfname);
 
-    SPVWriter w;
+    SPVWriter w(*project);
     w.writeFile(false);
 
     isFileDirty = false;
@@ -2304,6 +2315,7 @@ void MainWindow::on_actionSave_As_triggered()
  */
 void MainWindow::on_actionSave_Presurfaced_triggered()
 {
+    const ProjectPtr project = requireProject();
     QString cpath;
     cpath = fname;
     cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
@@ -2323,7 +2335,7 @@ void MainWindow::on_actionSave_Presurfaced_triggered()
     QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
     this->setWindowTitle(shortfname);
 
-    SPVWriter w;
+    SPVWriter w(*project);
     w.writeFile(true); //with polydata structures tagged on
 
     containsPresurfaced = true;
@@ -2415,6 +2427,7 @@ void MainWindow::on_actionDXF_triggered()
  */
 void MainWindow::on_actionSave_Finalised_As_triggered()
 {
+    const ProjectPtr project = requireProject();
 
     QString cpath, oldfname;
     oldfname = cpath = fname;
@@ -2436,7 +2449,7 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
     for (int i = 0; i < SVObjects.count(); i++)
         if (!(SVObjects[i]->IsGroup && (SVObjects[i]->Visible || ui->actionExport_Hidden_Objects->isChecked()))) objcount++;
 
-    VAXML v;
+    VAXML v(*project);
     if (v.writeVAXML(fname, true) == false)
     {
         EnableRenderCommands();
@@ -2480,6 +2493,7 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
  */
 void MainWindow::on_actionSTL_triggered()
 {
+    const ProjectPtr project = requireProject();
     QString cpath, oldfname;
     oldfname = cpath = fname;
     cpath = fname.left(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")));
@@ -2501,7 +2515,7 @@ void MainWindow::on_actionSTL_triggered()
 
     //    //qDebug()<<fname;
     //Now write the vaxml file - use current file name - do first to avoid finding problems after long STL export!
-    VAXML v;
+    VAXML v(*project);
     if (v.writeVAXML(fname, false) == false)
     {
         ui->OutputLabelOverall->setText("VAXML export failed");
@@ -2642,6 +2656,7 @@ void MainWindow::on_actionRemove_Piece_triggered()
  */
 void MainWindow::on_actionImport_SPV_triggered()
 {
+    const ProjectPtr project = requireProject();
     FilterKeys = false;
 
     QString ifname = QFileDialog::getOpenFileName(
@@ -2655,7 +2670,7 @@ void MainWindow::on_actionImport_SPV_triggered()
     if (ifname.isNull()) return; //if nothing there, cancel
 
     //OK, we have a file. Try
-    SPVReader r;
+    SPVReader r(*project);
     if (!r.processFile(ifname)) return;
     isFileDirty = true;
     RefreshUIFromData();
@@ -2765,6 +2780,7 @@ void MainWindow::KillSPV(int retcode)
  */
 void MainWindow::on_actionImport_Replacement_triggered()
 {
+    const ProjectPtr project = requireProject();
     //import, but check we have a piece selected first
     if (ui->PiecesList->selectedItems().count() == 0)
     {
@@ -2785,7 +2801,7 @@ void MainWindow::on_actionImport_Replacement_triggered()
         if (ifname.isNull()) return; //if nothing there, cancel
 
         //OK, we have a file. Try
-        SPVReader r;
+        SPVReader r(*project);
         int retcode = r.processFileReplacement(ifname, ui->PiecesList->currentRow());
         if (retcode == -2) QMessageBox::warning(this, "Can't Replace", "Replacement file must contain a single piece only");
         if (retcode == -3) QMessageBox::warning(this, "Can't Replace", "Replacement file format too old");

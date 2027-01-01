@@ -36,11 +36,13 @@
 #include "ui_mainwindow.h"
 #include "io/vaxml.h"
 #include "app/staticfunctions.h"
+#include "project/project.h"
 
 /**
  * @brief SPVReader::SPVReader
  */
-SPVReader::SPVReader()
+SPVReader::SPVReader(Project &project)
+    : m_project(project)
 {
     m_isOpeningPart = false;
     replaceIndex = -1;
@@ -1209,14 +1211,14 @@ void SPVReader::version6Plus(QString filename)
         in >> check;
         if (check == "InfoLists")
         {
-            in >> infoComments;
-            in >> infoReference;
-            in >> infoAuthor;
-            in >> infoSpecimen;
-            in >> infoProvenance;
-            in >> infoClassificationName;
-            in >> infoClassificationRank;
-            in >> infoTitle;
+            in >> m_project.information().comments;
+            in >> m_project.information().references;
+            in >> m_project.information().authors;
+            in >> m_project.information().specimens;
+            in >> m_project.information().provenances;
+            in >> m_project.information().classificationNames;
+            in >> m_project.information().classificationRanks;
+            in >> m_project.information().titles;
         }
     }
 

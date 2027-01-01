@@ -40,6 +40,8 @@ SOURCES += \
     $$PWD/src/io/livelink.cpp \
     $$PWD/src/project/svobject.cpp \
     $$PWD/src/project/spv.cpp \
+    $$PWD/src/project/project.cpp \
+    $$PWD/src/project/projectmanager.cpp \
     $$PWD/src/io/blenderbridge.cpp \
     $$PWD/src/project/compressedslice.cpp \
     $$PWD/src/io/fbxexporter.cpp \
@@ -97,6 +99,8 @@ HEADERS += \
     $$PWD/src/io/livelink.h \
     $$PWD/src/project/svobject.h \
     $$PWD/src/project/spv.h \
+    $$PWD/src/project/project.h \
+    $$PWD/src/project/projectmanager.h \
     $$PWD/src/io/blenderbridge.h \
     $$PWD/src/project/compressedslice.h \
     $$PWD/src/io/fbxexporter.h \

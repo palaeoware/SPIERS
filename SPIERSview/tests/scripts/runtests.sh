@@ -5,7 +5,7 @@
 # Usage: runtests.sh NAME [viewcore|unit|all] [tst_viewcore arguments]
 #   NAME      names the log files: $SPIERS_BUILD_DIR/logs/NAME-*.txt
 #   viewcore  tst_viewcore only; further arguments go to it (a row: scenario:open_shapes)
-#   unit      tst_surfacing, tst_surfacepatches, tst_sliceupdates and tst_spvfilecheck
+#   unit      tst_surfacing, tst_surfacepatches, tst_sliceupdates, tst_spvfilecheck and tst_projectunit
 #   all       both (default)
 #
 # Prints "viewcore=N" and "unit=N" (0 is success), the FAIL lines with their details, and the
