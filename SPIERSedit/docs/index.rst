@@ -43,6 +43,7 @@ Table of Contents
    introduction
    requirements
    basicconcepts
+   datasetcheck
    3dpreview
    masks
    segments
