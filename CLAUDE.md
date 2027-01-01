@@ -164,7 +164,8 @@ Being refactored as SPIERSedit was (`.claude/rules/spiersview-refactor-plan.md`)
 `app/`, `project/` (the loaded model: `SPV`, `SVObject`), `io/` (SPV, VAXML, exporters), `surfacing/`
 (marching cubes, mesh filters), `gui/` (`mainwindow/` with the live link, `dialogs/`, `views/`) and the embedded `zlib/`.
 Include headers by their path from `src`. The open model is `Project`, held by `ProjectManager`: code outside `gui/` takes a
-`Project &`, only `gui/` calls `requireProject()`. Sources are listed in `SPIERSview/spiersviewsources.pri`; tests in `SPIERSview/tests/`
+`Project &`, only `gui/` calls `requireProject()`. What the SPV file saves about the view is in `Project::viewSettings()`;
+the camera counters are `GlWidget`'s `ViewState`. The only global is `mainWindow`. Sources are listed in `SPIERSview/spiersviewsources.pri`; tests in `SPIERSview/tests/`
 (`.claude/rules/spiersview-testing.md`).
 
 ---

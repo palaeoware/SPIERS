@@ -80,12 +80,23 @@ Done so far:
 - The live link (`LiveLink`) drives the window throughout, so it moved to `gui/mainwindow/livelink`, as SPIERSedit's.
   `fullcheck.sh` prints `guard=0` when nothing outside `gui/` looks the project up.
 
-## Stage 3: view state and preferences **(ask: homes)**
+## Stage 3: view state and preferences (done; homes agreed 2027-01-01)
 
-Rotation, translation, `currentFOV`, `globalMatrix`, clip angle, the scale grid switches and colours, the background
-colour, lighting (`mainLight*`, `secondaryLight*`, `headlight*`, shadows), screens and surface format: recommended into
-the GL widget or a `ViewState` (GUI thread only); any that the SPV file saves go to `Project` instead. Preferences saved
-with `QSettings` (only the theme and the Blender path today) into an `AppSettings` if more appear.
+Only `mainWindow` is left in `app/globals.h` (to be named `g_mainWindow` in stage 5).
+- What the SPV file saves with the model (grid switches, background and grid colours, scale ball, the three lights and
+  `ShadowMode`): `ProjectViewSettings`, `Project::viewSettings()`. `globalMatrix`, which the VAXML reader works out from
+  the model's box, is in `ProjectGeometry` beside `globalRescale`.
+- The camera counters (`rotationX`...`transformZ`, `currentFOV`): `ViewState` (`gui/views/viewstate.h`), a member of
+  `GlWidget` (`viewState()`). `setSamples()` replaces the widget and copies it, and the screen ratio, to the new one.
+  Baseline row `moveView` moves the view.
+- The screen ratio (`applicationScaleX/Y`): `GlWidget` members; `MainWindow` keeps the ratio and passes it on whenever
+  there is a view (resize events come before it is made). `currentScreen` is a local of `updateScreenRatio()`.
+- `surfaceFormat`: a local of `main()`, made the default format; `GlWidget` takes `QSurfaceFormat::defaultFormat()`, so
+  the test program's views now have the program's format (commit `6e51b31` needs a Mac build).
+- Deleted, unused: `availableScreens`, `cubeBuffer`, `validprogbar`, `nextActualDlist`, the global `defaultClipAngle`
+  (their dump fields went with them, the one golden change of the stage).
+- Left for later: `macClickedNoForUpdateDownload` is a `SPIERScommon` global (`netmodule`), shared with the other programs.
+  Preferences saved with `QSettings` (only the theme and the Blender path today) would go into an `AppSettings` if more appear.
 
 ## Stage 4: model code free of the window (GL resources decided 2027-01-01)
 
