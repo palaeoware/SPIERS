@@ -653,6 +653,33 @@ QList<NamedScenario> scenarios()
         return lines;
     }});
 
+    list.append({QStringLiteral("moveView"), [](const ScenarioRun &)
+    {
+        // The rotation and translation counters (shown in the status bar) and the objects' matrices
+        QStringList lines;
+        const Ui::MainWindow *ui = mainWindow->ui;
+        ui->SpinXInc->setValue(10);
+        ui->SpinYInc->setValue(20);
+        ui->SpinZInc->setValue(30);
+        ui->XTrans->setValue(1);
+        ui->YTrans->setValue(2);
+        ui->ZTrans->setValue(3);
+        ui->AnimSpinZoom->setValue(0);
+        invoke("on_actionApply_Step_triggered");
+        invoke("on_actionRotate_Clockwise_triggered");
+        invoke("on_actionLarge_Rotate_Anticlockwise_triggered");
+        invoke("on_actionMove_away_from_viewer_triggered");
+        lines << QStringLiteral("[moved]") << dumpModel(workFolder) << dumpObjects();
+        invoke("on_actionSet_new_default_position_triggered");
+        lines << QStringLiteral("[new default]") << dumpModel(workFolder);
+        invoke("on_actionLarge_Rotate_Clockwise_triggered");
+        invoke("on_actionApply_Step_triggered");
+        lines << QStringLiteral("[moved again]") << dumpModel(workFolder);
+        invoke("on_actionReset_to_default_position_triggered");
+        lines << QStringLiteral("[reset]") << dumpModel(workFolder) << dumpObjects();
+        return lines;
+    }});
+
     list.append({QStringLiteral("importSpv"), [](const ScenarioRun &run)
     {
         ViewDialogResponder::instance()->answerNextFileDialog(run.second);
