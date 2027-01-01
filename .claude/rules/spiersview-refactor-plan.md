@@ -16,8 +16,9 @@ Decisions marked **(ask)** are the user's; ask with a recommendation before star
 - The dump watches every global that is not about the screen; `viewSettings` sets the saved view globals (colours,
   grid, lighting, menu switches) away from their defaults and saves and reopens. Checked that the net fails: flipping
   the mirror in `MakePolyVerts` and swapping two writer fields failed 45 of 52 rows.
-- Still to add before stage 2: a row for SPIERSview's end of the live link (`livelink.cpp`, which stage 2 rewrites):
-  play SPIERSedit through `LinkChannel` and `linkmessages` (send a model, then an edited slice) and dump.
+- `liveLink_shapes` plays SPIERSedit's end of the live link (Load, Slices, Looks, a second Load, closing) so stage 2
+  cannot change SPIERSview's end unnoticed. The live link is a proof of concept (user, 2027-01-01) that will be
+  reworked later: the row pins what it does today, not settled behaviour, and its golden will change then.
 
 ## Bug fixes agreed (done)
 

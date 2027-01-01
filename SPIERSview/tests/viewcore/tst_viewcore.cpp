@@ -153,6 +153,7 @@ void TestViewCore::scenario_data()
     add(QStringLiteral("saveChanges"), QStringLiteral("shapes"), QString(), QStringLiteral("shapes.spv"));
     add(QStringLiteral("visibility"), QStringLiteral("groups"));
     add(QStringLiteral("rescale"), QStringLiteral("scaled"));
+    add(QStringLiteral("liveLink"), QStringLiteral("shapes"));
     add(QStringLiteral("viewSettings"), QStringLiteral("shapes"), QString(), QStringLiteral("saved.spv"));
     add(QStringLiteral("importSpv"), QStringLiteral("shapes"), QStringLiteral("groups"));
     add(QStringLiteral("importSpv"), QStringLiteral("scaled"), QStringLiteral("sphere10"));

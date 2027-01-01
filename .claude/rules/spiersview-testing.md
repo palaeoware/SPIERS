@@ -47,6 +47,11 @@ makefiles find sources by name, see `spiersedit-testing.md`).
   MSVC on Windows; a compiler that rounds floats differently (FMA contraction on ARM, for one) may give other bytes.
   If that happens on macOS or Linux, change those rows to compare parsed, rounded values rather than re-record them.
 
+The `liveLink` scenario listens as SPIERSedit would (a `QLocalServer` named `spiersview-viewcore-link`, set as `linkName`
+before the window starts), then sends Load, Slices (a filled slice, an emptied one, ones that do not fit, another
+model's), Looks and a second Load, and closes the link. The live link is a proof of concept that will be reworked
+(user, 2027-01-01): its golden pins today's behaviour for the refactor and is expected to change with that work.
+
 ## Test data (`SPIERSview/tests/data`, README there)
 
 - `spv/`: SPV files made by SPIERSedit's real writer from projects built in memory with masks and segments of known

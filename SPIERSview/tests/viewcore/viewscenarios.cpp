@@ -22,9 +22,13 @@
 
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
+#include "project/compressedslice.h"
+#include "project/spv.h"
 #include "project/svobject.h"
 #include "ui_mainwindow.h"
 #include "../SPIERScommon/src/customstyletheme.h"
+#include "../SPIERScommon/src/linkchannel.h"
+#include "../SPIERScommon/src/linkmessages.h"
 
 #include <QApplication>
 #include <QColor>
@@ -33,6 +37,8 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QEvent>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QMessageBox>
 #include <QSurfaceFormat>
 #include <QTest>
@@ -67,6 +73,82 @@ protected:
 
 QuitCatcher *quitCatcher = nullptr;
 QString workFolder;
+
+/// The link's name; fixed, so the dump (linkName) is the same every run. The rows run one at a time.
+const QString LINK_NAME = QStringLiteral("spiersview-viewcore-link");
+
+/**
+ *
+ * SPIERSedit's end of the live link, played by the scenario process: listens before the window
+ * starts (StartTimer_fired() connects to it), then sends messages and waits for their answers.
+ *
+ **/
+class LinkStandIn
+{
+public:
+    QLocalServer server;
+    LinkChannel *channel = nullptr;
+    QList<QPair<LinkMessage, QByteArray>> received;
+    bool isClosed = false;
+
+    bool listen()
+    {
+        QLocalServer::removeServer(LINK_NAME);
+        return server.listen(LINK_NAME);
+    }
+
+    /// Takes the viewer's connection; false if none came
+    bool accept()
+    {
+        if (!server.hasPendingConnections() && !server.waitForNewConnection(10000))
+        {
+            return false;
+        }
+        channel = new LinkChannel(server.nextPendingConnection());
+        QObject::connect(channel, &LinkChannel::received, channel, [this](LinkMessage kind, const QByteArray &payload)
+        {
+            received.append(qMakePair(kind, payload));
+        });
+        QObject::connect(channel, &LinkChannel::closed, channel, [this] { isClosed = true; });
+        return true;
+    }
+
+    /// Waits for the next message of @p kind; an empty payload if none came
+    QByteArray next(LinkMessage kind, int milliseconds = 60000)
+    {
+        QDeadlineTimer deadline(milliseconds);
+        while (!deadline.hasExpired())
+        {
+            for (int i = 0; i < received.count(); i++)
+            {
+                if (received.at(i).first == kind)
+                {
+                    return received.takeAt(i).second;
+                }
+            }
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        }
+        return QByteArray();
+    }
+
+    /// Sends a message and returns SPIERSview's answer as a line
+    QString sendAndWait(LinkMessage kind, const QByteArray &payload)
+    {
+        if (!channel->send(kind, payload))
+        {
+            return QStringLiteral("send failed");
+        }
+        const QByteArray answer = next(LinkMessage::Done);
+        LinkDone done;
+        if (answer.isEmpty() || !done.fromBytes(answer))
+        {
+            return QStringLiteral("no answer");
+        }
+        return QStringLiteral("done: model %1, isDone %2, problem \"%3\"").arg(done.model).arg(done.isDone ? QStringLiteral("yes") : QStringLiteral("no"), done.problem);
+    }
+};
+
+LinkStandIn *linkStandIn = nullptr;
 
 void processEventsFor(int milliseconds)
 {
@@ -362,6 +444,124 @@ QList<NamedScenario> scenarios()
         return lines + saveThrough("on_actionSave_As_triggered", QStringLiteral("saved.spv")) + dumpModel(workFolder);
     }});
 
+    list.append({QStringLiteral("liveLink"), [](const ScenarioRun &run)
+    {
+        // SPIERSview started by SPIERSedit (F12): the model comes over the link, then edited slices, names and colours
+        QStringList lines;
+        LinkStandIn *link = linkStandIn;
+        if (!link->accept())
+        {
+            return QStringList{QStringLiteral("no connection")};
+        }
+        LinkHello hello;
+        const bool helloRead = hello.fromBytes(link->next(LinkMessage::Hello));
+        lines << QStringLiteral("[hello] read %1, protocol %2, program %3").arg(helloRead ? QStringLiteral("yes") : QStringLiteral("no"))
+              .arg(hello.protocol).arg(hello.program.replace(QStringLiteral(SOFTWARE_VERSION), QStringLiteral("<version>")));
+        const auto windowState = [&]()
+        {
+            return QStringList{QStringLiteral("title: ") + mainWindow->windowTitle(), QStringLiteral("status: ") + mainWindow->ui->OutputLabelOverall->text(),
+                               QStringLiteral("save memory enabled %1").arg(mainWindow->ui->actionSave_Memory->isEnabled() ? QStringLiteral("yes") : QStringLiteral("no"))};
+        };
+        const auto linkState = []()
+        {
+            QStringList states;
+            for (const SVObject *object : std::as_const(SVObjects))
+            {
+                states << QStringLiteral("link: \"%1\" entry %2, id %3, resample %4").arg(object->Name).arg(object->linkEntry).arg(object->linkId).arg(object->linkResample);
+            }
+            return states;
+        };
+
+        LinkLoad load;
+        load.model = 1;
+        load.path = run.file;
+        load.title = QStringLiteral("Linked project");
+        LinkEntry cube;
+        cube.id = 10;
+        cube.object = 0;
+        cube.name = QStringLiteral("Cube");
+        cube.key = 'C';
+        cube.red = 200;
+        cube.green = 60;
+        cube.blue = 60;
+        LinkEntry sphere;
+        sphere.id = 11;
+        sphere.object = 1;
+        sphere.name = QStringLiteral("Sphere");
+        sphere.key = 'S';
+        sphere.red = 60;
+        sphere.green = 200;
+        sphere.blue = 60;
+        load.entries = {cube, sphere};
+        lines << QStringLiteral("[load model 1]") << link->sendAndWait(LinkMessage::Load, load.toBytes());
+        lines << windowState() << linkState() << dumpEverything(workFolder);
+
+        // The cube's slice 12 becomes the sphere's, its slice 8 empty
+        SVObject *sphereObject = SVObjects.value(1);
+        LinkSlices slices;
+        slices.model = 1;
+        const CompressedSlice *source = sphereObject != nullptr ? sphereObject->compressedslices.value(12) : nullptr;
+        if (source == nullptr || source->empty)
+        {
+            return lines << QStringLiteral("sphere slice 12 is empty");
+        }
+        LinkSlice filled;
+        filled.object = 0;
+        filled.slice = 12;
+        filled.data = QByteArray(reinterpret_cast<const char *>(source->data), source->datasize);
+        filled.grid = QByteArray(reinterpret_cast<const char *>(source->grid), SPVs.first()->GridSize);
+        LinkSlice emptied;
+        emptied.object = 0;
+        emptied.slice = 8;
+        slices.slices = {filled, emptied};
+        lines << QStringLiteral("[slices]") << link->sendAndWait(LinkMessage::Slices, slices.toBytes());
+        lines << dumpObjects();
+
+        LinkSlices misfits;
+        misfits.model = 1;
+        LinkSlice outside;
+        outside.object = 1;
+        outside.slice = 500;
+        LinkSlice badGrid = filled;
+        badGrid.object = 1;
+        badGrid.grid.chop(1);
+        misfits.slices = {outside, badGrid};
+        lines << QStringLiteral("[slices that do not fit]") << link->sendAndWait(LinkMessage::Slices, misfits.toBytes());
+        LinkSlices otherModel = slices;
+        otherModel.model = 7;
+        lines << QStringLiteral("[slices of another model]") << link->sendAndWait(LinkMessage::Slices, otherModel.toBytes());
+
+        LinkLooks looks;
+        looks.model = 1;
+        cube.name = QStringLiteral("Block");
+        cube.key = 'B';
+        cube.red = 1;
+        cube.green = 2;
+        cube.blue = 3;
+        looks.entries = {cube, sphere};
+        lines << QStringLiteral("[looks]") << link->sendAndWait(LinkMessage::Looks, looks.toBytes());
+        lines << dumpObjects() << dumpPanels();
+
+        // What the user set here is kept when the next model comes
+        sphereObject->Visible = false;
+        sphereObject->Transparency = 3;
+        sphereObject->Smoothing = 1;
+        LinkLoad reload = load;
+        reload.model = 2;
+        reload.entries = {cube, sphere};
+        lines << QStringLiteral("[load model 2]") << link->sendAndWait(LinkMessage::Load, reload.toBytes());
+        lines << windowState() << linkState() << dumpEverything(workFolder);
+
+        link->channel->close();
+        QDeadlineTimer deadline(10000);
+        while (mainWindow->ui->actionSave_Memory->isEnabled() == false && !deadline.hasExpired())
+        {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        }
+        lines << QStringLiteral("[link closed]") << windowState() << dumpModel(workFolder);
+        return lines;
+    }});
+
     list.append({QStringLiteral("rescale"), [](const ScenarioRun &)
     {
         QStringList lines;
@@ -447,6 +647,17 @@ bool runScenario(const ScenarioRun &run, QStringList *lines)
         if (run.name == QStringLiteral("openPart"))
         {
             ViewDialogResponder::instance()->answerNextMessageBoxButton(QStringLiteral("Open What Is There"));
+        }
+        if (run.name == QStringLiteral("liveLink"))
+        {
+            // As SPIERSedit starts it: --link NAME, no file
+            linkStandIn = new LinkStandIn;
+            if (!linkStandIn->listen())
+            {
+                *lines << QStringLiteral("cannot listen as ") + LINK_NAME;
+                return true;
+            }
+            linkName = LINK_NAME;
         }
         QStringList opened;
         if (!openViewer(run.file, &opened))
