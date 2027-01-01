@@ -19,10 +19,15 @@ Decisions marked **(ask)** are the user's; ask with a recommendation before star
 - Still to add before stage 2: a row for SPIERSview's end of the live link (`livelink.cpp`, which stage 2 rewrites):
   play SPIERSedit through `LinkChannel` and `linkmessages` (send a model, then an edited slice) and dump.
 
-## Stage 1: source folders **(ask: now or later)**
+## Bug fixes agreed (done)
 
-A pure move (`git mv`, include paths rewritten, nothing else), proved by unchanged goldens and the file list check.
-Proposed layout under `SPIERSview/src`, includes written from `src` (`#include "project/svobject.h"`):
+The group colour and the unset `SPV` fields (`spiersview-testing.md`), each in its own commit with its golden change.
+
+## Stage 1: source folders (done)
+
+A pure move (`git mv`, include paths rewritten, nothing else), proved by unchanged goldens and a diff in which every
+changed source line is an `#include`. The layout under `SPIERSview/src`, includes written from `src`
+(`#include "project/svobject.h"`):
 
 | Folder | Files |
 |--------|-------|
@@ -35,11 +40,10 @@ Proposed layout under `SPIERSview/src`, includes written from `src` (`#include "
 | `gui/views/` | `gl3widget`, `surfacebuffers`, `scalegridoverlay`, `fullscreenwindow`, `positionclickhandler` |
 | `zlib/` | unchanged (embedded zlib stays, CLAUDE.md) |
 
-Ripple: the four unit test `.pro` files (`../../src/slicesurfacer.cpp`, ...) and the build snippets in `qmake-build.md`.
-Stray files to ask about before deleting: `src/qrc_sview.cpp` (generated, in no build file), `src/blender_scripts.qrc`
-(in no build file; `view.qrc` has the Blender script).
+`src/qrc_sview.cpp` (generated in 2009, in no build file) was deleted. `src/blender_scripts.qrc` (in no build file;
+`view.qrc` has the Blender script) stays in `src/` for now: the user will look into it later.
 
-## Stage 2: Project and ProjectManager **(ask: names, contents)**
+## Stage 2: Project and ProjectManager (names agreed 2027-01-01)
 
 Recommended: `Project` (`project/project.h`) and `ProjectManager`, as in SPIERSedit, holding what is loaded: the
 `SPVs` and `SVObjects` lists, `fname`, `isFileDirty`, `isFileLoaded`, `isSP2`, `sp2Lock`, `containsPresurfaced`,
@@ -57,7 +61,7 @@ colour, lighting (`mainLight*`, `secondaryLight*`, `headlight*`, shadows), scree
 the GL widget or a `ViewState` (GUI thread only); any that the SPV file saves go to `Project` instead. Preferences saved
 with `QSettings` (only the theme and the Blender path today) into an `AppSettings` if more appear.
 
-## Stage 4: model code free of the window **(ask: GL resources, tree rows)**
+## Stage 4: model code free of the window **(ask: GL resources)**
 
 - `SVObject`, `SPVReader`, `SPVWriter`, `VAXML` and the exporters reach `mainWindow` (progress labels, menu check
   states, message boxes). Progress through a small interface (as SPIERSedit's `WorkProgress`), options passed in as
@@ -65,7 +69,7 @@ with `QSettings` (only the theme and the Blender path today) into an `AppSetting
 - GPU buffers (`SurfaceBuffers`, `boundingBoxBuffer`) live on `SVObject`; deleting a project needs a current context.
   Options: keep them there and destroy projects only on the GUI thread with `makeCurrent()`, or move them into the GL
   widget keyed by an object id. This is the trap particular to SPIERSview.
-- `SVObject::widgetitem` (a tree row) in the model: SPIERSedit moved rows into its panels, keyed by a run-time id.
+- `SVObject::widgetitem` (a tree row) moves into the panel, keyed by a run-time object id, as SPIERSedit's panels (agreed).
 
 ## Stage 5: structure and clean-ups
 
@@ -76,6 +80,5 @@ connections (4 `SIGNAL()` left); `...Impl` to `...Dialog`; enums for int codes; 
 ## Open items for the user
 
 - Whether Import Replacement should accept SPIERSedit exports (version 1000 and up), which it refuses as "too old".
-- Whether the shared test helpers (dialog responder, golden comparison) move to `SPIERScommon` (then SPIERSedit's full
-  check runs too) or stay copied.
+- Decided: the test helpers (dialog responder, golden comparison) stay copied per program, not in `SPIERScommon`.
 - Commits touching the macOS branch of `main.cpp` need a Mac build.

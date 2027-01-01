@@ -16,7 +16,7 @@ refactor, one coherent change per commit, the full check before every commit.
 | `tst_surfacing`, `tst_surfacepatches`, `tst_sliceupdates`, `tst_spvfilecheck` | Unit tests of the surfacing code and the SPV file check (see `qmake-build.md`) |
 
 `tst_viewcore` builds every SPIERSview source through `SPIERSview/spiersviewsources.pri`, as the application does (its
-`.pro` adds only `src/main.cpp`). Add new SPIERSview files to the `.pri`, never to `SPIERSview.pro`. The test program's
+`.pro` adds only `src/app/main.cpp`). Add new SPIERSview files to the `.pri`, never to `SPIERSview.pro`. The test program's
 `main()` is `viewcoremain.cpp`: no test source may share a file name with a SPIERSview or SPIERScommon source (the MSVC
 makefiles find sources by name, see `spiersedit-testing.md`).
 

@@ -85,7 +85,7 @@ All cross-app functionality lives here. Key files:
 | `semanticversion.h/.cpp` | SemVer parser |
 | `prereleasecomponent.h/.cpp` | Pre-release tag comparator |
 
-SPIERSedit (`SPIERSedit/src/gui/dialogs/settingsdialog.cpp`) and SPIERSview (`SPIERSview/src/settingsimpl.cpp`) have their own settings dialogs that embed `ThemeSelectorWidget` rather than using `AdvancedPreferencesDialog`.
+SPIERSedit (`SPIERSedit/src/gui/dialogs/settingsdialog.cpp`) and SPIERSview (`SPIERSview/src/gui/dialogs/settingsimpl.cpp`) have their own settings dialogs that embed `ThemeSelectorWidget` rather than using `AdvancedPreferencesDialog`.
 
 ---
 
@@ -155,6 +155,16 @@ Details and the rules behind them: `.claude/rules/spiersedit-architecture.md`.
   Build and run them with the scripts in `SPIERSedit/tests/scripts/` (`fullcheck.sh` is the full check; see `SPIERSedit/tests/README.md`
   and `.claude/rules/spiersedit-testing.md`). Large mechanical changes use `tools/refactor/` (its README; skill `spiers-refactor-tools`).
 - Every window takes the program icon from the application (`qApp->setWindowIcon()` in the `MainWindow` constructor); dialogs need no icon of their own.
+
+---
+
+## SPIERSview Structure (summary)
+
+Being refactored as SPIERSedit was (`.claude/rules/spiersview-refactor-plan.md`). `SPIERSview/src` has folders by area:
+`app/`, `project/` (the loaded model: `SPV`, `SVObject`), `io/` (SPV, VAXML, exporters, the live link), `surfacing/`
+(marching cubes, mesh filters), `gui/` (`mainwindow/`, `dialogs/`, `views/`) and the embedded `zlib/`. Include headers by
+their path from `src`. Sources are listed in `SPIERSview/spiersviewsources.pri`; tests in `SPIERSview/tests/`
+(`.claude/rules/spiersview-testing.md`).
 
 ---
 

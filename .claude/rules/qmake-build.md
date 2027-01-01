@@ -20,9 +20,10 @@ listed in `SPIERSedit/spierseditsources.pri`, which both `SPIERSedit.pro` and th
 SPIERSedit sources sit in folders under `src/` by area (see "Source folders" in `spiersedit-architecture.md`);
 include them by their path from `src` (`#include "project/project.h"`).
 
-**SPIERSview** works the same way: everything except `src/main.cpp` is listed in `SPIERSview/spiersviewsources.pri`,
+**SPIERSview** works the same way: everything except `src/app/main.cpp` is listed in `SPIERSview/spiersviewsources.pri`,
 which `SPIERSview.pro` and the test harness `SPIERSview/tests/viewcore/viewcore.pro` include. Add new SPIERSview files
-there, with a `$$PWD/` prefix.
+there, with a `$$PWD/` prefix. Its sources are in folders under `src/` by area, as SPIERSedit's (`spiersview-refactor-plan.md`,
+stage 1); include them by their path from `src` (`#include "project/svobject.h"`).
 
 If a file is **shared** (belongs in `SPIERScommon/src/`), add it to the build file of **every app that uses it**
 (`SPIERSalign.pro`, and `SPIERSview/spiersviewsources.pri` and `SPIERSedit/spierseditsources.pri` with a `$$PWD/../SPIERScommon/src/` path;
