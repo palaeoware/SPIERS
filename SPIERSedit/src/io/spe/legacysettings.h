@@ -33,6 +33,9 @@ class WorkProgress;
  **/
 bool getSettings(Project &project, QDir srcdir);
 
+/// getSettings() with no message and no run state reset: the project's settings only (Import reads them into a scratch project to check the dataset first)
+bool getSettingsQuietly(Project &project, QDir srcdir);
+
 /// Why the settings file @p fileName cannot be imported (a version other than SPIERS 1.1's); empty if it can, or cannot be opened
 QString legacySettingsUnsupported(const QString &fileName);
 
