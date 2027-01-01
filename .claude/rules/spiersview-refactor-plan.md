@@ -63,6 +63,10 @@ Done so far:
 - The file-kind flags (`ProjectFileState`, `Project::fileState()`: `isSP2`, `sp2Lock`, `containsPresurfaced`,
   `containsNonPresurfaced`, `isVaxmlMode`, `stlHash`); `SVObject` takes its `Project &` in its constructor. `sp2Lock` is
   only on while an `.sp2` file's pieces are read, so no golden sees it on.
+- The open file (`fileName`, `isFileDirty`, `isFileLoaded`, `currentFile` in `ProjectFileState`; user, 2027-01-01). The command
+  line's file and link name are not the project's: `main()` hands them to `MainWindow::setStartupArguments()` (the tests too),
+  and `StartTimer_fired()` copies the start-up file into the project. On macOS a FileOpen event asks
+  `MainWindow::openFileName()` whether a file is open (commit `22de9a7` needs a Mac build).
 - A script adds `const ProjectPtr project = requireProject();` at the top of each GUI function it changes: check
   constructors by hand (in `MainWindow`'s the manager is made there, so the lookup found no project and every row crashed).
 - Pass the project in, as SPIERSedit (user, 2027-01-01): a class or function outside `gui/` that needs the project takes
