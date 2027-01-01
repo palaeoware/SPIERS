@@ -61,14 +61,17 @@ colour, lighting (`mainLight*`, `secondaryLight*`, `headlight*`, shadows), scree
 the GL widget or a `ViewState` (GUI thread only); any that the SPV file saves go to `Project` instead. Preferences saved
 with `QSettings` (only the theme and the Blender path today) into an `AppSettings` if more appear.
 
-## Stage 4: model code free of the window **(ask: GL resources)**
+## Stage 4: model code free of the window (GL resources decided 2027-01-01)
 
 - `SVObject`, `SPVReader`, `SPVWriter`, `VAXML` and the exporters reach `mainWindow` (progress labels, menu check
   states, message boxes). Progress through a small interface (as SPIERSedit's `WorkProgress`), options passed in as
   values, questions and failures through handlers the GUI sets; worker threads never show dialogs.
-- GPU buffers (`SurfaceBuffers`, `boundingBoxBuffer`) live on `SVObject`; deleting a project needs a current context.
-  Options: keep them there and destroy projects only on the GUI thread with `makeCurrent()`, or move them into the GL
-  widget keyed by an object id. This is the trap particular to SPIERSview.
+- GPU buffers (`SurfaceBuffers`, `boundingBoxBuffer`) move off `SVObject` into the 3D view, keyed by a run-time object
+  id (user's decision: testability first), so the model needs no OpenGL context and can have unit tests like SPIERSedit's
+  `tst_projectunit`. The view is told when a surface changes and uploads again. First, as a baseline commit, the dump
+  records per object what was uploaded (buffer groups, vertex and index counts): the goldens do not see the graphics
+  card today, so the move could not be proved without it. Until then projects are deleted on the GUI thread with the
+  context current.
 - `SVObject::widgetitem` (a tree row) moves into the panel, keyed by a run-time object id, as SPIERSedit's panels (agreed).
 
 ## Stage 5: structure and clean-ups
