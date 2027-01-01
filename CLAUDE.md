@@ -63,7 +63,7 @@ SPIERSxxxx/
 - All four apps include `../SPIERScommon/commonresources.qrc` in `RESOURCES`.
 - Platform guards: `win32 {}`, `macx {}`, `unix:!macx {}`.
 - **Never** copy a `SPIERScommon` file into an app. Add it, with its `../SPIERScommon/src/` relative path, to the build file of
-  every app that uses it: `SPIERSalign/SPIERSalign.pro`, `SPIERSview/SPIERSview.pro` and `SPIERSedit/spierseditsources.pri`
+  every app that uses it: `SPIERSalign/SPIERSalign.pro`, `SPIERSview/spiersviewsources.pri` and `SPIERSedit/spierseditsources.pri`
   (SPIERScrashhandler uses only the shared resources).
 
 ---
@@ -171,6 +171,8 @@ Rules files for AI agents (read the ones that match your task):
 | `.claude/rules/spiersedit-architecture.md` | Where SPIERSedit state lives, threads, locks and lock order, the slice writer, `MainWindow` file layout, known quirks |
 | `.claude/rules/spiersedit-testing.md` | How to change SPIERSedit safely: baseline test first, golden files, the full check, the test scripts (`SPIERSedit/tests/scripts/`), test pitfalls |
 | `.claude/rules/refactoring-playbook.md` | How SPIERSedit was refactored (stages, method, tools, pitfalls) and a plan for doing the same to SPIERSview and SPIERSalign |
+| `.claude/rules/spiersview-testing.md` | SPIERSview's tests: `tst_viewcore` (a real window per scenario, golden files), the test data and its generator, the scripts (`SPIERSview/tests/scripts/`), known bugs |
+| `.claude/rules/spiersview-refactor-plan.md` | The SPIERSview refactor: stages, what is done, the decisions to ask the user about |
 
 ### Naming
 

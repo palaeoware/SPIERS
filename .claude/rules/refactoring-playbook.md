@@ -169,7 +169,10 @@ What is there now:
 - One pool user: `meshfilters.cpp` (`QtConcurrent::blockingMap`).
 - File code: `spvreader`, `spvwriter`, `vaxml` (VAXML and STL), and the exporters (`objexporter`, `fbxexporter`,
   `blenderbridge`).
-- 4 old-style `SIGNAL()` connections. Two sample files in `SPIERSview/tests/` (a 100 px cube and sphere).
+- 4 old-style `SIGNAL()` connections. Two sample files, now in `SPIERSview/tests/data/old/` (a 100 px cube and sphere).
+
+Stage 0 for SPIERSview is done (2027-01-01): see `spiersview-testing.md` and `spiersview-refactor-plan.md`, which
+replace the suggested order below.
 
 Suggested order:
 1. **Test program** (`SPIERSview/tests/viewcore`, qmake, sources shared through a `.pri` as SPIERSedit's are).

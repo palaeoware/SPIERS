@@ -20,8 +20,12 @@ listed in `SPIERSedit/spierseditsources.pri`, which both `SPIERSedit.pro` and th
 SPIERSedit sources sit in folders under `src/` by area (see "Source folders" in `spiersedit-architecture.md`);
 include them by their path from `src` (`#include "project/project.h"`).
 
+**SPIERSview** works the same way: everything except `src/main.cpp` is listed in `SPIERSview/spiersviewsources.pri`,
+which `SPIERSview.pro` and the test harness `SPIERSview/tests/viewcore/viewcore.pro` include. Add new SPIERSview files
+there, with a `$$PWD/` prefix.
+
 If a file is **shared** (belongs in `SPIERScommon/src/`), add it to the build file of **every app that uses it**
-(`SPIERSalign.pro`, `SPIERSview.pro`, and `SPIERSedit/spierseditsources.pri` with a `$$PWD/../SPIERScommon/src/` path;
+(`SPIERSalign.pro`, and `SPIERSview/spiersviewsources.pri` and `SPIERSedit/spierseditsources.pri` with a `$$PWD/../SPIERScommon/src/` path;
 SPIERScrashhandler uses only `commonresources.qrc`):
 ```qmake
 HEADERS += ../SPIERScommon/src/mysharedfile.h
@@ -147,6 +151,12 @@ dataset, such as `examples/SPIERSedit/TestCube_1pxTo1mm.zip`, and check each ste
 
 `SPIERSedit/tests/slicecomposer/slicecomposer.pro` builds `tst_slicecomposer` (no widgets, about two seconds) the way shown below for
 `tst_surfacing`: acceptance tests of `SliceComposer` and `OutputModel`, what the SPV export and the live link are made of.
+
+## SPIERSview Characterisation Tests
+
+`SPIERSview/tests/tests.pro` builds `tst_viewcore` (a real SPIERSview window per scenario, golden files in
+`tests/viewcore/golden`) and the four unit test programs below. Build and run them with `SPIERSview/tests/scripts/`
+(`build.sh`, `runtests.sh`, `fullcheck.sh`); details in `spiersview-testing.md`.
 
 ## SPIERSview Surfacing Tests
 
