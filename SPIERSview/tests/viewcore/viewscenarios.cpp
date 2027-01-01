@@ -680,6 +680,17 @@ QList<NamedScenario> scenarios()
         return lines;
     }});
 
+    list.append({QStringLiteral("antiAliasing"), [](const ScenarioRun &)
+    {
+        // Each setting makes a new view widget (setSamples()) and surfaces every object again for it
+        QStringList lines;
+        invoke("on_action2x_triggered");
+        lines << QStringLiteral("[2x]") << dumpObjects();
+        invoke("on_actionAANone_triggered");
+        lines << QStringLiteral("[none]") << dumpObjects();
+        return lines;
+    }});
+
     list.append({QStringLiteral("importSpv"), [](const ScenarioRun &run)
     {
         ViewDialogResponder::instance()->answerNextFileDialog(run.second);
