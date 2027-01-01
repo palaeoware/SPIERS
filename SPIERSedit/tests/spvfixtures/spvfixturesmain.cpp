@@ -65,7 +65,7 @@ struct Fixture
     double slicePerMM = 1.0;
     double skewDown = 0.0;
     double skewLeft = 0.0;
-    QList<double> stretches;      /// Empty: 1 for every slice
+    QList<double> spacings;       /// Distance from each slice to the one before, in slices; empty: 1 for every slice
     ProjectOutputSettings output; /// firstOutputFile and lastOutputFile left at 0 and 0: every slice
     QStringList maskNames;        /// Mask 0 first
     QStringList segmentNames;
@@ -203,7 +203,7 @@ QList<Fixture> fixtures()
         fixture.skewLeft = -0.5;
         for (int i = 0; i < fixture.slices; i++)
         {
-            fixture.stretches.append(1.0 + 0.1 * (i % 5));
+            fixture.spacings.append(1.0 + 0.25 * (i % 5));
         }
         fixture.output.mirroring = true;
         fixture.output.xyDownsample = 2;
@@ -274,11 +274,14 @@ void buildProject(Project &project, const Fixture &fixture)
     geometry.colMonoScale = 1;
     project.setGeometry(geometry);
 
+    // Slice positions, as SPIERSedit keeps them (stretches): a new project numbers them 1, 2, 3...
     ProjectSlices slices;
+    double position = 0.0;
     for (int i = 0; i < fixture.slices; i++)
     {
         slices.files.append(QStringLiteral("slice%1.png").arg(i, 3, 10, QLatin1Char('0')));
-        slices.stretches.append(fixture.stretches.isEmpty() ? 1.0 : fixture.stretches.at(i));
+        position += fixture.spacings.isEmpty() ? 1.0 : fixture.spacings.at(i);
+        slices.stretches.append(position);
     }
     slices.fullFiles = slices.files;
     slices.fullStretches = slices.stretches;
