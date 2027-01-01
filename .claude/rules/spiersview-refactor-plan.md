@@ -60,6 +60,11 @@ Done so far:
   GUI thread), `ProjectManager` (`project/projectmanager.h`, made by `MainWindow`'s constructor with a fresh project)
   and `requireProject()`. `tst_projectunit` (`tests/projectunit`, no window) tests them.
 - The information fields (`ProjectInformation`, `Project::information()`), after the `information` baseline row.
+- The file-kind flags (`ProjectFileState`, `Project::fileState()`: `isSP2`, `sp2Lock`, `containsPresurfaced`,
+  `containsNonPresurfaced`, `isVaxmlMode`, `stlHash`); `SVObject` takes its `Project &` in its constructor. `sp2Lock` is
+  only on while an `.sp2` file's pieces are read, so no golden sees it on.
+- A script adds `const ProjectPtr project = requireProject();` at the top of each GUI function it changes: check
+  constructors by hand (in `MainWindow`'s the manager is made there, so the lookup found no project and every row crashed).
 - Pass the project in, as SPIERSedit (user, 2027-01-01): a class or function outside `gui/` that needs the project takes
   `Project &project` (`SPVReader`, `SPVWriter` and `VAXML` in their constructors, kept as `m_project`); only `gui/` code
   calls `requireProject()`, once at the top of a function, and passes `*project` down.
