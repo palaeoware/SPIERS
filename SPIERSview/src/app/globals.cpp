@@ -19,9 +19,6 @@
 MainWindow *mainWindow;
 
 bool validprogbar;
-bool showScaleGrid = false;
-bool showMinorGridValues = false;
-bool showMinorGridLines = true;
 
 double applicationScaleX;
 double applicationScaleY;
@@ -33,21 +30,9 @@ float rotationZ;
 float transformX;
 float transformY;
 float transformZ;
-float scaleBallScale;
-float scaleMatrix[16];
 float defaultClipAngle;
 
-int colorBackgroundRed;
-int colorBackgroundGreen;
-int colorBackgroundBlue;
-int colorGridRed;
-int colorGridGreen;
-int colorGridBlue;
-int colorGridMinorRed;
-int colorGridMinorGreen;
-int colorGridMinorBlue;
 int nextActualDlist = 1;
-int scaleBallColour[3]; //info stuff
 
 QList<QScreen *> availableScreens;
 QSurfaceFormat surfaceFormat;

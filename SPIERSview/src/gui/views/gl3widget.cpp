@@ -521,6 +521,7 @@ void GlWidget::DoPMatrix(int width, int height)
 // ---------------------------------------------------------------------------
 void GlWidget::paintGL()
 {
+    const ProjectPtr project = requireProject();
     // Shadow passes
     QVector3D mainLightDirection      = GetLightDirection(mainLightXYAngle, mainLightZPos);
     QVector3D secondaryLightDirection = GetLightDirection(secondaryLightXYAngle, secondaryLightZPos);
@@ -533,9 +534,9 @@ void GlWidget::paintGL()
 
     // Main framebuffer clear
     glClearColor(
-        static_cast<float>(colorBackgroundRed)   / 255.0f,
-        static_cast<float>(colorBackgroundGreen) / 255.0f,
-        static_cast<float>(colorBackgroundBlue)  / 255.0f,
+        static_cast<float>(project->viewSettings().colorBackgroundRed)   / 255.0f,
+        static_cast<float>(project->viewSettings().colorBackgroundGreen) / 255.0f,
+        static_cast<float>(project->viewSettings().colorBackgroundBlue)  / 255.0f,
         0.5f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);

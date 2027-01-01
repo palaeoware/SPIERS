@@ -64,9 +64,6 @@ class MainWindow;
 extern MainWindow *mainWindow;
 
 extern bool validprogbar;
-extern bool showScaleGrid;
-extern bool showMinorGridValues;
-extern bool showMinorGridLines;
 
 extern double applicationScaleX;
 extern double applicationScaleY;
@@ -75,24 +72,12 @@ extern double currentFOV;
 extern float rotationX;
 extern float rotationY;
 extern float rotationZ;
-extern float scaleBallScale;
-extern float scaleMatrix[16];
 extern float transformX;
 extern float transformY;
 extern float transformZ;
 extern float defaultClipAngle;
 
 extern int nextActualDlist;
-extern int colorBackgroundRed;
-extern int colorBackgroundGreen;
-extern int colorBackgroundBlue;
-extern int colorGridRed;
-extern int colorGridGreen;
-extern int colorGridBlue;
-extern int colorGridMinorRed;
-extern int colorGridMinorGreen;
-extern int colorGridMinorBlue;
-extern int scaleBallColour[3];
 
 extern QList<QScreen *> availableScreens;
 extern QMatrix4x4 globalMatrix;

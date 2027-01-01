@@ -248,11 +248,11 @@ void SPVWriter::writeSPV(bool withPolydata)
     out << m_project.information().titles;
 
     // Scale ball color and matrix - this is no longer needed as scale ball has been removed
-    out << scaleBallColour[0];
-    out << scaleBallColour[1];
-    out << scaleBallColour[2];
-    out << scaleBallScale; //resize applied to ball - for scale calc
-    for (int i = 0; i < 16; i++) out << scaleMatrix[i];
+    out << m_project.viewSettings().scaleBallColour[0];
+    out << m_project.viewSettings().scaleBallColour[1];
+    out << m_project.viewSettings().scaleBallColour[2];
+    out << m_project.viewSettings().scaleBallScale; //resize applied to ball - for scale calc
+    for (int i = 0; i < 16; i++) out << m_project.viewSettings().scaleMatrix[i];
 
     // Is Quadric fedelity checked?
     tempbool = mainWindow->ui->actionQuadric_Fidelity_Reduction->isChecked();
@@ -263,12 +263,12 @@ void SPVWriter::writeSPV(bool withPolydata)
     out << tempbool;
 
     // Background colour
-    out << colorBackgroundRed << colorBackgroundGreen << colorBackgroundBlue;
+    out << m_project.viewSettings().colorBackgroundRed << m_project.viewSettings().colorBackgroundGreen << m_project.viewSettings().colorBackgroundBlue;
 
     // Scale Grid - colour, options, fonts
-    out << colorGridRed << colorGridGreen << colorGridBlue;
-    out << colorGridMinorRed << colorGridMinorGreen << colorGridMinorBlue;
-    out << int(3) << showMinorGridLines << showMinorGridValues << showScaleGrid;
+    out << m_project.viewSettings().colorGridRed << m_project.viewSettings().colorGridGreen << m_project.viewSettings().colorGridBlue;
+    out << m_project.viewSettings().colorGridMinorRed << m_project.viewSettings().colorGridMinorGreen << m_project.viewSettings().colorGridMinorBlue;
+    out << int(3) << m_project.viewSettings().showMinorGridLines << m_project.viewSettings().showMinorGridValues << m_project.viewSettings().showScaleGrid;
 
     //int(0) was font size, no longer used
 

@@ -193,22 +193,22 @@ MainWindow::MainWindow(QWidget *parent)
     gl3widget->SetClip(ui->ClipStart->value(), ui->ClipDepth->value(), ui->ClipAngle->value());
 
     project->fileState().isVaxmlMode = false;
-    scaleMatrix[0] = 1.0;
-    scaleMatrix[1] = 0.0;
-    scaleMatrix[2] = 0.0;
-    scaleMatrix[3] = 0.0;
-    scaleMatrix[4] = 0.0;
-    scaleMatrix[5] = 1.0;
-    scaleMatrix[6] = 0.0;
-    scaleMatrix[7] = 0.0;
-    scaleMatrix[8] = 0.0;
-    scaleMatrix[9] = 0.0;
-    scaleMatrix[10] = 1.0;
-    scaleMatrix[11] = 0.0;
-    scaleMatrix[12] = 0.0;
-    scaleMatrix[13] = 0.0;
-    scaleMatrix[14] = 0.0;
-    scaleMatrix[15] = 1.0;
+    project->viewSettings().scaleMatrix[0] = 1.0;
+    project->viewSettings().scaleMatrix[1] = 0.0;
+    project->viewSettings().scaleMatrix[2] = 0.0;
+    project->viewSettings().scaleMatrix[3] = 0.0;
+    project->viewSettings().scaleMatrix[4] = 0.0;
+    project->viewSettings().scaleMatrix[5] = 1.0;
+    project->viewSettings().scaleMatrix[6] = 0.0;
+    project->viewSettings().scaleMatrix[7] = 0.0;
+    project->viewSettings().scaleMatrix[8] = 0.0;
+    project->viewSettings().scaleMatrix[9] = 0.0;
+    project->viewSettings().scaleMatrix[10] = 1.0;
+    project->viewSettings().scaleMatrix[11] = 0.0;
+    project->viewSettings().scaleMatrix[12] = 0.0;
+    project->viewSettings().scaleMatrix[13] = 0.0;
+    project->viewSettings().scaleMatrix[14] = 0.0;
+    project->viewSettings().scaleMatrix[15] = 1.0;
 
     project->geometry().mmPerUnit = 1.0;
     project->geometry().globalRescale = 1.0;
@@ -234,15 +234,15 @@ MainWindow::MainWindow(QWidget *parent)
     ui->treeWidget->setColumnWidth(7, 90);
 
     // Set default colours
-    colorBackgroundRed = 0;
-    colorBackgroundGreen = 0;
-    colorBackgroundBlue = 0;
-    colorGridRed = 255;
-    colorGridGreen = 255;
-    colorGridBlue = 255;
-    colorGridMinorRed = 168;
-    colorGridMinorGreen = 181;
-    colorGridMinorBlue = 212;
+    project->viewSettings().colorBackgroundRed = 0;
+    project->viewSettings().colorBackgroundGreen = 0;
+    project->viewSettings().colorBackgroundBlue = 0;
+    project->viewSettings().colorGridRed = 255;
+    project->viewSettings().colorGridGreen = 255;
+    project->viewSettings().colorGridBlue = 255;
+    project->viewSettings().colorGridMinorRed = 168;
+    project->viewSettings().colorGridMinorGreen = 181;
+    project->viewSettings().colorGridMinorBlue = 212;
 
     globalMatrix.setToIdentity();
 
@@ -3467,13 +3467,14 @@ void MainWindow::on_actionRescale_by_triggered()
  */
 void MainWindow::on_actionBackground_Colour_triggered()
 {
+    const ProjectPtr project = requireProject();
     FilterKeys = false;
 
-    QColor newcolour = QColorDialog::getColor(QColor(colorBackgroundRed, colorBackgroundGreen, colorBackgroundBlue));
+    QColor newcolour = QColorDialog::getColor(QColor(project->viewSettings().colorBackgroundRed, project->viewSettings().colorBackgroundGreen, project->viewSettings().colorBackgroundBlue));
     FilterKeys = true;
-    colorBackgroundRed = newcolour.red();
-    colorBackgroundGreen = newcolour.green();
-    colorBackgroundBlue = newcolour.blue();
+    project->viewSettings().colorBackgroundRed = newcolour.red();
+    project->viewSettings().colorBackgroundGreen = newcolour.green();
+    project->viewSettings().colorBackgroundBlue = newcolour.blue();
 }
 
 /**
@@ -3504,15 +3505,15 @@ void MainWindow::on_actionScale_Grid_Colour_triggered()
 {
     const ProjectPtr project = requireProject();
     FilterKeys = false;
-    QColor newColor = QColorDialog::getColor(QColor(colorGridRed, colorGridGreen, colorGridBlue));
+    QColor newColor = QColorDialog::getColor(QColor(project->viewSettings().colorGridRed, project->viewSettings().colorGridGreen, project->viewSettings().colorGridBlue));
     FilterKeys = true;
 
     // Only update if color is valid; this won't be valid if Cancel has been pressed.
     if (newColor.isValid())
     {
-        colorGridRed = newColor.red();
-        colorGridGreen = newColor.green();
-        colorGridBlue = newColor.blue();
+        project->viewSettings().colorGridRed = newColor.red();
+        project->viewSettings().colorGridGreen = newColor.green();
+        project->viewSettings().colorGridBlue = newColor.blue();
         project->fileState().isFileDirty = true;
     }
 
@@ -3527,15 +3528,15 @@ void MainWindow::on_actionMinor_Grid_Colour_triggered()
 {
     const ProjectPtr project = requireProject();
     FilterKeys = false;
-    QColor newColor = QColorDialog::getColor(QColor(colorGridMinorRed, colorGridMinorGreen, colorGridMinorBlue));
+    QColor newColor = QColorDialog::getColor(QColor(project->viewSettings().colorGridMinorRed, project->viewSettings().colorGridMinorGreen, project->viewSettings().colorGridMinorBlue));
     FilterKeys = true;
 
     // Only update if color is valid; this won't be valid if Cancel has been pressed.
     if (newColor.isValid())
     {
-        colorGridMinorRed = newColor.red();
-        colorGridMinorGreen = newColor.green();
-        colorGridMinorBlue = newColor.blue();
+        project->viewSettings().colorGridMinorRed = newColor.red();
+        project->viewSettings().colorGridMinorGreen = newColor.green();
+        project->viewSettings().colorGridMinorBlue = newColor.blue();
         project->fileState().isFileDirty = true;
     }
 
@@ -4250,13 +4251,14 @@ void MainWindow::on_actionFull_Screen_triggered()
  */
 void MainWindow::on_actionShow_Scale_Grid_triggered()
 {
+    const ProjectPtr project = requireProject();
     if (ui->actionShow_Scale_Grid->isChecked())
     {
-        showScaleGrid = true;
+        project->viewSettings().showScaleGrid = true;
     }
     else
     {
-        showScaleGrid = false;
+        project->viewSettings().showScaleGrid = false;
     }
 
     UpdateGL();
@@ -4267,13 +4269,14 @@ void MainWindow::on_actionShow_Scale_Grid_triggered()
  */
 void MainWindow::on_actionShow_Minor_Values_triggered()
 {
+    const ProjectPtr project = requireProject();
     if (ui->actionShow_Minor_Values->isChecked())
     {
-        showMinorGridValues = true;
+        project->viewSettings().showMinorGridValues = true;
     }
     else
     {
-        showMinorGridValues = false;
+        project->viewSettings().showMinorGridValues = false;
     }
 
     UpdateGL();
@@ -4285,13 +4288,14 @@ void MainWindow::on_actionShow_Minor_Values_triggered()
  */
 void MainWindow::on_actionShow_Minor_Scale_Lines_triggered()
 {
+    const ProjectPtr project = requireProject();
     if (ui->actionShow_Minor_Scale_Lines->isChecked())
     {
-        showMinorGridLines = true;
+        project->viewSettings().showMinorGridLines = true;
     }
     else
     {
-        showMinorGridLines = false;
+        project->viewSettings().showMinorGridLines = false;
     }
 
     UpdateGL();
@@ -4302,21 +4306,22 @@ void MainWindow::on_actionShow_Minor_Scale_Lines_triggered()
  */
 void MainWindow::on_actionReset_Scale_Grid_to_Defaults_triggered()
 {
+    const ProjectPtr project = requireProject();
     // Reset minor gridline values show status
     ui->actionShow_Minor_Values->setChecked(false);
-    showMinorGridValues = false;
+    project->viewSettings().showMinorGridValues = false;
 
     // Reset minor gridline show status
     ui->actionShow_Minor_Scale_Lines->setChecked(true);
-    showMinorGridLines = true;
+    project->viewSettings().showMinorGridLines = true;
 
     // Reset gridline colors
-    colorGridRed = 255;
-    colorGridGreen = 255;
-    colorGridBlue = 255;
-    colorGridMinorRed = 168;
-    colorGridMinorGreen = 181;
-    colorGridMinorBlue = 212;
+    project->viewSettings().colorGridRed = 255;
+    project->viewSettings().colorGridGreen = 255;
+    project->viewSettings().colorGridBlue = 255;
+    project->viewSettings().colorGridMinorRed = 168;
+    project->viewSettings().colorGridMinorGreen = 181;
+    project->viewSettings().colorGridMinorBlue = 212;
 
     UpdateGL();
 }

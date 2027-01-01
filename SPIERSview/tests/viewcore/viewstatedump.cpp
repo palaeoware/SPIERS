@@ -140,7 +140,7 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("containsPresurfaced = %1, containsNonPresurfaced = %2").arg(yesNo(project->fileState().containsPresurfaced), yesNo(project->fileState().containsNonPresurfaced));
     lines << QStringLiteral("globalRescale = %1, mmPerUnit = %2").arg(rounded(project->geometry().globalRescale), rounded(project->geometry().mmPerUnit));
     lines << QStringLiteral("limits x %1 %2, y %3 %4, z %5 %6").arg(rounded(project->geometry().minX), rounded(project->geometry().maxX), rounded(project->geometry().minY), rounded(project->geometry().maxY), rounded(project->geometry().minZ), rounded(project->geometry().maxZ));
-    lines << QStringLiteral("scaleBallScale = %1, scaleMatrix = %2").arg(rounded(scaleBallScale), roundedList(scaleMatrix, 16));
+    lines << QStringLiteral("scaleBallScale = %1, scaleMatrix = %2").arg(rounded(project->viewSettings().scaleBallScale), roundedList(project->viewSettings().scaleMatrix, 16));
     lines << QStringLiteral("rotation %1 %2 %3, transform %4 %5 %6").arg(rounded(rotationX), rounded(rotationY), rounded(rotationZ))
           .arg(rounded(transformX), rounded(transformY), rounded(transformZ));
     lines << QStringLiteral("globalMatrix = %1").arg(roundedList(globalMatrix.constData(), 16));
@@ -153,7 +153,7 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("info classification = %1 / %2").arg(list(project->information().classificationNames), list(project->information().classificationRanks));
     lines << QStringLiteral("info reference = %1").arg(list(project->information().references));
     lines << QStringLiteral("info comments = %1").arg(list(project->information().comments));
-    lines << QStringLiteral("scale grid = %1, minor values = %2, minor lines = %3").arg(yesNo(showScaleGrid), yesNo(showMinorGridValues), yesNo(showMinorGridLines));
+    lines << QStringLiteral("scale grid = %1, minor values = %2, minor lines = %3").arg(yesNo(project->viewSettings().showScaleGrid), yesNo(project->viewSettings().showMinorGridValues), yesNo(project->viewSettings().showMinorGridLines));
     lines << dumpView();
 
     lines << QStringLiteral("[pieces] %1").arg(project->spvs().count());
@@ -189,11 +189,11 @@ QStringList dumpView()
     QStringList lines;
     lines << QStringLiteral("[view]");
     lines << QStringLiteral("background %1 %2 %3, grid %4 %5 %6, minor grid %7 %8 %9")
-          .arg(colorBackgroundRed).arg(colorBackgroundGreen).arg(colorBackgroundBlue)
-          .arg(colorGridRed).arg(colorGridGreen).arg(colorGridBlue)
-          .arg(colorGridMinorRed).arg(colorGridMinorGreen).arg(colorGridMinorBlue);
+          .arg(project->viewSettings().colorBackgroundRed).arg(project->viewSettings().colorBackgroundGreen).arg(project->viewSettings().colorBackgroundBlue)
+          .arg(project->viewSettings().colorGridRed).arg(project->viewSettings().colorGridGreen).arg(project->viewSettings().colorGridBlue)
+          .arg(project->viewSettings().colorGridMinorRed).arg(project->viewSettings().colorGridMinorGreen).arg(project->viewSettings().colorGridMinorBlue);
     lines << QStringLiteral("scale ball colour %1 %2 %3, defaultClipAngle %4")
-          .arg(scaleBallColour[0]).arg(scaleBallColour[1]).arg(scaleBallColour[2]).arg(rounded(defaultClipAngle));
+          .arg(project->viewSettings().scaleBallColour[0]).arg(project->viewSettings().scaleBallColour[1]).arg(project->viewSettings().scaleBallColour[2]).arg(rounded(defaultClipAngle));
     lines << QStringLiteral("main light angle %1, z %2, power %3, colour %4, shadows %5")
           .arg(mainLightXYAngle).arg(mainLightZPos).arg(mainLightPower).arg(mainLightColour.name()).arg(static_cast<int>(mainLightShadows));
     lines << QStringLiteral("secondary light %1, angle %2, z %3, power %4, colour %5, shadows %6")

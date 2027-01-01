@@ -95,6 +95,33 @@ struct ProjectTriangleCounts
 
 /**
  *
+ * How the model is shown, as the SPV file saves it with the model: the
+ * background and scale grid colours, the grid switches and the scale ball.
+ * MainWindow's constructor sets the colours and the ball's matrix; opening a
+ * file that holds them sets them again.
+ *
+ **/
+struct ProjectViewSettings
+{
+    bool showScaleGrid = false;       /// The scale grid is drawn
+    bool showMinorGridValues = false; /// The minor grid lines are labelled
+    bool showMinorGridLines = true;   /// The minor grid lines are drawn
+    int colorBackgroundRed = 0;       /// Background colour
+    int colorBackgroundGreen = 0;
+    int colorBackgroundBlue = 0;
+    int colorGridRed = 0;             /// Major grid line colour
+    int colorGridGreen = 0;
+    int colorGridBlue = 0;
+    int colorGridMinorRed = 0;        /// Minor grid line colour
+    int colorGridMinorGreen = 0;
+    int colorGridMinorBlue = 0;
+    float scaleBallScale = 0.0f;      /// Size of the scale ball
+    float scaleMatrix[16] = {};       /// Where the scale ball sits
+    int scaleBallColour[3] = {};      /// Colour of the scale ball
+};
+
+/**
+ *
  * Everything about the model SPIERSview has open: the pieces (SPV files) and
  * their objects, the file, and what the SPV file saves with the model. Being
  * filled from the old globals a group at a time (see
@@ -123,6 +150,8 @@ public:
     const ProjectGeometry &geometry() const;
     ProjectTriangleCounts &triangleCounts();
     const ProjectTriangleCounts &triangleCounts() const;
+    ProjectViewSettings &viewSettings();
+    const ProjectViewSettings &viewSettings() const;
 
     /// The pieces of the model: one SPV for each file it was made from (a placeholder for VAXML and SPVF).
     /// Not owned: MainWindow::KillSPV() deletes a piece it removes, and the project deletes none (see the plan, stage 4)
@@ -139,6 +168,7 @@ private:
     ProjectFileState m_fileState;
     ProjectGeometry m_geometry;
     ProjectTriangleCounts m_triangleCounts;
+    ProjectViewSettings m_viewSettings;
     QList<SPV *> m_spvs;
     QList<SVObject *> m_objects;
 };

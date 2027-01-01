@@ -211,7 +211,7 @@ void ScaleGridOverlay::paintEvent(QPaintEvent *event)
     Q_UNUSED(event)
     if (!glWidget) return;
 
-    QColor bgColour(colorBackgroundRed, colorBackgroundGreen, colorBackgroundBlue);
+    QColor bgColour(project->viewSettings().colorBackgroundRed, project->viewSettings().colorBackgroundGreen, project->viewSettings().colorBackgroundBlue);
 
     // ------------------------------------------------------------------
     // Markers — always drawn regardless of grid state or mode
@@ -286,7 +286,7 @@ void ScaleGridOverlay::paintEvent(QPaintEvent *event)
     // ------------------------------------------------------------------
     // Grid
     // ------------------------------------------------------------------
-    if (!showScaleGrid) return;
+    if (!project->viewSettings().showScaleGrid) return;
 
     if (!mainWindow->ui->actionOrthographic_View->isChecked())
     {
@@ -320,8 +320,8 @@ void ScaleGridOverlay::paintEvent(QPaintEvent *event)
     float cx = width()  / 2.0f;
     float cy = height() / 2.0f;
 
-    QColor majorColour(colorGridRed,      colorGridGreen,      colorGridBlue);
-    QColor minorColour(colorGridMinorRed, colorGridMinorGreen, colorGridMinorBlue);
+    QColor majorColour(project->viewSettings().colorGridRed,      project->viewSettings().colorGridGreen,      project->viewSettings().colorGridBlue);
+    QColor minorColour(project->viewSettings().colorGridMinorRed, project->viewSettings().colorGridMinorGreen, project->viewSettings().colorGridMinorBlue);
 
     QFont font; font.setPointSize(9); font.setBold(false);
     QPainter painter(this);
@@ -348,13 +348,13 @@ void ScaleGridOverlay::paintEvent(QPaintEvent *event)
         if (xPx < 0 || xPx > width()) continue;
         bool isMajor = (i % 10 == 0);
 
-        if (isMajor || showMinorGridLines)
+        if (isMajor || project->viewSettings().showMinorGridLines)
         {
             painter.setPen(QPen(isMajor ? majorColour : minorColour, isMajor ? 2 : 1));
             painter.drawLine(QPointF(xPx, 0), QPointF(xPx, height()));
         }
 
-        bool drawLabel = isMajor || (showMinorGridValues && showMinorGridLines);
+        bool drawLabel = isMajor || (project->viewSettings().showMinorGridValues && project->viewSettings().showMinorGridLines);
         if (drawLabel)
         {
             QString label = (i == 0) ? QString("0") : formatLabel(xMm, majorSpacing);
@@ -382,13 +382,13 @@ void ScaleGridOverlay::paintEvent(QPaintEvent *event)
         if (yPx < 0 || yPx > height()) continue;
         bool isMajor = (i % 10 == 0);
 
-        if (isMajor || showMinorGridLines)
+        if (isMajor || project->viewSettings().showMinorGridLines)
         {
             painter.setPen(QPen(isMajor ? majorColour : minorColour, isMajor ? 2 : 1));
             painter.drawLine(QPointF(0, yPx), QPointF(width(), yPx));
         }
 
-        bool drawLabel = isMajor || (showMinorGridValues && showMinorGridLines);
+        bool drawLabel = isMajor || (project->viewSettings().showMinorGridValues && project->viewSettings().showMinorGridLines);
         if (drawLabel)
         {
             QString label = (i == 0) ? QString("0") : formatLabel(yMm, majorSpacing);

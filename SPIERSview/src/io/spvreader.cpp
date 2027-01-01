@@ -1227,11 +1227,11 @@ void SPVReader::version6Plus(QString filename)
     {
         // qDebug() << "[Where I'm I?] In version6Plus | checking for scaleball data";
 
-        in >> scaleBallColour[0];
-        in >> scaleBallColour[1];
-        in >> scaleBallColour[2];
-        in >> scaleBallScale; //resize applied to ball - for scale calc
-        for (int i = 0; i < 16; i++) in >> scaleMatrix[i];
+        in >> m_project.viewSettings().scaleBallColour[0];
+        in >> m_project.viewSettings().scaleBallColour[1];
+        in >> m_project.viewSettings().scaleBallColour[2];
+        in >> m_project.viewSettings().scaleBallScale; //resize applied to ball - for scale calc
+        for (int i = 0; i < 16; i++) in >> m_project.viewSettings().scaleMatrix[i];
 
         bool tempbool;
         in >> tempbool;
@@ -1243,30 +1243,30 @@ void SPVReader::version6Plus(QString filename)
 
     if (!(in.atEnd()))
     {
-        in >> colorBackgroundRed;
-        in >> colorBackgroundGreen;
-        in >> colorBackgroundBlue;
+        in >> m_project.viewSettings().colorBackgroundRed;
+        in >> m_project.viewSettings().colorBackgroundGreen;
+        in >> m_project.viewSettings().colorBackgroundBlue;
     }
 
     if (!(in.atEnd()))
     {
-        in >> colorGridRed;
-        in >> colorGridGreen;
-        in >> colorGridBlue;
-        in >> colorGridMinorRed;
-        in >> colorGridMinorGreen;
-        in >> colorGridMinorBlue;
+        in >> m_project.viewSettings().colorGridRed;
+        in >> m_project.viewSettings().colorGridGreen;
+        in >> m_project.viewSettings().colorGridBlue;
+        in >> m_project.viewSettings().colorGridMinorRed;
+        in >> m_project.viewSettings().colorGridMinorGreen;
+        in >> m_project.viewSettings().colorGridMinorBlue;
 
         if (version >= 11)
         {
             int dummy;
             in >> dummy; //was font size
-            in >> showMinorGridLines;
-            mainWindow->ui->actionShow_Minor_Scale_Lines->setChecked(showMinorGridLines);
-            in >> showMinorGridValues;
-            mainWindow->ui->actionShow_Minor_Values->setChecked(showMinorGridValues);
-            in >> showScaleGrid;
-            mainWindow->ui->actionShow_Scale_Grid->setChecked(showScaleGrid);
+            in >> m_project.viewSettings().showMinorGridLines;
+            mainWindow->ui->actionShow_Minor_Scale_Lines->setChecked(m_project.viewSettings().showMinorGridLines);
+            in >> m_project.viewSettings().showMinorGridValues;
+            mainWindow->ui->actionShow_Minor_Values->setChecked(m_project.viewSettings().showMinorGridValues);
+            in >> m_project.viewSettings().showScaleGrid;
+            mainWindow->ui->actionShow_Scale_Grid->setChecked(m_project.viewSettings().showScaleGrid);
         }
     }
 

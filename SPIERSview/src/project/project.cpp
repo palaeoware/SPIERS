@@ -61,6 +61,16 @@ const ProjectTriangleCounts &Project::triangleCounts() const
     return m_triangleCounts;
 }
 
+ProjectViewSettings &Project::viewSettings()
+{
+    return m_viewSettings;
+}
+
+const ProjectViewSettings &Project::viewSettings() const
+{
+    return m_viewSettings;
+}
+
 QList<SPV *> &Project::spvs()
 {
     return m_spvs;
