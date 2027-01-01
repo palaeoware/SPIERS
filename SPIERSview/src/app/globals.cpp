@@ -25,5 +25,4 @@ float defaultClipAngle;
 
 int nextActualDlist = 1;
 
-QSurfaceFormat surfaceFormat;
 

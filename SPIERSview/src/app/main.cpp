@@ -109,7 +109,8 @@ bool main::event(QEvent *event)
  */
 int main(int argc, char *argv[])
 {
-    // Set OpenGL surface format as global
+    // The OpenGL surface format every view uses (GlWidget takes the default format)
+    QSurfaceFormat surfaceFormat;
     surfaceFormat.setMajorVersion(GL_MAJOR);
     surfaceFormat.setMinorVersion(GL_MINOR);
     surfaceFormat.setRenderableType(QSurfaceFormat::OpenGL);
@@ -252,8 +253,9 @@ int main(int argc, char *argv[])
 
     macClickedNoForUpdateDownload = false;
 
-    // Set OpenGL surface format as global
+    // The OpenGL surface format every view uses (GlWidget takes the default format)
     {
+        QSurfaceFormat surfaceFormat;
         surfaceFormat.setDepthBufferSize(24);
         surfaceFormat.setMajorVersion(GL_MAJOR_MAC);
         surfaceFormat.setMinorVersion(GL_MINOR_MAC);

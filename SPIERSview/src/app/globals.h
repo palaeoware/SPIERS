@@ -70,6 +70,5 @@ extern float defaultClipAngle;
 
 extern int nextActualDlist;
 
-extern QSurfaceFormat surfaceFormat;
 
 #endif // GLOBALS_H

@@ -33,7 +33,7 @@
 GlWidget::GlWidget(QWidget *parent)
     : QOpenGLWidget(parent)
 {
-    setFormat(surfaceFormat);
+    setFormat(QSurfaceFormat::defaultFormat()); // main() sets it up
     LastMouseXpos = -1; LastMouseYpos = -1;
     setMouseTracking(true);
     cameraX = 0; cameraY = 0; cameraZ = 3;
