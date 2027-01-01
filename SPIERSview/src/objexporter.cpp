@@ -89,9 +89,9 @@ bool OBJExporter::exportToOBJ(
     // Process each object
     for (SVObject *obj : visibleObjects)
     {
-        // Use localMesh which contains the actual geometry after GetFinalPolyData()
-        int vertexCount = obj->localMesh.vertexCount();
-        int triangleCount = obj->localMesh.triangleCount();
+        // finalMesh is the surface as shown, with islands, smoothing and fidelity applied (GetFinalPolyData())
+        int vertexCount = obj->finalMesh.vertexCount();
+        int triangleCount = obj->finalMesh.triangleCount();
 
         if (vertexCount == 0 || triangleCount == 0)
         {
@@ -99,13 +99,13 @@ bool OBJExporter::exportToOBJ(
         }
 
         // Apply transformation matrix to vertices
-        QVector<float> meshVertices(obj->localMesh.vertices.constData(),
-                                     obj->localMesh.vertices.constData() + vertexCount * 3);
+        QVector<float> meshVertices(obj->finalMesh.vertices.constData(),
+                                     obj->finalMesh.vertices.constData() + vertexCount * 3);
         QVector<float> transformedVertices = applyMatrixToVertices(meshVertices, obj->matrix);
 
         // Compute vertex normals from triangle data
-        QVector<int> meshTriangles(obj->localMesh.triangles.constData(),
-                                    obj->localMesh.triangles.constData() + triangleCount * 3);
+        QVector<int> meshTriangles(obj->finalMesh.triangles.constData(),
+                                    obj->finalMesh.triangles.constData() + triangleCount * 3);
         QVector<float> normals = computeVertexNormals(transformedVertices, meshTriangles);
 
         // Append vertices to global list
@@ -115,7 +115,7 @@ bool OBJExporter::exportToOBJ(
         // Append triangles with offset
         for (int i = 0; i < triangleCount * 3; i++)
         {
-            allTriangles.append(obj->localMesh.triangles[i] + vertexOffset);
+            allTriangles.append(obj->finalMesh.triangles[i] + vertexOffset);
         }
 
         vertexOffset += vertexCount;
@@ -309,8 +309,8 @@ bool OBJExporter::writeOBJGeometry(
 
     for (SVObject *obj : visibleObjects)
     {
-        int vertexCount = obj->localMesh.vertexCount();
-        int triangleCount = obj->localMesh.triangleCount();
+        int vertexCount = obj->finalMesh.vertexCount();
+        int triangleCount = obj->finalMesh.triangleCount();
 
         if (vertexCount == 0 || triangleCount == 0)
         {
@@ -367,7 +367,7 @@ bool OBJExporter::writeMTLFile(
 
     for (SVObject *obj : visibleObjects)
     {
-        if (obj->localMesh.vertexCount() == 0 || obj->localMesh.triangleCount() == 0)
+        if (obj->finalMesh.vertexCount() == 0 || obj->finalMesh.triangleCount() == 0)
         {
             continue;
         }

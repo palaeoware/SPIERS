@@ -80,6 +80,7 @@ All cross-app functionality lives here. Key files:
 | `colourswatchlabel.h/.cpp` | Colour swatch label used in lists and dialogs |
 | `crashdetector.h/.cpp` | Installs crash handlers that start `SPIERScrashhandler64` after a crash |
 | `netmodule.h/.cpp` | Update-check network module |
+| `linkchannel.h/.cpp`, `linkmessages.h/.cpp` | The live link between SPIERSedit and SPIERSview: whole messages over a local socket, and what they hold |
 | `updatedialog.h/.cpp` | Download / install-update dialog |
 | `semanticversion.h/.cpp` | SemVer parser |
 | `prereleasecomponent.h/.cpp` | Pre-release tag comparator |

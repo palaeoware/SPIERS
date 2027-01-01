@@ -62,46 +62,12 @@ private:
     int kDim;
 
     /// Total number of scalar field points
-    int pointcount;
+    qint64 pointcount;
 
     /// Pointer to the SVObject being processed
     SVObject *object;
 
-    /// Static lookup table: which edges of a cube are intersected (256 entries, 1 per corner configuration)
-    static int edgeTable[];
-
-    /// Static lookup table: triangle vertex indices for each corner configuration (256 rows x 16 columns)
-    static int triTable[][16];
-
-    /// Array of slice buffers for chunked processing (up to 6 slices in memory at once)
-    unsigned char *slicebuffers[6];
-
-    /// Backup copies of slice buffer pointers for restoration after processing
-    unsigned char *slicebuffers_copy[6];
-
     // --- Private helper methods ---
-
-    /**
-     *
-     * Process a single layer using the chunked algorithm with precomputed grid data.
-     * Used for datasets that exceed memory limits and must be processed slice-by-slice.
-     *
-     * @param layer         Pointer to the current scalar field layer
-     * @param k             Layer index (z-coordinate)
-     * @param vertbase      Base vertex index for this layer's output
-     * @param grid          Grid acceleration structure for blank region skipping
-     * @param gridxscale    X scaling factor for grid
-     * @param gridyscale    Y scaling factor for grid
-     * @return Pointer to the isosurface generated from this layer
-     *
-     **/
-    Isosurface *marchChunked(
-        ScalarFieldLayer *layer,
-        int k,
-        int vertbase,
-        unsigned char *grid,
-        int gridxscale,
-        int gridyscale);
 
     /**
      *
@@ -148,28 +114,6 @@ private:
 
     /**
      *
-     * Create a vertex on a cube edge using fast coordinate assignment.
-     * Optimized version for chunked mode that uses precomputed edge offset lookup table.
-     *
-     * @param whichEdge     Index of the cube edge (0-11)
-     * @param i             Grid position (x coordinate)
-     * @param j             Grid position (y coordinate)
-     * @param k             Grid position (z coordinate)
-     * @param layerIso      Pointer to output isosurface
-     * @param vertbase      Base vertex index offset for this layer
-     * @return Index of the newly created vertex in the isosurface vertex array
-     *
-     **/
-    int makeVertexFast(
-        int whichEdge,
-        int i,
-        int j,
-        int k,
-        Isosurface *layerIso,
-        int vertbase);
-
-    /**
-     *
      * Process the complete scalar field volume in non-chunked mode.
      * Iterates through all voxels and applies the marching cubes algorithm.
      *
@@ -178,8 +122,7 @@ private:
 
     /**
      *
-     * Process the scalar field volume in chunked mode, slice-by-slice.
-     * Maintains a limited set of slices in memory to accommodate large datasets.
+     * Process a volume held as compressed slices, on several threads (see SliceSurfacer).
      *
      **/
     void surfaceChunked();

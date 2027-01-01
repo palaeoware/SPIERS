@@ -144,3 +144,37 @@ dataset, such as `examples/SPIERSedit/TestCube_1pxTo1mm.zip`, and check each ste
 8. Export to SPIERSview (current and legacy code), Export and launch, Export DXF, Measure volumes, Output visible image set.
 9. Save, close, reopen: everything is as it was. Settings dialog changes persist after restart.
 10. Leave the program idle for 5 minutes with a project open: autosave and the undo timer run without errors.
+
+`SPIERSedit/tests/slicecomposer/slicecomposer.pro` builds `tst_slicecomposer` (no widgets, about two seconds) the way shown below for
+`tst_surfacing`: acceptance tests of `SliceComposer` and `OutputModel`, what the SPV export and the live link are made of.
+
+## SPIERSview Surfacing Tests
+
+`SPIERSview/tests/surfacing/surfacing.pro` builds `tst_surfacing` (Qt Core and Concurrent only, under a second to run): acceptance tests
+of `SliceSurfacer`, the threaded marching cubes. They were written from its specification by someone other than its author, and hold a
+simple reference surfacer and their own copy of the triangle table to check against. Shadow build it (Windows, Git Bash):
+
+```bash
+Q="$(cygpath -w "$PWD/SPIERSedit/tests/scripts/qtenv.bat")"; PRO="$(cygpath -w "$PWD/SPIERSview/tests/surfacing/surfacing.pro")"
+mkdir -p ~/spiers-build/surfacing && cd ~/spiers-build/surfacing
+cmd //c "$Q" qmake "$PRO" && cmd //c "$Q" spiersmake 8 && PATH="$(cygpath -u "$QTDIR")/bin:$PATH" bin/tst_surfacing.exe -o result.txt,txt; cat result.txt
+```
+
+What must hold: vertices belong to slabs, in-plane ones numbered first (the live link splices edited slices in by relying on it).
+
+`SPIERSview/tests/surfacepatches/surfacepatches.pro` builds `tst_surfacepatches` in the same way: tests of `SurfacePatches`, which works out the normals and cuts
+the surface into patches for the graphics card. The normals must be bit-identical to one thread going through the triangles in order. An object keeps
+its surface as slabs (`SVObject::surfaceSlabs`) or as `localMesh` (imported, stored in the file, or an old whole-array file), never both.
+
+`SPIERSview/tests/sliceupdates/sliceupdates.pro` builds `tst_sliceupdates` in the same way (about two seconds): random edits to slices, after each of which the
+surface updated near them (`SliceSurfacer::updateSlabs()`, `SurfacePatches::remakeGroup()`) must be bit-identical to one made afresh. An edit to slice s rebuilds slabs
+s - 1 and s, and redraws the groups holding slabs s - 2 to s + 1. Edited slices come in through `SVObject::queueSlice()`, which keeps only the newest version of each, and
+`applyQueuedSlices()`, which takes all that wait as one update: call it only when nothing else is at work on the objects. Code run by `QtConcurrent::blockingMap` must not call
+`blockingMap` itself: it locks up when every pool thread waits.
+
+### SPV file check
+
+`SPIERSview/tests/spvfilecheck/spvfilecheck.pro` builds `tst_spvfilecheck` (Qt Core only, well under a second; build it as above): tests of `spvFileProblem()`,
+which walks an SPV file of any version before `SPVReader` loads it. It must follow the layouts in `SPVReader::version5Below()` and `version6Plus()`: when
+either format changes, change `spvfilecheck.cpp` and its tests too, or good files are refused. A file cut short in its slices can be opened in part, if the
+user agrees; the reader then leaves the missing slices blank, so every read there must cope with the end of the file.

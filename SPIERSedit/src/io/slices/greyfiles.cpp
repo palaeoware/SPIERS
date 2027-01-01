@@ -212,11 +212,11 @@ void loadSegmentImage(Project &project, int fnum, int seg)
     loadGreyInto(project, project.settingsFileName(), true, fnum, seg, greyArrays[seg]);
 }
 
-QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum, int seg)
+QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum, int seg, bool askUser)
 {
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QImage *slot = nullptr;
-    loadGreyInto(project, workingFolder, false, fnum, seg, slot);
+    loadGreyInto(project, workingFolder, askUser, fnum, seg, slot);
     const QImage result = *slot;
     delete slot;
     return result;

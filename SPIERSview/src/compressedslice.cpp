@@ -52,52 +52,12 @@ CompressedSlice::~CompressedSlice()
 }
 
 /**
- * @brief CompressedSlice::dump
- * Dumps the slice as a BMP
- * @param filename
- */
-void CompressedSlice::dump(QString filename)
-{
-    // Work out checksum of data and datasize
-    int size = svObject->spv->size;
-    uLongf asize = static_cast<uLong>(size);
-
-    // Work out checksum of data and datasize
-    long total = 0;
-    for (int i = 0; i < datasize; i++) total += static_cast<long>(data[i]);
-
-    int tot = static_cast<int>(total);
-    QString fn = QString("_%1_%2_.bmp").arg(datasize).arg(tot);
-    filename += fn;
-
-    unsigned char *mergearray = static_cast<unsigned char *>(malloc(static_cast<size_t>(size))); //THIS slice
-    uncompress(mergearray, &asize, data, static_cast<uLong>(datasize)); //uncompress THIS slice
-
-    int width = svObject->spv->iDim;
-    int height = svObject->spv->jDim;
-
-    QImage bmp(width, height, QImage::Format_RGB32);
-    bmp.fill(0);
-
-    for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-        {
-            if (mergearray[y * width + x]) bmp.setPixel(x, y, mergearray[y * width + x]);
-        }
-
-    bmp.save(filename);
-    free (mergearray);
-}
-
-/**
  * @brief CompressedSlice::merge
- * @param s
- * @param fn
+ * Adds another object's version of this slice to this one
+ * @param slice
  */
-void CompressedSlice::merge(CompressedSlice *slice, QString filename)
+void CompressedSlice::merge(CompressedSlice *slice)
 {
-    Q_UNUSED(filename)
-
     if (slice->empty) return;
 
     if (empty)
@@ -137,9 +97,10 @@ void CompressedSlice::merge(CompressedSlice *slice, QString filename)
             mergearray2[i] = static_cast<unsigned char>(255); //New array (merge2) will be the joint one
 
     // ... and recompress it
-    uLongf tempsize;
-
-    // Compress it back to old array
+    // compress() needs to be told how much room it has, and noise can come out larger than it went in
+    uLongf tempsize = compressBound(static_cast<uLong>(size));
+    free(mergearray);
+    mergearray = static_cast<unsigned char *>(malloc(static_cast<size_t>(tempsize)));
     compress(mergearray, &tempsize, mergearray2, static_cast<uLong>(size));
 
     datasize = static_cast<int>(tempsize);
@@ -168,4 +129,14 @@ void CompressedSlice::getFullData(unsigned char *dest)
     uLongf asize =  static_cast<uLongf>(size);
     uncompress(dest, &asize, data, static_cast<uLong>(datasize));
     return;
+}
+
+/**
+ * @brief CompressedSlice::isSameAs
+ * @return true if both hold the same compressed data, or both are empty
+ */
+bool CompressedSlice::isSameAs(const CompressedSlice &other) const
+{
+    if (empty || other.empty) return empty == other.empty;
+    return datasize == other.datasize && memcmp(data, other.data, static_cast<size_t>(datasize)) == 0;
 }

@@ -28,8 +28,9 @@ extern void loadSegmentImage(Project &project, int fnum, int seg);
 /// Queues segment @p seg of working slice @p fnum for writing and caches it (not for a source image the user went on without)
 extern void saveSegmentImage(Project &project, int fnum, int seg);
 /// Segment @p seg of slice @p fnum of @p project as a separate image, without touching its grey arrays.
-/// For other threads: @p workingFolder is the project's settings file name, read on the GUI thread; no dialogs
-extern QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum, int seg);
+/// For other threads: @p workingFolder is the project's settings file name, read on the GUI thread; no dialogs.
+/// With @p askUser (GUI thread only) a file that cannot be read asks Retry now or Continue without it, as in loadSegmentImage(); otherwise it is blank
+extern QImage readSegmentImage(Project &project, const QString &workingFolder, int fnum, int seg, bool askUser = false);
 /// Writes @p greydata as segment @p seg of source slice @p fnum at once (.bmp, or .png when compressed), without the cache
 extern void writeSegmentFileDirect(Project &project, int fnum, int seg, QImage greydata);
 /// Reads segment @p seg of source slice @p fnum from its file into @p greydata; false if it has none

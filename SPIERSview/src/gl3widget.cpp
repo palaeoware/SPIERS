@@ -390,19 +390,58 @@ QOpenGLShaderProgram *GlWidget::selectOITShader()
 }
 
 // ---------------------------------------------------------------------------
-// computeLightSpaceMatrix / renderShadowPass — unchanged
+// findVisibleSphere / computeLightSpaceMatrix / renderShadowPass
 // ---------------------------------------------------------------------------
+/**
+ *
+ * A sphere round everything visible, where it is now: objects are moved and
+ * turned by their own matrices, so it is worked out for each frame. For one
+ * object its size does not change as the object turns, so shadows stay steady.
+ *
+ **/
+void GlWidget::findVisibleSphere(QVector3D &centre, float &radius)
+{
+    const float margin = 0.2f;
+    QVector<QVector3D> corners;
+    for (int i = 0; i < SVObjects.count(); i++)
+    {
+        const SVObject *object = SVObjects.at(i);
+        if (object->IsGroup || object->isSurfacing || !object->hasSurfaceLimits || !CanISee(i)) continue;
+        QMatrix4x4 objMatrix; // as in renderShadowPass()
+        objMatrix.translate(0, 0, -1);
+        objMatrix *= QMatrix4x4(object->matrix);
+        objMatrix *= globalMatrix;
+        for (int corner = 0; corner < 8; corner++)
+        {
+            corners.append(objMatrix.map(QVector3D((corner & 1) ? object->surfaceHighest.x() : object->surfaceLowest.x(),
+                                                   (corner & 2) ? object->surfaceHighest.y() : object->surfaceLowest.y(),
+                                                   (corner & 4) ? object->surfaceHighest.z() : object->surfaceLowest.z())));
+        }
+    }
+
+    centre = QVector3D(0, 0, 0);
+    radius = margin;
+    if (corners.isEmpty()) return;
+
+    QVector3D lowest = corners.first();
+    QVector3D highest = corners.first();
+    for (const QVector3D &corner : std::as_const(corners))
+    {
+        for (int axis = 0; axis < 3; axis++)
+        {
+            lowest[axis] = qMin(lowest[axis], corner[axis]);
+            highest[axis] = qMax(highest[axis], corner[axis]);
+        }
+    }
+    centre = (lowest + highest) / 2;
+    for (const QVector3D &corner : std::as_const(corners)) radius = qMax(radius, centre.distanceToPoint(corner) + margin);
+}
+
 QMatrix4x4 GlWidget::computeLightSpaceMatrix(QVector3D lightDir)
 {
-    float margin = 0.2f;
-    float cx = (minX + maxX) * 0.5f;
-    float cy = (minY + maxY) * 0.5f;
-    float cz = (minZ + maxZ) * 0.5f;
-    float hx = (maxX - minX) * 0.5f + margin;
-    float hy = (maxY - minY) * 0.5f + margin;
-    float hz = (maxZ - minZ) * 0.5f + margin;
-    float radius = sqrtf(hx*hx + hy*hy + hz*hz);
-    QVector3D sceneCenter(cx, cy, cz);
+    QVector3D sceneCenter;
+    float radius;
+    findVisibleSphere(sceneCenter, radius);
     QVector3D lightPos = sceneCenter + lightDir * radius;
     QVector3D up(0, 1, 0);
     if (qAbs(QVector3D::dotProduct(lightDir.normalized(), up)) > 0.99f)
@@ -436,14 +475,7 @@ void GlWidget::renderShadowPass(int lightIndex, QVector3D lightDir, QMatrix4x4 &
         objMatrix *= globalMatrix;
         shadowDepthShaderProgram.setUniformValue("lightSpaceMatrix",
                                                   lightSpaceMatrixOut * objMatrix);
-        for (int j = 0; j < SVObjects[i]->VertexBuffers.count(); j++)
-        {
-            SVObjects[i]->VertexBuffers[j]->bind();
-            shadowDepthShaderProgram.setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
-            shadowDepthShaderProgram.enableAttributeArray("vertex");
-            SVObjects[i]->VertexBuffers[j]->release();
-            glfunctions->glDrawArrays(GL_TRIANGLES, 0, SVObjects[i]->VBOVertexCounts[j]);
-        }
+        SVObjects[i]->surfaceBuffers.draw(shadowDepthShaderProgram, false);
     }
     shadowDepthShaderProgram.release();
     glDisable(GL_CULL_FACE);
@@ -529,15 +561,6 @@ void GlWidget::paintGL()
         glfunctions->glColorMask(false, true, true, true);
         DrawObjects(true, false);
         glfunctions->glColorMask(true, true, true, true);
-        return;
-    }
-
-    if (mainWindow->ui->actionQuadBuffer_Stereo->isChecked())
-    {
-        DoPMatrix(xdim, ydim);
-        DrawObjects(false, false);
-        glfunctions->glClear(GL_DEPTH_BUFFER_BIT);
-        DrawObjects(true, false);
         return;
     }
 
@@ -665,17 +688,7 @@ void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
         setLightAndShadowUniforms(accumShader, shadowsActive, objMatrix,
                                    lightCount, directions, colors);
 
-        for (int j = 0; j < SVObjects[i]->VertexBuffers.count(); j++)
-        {
-            SVObjects[i]->VertexBuffers[j]->bind();
-            accumShader->setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
-            accumShader->enableAttributeArray("vertex");
-            accumShader->setAttributeBuffer("normal", GL_FLOAT,
-                3 * static_cast<int>(SVObjects[i]->VBOVertexCounts[j]) * static_cast<int>(sizeof(GLfloat)), 3, 0);
-            accumShader->enableAttributeArray("normal");
-            SVObjects[i]->VertexBuffers[j]->release();
-            glfunctions->glDrawArrays(GL_TRIANGLES, 0, SVObjects[i]->VBOVertexCounts[j]);
-        }
+        SVObjects[i]->surfaceBuffers.draw(*accumShader, true);
         accumShader->release();
     }
 
@@ -837,18 +850,7 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
         }
         else
         {
-            for (int j = 0; j < SVObjects[i]->VertexBuffers.count(); j++)
-            {
-                SVObjects[i]->VertexBuffers[j]->bind();
-                useshader->setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
-                useshader->enableAttributeArray("vertex");
-                useshader->setAttributeBuffer("normal", GL_FLOAT,
-                    3 * static_cast<int>(SVObjects[i]->VBOVertexCounts[j]) * static_cast<int>(sizeof(GLfloat)), 3, 0);
-                useshader->enableAttributeArray("normal");
-                SVObjects[i]->VertexBuffers[j]->release();
-                glfunctions->glDrawArrays(GL_TRIANGLES, 0, SVObjects[i]->VBOVertexCounts[j]);
-                glDebug(QString("after DrawArrays obj %1 vbo %2").arg(i).arg(j));
-            }
+            SVObjects[i]->surfaceBuffers.draw(*useshader, true);
         }
         useshader->release();
     }
@@ -880,7 +882,10 @@ bool GlWidget::CanISee(int index)
 {
     if (SVObjects[index]->Visible == false) return false;
     if (SVObjects[index]->InGroup == -1) return true;
-    return CanISee(SVObjects[index]->Parent());
+
+    const int parent = SVObjects[index]->Parent();
+    if (parent == -1) return true; // its group is not there yet: a file is being read
+    return CanISee(parent);
 }
 
 void GlWidget::SetStereoSeparation(float s) { StereoSeparation = s; }
@@ -1299,14 +1304,7 @@ int GlWidget::pickObject(int mouseX, int mouseY)
         mvMatrix *= globalMatrix;
         pickShaderProgram.setUniformValue("mvpMatrix", pMatrix * mvMatrix);
 
-        for (int j = 0; j < SVObjects[i]->VertexBuffers.count(); j++)
-        {
-            SVObjects[i]->VertexBuffers[j]->bind();
-            pickShaderProgram.setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
-            pickShaderProgram.enableAttributeArray("vertex");
-            SVObjects[i]->VertexBuffers[j]->release();
-            glfunctions->glDrawArrays(GL_TRIANGLES, 0, SVObjects[i]->VBOVertexCounts[j]);
-        }
+        SVObjects[i]->surfaceBuffers.draw(pickShaderProgram, false);
     }
 
     pickShaderProgram.release();

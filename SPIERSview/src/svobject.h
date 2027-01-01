@@ -19,6 +19,7 @@
 #define SVOBJECT_H
 
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QDataStream>
 #include <QDir>
@@ -33,23 +34,11 @@
 #include "isosurface.h"
 #include "spv.h"
 #include "compressedslice.h"
+#include "meshdata.h"
 #include "meshfilters.h"
-
-/**
- * @brief Plain C++ replacement for vtkPolyData.
- * Holds triangle mesh geometry as flat arrays of vertices and triangle indices,
- * plus per-vertex normals computed without VTK.
- */
-struct MeshData
-{
-    QVector<float> vertices;   // x,y,z per vertex (3 floats each)
-    QVector<float> normals;    // nx,ny,nz per vertex (3 floats each)
-    QVector<int>   triangles;  // 3 vertex indices per triangle
-
-    void clear() { vertices.clear(); normals.clear(); triangles.clear(); }
-    int vertexCount()   const { return vertices.size()  / 3; }
-    int triangleCount() const { return triangles.size() / 3; }
-};
+#include "slicesurfacer.h"
+#include "surfacebuffers.h"
+#include "surfacepatches.h"
 
 /**
  * @brief The SVObject class
@@ -62,7 +51,7 @@ public:
     ~SVObject();
     void MakePolyData();
     void WritePD(QFile *outfile);
-    void ReadPD(QFile *infile);
+    bool ReadPD(QFile *infile);
     int WriteDXFfaces(QFile *outfile);
     int WriteSTLfaces(QDir stldir, QString fname);
     void UnCompressPolyData();
@@ -75,12 +64,16 @@ public:
     void MakeVBOs();
     void setMesh(const MeshData &mesh); // used by vaxml.cpp to inject imported geometry
     void ResetMatrix();
+    SliceSurfacer::SliceLoader sliceLoader() const;
+    bool queueSlice(int slice, CompressedSlice *newSlice);
+    void applyQueuedSlices();
 
     int Index;
     QString Name;
     QChar Key;
     uchar Colour[3]; //r,g,b
-    QList <Isosurface *> Isosurfaces;
+    QList <Isosurface *> Isosurfaces;   // surface of an old file held as one array, until MakePolyData()
+    QVector<SurfaceSlab> surfaceSlabs;  // surface of an object held as compressed slices, before filters
     QList <CompressedSlice *> compressedslices;
     unsigned char *AllSlicesCompressed;
     int AllSlicesSize;
@@ -95,21 +88,18 @@ public:
     int IslandRemoval;
     int Smoothing;
     int Triangles;
-    int voxels;
+    qint64 voxels;
     int Shininess;  //codes 0-3
     QTreeWidgetItem *widgetitem;
     bool Expanded;
-    QList <int> displaylists;
-
-    //Newer VBO stuff
-    QList <QOpenGLBuffer *> VertexBuffers;
-    QList <int> VBOVertexCounts;
+    SurfaceBuffers surfaceBuffers;      // the surface as drawn, on the graphics card
 
     double objectxmin, objectymin, objectzmin, objectxmax, objectymax, objectzmax;
     bool donebox;
+    QVector3D surfaceLowest;  // limits of the surface as it is now, before the object's matrix (the box above may be older)
+    QVector3D surfaceHighest;
+    bool hasSurfaceLimits = false; // false if it has no surface
     QOpenGLBuffer boundingBoxBuffer;
-
-    bool usesVBOs;
 
     SPV *spv;
     float matrix[16];
@@ -123,26 +113,30 @@ public:
     double scale;
     bool buggedData;
     bool isSurfacing;
+    bool isApplyingSlices = false; // applyQueuedSlices() is at work, perhaps processing events
+    int linkEntry = -1;    // its place in the list of the model SPIERSedit sent over the live link, or -1
+    int linkId = 0;        // SPIERSedit's number for it, the same from one model to the next
+    int linkResample = 0;  // its fidelity as SPIERSedit sent it
 
-    // Mesh data - made public for export operations
-    MeshData localMesh;   // input mesh (built from Isosurfaces)
-    MeshData finalMesh;   // output mesh (after processing - currently a direct copy)
+    MeshData localMesh;   // surface, before filters, of an object with no surfaceSlabs: imported, stored in the file, or from an old one
+    MeshData finalMesh;   // surface after filters, for the OBJ, FBX and Blender exports only: GetFinalPolyData() makes it
 
-    /**
-     * Prepare final polygon data for rendering/export.
-     * Applies filters (decimation, smoothing, island removal) and computes normals.
-     */
     void GetFinalPolyData();
 
+    bool isDrawnFromSlabs() const;
+
 private:
-    void MakePolyVerts(int slice, int VertexBase);
+    MeshData unfilteredMesh() const;
+    void keepOnlyCompressed();
+    MeshData makeFinalMesh();
+    SurfacePatches::VertexPlacer vertexPlacer() const;
+    void updateSurface(const QVector<int> &changedSlices);
+    void showBounds(const double *limits);
+    void MakePolyVerts(const int *surfaceVertices, int count, float *meshVertices) const;
     QString DoMatrixDXFoutput(int v, float x, float y, float z);
 
+    QMap<int, CompressedSlice *> queuedSlices; // edited slices not yet in the surface, by number: the newest of each
     int object_ktr;
-
-    QVector <float> normalx;
-    QVector <float> normaly;
-    QVector <float> normalz;
 
 };
 

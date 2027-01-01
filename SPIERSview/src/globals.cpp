@@ -64,7 +64,7 @@ int colorGridMinorGreen;
 int colorGridMinorBlue;
 int modelKTr;
 int nextActualDlist = 1;
-int totalTriangles = 0;
+qint64 totalTriangles = 0;
 int scaleBallColour[3]; //info stuff
 
 QList<QScreen *> availableScreens;
@@ -72,6 +72,7 @@ QSurfaceFormat surfaceFormat;
 QOpenGLBuffer cubeBuffer;
 QScreen *currentScreen;
 QString fname; //filename passed in argv
+QString linkName; //name of the live link, if SPIERSedit started the program with "--link NAME"
 QString currentfile; //SPV file being processed at moment (used for status)
 QString stlHash;
 QStringList infoComments;

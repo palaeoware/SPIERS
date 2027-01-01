@@ -31,9 +31,9 @@ public:
     CompressedSlice(SVObject *parent, bool isEmpty);
     ~CompressedSlice();
 
-    void merge(CompressedSlice *slice, QString filename);
-    void dump(QString filename);
+    void merge(CompressedSlice *slice);
     void getFullData(unsigned char *);
+    bool isSameAs(const CompressedSlice &other) const;
 
     unsigned char *data;
     unsigned char *grid;

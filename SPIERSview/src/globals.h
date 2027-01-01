@@ -45,13 +45,9 @@ class MainWindow;
 
 #define READTHEDOCS "https://spiersview.readthedocs.io/"
 
-// Test file location
-#define TESTDUMPLOCATION "C:/SPIERSview_test/"
-
 //SPIERSview defines
 #define GRIDSIZE 32
 #define SCALE 2
-#define MAXDLISTSIZE 100000
 #define SENSITIVITY 5
 #define SPINTIMERINTERVAL 10
 #define SPINRATE .02
@@ -103,7 +99,7 @@ extern float transformZ;
 extern float defaultClipAngle;
 
 extern int nextActualDlist;
-extern int totalTriangles;
+extern qint64 totalTriangles;
 extern int colorBackgroundRed;
 extern int colorBackgroundGreen;
 extern int colorBackgroundBlue;
@@ -122,6 +118,7 @@ extern QSurfaceFormat surfaceFormat;
 extern QOpenGLBuffer cubeBuffer;
 extern QScreen *currentScreen;
 extern QString fname;
+extern QString linkName;
 extern QString currentfile;
 extern QStringList infoComments;
 extern QStringList infoReference;

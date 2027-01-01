@@ -120,7 +120,7 @@ SPIERS_TEST_WRITE_DELAY_MS=20 SPIERS_TEST_CACHE_MB=0 $S/runtests.sh slow --suite
 SPIERS_STRESS_ROUNDS=10 $S/runtests.sh soak --suite Concurrency
 $S/runtests.sh bench --suite Benchmarks -iterations 10
 ```
-The suites are `ProjectLifecycle`, `Editing`, `Generation`, `Export`, `SpeFile`, `Failures`, `DatasetCheck`, `Concurrency` (all run
+The suites are `ProjectLifecycle`, `Editing`, `Generation`, `Export`, `LiveLink`, `SpeFile`, `Failures`, `DatasetCheck`, `Concurrency` (all run
 by default), `Benchmarks` and `RealData` (only when named). `tst_projectunit` is run from
 `$SPIERS_BUILD_DIR/tests/projectunit/bin`.
 

@@ -16,6 +16,7 @@
  */
 
 #include <QtWidgets/QApplication>
+#include "livelink.h"
 #include "../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../SPIERScommon/src/customstyletheme.h"
 #include "settingsimpl.h"
@@ -107,7 +108,6 @@ MainWindow::MainWindow(QWidget *parent)
     StereoGroup->addAction(ui->actionNo_Stereo);
     StereoGroup->addAction(ui->actionAnaglyph_Stereo);
     StereoGroup->addAction(ui->actionSplit_Stereo);
-    StereoGroup->addAction(ui->actionQuadBuffer_Stereo);
     StereoGroup->addAction(ui->actionOrthographic_View);
     ui->actionNo_Stereo->setChecked(true);
 
@@ -124,7 +124,6 @@ MainWindow::MainWindow(QWidget *parent)
     StereoGroup->addAction(ui->actionNo_Stereo);
     StereoGroup->addAction(ui->actionAnaglyph_Stereo);
     StereoGroup->addAction(ui->actionSplit_Stereo);
-    StereoGroup->addAction(ui->actionQuadBuffer_Stereo);
     StereoGroup->addAction(ui->actionOrthographic_View);
     ui->actionNo_Stereo->setChecked(true);
 
@@ -327,6 +326,16 @@ void MainWindow::StartTimer_fired()
     //Get Filename
     DisableRenderCommands();
 
+    if (!linkName.isEmpty()) // started by SPIERSedit, which sends the model
+    {
+        ui->OutputLabelOverall->setText("Waiting for SPIERSedit");
+        m_liveLink = new LiveLink(this);
+        if (m_liveLink->open(linkName)) return;
+        QMessageBox::warning(this, "Can't connect", "SPIERSedit could not be reached. It may have been closed.");
+        QCoreApplication::quit();
+        return;
+    }
+
     if (fname == "") //no filename provided
     {
         //qDebug() << "[Where I'm I?] In StartTimer_fired - no fname provided... opening file dialog";
@@ -399,7 +408,11 @@ void MainWindow::StartTimer_fired()
         QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + fname.mid(qMax(fname.lastIndexOf("\\"), fname.lastIndexOf("/")) + 1);
         this->setWindowTitle(shortfname);
         SPVReader reader;
-        reader.processFile(fname);
+        if (!reader.processFile(fname))
+        {
+            QCoreApplication::quit();
+            return;
+        }
 
         //qDebug() << "[Where I'm I?] In StartTimer_fired - about to call RefreshInfo()";
         RefreshUIFromData();
@@ -679,10 +692,7 @@ void MainWindow::on_actionZoom_Out_triggered()
  */
 void MainWindow::on_actionAnaglyph_Stereo_triggered()
 {
-    if (gl3widget->context()->format().stereo())
-        on_actionQuadBuffer_Stereo_triggered();
-    else
-        UpdateGL();
+    UpdateGL();
 }
 
 /**
@@ -690,9 +700,7 @@ void MainWindow::on_actionAnaglyph_Stereo_triggered()
  */
 void MainWindow::on_actionSplit_Stereo_triggered()
 {
-    if (gl3widget->context()->format().stereo()) on_actionQuadBuffer_Stereo_triggered();
-    else
-        UpdateGL();
+    UpdateGL();
 }
 
 /**
@@ -700,26 +708,6 @@ void MainWindow::on_actionSplit_Stereo_triggered()
  */
 void MainWindow::on_actionNo_Stereo_triggered()
 {
-    if (gl3widget->context()->format().stereo()) on_actionQuadBuffer_Stereo_triggered();
-    else
-        UpdateGL();
-}
-
-/**
- * @brief MainWindow::on_actionQuadBuffer_Stereo_triggered
- */
-void MainWindow::on_actionQuadBuffer_Stereo_triggered()
-{
-    setSamples(gl3widget->context()->format().samples());
-
-    for (int i = 0; i < SVObjects.count(); i++)
-    {
-        if (!SVObjects[i]->IsGroup)
-        {
-            SVObjects[i]->Dirty = true;
-        }
-    }
-    on_actionResurface_Now_triggered();
     UpdateGL();
 }
 
@@ -1878,13 +1866,13 @@ void MainWindow::on_actionResurface_Now_triggered()
         int ThisObject = 0;
 
         //have to clear VBOs first or there are problems
+        gl3widget->makeCurrent();
         for (int i = 0; i < SVObjects.count(); i++)
         {
             if (SVObjects[i]->Dirty)
             {
-                qDeleteAll(SVObjects[i]->VertexBuffers);
+                SVObjects[i]->surfaceBuffers.clear();
                 SVObjects[i]->boundingBoxBuffer.destroy();
-                SVObjects[i]->VertexBuffers.clear();
             }
         }
 
@@ -2040,6 +2028,9 @@ void MainWindow::EnableRenderCommands()
     ui->actionSave_As->setEnabled(true);
     ui->actionSTL->setEnabled(true);
     ui->actionDXF->setEnabled(true);
+    ui->actionExport_as_OBJ->setEnabled(true);
+    ui->actionExport_as_FBX->setEnabled(true);
+    ui->actionExport_as_Blend->setEnabled(BlenderBridge::isBlenderAvailable());
     ui->actionImport_SPV->setEnabled(true);
 
     ui->actionAANone->setEnabled(true);
@@ -2048,7 +2039,14 @@ void MainWindow::EnableRenderCommands()
     ui->action8x->setEnabled(true);
     ui->action16x->setEnabled(true);
 
+    m_isEnablingRenderCommands = true;
     qApp->processEvents();
+    m_isEnablingRenderCommands = false;
+}
+
+bool MainWindow::isEnablingRenderCommands() const
+{
+    return m_isEnablingRenderCommands;
 }
 
 /**
@@ -2084,6 +2082,9 @@ void MainWindow::DisableRenderCommands()
     ui->actionSave_As->setEnabled(false);
     ui->actionSTL->setEnabled(false);
     ui->actionDXF->setEnabled(false);
+    ui->actionExport_as_OBJ->setEnabled(false);
+    ui->actionExport_as_FBX->setEnabled(false);
+    ui->actionExport_as_Blend->setEnabled(false);
     ui->actionImport_SPV->setEnabled(false);
     ui->actionAuto_Spin->setChecked(false);
 
@@ -2118,10 +2119,7 @@ void MainWindow::on_actionObject_Panel_triggered()
  */
 void MainWindow::on_actionOrthographic_View_triggered()
 {
-    if (gl3widget->context()->format().stereo())
-        on_actionQuadBuffer_Stereo_triggered();
-    else
-        UpdateGL();
+    UpdateGL();
 }
 
 /**
@@ -2658,7 +2656,7 @@ void MainWindow::on_actionImport_SPV_triggered()
 
     //OK, we have a file. Try
     SPVReader r;
-    r.processFile(ifname);
+    if (!r.processFile(ifname)) return;
     isFileDirty = true;
     RefreshUIFromData();
 }
@@ -3247,10 +3245,10 @@ void MainWindow::setSamples(int i)
     //have to delete widget and recreate
 
     //first clear all VBOs or they try to redraw during widget creation
+    gl3widget->makeCurrent();
     for (int i = 0; i < SVObjects.count(); i++) //have to clear VBOs first or there are problems
     {
-        qDeleteAll(SVObjects[i]->VertexBuffers);
-        SVObjects[i]->VertexBuffers.clear();
+        SVObjects[i]->surfaceBuffers.clear();
         SVObjects[i]->boundingBoxBuffer.destroy();
     }
 
@@ -3892,11 +3890,6 @@ bool MainWindow::eventFilter(QObject *object, QEvent *event)
             ui->actionOrthographic_View->activate(QAction::Trigger);
             return true;
         }
-        if (kevent->key() ==  Qt::Key_Q  && kevent->modifiers() == Qt::ControlModifier && ui->actionQuadBuffer_Stereo->isEnabled())
-        {
-            ui->actionQuadBuffer_Stereo->activate(QAction::Trigger);
-            return true;
-        }
         if (kevent->key() ==  Qt::Key_M  && kevent->modifiers() == Qt::ControlModifier && ui->actionMute_Colours->isEnabled())
         {
             ui->actionMute_Colours->activate(QAction::Trigger);
@@ -4490,13 +4483,14 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
     qApp->processEvents();
 
     // Collect objects with geometry - must call GetFinalPolyData() first
+    const auto freeFinalMeshes = qScopeGuard([] { for (SVObject *obj : std::as_const(SVObjects)) obj->finalMesh = MeshData(); });
     QList<SVObject*> visibleObjects;
     for (SVObject *obj : SVObjects)
     {
         if (!obj->IsGroup)
         {
             obj->GetFinalPolyData();
-            if (obj->localMesh.vertexCount() > 0)
+            if (obj->finalMesh.vertexCount() > 0)
             {
                 visibleObjects.append(obj);
             }
@@ -4596,13 +4590,14 @@ void MainWindow::on_actionExport_as_FBX_triggered()
     qApp->processEvents();
 
     // Collect objects with geometry - must call GetFinalPolyData() first
+    const auto freeFinalMeshes = qScopeGuard([] { for (SVObject *obj : std::as_const(SVObjects)) obj->finalMesh = MeshData(); });
     QList<SVObject*> visibleObjects;
     for (SVObject *obj : SVObjects)
     {
         if (!obj->IsGroup)
         {
             obj->GetFinalPolyData();
-            if (obj->localMesh.vertexCount() > 0)
+            if (obj->finalMesh.vertexCount() > 0)
             {
                 visibleObjects.append(obj);
             }
@@ -4704,13 +4699,14 @@ void MainWindow::on_actionExport_as_Blend_triggered()
     qApp->processEvents();
 
     // Collect objects with geometry - must call GetFinalPolyData() first
+    const auto freeFinalMeshes = qScopeGuard([] { for (SVObject *obj : std::as_const(SVObjects)) obj->finalMesh = MeshData(); });
     QList<SVObject*> visibleObjects;
     for (SVObject *obj : SVObjects)
     {
         if (!obj->IsGroup)
         {
             obj->GetFinalPolyData();
-            if (obj->localMesh.vertexCount() > 0)
+            if (obj->finalMesh.vertexCount() > 0)
             {
                 visibleObjects.append(obj);
             }

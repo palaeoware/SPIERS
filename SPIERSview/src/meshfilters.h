@@ -25,20 +25,20 @@ struct MeshData;
 
 /**
  * @brief The MeshAdjacency struct
- * Adjacency data for a mesh, built on demand before filtering.
+ * Which vertices share an edge, built on demand before smoothing.
  *
- * vertexTriangles[v] = list of triangle indices that contain vertex v
- * vertexNeighbours[v] = list of vertex indices sharing an edge with v
- * isBoundary[v]       = true if vertex lies on a boundary edge
+ * The neighbours of vertex v are neighbours[neighbourStart[v]] up to, not including,
+ * neighbours[neighbourStart[v + 1]]: one flat table, as a list per vertex is slow to make.
+ * Their order is part of the smoothing's result (it adds them up in floating point): keep it.
+ * isBoundary[v] = true if vertex lies on a boundary edge
  */
 struct MeshAdjacency
 {
-    QVector<QVector<int>> vertexTriangles;
-    QVector<QVector<int>> vertexNeighbours;
-    QVector<bool>         isBoundary;
+    QVector<int>  neighbourStart; /// One entry per vertex, and one more for the end of the last
+    QVector<int>  neighbours;     /// Neighbours of vertex 0, then of vertex 1, and so on
+    QVector<bool> isBoundary;
 
     void build(const MeshData &mesh);
-    bool isValid() const { return !vertexTriangles.isEmpty(); }
 };
 
 /**
@@ -60,8 +60,7 @@ namespace MeshFilters
      *   5        = keep largest island only
      *   negative = custom: remove islands with fewer than abs(code) triangles
      */
-MeshData removeIslands(const MeshData &input, const MeshAdjacency &adj,
-                       int islandRemovalCode);
+MeshData removeIslands(const MeshData &input, int islandRemovalCode);
 
 /**
      * @brief smooth
@@ -101,8 +100,7 @@ MeshData smooth(const MeshData &input, const MeshAdjacency &adj,
      *
      * progressCallback(current, total) — called periodically during collapse.
      */
-MeshData decimate(const MeshData &input, const MeshAdjacency &adj,
-                  int resamplePercent, int resampleType,
+MeshData decimate(const MeshData &input, int resamplePercent, int resampleType,
                   std::function<void(int,int)> progressCallback = nullptr);
 
 /**

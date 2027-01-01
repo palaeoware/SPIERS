@@ -64,11 +64,11 @@ void loadMasks(Project &project, int fnum)
     clampMaskNumbers(project.masks(), project.maskSettings().size());
 }
 
-QByteArray readMasks(Project &project, const QString &workingFolder, int fnum)
+QByteArray readMasks(Project &project, const QString &workingFolder, int fnum, bool askUser)
 {
     QMutexLocker<QRecursiveMutex> locker(&project.sliceCache().mutex());
     QByteArray masks;
-    loadWorkingByteFile(project, MASKS_FILE, workingFolder, false, fnum, masks);
+    loadWorkingByteFile(project, MASKS_FILE, workingFolder, askUser, fnum, masks);
     clampMaskNumbers(masks, project.maskSettings().size());
     return masks;
 }

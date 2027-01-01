@@ -98,7 +98,7 @@ simply hiding objects in some situations.
 Stereoscopic 3D viewing
 -----------------------
 
-SPIERSview can run in several 3D display modes (top five options in the
+SPIERSview can run in several 3D display modes (top four options in the
 Mode menu). These are:
 
 *Orthographic (Ctrl-O)*: Orthographic rendering without perspective effects
@@ -115,7 +115,7 @@ right eye images using red (left) and cyan (right) filters, and allows
 3D viewing using red/cyan or red/green glasses; the former will work
 better, but the latter are normally adequate. This is intended as a
 cheap and effective means of viewing 3D images, but (unlike *Split
-Stereo* or *QuadBuffer Stereo* modes) does not fully preserve colour
+Stereo* mode) does not fully preserve colour
 information. Anaglyph stereo viewing may also be hampered if the model
 contains strong colours; the *Mute Colours* command (Ctrl-M) on the Mode
 menu can help in these cases, as it reduces colour saturation.
@@ -126,14 +126,6 @@ Direct viewing in this mode requires viewer to be able to separately
 focus on each image. Screen captures (see below) in this mode can be
 used to generate printed stereo-pairs for viewing with a magnifying
 stereoscope.
-
-*QuadBuffer Stereo (Ctrl-Q)*: This mode sends the left and right eye images
-separately to the OpenGL rendering system where they can be interpreted
-by dedicated 3D display hardware. Most 3D display systems can handle
-OpenGl QuadBuffer input, and hence SPIERSview should be able to use this
-mode to produce stereoscopic 3D output using most 3D screens and
-projectors. Please note that no guarantee of success for any particular
-hardware can be provided.
 
 The user may find that the default 'medium' stereo-separation (the
 strength of the stereoscopic effect) is too high or too low in some

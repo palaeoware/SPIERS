@@ -29,6 +29,7 @@
 #include "gl3widget.h"
 #include "fullscreenwindow.h"
 
+class LiveLink;
 class QTreeWidgetItem;
 
 class SPV;
@@ -54,6 +55,9 @@ public:
     void EnableRenderCommands();
     void DisableRenderCommands();
     void RefreshUIFromData();
+    void KillSPV(int i);
+    /// Whether EnableRenderCommands() is processing events: the command that called it may not have finished
+    bool isEnablingRenderCommands() const;
     void setSamples(int i);
     void setSpecificProgress(int p);
     void setSpecificLabel(QString t);
@@ -94,6 +98,8 @@ private:
     QLabel *scalelabel;
     QLabel *ktrlabel;
 
+    bool m_isEnablingRenderCommands = false;
+    LiveLink *m_liveLink = nullptr; // set if SPIERSedit started the program
     bool m_isStartTimerFired = false;
     QTimer *StartTimer;
     QTimer *SpinTimer;
@@ -109,7 +115,6 @@ private:
     void SetSmoothing(int i);
     void SetTrans(int v);
     void RefreshPieces();
-    void KillSPV(int i);
     void wheelEvent(QWheelEvent *event);
     void animationApplyStep();
     void animationSaveImage();
@@ -126,7 +131,6 @@ private slots:
     void on_actionAnaglyph_Stereo_triggered();
     void on_actionSplit_Stereo_triggered();
     void on_actionNo_Stereo_triggered();
-    void on_actionQuadBuffer_Stereo_triggered();
     void on_actionMute_Colours_triggered();
     void on_actionRotate_Clockwise_triggered();
     void on_actionRotate_Anticlockwise_triggered();

@@ -18,6 +18,7 @@
 #include "project/curve.h"
 #include "gui/mainwindow/commandstep.h"
 #include "gui/mainwindow/mainwindow.h"
+#include "gui/mainwindow/livelink.h"
 #include "../../../../SPIERScommon/src/colourswatchlabel.h"
 #include "../../../../SPIERScommon/src/customstyletheme.h"
 #include "processing/display.h"
@@ -228,11 +229,19 @@ void MainWindow::on_actionExportSPIERSviewAndLaunch_triggered()
 
 void MainWindow::on_actionViewInSPIERSview_triggered()
 {
-    const ProjectPtr project = requireProject();
-    ExportSPVDialog dialog;
-    ExportSPV exp(dialog);
-    if (actionUseOldExportingCode->isChecked()) exp.runLegacy(*project, 2);
-    else exp.run(*project, 2);
+    if (actionUseOldExportingCode->isChecked())
+    {
+        ExportSPVDialog dialog;
+        ExportSPV exp(dialog);
+        exp.runLegacy(*requireProject(), 2);
+        return;
+    }
+    m_liveLink->view();
+}
+
+LiveLink *MainWindow::liveLink() const
+{
+    return m_liveLink;
 }
 
 void MainWindow::on_actionExportDXF_triggered()

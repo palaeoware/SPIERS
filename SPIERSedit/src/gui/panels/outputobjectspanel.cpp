@@ -434,7 +434,7 @@ void OutputObjectsPanel::on_outputObjectsTreeWidget_itemDoubleClicked(QTreeWidge
                 //Complex filedirty issue
                 if (project->outputObjects()[i]->show == true)
                     for (int x = 0; x < slices.files.count(); x++)
-                        if (project->outputObjects()[i]->outputArray.isEmpty()) project->setFileDirty(x, true);
+                        if (project->outputObjects()[i]->exportedSlices.isEmpty()) project->setFileDirty(x, true);
 
                 refreshObject(i);
 

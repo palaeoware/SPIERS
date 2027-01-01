@@ -115,6 +115,7 @@ private:
     // Shadow infrastructure
     void initShadowFBOs();
     void renderShadowPass(int lightIndex, QVector3D lightDir, QMatrix4x4 &lightSpaceMatrixOut);
+    void findVisibleSphere(QVector3D &centre, float &radius);
     QMatrix4x4 computeLightSpaceMatrix(QVector3D lightDir);
     QOpenGLShaderProgram *selectShader();
     QOpenGLShaderProgram *selectOITShader();

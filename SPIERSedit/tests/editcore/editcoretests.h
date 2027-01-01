@@ -271,12 +271,48 @@ private slots:
     void spvExportWithSegmentCurve();
     void outputSettingsReachExportAndFile();
     void spvExportStopsOnEscape();
+    void mergedGroupHoldsEveryMember();
+    void emptiedSliceIsNotExportedAgain();
+    void hiddenObjectIsExportedAsItIsNow();
+    void emptyMergedGroupIsLeftOut();
+    void keptSlicesFitWhatTheObjectIsMadeOf();
+    void everyEdgeIsBlankAndNothingElse();
     void cleanup();
 
 private:
     QString exportTo(const QString &fileName, bool legacy);
 
     QString m_root; /// Project folder for this suite
+};
+
+/**
+ *
+ * The live link to SPIERSview (F12), with a stand-in for SPIERSview in this
+ * process: what it holds must be what an export would write.
+ *
+ **/
+class TestLiveLink : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+    void editsArrive_data();
+    void editsArrive();
+    void changesCollectWhileTheViewerIsBusy();
+    void looksAndActivation();
+    void newBuildIsExported();
+    void largeUpdatesAreSentInParts();
+    void exportWaitsForTheFile();
+    void linkEnds();
+    void otherVersionIsRefused();
+    void channelKeepsMessagesWhole();
+    void messagesReadBack();
+
+private:
+    int m_projects = 0; /// Projects made so far, for their names
 };
 
 /**

@@ -49,13 +49,19 @@ SOURCES += src/main.cpp \
     src/meshfilters.cpp \
     src/positionclickhandler.cpp \
     src/scalegridoverlay.cpp \
+    src/spvfilecheck.cpp \
     src/spvreader.cpp \
+    src/livelink.cpp \
     src/svobject.cpp \
     src/spv.cpp \
     src/blenderbridge.cpp \
     src/compressedslice.cpp \
     src/fbxexporter.cpp \
     src/marchingcubes.cpp \
+    src/marchingcubestables.cpp \
+    src/slicesurfacer.cpp \
+    src/surfacebuffers.cpp \
+    src/surfacepatches.cpp \
     src/dataconnectivityfilter.cpp \
     src/objexporter.cpp \
     src/movetogroup.cpp \
@@ -64,6 +70,8 @@ SOURCES += src/main.cpp \
     src/aboutdialog.cpp \
     src/gl3widget.cpp \
     ../SPIERScommon/src/netmodule.cpp \
+    ../SPIERScommon/src/linkchannel.cpp \
+    ../SPIERScommon/src/linkmessages.cpp \
     ../SPIERScommon/src/updatedialog.cpp \
     ../SPIERScommon/src/semanticversion.cpp \
     ../SPIERScommon/src/prereleasecomponent.cpp \
@@ -92,16 +100,23 @@ HEADERS += src/mainwindow.h \
     ../SPIERScommon/src/colourswatchlabel.h \
     ../SPIERScommon/src/themeselectorwidget.h \
     src/globals.h \
+    src/meshdata.h \
     src/meshfilters.h \
     src/positionclickhandler.h \
     src/scalegridoverlay.h \
+    src/spvfilecheck.h \
     src/spvreader.h \
+    src/livelink.h \
     src/svobject.h \
     src/spv.h \
     src/blenderbridge.h \
     src/compressedslice.h \
     src/fbxexporter.h \
     src/marchingcubes.h \
+    src/marchingcubestables.h \
+    src/slicesurfacer.h \
+    src/surfacebuffers.h \
+    src/surfacepatches.h \
     src/dataconnectivityfilter.h \
     src/objexporter.h \
     src/movetogroup.h \
@@ -111,6 +126,8 @@ HEADERS += src/mainwindow.h \
     src/gl3widget.h \
     src/main.h \
     ../SPIERScommon/src/netmodule.h \
+    ../SPIERScommon/src/linkchannel.h \
+    ../SPIERScommon/src/linkmessages.h \
     ../SPIERScommon/src/updatedialog.h \
     ../SPIERScommon/src/semanticversion.h \
     ../SPIERScommon/src/prereleasecomponent.h \

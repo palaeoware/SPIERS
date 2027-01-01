@@ -16,6 +16,7 @@
  */
 
 #include "app/failurereport.h"
+#include "gui/mainwindow/livelink.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "app/appsettings.h"
 #include "processing/display.h"
@@ -223,6 +224,7 @@ void MainWindow::replaceWithFreshProject()
     // The old project's queued writes go to its own files: finish them first (and any that failed, if they can be)
     resolveHeldWrites();
     outputObjectsPanel->endRegroupMode(); //it would move the new project's objects
+    m_liveLink->end(); //SPIERSview shows the old project
     m_projectManager->newProject(QStringList());
     if (m_mlInterface) m_mlInterface->setProject(requireProject()); //machine learning works on the fresh project
     masksPanel->forgetRows();
