@@ -39,6 +39,7 @@ private slots:
     void freshProjectCountsNoTriangles();
     void freshProjectHasNoPiecesOrObjects();
     void freshProjectHasTheStartingViewSettings();
+    void objectIdsAreNeverReused();
     void managerStartsWithNoProject();
     void firstManagerIsTheInstance();
     void freshProjectReplacesTheOld();
@@ -114,6 +115,18 @@ void TestProjectUnit::freshProjectHasNoPiecesOrObjects()
     const Project project;
     QVERIFY(project.spvs().isEmpty());
     QVERIFY(project.objects().isEmpty());
+}
+
+void TestProjectUnit::objectIdsAreNeverReused()
+{
+    Project project;
+    const int first = project.newObjectId();
+    const int second = project.newObjectId();
+    QVERIFY(first > 0);
+    QVERIFY(second != first);
+    QCOMPARE(project.newObjectId(), second + 1);
+    Project other;
+    QCOMPARE(other.newObjectId(), first); // each project counts from the start
 }
 
 void TestProjectUnit::freshProjectHasTheStartingViewSettings()

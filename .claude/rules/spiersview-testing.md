@@ -83,6 +83,9 @@ lookup outside `gui/`) and `eol=0`. Afterwards
 `SPIERS_UPDATE_GOLDEN=1 $S/runtests.sh gold viewcore scenario:NEWROW`, then keep only the new file. Run the rows at
 least three times before trusting a new golden: uninitialised memory shows up as a golden that changes between runs.
 
+An intermittent hang was seen once (2027-01-01): `rescale_scaled` timed out with no output in the second viewcore run of a
+full check, and then passed 20 single runs and two whole suites. If a row times out again, note which and how often.
+
 ## Known pre-existing bugs (do not fix silently)
 
 Found by the first runs of `tst_viewcore`. A bug found is left out of the goldens until the user agrees a fix (each in

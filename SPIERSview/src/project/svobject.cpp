@@ -49,7 +49,7 @@ const qsizetype TRIANGLES_PER_PATCH = 100000; /// Most triangles drawn with one 
  * @brief SVObject::SVObject
  */
 SVObject::SVObject(Project &project, int index)
-    : m_project(project)
+    : id(project.newObjectId()), m_project(project)
 {
     Index = index;
     Position = index;

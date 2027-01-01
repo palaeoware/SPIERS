@@ -190,6 +190,7 @@ public:
     /// Not owned, as spvs(): KillSPV() and the commands that remove objects delete them
     QList<SVObject *> &objects();
     const QList<SVObject *> &objects() const;
+    int newObjectId();
 
 private:
     ProjectInformation m_information;
@@ -199,6 +200,7 @@ private:
     ProjectViewSettings m_viewSettings;
     QList<SPV *> m_spvs;
     QList<SVObject *> m_objects;
+    int m_nextObjectId = 1; /// Object ids are never reused in a project
 };
 
 typedef QSharedPointer<Project> ProjectPtr;

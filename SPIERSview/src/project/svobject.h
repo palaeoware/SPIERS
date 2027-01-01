@@ -51,6 +51,8 @@ class SVObject
 public:
     SVObject(Project &project, int index);
     ~SVObject();
+
+    const int id; /// Run-time number from Project::newObjectId(), never reused in a project: the view keys its buffers by it
     void MakePolyData();
     void WritePD(QFile *outfile);
     bool ReadPD(QFile *infile);

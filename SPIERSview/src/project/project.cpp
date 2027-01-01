@@ -90,3 +90,14 @@ const QList<SVObject *> &Project::objects() const
 {
     return m_objects;
 }
+
+/**
+ *
+ * A new object's run-time id: 1, 2, 3 and so on, never one given before in this project.
+ * Not saved; the view keys an object's buffers by it, as list positions change.
+ *
+ **/
+int Project::newObjectId()
+{
+    return m_nextObjectId++;
+}
