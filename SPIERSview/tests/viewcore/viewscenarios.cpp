@@ -23,6 +23,7 @@
 #include "app/globals.h"
 #include "gui/mainwindow/mainwindow.h"
 #include "project/compressedslice.h"
+#include "project/projectmanager.h"
 #include "project/spv.h"
 #include "project/svobject.h"
 #include "ui_mainwindow.h"
@@ -512,7 +513,7 @@ QList<NamedScenario> scenarios()
         filled.object = 0;
         filled.slice = 12;
         filled.data = QByteArray(reinterpret_cast<const char *>(source->data), source->datasize);
-        filled.grid = QByteArray(reinterpret_cast<const char *>(source->grid), SPVs.first()->GridSize);
+        filled.grid = QByteArray(reinterpret_cast<const char *>(source->grid), requireProject()->spvs().first()->GridSize);
         LinkSlice emptied;
         emptied.object = 0;
         emptied.slice = 8;

@@ -653,7 +653,7 @@ bool VAXML::readSPVF(QString fname)
     //All OK - create the local objects
     //Create a 'dummy' spv
     SPV *spv = new SPV(0, 0, 0, 0, 0);
-    SPVs.append(spv);
+    m_project.spvs().append(spv);
     spv->filename = title;
     m_project.information().classificationNames = classification_name;
     m_project.information().classificationRanks = classification_rank;
@@ -1196,7 +1196,7 @@ bool VAXML::readVAXML(QString fname)
     //All OK - create the local objects
     //Create a 'dummy' spv
     SPV *spv = new SPV(0, 0, 0, 0, 0);
-    SPVs.append(spv);
+    m_project.spvs().append(spv);
     spv->filename = title;
     m_project.information().classificationNames = classification_name;
     m_project.information().classificationRanks = classification_rank;
@@ -1367,7 +1367,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
     out << "<header>\n";
     out << "<version>2</version>\n";
 
-    if (m_project.information().titles.count() == 0) out << "<title>" + SPVs[0]->filenamenopath + "</title>\n";
+    if (m_project.information().titles.count() == 0) out << "<title>" + m_project.spvs()[0]->filenamenopath + "</title>\n";
     else out << "<title>" + encode(m_project.information().titles[0]) + "</title>\n";
 
     out << "<scale>" << m_project.geometry().mmPerUnit << "</scale>\n";

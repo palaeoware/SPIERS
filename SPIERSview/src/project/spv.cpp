@@ -19,10 +19,6 @@
 #include "project/spv.h"
 #include "app/globals.h"
 
-/**
- * @brief SPVs
- */
-QList <SPV *> SPVs;
 
 /**
  * @brief SPV::SPV

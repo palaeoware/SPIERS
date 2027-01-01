@@ -154,7 +154,8 @@ void LiveLink::work()
 /// The object of entry number @p entry of the model shown, or nullptr if the user has deleted its piece
 SVObject *LiveLink::linkedObject(int entry) const
 {
-    if (!SPVs.contains(m_piece)) return nullptr;
+    const ProjectPtr project = requireProject();
+    if (!project->spvs().contains(m_piece)) return nullptr;
     for (SVObject *object : m_piece->ComponentObjects) if (object->linkEntry == entry) return object;
     return nullptr;
 }
@@ -169,7 +170,7 @@ SVObject *LiveLink::linkedObject(int entry) const
 bool LiveLink::load(const LinkLoad &message)
 {
     const ProjectPtr project = requireProject();
-    SPV *old = SPVs.contains(m_piece) ? m_piece : nullptr;
+    SPV *old = project->spvs().contains(m_piece) ? m_piece : nullptr;
     const bool isFirst = SVObjects.isEmpty();
 
     const auto oldObject = [old](int id) -> SVObject *
@@ -212,7 +213,7 @@ bool LiveLink::load(const LinkLoad &message)
             if (object >= 0 && object < made->ComponentObjects.count()) setUp(made->ComponentObjects.at(object), entry);
         }
     };
-    if (!reader.processFile(message.path) || !SPVs.contains(piece))
+    if (!reader.processFile(message.path) || !project->spvs().contains(piece))
     {
         if (SVObjects.isEmpty()) m_window->DisableRenderCommands(); // still nothing open
         return false;
@@ -228,7 +229,7 @@ bool LiveLink::load(const LinkLoad &message)
 
     m_piece = piece;
     m_model = message.model;
-    if (old && SPVs.contains(old)) m_window->KillSPV(static_cast<int>(SPVs.indexOf(old)));
+    if (old && project->spvs().contains(old)) m_window->KillSPV(static_cast<int>(project->spvs().indexOf(old)));
     else m_window->RefreshObjects();
     if (isFirst)
     {
@@ -248,8 +249,9 @@ bool LiveLink::load(const LinkLoad &message)
 
 bool LiveLink::applySlices(const LinkSlices &message)
 {
+    const ProjectPtr project = requireProject();
     if (message.model != m_model) return false;
-    if (!SPVs.contains(m_piece)) return true; // the user deleted it: nothing to update
+    if (!project->spvs().contains(m_piece)) return true; // the user deleted it: nothing to update
     bool isAllUsed = true;
     QList<SVObject *> changed;
     for (const LinkSlice &slice : message.slices)

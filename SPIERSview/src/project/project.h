@@ -18,9 +18,12 @@
 #ifndef PROJECT_H
 #define PROJECT_H
 
+#include <QList>
 #include <QSharedPointer>
 #include <QString>
 #include <QStringList>
+
+class SPV;
 
 /**
  *
@@ -120,11 +123,17 @@ public:
     ProjectTriangleCounts &triangleCounts();
     const ProjectTriangleCounts &triangleCounts() const;
 
+    /// The pieces of the model: one SPV for each file it was made from (a placeholder for VAXML and SPVF).
+    /// Not owned: MainWindow::KillSPV() deletes a piece it removes, and the project deletes none (see the plan, stage 4)
+    QList<SPV *> &spvs();
+    const QList<SPV *> &spvs() const;
+
 private:
     ProjectInformation m_information;
     ProjectFileState m_fileState;
     ProjectGeometry m_geometry;
     ProjectTriangleCounts m_triangleCounts;
+    QList<SPV *> m_spvs;
 };
 
 typedef QSharedPointer<Project> ProjectPtr;

@@ -156,8 +156,8 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("scale grid = %1, minor values = %2, minor lines = %3").arg(yesNo(showScaleGrid), yesNo(showMinorGridValues), yesNo(showMinorGridLines));
     lines << dumpView();
 
-    lines << QStringLiteral("[pieces] %1").arg(SPVs.count());
-    for (const SPV *spv : std::as_const(SPVs))
+    lines << QStringLiteral("[pieces] %1").arg(project->spvs().count());
+    for (const SPV *spv : std::as_const(project->spvs()))
     {
         lines << QStringLiteral("piece %1: %2, version %3").arg(spv->index).arg(neutral(spv->filenamenopath)).arg(spv->FileVersion);
         lines << QStringLiteral("  dims %1 x %2 x %3, grid %4, size %5").arg(spv->iDim).arg(spv->jDim).arg(spv->kDim).arg(spv->GridSize).arg(spv->size);

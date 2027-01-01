@@ -60,3 +60,13 @@ const ProjectTriangleCounts &Project::triangleCounts() const
 {
     return m_triangleCounts;
 }
+
+QList<SPV *> &Project::spvs()
+{
+    return m_spvs;
+}
+
+const QList<SPV *> &Project::spvs() const
+{
+    return m_spvs;
+}

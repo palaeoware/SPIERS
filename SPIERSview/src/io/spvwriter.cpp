@@ -92,18 +92,18 @@ void SPVWriter::writeSPV(bool withPolydata)
 
     // Total count of objects (for progress bar)
     int c = 0;
-    out << (int)SPVs.count();
-    for (int i = 0; i < SPVs.count(); i++)
-        c += SPVs[i]->ComponentObjects.count();
+    out << (int)m_project.spvs().count();
+    for (int i = 0; i < m_project.spvs().count(); i++)
+        c += m_project.spvs()[i]->ComponentObjects.count();
     out << c;
 
     // Save memory is checked
     out << mainWindow->ui->actionSave_Memory->isChecked();
 
     // Some global settings... maybe just matrix for now
-    for (int i = 0; i < SPVs.count(); i++) //NEW - do each SPV
+    for (int i = 0; i < m_project.spvs().count(); i++) //NEW - do each SPV
     {
-        SPV *s = SPVs[i];
+        SPV *s = m_project.spvs()[i];
         out << s->filenamenopath; //NEW
         out << (int)s->ComponentObjects.count();
         out << s->PixPerMM;
@@ -214,10 +214,10 @@ void SPVWriter::writeSPV(bool withPolydata)
     //Now the orphan objects - which can only be groups
     QList <SVObject *> AllObs;
     AllObs = SVObjects;
-    for (int i = 0; i < SPVs.count(); i++)
-        for (int j = 0; j < SPVs[i]->ComponentObjects.count(); j++)
+    for (int i = 0; i < m_project.spvs().count(); i++)
+        for (int j = 0; j < m_project.spvs()[i]->ComponentObjects.count(); j++)
         {
-            int p = AllObs.indexOf(SPVs[i]->ComponentObjects[j]);
+            int p = AllObs.indexOf(m_project.spvs()[i]->ComponentObjects[j]);
             if (p == -1) exit(20);
             AllObs.removeAt(p);
         }
@@ -273,9 +273,9 @@ void SPVWriter::writeSPV(bool withPolydata)
     //int(0) was font size, no longer used
 
     // This tagged on the end to keep some sort of file compatibility
-    for (int i = 0; i < SPVs.count(); i++) //NEW - do each SPV
+    for (int i = 0; i < m_project.spvs().count(); i++) //NEW - do each SPV
     {
-        SPV *s = SPVs[i];
+        SPV *s = m_project.spvs()[i];
         for (int i = 0; i < s->ComponentObjects.count(); i++)
         {
             SVObject *o = s->ComponentObjects[i];

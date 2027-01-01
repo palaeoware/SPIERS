@@ -1187,7 +1187,7 @@ void MainWindow::RefreshUIFromData()
 {
     const ProjectPtr project = requireProject();
     //redo the info window
-    if (SPVs.count() == 0) return;
+    if (project->spvs().count() == 0) return;
 
     //First - if there is a title use it for window title
     if (project->information().titles.count() == 1)
@@ -2683,6 +2683,7 @@ void MainWindow::on_actionSave_Memory_triggered()
  */
 void MainWindow::on_actionRemove_Piece_triggered()
 {
+    const ProjectPtr project = requireProject();
     if (ui->PiecesList->selectedItems().count() == 0)
     {
         QMessageBox::warning(this, "Can't Delete", "Select a piece to delete first!");
@@ -2694,7 +2695,7 @@ void MainWindow::on_actionRemove_Piece_triggered()
     else
     {
         int i = ui->PiecesList->currentRow();
-        QString piecename = SPVs[i]->filenamenopath;
+        QString piecename = project->spvs()[i]->filenamenopath;
 
         QMessageBox msgBox;
         msgBox.setText("Delete a Piece");
@@ -2741,7 +2742,7 @@ void MainWindow::on_actionImport_SPV_triggered()
 void MainWindow::KillSPV(int retcode)
 {
     const ProjectPtr project = requireProject();
-    SPV *s = SPVs[retcode];
+    SPV *s = project->spvs()[retcode];
     //OK. Now a horrible job. Need to remove all objects first. Perhaps go through all non-groups in this SPV and flag them for removal
     for (int i = 0; i < s->ComponentObjects.count(); i++)
         if (!(s->ComponentObjects[i]->IsGroup)) s->ComponentObjects[i]->killme = true;
@@ -2760,7 +2761,7 @@ void MainWindow::KillSPV(int retcode)
     };
 
     //Then remove the SPV from the SPVs list and delete that - Put a dealloc in the destructor for stretches at least
-    delete SPVs.takeAt(retcode);
+    delete project->spvs().takeAt(retcode);
 
     //remove any empty groups (for each group do a trawl for children. Mark any with none.
     for (int i = 0; i < SVObjects.count(); i++)
@@ -2778,9 +2779,9 @@ void MainWindow::KillSPV(int retcode)
 
     //Another delete run  - remove any empty groups found
     //first from SPV lists
-    for (int i = 0; i < SPVs.count(); i++)
+    for (int i = 0; i < project->spvs().count(); i++)
     {
-        QMutableListIterator<SVObject *> it2(SPVs[i]->ComponentObjects);
+        QMutableListIterator<SVObject *> it2(project->spvs()[i]->ComponentObjects);
         while (it2.hasNext())
         {
             SVObject *o = it2.next();
@@ -2876,12 +2877,13 @@ void MainWindow::on_actionImport_Replacement_triggered()
  */
 void MainWindow::RefreshPieces()
 {
+    const ProjectPtr project = requireProject();
     ui->PiecesList->clear();
-    for (int i = 0; i < SPVs.count(); i++)
+    for (int i = 0; i < project->spvs().count(); i++)
     {
         QString name;
         name = QString::asprintf("%d: ", i + 1);
-        name.append(SPVs[i]->filenamenopath);
+        name.append(project->spvs()[i]->filenamenopath);
         ui->PiecesList->addItem(name);
     }
 }
@@ -2891,17 +2893,18 @@ void MainWindow::RefreshPieces()
  */
 void MainWindow::on_PiecesList_itemSelectionChanged()
 {
-    if (ui->PiecesList->count() < SPVs.count()) return;
-    for (int i = 0; i < SPVs.count(); i++)
+    const ProjectPtr project = requireProject();
+    if (ui->PiecesList->count() < project->spvs().count()) return;
+    for (int i = 0; i < project->spvs().count(); i++)
     {
         if (ui->PiecesList->item(i)->isSelected())
         {
             for (int j = 0; j < SVObjects.count(); j++)
                 SVObjects[j]->widgetitem->setSelected(false);
 
-            for (int j = 0; j < SPVs[i]->ComponentObjects.count(); j++)
+            for (int j = 0; j < project->spvs()[i]->ComponentObjects.count(); j++)
             {
-                SPVs[i]->ComponentObjects[j]->widgetitem->setSelected(true);
+                project->spvs()[i]->ComponentObjects[j]->widgetitem->setSelected(true);
             }
         }
     }
@@ -2931,15 +2934,16 @@ void MainWindow::on_actionSelect_None_triggered()
  */
 void MainWindow::on_PiecesList_itemDoubleClicked(QListWidgetItem *item)
 {
+    const ProjectPtr project = requireProject();
     Q_UNUSED(item)
 
     int i = ui->PiecesList->currentRow();
     FilterKeys = false;
     QString temp =
-        QInputDialog::getText (this, "", "", QLineEdit::Normal, SPVs[i]->filenamenopath);
+        QInputDialog::getText (this, "", "", QLineEdit::Normal, project->spvs()[i]->filenamenopath);
     FilterKeys = true;
 
-    if (temp != "") SPVs[i]->filenamenopath = temp;
+    if (temp != "") project->spvs()[i]->filenamenopath = temp;
     RefreshPieces();
 }
 
@@ -3217,9 +3221,9 @@ void MainWindow::on_actionUngroup_triggered()
     //Another delete run  - remove any empty groups found
 
     //first from SPV lists
-    for (int i = 0; i < SPVs.count(); i++)
+    for (int i = 0; i < project->spvs().count(); i++)
     {
-        QMutableListIterator<SVObject *> it2(SPVs[i]->ComponentObjects);
+        QMutableListIterator<SVObject *> it2(project->spvs()[i]->ComponentObjects);
         while (it2.hasNext())
         {
             SVObject *o = it2.next();

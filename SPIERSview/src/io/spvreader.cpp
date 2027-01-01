@@ -266,7 +266,7 @@ bool SPVReader::internalProcessFile(QString filename)
         if (!isAnyRead) return false; // each file has had its own message
 
         //work out proper scale - from FIRST Spv (maybe this one, maybe not)
-        m_project.geometry().mmPerUnit = (static_cast<float>(SPVs[0]->iDim) / static_cast<float>(SCALE)) / static_cast<float>(SPVs[0]->PixPerMM);
+        m_project.geometry().mmPerUnit = (static_cast<float>(m_project.spvs()[0]->iDim) / static_cast<float>(SCALE)) / static_cast<float>(m_project.spvs()[0]->PixPerMM);
 
         return true;
     }
@@ -443,8 +443,8 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
     fread(&items, 4, 1, file);
     StaticFunctions::invertEndian(reinterpret_cast<unsigned char *>(&items), 4);
 
-    SPV *thisspv = new SPV(SPVs.count(), version, fwidth, fheight, filesused);
-    SPVs.append(thisspv);
+    SPV *thisspv = new SPV(m_project.spvs().count(), version, fwidth, fheight, filesused);
+    m_project.spvs().append(thisspv);
     thisspv->filename = filename;
 
     // Get filename without path
@@ -873,7 +873,7 @@ void SPVReader::version6Plus(QString filename)
 
     BaseIndex++; //will now be first free index number
     const int firstNewObject = SVObjects.count();
-    const int firstNewPiece = static_cast<int>(SPVs.count());
+    const int firstNewPiece = static_cast<int>(m_project.spvs().count());
 
     QDataStream in(&InputFile);
     in.setByteOrder(QDataStream::LittleEndian);
@@ -926,8 +926,8 @@ void SPVReader::version6Plus(QString filename)
         in >> kDim;
 
         //Now make the SPV
-        SPV *thisspv = new SPV(SPVs.count(), version, iDim, jDim, kDim);
-        SPVs.append(thisspv);
+        SPV *thisspv = new SPV(m_project.spvs().count(), version, iDim, jDim, kDim);
+        m_project.spvs().append(thisspv);
         thisspv->filename = filename;
         thisspv->filenamenopath = filenamenopath;
 
@@ -938,7 +938,7 @@ void SPVReader::version6Plus(QString filename)
         thisspv->SlicePerMM = SlicePerMM;
         thisspv->SkewDown = -SkewDown * PixPerMM;
         thisspv->SkewLeft = -SkewLeft * PixPerMM;
-        m_project.geometry().mmPerUnit = ((static_cast<float>(SPVs[0]->iDim) / static_cast<float>(SCALE)) / static_cast<float>(SPVs[0]->PixPerMM));
+        m_project.geometry().mmPerUnit = ((static_cast<float>(m_project.spvs()[0]->iDim) / static_cast<float>(SCALE)) / static_cast<float>(m_project.spvs()[0]->PixPerMM));
 
         // Create and append all the SVObjects
         for (int i = 0; i < objectcount; i++)
@@ -1034,26 +1034,26 @@ void SPVReader::version6Plus(QString filename)
                 SVObject *o = thisspv->ComponentObjects[i];
                 //Find matching part in old SPV
                 int match = -1;
-                for (int j = 0; j < SPVs[replaceIndex]->ComponentObjects.count(); j++)
+                for (int j = 0; j < m_project.spvs()[replaceIndex]->ComponentObjects.count(); j++)
                 {
-                    if (SPVs[replaceIndex]->ComponentObjects[j]->Name == o->Name) match = j;
+                    if (m_project.spvs()[replaceIndex]->ComponentObjects[j]->Name == o->Name) match = j;
                 }
                 if (match >= 0)
                 {
                     //put it into the correct group
-                    o->InGroup = SPVs[replaceIndex]->ComponentObjects[match]->InGroup;
-                    o->Transparency = SPVs[replaceIndex]->ComponentObjects[match]->Transparency;
-                    o->Position = SPVs[replaceIndex]->ComponentObjects[match]->Position;
-                    o->Visible = SPVs[replaceIndex]->ComponentObjects[match]->Visible;
-                    o->Resample = SPVs[replaceIndex]->ComponentObjects[match]->Resample;
-                    o->Smoothing = SPVs[replaceIndex]->ComponentObjects[match]->Smoothing;
-                    o->IslandRemoval = SPVs[replaceIndex]->ComponentObjects[match]->IslandRemoval;
+                    o->InGroup = m_project.spvs()[replaceIndex]->ComponentObjects[match]->InGroup;
+                    o->Transparency = m_project.spvs()[replaceIndex]->ComponentObjects[match]->Transparency;
+                    o->Position = m_project.spvs()[replaceIndex]->ComponentObjects[match]->Position;
+                    o->Visible = m_project.spvs()[replaceIndex]->ComponentObjects[match]->Visible;
+                    o->Resample = m_project.spvs()[replaceIndex]->ComponentObjects[match]->Resample;
+                    o->Smoothing = m_project.spvs()[replaceIndex]->ComponentObjects[match]->Smoothing;
+                    o->IslandRemoval = m_project.spvs()[replaceIndex]->ComponentObjects[match]->IslandRemoval;
 
-                    for (int j = 0; j < 16; j++) o->matrix[j] = SPVs[replaceIndex]->ComponentObjects[match]->matrix[j];
+                    for (int j = 0; j < 16; j++) o->matrix[j] = m_project.spvs()[replaceIndex]->ComponentObjects[match]->matrix[j];
                 }
                 else //take matrix from first object and cross fingers
                 {
-                    for (int j = 0; j < 16; j++) o->matrix[j] = SPVs[replaceIndex]->ComponentObjects[0]->matrix[j];
+                    for (int j = 0; j < 16; j++) o->matrix[j] = m_project.spvs()[replaceIndex]->ComponentObjects[0]->matrix[j];
                 }
             }
         }
@@ -1271,9 +1271,9 @@ void SPVReader::version6Plus(QString filename)
     }
 
     if (!(in.atEnd()))
-        for (int i = firstNewPiece; i < SPVs.count(); i++) // the pieces in this file, not those already open
+        for (int i = firstNewPiece; i < m_project.spvs().count(); i++) // the pieces in this file, not those already open
         {
-            SPV *s = SPVs[i];
+            SPV *s = m_project.spvs()[i];
             for (int i = 0; i < s->ComponentObjects.count(); i++)
             {
                 SVObject *o = s->ComponentObjects[i];

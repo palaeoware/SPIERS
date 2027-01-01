@@ -58,6 +58,4 @@ public:
     unsigned char *AllData;
 };
 
-extern QList <SPV *> SPVs;
-
 #endif // SPV_H
