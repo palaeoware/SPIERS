@@ -244,7 +244,7 @@ MainWindow::MainWindow(QWidget *parent)
     project->viewSettings().colorGridMinorGreen = 181;
     project->viewSettings().colorGridMinorBlue = 212;
 
-    globalMatrix.setToIdentity();
+    project->geometry().globalMatrix.setToIdentity();
 
     project->fileState().containsPresurfaced = false;
     project->fileState().containsNonPresurfaced = false;

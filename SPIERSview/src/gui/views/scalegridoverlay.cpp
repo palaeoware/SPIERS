@@ -55,7 +55,7 @@ void ScaleGridOverlay::setMarker(int index, QVector3D worldPos, int objectIndex)
         QMatrix4x4 objMatrix;
         objMatrix.translate(0, 0, -1);
         objMatrix *= QMatrix4x4(project->objects()[objectIndex]->matrix);
-        objMatrix *= globalMatrix;
+        objMatrix *= project->geometry().globalMatrix;
         bool invertible = false;
         QMatrix4x4 inv = objMatrix.inverted(&invertible);
         markers[index].localPos = invertible ? inv.map(worldPos) : worldPos;
@@ -110,7 +110,7 @@ QPointF ScaleGridOverlay::markerToScreen(const Marker &marker) const
         QMatrix4x4 objMatrix;
         objMatrix.translate(0, 0, -1);
         objMatrix *= QMatrix4x4(project->objects()[marker.objectIndex]->matrix);
-        objMatrix *= globalMatrix;
+        objMatrix *= project->geometry().globalMatrix;
         pos = objMatrix.map(marker.localPos);
     }
     else

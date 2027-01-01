@@ -143,7 +143,7 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("scaleBallScale = %1, scaleMatrix = %2").arg(rounded(project->viewSettings().scaleBallScale), roundedList(project->viewSettings().scaleMatrix, 16));
     lines << QStringLiteral("rotation %1 %2 %3, transform %4 %5 %6").arg(rounded(mainWindow->gl3widget->viewState().rotationX), rounded(mainWindow->gl3widget->viewState().rotationY), rounded(mainWindow->gl3widget->viewState().rotationZ))
           .arg(rounded(mainWindow->gl3widget->viewState().transformX), rounded(mainWindow->gl3widget->viewState().transformY), rounded(mainWindow->gl3widget->viewState().transformZ));
-    lines << QStringLiteral("globalMatrix = %1").arg(roundedList(globalMatrix.constData(), 16));
+    lines << QStringLiteral("globalMatrix = %1").arg(roundedList(project->geometry().globalMatrix.constData(), 16));
     lines << QStringLiteral("totalTriangles = %1, modelKTr = %2").arg(project->triangleCounts().totalTriangles).arg(project->triangleCounts().modelKTr);
     lines << QStringLiteral("stlHash = %1").arg(project->fileState().stlHash);
     lines << QStringLiteral("info title = %1").arg(list(project->information().titles));

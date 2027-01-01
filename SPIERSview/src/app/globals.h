@@ -70,7 +70,6 @@ extern float defaultClipAngle;
 
 extern int nextActualDlist;
 
-extern QMatrix4x4 globalMatrix;
 extern QSurfaceFormat surfaceFormat;
 
 #endif // GLOBALS_H

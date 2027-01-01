@@ -19,6 +19,7 @@
 #define PROJECT_H
 
 #include <QList>
+#include <QMatrix4x4>
 #include <QSharedPointer>
 #include <QString>
 #include <QStringList>
@@ -82,6 +83,7 @@ struct ProjectGeometry
     float minZ = 0.0f;
     float maxZ = 0.0f;
     bool isFirstObject = false; /// While the box is worked out: the object is the first, so it starts the box
+    QMatrix4x4 globalMatrix;    /// Fits the model to the view (the VAXML reader centres it and scales it by globalRescale); identity otherwise
 };
 
 /**

@@ -26,5 +26,4 @@ float defaultClipAngle;
 int nextActualDlist = 1;
 
 QSurfaceFormat surfaceFormat;
-QMatrix4x4 globalMatrix;
 

@@ -415,7 +415,7 @@ void GlWidget::findVisibleSphere(QVector3D &centre, float &radius)
         QMatrix4x4 objMatrix; // as in renderShadowPass()
         objMatrix.translate(0, 0, -1);
         objMatrix *= QMatrix4x4(object->matrix);
-        objMatrix *= globalMatrix;
+        objMatrix *= project->geometry().globalMatrix;
         for (int corner = 0; corner < 8; corner++)
         {
             corners.append(objMatrix.map(QVector3D((corner & 1) ? object->surfaceHighest.x() : object->surfaceLowest.x(),
@@ -478,7 +478,7 @@ void GlWidget::renderShadowPass(int lightIndex, QVector3D lightDir, QMatrix4x4 &
         QMatrix4x4 objMatrix;
         objMatrix.translate(0, 0, -1);
         objMatrix *= QMatrix4x4(project->objects()[i]->matrix);
-        objMatrix *= globalMatrix;
+        objMatrix *= project->geometry().globalMatrix;
         shadowDepthShaderProgram.setUniformValue("lightSpaceMatrix",
                                                   lightSpaceMatrixOut * objMatrix);
         project->objects()[i]->surfaceBuffers.draw(shadowDepthShaderProgram, false);
@@ -635,13 +635,13 @@ void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
         QMatrix4x4 mvMatrix = vMatrix;
         mvMatrix.translate(0, 0, -1);
         mvMatrix *= mMatrix;
-        mvMatrix *= globalMatrix;
+        mvMatrix *= project->geometry().globalMatrix;
         QMatrix3x3 normalMatrix = mvMatrix.normalMatrix();
 
         QMatrix4x4 objMatrix;
         objMatrix.translate(0, 0, -1);
         objMatrix *= mMatrix;
-        objMatrix *= globalMatrix;
+        objMatrix *= project->geometry().globalMatrix;
 
         // Build light list
         QVector3D directions[3], colors[3];
@@ -790,13 +790,13 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
         QMatrix4x4 mvMatrix = vMatrix;
         mvMatrix.translate(0, 0, -1);
         mvMatrix *= mMatrix;
-        mvMatrix *= globalMatrix;
+        mvMatrix *= project->geometry().globalMatrix;
         QMatrix3x3 normalMatrix = mvMatrix.normalMatrix();
 
         QMatrix4x4 objMatrix;
         objMatrix.translate(0, 0, -1);
         objMatrix *= mMatrix;
-        objMatrix *= globalMatrix;
+        objMatrix *= project->geometry().globalMatrix;
 
         // Build light list
         QVector3D directions[3], colors[3];
@@ -1351,7 +1351,7 @@ int GlWidget::pickObject(int mouseX, int mouseY)
         QMatrix4x4 mvMatrix = vMatrix;
         mvMatrix.translate(0, 0, -1);
         mvMatrix *= mMatrix;
-        mvMatrix *= globalMatrix;
+        mvMatrix *= project->geometry().globalMatrix;
         pickShaderProgram.setUniformValue("mvpMatrix", pMatrix * mvMatrix);
 
         project->objects()[i]->surfaceBuffers.draw(pickShaderProgram, false);
