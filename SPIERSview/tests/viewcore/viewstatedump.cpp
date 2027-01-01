@@ -152,6 +152,7 @@ QStringList dumpModel(const QString &workFolder)
     lines << QStringLiteral("info reference = %1").arg(list(infoReference));
     lines << QStringLiteral("info comments = %1").arg(list(infoComments));
     lines << QStringLiteral("scale grid = %1, minor values = %2, minor lines = %3").arg(yesNo(showScaleGrid), yesNo(showMinorGridValues), yesNo(showMinorGridLines));
+    lines << dumpView();
 
     lines << QStringLiteral("[pieces] %1").arg(SPVs.count());
     for (const SPV *spv : std::as_const(SPVs))
@@ -184,6 +185,33 @@ QStringList dumpModel(const QString &workFolder)
         }
         lines << QStringLiteral("  objects %1").arg(components.join(QLatin1Char(' ')));
     }
+    return lines;
+}
+
+QStringList dumpView()
+{
+    // currentFOV and applicationScaleX/Y are left out: they follow the window's size and the screen
+    QStringList lines;
+    lines << QStringLiteral("[view]");
+    lines << QStringLiteral("background %1 %2 %3, grid %4 %5 %6, minor grid %7 %8 %9")
+          .arg(colorBackgroundRed).arg(colorBackgroundGreen).arg(colorBackgroundBlue)
+          .arg(colorGridRed).arg(colorGridGreen).arg(colorGridBlue)
+          .arg(colorGridMinorRed).arg(colorGridMinorGreen).arg(colorGridMinorBlue);
+    lines << QStringLiteral("scale ball colour %1 %2 %3, defaultClipAngle %4")
+          .arg(scaleBallColour[0]).arg(scaleBallColour[1]).arg(scaleBallColour[2]).arg(rounded(defaultClipAngle));
+    lines << QStringLiteral("main light angle %1, z %2, power %3, colour %4, shadows %5")
+          .arg(mainLightXYAngle).arg(mainLightZPos).arg(mainLightPower).arg(mainLightColour.name()).arg(static_cast<int>(mainLightShadows));
+    lines << QStringLiteral("secondary light %1, angle %2, z %3, power %4, colour %5, shadows %6")
+          .arg(yesNo(secondaryLightActive)).arg(secondaryLightXYAngle).arg(secondaryLightZPos).arg(secondaryLightPower)
+          .arg(secondaryLightColour.name()).arg(static_cast<int>(secondaryLightShadows));
+    lines << QStringLiteral("headlight %1, power %2, colour %3, shadows %4")
+          .arg(yesNo(headlightActive)).arg(headlightPower).arg(headlightColour.name()).arg(static_cast<int>(headlightShadows));
+    lines << QStringLiteral("linkName = %1, currentfile = %2, isFirstObject = %3, nextActualDlist = %4, validprogbar = %5")
+          .arg(linkName, neutral(QDir::fromNativeSeparators(currentfile)), yesNo(isFirstObject)).arg(nextActualDlist).arg(yesNo(validprogbar));
+    const Ui::MainWindow *ui = mainWindow->ui;
+    lines << QStringLiteral("quadric reduction %1, show ball %2, save memory %3, auto resurface %4")
+          .arg(yesNo(ui->actionQuadric_Fidelity_Reduction->isChecked()), yesNo(ui->actionShow_Ball_2->isChecked()),
+               yesNo(ui->actionSave_Memory->isChecked()), yesNo(ui->actionAuto_Resurface->isChecked()));
     return lines;
 }
 

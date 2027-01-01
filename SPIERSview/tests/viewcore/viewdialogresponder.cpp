@@ -19,6 +19,7 @@
 
 #include <QAbstractButton>
 #include <QApplication>
+#include <QColorDialog>
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QMessageBox>
@@ -80,6 +81,21 @@ void ViewDialogResponder::answerNextIntegerDialog(int value)
         }
         inputDialog->setIntValue(value);
         inputDialog->accept();
+        return true;
+    });
+}
+
+void ViewDialogResponder::answerNextColourDialog(const QColor &colour)
+{
+    pushHandler([colour](QWidget *widget) -> bool
+    {
+        QColorDialog *colourDialog = qobject_cast<QColorDialog *>(widget);
+        if (colourDialog == nullptr)
+        {
+            return false;
+        }
+        colourDialog->setCurrentColor(colour);
+        colourDialog->accept();
         return true;
     });
 }

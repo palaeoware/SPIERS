@@ -25,4 +25,12 @@ info classification = (none) / (none)
 info reference = (none)
 info comments = (none)
 scale grid = no, minor values = no, minor lines = yes
+[view]
+background 0 0 0, grid 255 255 255, minor grid 168 181 212
+scale ball colour 0 0 0, defaultClipAngle 0.0000
+main light angle 120, z -20, power 5, colour #ffffff, shadows 2
+secondary light yes, angle 260, z -10, power 4, colour #ffffff, shadows 0
+headlight no, power 3, colour #ffffff, shadows 0
+linkName = , currentfile = , isFirstObject = no, nextActualDlist = 1, validprogbar = no
+quadric reduction no, show ball no, save memory no, auto resurface no
 [pieces] 0

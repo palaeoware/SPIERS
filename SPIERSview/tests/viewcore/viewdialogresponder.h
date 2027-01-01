@@ -18,6 +18,7 @@
 #ifndef VIEWDIALOGRESPONDER_H
 #define VIEWDIALOGRESPONDER_H
 
+#include <QColor>
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -57,6 +58,8 @@ public:
     void answerNextFileDialog(const QString &path);
     /// Queue an answer for the next QInputDialog asking for a number: @p value, accepted
     void answerNextIntegerDialog(int value);
+    /// Queue an answer for the next QColorDialog: @p colour, accepted
+    void answerNextColourDialog(const QColor &colour);
     /// Queue an answer for the next message box: its standard button @p standardButton (a QMessageBox::StandardButton);
     /// the box is logged in messages() as the default answer logs it
     void answerNextMessageBox(int standardButton);

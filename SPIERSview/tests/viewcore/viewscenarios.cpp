@@ -27,6 +27,7 @@
 #include "../SPIERScommon/src/customstyletheme.h"
 
 #include <QApplication>
+#include <QColor>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QDirIterator>
@@ -336,6 +337,43 @@ QList<NamedScenario> scenarios()
         invoke("on_actionUngroup_triggered");
         lines << QStringLiteral("[ungrouped]") << dumpObjects() << dumpPanels();
         return lines;
+    }});
+
+    list.append({QStringLiteral("viewSettings"), [](const ScenarioRun &)
+    {
+        // Everything the SPV file saves about the view set away from its default, then saved
+        Ui::MainWindow *ui = mainWindow->ui;
+        ViewDialogResponder *responder = ViewDialogResponder::instance();
+        responder->answerNextColourDialog(QColor(10, 20, 30));
+        invoke("on_actionBackground_Colour_triggered");
+        responder->answerNextColourDialog(QColor(200, 100, 50));
+        invoke("on_actionScale_Grid_Colour_triggered");
+        responder->answerNextColourDialog(QColor(40, 160, 80));
+        invoke("on_actionMinor_Grid_Colour_triggered");
+        ui->actionShow_Scale_Grid->trigger();
+        ui->actionShow_Minor_Values->trigger();
+        ui->actionShow_Minor_Scale_Lines->trigger();
+        ui->actionQuadric_Fidelity_Reduction->trigger();
+        ui->actionShow_Ball_2->trigger();
+        ui->dialMainLightXY->setValue(200);
+        ui->mainLightZ->setValue(ui->mainLightZ->minimum() + 3);
+        ui->mainLightPower->setValue(ui->mainLightPower->maximum() - 1);
+        ui->dialSecondaryLightXY->setValue(45);
+        ui->secondaryLightZ->setValue(ui->secondaryLightZ->maximum() - 2);
+        ui->secondaryLightPower->setValue(ui->secondaryLightPower->minimum() + 1);
+        ui->headlightPower->setValue(ui->headlightPower->maximum());
+        ui->chkSecondaryLightActive->setChecked(!ui->chkSecondaryLightActive->isChecked());
+        ui->chkHeadlightActive->setChecked(!ui->chkHeadlightActive->isChecked());
+        ui->cmbShadowsMain->setCurrentIndex(1);
+        ui->cmbShadowsSecondary->setCurrentIndex(2);
+        responder->answerNextColourDialog(QColor(255, 240, 200));
+        invoke("on_mainLightColourButton_clicked");
+        responder->answerNextColourDialog(QColor(180, 200, 255));
+        invoke("on_secondaryLightColourButton_clicked");
+        responder->answerNextColourDialog(QColor(250, 250, 180));
+        invoke("on_headlightColourButton_clicked");
+        QStringList lines = QStringList{QStringLiteral("[set]")} + dumpView();
+        return lines + saveThrough("on_actionSave_As_triggered", QStringLiteral("saved.spv")) + dumpModel(workFolder);
     }});
 
     list.append({QStringLiteral("rescale"), [](const ScenarioRun &)

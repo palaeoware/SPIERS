@@ -41,6 +41,9 @@
 /// The model as a whole: file state, scale and limits, information fields, the pieces (SPVs)
 QStringList dumpModel(const QString &workFolder);
 
+/// What the view shows and the SPV file saves with the model: colours, scale grid, lighting, menu switches
+QStringList dumpView();
+
 /// Every object: settings, surface sizes and hashes, matrices, bounding box
 QStringList dumpObjects();
 
