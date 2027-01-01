@@ -691,8 +691,15 @@ void SpvFileCheckTest::missingFile()
 void SpvFileCheckTest::realFiles()
 {
     const QStringList filenames = {
-        QFINDTESTDATA("../Cube_100x100x100px_1pxTo1mm.spv"),
-        QFINDTESTDATA("../Sphere_100x100x100px_1pxTo1mm.spv")
+        QFINDTESTDATA("../data/old/Cube_100x100x100px_1pxTo1mm.spv"),
+        QFINDTESTDATA("../data/old/Sphere_100x100x100px_1pxTo1mm.spv"),
+        QFINDTESTDATA("../data/spv/shapes.spv"),
+        QFINDTESTDATA("../data/spv/groups.spv"),
+        QFINDTESTDATA("../data/spv/scaled.spv"),
+        QFINDTESTDATA("../data/spv/segments.spv"),
+        QFINDTESTDATA("../data/viewer/shapes_v11.spv"),
+        QFINDTESTDATA("../data/viewer/groups_v11.spv"),
+        QFINDTESTDATA("../data/viewer/groups_presurfaced.spv")
     };
     for (const QString &filename : filenames)
     {
