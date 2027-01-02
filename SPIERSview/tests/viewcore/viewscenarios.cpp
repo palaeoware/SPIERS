@@ -383,6 +383,40 @@ QList<NamedScenario> scenarios()
         return dumpObjects() + dumpPanels();
     }});
 
+    list.append({QStringLiteral("autoResurface"), [](const ScenarioRun &)
+    {
+        // Auto Resurface on (which resurfaces at once), then a resampling change resurfaces with no Resurface Now
+        QStringList lines;
+        mainWindow->ui->actionAuto_Resurface->trigger();
+        lines << QStringLiteral("[auto resurface on]") << dumpObjects();
+        selectAllObjects();
+        ViewDialogResponder::instance()->answerNextIntegerDialog(50);
+        invoke("on_actionSet_Resampling_triggered");
+        lines << QStringLiteral("[resampling 50]") << dumpObjects();
+        return lines;
+    }});
+
+    list.append({QStringLiteral("saveMemory"), [](const ScenarioRun &)
+    {
+        // Save Memory on (the objects keep only their compressed surfaces), then saved: the file keeps the switch
+        QStringList lines;
+        mainWindow->ui->actionSave_Memory->trigger();
+        lines << QStringLiteral("[save memory on]") << dumpObjects();
+        lines << saveThrough("on_actionSave_As_triggered", QStringLiteral("saved.spv"));
+        return lines;
+    }});
+
+    list.append({QStringLiteral("exportHidden"), [](const ScenarioRun &)
+    {
+        // Export Hidden Objects off, one object hidden: the exports leave it out
+        QStringList lines;
+        if (!openObjects().isEmpty()) openObjects().first()->Visible = false;
+        mainWindow->ui->actionExport_Hidden_Objects->trigger();
+        lines << saveThrough("on_actionDXF_triggered", QStringLiteral("model.dxf"));
+        lines << saveThrough("on_actionSave_Finalised_As_triggered", QStringLiteral("finalised.spvf"));
+        return lines + dumpModel(workFolder);
+    }});
+
     list.append({QStringLiteral("quadricFilters"), [](const ScenarioRun &)
     {
         // Fidelity reduction with quadric decimation switched on
