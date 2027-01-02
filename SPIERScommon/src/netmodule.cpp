@@ -401,6 +401,8 @@ void NetModule::doDownload(QString url, QString fileName, QProgressBar *pb)
  */
 void NetModule::progress(qint64 bytesReceived, qint64 bytesTotal)
 {
+    // The total is 0 for an empty or failed reply and -1 when the server does not say: nothing to show
+    if (bytesTotal <= 0) return;
     int total = static_cast<int>((100 * bytesReceived) / (bytesTotal));
     if (progressBar) progressBar->setValue(total);
     if (progressDialog)
