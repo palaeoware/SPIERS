@@ -19,7 +19,6 @@
 #include "app/workprogress.h"
 #include <stdio.h>
 #include <string.h>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QFile>
 #include <QDataStream>
@@ -168,13 +167,8 @@ bool SPVReader::isOpeningPartAccepted(const QString &filename, const QString &pr
         return false;
     }
 
-    QMessageBox question(QMessageBox::Warning, "File Error",
-                         QString("%1 is damaged.\n\n%2\n\nYou can open what is there: the missing slices will be blank.").arg(name, problem),
-                         QMessageBox::NoButton, static_cast<QWidget *>(mainWindow));
-    QPushButton *openButton = question.addButton("Open What Is There", QMessageBox::AcceptRole);
-    question.setDefaultButton(question.addButton(QMessageBox::Cancel));
-    question.exec();
-    return question.clickedButton() == openButton;
+    return m_progress.ask("File Error", QString("%1 is damaged.\n\n%2\n\nYou can open what is there: the missing slices will be blank.").arg(name, problem),
+                          "Open What Is There");
 }
 
 /**

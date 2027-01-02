@@ -71,6 +71,7 @@ public:
     void setStepLabel(const QString &label) override;
     void setStepPercent(int percent) override;
     void keepResponsive() override;
+    bool ask(const QString &title, const QString &text, const QString &goOnButton) override;
     void updateScreenRatio();
     void setStartupArguments(const QString &fileName, const QString &linkName);
     QString linkName() const;

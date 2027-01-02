@@ -4188,6 +4188,20 @@ void MainWindow::keepResponsive()
 }
 
 /**
+ *
+ * WorkProgress: a question over the window, with a warning icon: @p goOnButton or Cancel (the default).
+ *
+ **/
+bool MainWindow::ask(const QString &title, const QString &text, const QString &goOnButton)
+{
+    QMessageBox question(QMessageBox::Warning, title, text, QMessageBox::NoButton, this);
+    QPushButton *goOn = question.addButton(goOnButton, QMessageBox::AcceptRole);
+    question.setDefaultButton(question.addButton(QMessageBox::Cancel));
+    question.exec();
+    return question.clickedButton() == goOn;
+}
+
+/**
  * @brief MainWindow::showSpecificProgress
  */
 void MainWindow::showSpecificProgress()

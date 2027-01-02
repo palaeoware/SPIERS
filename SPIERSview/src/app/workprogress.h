@@ -28,6 +28,8 @@
  * window (MainWindow's). Passed in as a WorkProgress & to whatever reports
  * progress, as SPIERSedit's WorkProgress is; its name there too.
  *
+ * ask() puts a question to the user, as SPIERSedit's does.
+ *
  * keepResponsive() lets every event through, user input included: a command
  * or a live link message can run inside it. GUI thread only.
  *
@@ -47,6 +49,8 @@ public:
     virtual void setStepPercent(int percent) = 0;
     /// Lets every waiting event through, user input included
     virtual void keepResponsive() = 0;
+    /// Asks the user @p text, titled @p title, with a warning icon: @p goOnButton or Cancel (the default); true for @p goOnButton
+    virtual bool ask(const QString &title, const QString &text, const QString &goOnButton) = 0;
 };
 
 #endif // WORKPROGRESS_H
