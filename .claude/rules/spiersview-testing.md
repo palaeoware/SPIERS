@@ -84,8 +84,10 @@ no `mainWindow`, `QMessageBox`, `processEvents`, `ui_mainwindow` or `gui/` inclu
 `SPIERS_UPDATE_GOLDEN=1 $S/runtests.sh gold viewcore scenario:NEWROW`, then keep only the new file. Run the rows at
 least three times before trusting a new golden: uninitialised memory shows up as a golden that changes between runs.
 
-An intermittent hang was seen once (2027-01-01): `rescale_scaled` timed out with no output in the second viewcore run of a
-full check, and then passed 20 single runs and two whole suites. If a row times out again, note which and how often.
+Intermittent timeouts (about one row in 350: `rescale_scaled`, `exportObj_groups`, `saveAs_pairSp2`) were the scenario
+process hanging while it left the event loop, after its output was written (the step trace showed "output written").
+Since 2027-01-02 it ends with `std::_Exit()` right after writing the output, as `main()` does after the loop. A row that
+times out prints its steps: if one does again, note which step it stopped at.
 
 ## Known pre-existing bugs (do not fix silently)
 

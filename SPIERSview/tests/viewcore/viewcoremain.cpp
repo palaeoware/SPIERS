@@ -104,8 +104,12 @@ int runScenarioProcess(const QStringList &arguments)
         file.write("\n");
         file.close();
         std::fprintf(stderr, "output written\n");
+        // End here, as main() does after the event loop: leaving the loop has hung now and then (about one row in
+        // 350, after the output was written), and nothing after this point is under test
+        scenarioFinished = true;
+        std::fflush(stdout);
         std::fflush(stderr);
-        QCoreApplication::exit(isRun ? 0 : 2);
+        std::_Exit(isRun ? 0 : 2);
     });
     return QApplication::exec();
 }
