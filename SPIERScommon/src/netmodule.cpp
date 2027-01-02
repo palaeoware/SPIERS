@@ -97,34 +97,6 @@ void NetModule::startConnectivityWatch()
 }
 
 /**
- * @brief NetModule::checkHash
- * @param stlhash
- * @param commlist
- */
-void NetModule::checkHash(QByteArray stlhash, QStringList *commlist)
-{
-    doingHash = true;
-    i_comm = commlist;
-
-    QString h1(stlhash.toHex());
-
-    //looks for a file on server named for the hash value of the STLs
-    QNetworkRequest request;
-    manager = new QNetworkAccessManager(this);
-
-    QString url;
-    QTextStream t(&url);
-    t << "https://spiers-software.org/" << stlhash.toHex() << ".txt";
-    request.setUrl(QUrl(url));
-
-    request.setRawHeader("User-Agent", "SPIERS");
-    reply = manager->get(request);
-
-    connect(reply, SIGNAL(readyRead()), this, SLOT(slotReadyRead()));
-    connect(reply, SIGNAL(errorOccurred(QNetworkReply::NetworkError)), this, SLOT(slotError(QNetworkReply::NetworkError)));
-}
-
-/**
  * @brief NetModule::checkForNewManual
  * Same as checkForNew() but also shows a dialog when no update is found,
  * suitable for a user-triggered "Check for Updates" menu action.
@@ -468,30 +440,6 @@ void NetModule::slotReadyRead()
             emit updateCheckFinished();
         }
     }
-    else if (doingHash)
-    {
-        checkFinished = true;
-
-        QString readcopy = reply->readLine();
-        if (readcopy.length() < 4) return;
-        if (readcopy.left(3) == "(c)" || readcopy.left(3) == "(C)")
-        {
-            //qDebug()<<"Read:"<<readcopy<<" Size"<<readcopy.length();
-
-            //find first copyright item
-            for (int i = 0; i < i_comm->length(); i++)
-            {
-                if (i_comm->at(i).left(3) == "(c)" || i_comm->at(i).left(3) == "(C)")
-                {
-                    i_comm->replace(i, readcopy);
-                    return;
-                }
-                //no copyright item, so prepend this one
-
-            }
-            i_comm->prepend(readcopy);
-        }
-    }
     else
     {
         output.write(reply->readAll());
@@ -522,7 +470,7 @@ void NetModule::slotError(QNetworkReply::NetworkError Error)
 {
     if (downloadError) return;
     qDebug() << "Error reported by netmodule";
-    if (doingCheck || doingHash)
+    if (doingCheck)
     {
         checkFinished = true;
         emit updateCheckFinished();

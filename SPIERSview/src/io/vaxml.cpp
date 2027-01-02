@@ -31,7 +31,6 @@
 #include "app/workprogress.h"
 #include "project/svobject.h"
 #include "project/spv.h"
-#include "../SPIERScommon/src/netmodule.h"
 #include "project/project.h"
 
 
@@ -1189,10 +1188,10 @@ bool VAXML::readVAXML(QString fname)
     m_project.information().comments = comments;
     m_project.information().references = reference;
 
-    NetModule netModule;
+    // No request to spiers-software.org for comments about the model any more (removed 2027-01-02; how it worked:
+    // .claude/rules/spiersview-refactor-plan.md, "Removed: the VAXML hash request")
     QCryptographicHash h1(QCryptographicHash::Md5);
     h1.addData(shasharray);
-    netModule.checkHash(h1.result(), &m_project.information().comments);
 
     //store for messaging
     QString t(h1.result().toHex());

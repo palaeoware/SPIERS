@@ -45,13 +45,11 @@ class NetModule : public QObject
 public:
     bool checkFinished;
     bool doingCheck;
-    bool doingHash;
     bool downloadDone;
     bool downloadError;
     QFile output;
     QProgressBar *progressBar;
     QProgressDialog *progressDialog;
-    QStringList *i_comm;
     QString errorText;
     QString downloadURL;
 
@@ -91,7 +89,6 @@ public:
      * @endcode
      */
     void setTestVersion(const QString &version) { testVersion = version; }
-    void checkHash(QByteArray vaxmlhash, QStringList *commlist);
     void doDownload(QString url, QString fileName, QProgressBar *pb);
     void getUpdate(QString url, QString saveFile);
 

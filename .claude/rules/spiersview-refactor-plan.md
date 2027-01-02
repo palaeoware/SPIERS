@@ -157,6 +157,19 @@ Removed as a security concern, to be thought about again if it is wanted. How it
 - `readVAXML()` still reads `<url>`, so files that have one open as before when the mesh is there; a missing mesh is
   "referenced file ... does not exist", URL or not (`open_urlVaxml`).
 
+## Removed: the VAXML hash request (user, 2027-01-02)
+
+Removed with the download, as a network request made just by opening a file. How it worked:
+- `readVAXML()` made an MD5 hash of the meshes it read (`shasharray`; still stored as `ProjectFileState::stlHash`) and
+  called `NetModule::checkHash()` (`SPIERScommon`), which sent a GET for `https://spiers-software.org/<hash>.txt`.
+- The answer's first line, if it began "(c)" or "(C)", replaced the first comment of the model's information that began
+  so, or was put before the comments: a copyright line for known published models.
+- It never worked as meant: the `NetModule` was a local of `readVAXML()`, destroyed when the reader returned, so the
+  answer could not arrive; and `NetModule::doingHash` was never initialised, yet every reply was routed by it. The
+  request still went out on every VAXML open, the tests included.
+- To bring it back: ask or tell the user first, keep the module alive until the reply (or give up after a time), pass
+  the comments to update by value through a signal rather than a pointer into the project, and initialise the flags.
+
 ## Stage 5: structure and clean-ups
 
 Split `mainwindow.cpp` (about 4,800 lines) by topic; panels as classes with their forms if wanted; new-style
