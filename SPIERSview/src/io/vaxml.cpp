@@ -26,6 +26,7 @@
 
 #include "io/vaxml.h"
 #include "app/failurereport.h"
+#include "project/projectlistener.h"
 #include "app/workprogress.h"
 #include "project/svobject.h"
 #include "project/spv.h"
@@ -715,7 +716,7 @@ bool VAXML::readSPVF(QString fname)
     {
         SVObject *svo = m_project.objects()[(i + firstrealobj)];
         svo->MakeDlists(m_progress);
-        mainWindow->UpdateGL();
+        m_project.listener().redrawNeeded();
         f += (100.0 / objects.count());
         m_progress.setOverallPercent(50 + static_cast<int>(f / static_cast<double>(2.0)));
     }
@@ -1270,7 +1271,7 @@ bool VAXML::readVAXML(QString fname)
         else m_project.geometry().isFirstObject = false;
         SVObject *svo = m_project.objects()[(i + firstrealobj)];
         svo->MakeDlists(m_progress);
-        mainWindow->UpdateGL();
+        m_project.listener().redrawNeeded();
         f += (100.0 / objects.count());
         m_progress.setOverallPercent(50 + static_cast<int>(f / static_cast<double>(2.0)));
     }

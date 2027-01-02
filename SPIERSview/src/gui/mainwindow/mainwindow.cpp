@@ -161,6 +161,7 @@ MainWindow::MainWindow(QWidget *parent)
     gl3widget = new GlWidget(ui->frameVTK);
     gl3widget->setScreenRatio(m_screenRatio, m_screenRatio);
     project->setSurfaceUploads(gl3widget); // the objects send their surfaces to the view
+    project->setListener(this); // the model code tells the window about its work
     gridOverlay = new ScaleGridOverlay(gl3widget, ui->frameVTK);
     gridOverlay->setGeometry(gl3widget->geometry());
     gridOverlay->show();
@@ -2354,7 +2355,7 @@ void MainWindow::on_actionSave_Changes_triggered()
     }
 
     SPVWriter w(*project, *this);
-    w.writeFile(flag);
+    if (w.writeFile(flag)) ui->statusBar->showMessage("Save Complete");
     project->fileState().isFileDirty = false;
 
     ui->OutputLabelOverall->setText("Saved");
@@ -2387,7 +2388,7 @@ void MainWindow::on_actionSave_As_triggered()
     this->setWindowTitle(shortfname);
 
     SPVWriter w(*project, *this);
-    w.writeFile(false);
+    if (w.writeFile(false)) ui->statusBar->showMessage("Save Complete");
 
     project->fileState().isFileDirty = false;
 
@@ -2420,7 +2421,7 @@ void MainWindow::on_actionSave_Presurfaced_triggered()
     this->setWindowTitle(shortfname);
 
     SPVWriter w(*project, *this);
-    w.writeFile(true); //with polydata structures tagged on
+    if (w.writeFile(true)) ui->statusBar->showMessage("Save Complete"); //with polydata structures tagged on
 
     project->fileState().containsPresurfaced = true;
     project->fileState().containsNonPresurfaced = false;
@@ -4199,6 +4200,56 @@ bool MainWindow::ask(const QString &title, const QString &text, const QString &g
     question.setDefaultButton(question.addButton(QMessageBox::Cancel));
     question.exec();
     return question.clickedButton() == goOn;
+}
+
+/**
+ *
+ * ProjectListener: work that lets events through has started; the commands that remove or export objects wait.
+ *
+ **/
+void MainWindow::workStarted()
+{
+    DisableRenderCommands();
+}
+
+/**
+ *
+ * ProjectListener: that work is over.
+ *
+ **/
+void MainWindow::workFinished()
+{
+    EnableRenderCommands();
+}
+
+/**
+ *
+ * ProjectListener: objects were added or changed.
+ *
+ **/
+void MainWindow::objectsChanged()
+{
+    RefreshObjects();
+}
+
+/**
+ *
+ * ProjectListener: settings were read from a file.
+ *
+ **/
+void MainWindow::settingsChanged()
+{
+    RefreshUIFromData();
+}
+
+/**
+ *
+ * ProjectListener: the 3D view draws again.
+ *
+ **/
+void MainWindow::redrawNeeded()
+{
+    UpdateGL();
 }
 
 /**

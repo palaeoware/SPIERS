@@ -40,9 +40,9 @@ SPVWriter::SPVWriter(Project &project, WorkProgress &progress)
  * @brief SPVWriter::writeFile
  * @param withpd
  */
-void SPVWriter::writeFile(bool withPolydata)
+bool SPVWriter::writeFile(bool withPolydata)
 {
-    writeSPV(withPolydata);
+    return writeSPV(withPolydata);
 }
 
 /**
@@ -69,8 +69,9 @@ void SPVWriter::writeFinalised()
  * @brief SPVWriter::writeSPV
  * Write new version of SPV out
  * @param withPolydata
+ * @return false if the file could not be opened (the user has been told)
  */
-void SPVWriter::writeSPV(bool withPolydata)
+bool SPVWriter::writeSPV(bool withPolydata)
 {
     bool tempbool;
 
@@ -78,7 +79,7 @@ void SPVWriter::writeSPV(bool withPolydata)
     if (OutputFile.open(QIODevice::WriteOnly) == false)
     {
         reportFailure(FailureSeverity::Warning, "File Error", "Can't open SPV file for writing - is it set to read-only?");
-        return;
+        return false;
     }
 
     QDataStream out(&OutputFile);
@@ -305,7 +306,5 @@ void SPVWriter::writeSPV(bool withPolydata)
     out << m_project.viewSettings().secondaryLightShadows;
     out << m_project.viewSettings().headlightShadows;
 
-
-    // Show saved message
-    mainWindow->ui->statusBar->showMessage("Save Complete");
+    return true;
 }

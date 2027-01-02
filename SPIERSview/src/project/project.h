@@ -28,6 +28,7 @@
 
 class SPV;
 class SVObject;
+class ProjectListener;
 class SurfaceUploads;
 
 /**
@@ -213,6 +214,8 @@ public:
     const QList<SVObject *> &objects() const;
     int newObjectId();
     SurfaceUploads *surfaceUploads() const;
+    ProjectListener &listener() const;
+    void setListener(ProjectListener *listener);
     void setSurfaceUploads(SurfaceUploads *uploads);
 
 private:
@@ -225,6 +228,7 @@ private:
     QList<SPV *> m_spvs;
     QList<SVObject *> m_objects;
     int m_nextObjectId = 1; /// Object ids are never reused in a project
+    ProjectListener *m_listener = nullptr; /// The window, told about the model code's work (not owned); none in the unit tests
     SurfaceUploads *m_surfaceUploads = nullptr; /// The view objects send their surfaces to (not owned); none in the unit tests
 };
 

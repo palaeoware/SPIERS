@@ -26,14 +26,14 @@ class SPVWriter
 {
 public:
     SPVWriter(Project &project, WorkProgress &progress);
-    void writeFile(bool);
+    bool writeFile(bool);
     void writeFinalised();
 
 private:
     Project &m_project;
     WorkProgress &m_progress; /// Where the work shows its progress
 
-    void writeSPV(bool withPolydata);
+    bool writeSPV(bool withPolydata);
 };
 
 #endif // SPVWRITER_H

@@ -16,6 +16,7 @@
  */
 #include "io/spvreader.h"
 #include "app/failurereport.h"
+#include "project/projectlistener.h"
 #include "app/workprogress.h"
 #include <stdio.h>
 #include <string.h>
@@ -60,7 +61,7 @@ int SPVReader::processFileReplacement(QString filename, int spvIndex)
     currentFilename = filename;
 
     // Events are processed while reading: nothing may remove or export the objects meanwhile
-    mainWindow->DisableRenderCommands();
+    m_project.listener().workStarted();
 
     replaceIndex = spvIndex;
     const bool wasSP2 = m_project.fileState().isSP2;
@@ -69,7 +70,7 @@ int SPVReader::processFileReplacement(QString filename, int spvIndex)
         m_project.fileState().isSP2 = wasSP2; // what is open stays as it was
         replaceIndex = -4;
     }
-    mainWindow->EnableRenderCommands();
+    m_project.listener().workFinished();
     return replaceIndex; //may well be an error code -2 = multipart, -3 = too old, -4 = could not be read (the user has been told)
 }
 
@@ -85,7 +86,7 @@ bool SPVReader::processFile(QString filename)
     currentFilename = filename;
 
     // Events are processed while reading: nothing may remove or export the objects meanwhile
-    mainWindow->DisableRenderCommands();
+    m_project.listener().workStarted();
 
     //call internal version with messier interface
     const bool wasSP2 = m_project.fileState().isSP2;
@@ -96,7 +97,7 @@ bool SPVReader::processFile(QString filename)
         m_project.fileState().sp2Lock = false;
     }
 
-    mainWindow->EnableRenderCommands();
+    m_project.listener().workFinished();
     return isRead;
 }
 
@@ -684,9 +685,9 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
         //Next job - do isosurface stretching and convert into VTK format
         thisobj->MakePolyData();
         thisobj->ForceUpdates(m_progress, -1, -1);
-        mainWindow->UpdateGL();
+        m_project.listener().redrawNeeded();
         fixKeyCodeData();
-        mainWindow->RefreshObjects();
+        m_project.listener().objectsChanged();
         if (TrigCount > 0) free(TrigArray);
     }
 
@@ -799,7 +800,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
 
 out:
     fixKeyCodeData();
-    mainWindow->RefreshObjects();
+    m_project.listener().objectsChanged();
     fclose(file);
 }
 
@@ -1299,10 +1300,10 @@ void SPVReader::version6Plus(QString filename)
     fixKeyCodeData();
 
     //qDebug() << "[Where I'm I?] In version6Plus calling RefreshObjects();";
-    mainWindow->RefreshObjects();
+    m_project.listener().objectsChanged();
 
     //qDebug() << "[Where I'm I?] In version6Plus calling RefreshInfo()";
-    mainWindow->RefreshUIFromData();
+    m_project.listener().settingsChanged();
 
     int items = 0;
     for (int z = firstNewObject; z < m_project.objects().count(); z++) // not BaseIndex: ungrouping leaves gaps in the numbers
@@ -1371,7 +1372,7 @@ void SPVReader::version6Plus(QString filename)
 
             //Next job - do isosurface stretching and convert into VTK format
             m_project.objects()[i]->ForceUpdates(m_progress, -1, -1);
-            mainWindow->UpdateGL();
+            m_project.listener().redrawNeeded();
         }
     }
 
@@ -1385,5 +1386,5 @@ void SPVReader::version6Plus(QString filename)
     m_progress.setOverallPercent(100);
 
     //qDebug() << "[Where I'm I?] In version6Plus calling UpdateGL() at function end.";
-    mainWindow->UpdateGL();
+    m_project.listener().redrawNeeded();
 }

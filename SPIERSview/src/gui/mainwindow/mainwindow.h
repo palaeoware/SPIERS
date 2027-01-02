@@ -27,6 +27,7 @@
 #include <QElapsedTimer>
 
 #include "app/workprogress.h"
+#include "project/projectlistener.h"
 #include "gui/views/gl3widget.h"
 #include "gui/views/fullscreenwindow.h"
 
@@ -41,7 +42,7 @@ namespace Ui {
 class MainWindow;
 }
 
-class MainWindow : public QMainWindow, public WorkProgress
+class MainWindow : public QMainWindow, public WorkProgress, public ProjectListener
 {
     Q_OBJECT
 
@@ -72,6 +73,13 @@ public:
     void setStepPercent(int percent) override;
     void keepResponsive() override;
     bool ask(const QString &title, const QString &text, const QString &goOnButton) override;
+
+    // ProjectListener: what the model code tells the window while it works
+    void workStarted() override;
+    void workFinished() override;
+    void objectsChanged() override;
+    void settingsChanged() override;
+    void redrawNeeded() override;
     void updateScreenRatio();
     void setStartupArguments(const QString &fileName, const QString &linkName);
     QString linkName() const;

@@ -16,6 +16,7 @@
  */
 
 #include "project/project.h"
+#include "project/projectlistener.h"
 
 Project::Project() = default;
 
@@ -130,4 +131,20 @@ SurfaceUploads *Project::surfaceUploads() const
 void Project::setSurfaceUploads(SurfaceUploads *uploads)
 {
     m_surfaceUploads = uploads;
+}
+
+/**
+ *
+ * The window, told about the model code's work; one that does nothing while none is set. Set by MainWindow.
+ *
+ **/
+ProjectListener &Project::listener() const
+{
+    static ProjectListener nobody;
+    return m_listener ? *m_listener : nobody;
+}
+
+void Project::setListener(ProjectListener *listener)
+{
+    m_listener = listener;
 }
