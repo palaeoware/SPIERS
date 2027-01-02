@@ -19,13 +19,11 @@
 #include "io/spvwriter.h"
 #include "app/failurereport.h"
 #include "app/workprogress.h"
-#include "app/globals.h"
 #include "io/vaxml.h"
 #include "project/svobject.h"
 #include "app/staticfunctions.h"
-#include "gui/mainwindow/mainwindow.h"
-#include "ui_mainwindow.h"
 #include "project/project.h"
+#include "app/globals.h"
 
 /**
  * @brief SPVWriter::SPVWriter

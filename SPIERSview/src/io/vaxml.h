@@ -22,9 +22,7 @@
 #include <QXmlStreamReader>
 #include <QStringList>
 #include <QFile>
-#include <QApplication>
 
-#include "gui/mainwindow/mainwindow.h"
 #include "project/spv.h"
 #include "io/vaxmlgroup.h"
 #include "io/vaxmlobject.h"

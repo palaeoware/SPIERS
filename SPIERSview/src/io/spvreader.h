@@ -21,8 +21,6 @@
 #include <QString>
 
 #include <functional>
-#include <QProgressBar>
-#include <QLabel>
 
 class CompressedSlice;
 class Project;

@@ -30,7 +30,8 @@
 #include "app/workprogress.h"
 #include "project/svobject.h"
 #include "project/spv.h"
-#include "app/globals.h"
+#include "app/globals.h" // the download bar only (NetModule takes a QProgressBar)
+#include "gui/mainwindow/mainwindow.h"
 #include "ui_mainwindow.h"
 #include "../SPIERScommon/src/netmodule.h"
 #include "project/project.h"

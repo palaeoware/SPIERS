@@ -17,7 +17,6 @@
 
 #include <cstdio>
 
-#include <QApplication>
 #include <QCoreApplication>
 #include <QDebug>
 #include <QTextStream>
@@ -26,13 +25,10 @@
 #include "app/workprogress.h"
 #include "project/compressedslice.h"
 #include "project/project.h"
-#include "app/globals.h"
-#include "gui/mainwindow/mainwindow.h"
 #include "surfacing/marchingcubestables.h"
 #include "surfacing/slicesurfacer.h"
 #include "project/spv.h"
 #include "project/svobject.h"
-#include "ui_mainwindow.h"
 
 // ============================================================================
 // Macros

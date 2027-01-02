@@ -19,14 +19,11 @@
 #include "project/project.h"
 #include "app/workprogress.h"
 #include "project/surfaceuploads.h"
-#include "app/globals.h"
 #include "project/spv.h"
 #include "project/compressedslice.h"
-#include "gui/mainwindow/mainwindow.h"
 #include "surfacing/marchingcubes.h"
 
 #include <QDebug>
-#include <QApplication>
 #include <QDir>
 #include <QList>
 #include <QVector3D>
@@ -37,7 +34,7 @@
 #include <numeric>
 
 #include "surfacing/surfacepatches.h"
-#include "ui_mainwindow.h"
+#include "app/globals.h"
 
 namespace {
 

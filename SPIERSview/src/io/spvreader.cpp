@@ -27,18 +27,17 @@
 #include <QElapsedTimer>
 #include <QDebug>
 
-#include "app/globals.h"
 #include "project/spv.h"
 #include "io/spvfilecheck.h"
 #include "surfacing/marchingcubes.h"
 #include "zlib.h"
 #include "project/svobject.h"
 #include "project/compressedslice.h"
-#include "gui/mainwindow/mainwindow.h"
-#include "ui_mainwindow.h"
 #include "io/vaxml.h"
 #include "app/staticfunctions.h"
 #include "project/project.h"
+#include "app/globals.h"
+#include <QCoreApplication>
 
 /**
  * @brief SPVReader::SPVReader

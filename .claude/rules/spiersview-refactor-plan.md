@@ -114,8 +114,22 @@ the widget). `SVObject::id` (`Project::newObjectId()`). `SurfaceLayout` (`surfac
 bounds as plain data, which `isDrawnFromSlabs()` and `updateSurface()` read. The buffers are `GlWidget`'s, by id, sent
 through `SurfaceUploads` (`project/surfaceuploads.h`), which `MainWindow` gives the project (`setSurfaceUploads()`, moved
 in `setSamples()`); a deleted object's destructor calls `forget()`. `fullcheck.sh` prints `glguard=0` when `io/`,
-`project/` and `surfacing/` hold no OpenGL. Next: progress and messages through an interface (`SVObject`, readers and
-writers still reach `mainWindow`), then `Project` owns its pieces and objects, then the tree rows.
+`project/` and `surfacing/` hold no OpenGL.
+The model code no longer reaches the window (user's decisions, 2027-01-02; be consistent with SPIERSedit wherever possible):
+- Menu switches the model uses are `Project` values: `ProjectOptions` (`options()`: Auto Resurface, Save Memory, Quadric
+  Fidelity Reduction, Export Hidden Objects; the SPV saves Save Memory and Quadric Fidelity Reduction, the other two may
+  be added to it later) and `ProjectViewSettings::showScaleBall`. A tick writes the project on `toggled` (before its `triggered()` slot);
+  `MainWindow::showProjectSwitchesInMenus()` sets the ticks after every read. The dump prints a line if a tick disagrees.
+- Progress: `WorkProgress` (`app/workprogress.h`, as SPIERSedit's), passed in: the readers, writer, `VAXML` and
+  `MarchingCubes` take it in their constructors, `SVObject`'s functions as their first parameter. `MainWindow` implements
+  it (the two bars, `keepResponsive()` = `processEvents()`, `ask()` for "Open What Is There").
+- Failures: `reportFailure()` (`app/failurereport.h`, as SPIERSedit's), shown by the handler `MainWindow` sets.
+- Refreshes: `ProjectListener` (`project/projectlistener.h`), held by the project (`setListener()`), called where the
+  refreshes were (they run between objects being surfaced; `workStarted()`/`workFinished()` disable the commands
+  that remove or export objects while a read lets input through).
+- `fullcheck.sh` prints `windowguard=0`. One exception: the VAXML download's bar (`NetModule::doDownload()` in
+  `SPIERScommon` takes a `QProgressBar`).
+Next: `Project` owns its pieces and objects, then the tree rows.
 - `SVObject::widgetitem` (a tree row) moves into the panel, keyed by a run-time object id, as SPIERSedit's panels (agreed).
 
 ## Stage 5: structure and clean-ups

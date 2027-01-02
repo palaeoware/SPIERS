@@ -5,7 +5,7 @@
 # project up, and check line ends.
 #
 # Usage: fullcheck.sh NAME [--qmake]
-# A clean run prints build-viewtests=0, unit=0, viewcore=0 twice, build-viewapp=0, guard=0, glguard=0 and eol=0.
+# A clean run prints build-viewtests=0, unit=0, viewcore=0 twice, build-viewapp=0, guard=0, glguard=0, windowguard=0 and eol=0.
 # Afterwards `git status` must show only your own edits: a changed golden file is a failure too.
 #------------------------------------------------------------------------------------------------
 
@@ -44,6 +44,20 @@ if [ -n "$GLGUARD" ]; then
     RC=1
 else
     echo "glguard=0"
+fi
+
+# The model does not reach the window: progress, questions, failures and refreshes go through WorkProgress,
+# failurereport and ProjectListener. One exception until it is decided: the VAXML download's bar (NetModule
+# in SPIERScommon takes a QProgressBar).
+WINGUARD=$(cd "$SPIERS_ROOT/SPIERSview/src" && grep -rn "mainWindow\|QMessageBox\|processEvents\|ui_mainwindow\|#include \"gui/" io project surfacing \
+    | grep -v ":[0-9]*: *\(//\|\*\)" \
+    | grep -v "^io/vaxml\.cpp:[0-9]*:\(.*ProgBarSpecific\|#include \"gui/mainwindow/mainwindow\.h\"\|#include \"ui_mainwindow\.h\"\)")
+if [ -n "$WINGUARD" ]; then
+    echo "windowguard=1"
+    echo "$WINGUARD"
+    RC=1
+else
+    echo "windowguard=0"
 fi
 
 # Line ends of the files changed since HEAD (and new ones): every source is LF. Test data keeps its

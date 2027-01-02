@@ -23,7 +23,6 @@
 
 #include "project/spv.h"
 #include "project/svobject.h"
-#include "app/globals.h"
 
 /**
  * @brief CompressedSlice::CompressedSlice
