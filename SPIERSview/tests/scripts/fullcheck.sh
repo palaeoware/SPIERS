@@ -47,11 +47,9 @@ else
 fi
 
 # The model does not reach the window: progress, questions, failures and refreshes go through WorkProgress,
-# failurereport and ProjectListener. One exception until it is decided: the VAXML download's bar (NetModule
-# in SPIERScommon takes a QProgressBar).
+# failurereport and ProjectListener
 WINGUARD=$(cd "$SPIERS_ROOT/SPIERSview/src" && grep -rn "mainWindow\|QMessageBox\|processEvents\|ui_mainwindow\|#include \"gui/" io project surfacing \
-    | grep -v ":[0-9]*: *\(//\|\*\)" \
-    | grep -v "^io/vaxml\.cpp:[0-9]*:\(.*ProgBarSpecific\|#include \"gui/mainwindow/mainwindow\.h\"\|#include \"ui_mainwindow\.h\"\)")
+    | grep -v ":[0-9]*: *\(//\|\*\)")
 if [ -n "$WINGUARD" ]; then
     echo "windowguard=1"
     echo "$WINGUARD"

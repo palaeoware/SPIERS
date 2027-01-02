@@ -30,9 +30,6 @@
 #include "app/workprogress.h"
 #include "project/svobject.h"
 #include "project/spv.h"
-#include "app/globals.h" // the download bar only (NetModule takes a QProgressBar)
-#include "gui/mainwindow/mainwindow.h"
-#include "ui_mainwindow.h"
 #include "../SPIERScommon/src/netmodule.h"
 #include "project/project.h"
 
@@ -996,7 +993,7 @@ bool VAXML::readVAXML(QString fname)
                                     new_obj->file = text;
                                 }
 
-                                if (xml.name() == QLatin1String("url"))
+                                if (xml.name() == QLatin1String("url")) // read, so files that have one still open, but not used
                                 {
                                     QString text = xml.readElementText();
                                     if (text.length() == 0) xmlError("invalid (empty) object URL");
@@ -1128,30 +1125,9 @@ bool VAXML::readVAXML(QString fname)
     foreach (VAXMLObject *o, objects)
     {
         QFile file(fpath + "/" + o->file);
-        if (!(file.exists()))
-        {
-            if (o->url.length() == 0)
-                return xmlError("referenced file '" + file.fileName() + "' does not exist.");
-            else
-            {
-                //File not there - let's download it!
-                m_progress.setStepLabel("Downloading " + o->file);
-
-                //make path if needbe
-                QDir d;
-                QFileInfo fi(fpath + "/" + o->file);
-                d.mkpath(fi.absolutePath());
-
-                NetModule netModule;
-                netModule.doDownload(o->url, fpath + "/" + o->file, mainWindow->ui->ProgBarSpecific);
-                do
-                {
-                    m_progress.keepResponsive();
-                }
-                while (netModule.downloadDone == false && netModule.downloadError == false);
-                if (netModule.downloadError) return xmlError("Problem downloading referenced file '" + file.fileName() + "' from URL " + o->url);
-            }
-        }
+        // A missing file is not downloaded from the object's <url> any more (removed 2027-01-02 as a security concern;
+        // how it worked: .claude/rules/spiersview-refactor-plan.md, "Removed: the VAXML download")
+        if (!(file.exists())) return xmlError("referenced file '" + file.fileName() + "' does not exist.");
 
         // File is available now
         m_progress.setStepLabel("");

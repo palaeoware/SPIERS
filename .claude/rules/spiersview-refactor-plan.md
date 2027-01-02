@@ -127,10 +127,32 @@ The model code no longer reaches the window (user's decisions, 2027-01-02; be co
 - Refreshes: `ProjectListener` (`project/projectlistener.h`), held by the project (`setListener()`), called where the
   refreshes were (they run between objects being surfaced; `workStarted()`/`workFinished()` disable the commands
   that remove or export objects while a read lets input through).
-- `fullcheck.sh` prints `windowguard=0`. One exception: the VAXML download's bar (`NetModule::doDownload()` in
-  `SPIERScommon` takes a `QProgressBar`).
+- `fullcheck.sh` prints `windowguard=0`, with no exception since the VAXML download was removed (below).
 Next: `Project` owns its pieces and objects, then the tree rows.
 - `SVObject::widgetitem` (a tree row) moves into the panel, keyed by a run-time object id, as SPIERSedit's panels (agreed).
+
+## Removed: the VAXML download (user, 2027-01-02)
+
+Removed as a security concern, to be thought about again if it is wanted. How it worked, so it can be reinstated:
+- A VAXML file's `<object>` may hold a `<url>` beside its `<file>` (the mesh, STL or PLY, by path from the VAXML file's
+  folder). `VAXML::readVAXML()` read it into `VAXMLObject::url`; the finalised-file reader (`readSPVF()`) read it too but
+  never used it ("will ignore in practice"), and `writeVAXML()` never writes one.
+- When an object's file was missing and it had a URL, `readVAXML()` made the folders the file name needed
+  (`QDir::mkpath`), then `NetModule::doDownload(url, path, the window's lower progress bar)` (`SPIERScommon`) fetched it
+  with a `QNetworkAccessManager` GET (user agent "SPIERS") straight into that path, while the reader looped on
+  `processEvents()` until `downloadDone` or `downloadError`. An error ended the read with "Problem downloading referenced
+  file ... from URL ...". No test, fixture or example used it, and the manual does not mention it.
+- The problems: opening an untrusted file made SPIERSview fetch any URL and write the result to any path the file
+  named (the name was not checked, so `../` or an absolute path wrote outside the folder). A failed download ended
+  the program with an integer divide by zero (fixture `tests/data/vaxml/url`, port 9 on the local machine, where
+  nothing listens; most likely `NetModule::progress()` dividing by a total of 0). The wait was a busy loop that let
+  user input through.
+- To bring it back safely: only file names inside the VAXML file's folder (as the reader now requires of every mesh),
+  ask the user before any download, report progress through `WorkProgress`, guard the divide in
+  `NetModule::progress()`, and test it against a local server. `NetModule::doDownload()` is still in `SPIERScommon`,
+  unused.
+- `readVAXML()` still reads `<url>`, so files that have one open as before when the mesh is there; a missing mesh is
+  "referenced file ... does not exist", URL or not (`open_urlVaxml`).
 
 ## Stage 5: structure and clean-ups
 

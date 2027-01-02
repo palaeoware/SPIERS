@@ -57,6 +57,7 @@ const QList<DataFile> &dataFiles()
         {QStringLiteral("shapesCut"), QStringLiteral("viewer/shapes_cut.spv")},
         {QStringLiteral("pairSp2"), QStringLiteral("sp2/pair.sp2"), true},
         {QStringLiteral("groupsVaxml"), QStringLiteral("vaxml/groups/model.vaxml"), true},
+        {QStringLiteral("urlVaxml"), QStringLiteral("vaxml/url/model.vaxml"), true},
         {QStringLiteral("outsideVaxml"), QStringLiteral("vaxml/outside/model.vaxml"), true},
     };
     return files;

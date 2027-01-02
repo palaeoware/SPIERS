@@ -1,0 +1,36 @@
+[open failed]
+[dialogs]
+message: VAXML reader: Error reading VAXML file: referenced file '<work>/model_stl/remote.stl' does not exist.
+quit requested = yes
+[model]
+fname = <work>/model.vaxml
+window title = SPIERSview - Version <version>
+isFileLoaded = no
+isFileDirty = no
+isSP2 = no, sp2Lock = no
+isVaxmlMode = no
+containsPresurfaced = no, containsNonPresurfaced = no
+globalRescale = 1.0000, mmPerUnit = 1.0000
+limits x 0.0000 0.0000, y 0.0000 0.0000, z 0.0000 0.0000
+scaleBallScale = 0.0000, scaleMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+rotation 0.0000 0.0000 0.0000, transform 0.0000 0.0000 0.0000
+globalMatrix = 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000
+totalTriangles = 0, modelKTr = 0
+stlHash = 
+info title = [url.vaxml]
+info author = (none)
+info specimen = (none)
+info provenance = (none)
+info classification = (none) / (none)
+info reference = (none)
+info comments = (none)
+scale grid = no, minor values = no, minor lines = yes
+[view]
+background 0 0 0, grid 255 255 255, minor grid 168 181 212
+scale ball colour 0 0 0
+main light angle 120, z -20, power 5, colour #ffffff, shadows 2
+secondary light yes, angle 260, z -10, power 4, colour #ffffff, shadows 0
+headlight no, power 3, colour #ffffff, shadows 0
+linkName = , currentfile = , isFirstObject = no
+quadric reduction no, show ball no, save memory no, auto resurface no
+[pieces] 0
