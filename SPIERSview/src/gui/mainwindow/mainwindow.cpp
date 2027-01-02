@@ -17,6 +17,7 @@
 
 #include <QtWidgets/QApplication>
 #include "gui/mainwindow/livelink.h"
+#include "app/failurereport.h"
 #include "../SPIERScommon/src/colourswatchlabel.h"
 #include "../SPIERScommon/src/customstyletheme.h"
 #include "gui/dialogs/settingsimpl.h"
@@ -92,6 +93,24 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->actionExport_Hidden_Objects, &QAction::toggled, this, [](bool isChecked) { requireProject()->options().exportHiddenObjects = isChecked; });
     connect(ui->actionShow_Ball_2, &QAction::toggled, this, [](bool isChecked) { requireProject()->viewSettings().showScaleBall = isChecked; });
     showProjectSwitchesInMenus();
+
+    // Failures reported outside gui/ are shown over this window (or with none, where the code asked for none)
+    setFailureHandler([this](FailureSeverity severity, const QString &title, const QString &message, bool isOverWindow)
+    {
+        QWidget *parent = isOverWindow ? this : nullptr;
+        switch (severity)
+        {
+        case FailureSeverity::Warning:
+            QMessageBox::warning(parent, title, message);
+            break;
+        case FailureSeverity::Critical:
+            QMessageBox::critical(parent, title, message);
+            break;
+        case FailureSeverity::Information:
+            QMessageBox::information(parent, title, message);
+            break;
+        }
+    });
     showMaximized();
 
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION));
@@ -287,6 +306,7 @@ void MainWindow::ActionKey(QChar C)
  */
 MainWindow::~MainWindow()
 {
+    setFailureHandler({});
     delete ui;
 }
 

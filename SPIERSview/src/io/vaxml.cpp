@@ -16,7 +16,6 @@
  */
 #include <QXmlStreamReader>
 #include <QString>
-#include <QMessageBox>
 #include <QFile>
 #include <QTextStream>
 #include <QDebug>
@@ -26,6 +25,7 @@
 #include <QBuffer>
 
 #include "io/vaxml.h"
+#include "app/failurereport.h"
 #include "app/workprogress.h"
 #include "project/svobject.h"
 #include "project/spv.h"
@@ -263,7 +263,7 @@ bool VAXML::readSPVF(QString fname)
     //qDebug()<<"H1";
     if (file->open(QIODevice::ReadOnly) == false)
     {
-        QMessageBox::information(nullptr, "test", "Error - could not open SPVF file");
+        reportFailure(FailureSeverity::Information, "test", "Error - could not open SPVF file", false);
         return false;
     }
 
@@ -742,7 +742,7 @@ bool VAXML::readVAXML(QString fname)
     //qDebug()<<"About to try to open"<<fname<<file;
     if (file->open(QIODevice::ReadOnly) == false)
     {
-        QMessageBox::information(nullptr, "test", "Error - could not open file VAXML file");
+        reportFailure(FailureSeverity::Information, "test", "Error - could not open file VAXML file", false);
         return false;
     }
 
@@ -1328,14 +1328,12 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
             {
                 if (o->Name == o2->Name && o2 != o && o2->IsGroup)
                 {
-                    if (mode == true) QMessageBox::critical(nullptr,
+                    if (mode == true) reportFailure(FailureSeverity::Critical,
                                               "SPV save",
-                                              "Finalised mode requires that all groups have unique names: please fix your group names before saving",
-                                              QMessageBox::Ok);
-                    else QMessageBox::critical(nullptr,
+                                              "Finalised mode requires that all groups have unique names: please fix your group names before saving", false);
+                    else reportFailure(FailureSeverity::Critical,
                                               "VAXML writer",
-                                              "VAXML requires that all groups have unique names: please fix your group names before exporting",
-                                              QMessageBox::Ok);
+                                              "VAXML requires that all groups have unique names: please fix your group names before exporting", false);
                     return false;
                 }
             }
@@ -1347,14 +1345,12 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
     {
         if (o->Name.length() < 1)
         {
-            if (mode == true) QMessageBox::critical(nullptr,
+            if (mode == true) reportFailure(FailureSeverity::Critical,
                                       "SPV save",
-                                      "Finalised mode requires that all objects and groups have names: please name all items before saving",
-                                      QMessageBox::Ok);
-            else QMessageBox::critical(nullptr,
+                                      "Finalised mode requires that all objects and groups have names: please name all items before saving", false);
+            else reportFailure(FailureSeverity::Critical,
                                       "VAXML writer",
-                                      "VAXML requires that all objects and groups have names: please name all items before exporting",
-                                      QMessageBox::Ok);
+                                      "VAXML requires that all objects and groups have names: please name all items before exporting", false);
             return false;
         }
     }
@@ -1457,7 +1453,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
     {
         if (file.open(QIODevice::WriteOnly) == false)
         {
-            QMessageBox::critical(nullptr, "SPVF save", "Cannot open SPVF file for writing. Perhaps it exists and is write protected?", QMessageBox::Ok);
+            reportFailure(FailureSeverity::Critical, "SPVF save", "Cannot open SPVF file for writing. Perhaps it exists and is write protected?", false);
             return false;
         }
     }
@@ -1465,7 +1461,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
     {
         if (file.open(QIODevice::WriteOnly | QIODevice::Text) == false)
         {
-            QMessageBox::critical(nullptr, "VAXML writer", "Cannot open VAXML file for writing. Perhaps it exists and is write protected?", QMessageBox::Ok);
+            reportFailure(FailureSeverity::Critical, "VAXML writer", "Cannot open VAXML file for writing. Perhaps it exists and is write protected?", false);
             return false;
         }
     }
@@ -1540,7 +1536,7 @@ int VAXML::findGroupFromName(SPV *spv, QString name)
  */
 bool VAXML::xmlError(QString ErrorText)
 {
-    QMessageBox::critical(nullptr, "VAXML reader", "Error reading VAXML file: " + ErrorText, QMessageBox::Ok);
+    reportFailure(FailureSeverity::Critical, "VAXML reader", "Error reading VAXML file: " + ErrorText, false);
     return false;
 }
 

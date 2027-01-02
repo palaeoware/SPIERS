@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "io/spvreader.h"
+#include "app/failurereport.h"
 #include "app/workprogress.h"
 #include <stdio.h>
 #include <string.h>
@@ -136,7 +137,7 @@ void SPVReader::fileReadFailed(QString fname, bool write, int n)
 
 
     //qDebug() << "[Where I'm I?] In fileReadFailed - something has gone wrong, exiting! | meesage = " << message;
-    QMessageBox::warning(static_cast<QWidget *>(mainWindow), "File Error", message);
+    reportFailure(FailureSeverity::Warning, "File Error", message);
 }
 
 /**
@@ -145,7 +146,7 @@ void SPVReader::fileReadFailed(QString fname, bool write, int n)
  */
 void SPVReader::sp2IsEmpty(const QString &filename)
 {
-    QMessageBox::warning(static_cast<QWidget *>(mainWindow), "File Error",
+    reportFailure(FailureSeverity::Warning, "File Error",
                          QString("%1 cannot be opened: it does not list any SPV files.").arg(QFileInfo(filename).fileName()));
 }
 
@@ -163,7 +164,7 @@ bool SPVReader::isOpeningPartAccepted(const QString &filename, const QString &pr
     const QString name = QFileInfo(filename).fileName();
     if (!canOpenPart)
     {
-        QMessageBox::warning(static_cast<QWidget *>(mainWindow), "File Error", QString("%1 cannot be opened.\n\n%2").arg(name, problem));
+        reportFailure(FailureSeverity::Warning, "File Error", QString("%1 cannot be opened.\n\n%2").arg(name, problem));
         return false;
     }
 
@@ -530,7 +531,7 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
         //alloc the main array
         if ((fullarray = reinterpret_cast<unsigned char *>(calloc(static_cast<size_t>(filesused), static_cast<size_t>(fwidth) * static_cast<size_t>(fheight)))) == nullptr)
         {
-            QMessageBox::warning(static_cast<QWidget *>(mainWindow), "Memory Error", "Fatal Error - could not obtain enough memory to reconstruct volume.\nTry exporting from a newer version of SPIERSview");
+            reportFailure(FailureSeverity::Warning, "Memory Error", "Fatal Error - could not obtain enough memory to reconstruct volume.\nTry exporting from a newer version of SPIERSview");
             QCoreApplication::quit();
         }
 
@@ -862,7 +863,7 @@ void SPVReader::version6Plus(QString filename)
     if (InputFile.open(QIODevice::ReadOnly) == false)
     {
         // qDebug() << "[Where I'm I?] In version6Plus | File Error = Fatal - Can't open SPV file for reading";
-        QMessageBox::warning(mainWindow, "File Error", "Fatal - Can't open SPV file for reading");
+        reportFailure(FailureSeverity::Warning, "File Error", "Fatal - Can't open SPV file for reading");
         QCoreApplication::quit();
     }
 
@@ -1341,7 +1342,7 @@ void SPVReader::version6Plus(QString filename)
                     int size = m_project.objects()[i]->spv->size;
                     if ((fullarray = static_cast<unsigned char *>(calloc(static_cast<size_t>(size), static_cast<size_t>(m_project.objects()[i]->spv->kDim)))) == nullptr)
                     {
-                        QMessageBox::warning(static_cast<QWidget *>(mainWindow), "Memory Error", "Fatal Error - could not obtain enough memory to reconstruct volume.\nTry exporting from a newer version of SPIERSview");
+                        reportFailure(FailureSeverity::Warning, "Memory Error", "Fatal Error - could not obtain enough memory to reconstruct volume.\nTry exporting from a newer version of SPIERSview");
                         QCoreApplication::quit();
                     }
 

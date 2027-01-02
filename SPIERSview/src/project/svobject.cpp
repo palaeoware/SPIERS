@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "project/svobject.h"
+#include "app/failurereport.h"
 #include "project/project.h"
 #include "app/workprogress.h"
 #include "project/surfaceuploads.h"
@@ -27,7 +28,6 @@
 #include <QDebug>
 #include <QApplication>
 #include <QDir>
-#include <QMessageBox>
 #include <QList>
 #include <QVector3D>
 #include <QMatrix4x4>
@@ -728,7 +728,7 @@ bool SVObject::ReadPD(QFile *infile)
     in.setByteOrder(QDataStream::LittleEndian);
     if (spv->FileVersion == 6)
     {
-        QMessageBox::critical(mainWindow, "Error", "Can't read V6 presurfaced files, sorry");
+        reportFailure(FailureSeverity::Critical, "Error", "Can't read V6 presurfaced files, sorry");
         QCoreApplication::quit();
     }
     else

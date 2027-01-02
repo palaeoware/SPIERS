@@ -31,6 +31,7 @@ SOURCES += \
     $$PWD/../SPIERScommon/src/customstyletheme.cpp \
     $$PWD/../SPIERScommon/src/colourswatchlabel.cpp \
     $$PWD/../SPIERScommon/src/themeselectorwidget.cpp \
+    $$PWD/src/app/failurereport.cpp \
     $$PWD/src/app/globals.cpp \
     $$PWD/src/surfacing/meshfilters.cpp \
     $$PWD/src/gui/views/positionclickhandler.cpp \
@@ -90,6 +91,7 @@ HEADERS += \
     $$PWD/../SPIERScommon/src/customstyletheme.h \
     $$PWD/../SPIERScommon/src/colourswatchlabel.h \
     $$PWD/../SPIERScommon/src/themeselectorwidget.h \
+    $$PWD/src/app/failurereport.h \
     $$PWD/src/app/globals.h \
     $$PWD/src/project/meshdata.h \
     $$PWD/src/surfacing/meshfilters.h \

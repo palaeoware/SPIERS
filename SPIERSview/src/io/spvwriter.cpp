@@ -15,9 +15,9 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include <QFile>
-#include <QMessageBox>
 
 #include "io/spvwriter.h"
+#include "app/failurereport.h"
 #include "app/workprogress.h"
 #include "app/globals.h"
 #include "io/vaxml.h"
@@ -53,7 +53,7 @@ void SPVWriter::writeFinalised()
     QFile OutputFile(m_project.fileState().fileName);
     if (OutputFile.open(QIODevice::WriteOnly) == false)
     {
-        QMessageBox::warning(mainWindow, "File Error", "Can't open SPV file for writing - is it set to read-only?");
+        reportFailure(FailureSeverity::Warning, "File Error", "Can't open SPV file for writing - is it set to read-only?");
         return;
     }
 
@@ -77,7 +77,7 @@ void SPVWriter::writeSPV(bool withPolydata)
     QFile OutputFile(m_project.fileState().fileName);
     if (OutputFile.open(QIODevice::WriteOnly) == false)
     {
-        QMessageBox::warning(mainWindow, "File Error", "Can't open SPV file for writing - is it set to read-only?");
+        reportFailure(FailureSeverity::Warning, "File Error", "Can't open SPV file for writing - is it set to read-only?");
         return;
     }
 
