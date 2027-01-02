@@ -133,6 +133,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     gl3widget = new GlWidget(ui->frameVTK);
     gl3widget->setScreenRatio(m_screenRatio, m_screenRatio);
+    project->setSurfaceUploads(gl3widget); // the objects send their surfaces to the view
     gridOverlay = new ScaleGridOverlay(gl3widget, ui->frameVTK);
     gridOverlay->setGeometry(gl3widget->geometry());
     gridOverlay->show();
@@ -1933,9 +1934,7 @@ void MainWindow::on_actionResurface_Now_triggered()
         {
             if (project->objects()[i]->Dirty)
             {
-                project->objects()[i]->surfaceBuffers.clear();
-                project->objects()[i]->drawnLayout.clear();
-                project->objects()[i]->boundingBoxBuffer.destroy();
+                project->objects()[i]->clearDrawnSurface();
             }
         }
 
@@ -3341,9 +3340,7 @@ void MainWindow::setSamples(int i)
     gl3widget->makeCurrent();
     for (int i = 0; i < project->objects().count(); i++) //have to clear VBOs first or there are problems
     {
-        project->objects()[i]->surfaceBuffers.clear();
-        project->objects()[i]->drawnLayout.clear();
-        project->objects()[i]->boundingBoxBuffer.destroy();
+        project->objects()[i]->clearDrawnSurface();
     }
 
     // (Qt6: QGLFormat removed; fmt was already commented out of GlWidget constructor)
@@ -3362,6 +3359,7 @@ void MainWindow::setSamples(int i)
     gl3widget2->viewState() = gl3widget->viewState();
     gl3widget2->setScreenRatio(gl3widget->applicationScaleX(), gl3widget->applicationScaleY());
 
+    project->setSurfaceUploads(gl3widget2);
     gllayout->removeWidget(gl3widget);
     delete gl3widget;
     gllayout->addWidget(gl3widget2);

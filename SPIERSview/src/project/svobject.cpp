@@ -16,6 +16,7 @@
  */
 #include "project/svobject.h"
 #include "project/project.h"
+#include "project/surfaceuploads.h"
 #include "app/globals.h"
 #include "project/spv.h"
 #include "project/compressedslice.h"
@@ -90,7 +91,7 @@ SVObject::SVObject(Project &project, int index)
  */
 SVObject::~SVObject()
 {
-    mainWindow->gl3widget->makeCurrent();
+    if (SurfaceUploads *uploads = m_project.surfaceUploads()) uploads->forget(id); // its own project: it is in its list
     qDeleteAll(compressedslices.begin(), compressedslices.end());
     qDeleteAll(queuedSlices);
     qDeleteAll(Isosurfaces.begin(), Isosurfaces.end());
@@ -246,13 +247,7 @@ void SVObject::showBounds(const double *limits)
     surfaceLowest = QVector3D(static_cast<float>(limits[0]), static_cast<float>(limits[2]), static_cast<float>(limits[4]));
     surfaceHighest = QVector3D(static_cast<float>(limits[1]), static_cast<float>(limits[3]), static_cast<float>(limits[5]));
 
-    // Bounding box buffer. Events have been processed since the context was made current
-    mainWindow->gl3widget->makeCurrent();
-    if (boundingBoxBuffer.isCreated()) boundingBoxBuffer.destroy();
-    boundingBoxBuffer.create();
-    boundingBoxBuffer.setUsagePattern(QOpenGLBuffer::StaticDraw);
-    boundingBoxBuffer.bind();
-
+    // The bounding box, drawn as 12 lines
     QVector<QVector3D> lineVertices;
     lineVertices << QVector3D(static_cast<float>(objectxmin), static_cast<float>(objectymin), static_cast<float>(objectzmin))
                  << QVector3D(static_cast<float>(objectxmax), static_cast<float>(objectymin), static_cast<float>(objectzmin));
@@ -279,10 +274,7 @@ void SVObject::showBounds(const double *limits)
     lineVertices << QVector3D(static_cast<float>(objectxmin), static_cast<float>(objectymin), static_cast<float>(objectzmax))
                  << QVector3D(static_cast<float>(objectxmin), static_cast<float>(objectymax), static_cast<float>(objectzmax));
 
-    boundingBoxBuffer.allocate(24 * 6 * sizeof(GLfloat));
-    boundingBoxBuffer.write(0, lineVertices.constData(), 12 * 6 * sizeof(GLfloat));
-    boundingBoxBuffer.write(12 * 6 * sizeof(GLfloat), lineVertices.constData(), 12 * 6 * sizeof(GLfloat));
-    boundingBoxBuffer.release();
+    if (SurfaceUploads *uploads = m_project.surfaceUploads()) uploads->setBox(id, lineVertices);
 
     // Apply matrix to bounding box for global min/max
     QVector3D v1(static_cast<float>(limits[0]), static_cast<float>(limits[2]), static_cast<float>(limits[4]));
@@ -312,8 +304,7 @@ void SVObject::MakeVBOs()
     if (isSurfacing || IsGroup) return;
     isSurfacing = true;
 
-    mainWindow->gl3widget->makeCurrent();
-    surfaceBuffers.clear();
+    if (SurfaceUploads *uploads = m_project.surfaceUploads()) uploads->clearSurface(id);
     drawnLayout.clear();
 
     // Without filters the triangles are still in slab order, so the patches can follow the slabs. Settled
@@ -358,7 +349,7 @@ void SVObject::MakeVBOs()
     qApp->processEvents();
 
     const QVector<qsizetype> starts = SurfacePatches::patchStarts(tcount, slabStarts, TRIANGLES_PER_PATCH);
-    surfaceBuffers.setGroups(groupStarts);
+    if (SurfaceUploads *uploads = m_project.surfaceUploads()) uploads->setGroups(id, groupStarts);
     drawnLayout.setGroups(groupStarts);
     qsizetype group = 0; // the group of the next patch
 
@@ -374,12 +365,12 @@ void SVObject::MakeVBOs()
             batch[patchNumber - first] = SurfacePatches::makePatch(mesh.vertices, normals, mesh.triangles, starts.at(patchNumber), starts.at(patchNumber + 1));
         });
 
-        mainWindow->gl3widget->makeCurrent();
+        SurfaceUploads *uploads = m_project.surfaceUploads();
         for (qsizetype i = 0; i < patches.size(); i++)
         {
             // Every patch is inside one group: go on to the group its first triangle is in
             while (hasGroups && starts.at(first + i) >= slabStarts.at(groupStarts.at(group + 1))) group++;
-            surfaceBuffers.add(group, patches.at(i));
+            if (uploads) uploads->addPatch(id, group, patches.at(i));
             drawnLayout.add(group, patches.at(i));
         }
 
@@ -510,7 +501,7 @@ void SVObject::updateSurface(const QVector<int> &changedSlices)
 
     // Split the groups that have grown too large first, so that none is a job of unlimited size: an object that was
     // empty is one group. The new ones have no patches yet
-    mainWindow->gl3widget->makeCurrent();
+    SurfaceUploads *uploads = m_project.surfaceUploads();
     const QVector<qsizetype> oldStarts = drawnLayout.groupStarts();
     QVector<qsizetype> groups;
     qsizetype addedGroups = 0;
@@ -526,7 +517,7 @@ void SVObject::updateSurface(const QVector<int> &changedSlices)
         }
         if (newGroups.size() > 1)
         {
-            surfaceBuffers.replaceGroup(oldGroup + addedGroups, newGroups);
+            if (uploads) uploads->replaceGroup(id, oldGroup + addedGroups, newGroups);
             drawnLayout.replaceGroup(oldGroup + addedGroups, newGroups);
         }
         addedGroups += newGroups.size() - 1;
@@ -558,7 +549,7 @@ void SVObject::updateSurface(const QVector<int> &changedSlices)
         });
         for (qsizetype i = 0; i < batch.size(); i++)
         {
-            surfaceBuffers.replaceGroup(batch.at(i), remade.at(i));
+            if (uploads) uploads->replaceGroup(id, batch.at(i), remade.at(i));
             drawnLayout.replaceGroup(batch.at(i), remade.at(i));
         }
     }
@@ -569,7 +560,22 @@ void SVObject::updateSurface(const QVector<int> &changedSlices)
         donebox = false; // the box follows the edits
         showBounds(limits);
     }
-    else boundingBoxBuffer.destroy(); // nothing left to put a box round
+    else if (uploads) uploads->removeBox(id); // nothing left to put a box round
+}
+
+/**
+ *
+ * Forgets the surface as drawn, and frees it and the bounding box on the graphics card.
+ *
+ **/
+void SVObject::clearDrawnSurface()
+{
+    if (SurfaceUploads *uploads = m_project.surfaceUploads())
+    {
+        uploads->clearSurface(id);
+        uploads->removeBox(id);
+    }
+    drawnLayout.clear();
 }
 
 /**

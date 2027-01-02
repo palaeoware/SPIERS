@@ -28,6 +28,7 @@
 
 class SPV;
 class SVObject;
+class SurfaceUploads;
 
 /**
  *
@@ -191,6 +192,8 @@ public:
     QList<SVObject *> &objects();
     const QList<SVObject *> &objects() const;
     int newObjectId();
+    SurfaceUploads *surfaceUploads() const;
+    void setSurfaceUploads(SurfaceUploads *uploads);
 
 private:
     ProjectInformation m_information;
@@ -201,6 +204,7 @@ private:
     QList<SPV *> m_spvs;
     QList<SVObject *> m_objects;
     int m_nextObjectId = 1; /// Object ids are never reused in a project
+    SurfaceUploads *m_surfaceUploads = nullptr; /// The view objects send their surfaces to (not owned); none in the unit tests
 };
 
 typedef QSharedPointer<Project> ProjectPtr;

@@ -24,9 +24,7 @@
 #include <QDataStream>
 #include <QDir>
 #include <QVector>
-#include <QOpenGLBuffer>
-#include <QOpenGLVertexArrayObject>
-#include <QOpenGLShaderProgram>
+#include <QVector3D>
 #include <QObject>
 #include <QFile>
 #include <QTreeWidgetItem>
@@ -37,7 +35,6 @@
 #include "project/meshdata.h"
 #include "surfacing/meshfilters.h"
 #include "surfacing/slicesurfacer.h"
-#include "gui/views/surfacebuffers.h"
 #include "surfacing/surfacelayout.h"
 #include "surfacing/surfacepatches.h"
 
@@ -97,15 +94,13 @@ public:
     int Shininess;  //codes 0-3
     QTreeWidgetItem *widgetitem;
     bool Expanded;
-    SurfaceBuffers surfaceBuffers;      // the surface as drawn, on the graphics card
-    SurfaceLayout drawnLayout;          // its groups and bounds, as plain data: what the model reads, kept in step with surfaceBuffers
+    SurfaceLayout drawnLayout;          // the surface as drawn: its groups and bounds (the view holds the buffers, SurfaceUploads)
 
     double objectxmin, objectymin, objectzmin, objectxmax, objectymax, objectzmax;
     bool donebox;
     QVector3D surfaceLowest;  // limits of the surface as it is now, before the object's matrix (the box above may be older)
     QVector3D surfaceHighest;
     bool hasSurfaceLimits = false; // false if it has no surface
-    QOpenGLBuffer boundingBoxBuffer;
 
     SPV *spv;
     float matrix[16];
@@ -130,6 +125,7 @@ public:
     void GetFinalPolyData();
 
     bool isDrawnFromSlabs() const;
+    void clearDrawnSurface();
 
 private:
     Project &m_project; /// The project whose object it is

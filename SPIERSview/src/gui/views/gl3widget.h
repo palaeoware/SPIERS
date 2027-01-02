@@ -29,11 +29,15 @@
 #include <QOpenGLExtraFunctions>
 
 #include "app/globals.h"
+#include "gui/views/surfacebuffers.h"
 #include "gui/views/viewstate.h"
+#include "project/surfaceuploads.h"
+
+#include <QHash>
 
 #define SHADOW_MAP_SIZE 2048
 
-class GlWidget : public QOpenGLWidget, protected QOpenGLFunctions
+class GlWidget : public QOpenGLWidget, protected QOpenGLFunctions, public SurfaceUploads
 {
     Q_OBJECT
 
@@ -55,6 +59,17 @@ public:
     int xdim, ydim;
 
     ViewState &viewState();
+
+    // SurfaceUploads: the objects' surfaces and boxes, on the graphics card, by SVObject::id
+    void setGroups(int objectId, const QVector<qsizetype> &groupStarts) override;
+    void addPatch(int objectId, qsizetype group, const SurfacePatch &patch) override;
+    void replaceGroup(int objectId, qsizetype group, const QVector<SlabGroup> &newGroups) override;
+    void clearSurface(int objectId) override;
+    void setBox(int objectId, const QVector<QVector3D> &lineVertices) override;
+    void removeBox(int objectId) override;
+    void forget(int objectId) override;
+    const SurfaceBuffers *surfaceBuffers(int objectId) const;
+    bool hasBoxBuffer(int objectId) const;
     void setScreenRatio(double scaleX, double scaleY);
     double applicationScaleX() const;
     double applicationScaleY() const;
@@ -160,6 +175,15 @@ private:
 
 private:
     ViewState m_viewState; /// The camera counters, kept when setSamples() makes a new widget
+
+    /// What an object has on the graphics card: its surface and its bounding box (24 vertices, then the same again as normals)
+    struct ObjectBuffers
+    {
+        SurfaceBuffers surface;
+        QOpenGLBuffer box;
+    };
+    QHash<int, ObjectBuffers> m_objectBuffers; /// By SVObject::id
+    void drawSurface(int objectId, QOpenGLShaderProgram &program, bool isUsingNormals);
     double m_applicationScaleX = 0.0; /// Framebuffer pixels per widget pixel (the screen's device pixel ratio), set by MainWindow
     double m_applicationScaleY = 0.0;
 };

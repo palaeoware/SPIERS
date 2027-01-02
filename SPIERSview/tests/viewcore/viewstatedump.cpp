@@ -262,16 +262,18 @@ QStringList dumpObjects()
 
         // What was sent to the graphics card: the surface's groups and the bounding box
         QStringList groups;
-        for (const SurfaceBuffers::GroupSummary &group : object->surfaceBuffers.summary())
+        const SurfaceBuffers *uploaded = mainWindow->gl3widget->surfaceBuffers(object->id);
+        const QVector<SurfaceBuffers::GroupSummary> summary = uploaded ? uploaded->summary() : QVector<SurfaceBuffers::GroupSummary>();
+        for (const SurfaceBuffers::GroupSummary &group : summary)
         {
             groups << QStringLiteral("%1-%2: %3 patches, %4 indices, %5 vertices").arg(group.firstSlab).arg(group.endSlab)
                       .arg(group.patchCount).arg(group.indexCount).arg(group.vertexCount);
         }
         double uploadedLimits[6] = {};
-        const bool hasUploaded = object->surfaceBuffers.bounds(uploadedLimits);
+        const bool hasUploaded = uploaded && uploaded->bounds(uploadedLimits);
         lines << QStringLiteral("  uploaded %1 groups%2%3, bounds %4, box buffer %5").arg(groups.size())
               .arg(groups.isEmpty() ? QString() : QStringLiteral(" "), groups.join(QStringLiteral("; ")))
-              .arg(hasUploaded ? roundedList(uploadedLimits, 6) : QStringLiteral("none"), yesNo(object->boundingBoxBuffer.isCreated()));
+              .arg(hasUploaded ? roundedList(uploadedLimits, 6) : QStringLiteral("none"), yesNo(mainWindow->gl3widget->hasBoxBuffer(object->id)));
 
         // The stored voxels
         int emptySlices = 0;

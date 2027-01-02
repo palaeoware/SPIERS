@@ -101,3 +101,18 @@ int Project::newObjectId()
 {
     return m_nextObjectId++;
 }
+
+/**
+ *
+ * The view the objects send their surfaces and boxes to, or nullptr (nothing is sent). Set by MainWindow.
+ *
+ **/
+SurfaceUploads *Project::surfaceUploads() const
+{
+    return m_surfaceUploads;
+}
+
+void Project::setSurfaceUploads(SurfaceUploads *uploads)
+{
+    m_surfaceUploads = uploads;
+}

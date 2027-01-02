@@ -58,6 +58,7 @@ GlWidget::GlWidget(QWidget *parent)
 GlWidget::~GlWidget()
 {
     makeCurrent();
+    m_objectBuffers.clear(); // with the context current
     lightingShaderProgram.release();
     lightingShaderProgramShadow.release();
     lightingShaderProgramPCF.release();
@@ -481,7 +482,7 @@ void GlWidget::renderShadowPass(int lightIndex, QVector3D lightDir, QMatrix4x4 &
         objMatrix *= project->geometry().globalMatrix;
         shadowDepthShaderProgram.setUniformValue("lightSpaceMatrix",
                                                   lightSpaceMatrixOut * objMatrix);
-        project->objects()[i]->surfaceBuffers.draw(shadowDepthShaderProgram, false);
+        drawSurface(project->objects()[i]->id, shadowDepthShaderProgram, false);
     }
     shadowDepthShaderProgram.release();
     glDisable(GL_CULL_FACE);
@@ -696,7 +697,7 @@ void GlWidget::renderOITAccumPass(bool rightview, QMatrix4x4 &vMatrix)
         setLightAndShadowUniforms(accumShader, shadowsActive, objMatrix,
                                    lightCount, directions, colors);
 
-        project->objects()[i]->surfaceBuffers.draw(*accumShader, true);
+        drawSurface(project->objects()[i]->id, *accumShader, true);
         accumShader->release();
     }
 
@@ -843,23 +844,24 @@ void GlWidget::DrawObjects(bool rightview, bool halfsize)
 
         if (mainWindow->ui->actionBounding_Box->isChecked())
         {
-            if (project->objects()[i]->boundingBoxBuffer.isCreated())
+            const auto boxFound = m_objectBuffers.find(project->objects()[i]->id);
+            if (boxFound != m_objectBuffers.end() && boxFound->box.isCreated())
             {
                 useshader->setUniformValue("albedo",          QVector3D(mcolor[0]/255.0f, mcolor[1]/255.0f, mcolor[2]/255.0f));
                 useshader->setUniformValue("roughness",       static_cast<GLfloat>(1.0f));
                 useshader->setUniformValue("ambientStrength", static_cast<GLfloat>(0.02f));
-                project->objects()[i]->boundingBoxBuffer.bind();
+                boxFound->box.bind();
                 useshader->setAttributeBuffer("vertex", GL_FLOAT, 0, 3, 0);
                 useshader->enableAttributeArray("vertex");
                 useshader->setAttributeBuffer("normal", GL_FLOAT, 12 * 6 * sizeof(GLfloat), 3, 0);
                 useshader->enableAttributeArray("normal");
-                project->objects()[i]->boundingBoxBuffer.release();
+                boxFound->box.release();
                 glfunctions->glDrawArrays(GL_LINES, 0, 24);
             }
         }
         else
         {
-            project->objects()[i]->surfaceBuffers.draw(*useshader, true);
+            drawSurface(project->objects()[i]->id, *useshader, true);
         }
         useshader->release();
     }
@@ -1151,6 +1153,127 @@ double GlWidget::applicationScaleY() const
     return m_applicationScaleY;
 }
 
+/**
+ *
+ * Starts a new surface for an object: groups with no patches yet.
+ *
+ **/
+void GlWidget::setGroups(int objectId, const QVector<qsizetype> &groupStarts)
+{
+    makeCurrent();
+    m_objectBuffers[objectId].surface.setGroups(groupStarts);
+}
+
+/**
+ *
+ * Copies a patch to the graphics card, as the next one of an object's group.
+ *
+ **/
+void GlWidget::addPatch(int objectId, qsizetype group, const SurfacePatch &patch)
+{
+    makeCurrent();
+    m_objectBuffers[objectId].surface.add(group, patch);
+}
+
+/**
+ *
+ * Puts new groups, covering the same slabs, in the place of one of an object's.
+ *
+ **/
+void GlWidget::replaceGroup(int objectId, qsizetype group, const QVector<SlabGroup> &newGroups)
+{
+    makeCurrent();
+    m_objectBuffers[objectId].surface.replaceGroup(group, newGroups);
+}
+
+/**
+ *
+ * Frees an object's surface on the graphics card.
+ *
+ **/
+void GlWidget::clearSurface(int objectId)
+{
+    makeCurrent();
+    const auto found = m_objectBuffers.find(objectId);
+    if (found != m_objectBuffers.end()) found->surface.clear();
+}
+
+/**
+ *
+ * Copies an object's bounding box to the graphics card: the 24 vertices of its 12 lines, then the same again, read
+ * as the normals.
+ *
+ **/
+void GlWidget::setBox(int objectId, const QVector<QVector3D> &lineVertices)
+{
+    makeCurrent();
+    QOpenGLBuffer &box = m_objectBuffers[objectId].box;
+    if (box.isCreated()) box.destroy();
+    box.create();
+    box.setUsagePattern(QOpenGLBuffer::StaticDraw);
+    box.bind();
+    box.allocate(24 * 6 * sizeof(GLfloat));
+    box.write(0, lineVertices.constData(), 12 * 6 * sizeof(GLfloat));
+    box.write(12 * 6 * sizeof(GLfloat), lineVertices.constData(), 12 * 6 * sizeof(GLfloat));
+    box.release();
+}
+
+/**
+ *
+ * Frees an object's bounding box on the graphics card.
+ *
+ **/
+void GlWidget::removeBox(int objectId)
+{
+    makeCurrent();
+    const auto found = m_objectBuffers.find(objectId);
+    if (found != m_objectBuffers.end()) found->box.destroy();
+}
+
+/**
+ *
+ * Frees everything an object has on the graphics card: it is being deleted.
+ *
+ **/
+void GlWidget::forget(int objectId)
+{
+    makeCurrent();
+    m_objectBuffers.remove(objectId);
+}
+
+/**
+ *
+ * An object's surface on the graphics card, or nullptr if it has sent none.
+ *
+ **/
+const SurfaceBuffers *GlWidget::surfaceBuffers(int objectId) const
+{
+    const auto found = m_objectBuffers.constFind(objectId);
+    return found == m_objectBuffers.constEnd() ? nullptr : &found->surface;
+}
+
+/**
+ *
+ * Whether an object's bounding box is on the graphics card.
+ *
+ **/
+bool GlWidget::hasBoxBuffer(int objectId) const
+{
+    const auto found = m_objectBuffers.constFind(objectId);
+    return found != m_objectBuffers.constEnd() && found->box.isCreated();
+}
+
+/**
+ *
+ * Draws an object's surface, if it has one, with a shader program that is already bound (SurfaceBuffers::draw()).
+ *
+ **/
+void GlWidget::drawSurface(int objectId, QOpenGLShaderProgram &program, bool isUsingNormals)
+{
+    const auto found = m_objectBuffers.find(objectId);
+    if (found != m_objectBuffers.end()) found->surface.draw(program, isUsingNormals);
+}
+
 void GlWidget::updateFOV()
 {
     const ProjectPtr project = requireProject();
@@ -1354,7 +1477,7 @@ int GlWidget::pickObject(int mouseX, int mouseY)
         mvMatrix *= project->geometry().globalMatrix;
         pickShaderProgram.setUniformValue("mvpMatrix", pMatrix * mvMatrix);
 
-        project->objects()[i]->surfaceBuffers.draw(pickShaderProgram, false);
+        drawSurface(project->objects()[i]->id, pickShaderProgram, false);
     }
 
     pickShaderProgram.release();
