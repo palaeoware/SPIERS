@@ -412,7 +412,7 @@ void MainWindow::StartTimer_fired()
     {
         //qDebug() << "[Where I'm I?] In StartTimer_fired - file is XML or VAXML";
 
-        VAXML v(*project);
+        VAXML v(*project, *this);
         if (v.readVAXML(project->fileState().fileName))
         {
             QString shortfname = QString(PRODUCTNAME) + "  - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
@@ -433,7 +433,7 @@ void MainWindow::StartTimer_fired()
     {
         //qDebug() << "[Where I'm I?] In StartTimer_fired - file is SPVF";
 
-        VAXML v(*project);
+        VAXML v(*project, *this);
         if (v.readSPVF(project->fileState().fileName))
         {
             QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
@@ -456,7 +456,7 @@ void MainWindow::StartTimer_fired()
 
         QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
         this->setWindowTitle(shortfname);
-        SPVReader reader(*project);
+        SPVReader reader(*project, *this);
         const bool isRead = reader.processFile(project->fileState().fileName);
         showProjectSwitchesInMenus();
         if (!isRead)
@@ -1952,7 +1952,7 @@ void MainWindow::on_actionResurface_Now_triggered()
         {
             if (project->objects()[i]->Dirty)
             {
-                project->objects()[i]->ForceUpdates(ThisObject++, ObjectsRedoing);
+                project->objects()[i]->ForceUpdates(*this, ThisObject++, ObjectsRedoing);
                 UpdateGL();
             }
         }
@@ -2333,7 +2333,7 @@ void MainWindow::on_actionSave_Changes_triggered()
                 ) != QMessageBox::Yes) return;
     }
 
-    SPVWriter w(*project);
+    SPVWriter w(*project, *this);
     w.writeFile(flag);
     project->fileState().isFileDirty = false;
 
@@ -2366,7 +2366,7 @@ void MainWindow::on_actionSave_As_triggered()
     QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
     this->setWindowTitle(shortfname);
 
-    SPVWriter w(*project);
+    SPVWriter w(*project, *this);
     w.writeFile(false);
 
     project->fileState().isFileDirty = false;
@@ -2399,7 +2399,7 @@ void MainWindow::on_actionSave_Presurfaced_triggered()
     QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
     this->setWindowTitle(shortfname);
 
-    SPVWriter w(*project);
+    SPVWriter w(*project, *this);
     w.writeFile(true); //with polydata structures tagged on
 
     project->fileState().containsPresurfaced = true;
@@ -2477,7 +2477,7 @@ void MainWindow::on_actionDXF_triggered()
                 ui->OutputLabelOverall->setText(status);
                 ui->ProgBarOverall->setValue((i * 100) / project->objects().count());
                 //find name
-                count += static_cast<long>(project->objects()[i]->WriteDXFfaces(&dxffile));
+                count += static_cast<long>(project->objects()[i]->WriteDXFfaces(*this, &dxffile));
             }
 
         ui->OutputLabelOverall->setText("DXF export complete");
@@ -2514,7 +2514,7 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
     for (int i = 0; i < project->objects().count(); i++)
         if (!(project->objects()[i]->IsGroup && (project->objects()[i]->Visible || project->options().exportHiddenObjects))) objcount++;
 
-    VAXML v(*project);
+    VAXML v(*project, *this);
     if (v.writeVAXML(project->fileState().fileName, true) == false)
     {
         EnableRenderCommands();
@@ -2540,7 +2540,7 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
             }
             fname2.append(".stl");
 
-            count += static_cast<long>(project->objects()[i]->AppendCompressedFaces(project->fileState().fileName, fname2, &(v.dataout)));
+            count += static_cast<long>(project->objects()[i]->AppendCompressedFaces(*this, project->fileState().fileName, fname2, &(v.dataout)));
         }
 
     ui->OutputLabelOverall->setText("SPVF export complete");
@@ -2580,7 +2580,7 @@ void MainWindow::on_actionSTL_triggered()
 
     //    //qDebug()<<fname;
     //Now write the vaxml file - use current file name - do first to avoid finding problems after long STL export!
-    VAXML v(*project);
+    VAXML v(*project, *this);
     if (v.writeVAXML(project->fileState().fileName, false) == false)
     {
         ui->OutputLabelOverall->setText("VAXML export failed");
@@ -2613,7 +2613,7 @@ void MainWindow::on_actionSTL_triggered()
 
             fname2 = fi.dir().absolutePath() + "/" + fi.baseName() + "_stl/" + fname2;
             // //qDebug()<<"Outputting"<<fname2<<fi.dir().absolutePath() + "/" + fi.baseName() + "_stl";
-            count += static_cast<long>(project->objects()[i]->WriteSTLfaces(fi.dir().absolutePath() + "/" + fi.baseName() + "_stl", fname2));
+            count += static_cast<long>(project->objects()[i]->WriteSTLfaces(*this, fi.dir().absolutePath() + "/" + fi.baseName() + "_stl", fname2));
         }
 
     ui->OutputLabelOverall->setText("VAXML / STL export complete");
@@ -2687,7 +2687,7 @@ void MainWindow::on_actionSave_Memory_triggered()
     const ProjectPtr project = requireProject();
     project->fileState().isFileDirty = true;
     if (ui->actionSave_Memory->isChecked())
-        for (int i = 0; i < project->objects().count(); i++) project->objects()[i]->CompressPolyData(false);
+        for (int i = 0; i < project->objects().count(); i++) project->objects()[i]->CompressPolyData(*this, false);
 }
 
 /**
@@ -2741,7 +2741,7 @@ void MainWindow::on_actionImport_SPV_triggered()
     if (ifname.isNull()) return; //if nothing there, cancel
 
     //OK, we have a file. Try
-    SPVReader r(*project);
+    SPVReader r(*project, *this);
     const bool isRead = r.processFile(ifname);
     showProjectSwitchesInMenus();
     if (!isRead) return;
@@ -2896,7 +2896,7 @@ void MainWindow::on_actionImport_Replacement_triggered()
         if (ifname.isNull()) return; //if nothing there, cancel
 
         //OK, we have a file. Try
-        SPVReader r(*project);
+        SPVReader r(*project, *this);
         int retcode = r.processFileReplacement(ifname, ui->PiecesList->currentRow());
         showProjectSwitchesInMenus();
         if (retcode == -2) QMessageBox::warning(this, "Can't Replace", "Replacement file must contain a single piece only");
@@ -4118,6 +4118,56 @@ void MainWindow::setSpecificLabel(QString t)
 }
 
 /**
+ *
+ * WorkProgress: the label above the upper bar, the whole task's.
+ *
+ **/
+void MainWindow::setOverallLabel(const QString &label)
+{
+    ui->OutputLabelOverall->setText(label);
+}
+
+/**
+ *
+ * WorkProgress: the upper bar, the whole task's.
+ *
+ **/
+void MainWindow::setOverallPercent(int percent)
+{
+    ui->ProgBarOverall->setValue(percent);
+}
+
+/**
+ *
+ * WorkProgress: the label of the current step, shown by the progress timer (showSpecificProgress()).
+ *
+ **/
+void MainWindow::setStepLabel(const QString &label)
+{
+    setSpecificLabel(label);
+}
+
+/**
+ *
+ * WorkProgress: the lower bar, the current step's, shown by the progress timer.
+ *
+ **/
+void MainWindow::setStepPercent(int percent)
+{
+    setSpecificProgress(percent);
+}
+
+/**
+ *
+ * WorkProgress: lets every waiting event through, user input included.
+ *
+ **/
+void MainWindow::keepResponsive()
+{
+    qApp->processEvents();
+}
+
+/**
  * @brief MainWindow::showSpecificProgress
  */
 void MainWindow::showSpecificProgress()
@@ -4626,10 +4676,10 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
         {
             if (project->objects()[i]->Dirty && !project->objects()[i]->IsGroup)
             {
-                MarchingCubes surfacer(*project, project->objects()[i]);
+                MarchingCubes surfacer(*project, *this, project->objects()[i]);
                 surfacer.surfaceObject();
                 project->objects()[i]->MakePolyData();
-                project->objects()[i]->ForceUpdates(objindex, objcount);
+                project->objects()[i]->ForceUpdates(*this, objindex, objcount);
                 objindex++;
                 qApp->processEvents();
             }
@@ -4648,7 +4698,7 @@ void MainWindow::on_actionExport_as_OBJ_triggered()
     {
         if (!obj->IsGroup)
         {
-            obj->GetFinalPolyData();
+            obj->GetFinalPolyData(*this);
             if (obj->finalMesh.vertexCount() > 0)
             {
                 visibleObjects.append(obj);
@@ -4734,10 +4784,10 @@ void MainWindow::on_actionExport_as_FBX_triggered()
         {
             if (project->objects()[i]->Dirty && !project->objects()[i]->IsGroup)
             {
-                MarchingCubes surfacer(*project, project->objects()[i]);
+                MarchingCubes surfacer(*project, *this, project->objects()[i]);
                 surfacer.surfaceObject();
                 project->objects()[i]->MakePolyData();
-                project->objects()[i]->ForceUpdates(objindex, objcount);
+                project->objects()[i]->ForceUpdates(*this, objindex, objcount);
                 objindex++;
                 qApp->processEvents();
             }
@@ -4756,7 +4806,7 @@ void MainWindow::on_actionExport_as_FBX_triggered()
     {
         if (!obj->IsGroup)
         {
-            obj->GetFinalPolyData();
+            obj->GetFinalPolyData(*this);
             if (obj->finalMesh.vertexCount() > 0)
             {
                 visibleObjects.append(obj);
@@ -4844,10 +4894,10 @@ void MainWindow::on_actionExport_as_Blend_triggered()
         {
             if (project->objects()[i]->Dirty && !project->objects()[i]->IsGroup)
             {
-                MarchingCubes surfacer(*project, project->objects()[i]);
+                MarchingCubes surfacer(*project, *this, project->objects()[i]);
                 surfacer.surfaceObject();
                 project->objects()[i]->MakePolyData();
-                project->objects()[i]->ForceUpdates(objindex, objcount);
+                project->objects()[i]->ForceUpdates(*this, objindex, objcount);
                 objindex++;
                 qApp->processEvents();
             }
@@ -4866,7 +4916,7 @@ void MainWindow::on_actionExport_as_Blend_triggered()
     {
         if (!obj->IsGroup)
         {
-            obj->GetFinalPolyData();
+            obj->GetFinalPolyData(*this);
             if (obj->finalMesh.vertexCount() > 0)
             {
                 visibleObjects.append(obj);

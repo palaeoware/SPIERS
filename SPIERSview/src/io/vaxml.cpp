@@ -26,6 +26,7 @@
 #include <QBuffer>
 
 #include "io/vaxml.h"
+#include "app/workprogress.h"
 #include "project/svobject.h"
 #include "project/spv.h"
 #include "app/globals.h"
@@ -213,8 +214,8 @@ static MeshData loadSTL(const QString &filepath)
 /**
  * @brief VAXML::VAXML
  */
-VAXML::VAXML(Project &project)
-    : m_project(project)
+VAXML::VAXML(Project &project, WorkProgress &progress)
+    : m_project(project), m_progress(progress)
 {
     //set defaults
     version = 1; //default to v1, where export didn't even export a version (doh!)
@@ -595,8 +596,8 @@ bool VAXML::readSPVF(QString fname)
     //Now attempt to read all the STLs.
     QList<MeshData> localPolyData;
 
-    mainWindow->setSpecificLabel("Setting up objects");
-    qApp->processEvents();
+    m_progress.setStepLabel("Setting up objects");
+    m_progress.keepResponsive();
 
     double f = 0.0;
     //Now read all the STL stuff
@@ -643,8 +644,8 @@ bool VAXML::readSPVF(QString fname)
 
         localPolyData.append(mesh);
         f += (100.0 / objects.count());
-        mainWindow->setSpecificProgress(static_cast<int>(f / static_cast<double>(2.0)));
-        qApp->processEvents();
+        m_progress.setStepPercent(static_cast<int>(f / static_cast<double>(2.0)));
+        m_progress.keepResponsive();
     }
 
 
@@ -713,10 +714,10 @@ bool VAXML::readSPVF(QString fname)
     for (int i = 0; i < objects.count(); i++)
     {
         SVObject *svo = m_project.objects()[(i + firstrealobj)];
-        svo->MakeDlists();
+        svo->MakeDlists(m_progress);
         mainWindow->UpdateGL();
         f += (100.0 / objects.count());
-        mainWindow->ui->ProgBarOverall->setValue(50 + static_cast<int>(f / static_cast<double>(2.0)));
+        m_progress.setOverallPercent(50 + static_cast<int>(f / static_cast<double>(2.0)));
     }
 
     return true;
@@ -1118,8 +1119,8 @@ bool VAXML::readVAXML(QString fname)
     //Now attempt to read all the STL/PLYs.
     QList<MeshData> localPolyData;
 
-    mainWindow->ui->OutputLabelOverall->setText("Importing objects");
-    qApp->processEvents();
+    m_progress.setOverallLabel("Importing objects");
+    m_progress.keepResponsive();
 
     double f = 0.0;
     foreach (VAXMLObject *o, objects)
@@ -1132,7 +1133,7 @@ bool VAXML::readVAXML(QString fname)
             else
             {
                 //File not there - let's download it!
-                mainWindow->setSpecificLabel("Downloading " + o->file);
+                m_progress.setStepLabel("Downloading " + o->file);
 
                 //make path if needbe
                 QDir d;
@@ -1143,7 +1144,7 @@ bool VAXML::readVAXML(QString fname)
                 netModule.doDownload(o->url, fpath + "/" + o->file, mainWindow->ui->ProgBarSpecific);
                 do
                 {
-                    qApp->processEvents();
+                    m_progress.keepResponsive();
                 }
                 while (netModule.downloadDone == false && netModule.downloadError == false);
                 if (netModule.downloadError) return xmlError("Problem downloading referenced file '" + file.fileName() + "' from URL " + o->url);
@@ -1151,8 +1152,8 @@ bool VAXML::readVAXML(QString fname)
         }
 
         // File is available now
-        mainWindow->setSpecificLabel("");
-        qApp->processEvents();
+        m_progress.setStepLabel("");
+        m_progress.keepResponsive();
 
         //Is this stl or ply?
         if (QString(o->file.right(4)).toUpper() == QString(".stl").toUpper())
@@ -1163,8 +1164,8 @@ bool VAXML::readVAXML(QString fname)
             //MeshData mesh = loadSTL(fpath + "/" + o->file);
             localPolyData.append(mesh);
             f += (100.0 / objects.count());
-            mainWindow->ui->ProgBarOverall->setValue(static_cast<int>(f / static_cast<double>(2.0)));
-            qApp->processEvents();
+            m_progress.setOverallPercent(static_cast<int>(f / static_cast<double>(2.0)));
+            m_progress.keepResponsive();
 
             //now add some bytes from the STL to the hash - pick 50 bytes scattered through file.
             QFile stlfile((fpath + "/" + o->file).toLatin1());
@@ -1185,8 +1186,8 @@ bool VAXML::readVAXML(QString fname)
             xmlError("File '" + o->file + "' is PLY format, which is no longer supported. Please convert to STL.");
             localPolyData.append(MeshData());
             f += (100.0 / objects.count());
-            mainWindow->ui->ProgBarOverall->setValue(static_cast<int>(f / static_cast<double>(2.0)));
-            qApp->processEvents();
+            m_progress.setOverallPercent(static_cast<int>(f / static_cast<double>(2.0)));
+            m_progress.keepResponsive();
         }
         else xmlError("File '" + file.fileName() + "' is not STL or PLY format");
     }
@@ -1268,10 +1269,10 @@ bool VAXML::readVAXML(QString fname)
         if (i == 0) m_project.geometry().isFirstObject = true;
         else m_project.geometry().isFirstObject = false;
         SVObject *svo = m_project.objects()[(i + firstrealobj)];
-        svo->MakeDlists();
+        svo->MakeDlists(m_progress);
         mainWindow->UpdateGL();
         f += (100.0 / objects.count());
-        mainWindow->ui->ProgBarOverall->setValue(50 + static_cast<int>(f / static_cast<double>(2.0)));
+        m_progress.setOverallPercent(50 + static_cast<int>(f / static_cast<double>(2.0)));
     }
 
     //qDebug()<<"Final ` box is "<<minX<<maxX<<minY<<maxY<<minZ<<maxZ;

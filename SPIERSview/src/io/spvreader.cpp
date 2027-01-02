@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 #include "io/spvreader.h"
+#include "app/workprogress.h"
 #include <stdio.h>
 #include <string.h>
 #include <QMessageBox>
@@ -41,8 +42,8 @@
 /**
  * @brief SPVReader::SPVReader
  */
-SPVReader::SPVReader(Project &project)
-    : m_project(project)
+SPVReader::SPVReader(Project &project, WorkProgress &progress)
+    : m_project(project), m_progress(progress)
 {
     m_isOpeningPart = false;
     replaceIndex = -1;
@@ -549,11 +550,11 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
     {
         QString status;
         status = QString::asprintf("Processing object %d of %d", m + 1, items);
-        mainWindow->ui->OutputLabelOverall->setText(status);
-        mainWindow->ui->ProgBarOverall->setValue((m * 100) / items);
+        m_progress.setOverallLabel(status);
+        m_progress.setOverallPercent((m * 100) / items);
 
-        mainWindow->setSpecificLabel("Preprocessing Data");
-        qApp->processEvents();
+        m_progress.setStepLabel("Preprocessing Data");
+        m_progress.keepResponsive();
 
         SVObject *thisobj = thisspv->ComponentObjects[m];
 
@@ -575,8 +576,8 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
 
             for (int p = 0; p < pieces; p++)
             {
-                mainWindow->setSpecificProgress((p * 100) / pieces);
-                if (p % 10 == 0) qApp->processEvents();
+                m_progress.setStepPercent((p * 100) / pieces);
+                if (p % 10 == 0) m_progress.keepResponsive();
                 if (p >= filesused - 2 && feof(file)) break; // the file is cut short: every slice has its blank
 
                 if (p % (filesused - 2) == 0) SlicePointer = 1; // reached a restart from merge
@@ -682,12 +683,12 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
         else TrigCount = 0;
 
         //Make isosurface
-        MarchingCubes surfacer(m_project, thisobj); //create surfacer object
+        MarchingCubes surfacer(m_project, m_progress, thisobj); //create surfacer object
         surfacer.surfaceObject();
 
         //Next job - do isosurface stretching and convert into VTK format
         thisobj->MakePolyData();
-        thisobj->ForceUpdates(-1, -1);
+        thisobj->ForceUpdates(m_progress, -1, -1);
         mainWindow->UpdateGL();
         fixKeyCodeData();
         mainWindow->RefreshObjects();
@@ -703,9 +704,9 @@ void SPVReader::version5Below(QString filename, float *passedMatrix = nullptr)
     for (int i = 0; i < m_project.objects().count(); i++) ttrig += m_project.objects()[i]->Triangles;
     QString status;
     status = QString::asprintf("Completed");
-    mainWindow->ui->OutputLabelOverall->setText(status);
-    mainWindow->ui->ProgBarOverall->setValue(100);
-    qApp->processEvents();
+    m_progress.setOverallLabel(status);
+    m_progress.setOverallPercent(100);
+    m_progress.keepResponsive();
 
     // Now back at end with all data stored for later writing.
     // Attempt to read arrays - expect errors - these will indicate that they weren't there!
@@ -902,9 +903,9 @@ void SPVReader::version6Plus(QString filename)
 
     // qDebug() << "[Where I'm I?] In version6Plus | Reading file... | spvcount = " << spvcount;
 
-    mainWindow->setSpecificLabel("Reading file...");
-    mainWindow->setSpecificProgress(0);
-    qApp->processEvents();
+    m_progress.setStepLabel("Reading file...");
+    m_progress.setStepPercent(0);
+    m_progress.keepResponsive();
 
     // For loop - for each
     for (int spv_i = 0; spv_i < spvcount; spv_i++) //for each spv
@@ -1065,8 +1066,8 @@ void SPVReader::version6Plus(QString filename)
         {
             SVObject *o = thisspv->ComponentObjects[i];
 
-            mainWindow->setSpecificLabel("Preprocessing Data");
-            qApp->processEvents();
+            m_progress.setStepLabel("Preprocessing Data");
+            m_progress.keepResponsive();
             if (!(o->IsGroup))
             {
 
@@ -1093,8 +1094,8 @@ void SPVReader::version6Plus(QString filename)
                     for (int j = 0; j < pieces; j++)
                     {
 
-                        mainWindow->setSpecificProgress((j * 100) / pieces);
-                        if (j % 10 == 0) qApp->processEvents();
+                        m_progress.setStepPercent((j * 100) / pieces);
+                        if (j % 10 == 0) m_progress.keepResponsive();
                         if (j >= thisspv->kDim - 2 && in.status() != QDataStream::Ok) break; // the file is cut short: every slice has its blank
 
                         if (j % (thisspv->kDim - 2) == 0) ThisSlice = 1; // reached a restart from merge
@@ -1327,11 +1328,11 @@ void SPVReader::version6Plus(QString filename)
             //qDebug() << "Processing...'" << SVObjects[i]->Name << "', " << icount << " of " << items;
             ts << "Processing '" << m_project.objects()[i]->Name << "', " << icount << " of " << items;
 
-            mainWindow->ui->OutputLabelOverall->setText(status);
-            mainWindow->ui->ProgBarOverall->setValue((icount++ * 100) / items);
+            m_progress.setOverallLabel(status);
+            m_progress.setOverallPercent((icount++ * 100) / items);
             if (m_project.objects()[i]->SurfaceMe)
             {
-                MarchingCubes surfacer(m_project, m_project.objects()[i]); //create surfacer object
+                MarchingCubes surfacer(m_project, m_progress, m_project.objects()[i]); //create surfacer object
 
                 unsigned char *fullarray = nullptr;
                 if (m_project.objects()[i]->AllSlicesCompressed)
@@ -1374,7 +1375,7 @@ void SPVReader::version6Plus(QString filename)
             }
 
             //Next job - do isosurface stretching and convert into VTK format
-            m_project.objects()[i]->ForceUpdates(-1, -1);
+            m_project.objects()[i]->ForceUpdates(m_progress, -1, -1);
             mainWindow->UpdateGL();
         }
     }
@@ -1385,8 +1386,8 @@ void SPVReader::version6Plus(QString filename)
 
     //qDebug() << "[Where I'm I?] In version6Plus - Completed " << (ttrig / 1000);
     QString status = QString("Completed");
-    mainWindow->ui->OutputLabelOverall->setText(status);
-    mainWindow->ui->ProgBarOverall->setValue(100);
+    m_progress.setOverallLabel(status);
+    m_progress.setOverallPercent(100);
 
     //qDebug() << "[Where I'm I?] In version6Plus calling UpdateGL() at function end.";
     mainWindow->UpdateGL();

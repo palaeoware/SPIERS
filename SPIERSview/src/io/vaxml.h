@@ -30,6 +30,7 @@
 #include "io/vaxmlobject.h"
 
 class Project;
+class WorkProgress;
 
 /**
  * @brief The VAXML class
@@ -38,7 +39,7 @@ class Project;
 class VAXML
 {
 public:
-    explicit VAXML(Project &project);
+    VAXML(Project &project, WorkProgress &progress);
 
 
     //header info
@@ -71,6 +72,7 @@ private:
     QString encode(QString text);
 
     Project &m_project;
+    WorkProgress &m_progress; /// Where the work shows its progress
 };
 
 #endif // VAXML_H

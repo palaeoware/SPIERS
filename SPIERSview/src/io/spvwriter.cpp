@@ -18,6 +18,7 @@
 #include <QMessageBox>
 
 #include "io/spvwriter.h"
+#include "app/workprogress.h"
 #include "app/globals.h"
 #include "io/vaxml.h"
 #include "project/svobject.h"
@@ -29,8 +30,8 @@
 /**
  * @brief SPVWriter::SPVWriter
  */
-SPVWriter::SPVWriter(Project &project)
-    : m_project(project)
+SPVWriter::SPVWriter(Project &project, WorkProgress &progress)
+    : m_project(project), m_progress(progress)
 {
 }
 
@@ -56,7 +57,7 @@ void SPVWriter::writeFinalised()
         return;
     }
 
-    VAXML v(m_project);
+    VAXML v(m_project, m_progress);
     if (v.writeVAXML(m_project.fileState().fileName, true) == false) return;
 
     //Add the STLs
@@ -205,7 +206,7 @@ void SPVWriter::writeSPV(bool withPolydata)
                 }
                 //and now optionally write the polydata object too
                 out << withPolydata;
-                if (withPolydata) o->WritePD(&OutputFile);
+                if (withPolydata) o->WritePD(m_progress, &OutputFile);
             }
         }
 

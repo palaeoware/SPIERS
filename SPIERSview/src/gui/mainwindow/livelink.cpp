@@ -203,7 +203,7 @@ bool LiveLink::load(const LinkLoad &message)
     };
 
     SPV *piece = nullptr;
-    SPVReader reader(*project);
+    SPVReader reader(*project, *m_window);
     reader.objectsMade = [&](SPV *made)
     {
         // Before they are surfaced, so that filters are in at once
@@ -279,7 +279,7 @@ bool LiveLink::applySlices(const LinkSlices &message)
     // An object with filters is surfaced whole, which processes events: nothing may be deleted or opened meanwhile
     const bool isSlow = std::any_of(changed.cbegin(), changed.cend(), [](const SVObject *object) { return !object->isDrawnFromSlabs(); });
     if (isSlow) m_window->DisableRenderCommands();
-    for (SVObject *object : changed) if (project->objects().contains(object)) object->applyQueuedSlices();
+    for (SVObject *object : changed) if (project->objects().contains(object)) object->applyQueuedSlices(*m_window);
     if (isSlow) m_window->EnableRenderCommands();
     m_window->UpdateGL();
     return isAllUsed;

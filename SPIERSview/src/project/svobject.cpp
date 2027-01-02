@@ -16,6 +16,7 @@
  */
 #include "project/svobject.h"
 #include "project/project.h"
+#include "app/workprogress.h"
 #include "project/surfaceuploads.h"
 #include "app/globals.h"
 #include "project/spv.h"
@@ -122,28 +123,28 @@ void SVObject::ResetMatrix()
 /**
  * @brief SVObject::ForceUpdates
  */
-void SVObject::ForceUpdates(int thisobj, int totalobj)
+void SVObject::ForceUpdates(WorkProgress &progress, int thisobj, int totalobj)
 {
     if (thisobj >= 0)
     {
         QString status = QString("Reprocessing %1 of %2").arg(thisobj + 1).arg(totalobj);
-        mainWindow->ui->OutputLabelOverall->setText(status);
+        progress.setOverallLabel(status);
         if (totalobj == 0)
-            mainWindow->ui->ProgBarOverall->setValue(100);
+            progress.setOverallPercent(100);
         else
-            mainWindow->ui->ProgBarOverall->setValue((thisobj * 100) / totalobj);
+            progress.setOverallPercent((thisobj * 100) / totalobj);
     }
-    MakeDlists();
-    CompressPolyData(false);
+    MakeDlists(progress);
+    CompressPolyData(progress, false);
 }
 
 /**
  * @brief SVObject::GetFinalPolyData
  * Makes finalMesh, the surface as shown, for an export. Free it afterwards.
  */
-void SVObject::GetFinalPolyData()
+void SVObject::GetFinalPolyData(WorkProgress &progress)
 {
-    finalMesh = makeFinalMesh();
+    finalMesh = makeFinalMesh(progress);
 }
 
 /**
@@ -172,11 +173,11 @@ SurfacePatches::VertexPlacer SVObject::vertexPlacer() const
  * @brief SVObject::makeFinalMesh
  * @return the surface as shown: islands removed, smoothed and reduced as the object's settings say
  */
-MeshData SVObject::makeFinalMesh()
+MeshData SVObject::makeFinalMesh(WorkProgress &progress)
 {
     if (IsGroup) return MeshData();
 
-    if (polyDataCompressed) UnCompressPolyData();
+    if (polyDataCompressed) UnCompressPolyData(progress);
 
     MeshData mesh = unfilteredMesh();
 
@@ -189,26 +190,26 @@ MeshData SVObject::makeFinalMesh()
     {
         MeshAdjacency adj;
         adj.build(mesh);
-        mainWindow->setSpecificLabel("Smoothing");
-        mainWindow->setSpecificProgress(0);
-        qApp->processEvents();
+        progress.setStepLabel("Smoothing");
+        progress.setStepPercent(0);
+        progress.keepResponsive();
         mesh = MeshFilters::smooth(mesh, adj, Smoothing,
-                                   [](int pass, int total) {
-                                       mainWindow->setSpecificProgress((pass * 100) / total);
-                                       qApp->processEvents();
+                                   [&progress](int pass, int total) {
+                                       progress.setStepPercent((pass * 100) / total);
+                                       progress.keepResponsive();
                                    });
     }
 
     if (Resample != 100)
     {
-        mainWindow->setSpecificLabel("Simplifying Object");
-        mainWindow->setSpecificProgress(0);
-        qApp->processEvents();
+        progress.setStepLabel("Simplifying Object");
+        progress.setStepPercent(0);
+        progress.keepResponsive();
         int effectiveResampleType = m_project.options().quadricFidelityReduction ? 1 : ResampleType;
         mesh = MeshFilters::decimate(mesh, Resample, effectiveResampleType,
-                                     [](int current, int total) {
-                                         mainWindow->setSpecificProgress((current * 100) / total);
-                                         qApp->processEvents();
+                                     [&progress](int current, int total) {
+                                         progress.setStepPercent((current * 100) / total);
+                                         progress.keepResponsive();
                                      });
     }
 
@@ -287,7 +288,7 @@ void SVObject::showBounds(const double *limits)
 /**
  * @brief SVObject::MakeVBOs
  */
-void SVObject::MakeVBOs()
+void SVObject::MakeVBOs(WorkProgress &progress)
 {
     if (isSurfacing || IsGroup) return;
     isSurfacing = true;
@@ -302,7 +303,7 @@ void SVObject::MakeVBOs()
     const QVector<qsizetype> slabStarts = hasGroups ? SurfacePatches::slabTriangleStarts(surfaceSlabs, 0, surfaceSlabs.size()) : QVector<qsizetype>();
     const QVector<qsizetype> groupStarts = hasGroups ? SurfacePatches::groupStarts(surfaceSlabs, 0, surfaceSlabs.size(), TRIANGLES_PER_PATCH) : QVector<qsizetype>({0, 0});
 
-    const MeshData mesh = makeFinalMesh();
+    const MeshData mesh = makeFinalMesh(progress);
 
     // Compute bounding box from mesh vertices
     double d[6] = {
@@ -329,12 +330,12 @@ void SVObject::MakeVBOs()
     int tcount = mesh.triangleCount();
     Triangles = tcount;
 
-    mainWindow->setSpecificLabel("Calculating Normals");
-    qApp->processEvents();
+    progress.setStepLabel("Calculating Normals");
+    progress.keepResponsive();
     const QVector<float> normals = SurfacePatches::vertexNormals(mesh.vertices, mesh.triangles);
 
-    mainWindow->setSpecificLabel("Creating VBO objects");
-    qApp->processEvents();
+    progress.setStepLabel("Creating VBO objects");
+    progress.keepResponsive();
 
     const QVector<qsizetype> starts = SurfacePatches::patchStarts(tcount, slabStarts, TRIANGLES_PER_PATCH);
     if (SurfaceUploads *uploads = m_project.surfaceUploads()) uploads->setGroups(id, groupStarts);
@@ -362,13 +363,13 @@ void SVObject::MakeVBOs()
             drawnLayout.add(group, patches.at(i));
         }
 
-        mainWindow->setSpecificProgress(static_cast<int>((first * 100) / patchCount));
-        qApp->processEvents();
+        progress.setStepPercent(static_cast<int>((first * 100) / patchCount));
+        progress.keepResponsive();
     }
 
-    mainWindow->setSpecificLabel("Completed");
-    mainWindow->setSpecificProgress(100);
-    qApp->processEvents();
+    progress.setStepLabel("Completed");
+    progress.setStepPercent(100);
+    progress.keepResponsive();
 
     Dirty = false;
     m_project.triangleCounts().modelKTr -= object_ktr;
@@ -419,7 +420,7 @@ bool SVObject::queueSlice(int slice, CompressedSlice *newSlice)
  * shown without filters, otherwise all of it (which processes events). Not to be called while the object is being surfaced,
  * filtered, saved or exported: leave the slices waiting until that is done. Called again while it is at work, it does nothing.
  */
-void SVObject::applyQueuedSlices()
+void SVObject::applyQueuedSlices(WorkProgress &progress)
 {
     if (isSurfacing || isApplyingSlices) return;
     isApplyingSlices = true;
@@ -448,11 +449,11 @@ void SVObject::applyQueuedSlices()
         return;
     }
 
-    MarchingCubes surfacer(m_project, this);
+    MarchingCubes surfacer(m_project, progress, this);
     surfacer.surfaceObject();
     MakePolyData();
     donebox = false;
-    ForceUpdates(-1, -1);
+    ForceUpdates(progress, -1, -1);
 }
 
 /**
@@ -581,15 +582,15 @@ void SVObject::setMesh(const MeshData &mesh)
 /**
  * @brief SVObject::MakeDlists
  */
-void SVObject::MakeDlists()
+void SVObject::MakeDlists(WorkProgress &progress)
 {
-    return MakeVBOs();
+    return MakeVBOs(progress);
 }
 
 /**
  * @brief SVObject::CompressPolyData
  */
-void SVObject::CompressPolyData(bool flag)
+void SVObject::CompressPolyData(WorkProgress &progress, bool flag)
 {
     if (IsGroup) return;
     if (m_project.fileState().isVaxmlMode) return;
@@ -606,9 +607,9 @@ void SVObject::CompressPolyData(bool flag)
     // Take the surface before processing events: another save started meanwhile may leave it only compressed
     const MeshData mesh = unfilteredMesh();
 
-    mainWindow->setSpecificLabel("Compressing...");
-    mainWindow->setSpecificProgress(0);
-    qApp->processEvents();
+    progress.setStepLabel("Compressing...");
+    progress.setStepPercent(0);
+    progress.keepResponsive();
 
     QByteArray outdata;
     QDataStream out(&outdata, QIODevice::WriteOnly);
@@ -639,9 +640,9 @@ void SVObject::CompressPolyData(bool flag)
     compressedPolyData.squeeze();
     if (m_project.options().saveMemory) keepOnlyCompressed();
 
-    mainWindow->setSpecificLabel("Completed");
-    mainWindow->setSpecificProgress(100);
-    qApp->processEvents();
+    progress.setStepLabel("Completed");
+    progress.setStepPercent(100);
+    progress.keepResponsive();
 }
 
 /**
@@ -658,14 +659,14 @@ void SVObject::keepOnlyCompressed()
 /**
  * @brief SVObject::UnCompressPolyData
  */
-void SVObject::UnCompressPolyData()
+void SVObject::UnCompressPolyData(WorkProgress &progress)
 {
     if (polyDataCompressed == false) return;
     if (m_project.fileState().isVaxmlMode) return;
 
-    mainWindow->setSpecificLabel("Decompressing...");
-    mainWindow->setSpecificProgress(0);
-    qApp->processEvents();
+    progress.setStepLabel("Decompressing...");
+    progress.setStepPercent(0);
+    progress.keepResponsive();
 
     localMesh.clear();
     surfaceSlabs = QVector<SurfaceSlab>();
@@ -700,16 +701,16 @@ void SVObject::UnCompressPolyData()
     polyDataCompressed = false;
     compressedPolyData.squeeze();
 
-    mainWindow->setSpecificProgress(100);
-    qApp->processEvents();
+    progress.setStepPercent(100);
+    progress.keepResponsive();
 }
 
 /**
  * @brief SVObject::WritePD
  */
-void SVObject::WritePD(QFile *outfile)
+void SVObject::WritePD(WorkProgress &progress, QFile *outfile)
 {
-    if (polyDataCompressed == false) CompressPolyData(true);
+    if (polyDataCompressed == false) CompressPolyData(progress, true);
 
     QDataStream out(outfile);
     out.setByteOrder(QDataStream::LittleEndian);
@@ -774,7 +775,7 @@ QString SVObject::DoMatrixDXFoutput(int v, float x, float y, float z)
 /**
  * @brief SVObject::WriteDXFfaces
  */
-int SVObject::WriteDXFfaces(QFile *outfile)
+int SVObject::WriteDXFfaces(WorkProgress &progress, QFile *outfile)
 {
     QTextStream dxf(outfile);
     QString header, name;
@@ -787,13 +788,13 @@ int SVObject::WriteDXFfaces(QFile *outfile)
     name = Name.isEmpty() ? QString("%1").arg(ocount) : Name;
     ts << "0\n3DFACE\n8\n" << name.toLatin1() << "\n62\n" << ocount << "\n";
 
-    const MeshData mesh = makeFinalMesh();
+    const MeshData mesh = makeFinalMesh(progress);
 
     int tcount = mesh.triangleCount();
     Triangles = tcount;
 
-    mainWindow->setSpecificLabel("Creating DXF object");
-    qApp->processEvents();
+    progress.setStepLabel("Creating DXF object");
+    progress.keepResponsive();
 
     int count = 0;
     for (int i = 0; i < tcount; i++)
@@ -814,22 +815,22 @@ int SVObject::WriteDXFfaces(QFile *outfile)
         }
         if (++count > 1000)
         {
-            mainWindow->setSpecificProgress((i * 100) / tcount);
-            qApp->processEvents();
+            progress.setStepPercent((i * 100) / tcount);
+            progress.keepResponsive();
             count = 0;
         }
     }
 
-    mainWindow->setSpecificLabel("Completed");
-    mainWindow->setSpecificProgress(100);
-    qApp->processEvents();
+    progress.setStepLabel("Completed");
+    progress.setStepPercent(100);
+    progress.keepResponsive();
     return tcount;
 }
 
 /**
  * @brief SVObject::AppendCompressedFaces
  */
-int SVObject::AppendCompressedFaces(QString mainfile, QString internalfile, QDataStream *main)
+int SVObject::AppendCompressedFaces(WorkProgress &progress, QString mainfile, QString internalfile, QDataStream *main)
 {
     Q_UNUSED(mainfile)
     Q_UNUSED(internalfile)
@@ -837,15 +838,15 @@ int SVObject::AppendCompressedFaces(QString mainfile, QString internalfile, QDat
     QByteArray b;
     QDataStream stl(&b, QIODevice::WriteOnly);
 
-    const MeshData mesh = makeFinalMesh();
+    const MeshData mesh = makeFinalMesh(progress);
 
     float *M = matrix;
     int tcount = mesh.triangleCount();
     int vcount = mesh.vertexCount();
     Triangles = tcount;
 
-    mainWindow->setSpecificLabel("Creating object");
-    qApp->processEvents();
+    progress.setStepLabel("Creating object");
+    progress.keepResponsive();
 
     stl << vcount;
     for (int i = 0; i < vcount; i++)
@@ -875,7 +876,7 @@ int SVObject::AppendCompressedFaces(QString mainfile, QString internalfile, QDat
 /**
  * @brief SVObject::WriteSTLfaces
  */
-int SVObject::WriteSTLfaces(QDir stldir, QString fname)
+int SVObject::WriteSTLfaces(WorkProgress &progress, QDir stldir, QString fname)
 {
     Q_UNUSED(stldir)
 
@@ -887,7 +888,7 @@ int SVObject::WriteSTLfaces(QDir stldir, QString fname)
 
     for (int i = 0; i < 80; i++) stl << static_cast<unsigned char>(0);
 
-    const MeshData mesh = makeFinalMesh();
+    const MeshData mesh = makeFinalMesh(progress);
 
     QMatrix4x4 thematrix(matrix);
     float *M = thematrix.data();
@@ -895,8 +896,8 @@ int SVObject::WriteSTLfaces(QDir stldir, QString fname)
     int tcount = mesh.triangleCount();
     Triangles = tcount;
 
-    mainWindow->setSpecificLabel("Creating STL object");
-    qApp->processEvents();
+    progress.setStepLabel("Creating STL object");
+    progress.keepResponsive();
 
     stl << tcount;
     float szero = 0;
@@ -924,16 +925,16 @@ int SVObject::WriteSTLfaces(QDir stldir, QString fname)
         }
         if (++count > 1000)
         {
-            mainWindow->setSpecificProgress((i * 100) / tcount);
-            qApp->processEvents();
+            progress.setStepPercent((i * 100) / tcount);
+            progress.keepResponsive();
             count = 0;
         }
         stl << static_cast<unsigned char>(0) << static_cast<unsigned char>(0);
     }
 
-    mainWindow->setSpecificLabel("Complete");
-    mainWindow->setSpecificProgress(100);
-    qApp->processEvents();
+    progress.setStepLabel("Complete");
+    progress.setStepPercent(100);
+    progress.keepResponsive();
     return tcount;
 }
 

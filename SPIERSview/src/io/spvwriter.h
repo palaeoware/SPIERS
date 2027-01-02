@@ -20,16 +20,18 @@
 
 
 class Project;
+class WorkProgress;
 
 class SPVWriter
 {
 public:
-    explicit SPVWriter(Project &project);
+    SPVWriter(Project &project, WorkProgress &progress);
     void writeFile(bool);
     void writeFinalised();
 
 private:
     Project &m_project;
+    WorkProgress &m_progress; /// Where the work shows its progress
 
     void writeSPV(bool withPolydata);
 };

@@ -43,6 +43,7 @@ class Project;
 /**
  * @brief The SVObject class
  */
+class WorkProgress;
 class SVObject
 {
 
@@ -52,22 +53,22 @@ public:
 
     const int id; /// Run-time number from Project::newObjectId(), never reused in a project: the view keys its buffers by it
     void MakePolyData();
-    void WritePD(QFile *outfile);
+    void WritePD(WorkProgress &progress, QFile *outfile);
     bool ReadPD(QFile *infile);
-    int WriteDXFfaces(QFile *outfile);
-    int WriteSTLfaces(QDir stldir, QString fname);
-    void UnCompressPolyData();
-    void CompressPolyData(bool flag);
-    void ForceUpdates(int, int);
+    int WriteDXFfaces(WorkProgress &progress, QFile *outfile);
+    int WriteSTLfaces(WorkProgress &progress, QDir stldir, QString fname);
+    void UnCompressPolyData(WorkProgress &progress);
+    void CompressPolyData(WorkProgress &progress, bool flag);
+    void ForceUpdates(WorkProgress &progress, int thisobj, int totalobj);
     int Parent();
-    void MakeDlists();
-    int AppendCompressedFaces(QString mainfile, QString internalfile, QDataStream *out);
-    void MakeVBOs();
+    void MakeDlists(WorkProgress &progress);
+    int AppendCompressedFaces(WorkProgress &progress, QString mainfile, QString internalfile, QDataStream *main);
+    void MakeVBOs(WorkProgress &progress);
     void setMesh(const MeshData &mesh); // used by vaxml.cpp to inject imported geometry
     void ResetMatrix();
     SliceSurfacer::SliceLoader sliceLoader() const;
     bool queueSlice(int slice, CompressedSlice *newSlice);
-    void applyQueuedSlices();
+    void applyQueuedSlices(WorkProgress &progress);
 
     int Index;
     QString Name;
@@ -121,7 +122,7 @@ public:
     MeshData localMesh;   // surface, before filters, of an object with no surfaceSlabs: imported, stored in the file, or from an old one
     MeshData finalMesh;   // surface after filters, for the OBJ, FBX and Blender exports only: GetFinalPolyData() makes it
 
-    void GetFinalPolyData();
+    void GetFinalPolyData(WorkProgress &progress);
 
     bool isDrawnFromSlabs() const;
     void clearDrawnSurface();
@@ -130,7 +131,7 @@ private:
     Project &m_project; /// The project whose object it is
     MeshData unfilteredMesh() const;
     void keepOnlyCompressed();
-    MeshData makeFinalMesh();
+    MeshData makeFinalMesh(WorkProgress &progress);
     SurfacePatches::VertexPlacer vertexPlacer() const;
     void updateSurface(const QVector<int> &changedSlices);
     void showBounds(const double *limits);

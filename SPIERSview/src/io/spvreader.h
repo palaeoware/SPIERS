@@ -26,6 +26,7 @@
 
 class CompressedSlice;
 class Project;
+class WorkProgress;
 class QDataStream;
 class SPV;
 class SVObject;
@@ -36,7 +37,7 @@ class SVObject;
 class SPVReader
 {
 public:
-    explicit SPVReader(Project &project);
+    SPVReader(Project &project, WorkProgress &progress);
     bool processFile(QString filename);
     int processFileReplacement(QString filename, int spvIndex);
 
@@ -45,6 +46,7 @@ public:
 
 private:
     Project &m_project;
+    WorkProgress &m_progress; /// Where the work shows its progress
     bool m_isOpeningPart; /// The file is cut short and the user chose to open what is there
     int replaceIndex;
     QString currentFilename;

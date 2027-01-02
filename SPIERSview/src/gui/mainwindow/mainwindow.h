@@ -26,6 +26,7 @@
 #include <QShortcut>
 #include <QElapsedTimer>
 
+#include "app/workprogress.h"
 #include "gui/views/gl3widget.h"
 #include "gui/views/fullscreenwindow.h"
 
@@ -40,7 +41,7 @@ namespace Ui {
 class MainWindow;
 }
 
-class MainWindow : public QMainWindow
+class MainWindow : public QMainWindow, public WorkProgress
 {
     Q_OBJECT
 
@@ -63,6 +64,13 @@ public:
     void setSamples(int i);
     void setSpecificProgress(int p);
     void setSpecificLabel(QString t);
+
+    // WorkProgress: the bars and labels at the foot of the window
+    void setOverallLabel(const QString &label) override;
+    void setOverallPercent(int percent) override;
+    void setStepLabel(const QString &label) override;
+    void setStepPercent(int percent) override;
+    void keepResponsive() override;
     void updateScreenRatio();
     void setStartupArguments(const QString &fileName, const QString &linkName);
     QString linkName() const;

@@ -23,6 +23,7 @@
 #include <QTextStream>
 
 #include "surfacing/marchingcubes.h"
+#include "app/workprogress.h"
 #include "project/compressedslice.h"
 #include "project/project.h"
 #include "app/globals.h"
@@ -68,7 +69,7 @@
  *      Proceedings of the 6th conference on Visualization '95, pp. 368-373, 1994.
  *
  **/
-MarchingCubes::MarchingCubes(Project &project, SVObject *object) : m_project(project)
+MarchingCubes::MarchingCubes(Project &project, WorkProgress &progress, SVObject *object) : m_project(project), m_progress(progress)
 {
     this->object = object;
     iDim = object->spv->iDim;
@@ -162,9 +163,9 @@ void MarchingCubes::surfaceNonChunked()
         QString text;
         QTextStream s(&text);
         s << "Surfacing: slice " << k << "  - Ktr " << (m_project.triangleCounts().totalTriangles + iso->nTriangles) / 1000;
-        mainWindow->setSpecificLabel(text);
-        mainWindow->setSpecificProgress(((k + 1) * 100) / kDim);
-        if (k % 10 == 0) qApp->processEvents();
+        m_progress.setStepLabel(text);
+        m_progress.setStepPercent(((k + 1) * 100) / kDim);
+        if (k % 10 == 0) m_progress.keepResponsive();
 
         /* update the layer for this iteration */
         layer->botData = layer->topData;
@@ -537,9 +538,9 @@ void MarchingCubes::surfaceChunked()
     const qint64 trianglesBefore = m_project.triangleCounts().totalTriangles;
     auto showProgress = [this, trianglesBefore](int slicesDone, qint64 triangles)
     {
-        mainWindow->setSpecificLabel(QString("Surfacing: slice %1  - Ktr %2").arg(slicesDone).arg((trianglesBefore + triangles) / 1000));
-        mainWindow->setSpecificProgress(static_cast<int>((static_cast<qint64>(slicesDone) * 100) / kDim));
-        qApp->processEvents();
+        m_progress.setStepLabel(QString("Surfacing: slice %1  - Ktr %2").arg(slicesDone).arg((trianglesBefore + triangles) / 1000));
+        m_progress.setStepPercent(static_cast<int>((static_cast<qint64>(slicesDone) * 100) / kDim));
+        m_progress.keepResponsive();
     };
 
     surfacer.surface(object->sliceLoader(), showProgress);

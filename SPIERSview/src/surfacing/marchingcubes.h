@@ -25,6 +25,7 @@
 #include "project/svobject.h"
 
 class Project;
+class WorkProgress;
 
 /**
  *
@@ -44,7 +45,7 @@ public:
      * @param object Pointer to the SVObject whose scalar field will be processed
      *
      **/
-    MarchingCubes(Project &project, SVObject *object);
+    MarchingCubes(Project &project, WorkProgress &progress, SVObject *object);
 
     /**
      *
@@ -69,6 +70,7 @@ private:
 
     /// Pointer to the SVObject being processed
     Project &m_project;
+    WorkProgress &m_progress; /// Where the surfacing shows its progress
     SVObject *object;
 
     // --- Private helper methods ---

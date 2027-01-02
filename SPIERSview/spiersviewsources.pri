@@ -135,6 +135,7 @@ HEADERS += \
     $$PWD/src/gui/views/fullscreenwindow.h \
     $$PWD/src/io/spvwriter.h \
     $$PWD/src/app/staticfunctions.h \
+    $$PWD/src/app/workprogress.h \
     $$PWD/src/gui/dialogs/settingsimpl.h \
     $$PWD/src/zlib/crc32.h \
     $$PWD/src/zlib/deflate.h \

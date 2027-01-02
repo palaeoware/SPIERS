@@ -336,7 +336,7 @@ QStringList dumpObjects()
         // The surface as shown, after filters, as the exports take it
         if (!object->IsGroup)
         {
-            object->GetFinalPolyData();
+            object->GetFinalPolyData(*mainWindow);
             const MeshData &mesh = object->finalMesh;
             lines << QStringLiteral("  final mesh %1 vertices, %2 triangles, vertices %3, normals %4, triangles %5")
                   .arg(mesh.vertexCount()).arg(mesh.triangleCount()).arg(roundedHash(mesh.vertices), roundedHash(mesh.normals), intHash(mesh.triangles));
