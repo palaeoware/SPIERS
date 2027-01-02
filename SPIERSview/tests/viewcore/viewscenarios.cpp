@@ -752,6 +752,27 @@ QList<NamedScenario> scenarios()
         return dumpEverything(workFolder);
     }});
 
+    list.append({QStringLiteral("failures"), [](const ScenarioRun &)
+    {
+        // Files that cannot be read or written: the model code reports them (the [dialogs] lines)
+        QStringList lines;
+        const QString empty = workFolder + QStringLiteral("/empty.spv");
+        QFile emptyFile(empty);
+        if (emptyFile.open(QIODevice::WriteOnly)) emptyFile.close();
+        ViewDialogResponder::instance()->answerNextFileDialog(empty);
+        invoke("on_actionImport_SPV_triggered");
+        lines << QStringLiteral("[import empty.spv]") << QStringLiteral("pieces %1").arg(requireProject()->spvs().count());
+        const QString readOnly = workFolder + QStringLiteral("/readonly.spv");
+        QFile file(readOnly);
+        if (file.open(QIODevice::WriteOnly)) file.close();
+        QFile::setPermissions(readOnly, QFileDevice::ReadOwner | QFileDevice::ReadUser);
+        requireProject()->fileState().fileName = readOnly; // Save As's dialog would ask about the file first
+        invoke("on_actionSave_Changes_triggered");
+        lines << QStringLiteral("[save over readonly.spv]") << QStringLiteral("readonly.spv: %1").arg(fileHash(readOnly));
+        QFile::setPermissions(readOnly, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadUser | QFileDevice::WriteUser);
+        return lines;
+    }});
+
     list.append({QStringLiteral("importThenRemove"), [](const ScenarioRun &run)
     {
         ViewDialogResponder::instance()->answerNextFileDialog(run.second);

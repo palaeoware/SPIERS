@@ -1,0 +1,8 @@
+[import empty.spv]
+pieces 1
+[save over readonly.spv]
+readonly.spv: da39a3ee5e6b4b0d (0 bytes)
+[dialogs]
+message: File Error: empty.spv cannot be opened.\n\nThe file ends too early, so part of the model is missing. It may be an incomplete copy or download.
+message: File Error: Can't open SPV file for writing - is it set to read-only?
+quit requested = no

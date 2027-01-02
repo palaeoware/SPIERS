@@ -157,6 +157,7 @@ void TestViewCore::scenario_data()
     add(QStringLiteral("antiAliasing"), QStringLiteral("shapes"));
     add(QStringLiteral("liveLink"), QStringLiteral("shapes"));
     add(QStringLiteral("autoResurface"), QStringLiteral("shapes"));
+    add(QStringLiteral("failures"), QStringLiteral("shapes"));
     add(QStringLiteral("saveMemory"), QStringLiteral("shapes"), QString(), QStringLiteral("saved.spv"));
     add(QStringLiteral("exportHidden"), QStringLiteral("shapes"), QString(), QStringLiteral("finalised.spvf"));
     add(QStringLiteral("information"), QStringLiteral("shapes"), QString(), QStringLiteral("saved.spv"));
