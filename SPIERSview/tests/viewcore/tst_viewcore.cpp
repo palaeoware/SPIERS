@@ -231,7 +231,9 @@ bool TestViewCore::runChild(const QString &name, const QString &file, const QStr
     {
         child.kill();
         child.waitForFinished(5000);
-        *lines << QStringLiteral("scenario %1 timed out; its output:").arg(name) << QString::fromLocal8Bit(child.readAll());
+        *lines << QStringLiteral("scenario %1 timed out (output file %2); its output:").arg(name)
+                  .arg(QFile::exists(out) ? QStringLiteral("written") : QStringLiteral("not written"))
+               << QString::fromLocal8Bit(child.readAll());
         return false;
     }
     const QString console = QString::fromLocal8Bit(child.readAll());

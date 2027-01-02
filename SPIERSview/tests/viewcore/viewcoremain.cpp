@@ -103,6 +103,8 @@ int runScenarioProcess(const QStringList &arguments)
         file.write(lines.join(QLatin1Char('\n')).toUtf8());
         file.write("\n");
         file.close();
+        std::fprintf(stderr, "output written\n");
+        std::fflush(stderr);
         QCoreApplication::exit(isRun ? 0 : 2);
     });
     return QApplication::exec();

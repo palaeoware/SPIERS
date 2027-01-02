@@ -46,6 +46,7 @@
 #include <QTest>
 #include <QTreeWidget>
 
+#include <cstdio>
 #include <functional>
 
 namespace {
@@ -179,11 +180,28 @@ bool invoke(const char *slot)
     return invoked;
 }
 
+/// Time since the scenario process started to trace its steps
+QElapsedTimer &processClock()
+{
+    static QElapsedTimer clock;
+    if (!clock.isValid()) clock.start();
+    return clock;
+}
+
+/// Notes a step of the scenario process on its console: shown only if the row fails or times out, to say how far it got
+void trace(const char *step)
+{
+    std::fprintf(stderr, "[%lld ms] %s\n", static_cast<long long>(processClock().elapsed()), step);
+    std::fflush(stderr);
+}
+
 /// Makes the window, waits for its OpenGL context, and opens @p path as the program's start does. False if nothing opened.
 bool openViewer(const QString &path, QStringList *lines)
 {
+    trace("making the window");
     new MainWindow(); // sets the mainWindow global; never deleted: its destructor runs at exit in the application either
     mainWindow->setStartupArguments(path, startupLinkName);
+    trace("waiting for the OpenGL context");
     QDeadlineTimer deadline(20000);
     while (!mainWindow->gl3widget->isValid() && !deadline.hasExpired())
     {
@@ -195,8 +213,10 @@ bool openViewer(const QString &path, QStringList *lines)
         return false;
     }
     // StartTimer_fired() is what releaseStartup() starts once the update check is over
+    trace("opening the file");
     QMetaObject::invokeMethod(mainWindow, "StartTimer_fired", Qt::DirectConnection);
     processEventsFor(200);
+    trace("opened");
     return !quitCatcher->quitRequested;
 }
 
@@ -784,7 +804,9 @@ bool runScenario(const ScenarioRun &run, QStringList *lines)
             *lines << QStringLiteral("[open failed]") << opened << outcome() << dumpModel(workFolder);
             return true;
         }
+        trace("running the scenario");
         *lines << scenario.scenario(run) << outcome();
+        trace("scenario done");
         return true;
     }
     *lines << QStringLiteral("unknown scenario ") + run.name;
