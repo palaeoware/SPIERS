@@ -25,6 +25,7 @@
 #include <QBuffer>
 
 #include "io/vaxml.h"
+#include "io/filenameinside.h"
 #include "app/failurereport.h"
 #include "project/projectlistener.h"
 #include "app/workprogress.h"
@@ -1124,6 +1125,9 @@ bool VAXML::readVAXML(QString fname)
     double f = 0.0;
     foreach (VAXMLObject *o, objects)
     {
+        // Only files in the VAXML file's folder or below: the name comes from the file, which may not be trusted
+        if (!isFileNameInsideFolder(fpath, o->file))
+            return xmlError("referenced file '" + o->file + "' is not in the VAXML file's folder.");
         QFile file(fpath + "/" + o->file);
         // A missing file is not downloaded from the object's <url> any more (removed 2027-01-02 as a security concern;
         // how it worked: .claude/rules/spiersview-refactor-plan.md, "Removed: the VAXML download")

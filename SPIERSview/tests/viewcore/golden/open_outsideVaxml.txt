@@ -1,6 +1,6 @@
 [open failed]
 [dialogs]
-message: VAXML reader: Error reading VAXML file: referenced file '<work>/../outside.stl' does not exist.
+message: VAXML reader: Error reading VAXML file: referenced file '../outside.stl' is not in the VAXML file's folder.
 quit requested = yes
 [model]
 fname = <work>/model.vaxml

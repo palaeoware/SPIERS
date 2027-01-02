@@ -151,6 +151,9 @@ Removed as a security concern, to be thought about again if it is wanted. How it
   ask the user before any download, report progress through `WorkProgress`, guard the divide in
   `NetModule::progress()`, and test it against a local server. `NetModule::doDownload()` is still in `SPIERScommon`,
   unused.
+- A mesh file name must lead to a file in the VAXML file's folder or below (`isFileNameInsideFolder()`,
+  `io/filenameinside.h`, tested in `tst_spvfilecheck`; row `open_outsideVaxml`): no `..` out of it, no absolute path,
+  drive or colon. Applied to every mesh, not only downloads (user, 2027-01-02).
 - `readVAXML()` still reads `<url>`, so files that have one open as before when the mesh is there; a missing mesh is
   "referenced file ... does not exist", URL or not (`open_urlVaxml`).
 

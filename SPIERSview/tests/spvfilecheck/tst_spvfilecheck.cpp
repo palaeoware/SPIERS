@@ -15,6 +15,7 @@
  * hope that it will be useful, but WITHOUT ANY WARRANTY.
  */
 
+#include "io/filenameinside.h"
 #include "io/spvfilecheck.h"
 
 #include <QBuffer>
@@ -474,6 +475,8 @@ private slots:
     void invalidFields();
     void missingFile();
     void realFiles();
+    void vaxmlFileNamesStayInside_data();
+    void vaxmlFileNamesStayInside();
 
 private:
     void checkBytes(const QByteArray &bytes, bool sound, const QString &context);
@@ -715,6 +718,42 @@ void SpvFileCheckTest::realFiles()
             return;
         }
     }
+}
+
+void SpvFileCheckTest::vaxmlFileNamesStayInside_data()
+{
+    QTest::addColumn<QString>("folder");
+    QTest::addColumn<QString>("fileName");
+    QTest::addColumn<bool>("inside");
+
+    const QString folder = QStringLiteral("C:/models/fossil");
+    QTest::newRow("plain") << folder << QStringLiteral("mesh.stl") << true;
+    QTest::newRow("below") << folder << QStringLiteral("model_stl/1-Blobs.stl") << true;
+    QTest::newRow("backslashes") << folder << QStringLiteral("model_stl\\1-Blobs.stl") << true;
+    QTest::newRow("down and back") << folder << QStringLiteral("model_stl/../mesh.stl") << true;
+    QTest::newRow("dot") << folder << QStringLiteral("./mesh.stl") << true;
+    QTest::newRow("folder ends in slash") << QStringLiteral("C:/models/fossil/") << QStringLiteral("mesh.stl") << true;
+    QTest::newRow("native folder") << QStringLiteral("C:\\models\\fossil") << QStringLiteral("mesh.stl") << true;
+    QTest::newRow("up") << folder << QStringLiteral("../outside.stl") << false;
+    QTest::newRow("up with backslash") << folder << QStringLiteral("..\\outside.stl") << false;
+    QTest::newRow("down then up twice") << folder << QStringLiteral("model_stl/../../outside.stl") << false;
+    QTest::newRow("up into a look-alike") << folder << QStringLiteral("../fossil2/mesh.stl") << false;
+    QTest::newRow("the folder itself") << folder << QStringLiteral(".") << false;
+    QTest::newRow("empty") << folder << QString() << false;
+    QTest::newRow("root") << folder << QStringLiteral("/etc/passwd") << false;
+    QTest::newRow("root backslash") << folder << QStringLiteral("\\Windows\\win.ini") << false;
+    QTest::newRow("drive") << folder << QStringLiteral("C:/Windows/win.ini") << false;
+    QTest::newRow("drive relative") << folder << QStringLiteral("D:mesh.stl") << false;
+    QTest::newRow("network share") << folder << QStringLiteral("\\\\server\\share\\mesh.stl") << false;
+    QTest::newRow("stream") << folder << QStringLiteral("mesh.stl:hidden") << false;
+}
+
+void SpvFileCheckTest::vaxmlFileNamesStayInside()
+{
+    QFETCH(QString, folder);
+    QFETCH(QString, fileName);
+    QFETCH(bool, inside);
+    QCOMPARE(isFileNameInsideFolder(folder, fileName), inside);
 }
 
 QTEST_GUILESS_MAIN(SpvFileCheckTest)

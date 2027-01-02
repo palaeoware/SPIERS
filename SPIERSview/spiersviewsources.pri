@@ -36,6 +36,7 @@ SOURCES += \
     $$PWD/src/surfacing/meshfilters.cpp \
     $$PWD/src/gui/views/positionclickhandler.cpp \
     $$PWD/src/gui/views/scalegridoverlay.cpp \
+    $$PWD/src/io/filenameinside.cpp \
     $$PWD/src/io/spvfilecheck.cpp \
     $$PWD/src/io/spvreader.cpp \
     $$PWD/src/gui/mainwindow/livelink.cpp \
@@ -97,6 +98,7 @@ HEADERS += \
     $$PWD/src/surfacing/meshfilters.h \
     $$PWD/src/gui/views/positionclickhandler.h \
     $$PWD/src/gui/views/scalegridoverlay.h \
+    $$PWD/src/io/filenameinside.h \
     $$PWD/src/io/spvfilecheck.h \
     $$PWD/src/io/spvreader.h \
     $$PWD/src/gui/mainwindow/livelink.h \
