@@ -225,8 +225,15 @@ QStringList outcome()
 {
     QStringList lines;
     lines << QStringLiteral("[dialogs]");
-    for (const QString &message : ViewDialogResponder::instance()->messages())
+    for (QString message : ViewDialogResponder::instance()->messages())
     {
+        // The work folder is a new temporary folder each run
+        const QString work = QDir::fromNativeSeparators(workFolder);
+        if (!work.isEmpty())
+        {
+            message.replace(work, QStringLiteral("<work>"), Qt::CaseInsensitive);
+            message.replace(QDir::toNativeSeparators(work), QStringLiteral("<work>"), Qt::CaseInsensitive);
+        }
         lines << QStringLiteral("message: ") + message;
     }
     for (const QString &dialog : ViewDialogResponder::instance()->unexpectedDialogs())

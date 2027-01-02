@@ -39,3 +39,11 @@ Two files from before the tests existed, kept because they cover formats the fix
 |------|--------|
 | `Cube_100x100x100px_1pxTo1mm.spv` | Version 1000: SPIERSedit's legacy exporter (read by `SPVReader::version5Below()`) |
 | `Sphere_100x100x100px_1pxTo1mm.spv` | Version 10: saved by SPIERSview |
+
+## vaxml/
+
+| Folder | What it holds |
+|--------|---------------|
+| `groups/` | A VAXML file and its STL files, exported by SPIERSview from `spv/groups.spv` |
+| `url/` | Hand-made: one object whose STL file is missing and which names a `<url>` (`http://127.0.0.1:9/`, where nothing listens, so no network is used) |
+| `outside/` | Hand-made: one object whose file name, `../outside.stl`, leads outside the VAXML file's folder |

@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding="ISO-8859-1" ?>
+<vaxml>
+<header>
+<version>2</version>
+<title>outside.vaxml</title>
+<scale>24</scale>
+</header>
+<objects>
+<object>
+<name>Remote</name>
+<visible>1</visible>
+<position>1</position>
+<file>../outside.stl</file>
+<material>
+<colour><red>230</red><green>180</green><blue>40</blue></colour>
+</material>
+</object>
+</objects>
+</vaxml>
